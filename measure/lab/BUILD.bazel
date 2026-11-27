@@ -90,6 +90,7 @@ _DEPS = {
     "decode_step": ["//csrc/fsla:headers", "//csrc/fsla:plan_headers"],
     "entmax_solve": ["//csrc/fsla:headers"],
     "mask_prepare_time": ["//csrc/fsla:headers"],
+    "newton_row": ["//csrc/fsla:headers"],
 }
 
 #: the experiments whose kernels are compiled a kernel a unit (`kernel_units`, docs/internals/tools/lab.md#units): how many

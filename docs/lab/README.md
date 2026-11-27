@@ -69,6 +69,13 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`entmax_solve`](entmax_solve.md) | experiment |
 | [`launch_gap`](launch_gap.md) | experiment |
 | [`carry_plan`](carry_plan.md) | experiment |
+| [`stream_rate`](stream_rate.md) | experiment |
+| [`newton_row`](newton_row.md) | experiment |
+| [`projection_tile`](projection_tile.md) | experiment |
+| [`mask_pack`](mask_pack.md) | experiment |
+| [`tma_box`](tma_box.md) | experiment |
+| [`l2_policy`](l2_policy.md) | experiment |
+| [`dependent_launch`](dependent_launch.md) | experiment |
 
 ## The carry's experiments
 
