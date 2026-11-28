@@ -1,12 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE LAB'S FACTS, read in the graph (bazel/lab.bzl's `lab_experiment`, docs/internals/tools/lab.md#graph): what one
-experiment's binary says of itself to the graph's own disassemblers, written once as the files the lab reads -- the cubin,
-`cuobjdump`'s listing and resource report, `nvdisasm`'s block graph and its listing with the frame chain, the demangled
-names, the toolkit's version line. No lab command runs a toolkit tool: it reads these. The listing's grammar is warpline's
+"""THE LAB'S FACTS, read in the graph (bazel/lab.bzl's `lab_experiment`, docs/internals/tools/lab.md#graph): what one unit of an
+experiment (its object: the host's, or a kernel unit's) says of itself to the graph's own disassemblers, written once as the files the
+lab reads -- the cubin, `cuobjdump`'s listing and resource report, `nvdisasm`'s block graph and its listing with the frame chain, the
+demangled names, the toolkit's version line. No lab command runs a toolkit tool: it reads these. The listing's grammar is warpline's
 (`readers.FUNCTION`), handed in by the action (`FSLA_WARPLINE_PYTHON`).
 
-    lab_facts.py --binary B --ptxas LOG --cuobjdump T --nvdisasm T --cuxxfilt T --nvcc T
+    lab_facts.py --object O --ptxas LOG --cuobjdump T --nvdisasm T --cuxxfilt T --nvcc T
                  --cubin O --sass O --usage O --graph O --lines O --names O --toolkit O
 """
 from __future__ import annotations
@@ -32,7 +32,7 @@ def run(*argv: str, cwd: str | None = None, text: str | None = None) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--binary", type=Path, required=True)
+    ap.add_argument("--object", type=Path, required=True, help="the unit's object, its one image")
     ap.add_argument("--ptxas", type=Path, required=True, help="the build's diagnostics: the functions they name are demangled too")
     for tool in ("cuobjdump", "nvdisasm", "cuxxfilt", "nvcc"):
         ap.add_argument(f"--{tool}", required=True, help=f"the graph's {tool}")
@@ -41,14 +41,14 @@ def main() -> int:
     a = ap.parse_args()
     #: by absolute path: the extraction runs in a directory of its own
     a.cuobjdump, a.nvdisasm, a.cuxxfilt, a.nvcc = (str(Path(t).absolute()) for t in (a.cuobjdump, a.nvdisasm, a.cuxxfilt, a.nvcc))
-    listing = run(a.cuobjdump, "-sass", str(a.binary))
+    listing = run(a.cuobjdump, "-sass", str(a.object))
     a.sass.write_text(listing)
-    a.usage.write_text(run(a.cuobjdump, "-res-usage", str(a.binary)))
+    a.usage.write_text(run(a.cuobjdump, "-res-usage", str(a.object)))
     with tempfile.TemporaryDirectory(prefix="fsla_lab_cubins_") as scratch:
-        run(a.cuobjdump, "-xelf", "all", str(a.binary.absolute()), cwd=scratch)
+        run(a.cuobjdump, "-xelf", "all", str(a.object.absolute()), cwd=scratch)
         found = sorted(Path(scratch).glob("*.cubin"))
         if len(found) != 1:
-            raise SystemExit(f"lab_facts: {len(found)} ELF images in {a.binary.name}; an experiment carries one cubin")
+            raise SystemExit(f"lab_facts: {len(found)} ELF images in {a.object.name}; an experiment's unit carries one cubin")
         shutil.copyfile(found[0], a.cubin)
     a.graph.write_text(run(a.nvdisasm, "-bbcfg", "-poff", str(a.cubin)))
     a.lines.write_text(run(a.nvdisasm, "--print-line-info-inline", "-gi", str(a.cubin)))

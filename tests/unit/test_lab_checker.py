@@ -71,11 +71,10 @@ def test_the_declarations_of_a_rule_are_ordered_largest_first_so_the_first_match
 
 
 def test_a_bound_is_declared_less_or_equal_and_bounds_a_kernel_with_steps():
-    with_steps = SimpleNamespace(regions=(object(),), demangled="tile<1>(int)")
-    without = SimpleNamespace(regions=(), demangled="plain(int)")
-    assert lab.bound_failures([expect("tile", "STEP_PORT", "<=", 4096)], [with_steps, without]) == []
-    assert "declared \"<=\" (not '==')" in lab.bound_failures([expect("tile", "STEP_WORK", "==", 40)], [with_steps])[0]
-    assert "no kernel with tensor steps matches 'plain'" in lab.bound_failures([expect("plain", "STEP_WORK", "<=", 40)], [with_steps, without])[0]
+    stepped = ["tile<1>(int)"]
+    assert lab.bound_failures([expect("tile", "STEP_PORT", "<=", 4096)], stepped) == []
+    assert "declared \"<=\" (not '==')" in lab.bound_failures([expect("tile", "STEP_WORK", "==", 40)], stepped)[0]
+    assert "no kernel with tensor steps matches 'plain'" in lab.bound_failures([expect("plain", "STEP_WORK", "<=", 40)], stepped)[0]
     assert lab.declaration_entries([expect("tile", "STEP_WORK", "==", 40)], {}) == []
 
 

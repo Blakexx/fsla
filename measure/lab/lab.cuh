@@ -26,6 +26,16 @@
 #include "warpline/host.hpp"
 #include "warpline/stamp.cuh"
 
+//: THE HOST'S UNIT (bazel/lab.bzl's `kernel_units`, docs/internals/tools/lab.md#units): an experiment that parts its kernels out is
+//: compiled once a kernel, `FSLA_LAB_UNIT` its unit's number k, and once as its host's unit, 0: the host code and every kernel not
+//: parted out, its launches naming the parted ones by `extern template` declarations. One compiled as a single unit names no
+//: unit and is its own host. The host code stands under `#if LAB_HOST`; unit k instantiates its kernel alone
+#if !defined(FSLA_LAB_UNIT) || FSLA_LAB_UNIT == 0
+#define LAB_HOST 1
+#else
+#define LAB_HOST 0
+#endif
+
 namespace lab {
 
 //: THE BUILD an experiment compiles at: its one architecture's own, the same in both passes (`tools/lab.py` passes

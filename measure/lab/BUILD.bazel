@@ -34,16 +34,22 @@ _DEPS = {
     "carry_fetch": ["//csrc/fsla:headers"],
     "carry_list": ["//csrc/fsla:headers"],
     "carry_skeleton": ["//csrc/fsla:headers"],
+    "carry_mask": ["//csrc/fsla:headers"],
     "carry_supply": ["//csrc/fsla:headers"],
     "decode_ring": ["//csrc/fsla:headers"],
     "mask_prepare_time": ["//csrc/fsla:headers"],
 }
+
+#: the experiments whose kernels are compiled a kernel a unit (`kernel_units`, docs/internals/tools/lab.md#units): how many
+#: kernels each parts out of its host's unit
+_KERNEL_UNITS = {}
 
 [lab_experiment(
     name = src[len("experiments/"):-len(".cu")],
     src = src,
     includes = _INCLUDES.get(src[len("experiments/"):-len(".cu")], []),
     deps = _DEPS.get(src[len("experiments/"):-len(".cu")], []),
+    kernel_units = _KERNEL_UNITS.get(src[len("experiments/"):-len(".cu")], 0),
 ) for src in glob(["experiments/*.cu"])]
 
 #: THE GATE'S LAB BUILD (`//:gate`): every experiment's checked build -- its compile, its facts and its LabCheck -- so a commit that

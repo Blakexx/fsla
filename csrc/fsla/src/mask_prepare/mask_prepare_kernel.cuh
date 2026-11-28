@@ -164,9 +164,11 @@ __device__ __forceinline__ void form(const Args& a, int s, std::int64_t head, in
   }
 }
 
-//: THE SIDE'S LEAF GROUPS, from the call's carve, handed in shared words; a density byte `b` is `b + 1` 256ths. ITS OWN FUNCTION, not inlined: its values are allocated apart from the walk's -- see docs/internals/mask_prepare/mask_prepare.md#the-kernel
-__device__ __noinline__ void hand_leaf_groups(const Args& a, const std::uint8_t* density, int side,
-                                              int* handed) {
+//: THE SIDE'S LEAF GROUPS, from the call's carve, handed in shared words; a density byte `b` is `b + 1` 256ths. ITS OWN FUNCTION, not inlined: its values are allocated apart from the walk's -- see docs/internals/mask_prepare/mask_prepare.md#the-kernel.
+//: Each unit's own (`static`): a header's function that is not `inline` (`__noinline__` excludes it) is defined in every unit that
+//: includes it, its host-side definition with it, so two units linked into one binary would define it twice
+static __device__ __noinline__ void hand_leaf_groups(const Args& a, const std::uint8_t* density,
+                                                     int side, int* handed) {
   //: the call hands one read head's densities
   int width[kLevels] = {}, write[kLevels] = {}, read[1][kLevels] = {};
 #pragma unroll

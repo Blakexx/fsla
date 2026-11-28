@@ -238,6 +238,23 @@ refuse runs with them off (`bazel run --norun_validations //measure/lab:<name>.r
 The lab builds sm_90a alone (the tree's one
 architecture; a card of another is refused by name).
 
+<a id="units"></a>AN EXPERIMENT OF MANY KERNELS IS COMPILED A KERNEL A UNIT (`kernel_units`, `_KERNEL_UNITS` in `measure/lab/BUILD.bazel`). One unit
+compiles every kernel of its source in one nvcc, so ptxas runs them one after another, and one check reads them one after another: an experiment
+of twelve kernels was a single compile of five minutes and a check of ten. An experiment that names N kernel units is compiled N + 1 times from
+the one source: unit k with `-DFSLA_LAB_UNIT=<k>` instantiates its kernel alone, and the host's unit (`FSLA_LAB_UNIT` 0) holds the host code and
+every kernel not parted out, its launches naming the parted ones by `extern template` declarations, and `lab.cuh`'s `LAB_HOST` guards the host
+code. The units link into the one binary. Each unit is then read by its own facts action (`tools/lab_facts.py` over the
+unit's object: `<name>.sm_90a.<part>` the host's, `<name>.sm_90a.unit<k>.<part>` unit k's, `<name>.sm_90a.units` their count) and checked by
+its own check (`lab_check.py --unit k`, the checker, the notices and the counts over that unit's kernels, its verdict listing them), so the
+kernels compile, are read and are checked in parallel, and an edit to one kernel's code re-runs only its unit's actions. The experiment's own
+check reads every unit's verdict and refuses what is of the experiment whole: a count declared of no kernel, a bound of no kernel with tensor
+steps, a source with no TIMELINE. A reader of the whole experiment (`lab.Built`) reads the units' texts one after another. A unit is its own
+module on the device, so a parted experiment holds no `__device__` variable: each unit would hold its own copy. Two linkage facts
+of linking units into one binary: whole-program nvcc gives a template kernel's host stub internal linkage, so a parted
+experiment's units compile with `--static-global-template-stub=false` (`_UNIT_COPTS`); and a header's `__device__` function that
+is not `inline` (`__noinline__` excludes it) has a host-side definition in every unit, so it is `static`
+(`hand_leaf_groups`).
+
 `--blocks N` (on `run`) holds the grid to N CTAs, a lighter load on the card, a record of its own. `--no-counters HOST` is the caller's DECLARATION that the named host grants no profiler counters: the record
 then carries the written exception in their place (`counters_exception`: the host, what stands in --
 `docs/KERNEL_STANDARDS.md` §16 addendum 4); without it a profiler that fails fails the

@@ -70,6 +70,7 @@ def binary_with(tmp_path, *lines, declared=()):
     built.binary.write_text("#!/bin/sh\n" + "".join(f"echo '{d}'\n" for d in declared))
     built.binary.chmod(0o755)
     lab.notices(built).write_text("\n".join(lines) + "\n")
+    built.part("units").write_text("1\n")
     return built
 
 
@@ -82,7 +83,7 @@ def failures_of(tmp_path, monkeypatch, *lines, declared=()):
     monkeypatch.setattr(lab.Built, "demangle", lambda self, names: {n: n for n in names})
     monkeypatch.setattr(lab, "model_of", lambda built: [])
     monkeypatch.setattr(lab, "experiments", lambda: {})
-    return lab.checker_failures(binary_with(tmp_path, *lines, declared=declared), [json.loads(d) for d in declared], set())
+    return lab.checker_failures(binary_with(tmp_path, *lines, declared=declared), [json.loads(d) for d in declared], set())[0]
 
 
 @needs_checker
@@ -175,7 +176,7 @@ def test_a_report_row_prints_with_its_count_and_blocks_nothing(tmp_path, monkeyp
     binary = binary_with(tmp_path, C7519.format("a"), C7519.format("a"), C7519.format("b"), LOOP)
     monkeypatch.setattr(lab, "model_of", lambda built: [])
     monkeypatch.setattr(lab, "experiments", lambda: {})
-    assert lab.checker_failures(binary, [], set()) == []
+    assert lab.checker_failures(binary, [], set()) == ([], [])
     report = lab.notice_report(binary)
     assert len(report) == 2
     assert "ptxas C7519: 3 x in 2 place(s)" in report[0] and "costs a few cycles" in report[0]

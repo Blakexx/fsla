@@ -120,28 +120,47 @@ def smi(*query: str) -> list[str]:
 
 #: THE LAB'S ARCHITECTURE: the graph's targets are built for it alone (bazel/lab.bzl; Hopper is the one architecture of this tree)
 ARCH = "sm_90a"
-#: what a built experiment holds beside its binary `<name>.<arch>`, each `<binary>.<part>`: the cubin, `cuobjdump`'s listing (`sass`)
-#: and resource report (`usage`), `nvdisasm`'s block graph (`graph`) and listing with the frame chain (`lines`), the functions' demangled
-#: names (`names`), the compile's diagnostics, ptxas's report among them (`ptxas`), and the toolkit's version (`toolkit`)
+#: what a built experiment holds beside its binary `<name>.<arch>`, each `<binary>.<part>` for its host unit and `<binary>.unit<k>.<part>` for
+#: its kernel unit k (`units`, bazel/lab.bzl's `kernel_units`): the cubin, `cuobjdump`'s listing (`sass`) and resource report (`usage`),
+#: `nvdisasm`'s block graph (`graph`) and listing with the frame chain (`lines`), the functions' demangled names (`names`), the compile's
+#: diagnostics, ptxas's report among them (`ptxas`), and the toolkit's version (`toolkit`)
 PARTS = ("cubin", "sass", "usage", "graph", "lines", "names", "ptxas", "toolkit")
+#: the parts the whole experiment reads across its units, one after another: a unit's texts are of its own image's functions alone
+JOINED = ("sass", "usage", "graph", "lines", "names", "ptxas")
 
 
 class Built:
     """AN EXPERIMENT BUILT BY THE GRAPH (`//measure/lab:<name>`): its binary `<directory>/<name>.<arch>` and the
-    files beside it (`PARTS`), which every reader of the experiment's code reads -- no tool runs here."""
+    files beside it (`PARTS`), which every reader of the experiment's code reads -- no tool runs here. An experiment is
+    compiled as units (`<binary>.units`, their count: its host unit and a unit a kernel bazel/lab.bzl's `kernel_units`
+    parts out), linked into the one binary; `unit` reads one unit's files (0 the host's, k the kernel unit k), none the
+    whole experiment's, its `JOINED` texts every unit's in order."""
 
-    def __init__(self, directory: Path, name: str, arch: str):
-        self.name, self.arch = name, arch
+    def __init__(self, directory: Path, name: str, arch: str, unit: int | None = None):
+        self.name, self.arch, self.unit = name, arch, unit
         self.binary = Path(directory) / f"{name}.{arch}"
 
     def part(self, suffix: str) -> Path:
-        return self.binary.with_name(f"{self.binary.name}.{suffix}")
+        """This unit's file `suffix` (the whole experiment's: its host's)."""
+        return self._file(suffix, self.unit)
 
-    def text(self, suffix: str) -> str:
-        found = self.part(suffix)
+    def _file(self, suffix: str, unit: int | None) -> Path:
+        return self.binary.with_name(f"{self.binary.name}.{suffix}" if not unit else f"{self.binary.name}.unit{unit}.{suffix}")
+
+    def _read(self, found: Path) -> str:
         if not found.exists():
             raise SystemExit(f"lab: {found} does not exist: a built experiment carries {', '.join(PARTS)} beside its binary")
         return found.read_text()
+
+    @functools.cached_property
+    def units(self) -> int:
+        """How many units the experiment is compiled as (its host unit and its kernel units), as the graph wrote it."""
+        return int(self._read(self.binary.with_name(f"{self.binary.name}.units")))
+
+    def text(self, suffix: str) -> str:
+        if self.unit is None and suffix in JOINED:
+            return "".join(self._read(self._file(suffix, unit)) for unit in range(self.units))
+        return self._read(self.part(suffix))
 
     @functools.cached_property
     def names(self) -> dict[str, str]:
@@ -224,10 +243,23 @@ def load_declarations(expected: list[dict], reasons: dict[str, str]) -> list:
     return checked.declarations(declaration_entries(expected, reasons))
 
 
+#: WHAT AN EXPERIMENT'S BINARY STATES (`--expect`, which runs nothing: its expectations, budgets, exemptions and units), read once a
+#: binary; the graph's checks read the lines the graph wrote off it (`<binary>.expect`, `lab_check.py --expect`), so a unit's check
+#: keys on what the binary states and not on the binary
+STATED: dict[Path, list[dict]] = {}
+
+
+def stated(binary: Path) -> list[dict]:
+    """Every line the experiment's binary states (`--expect`)."""
+    if binary not in STATED:
+        lines = subprocess.run([str(binary), "--expect"], capture_output=True, text=True, check=True).stdout
+        STATED[binary] = [json.loads(line) for line in lines.splitlines()]
+    return STATED[binary]
+
+
 def expectations(binary: Path) -> list[dict]:
-    """The expectations the experiment declares (`Bench::expect`), as its binary prints them (`--expect`, which runs nothing)."""
-    lines = subprocess.run([str(binary), "--expect"], capture_output=True, text=True, check=True).stdout
-    return [e for e in map(json.loads, lines.splitlines()) if e["lab"] == "expect"]
+    """The expectations the experiment declares (`Bench::expect`), as its binary states them."""
+    return [e for e in stated(binary) if e["lab"] == "expect"]
 
 
 def profile_failures(csv_path: Path, kernel: str, declarations: list, lines_at: dict[int, int], source: list[str], div: float, unit: str) -> list[str]:
@@ -298,13 +330,14 @@ def declaration_entries(expected: list[dict], reasons: dict[str, str]) -> list[d
     return sorted(entries, key=lambda d: -d["allow"])
 
 
-def bound_failures(expected: list[dict], kernels: list) -> list[str]:
-    """A declared `STEP_PORT` or `STEP_WORK` that is no `<=` bound, or that bounds no kernel with tensor steps."""
+def bound_failures(expected: list[dict], stepped: list[str]) -> list[str]:
+    """A declared `STEP_PORT` or `STEP_WORK` that is no `<=` bound, or that bounds none of `stepped`, the experiment's kernels with
+    tensor steps (demangled)."""
     failures = []
     for e in (e for e in expected if e["op"] in BOUND_HAZARDS):
         if e["cmp"] != "<=":
             failures.append(f"{e['kernel']!r}: {e['op']} is a bound, declared \"<=\" (not {e['cmp']!r})")
-        elif not any(k.regions and re.search(e["kernel"], k.demangled) for k in kernels):
+        elif not any(re.search(e["kernel"], k) for k in stepped):
             failures.append(f"no kernel with tensor steps matches {e['kernel']!r} ({e['op']} declared)")
     return failures
 
@@ -383,7 +416,7 @@ def render_refusal(r, experiment: str = "the build") -> list[str]:
 def read_notices(built: Built) -> list:
     """EVERY notice of the experiment's build, in order (the checker's reader of the lines nvcc printed beside it); none where the build
     left no notices."""
-    return checked.checker().ledgers.read_notices(notices(built).read_text()) if notices(built).exists() else []
+    return checked.checker().ledgers.read_notices(built.text("ptxas")) if notices(built).exists() else []
 
 
 def notice_report(built: Built) -> list[str]:
@@ -419,9 +452,10 @@ def model_of(built: Built) -> list:
     return checked.kernels_in(built.text("sass"), built.text("usage"), built.text("graph"), built.names)
 
 
-def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> list[str]:
-    """What the checker refuses of the build: the rules the experiment is held to (`held_rules`) over every kernel and every notice
-    of the build against the ledger -- under the declarations its expectations translate to."""
+def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str]]:
+    """What the checker refuses of the build (of its unit, where `built` is one): the rules the experiment is held to (`held_rules`)
+    over every kernel and every notice of the build against the ledger -- under the declarations its expectations translate to; and
+    the kernels with tensor steps (demangled), which a bound declares of (`bound_failures`)."""
     experiment = built.name
     names = held_rules(experiment)
     held = experiment not in _PRE_TIMELINE
@@ -431,7 +465,7 @@ def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> 
     declarations = load_declarations(expected, reasons)
     refusals = checked.check(kernels, names, declarations, guidance(), notices=read_notices(built))
     refusals = [r for r in refusals if held or r.rule != "loop_convergence" or r.kernel in budgeted]
-    return bound_failures(expected, kernels) + [line for r in refusals for line in render_refusal(r, experiment)]
+    return [line for r in refusals for line in render_refusal(r, experiment)], [k.demangled for k in kernels if k.regions]
 
 
 def kernels(built: Built) -> dict[str, dict]:
@@ -669,31 +703,23 @@ def steps_report(built: Built) -> list[str]:
     return out
 
 
-def check(built: Built, table: dict[str, dict]) -> list[str]:
-    """Every expectation the experiment declares, every hazard the checker's rules find in its kernels past what it declares, every
-    notice of its build allowed by the ledger (local memory is the toolkit's own warning there), and the project's own checks of its
-    source: the failures, empty when it may run."""
-    expected = expectations(built.binary)
+def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tuple[list[str], list[str]]:
+    """THE CHECKS OF ONE UNIT'S KERNELS (`built` a unit, or the whole experiment): each count the experiment expects of a kernel here,
+    every hazard the checker's rules find in these kernels past what it declares, every notice of the unit's build allowed by the
+    ledger (local memory is the toolkit's own warning there), and the budgets of its MMA kernels -- the failures, and the kernels with
+    tensor steps (`checker_failures`). What is of the experiment whole, a declaration that matches none of its kernels and its
+    source's own checks, is `experiment_check`'s."""
     failures = []
     for e in (e for e in expected if e["op"] not in HAZARDS):
-        hits = [k for k in table if re.search(e["kernel"], k)]
-        if not hits:
-            failures.append(f"no kernel matches {e['kernel']!r}")
-        for k in hits:
+        for k in (k for k in table if re.search(e["kernel"], k)):
             n = count(table[k]["ops"], e["op"])
             ok = {">=": n >= e["count"], "==": n == e["count"], "<=": n <= e["count"]}[e["cmp"]]
             if not ok:
                 failures.append(f"{k}: {e['op']} {n}, expected {e['cmp']} {e['count']}")
     experiment = built.name
     budgeted = {k for b in budgets(built.binary) for k in table if re.search(b["kernel"], k)}
-    failures += checker_failures(built, expected, budgeted)
-    if experiment not in _PRE_TIMELINE:
-        if not timeline(experiments()[experiment]):
-            failures.append(f"{experiment}: its header states no TIMELINE -- each phase's stream and which load is a "
-                            "stage ahead of which use, written before the kernel (docs/internals/LEARNINGS.md)")
-        for at in collective_selected(experiments()[experiment]):
-            failures.append(f"{experiment}: line {at}: a warp collective is an operand of a conditional -- every "
-                            "lane takes it, and the select follows (docs/internals/LEARNINGS.md)")
+    refused, stepped = checker_failures(built, expected, budgeted)
+    failures += refused
     if experiment not in _PRE_29:
         stated = budgets(built.binary) + budgets(built.binary, "exempt")
         for k, info in table.items():
@@ -703,14 +729,40 @@ def check(built: Built, table: dict[str, dict]) -> list[str]:
             if count(info["ops"], "|".join(TABLE["tensor"])) and not any(re.search(b["kernel"], k) for b in stated):
                 failures.append(f"{k}: an MMA kernel with no instruction budget (KERNEL_STANDARDS 29: `Bench::budget` "
                                 "-- `HMMA` and `IMMA` kernels -- or `Bench::exempt` with its reason)")
+    return failures, stepped
+
+
+def experiment_check(built: Built, expected: list[dict], kernels: list[str], stepped: list[str]) -> list[str]:
+    """THE CHECKS OF THE EXPERIMENT WHOLE, over every unit's `kernels` and `stepped` ones (demangled): each count it expects names a
+    kernel, each bound one with tensor steps (`bound_failures`), and its source states its TIMELINE and takes no collective as an
+    operand of a conditional."""
+    failures = [f"no kernel matches {e['kernel']!r}" for e in expected
+                if e["op"] not in HAZARDS and not any(re.search(e["kernel"], k) for k in kernels)]
+    failures += bound_failures(expected, stepped)
+    experiment = built.name
+    if experiment not in _PRE_TIMELINE:
+        if not timeline(experiments()[experiment]):
+            failures.append(f"{experiment}: its header states no TIMELINE -- each phase's stream and which load is a "
+                            "stage ahead of which use, written before the kernel (docs/internals/LEARNINGS.md)")
+        for at in collective_selected(experiments()[experiment]):
+            failures.append(f"{experiment}: line {at}: a warp collective is an operand of a conditional -- every "
+                            "lane takes it, and the select follows (docs/internals/LEARNINGS.md)")
     return failures
+
+
+def check(built: Built, table: dict[str, dict]) -> list[str]:
+    """Every expectation the experiment declares, every hazard the checker's rules find in its kernels past what it declares, every
+    notice of its build allowed by the ledger, and the project's own checks of its source (`unit_check` over the whole experiment, then
+    `experiment_check`): the failures, empty when it may run."""
+    expected = expectations(built.binary)
+    failures, stepped = unit_check(built, table, expected)
+    return failures + experiment_check(built, expected, list(table), stepped)
 
 
 def budgets(binary: Path, kind: str = "budget") -> list[dict]:
     """The instruction budgets the experiment states (`Bench::budget`: kernel regex, opcode class, max per MMA), or
     with `kind="units"` each kernel's units (`Bench::units`)."""
-    lines = subprocess.run([str(binary), "--expect"], capture_output=True, text=True, check=True).stdout
-    return [e for e in map(json.loads, lines.splitlines()) if e["lab"] == kind]
+    return [e for e in stated(binary) if e["lab"] == kind]
 
 
 def _plain(name: str) -> str:
@@ -870,9 +922,16 @@ def page(name: str, instance: str) -> int:
 
 def execute(binary: Path, reps: int, extra: list[str], timeout: int) -> tuple[dict, list[dict]]:
     """The experiment's device line and its results, each with its samples summarized; killed at `timeout` seconds
-    (KERNEL_STANDARDS: device code runs under a kill timeout)."""
-    out = subprocess.run([str(binary), "--reps", str(reps), *extra], capture_output=True, text=True, check=True,
-                         timeout=timeout).stdout
+    (KERNEL_STANDARDS: device code runs under a kill timeout). A run that fails or is killed is refused after its own words:
+    what it printed to stderr, and its stdout but the traced rows."""
+    try:
+        out = subprocess.run([str(binary), "--reps", str(reps), *extra], capture_output=True, text=True, check=True,
+                             timeout=timeout).stdout
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+        said(e.stdout, e.stderr)
+        ended = (f"was killed at {timeout} s" if isinstance(e, subprocess.TimeoutExpired)
+                 else f"exited {e.returncode}")
+        raise SystemExit(f"lab: {binary.name} {ended}") from None
     device, results = {}, []
     for line in out.splitlines():
         if not line.startswith('{"lab"'):
@@ -887,6 +946,15 @@ def execute(binary: Path, reps: int, extra: list[str], timeout: int) -> tuple[di
         elif item["lab"] == "trace":
             device.setdefault("_traces", []).append(item)
     return device, results
+
+
+def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
+    """A failed run's own words, printed: its stderr whole, and its stdout but its traced rows (a timeline's words, which a refusal
+    does not need). A killed run's output is bytes, whatever the run asked for."""
+    text = [t.decode(errors="replace") if isinstance(t, bytes) else t or "" for t in (stdout, stderr)]
+    kept = [line for line in text[0].splitlines() if not line.startswith('{"lab": "trace"')]
+    for line in kept + text[1].splitlines():
+        print(line)
 
 
 def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
