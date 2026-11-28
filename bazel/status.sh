@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # THE BUILD'S STAMP (.bazelrc's --workspace_status_command, docs/build-graph.md#stamp): the commit, branch, checkout name
 # and the digest of the uncommitted tracked diff (`git diff HEAD`), as the stable keys a timing entry's bundle manifest
-# reads (fsla_devtools' bazel/measure.bzl). A git that fails fails the build: a number never names code it cannot name.
+# reads (fsla_devtools' bazel/private/build/timing.bzl, through its bazel/defs.bzl). A git that fails fails the build: a number never names code it cannot name.
 set -euo pipefail
 top="$(git rev-parse --show-toplevel)"
 diff=""

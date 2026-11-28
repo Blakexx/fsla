@@ -150,7 +150,7 @@ def _verify(what: str, path: Path, sha256: str) -> None:
 
 
 def install_pinned(name: str) -> str:
-    """Download the pinned release, verify its sha256 (and the binary's, where the pin has one), and unpack the whole
+    """Download the pinned release, verify its sha256 (which fixes the binary's bytes), and unpack the whole
     release under `dest` -- its layout is part of the tool. A release is a tarball or a bare binary (`asset_kind`) installed under
     its release's name."""
     pin = read_pin(name)
