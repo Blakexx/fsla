@@ -157,13 +157,10 @@ def _cuda_unit_impl(ctx):
     headers = depset(ctx.files.hdrs, transitive = [context.headers])
     nvcc = ctx.file._nvcc
 
-    #: the declared size is the unit's: its torch class held to what it can include, its architectures counted
-    sees_torch = any([path.endswith(_TORCH_INCLUDE) for path in context.system_includes.to_list() + context.includes.to_list()])
-    if sees_torch != ctx.attr.parses_torch:
-        fail("%s: parses_torch is %s, but its deps %s torch's headers: the compile's declared size is the ledger's for what it parses" %
-             (ctx.label, ctx.attr.parses_torch, "carry" if sees_torch else "do not carry"))
-    compile_size(ctx.attr.parses_torch, len(arch_flags) // 2)
-    resource_set = _RESOURCE_SETS[(ctx.attr.parses_torch, len(arch_flags) // 2)]
+    #: the declared size is the unit's: its torch class what its deps let it include, its architectures counted
+    parses_torch = any([path.endswith(_TORCH_INCLUDE) for path in context.system_includes.to_list() + context.includes.to_list()])
+    compile_size(parses_torch, len(arch_flags) // 2)
+    resource_set = _RESOURCE_SETS[(parses_torch, len(arch_flags) // 2)]
 
     #: the prunable inputs: the declared headers, never a tool (nvcc's files, the pinned C++ toolchain's, which key every
     #: compile whole)
@@ -186,7 +183,7 @@ def _cuda_unit_impl(ctx):
         #: nvcc's command line, the unit's options alone: the architectures, position-independent host code, the host compiler, the
         #: include roots (quote roots, then the rest), the defines, the options, the source and the object
         #: `--threads` the unit's architecture count, the build's and not the machine's: nvcc runs one cicc a `-gencode`
-        #: target, so more buys nothing, and the job budget (the front door's `host.nvcc_threads`) is a schedule, never a key
+        #: target, so more buys nothing, and the compile declares as many CPUs (`compile_size`), which the server schedules by
         command = ["-x", "cu"] + arch_flags + ["--threads=%d" % (len(arch_flags) // 2), "-Xcompiler", "-fPIC", "-ccbin", host_compiler]
         for include in quote_includes + context.includes.to_list():
             command += ["-I", include]
@@ -264,7 +261,6 @@ _cuda_unit = rule(
         "hdrs": attr.label_list(allow_files = True, doc = "headers beside the units (candidates for pruning, like the deps')"),
         "archs": attr.string_list(doc = "the architectures as `compute_XX:sm_XX`; none: the build's (`--//bazel:cuda_archs`, written by the library's transition)"),
         "declarations": attr.string_list(doc = "the declarations of the units' kernels (`declaration`), each as JSON"),
-        "parses_torch": attr.bool(doc = "whether the units see torch's headers: the compile's declared size (`CICC_PEAK_MB`)"),
         "_cuda_headers": attr.label(default = "//bazel:cuda_headers", providers = [CcInfo]),
         "_default_archs": attr.label(default = "//bazel:cuda_archs"),
         "_nvcc": attr.label(default = "@cuda_tools//:bin/nvcc", allow_single_file = True, cfg = "exec"),
@@ -281,19 +277,12 @@ _cuda_unit = rule(
           "action whose unread headers leave its cache key.",
 )
 
-def cuda_unit(name, declarations = [], deps = [], archs = [], **kwargs):
+def cuda_unit(name, declarations = [], **kwargs):
     """CUDA units; `declarations` (`declaration`) the
     findings their kernels keep, which the library's SASS gate holds them to. The output group `sass` is the SASS of each of its units as text, by the
     graph's own disassembler (`_objs/<name>/<unit>.sass`, every architecture the build carries), which `unit_sass` (bazel/defs.bzl) names by unit.
 
-    Each compile declares its size (`compile_size`, its architectures counted by the rule), torch's class read off `deps`, which the
-    rule holds to the headers they carry."""
-    _cuda_unit(
-        name = name,
-        declarations = [json.encode(d) for d in declarations],
-        deps = deps,
-        archs = archs,
-        parses_torch = any([str(dep).endswith(":torch_headers") for dep in deps]),
-        **kwargs
-    )
+    Each compile declares its size (`compile_size`): its architectures and its torch class, which is whether its deps' include roots
+    hold torch's headers."""
+    _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], **kwargs)
 

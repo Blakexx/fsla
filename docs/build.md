@@ -128,8 +128,8 @@ refuses a torch header in a per-arm unit. MEASURED per `cicc` (`--threads=1`, on
 Over a full both-arch build every unit that parses the extension header lands in one narrow band (`factor.cu` 2.92 GB,
 `decode.cu` 2.81), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
 `cicc` the server runs at once, and it stops being a function of the arm count. The compile rule declares these peaks
-(`bazel/cuda.bzl`'s `CICC_PEAK_MB`: 3000 MB a cicc of a unit that sees torch's headers, 400 MB of one that does not, the
-rule holding each unit's class to its deps), so the server admits no more compiles than its memory holds.
+(`bazel/cuda.bzl`'s `CICC_PEAK_MB`: 3000 MB a cicc of a unit whose deps' include roots hold torch's headers, 400 MB of
+one whose do not), so the server admits no more compiles than its memory holds.
 
 Per-arm units are what let the arms compile in parallel across what the server admits, each a Bazel action keyed
 on the argv and the content of every input the compiler reported reading.

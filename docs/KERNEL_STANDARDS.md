@@ -289,7 +289,7 @@ graph rule):
 <a id="s15-addendum"></a>§15 addendum (build parallelism, 2026-08-27; re-measured since; the build's limit, Blake 2026-11-28): a cicc peaks at
 ~2.9 GB in a unit that parses torch's extension header and ~0.33 GB in a torch-free arm unit (docs/build.md#compile-ledger), on
 a 16-CPU / 24 GB machine. Every compile declares that peak and a CPU an architecture (`bazel/cuda.bzl`'s `compile_size`, its
-`resource_set`; the unit's torch class held to its deps), and each Bazel server admits what its share of the machine holds
+`resource_set`; the unit's torch class read off its deps' include roots), and each Bazel server admits what its share of the machine holds
 (`--local_resources`, the build's limit, docs/setup.md#the-build-limit); under `host.build_limit` "machine" every server runs
 inside the systemd user slice `fsla-build.slice`, sized from the machine, whose MemoryHigh, MemoryMax and CPUQuota hold the
 sum over every server (§23). An iteration build is single-arch and narrowed-contract. Re-derive `CICC_PEAK_MB` if cicc's
