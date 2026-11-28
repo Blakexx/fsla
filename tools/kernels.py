@@ -79,8 +79,7 @@ def hand_units(src: Path = SRC) -> list[Path]:
 
 def runtime_units(src: Path = SRC) -> list[Path]:
     """The RUNTIME units: the hand units under `common/` that define no kernel -- the card's facts, the geometry and the
-    selection that every kernel's host side calls. The library links them, and so does an instrument's library
-    (bazel/defs.bzl's `fsla_instrument`), whose host side calls them too."""
+    selection that every kernel's host side calls. The library links them."""
     with_kernels = {k.path for k in kernels(src)}
     return [p for p in hand_units(src) if p.relative_to(src).parts[0] == "common" and p not in with_kernels]
 

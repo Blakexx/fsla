@@ -92,8 +92,8 @@ A declaration may tighten (`allow` 0 where a ledger row accepts the notice by de
 
 ## <a id="probes"></a>A library of probes
 
-An instrument's library (`bazel/defs.bzl`'s `fsla_instrument`: a family's part harness, which lands with the family's first schedule)
-is gated as the extension is, but its kernels are PROBES: its declarations owe none of the source's kernels (no source presence), and a
+A library of probes (`bazel/gate_declarations.py --probes`: a family's part harness, whose library rule lands with the family's
+first schedule) is gated as the extension is, but its kernels are PROBES: its declarations owe none of the source's kernels (no source presence), and a
 probe keeps a signature -- branches, the conversion unit or global memory in an MMA step -- only where its units' declarations name it
 (`cuda_unit(declarations = ...)`, a permit: an `allow` of 10^9, the lab's `checked.PERMIT`, the cost the probe measures as the reason).
 A calibration that puts a global reduction between its MMAs does so to measure that very cost, so it declares it, by the regex over the

@@ -156,11 +156,6 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   and, by path, torch's `libc10.so` and `libtorch_cpu.so`, the CUDA runtime and the driver's stub: each NEEDED by its
   soname, no search path written (no unit carries a dynamic library; the units' CUDA runtime is its headers,
   `//bazel:cuda_headers`, the pinned toolkit's `include/` and `include/cccl`).
-- AN INSTRUMENT'S LIBRARY (`bazel/defs.bzl`'s `fsla_instrument`): a measurement's own kernels as
-  `.bazel/bin/fsla_cu13/<module>.abi3.so` beside the extension, linked as it is and SASS-gated as it is (its declarations owe
-  none of the source's kernels, and its probes keep only the signatures their units' declarations name,
-  [`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#probes)), for the architectures `--//:archs` names; never shipped, so no record or arm gate. No instrument's library is declared on this line: a family's part harness (KERNEL_STANDARDS section 19) is
-  the rule's user, with the family's first schedule.
 - <a id="declarations"></a>DECLARATIONS BESIDE THE KERNELS: a kernel states what its SASS and the toolkit's notices may keep in Starlark, next to its unit (`cuda_unit(declarations = [declaration(...)])`,
   a non-arm unit's) or its arms (`<FAMILY>_KERNEL`, the arm's demangled name with `@field@` for its template arguments, and `<FAMILY>_DECLARATIONS`: `arm_family` generates each arm's exact pattern for each
   built arm and architecture). The library rule writes them, with each arm and each source kernel as a presence, fsla's notes and strict on, as one file a built architecture (`bazel/gate_declarations.py`, `<label>_<arch>.declarations.json`),

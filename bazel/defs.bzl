@@ -171,10 +171,10 @@ def _link(ctx, so):
         additional_inputs = ctx.files._linker + linked,
     )
 
-def _gated(ctx, probes):
+def _gated(ctx):
     """What the library's units state for the gate, from `deps`: the ptxas report of every unit it links (the build's notices), and each
     built architecture's declarations file (`bazel/gate_declarations.py`: the declarations beside the kernels, the arm families', each
-    arm's pattern and, but for a library of `probes`, each source kernel as a presence, fsla's notes, strict). A declaration with no
+    arm's pattern and each source kernel as a presence, fsla's notes, strict). A declaration with no
     architecture attaches to every one the build carries."""
     infos = [dep[CudaUnitInfo] for dep in ctx.attr.deps if CudaUnitInfo in dep]
     reports = [unit.report for unit in depset(transitive = [i.units for i in infos]).to_list()]
@@ -194,8 +194,6 @@ def _gated(ctx, probes):
     args.add("--stated", stated_file)
     args.add_all(files, before_each = "--file")
     args.add("--rules", ctx.file._rules)
-    if probes:
-        args.add("--probes")
     args.add_all(["%s=%s" % (arch, f.path) for arch, f in declared.items()], before_each = "--out")
     ctx.actions.run(
         executable = ctx.file._python,
@@ -228,14 +226,14 @@ fi
 echo "rule 2: no PTX image, the binary carries cubins alone" > "$3"
 """
 
-def _sass_gate(ctx, so, stem, probes = False):
+def _sass_gate(ctx, so, stem):
     """THE SASS GATE (KERNEL_STANDARDS section 20) on the linked library `so`: warpline's check (`warpline_check_actions`, its manifest
     and its comparison) once a built architecture, on the graph's disassemblers, with the units' ptxas reports as the build's notices,
     and the architecture's declarations file (`_gated`: fsla's declarations, its arms and source kernels as
     presences, its notes, strict); and closed-world rule 2 (`_PTX_GATE`). A refusal fails its action, so the library's build. Returns
     the verdicts (each check's comparison text and rule 2's, `<stem>.<arch>.check.txt` and `<stem>.ptx.txt`) and the static manifests
     (`<stem>.<arch>.manifest.json`)."""
-    declared, reports = _gated(ctx, probes)
+    declared, reports = _gated(ctx)
     toolkit = [ctx.file._cuobjdump, ctx.file._nvdisasm, ctx.file._cuxxfilt]
     checks = [warpline_check_actions(
         ctx,
@@ -371,46 +369,6 @@ fsla_extension = rule(
         "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
     },
     doc = "The extension `fsla_cu13/_C.abi3.so` and its build record, left in the graph's output (`.bazel/bin`); `bazel run` copies the generated headers.",
-)
-
-_INSTALL_INSTRUMENT = """\
-#!/bin/bash
-# an instrument library stays a build output, beside the extension in `.bazel/bin/fsla_cu13/` (bazel/defs.bzl's fsla_instrument)
-set -euo pipefail
-echo "the library is .bazel/bin/fsla_cu13/$(basename {so})"
-"""
-
-def _instrument_impl(ctx):
-    so = ctx.actions.declare_file("fsla_cu13/%s.abi3.so" % ctx.attr.module)
-    _link(ctx, so)
-    #: the SASS gate, as on the extension, its probes keeping only the signatures their units' declarations name and owing none of
-    #: the source's kernels; its verdicts runfiles, so `bazel run` installs nothing it has not passed
-    verdicts, manifests = _sass_gate(ctx, so, "fsla_cu13/%s.sass_gate" % ctx.attr.module, probes = True)
-    install = ctx.actions.declare_file(ctx.label.name + "_install.sh")
-    ctx.actions.write(install, _INSTALL_INSTRUMENT.format(so = shell.quote(so.short_path)), is_executable = True)
-    return [
-        DefaultInfo(files = depset([so] + verdicts), executable = install, runfiles = ctx.runfiles(files = [so] + verdicts)),
-        OutputGroupInfo(manifest = depset(manifests)),
-    ]
-
-fsla_instrument = rule(
-    implementation = _instrument_impl,
-    cfg = _archs_transition,
-    executable = True,
-    fragments = ["cpp"],
-    toolchains = use_cc_toolchain(),
-    attrs = _setting_attrs() | _SASS_GATE_ATTRS | {
-        "module": attr.string(mandatory = True, doc = "the module's name in fsla_cu13 (`_C_parts`)"),
-        "deps": attr.label_list(providers = [CcInfo], doc = "its units, whose declarations are the signatures its probes keep on purpose (docs/internals/tools/sass_gate.md#probes)"),
-        "shared_libraries": attr.label_list(allow_files = [".so"], doc = "torch's libraries it links"),
-        "_linker": attr.label(default = "@mold//:linker"),
-        "_runtime_libs": attr.label(default = "@cuda_tools//:runtime_libs"),
-        "_cc_toolchain": attr.label(default = "@rules_cc//cc:current_cc_toolchain"),
-        "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),
-    },
-    doc = "An instrument's library, `fsla_cu13/<module>.abi3.so`, linked as the extension is, for the architectures " +
-          "`--//:archs` names, and SASS-gated as it is, its probes keeping the signatures its units declare; never " +
-          "shipped, so no record or arm gate; `bazel run` copies it into the checkout.",
 )
 
 def _unit_sass_impl(ctx):
