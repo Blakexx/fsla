@@ -2250,6 +2250,7 @@
   {"doc": "docs/lab/wgmma_width.md", "pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"},
   {"doc": "docs/lab/wgmma_width.md", "pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_rate.md"},
   {"doc": "docs/lab/wgmma_width.md", "pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/wgmma_width.cu"},
+  {"doc": "docs/lab/write_pattern.md", "pinned_at": "efaf9272af0d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T141016Z-962820-c55fb716/output.json"},
   {"doc": "docs/lab/write_pattern.md", "pinned_at": "f29be9c1023a", "reviewed": true, "sha256": "5cbc0b90daeacf46", "target": "docs/api.md#tile-major"},
   {"doc": "docs/lab/write_pattern.md", "pinned_at": "f29be9c1023a", "reviewed": true, "sha256": "47f54c360b6228d1", "target": "docs/internals/produce/produce.md#floor"},
   {"doc": "docs/lab/write_pattern.md", "pinned_at": "f29be9c1023a", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"},
