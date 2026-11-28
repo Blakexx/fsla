@@ -1,0 +1,14 @@
+{"format": "warpline-work/1", "kernel": "decode_step_kernel<",
+ "about": "decode's step (fsla.decode_step) at d_v 64 on the split page (3,168 bytes), by side and by grain: each unit's bytes as decode_ring's counters record measured them at the 64-byte block grain by the PIECES ring (docs/lab/decode_ring.md, its measured section) under the device's 64-byte fetch granularity: a whole atom written 3,168 read and 3,168 written; a scattered leaf written 427 read and 249 written; a whole atom read 2,208; a scattered leaf read 272. The parameters are a stream's units (a stream one write head of one sequence) and the streams; docs/internals/decode/decode_floor.md reads it at the alternating routing and prices the page's layouts. Not wired to a gate: no stamped run of the step on a perf cell exists.",
+ "parameters": ["streams", "atoms_written", "leaves_written", "atoms_read", "leaves_read"],
+ "phases": [
+  {"role": "walker", "phase": "phase.write_atoms",
+   "work": {"hbm": {"read": "streams * atoms_written * 3168", "write": "streams * atoms_written * 3168"}}},
+  {"role": "walker", "phase": "phase.write_leaves",
+   "work": {"hbm": {"read": "streams * leaves_written * 427", "write": "streams * leaves_written * 249"}}},
+  {"role": "walker", "phase": "phase.read_atoms",
+   "work": {"hbm": {"read": "streams * atoms_read * 2208"}}},
+  {"role": "walker", "phase": "phase.read_leaves",
+   "work": {"hbm": {"read": "streams * leaves_read * 272"}}}],
+ "overlap": [],
+ "serial": {}}

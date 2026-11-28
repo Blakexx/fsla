@@ -169,47 +169,58 @@ def test_step_rolled_refuses_an_absent_record_a_missing_row_and_a_failed_check(t
 
 def ring_kernels(gen, scale=1.0):
     """`decode_ring`'s counters, a kernel a row: each row's DRAM bytes its declared ones times `scale`, a scattered
-    leaf's at the 64-byte block's grain."""
+    leaf's at the 64-byte block's grain, its instructions and cycles and its stalls distinct."""
     out = {}
-    for dv, g, stamped in gen.CONFIGS:
-        for pat in range(5):
-            for form in gen.forms(pat, g, stamped):
-                rd, wr, leaves = gen.declared(pat, dv)
-                n = gen.SMS * gen.POSITIONS[pat]
-                read = n * leaves * gen.blocks(pat, dv) if pat >= 3 else n * rd * scale
-                out[f"void walk<{form}, {pat}, {dv}, {g}, {stamped}>(Args)"] = {
-                    "dram__bytes_read.sum": read, "dram__bytes_write.sum": n * wr * scale if wr else 1e6}
+    for dv, g, mode, pat, form in gen.every_row():
+        rd, wr, leaves = gen.declared(pat, dv)
+        n = gen.SMS * gen.POSITIONS[pat]
+        read = n * leaves * gen.blocks(pat, dv) if pat in (3, 4) else n * rd * scale
+        k = {"dram__bytes_read.sum": read, "dram__bytes_write.sum": n * wr * scale if wr else 1e6,
+             "smsp__inst_executed.sum": n * 500.0, "smsp__issue_active.sum": n * 500.0, "sm__cycles_elapsed.avg": 1e6}
+        k |= {f"smsp__average_warps_issue_stalled_{s}_per_issue_active.ratio": float(i) for i, s in enumerate(gen.STALLS)}
+        out[f"void walk<{form}, {pat}, {dv}, {g}, {mode}>(Args)"] = k
     return out
 
 
-def ring_record(root, kernels):
+def ring_results(gen):
+    """`decode_ring`'s timed rows, named as the experiment names them."""
+    what = ("", ", every warp's timeline stamped", ", the L2's fetch granularity 32 bytes (the device's 64)")
+    return [result(f"{gen.PATTERNS[pat]}, d_v {dv}, G {g}: {gen.FORMS[form]}, a form{what[mode]}", 1000.0 + 10 * i)
+            for i, (dv, g, mode, pat, form) in enumerate(gen.every_row())]
+
+
+def ring_record(root, kernels, results):
     body_file = root / "decode_ring.counters.json"
     body_file.write_text(json.dumps({"experiment": "decode_ring", "arch": "sm_90a", "date": "2026-01-01T00:00:00",
                                      "git": {"sha": "0123456789abcdef"}, "kernels": kernels}))
     Store("@fsla//measure/lab:decode_ring.run", root / "records").put(
         lab_semantics("decode_ring", "sm_90a", kind="counters"), output_file=body_file)
+    record(root, "decode_ring", results, [(r["name"], True) for r in results[:3]])
 
 
-def test_decode_ring_page_is_written_from_its_counters_and_rewritten_alike(tmp_path):
+def test_decode_ring_page_is_written_from_its_two_records_and_rewritten_alike(tmp_path):
     gen = generator("decode_ring")
     p = tree(tmp_path, "decode_ring")
-    ring_record(tmp_path, ring_kernels(gen))
+    ring_record(tmp_path, ring_kernels(gen), ring_results(gen))
     assert gen.write(tmp_path, tmp_path, "nbabc") == [p]
     once = p.read_text()
-    assert "MEASURED, THE SECTORS (sm_90a, Nebius preemptible VM abc; 2026-01-01, the experiment at 01234567;" in once
+    assert "MEASURED (the timed run: NVIDIA H100 80GB HBM3, Nebius preemptible VM abc, driver 580.0; 2026-01-01" in once
     assert "`d_v` 64: every row within 0.0% of its declared bytes" in once and ": HELD." in once
     assert "RECORD, `d_v` 64: 192 bytes read a leaf against the 160 declared, 1.20x: MISSED" in once
     gen.write(tmp_path, tmp_path, "nbabc")
     assert p.read_text() == once
 
 
-def test_decode_ring_refuses_an_absent_record_and_a_kernel_the_record_lacks(tmp_path):
+def test_decode_ring_refuses_an_absent_record_a_kernel_or_row_it_lacks(tmp_path):
     gen = generator("decode_ring")
     tree(tmp_path, "decode_ring")
     with pytest.raises(SystemExit, match="no lab record"):
         gen.write(tmp_path, tmp_path, "nbabc")
-    kernels = ring_kernels(gen)
+    kernels, results = ring_kernels(gen), ring_results(gen)
     kernels.pop(next(iter(kernels)))
-    ring_record(tmp_path, kernels)
+    ring_record(tmp_path, kernels, results)
+    with pytest.raises(SystemExit, match="holds no row"):
+        gen.write(tmp_path, tmp_path, "nbabc")
+    ring_record(tmp_path, ring_kernels(gen), results[1:])
     with pytest.raises(SystemExit, match="holds no row"):
         gen.write(tmp_path, tmp_path, "nbabc")

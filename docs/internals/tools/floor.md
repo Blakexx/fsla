@@ -56,7 +56,7 @@ anchor) is what the run manifest would need for the check to refuse a declared o
 
 `tools/coverage.json`'s `floor` obligation ([`coverage.md`](coverage.md)): a kernel points at its gate's test,
 `//measure/floors:<name>_floor`, which `tools/lint/coverage.py` resolves to a `kernel_floor(name = "<name>"` call in
-`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Today every kernel owes it: none declares its work,
+`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Today every kernel owes it: one declares its work and has no gate (decode's step, [`measure/floors/decode_step.work.json`](../../../measure/floors/decode_step.work.json), read in [`decode_floor.md`](../decode/decode_floor.md)), the others none,
 the H100's rates table is not recorded (warpline's probes, `probes/rates.cu`, on the card), and no kernel's stamped run
 manifest on a perf cell is kept. The three stamp and clock kernels are exempt: one tiny launch, no stream to bound.
 

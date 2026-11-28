@@ -547,12 +547,7 @@ __global__ void __launch_bounds__(kThreads, 1) walk(Args a) {
 #pragma unroll 1
       for (int q = 0; q < W::kPositions; ++q) {
         const int c = q % kConsumers, n = q / kConsumers;
-        //: a slot's first fill waits on a fresh barrier's passed phase, which no arrival releases: only the waits after
-        //: a consumer's arrival (`n >= K`) are stamped
-        if (n >= K) tr.at(warpline::kWaitBegin, empty_of(c, n));
         lab::mbar_wait(empty_of(c, n), static_cast<uint32_t>(((n / K) & 1) ^ 1));
-        if (n >= K) tr.at(warpline::kWaitEnd, empty_of(c, n));
-        tr.at(warpline::kIssue, full_of(c, n));
         issue<PAT, DV, true>(position<PAT, DV>(q), a.mask, a.plane, slot(c, n), full_of(c, n), lane);
       }
     } else {
@@ -561,14 +556,10 @@ __global__ void __launch_bounds__(kThreads, 1) walk(Args a) {
 #pragma unroll 1
       for (int n = 0; n < mine; ++n) {
         const uint32_t s = slot(c, n);
-        tr.at(warpline::kWaitBegin, full_of(c, n));
         lab::mbar_wait(full_of(c, n), static_cast<uint32_t>((n / K) & 1));
-        tr.at(warpline::kWaitEnd, full_of(c, n));
-        tr.mark(warpline::kPhaseBegin, kPhases + kCompute);
         compute<PAT, DV, G, false>(position<PAT, DV>(n * kConsumers + c), a, t, k, j,
                             [&](int, int row) { return from_slot<PAT, DV>(s, row, k, j); }, acc);
         __syncwarp();
-        tr.at(warpline::kArrive, empty_of(c, n));
         if (lane == 0) lab::mbar_arrive(empty_of(c, n));
       }
     }
@@ -765,16 +756,16 @@ void run(lab::Bench& b, uint8_t* plane, float* sinks, unsigned long long* rows, 
   b.record(name, "GB/s the device", rate);
   LAB_CHECK(cudaEventDestroy(e0));
   LAB_CHECK(cudaEventDestroy(e1));
+  static_assert(!(FORM == kProducer && TRACE == kStamped), "PRODUCER's rows are not stamped: docs/lab/decode_ring.md");
   if constexpr (TRACE == kStamped) {
-    std::vector<std::string> roles;
-    for (int w = 0; w < kWarps; ++w) roles.push_back(FORM == kProducer ? (w == 0 ? "producer" : "consumer") : "walker");
+    std::vector<std::string> roles(kWarps, "walker");
     std::vector<std::pair<uint32_t, std::string>> names = {{kPhases + kEntry, "entry"}, {kPhases + kExit, "exit"},
                                                            {kPhases + kCompute, "compute"}, {kPhases + kLoad, "load"}};
     //: a slot's barriers' sites: their shared address over 8, read against the CTA's base
     const uint32_t full0 = static_cast<uint32_t>(sizeof(Tables<DV, G>));
     for (int r = 0; r < (FORM == kReg ? 0 : kRings); ++r)
       for (int s = 0; s < K; ++s) {
-        const std::string owner = (FORM == kProducer ? "consumer " : "warp ") + std::to_string(r) + " slot " + std::to_string(s);
+        const std::string owner = "warp " + std::to_string(r) + " slot " + std::to_string(s);
         names.push_back({(full0 + 8 * (r * K + s)) >> 3, owner + " full"});
         names.push_back({(full0 + 8 * (kRings * K + r * K + s)) >> 3, owner + " empty"});
       }
@@ -788,8 +779,8 @@ void run(lab::Bench& b, uint8_t* plane, float* sinks, unsigned long long* rows, 
 //: accumulators the 128 registers of a thread do not hold (ptxas spills both ALL patterns at both widths:
 //: docs/lab/decode_ring.md), so REG walks them at G = 1 alone. Under the 32-byte fetch granularity (`kGrain32`) the
 //: scattered patterns alone, in REG and PIECES: the whole atoms read whole sectors at any granularity. PRODUCER is not
-//: stamped: its one warp stamps every position's wait and copies, which at READ_ONE's 3,072 positions a CTA overflow
-//: the warp's timeline row (the launch's end is lost), and the form is dropped by its unstamped rows (2 to 10x slower)
+//: stamped (its one warp's stamps a position, at READ_ONE's 3,072 positions a CTA, overflow the warp's timeline row),
+//: and its unstamped rows are the form's record (docs/lab/decode_ring.md, the record's PRODUCER rows)
 template <int DV, int G, int TRACE>
 void rows_of(lab::Bench& b, uint8_t* plane, float* sinks, unsigned long long* rows, const char* what) {
   using namespace decode_ring;

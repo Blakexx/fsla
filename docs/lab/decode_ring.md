@@ -20,7 +20,8 @@ WRITE_ONE and READ_ONE (one leaf an atom, scattered, written or read only; a pos
 RECORD (READ_ONE on a page laid out with a leaf's exponents and mass beside its hi line, a 160-byte record a leaf at
 `d_v` 64 and 96 at 32: the layout a scattered read would want, measured and not adopted: the state's page is the owner's format). Each
 at G = 1 and 8 read heads (`G x 9` accumulators a lane) and `d_v` 64, and at G = 8 and `d_v` 32; the `d_v` 64, G = 8
-rows again with every warp's timeline stamped.
+rows of REG, BULK and PIECES again with every warp's timeline stamped (PRODUCER's are not: its one warp's stamps
+overflow its timeline row).
 
 THE FORM. A CTA an SM of 512 threads; the plane 2^21 pages at `d_v` 64 and 2^22 at 32 (6.6 and 6.8 GB). Position `q` of
 CTA `b` is its items `(b Q + q) L + k` (`L` the atoms a position), each item's atom an odd multiple of its index over
@@ -29,7 +30,7 @@ a warp's share of the 227 KB holds, at most 8: at `d_v` 64 WRITE_ALL 4, READ_ALL
 patterns 8; at `d_v` 32 every pattern 8. The plane holds small integers (an s16 hi at exponent -8, a zero lo plane, a
 mass of 1 to 8) and every weight is 1 or 2, so every sum is exact whatever its order: the check sums every thread's
 accumulators by head and channel against the host's, and compares every leaf CTA 0 wrote, byte for byte, against the
-host's codec. A row is GB/s the device: the bytes the pattern moves (its 32-byte sectors: a WRITE_ALL page in and out, a
+host's codec (WRITE_SECTORS: with every other leaf's exponents and masses of the page, against the fill). A row is GB/s the device: the bytes the pattern moves (its 32-byte sectors: a WRITE_ALL page in and out, a
 READ_ALL page's hi plane and tail, a scattered leaf's hi line, lo line where written, and one sector each of exponents
 and masses) over the launch's time by events.
 
@@ -99,14 +100,11 @@ decode prediction after it rests on.
 
 ## The second run: the separating rows, predicted
 
-PREDICTION (written 2026-11-28, before the second run). The first run's timed rows were not stored: lab refused its
-stamped PRODUCER rows, whose producer stamped its first `K` waits on a fresh empty barrier, a phase no arrival releases
-(warpline's `wait_before_release`). The producer now stamps only the waits after a consumer's arrival (`n >= K`). The
-second run's first try was refused too: the producer's one warp stamps every position, and READ_ONE's 3,072 positions
-a CTA overflow its timeline row, so its launch's end is lost (`launch_edge_missing`). PRODUCER is no longer stamped: the
-form is dropped by its unstamped rows, and the checker finds nothing on the stamped rows of the other forms. Every other row runs as it ran, with the bands above; the bands of the
-ONE patterns and RECORD rest on the 32-byte sector, which the sectors' record below refutes, and are re-based on the
-bytes measured there (a leaf's read bytes from the counters). Three questions the first run left, each a row:
+PREDICTION (written 2026-11-28, before the run the measured section reads). The stamped rows are REG's, BULK's and
+PIECES': PRODUCER's one warp stamps a position's waits and copies, which at READ_ONE's 3,072 positions a CTA overflow
+its timeline row, so PRODUCER's rows are unstamped alone. The bands above stand; those of the ONE patterns and RECORD
+rest on the 32-byte sector, which the counters refute, and are read against the bytes the counters measure (the
+measured section's OF THE FLOOR, BYTES MOVED). Three questions, each a row:
 
 | row | the question | prediction | if it misses |
 |---|---|---|---|
@@ -114,95 +112,126 @@ bytes measured there (a leaf's read bytes from the counters). Three questions th
 | WRITE_SECTORS, REG, `d_v` 64, G 1 and 8 | does a partial sector's store (a leaf's 2 exponent bytes and 4 mass bytes) cost a DRAM read at its write-back? | as WRITE_ONE by REG within 5% in bytes read (366 a leaf) and in rate: the tail's sectors are read by the leaf's own loads before its stores, so their merge reads nothing | its reads fall by 32 bytes a leaf or more and its rate rises 10% or more: a partial sector's write-back reads its sector, and the scattered write is priced by whole sectors |
 | the scattered patterns with the L2's fetch granularity held to 32 bytes, REG and PIECES, `d_v` 64 G 1 and `d_v` 32 G 8 | is the 64-byte grain the device's fetch granularity (`cudaLimitMaxL2FetchGranularity`, the run prints the device's own)? | the reads fall to the sectors: READ_ONE 192 to 216 bytes a leaf at `d_v` 64 (from 272; the odd atoms' hi lines start 32 bytes into a block, a 3,168-byte page), RECORD 160 (from 192); at `d_v` 32 READ_ONE 128 to 160, RECORD 96. PIECES' READ_ONE rises 1.15-1.30x in leaves a second, REG's less (one position in flight, latency binds) | the reads stand at the 64-byte grain: the grain is the L2's own, not a limit a step sets |
 
-MEASURED, THE SECTORS (sm_90a, Nebius preemptible VM bench-20261128-084912; 2026-11-28, the experiment at 3db2b445;
-`-- ncu --metric dram__bytes_read.sum --metric dram__bytes_write.sum`, each kernel's median over its launches in one
-repetition, a launch 132 CTAs). A row's DRAM bytes against the bytes its pattern declares (its 32-byte sectors); a
-read-only row's written bytes, which it declares none of, in MB (the sums, and a stamped row's timeline):
+MEASURED (the timed run: NVIDIA H100 80GB HBM3, Nebius preemptible VM bench-20261128-095947, driver 580.196.07; 2026-11-28, the experiment
+at 5ef1f15c; 7 repetitions; the counters: 2026-11-28, the experiment at 9bd551f7,
+`-- ncu`, each kernel's median over its launches in one repetition, a launch 132 CTAs). A row's GB/s is its declared
+bytes (its 32-byte sectors) over the launch's time; OF THE FLOOR is that against P1 (a read-only row) or P2 (a written
+one); OF THE FLOOR, BYTES MOVED is the DRAM bytes the counters measured over the same time against the same floor. The
+counters' columns: the DRAM bytes against the declared (a read-only row's written bytes, which it declares none of, in
+MB: the sums, and a stamped row's timeline), the executed warp instructions a position, the SM's issue (executed
+instructions over its cycles) and the issue stall with the most warps a cycle:
 
-| pattern | form | `d_v`, G | read, of declared | written, of declared | read a leaf, bytes (declared) |
-|---|---|---|---:|---:|---:|
-| WRITE_ALL | REG | 64, 1 | 1.01 | 0.95 | 200 (198) |
-| WRITE_ALL | BULK | 64, 1 | 1.01 | 0.95 | 200 (198) |
-| WRITE_ALL | PIECES | 64, 1 | 1.01 | 0.95 | 200 (198) |
-| WRITE_ALL | PRODUCER | 64, 1 | 1.01 | 0.95 | 200 (198) |
-| READ_ALL | REG | 64, 1 | 1.03 | (0 MB) | 138 (134) |
-| READ_ALL | BULK | 64, 1 | 1.03 | (0 MB) | 138 (134) |
-| READ_ALL | PIECES | 64, 1 | 1.03 | (0 MB) | 138 (134) |
-| READ_ALL | PRODUCER | 64, 1 | 1.03 | (0 MB) | 138 (134) |
-| WRITE_ONE | REG | 64, 1 | 1.43 | 0.96 | 366 (256) |
-| WRITE_ONE | BULK | 64, 1 | 1.67 | 0.96 | 427 (256) |
-| WRITE_ONE | PIECES | 64, 1 | 1.67 | 0.96 | 427 (256) |
-| WRITE_ONE | PRODUCER | 64, 1 | 1.43 | 0.96 | 366 (256) |
-| READ_ONE | REG | 64, 1 | 1.42 | (0 MB) | 272 (192) |
-| READ_ONE | BULK | 64, 1 | 1.42 | (0 MB) | 272 (192) |
-| READ_ONE | PIECES | 64, 1 | 1.42 | (0 MB) | 272 (192) |
-| READ_ONE | PRODUCER | 64, 1 | 1.42 | (0 MB) | 272 (192) |
-| RECORD | REG | 64, 1 | 1.20 | (0 MB) | 192 (160) |
-| RECORD | PIECES | 64, 1 | 1.20 | (0 MB) | 192 (160) |
-| WRITE_ALL | BULK | 64, 8 | 1.01 | 0.99 | 200 (198) |
-| WRITE_ALL | PIECES | 64, 8 | 1.01 | 0.99 | 200 (198) |
-| WRITE_ALL | PRODUCER | 64, 8 | 1.01 | 0.99 | 200 (198) |
-| READ_ALL | BULK | 64, 8 | 1.03 | (1 MB) | 138 (134) |
-| READ_ALL | PIECES | 64, 8 | 1.03 | (1 MB) | 138 (134) |
-| READ_ALL | PRODUCER | 64, 8 | 1.04 | (5 MB) | 139 (134) |
-| WRITE_ONE | REG | 64, 8 | 1.43 | 1.01 | 367 (256) |
-| WRITE_ONE | BULK | 64, 8 | 1.68 | 1.00 | 429 (256) |
-| WRITE_ONE | PIECES | 64, 8 | 1.67 | 1.01 | 428 (256) |
-| WRITE_ONE | PRODUCER | 64, 8 | 1.44 | 1.01 | 369 (256) |
-| READ_ONE | REG | 64, 8 | 1.42 | (3 MB) | 273 (192) |
-| READ_ONE | BULK | 64, 8 | 1.42 | (1 MB) | 273 (192) |
-| READ_ONE | PIECES | 64, 8 | 1.42 | (2 MB) | 273 (192) |
-| READ_ONE | PRODUCER | 64, 8 | 1.43 | (5 MB) | 275 (192) |
-| RECORD | REG | 64, 8 | 1.21 | (2 MB) | 193 (160) |
-| RECORD | PIECES | 64, 8 | 1.20 | (1 MB) | 193 (160) |
-| WRITE_ALL | BULK | 32, 8 | 1.05 | 1.00 | 106 (101) |
-| WRITE_ALL | PIECES | 32, 8 | 1.05 | 1.00 | 106 (101) |
-| WRITE_ALL | PRODUCER | 32, 8 | 1.04 | 1.01 | 105 (101) |
-| READ_ALL | BULK | 32, 8 | 1.09 | (1 MB) | 75 (69) |
-| READ_ALL | PIECES | 32, 8 | 1.09 | (1 MB) | 75 (69) |
-| READ_ALL | PRODUCER | 32, 8 | 1.10 | (5 MB) | 76 (69) |
-| WRITE_ONE | REG | 32, 8 | 1.86 | 1.18 | 298 (160) |
-| WRITE_ONE | BULK | 32, 8 | 2.59 | 1.18 | 415 (160) |
-| WRITE_ONE | PIECES | 32, 8 | 2.59 | 1.18 | 414 (160) |
-| WRITE_ONE | PRODUCER | 32, 8 | 1.83 | 1.18 | 293 (160) |
-| READ_ONE | REG | 32, 8 | 1.69 | (3 MB) | 216 (128) |
-| READ_ONE | BULK | 32, 8 | 1.69 | (1 MB) | 216 (128) |
-| READ_ONE | PIECES | 32, 8 | 1.69 | (2 MB) | 216 (128) |
-| READ_ONE | PRODUCER | 32, 8 | 1.70 | (4 MB) | 217 (128) |
-| RECORD | REG | 32, 8 | 1.34 | (2 MB) | 129 (96) |
-| RECORD | PIECES | 32, 8 | 1.34 | (2 MB) | 128 (96) |
-| WRITE_ALL | BULK | 64, 8, stamped | 1.01 | 1.01 | 201 (198) |
-| WRITE_ALL | PIECES | 64, 8, stamped | 1.01 | 1.01 | 201 (198) |
-| WRITE_ALL | PRODUCER | 64, 8, stamped | 1.01 | 1.02 | 201 (198) |
-| READ_ALL | BULK | 64, 8, stamped | 1.03 | (11 MB) | 138 (134) |
-| READ_ALL | PIECES | 64, 8, stamped | 1.03 | (12 MB) | 138 (134) |
-| READ_ALL | PRODUCER | 64, 8, stamped | 1.03 | (19 MB) | 138 (134) |
-| WRITE_ONE | REG | 64, 8, stamped | 1.43 | 1.04 | 367 (256) |
-| WRITE_ONE | BULK | 64, 8, stamped | 1.68 | 1.05 | 431 (256) |
-| WRITE_ONE | PIECES | 64, 8, stamped | 1.68 | 1.05 | 430 (256) |
-| WRITE_ONE | PRODUCER | 64, 8, stamped | 1.44 | 1.06 | 367 (256) |
-| READ_ONE | REG | 64, 8, stamped | 1.42 | (15 MB) | 273 (192) |
-| READ_ONE | BULK | 64, 8, stamped | 1.42 | (17 MB) | 273 (192) |
-| READ_ONE | PIECES | 64, 8, stamped | 1.42 | (18 MB) | 272 (192) |
-| READ_ONE | PRODUCER | 64, 8, stamped | 1.42 | (26 MB) | 273 (192) |
-| RECORD | REG | 64, 8, stamped | 1.20 | (14 MB) | 193 (160) |
-| RECORD | PIECES | 64, 8, stamped | 1.20 | (17 MB) | 192 (160) |
+| pattern | form | `d_v`, G | GB/s | of the floor | of the floor, bytes moved | read, of declared | written, of declared | read a leaf, bytes (declared) | instructions a position | issue a cycle an SM | leading stall |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|
+| WRITE_ALL | REG | 64, 1 | 2,580 | 0.89 | 0.88 | 1.01 | 0.96 | 200 (198) | 516 | 0.83 | long_scoreboard |
+| WRITE_ALL | BULK | 64, 1 | 2,591 | 0.89 | 0.88 | 1.01 | 0.96 | 200 (198) | 783 | 1.27 | long_scoreboard |
+| WRITE_ALL | PIECES | 64, 1 | 2,584 | 0.89 | 0.88 | 1.01 | 0.96 | 200 (198) | 778 | 1.24 | short_scoreboard |
+| WRITE_ALL | PRODUCER | 64, 1 | 2,562 | 0.88 | 0.87 | 1.01 | 0.96 | 200 (198) | 845 | 1.35 | short_scoreboard |
+| READ_ALL | REG | 64, 1 | 2,829 | 0.88 | 0.91 | 1.03 | (3 MB) | 138 (134) | 122 | 0.62 | long_scoreboard |
+| READ_ALL | BULK | 64, 1 | 2,820 | 0.88 | 0.90 | 1.03 | (3 MB) | 138 (134) | 245 | 1.26 | long_scoreboard |
+| READ_ALL | PIECES | 64, 1 | 2,848 | 0.89 | 0.91 | 1.03 | (3 MB) | 138 (134) | 230 | 1.19 | short_scoreboard |
+| READ_ALL | PRODUCER | 64, 1 | 1,224 | 0.38 | 0.39 | 1.03 | (2 MB) | 138 (134) | 467 | 1.02 | long_scoreboard |
+| WRITE_ONE | REG | 64, 1 | 1,426 | 0.49 | 0.59 | 1.43 | 0.97 | 366 (256) | 155 | 0.42 | long_scoreboard |
+| WRITE_ONE | BULK | 64, 1 | 1,274 | 0.44 | 0.58 | 1.67 | 0.97 | 427 (256) | 648 | 1.58 | long_scoreboard |
+| WRITE_ONE | PIECES | 64, 1 | 1,241 | 0.43 | 0.56 | 1.67 | 0.97 | 426 (256) | 240 | 0.57 | short_scoreboard |
+| WRITE_ONE | PRODUCER | 64, 1 | 400 | 0.14 | 0.17 | 1.43 | 0.97 | 366 (256) | 1,192 | 0.88 | long_scoreboard |
+| READ_ONE | REG | 64, 1 | 1,666 | 0.52 | 0.73 | 1.42 | (3 MB) | 272 (192) | 52 | 0.43 | long_scoreboard |
+| READ_ONE | BULK | 64, 1 | 1,506 | 0.47 | 0.66 | 1.42 | (3 MB) | 272 (192) | 404 | 3.03 | wait |
+| READ_ONE | PIECES | 64, 1 | 1,811 | 0.56 | 0.80 | 1.42 | (3 MB) | 272 (192) | 89 | 0.82 | mio_throttle |
+| READ_ONE | PRODUCER | 64, 1 | 184 | 0.06 | 0.08 | 1.42 | (3 MB) | 272 (192) | 862 | 0.79 | long_scoreboard |
+| RECORD | REG | 64, 1 | 1,802 | 0.56 | 0.67 | 1.20 | (3 MB) | 192 (160) | 54 | 0.58 | long_scoreboard |
+| RECORD | PIECES | 64, 1 | 2,212 | 0.69 | 0.83 | 1.20 | (3 MB) | 192 (160) | 64 | 0.86 | mio_throttle |
+| WRITE_SECTORS | REG | 64, 1 | 1,419 | 0.49 | 0.59 | 1.43 | 0.97 | 366 (256) | 188 | 0.51 | long_scoreboard |
+| WRITE_ALL | BULK | 64, 8 | 2,101 | 0.72 | 0.73 | 1.01 | 1.00 | 200 (198) | 1,101 | 1.45 | short_scoreboard |
+| WRITE_ALL | PIECES | 64, 8 | 2,111 | 0.73 | 0.73 | 1.01 | 1.00 | 200 (198) | 1,124 | 1.47 | long_scoreboard |
+| WRITE_ALL | PRODUCER | 64, 8 | 2,098 | 0.72 | 0.73 | 1.01 | 1.00 | 200 (198) | 1,218 | 1.57 | short_scoreboard |
+| READ_ALL | BULK | 64, 8 | 1,977 | 0.61 | 0.63 | 1.03 | (3 MB) | 138 (134) | 584 | 2.12 | not_selected |
+| READ_ALL | PIECES | 64, 8 | 2,010 | 0.62 | 0.64 | 1.03 | (4 MB) | 138 (134) | 566 | 2.12 | not_selected |
+| READ_ALL | PRODUCER | 64, 8 | 913 | 0.28 | 0.29 | 1.04 | (7 MB) | 139 (134) | 795 | 1.29 | long_scoreboard |
+| WRITE_ONE | REG | 64, 8 | 1,196 | 0.41 | 0.50 | 1.43 | 1.01 | 367 (256) | 257 | 0.58 | long_scoreboard |
+| WRITE_ONE | BULK | 64, 8 | 1,073 | 0.37 | 0.50 | 1.68 | 1.01 | 430 (256) | 730 | 1.47 | long_scoreboard |
+| WRITE_ONE | PIECES | 64, 8 | 1,053 | 0.36 | 0.49 | 1.68 | 1.02 | 429 (256) | 334 | 0.67 | short_scoreboard |
+| WRITE_ONE | PRODUCER | 64, 8 | 375 | 0.13 | 0.16 | 1.44 | 1.02 | 369 (256) | 1,281 | 0.89 | long_scoreboard |
+| READ_ONE | REG | 64, 8 | 1,121 | 0.35 | 0.50 | 1.42 | (5 MB) | 273 (192) | 139 | 0.80 | long_scoreboard |
+| READ_ONE | BULK | 64, 8 | 930 | 0.29 | 0.41 | 1.42 | (4 MB) | 273 (192) | 497 | 2.34 | wait |
+| READ_ONE | PIECES | 64, 8 | 1,217 | 0.38 | 0.54 | 1.42 | (4 MB) | 272 (192) | 181 | 1.14 | mio_throttle |
+| READ_ONE | PRODUCER | 64, 8 | 172 | 0.05 | 0.08 | 1.43 | (7 MB) | 275 (192) | 957 | 0.81 | long_scoreboard |
+| RECORD | REG | 64, 8 | 1,081 | 0.34 | 0.41 | 1.21 | (5 MB) | 193 (160) | 141 | 0.95 | long_scoreboard |
+| RECORD | PIECES | 64, 8 | 1,265 | 0.39 | 0.47 | 1.20 | (4 MB) | 192 (160) | 153 | 1.23 | mio_throttle |
+| WRITE_SECTORS | REG | 64, 8 | 1,191 | 0.41 | 0.50 | 1.43 | 1.01 | 367 (256) | 294 | 0.66 | long_scoreboard |
+| WRITE_ALL | BULK | 32, 8 | 1,605 | 0.55 | 0.57 | 1.05 | 1.01 | 106 (101) | 589 | 1.17 | long_scoreboard |
+| WRITE_ALL | PIECES | 32, 8 | 1,577 | 0.54 | 0.56 | 1.05 | 1.01 | 106 (101) | 586 | 1.14 | short_scoreboard |
+| WRITE_ALL | PRODUCER | 32, 8 | 1,443 | 0.50 | 0.51 | 1.04 | 1.02 | 105 (101) | 752 | 1.29 | long_scoreboard |
+| READ_ALL | BULK | 32, 8 | 1,401 | 0.44 | 0.47 | 1.09 | (4 MB) | 75 (69) | 334 | 1.69 | not_selected |
+| READ_ALL | PIECES | 32, 8 | 1,442 | 0.45 | 0.49 | 1.09 | (4 MB) | 75 (69) | 303 | 1.61 | not_selected |
+| READ_ALL | PRODUCER | 32, 8 | 540 | 0.17 | 0.19 | 1.10 | (7 MB) | 76 (69) | 526 | 0.98 | long_scoreboard |
+| WRITE_ONE | REG | 32, 8 | 934 | 0.32 | 0.49 | 1.86 | 1.19 | 297 (160) | 250 | 0.35 | long_scoreboard |
+| WRITE_ONE | BULK | 32, 8 | 731 | 0.25 | 0.48 | 2.60 | 1.19 | 415 (160) | 1,117 | 1.23 | long_scoreboard |
+| WRITE_ONE | PIECES | 32, 8 | 719 | 0.25 | 0.47 | 2.60 | 1.19 | 415 (160) | 321 | 0.35 | short_scoreboard |
+| WRITE_ONE | PRODUCER | 32, 8 | 275 | 0.09 | 0.14 | 1.83 | 1.18 | 293 (160) | 2,055 | 0.84 | long_scoreboard |
+| READ_ONE | REG | 32, 8 | 1,119 | 0.35 | 0.59 | 1.69 | (6 MB) | 216 (128) | 137 | 0.59 | long_scoreboard |
+| READ_ONE | BULK | 32, 8 | 842 | 0.26 | 0.44 | 1.69 | (4 MB) | 216 (128) | 812 | 2.59 | wait |
+| READ_ONE | PIECES | 32, 8 | 1,120 | 0.35 | 0.59 | 1.69 | (6 MB) | 216 (128) | 175 | 0.75 | mio_throttle |
+| READ_ONE | PRODUCER | 32, 8 | 138 | 0.04 | 0.07 | 1.70 | (6 MB) | 217 (128) | 1,571 | 0.81 | long_scoreboard |
+| RECORD | REG | 32, 8 | 1,143 | 0.36 | 0.48 | 1.34 | (5 MB) | 129 (96) | 135 | 0.80 | long_scoreboard |
+| RECORD | PIECES | 32, 8 | 1,249 | 0.39 | 0.52 | 1.34 | (4 MB) | 128 (96) | 152 | 0.99 | mio_throttle |
+| WRITE_ALL | BULK | 64, 8, stamped | 2,075 | 0.72 | 0.72 | 1.01 | 1.01 | 200 (198) | 1,165 | 1.49 | short_scoreboard |
+| WRITE_ALL | PIECES | 64, 8, stamped | 2,067 | 0.71 | 0.72 | 1.01 | 1.01 | 201 (198) | 1,199 | 1.52 | short_scoreboard |
+| READ_ALL | BULK | 64, 8, stamped | 1,884 | 0.59 | 0.60 | 1.03 | (14 MB) | 138 (134) | 622 | 2.16 | not_selected |
+| READ_ALL | PIECES | 64, 8, stamped | 1,897 | 0.59 | 0.61 | 1.03 | (15 MB) | 138 (134) | 614 | 2.17 | not_selected |
+| WRITE_ONE | REG | 64, 8, stamped | 1,181 | 0.41 | 0.51 | 1.43 | 1.05 | 367 (256) | 278 | 0.62 | long_scoreboard |
+| WRITE_ONE | BULK | 64, 8, stamped | 1,014 | 0.35 | 0.48 | 1.68 | 1.06 | 431 (256) | 751 | 1.44 | long_scoreboard |
+| WRITE_ONE | PIECES | 64, 8, stamped | 982 | 0.34 | 0.46 | 1.68 | 1.06 | 431 (256) | 371 | 0.69 | long_scoreboard |
+| READ_ONE | REG | 64, 8, stamped | 1,041 | 0.32 | 0.46 | 1.42 | (17 MB) | 273 (192) | 152 | 0.81 | long_scoreboard |
+| READ_ONE | BULK | 64, 8, stamped | 871 | 0.27 | 0.38 | 1.42 | (19 MB) | 272 (192) | 526 | 2.31 | wait |
+| READ_ONE | PIECES | 64, 8, stamped | 1,141 | 0.35 | 0.50 | 1.42 | (21 MB) | 272 (192) | 227 | 1.34 | mio_throttle |
+| RECORD | REG | 64, 8, stamped | 996 | 0.31 | 0.37 | 1.20 | (17 MB) | 193 (160) | 154 | 0.95 | long_scoreboard |
+| RECORD | PIECES | 64, 8, stamped | 1,191 | 0.37 | 0.45 | 1.20 | (20 MB) | 192 (160) | 197 | 1.48 | not_selected |
+| WRITE_SECTORS | REG | 64, 8, stamped | 1,170 | 0.40 | 0.50 | 1.43 | 1.05 | 367 (256) | 314 | 0.70 | long_scoreboard |
+| WRITE_ONE | REG | 64, 1, 32-byte grain | 1,488 | 0.51 | 0.51 | 1.00 | 0.97 | 256 (256) | 155 | 0.44 | long_scoreboard |
+| WRITE_ONE | PIECES | 64, 1, 32-byte grain | 1,282 | 0.44 | 0.49 | 1.24 | 0.97 | 316 (256) | 240 | 0.59 | short_scoreboard |
+| READ_ONE | REG | 64, 1, 32-byte grain | 1,857 | 0.58 | 0.58 | 1.00 | (2 MB) | 192 (192) | 52 | 0.48 | long_scoreboard |
+| READ_ONE | PIECES | 64, 1, 32-byte grain | 2,017 | 0.63 | 0.63 | 1.00 | (3 MB) | 192 (192) | 89 | 0.92 | mio_throttle |
+| RECORD | REG | 64, 1, 32-byte grain | 1,913 | 0.59 | 0.59 | 1.00 | (2 MB) | 160 (160) | 54 | 0.62 | long_scoreboard |
+| RECORD | PIECES | 64, 1, 32-byte grain | 2,376 | 0.74 | 0.74 | 1.00 | (3 MB) | 160 (160) | 64 | 0.93 | mio_throttle |
+| WRITE_SECTORS | REG | 64, 1, 32-byte grain | 1,485 | 0.51 | 0.51 | 1.00 | 0.97 | 256 (256) | 188 | 0.53 | long_scoreboard |
+| WRITE_ONE | REG | 32, 8, 32-byte grain | 989 | 0.34 | 0.41 | 1.20 | 1.19 | 192 (160) | 250 | 0.38 | long_scoreboard |
+| WRITE_ONE | PIECES | 32, 8, 32-byte grain | 728 | 0.25 | 0.39 | 1.94 | 1.19 | 310 (160) | 321 | 0.35 | short_scoreboard |
+| READ_ONE | REG | 32, 8, 32-byte grain | 1,222 | 0.38 | 0.42 | 1.10 | (6 MB) | 140 (128) | 137 | 0.64 | long_scoreboard |
+| READ_ONE | PIECES | 32, 8, 32-byte grain | 1,207 | 0.38 | 0.41 | 1.10 | (6 MB) | 140 (128) | 175 | 0.80 | mio_throttle |
+| RECORD | REG | 32, 8, 32-byte grain | 1,194 | 0.37 | 0.37 | 1.01 | (5 MB) | 97 (96) | 135 | 0.83 | long_scoreboard |
+| RECORD | PIECES | 32, 8, 32-byte grain | 1,306 | 0.41 | 0.41 | 1.00 | (5 MB) | 96 (96) | 152 | 1.03 | mio_throttle |
 
 WHAT IT SHOWS.
-- THE WHOLE ATOMS (WRITE_ALL, READ_ALL), `d_v` 64: every row within 4.9% of its declared bytes, read and written (the widest WRITE_ALL by BULK, G 1): HELD.
-- THE WHOLE ATOMS (WRITE_ALL, READ_ALL), `d_v` 32: every row within 10.4% of its declared bytes, read and written (the widest READ_ALL by PRODUCER, G 8): MISSED.
+- THE WHOLE ATOMS (WRITE_ALL, READ_ALL), `d_v` 64: every row within 4.4% of its declared bytes, read and written (the widest WRITE_ALL by PIECES, G 1): HELD.
+- THE WHOLE ATOMS (WRITE_ALL, READ_ALL), `d_v` 32: every row within 10.3% of its declared bytes, read and written (the widest READ_ALL by PRODUCER, G 8): MISSED.
 - READ_ONE, `d_v` 64: 272 bytes read a leaf against the 192 declared, 1.42x to 1.43x: MISSED. At the 64-byte block's grain a leaf reads 256, the measured 16 to 19 bytes over it.
 - RECORD, `d_v` 64: 192 bytes read a leaf against the 160 declared, 1.20x to 1.21x: MISSED. At the 64-byte block's grain a leaf reads 192, the measured within 1 of it.
 - READ_ONE, `d_v` 32: 216 bytes read a leaf against the 128 declared, 1.69x to 1.70x: MISSED. At the 64-byte block's grain a leaf reads 192, the measured 24 to 25 bytes over it.
 - RECORD, `d_v` 32: 128 bytes read a leaf against the 96 declared, 1.34x: MISSED. At the 64-byte block's grain a leaf reads 128, the measured within 1 of it.
-- WRITE_ONE reads more than it declares in every form, and the rings more than REG: 427 bytes a leaf by
-  PIECES against REG's 366 at `d_v` 64, G 1 (414 against 298 at `d_v` 32, G 8); its written
-  bytes are its declared ones within 6% at `d_v` 64.
-- A stamped row reads within 1.0% of its twin's bytes.
+- The walk's form: PRODUCER runs 0.10x to 0.99x of PIECES' rate on every pattern both run.
+- A stamped row's rate lies within 7.9% of its twin's (the widest RECORD by
+  REG).
 
-THE PREDICTION'S PRICE NAMED. The L2 does not fetch a scattered miss at the sector's 32 bytes: the record's leaves read
-the 64-byte blocks their records span, within 1.3 bytes, and the ruled page's scattered leaf reads its blocks and a residual
-beside them. Every scattered pattern's floor is priced on 64-byte blocks from here; the timed rows' bands that rest on
-the 32-byte grain (every ONE pattern and RECORD) are re-based on it with the next recorded run.
+THE PREDICTION'S PRICE NAMED. Under the device's fetch granularity the L2 does not fetch a scattered miss at the sector's
+32 bytes: the record's leaves read the 64-byte blocks their records span, within 1.2 bytes, and the ruled
+page's scattered leaf reads its blocks and a residual beside them.
 
-Record: `data:records/fsla/measure/lab/decode_ring.run/20261128T085609Z-468416-ebc1cbff/output.json`.
+THE SECOND RUN'S QUESTIONS, AGAINST THEIR PREDICTIONS.
+- THE ISSUE AT G = 8: READ_ALL by PIECES executes 230 instructions a position at G 1 and 566
+  at G 8 (predicted 229 and 564), WRITE_ALL 778 and 1,124 (predicted about 773 and 1,115); at
+  G 8 the SM issues 2.12 a cycle on READ_ALL and 1.47 on WRITE_ALL, 0.67 and
+  0.46 of P6: HELD, the issue does not bind. The leading stall at G 8 on READ_ALL is
+  `not_selected` (predicted `short_scoreboard`): MISSED. The G = 8 drop's price is still unnamed.
+- A PARTIAL SECTOR'S STORE: WRITE_SECTORS by REG reads 366 bytes a leaf at G 1 against WRITE_ONE's
+  366 and runs 1.00x its rate
+  (1.00x at G 8): within 0.4% in both, HELD. A partial sector's
+  store reads nothing at its write-back.
+- THE FETCH GRANULARITY: held to 32 bytes, a scattered read leaf reads 192 bytes at `d_v` 64 (predicted 192 to
+  216) and a record's 160 (predicted 160); at `d_v` 32 140 and
+  96: HELD. The 64-byte grain is the device's limit, which a step sets. WRITE_ONE
+  by REG reads 256 bytes a leaf there (1.00 of its declared sectors); by PIECES 316: the rings' excess over
+  REG stands at either grain. The rates rise less than the bytes fall: PIECES' READ_ONE 1.11x (predicted 1.15 to
+  1.30x): MISSED; REG's 1.11x; RECORD by PIECES 1.07x.
+
+Records: `data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json` (the timed run) and `data:records/fsla/measure/lab/decode_ring.run/20261128T100741Z-556521-1c50af33/output.json` (the counters).
