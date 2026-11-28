@@ -773,13 +773,15 @@ def _lab_run_impl(ctx):
         binary = [f for f in ctx.files.experiment if f.basename.startswith(name + ".") and "." not in f.basename[len(name) + 1:]]
         if len(binary) != 1 or not ctx.file.stamp or not ctx.attr.workspace:
             fail("%s: an experiment's run takes its target (`lab_experiment`, which builds `<name>.<arch>`), the stamp and its workspace" % ctx.label)
-        built = 'built="$(dirname "$(readlink -f %s)")"\nstamp="$(readlink -f %s)"\n' % (
+        sanitizer = [f for f in ctx.files._sanitizer if f.basename == "compute-sanitizer"]
+        built = 'built="$(dirname "$(readlink -f %s)")"\nstamp="$(readlink -f %s)"\nsanitizer="$(readlink -f %s)"\n' % (
             shell.quote(binary[0].short_path),
             shell.quote(ctx.file.stamp.short_path),
+            shell.quote(sanitizer[0].short_path),
         )
         label = "@%s//%s:%s" % (ctx.attr.workspace, ctx.label.package, ctx.label.name)
-        experiment = '--built "$built" --stamp "$stamp" --label %s %s ' % (shell.quote(label), shell.quote(name))
-        files = files + ctx.files.experiment + [ctx.file.stamp]
+        experiment = '--built "$built" --stamp "$stamp" --label %s --sanitizer "$sanitizer" %s ' % (shell.quote(label), shell.quote(name))
+        files = files + ctx.files.experiment + [ctx.file.stamp] + ctx.files._sanitizer
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, _LAB_RUN.format(
         tool = shell.quote(ctx.attr.tool),
@@ -801,6 +803,7 @@ lab_run = rule(
         "experiment": attr.label(doc = "an experiment's target (`lab_experiment`): its build, in the runfiles, is what the lab runs and reads"),
         "stamp": attr.label(allow_single_file = True, doc = "the workspace's stamp (`workspace_stamp`), the commit an experiment's run is stored against"),
         "workspace": attr.string(doc = "the repository's module name (`native.module_name()`): an experiment's run stores its samples at `@<workspace>//<package>:<name>`, its own label"),
+        "_sanitizer": attr.label(default = "@cuda_tools//:compute_sanitizer", doc = "the toolkit's compute-sanitizer, its libraries beside it: an experiment's run's `sanitize`"),
     },
     doc = "The lab (`tools/lab.py`, or `tool`: the floor model) run by `bazel run` in the checkout, handed the " +
           "pinned data's root as `FSLA_DATA` and the directory of warpline's `warpline` package as `FSLA_WARPLINE_PYTHON`; " +

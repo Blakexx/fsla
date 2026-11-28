@@ -15,6 +15,7 @@ store (`fsla_devtools.results`) at its run target's label: a sample of the recor
     bazel run //measure/lab:smem_rates.run [-- run [--reps 7] [--force] [--blocks N] [--no-store]]
     bazel run //measure/lab:smem_rates.run -- sass [KERNEL_REGEX] [--full]
     bazel run //measure/lab:smem_rates.run -- ncu --metric lts__t_sectors_srcunit_tex_op_read.sum [--no-store]
+    bazel run //measure/lab:smem_rates.run -- sanitize [--tool memcheck|racecheck|synccheck|initcheck] [--timeout S]
     bazel run //tools:lab -- list
     bazel run //tools:lab -- trace carry_window [--blocks N] [--row REGEX]
     bazel run //tools:lab -- page carry_window --instance LABEL
@@ -957,6 +958,25 @@ def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
         print(line)
 
 
+def sanitize(name: str, tool: str, timeout: int) -> int:
+    """THE EXPERIMENT UNDER THE TOOLKIT'S COMPUTE-SANITIZER (the graph's, pinned with nvcc: `@cuda_tools//:compute_sanitizer`,
+    handed in by the run target): one repetition, its inputs written first, killed at `timeout` seconds; its report printed,
+    nothing recorded. A device fault a run cannot place is placed here: the sanitizer names the kernel, the access and the
+    source line (the lab compiles `-lineinfo`)."""
+    exp = build(name, checked.device_arch(), "sanitize")
+    extra, _digests = inputs(name)
+    command = [str(HANDED["sanitizer"]), "--tool", tool, "--error-exitcode", "1", "--show-backtrace", "device",
+               str(exp.binary), "--reps", "1", *extra]
+    try:
+        done = subprocess.run(command, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        said(e.stdout, e.stderr)
+        raise SystemExit(f"lab: {name} under compute-sanitizer {tool} was killed at {timeout} s") from None
+    said(done.stdout, done.stderr)
+    print(f"lab: {name} under compute-sanitizer {tool}: " + ("clean" if done.returncode == 0 else f"exit {done.returncode}"))
+    return done.returncode
+
+
 def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
     """KERNEL_STANDARDS section 29: the variants whose outputs failed their check, and (past the debts) the recorded
     variants with neither a check nor a stated reason for none -- a result belongs to the variant whose label it starts
@@ -1423,17 +1443,17 @@ def show_sass(name: str, pattern: str | None, full: bool, arch: str | None) -> i
 
 #: the commands that read an experiment's build, run from its run target (`//measure/lab:<name>.run -- <command>`, `run`
 #: when none is given); the others read records, from `//tools:lab`
-BUILT_COMMANDS = ("run", "sass", "ncu", "ledger", "waits", "steps")
+BUILT_COMMANDS = ("run", "sass", "ncu", "ledger", "waits", "steps", "sanitize")
 
 
 def handed(argv: list[str]) -> list[str]:
-    """An experiment's run target's command line (`--built DIR --stamp FILE --label LABEL NAME [COMMAND ARGS...]`,
-    bazel/defs.bzl's `lab_run`) as the driver's own (`COMMAND NAME ARGS...`), its build, stamp and label kept in
-    `HANDED`."""
+    """An experiment's run target's command line (`--built DIR --stamp FILE --label LABEL --sanitizer PATH NAME [COMMAND
+    ARGS...]`, bazel/defs.bzl's `lab_run`) as the driver's own (`COMMAND NAME ARGS...`), its build, stamp, label and the
+    graph's compute-sanitizer kept in `HANDED`."""
     if argv[:1] != ["--built"]:
         return argv
-    _, built, _, stamped, _, label, name, *rest = argv
-    HANDED.update(built=Path(built), stamp=Path(stamped), label=label)
+    _, built, _, stamped, _, label, _, sanitizer, name, *rest = argv
+    HANDED.update(built=Path(built), stamp=Path(stamped), label=label, sanitizer=Path(sanitizer))
     command, *rest = rest or ["run"]
     if command not in BUILT_COMMANDS:
         raise SystemExit(f"lab: an experiment's run target runs {', '.join(BUILT_COMMANDS)}; "
@@ -1501,6 +1521,11 @@ def main() -> int:
                                                     "store's checkout, or `--no-store`'s scratch store)")
     t.add_argument("--skip", type=int, default=3, help="the first windows left out of the steady span")
     t.add_argument("--html", type=Path, help="write three windows of each row's first CTA here, a lane a warp")
+    sz = sub.add_parser("sanitize", help="one repetition under the toolkit's compute-sanitizer, its report printed, nothing "
+                                          "recorded: where a device fault is")
+    sz.add_argument("experiment")
+    sz.add_argument("--tool", default="memcheck", choices=("memcheck", "racecheck", "synccheck", "initcheck"))
+    sz.add_argument("--timeout", type=int, default=1800, help="seconds before the run is killed")
     pg = sub.add_parser("page", help="regenerate an experiment's page's measured section from its record")
     pg.add_argument("experiment")
     pg.add_argument("--instance", required=True, help="the rented box's label, which words the page's card line")
@@ -1530,6 +1555,8 @@ def main() -> int:
         return timelines(args.experiment, args.row, selected, args.skip, args.html)
     if args.cmd == "page":
         return page(args.experiment, args.instance)
+    if args.cmd == "sanitize":
+        return sanitize(args.experiment, args.tool, args.timeout)
     if args.cmd == "ledger":
         if args.static:
             return static_ledger(args.experiment, args.kernel, args.arch)
