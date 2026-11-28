@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A DEVELOPMENT BUILD'S NARROWED CONTRACT (`hardware/kernels/<kernel>/descriptors/dev/`, `--//:contract`, docs/build.md#narrowed): a narrowed contract is a descriptor of its
 own, marked narrowed and inside the full contract; the arm generator built under it compiles exactly the arms it reaches (fewer than the full
-contract's sixteen); the run time built under it refuses a call outside it, naming it; the full contract is the default. No GPU."""
+contract's sixty-four); the run time built under it refuses a call outside it, naming it; the full contract is the default. No GPU."""
 from __future__ import annotations
 
 import json
@@ -24,9 +24,9 @@ PLAN = ROOT / "csrc" / "fsla" / "decode_plan_narrowed"
 FULL_PLAN = ROOT / "csrc" / "fsla" / "decode_plan"
 TOOL = ROOT / "csrc" / "fsla" / "plan_tool_narrowed" / "plan_tool"
 HOPPER = ",".join(f"{k}={v}" for k, v in registry.device_point().items())
-#: the call's facts beside `d_v`, `levels` and `decay`: a decode step over one batch-head, and the widths and write walks of a depth-2 call
-REST = ("batch_heads=1,width_bits_1=4,width_bits_2=5,width_bits_3=0,width_bits_4=0,"
-        "write_listed_1=0,write_listed_2=0,write_listed_3=0,write_listed_4=0")
+#: the call's facts beside `d_v`, `levels` and `decay`: a decode step over one batch-head, and the widths and level order of a depth-2 call
+REST = ("batch_heads=1,group=1,width_bits_1=4,width_bits_2=5,width_bits_3=0,width_bits_4=0,"
+        "stored_level_1=1,stored_level_2=2,stored_level_3=0,stored_level_4=0")
 
 
 def _plan(call: str):
@@ -43,7 +43,7 @@ def test_the_narrowed_contract_is_a_declared_descriptor_inside_the_full_one():
     registry.check()
     assert registry.narrowed(NARROWED, KERNEL)["narrowed"] is True
     full, narrowed = registry.contexts(KERNEL), registry.contexts(KERNEL, contract=NARROWED)
-    assert len(narrowed) == 2 < len(full) == 8
+    assert len(narrowed) == 8 < len(full) == 32
     assert {c.descriptor for c in narrowed} == {NARROWED}
     assert {c.descriptor for c in full} == {f"hopper_decode_d{depth}" for depth in (1, 2, 3, 4)}, "a narrowed contract is never part of the full one"
 
@@ -90,8 +90,8 @@ def test_a_narrowed_contract_narrows_the_kernel_that_declares_it_and_no_other():
 def test_the_arm_generator_under_the_narrowed_contract_compiles_exactly_the_arms_it_reaches():
     narrowed = json.loads((PLAN / "decode_arm_rows.json").read_text())["arms"]
     full = json.loads((FULL_PLAN / "decode_arm_rows.json").read_text())["arms"]
-    assert narrowed == [[32, 2, decay] for decay in (0, 1)]
-    assert len(narrowed) == 2 < len(full) == 16
+    assert narrowed == [[32, 2, decay, group] for decay in (0, 1) for group in (1, 2, 4, 8)]
+    assert len(narrowed) == 8 < len(full) == 64
     assert all(arm in full for arm in narrowed)
     record = (PLAN / "decode_selection_record.txt").read_text()
     assert f"from the {NARROWED} contract" in record and "levels=3" not in record
@@ -100,7 +100,7 @@ def test_the_arm_generator_under_the_narrowed_contract_compiles_exactly_the_arms
 def test_the_run_time_under_the_narrowed_contract_plans_inside_it():
     run = _plan("d_v=32,levels=2,decay=1")
     assert run.returncode == 0, run.stderr
-    assert "arm: d_v=32 levels=2 decay=1" in run.stdout
+    assert "arm: d_v=32 levels=2 decay=1 group=1" in run.stdout
 
 
 @pytest.mark.parametrize("call, fact", [("d_v=64,levels=2,decay=1", "d_v=64"), ("d_v=32,levels=3,decay=1", "levels=3"),

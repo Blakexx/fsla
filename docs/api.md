@@ -32,14 +32,14 @@ y, _ = fsla.prefill(factors, v, masks, density)            # v: the bf16 values,
 ```python
 prefill(routes: RouteFactors, values: Tensor, masks: Masks, density: Tensor, *,
         state=None, decay: LeafMassDecay | None = None) -> (y, state)
-decode_step_gated(routes: RouteFactors, values: Tensor, masks: Masks, state, *,
-                  decay: LeafMassDecay | None = None) -> (y, state)
+decode_step(routes: RouteFactors, values: Tensor, state, *,
+            decay: LeafMassDecay | None = None) -> (y, state)
 ```
 
 `routes` is the `(q, k)` pair after the feature map. `values` is the value stream, the `[B, T, H_w, d_v]` projection in
 bf16 as `v_proj` writes it: no scale and no normalization ([§2.2](#values)).
-`masks` is the data beside the rows, like attention's mask (§2.6): decode's op computes with `r * m`, and the prefill's masks are the caller's
-guarantee about the rows. `density` is the prefill's own input (§2.6): a `torch.uint8` `[1 + G, D]` tensor, how full each level is for
+`masks` is the prefill's data beside the rows, like attention's mask (§2.6): the caller's guarantee about the rows. Decode
+takes none: it ballots the digits it loads (the owner, 2026-11-27, decode decision 2). `density` is the prefill's own input (§2.6): a `torch.uint8` `[1 + G, D]` tensor, how full each level is for
 each read head and the write side (255 is every digit live), which chooses how the work
 is laid out; decode takes none ("decode doesn't need it, once again it has its own design", the owner, 2026-11-24).
 `decay` is the recurrence dial (§3): decode has its arm, the prefill refuses it; leave it `None` for a prefill. `y` is
@@ -55,11 +55,11 @@ call's steps: the prefill's holds the leaf groups' mask words and counts the
 mask-preparation pass prepares ([`architecture/mask-preparation.md`](architecture/mask-preparation.md#the-mask-preparation-pass)), and its layout is [`mask_prepare_layout.h`](internals/common/plan/mask_prepare_layout.md); decode needs
 none. The state is its own argument, in and out. None of these changes the mathematical output, at most rounding within the oracle's tolerance.
 
-`decode_step_gated` has no host participation and is capturable in a CUDA graph: it reads and updates the state's plane in place and returns
+`decode_step` has no host participation after a sequence's first step and is capturable in a CUDA graph: it reads and updates the state's plane in place and returns
 `(y, state)`. The step's second call builds its descriptor by a memoized lookup: no device read and no allocation.
 
-<a id="batch-heads"></a>A decode step serves B times H from 1 to 536870911 (`2^29 - 1`: within what the step's work queue of `3 B H + 2` int32
-counters indexes); the step's descriptor states it as the `batch_heads` fact and a step outside it is refused when the descriptor is made.
+<a id="batch-heads"></a>A decode step serves B times H_w write heads from 1 to 536870911 (`2^29 - 1`: within what the step's work queue
+of `3 B H_w + 2` int32 counters indexes), each read by its G = H / H_w query heads, G in {1, 2, 4, 8}; the step's descriptor states it as the `batch_heads` fact and a step outside it is refused when the descriptor is made.
 
 `state` is `None` (a stateless call, returning `(y, None)`) or a state object,
 which is mutated in place and handed back. THE PREDICATE IS `state is not None` — there
@@ -120,7 +120,7 @@ validating its operands: a prefill is refused there as `KernelNotBuilt` naming
 `prefill` while no carry is built, operands that are not on a CUDA device are refused there naming the device, and any other call outside the contract
 is refused naming the facts. A call that carries a gradient is refused by name before any of them (`BackwardNotImplemented`).
 
-**A walk is an action.** `write_listed_k` (decode's call) states whether the write side of level `k` is walked by its lists (1) or digit by digit (0). The producer's rule chooses it from the declaration (a side whose activation has exact zeros is walked by its lists); a walk costs time and never the result. The prefill's call states no walk and no density fact: each side's per-level densities are the call's own input (§2.6), and the prefill's kernels derive their groups and the CTA's carve from them ([`internals/common/plan/prefill_launch.md`](internals/common/plan/prefill_launch.md)).
+**A walk is no fact of a call.** Neither call states how a side is walked: the decode step ballots its own digits, and the prefill's per-level densities are the call's own input (§2.6). The prefill's call states no density fact: each side's per-level densities are the call's own input (§2.6), and the prefill's kernels derive their groups and the CTA's carve from them ([`internals/common/plan/prefill_launch.md`](internals/common/plan/prefill_launch.md)).
 
 **There is no plan object.** Everything a launch derives from the facts -- the carve, the window, the grid, the workspace's layout --
 is computed by a family's ONE launch function in `common/plan/`, right before the launch, and never stored; the segment plan is the
@@ -448,9 +448,8 @@ shared across read heads and the write side's is never duplicated for them. A ma
 attention's mask (ruled 2026-11-22). The masks are validated for shape, dtype and device, never for
 their values. What a bit says depends on the consumer.
 
-**DECODE computes with `r * m`**, the product under the mask: a bit under a nonzero row drops that digit's term, a bit over a
-zero row adds nothing, and the oracle (`fsla.naive_fsla(..., masks=)`) is the result the data fixes. The backward saves the masks and they
-carry no gradient: a masked coefficient's gradient is zero.
+**DECODE TAKES NO MASK** (the owner, 2026-11-27, decode decision 2): the step ballots the digits it loads, so its result is the
+rows' alone, the oracle's over the rows.
 
 **The PREFILL's published math is over the rows and the values**, and its mask is a guarantee from the caller (the owner, 2026-11-24:
 "if it's zero you are guaranting to use this value is zero. If it's not zero, you will get a wrong answer. If it's 1, it can be anything"):
@@ -461,18 +460,17 @@ the masks are a suggestion the kernels may take. The oracle keeps computing rows
 
 ```python
 fsla.Masks(consumer, read, write)   # write: one int32 tensor a level; read: one such tuple a read head, G of them
-                                    # (prefill: an entry may be None, dense); consumer = "prefill" | "decode"
+                                    # (an entry may be None, dense); consumer = "prefill" (the decode step takes no masks)
 ```
 
-The producer emits them in the layout of the consumer it is made for (`produce_prefill` the prefill's, `produce_decode` the decode step's), so no
-conversion stands between the producer and the op, and each op documents the layout it reads:
+The producer emits the prefill's masks (`produce_prefill`; `produce_decode` returns the routes and the raw values alone), so no
+conversion stands between the producer and the op:
 
 | consumer | a level's mask | bit |
 |---|---|---|
 | `"prefill"` (`prefill`, `FSLA.forward`) | int32 `[B, H_w, ceil(T / 32), width_l]` a (head, level), TOKEN-packed | bit `t % 32` of word `t // 32` = token `t` live at that digit |
-| `"decode"` (`decode_step_gated`) | int32 `[B, H, ceil(width_l / 32)]`, DIGIT-packed, one token | bit `d % 32` of word `d // 32` = digit `d` live |
 
-Bits past `T` (prefill) or past `width_l` (decode) are zero. **THE DENSE FLAG IS THE DENSITY BYTE 255** (CONSTITUTION R9): a level-side whose byte is 255 is computed with every digit live and its mask is never
+Bits past `T` are zero. **THE DENSE FLAG IS THE DENSITY BYTE 255** (CONSTITUTION R9): a level-side whose byte is 255 is computed with every digit live and its mask is never
 read, so in the prefill layout its entry in the bundle may be ABSENT (`None`). An absent entry's byte is 255: that is its supplier's duty, as a mask's
 guarantee is, and the call does not check it (it validates no value of the masks or the density, and reads nothing back to the host). The library's
 producer and helpers leave a level-side's mask absent, and state its byte 255, exactly where its declared activation cannot make exact zeros (softmax
@@ -480,8 +478,7 @@ today; on the read side, the head's own entry's, a tied entry reading the write 
 Each read head's level is its own: one head's level may be absent and 255 while another's on the same level holds a mask, and each has its own
 density byte; a (head, level) that
 can make zeros (entmax, and an opaque level) always gets its mask, however dense its data turns out, and where its count rounds to 255 it is computed
-densely too, which is exact (the owner: "It's fine if we mark something as dense when it's possible it's like 99.99 due to rounding or whatever ... the non zero flag is also data, and in this case there is no mask to disagree with"). The kernels are not built. The oracle multiplies nothing for an absent entry. DECODE is unchanged: its masks are
-made for every level-side, an all-live one where the activation has no exact zeros, and a decode bundle with an absent entry is refused by name. The rows, scales and values need no conversion: the producer already emits them as the consumers read them
+densely too, which is exact (the owner: "It's fine if we mark something as dense when it's possible it's like 99.99 due to rounding or whatever ... the non zero flag is also data, and in this case there is no mask to disagree with"). The kernels are not built. The oracle multiplies nothing for an absent entry. The rows, scales and values need no conversion: the producer already emits them as the consumers read them
 (u8 `[B, T, H, width_l]` rows and fp32 `[B, T, H]` scales, raw bf16 `[B, T, H_w, d_v]` values).
 
 **The density is the prefill's own input, beside the masks** (the owner, 2026-11-24: "I almost think weights should be outside the masks? They
@@ -522,8 +519,7 @@ helpers write from the declaration without reading any data; `density_of_masks` 
 
 ## 3. The decay-source slot
 
-**OUTSIDE THE FIRST PAPER'S SCOPE.** Decode builds a decay arm, checked against the oracle (`tests/oracle/test_decode_vs_oracle.py`'s
-decay rows); the prefill has none and refuses a decay (§2). The source classes below are the declared surface.
+**OUTSIDE THE FIRST PAPER'S SCOPE.** Decode builds a decay arm, checked against the oracle (the walk's decay rows, owed); the prefill has none and refuses a decay (§2). The source classes below are the declared surface.
 
 Where the recurrence's forgetting rates would come from is a CHOICE, and the recurrence could
 not tell the answers apart:

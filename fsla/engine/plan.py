@@ -52,20 +52,16 @@ class PrefillLaunch:
 
 @dataclass(frozen=True, slots=True)
 class DecodeOperands:
-    """The decode step's data. The bundle's own ``[B, 1, H, width_l]`` unit-max coefficient rows (u8) and their fp32
-    ``[B, 1, H]`` maxima, per side; the masks' per-level words, DIGIT-packed int32 ``[B, H, ceil(width_l / 32)]`` per
-    side (the step computes with ``r * m``; :mod:`fsla.routing.masks`); the dials; the value ``[B, 1, H, d_v]`` bf16
-    against the token's largest channel and its fp32 ``[B, 1, H]`` scale; the state plane."""
+    """The decode step's data: the bundle's own ``[B, 1, H, width_l]`` read and ``[B, 1, H_w, width_l]`` write unit-max
+    coefficient rows (u8) and their fp32 ``[B, 1, heads]`` maxima, per side; the dials; the raw bf16 value ``[B, 1, H_w,
+    d_v]`` (docs/CONSTITUTION.md#r17); the state plane. No masks: the step ballots its own digits."""
 
     read: tuple[torch.Tensor, ...]
     write: tuple[torch.Tensor, ...]
     read_scale: tuple[torch.Tensor, ...]
     write_scale: tuple[torch.Tensor, ...]
-    read_mask: tuple[torch.Tensor, ...]
-    write_mask: tuple[torch.Tensor, ...]
     dials: torch.Tensor | None
     v: torch.Tensor
-    v_scale: torch.Tensor
     state_plane: torch.Tensor
 
 

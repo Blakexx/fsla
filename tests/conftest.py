@@ -65,16 +65,18 @@ def one_read_head(out: dict) -> dict:
     return {key: value[0] if key in per_head or key.startswith("read_leaf_") else value for key, value in out.items()}
 
 
-def reference_produce(layer, x, consumer=None):
-    """THE REFERENCE PRODUCER: ``(routes, values, masks)`` of a layer's producer by the torch composition
-    (`fsla.ops.produce._composition`, the fp64, host and gradient path), never the CUDA produce kernel. The masks come
-    in the layout of ``consumer`` (the prefill's by default; ``fsla.routing.masks.DECODE`` is the decode step's). A test that makes
-    operands for a kernel it tests takes them from here; a test of the producer calls `layer._produce`."""
-    from fsla.ops.produce import _composition
-    from fsla.routing.masks import PREFILL
+def reference_produce(layer, x):
+    """THE REFERENCE PRODUCER: ``(routes, values, masks)`` of a layer's prefill producer by the torch composition
+    (`fsla.ops.produce._composition`, the fp64, host and gradient path), never the CUDA produce kernel: the values a
+    ScaledBlock in the VALUES form, the masks token-packed. A test that makes operands for a kernel it tests takes them
+    from here; a test of the producer calls `layer._produce`."""
+    from fsla.ops.produce import _composition, _masks
+    from fsla.routing import quant
 
-    return _composition(x, layer.routing, layer.routing.layout(layer.group), layer._weights(x),
-                        PREFILL if consumer is None else consumer)
+    layout = layer.routing.layout(layer.group)
+    routes, v, read_levels, write_levels, support = _composition(x, layer.routing, layout, layer._weights(x))
+    masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
+    return routes, quant.ScaledBlock.quantize(v, quant.VALUES), masks
 
 
 def _kernels_of(item) -> list[str]:

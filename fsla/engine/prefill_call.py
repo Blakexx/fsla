@@ -14,7 +14,6 @@ from typing import Any
 
 import torch
 
-from fsla.engine.facts import planes
 from fsla.engine.facts.call import refuse_backward
 from fsla.engine.plan import PrefillLaunch, PrefillOperands, PrefillWorkspace
 from fsla.engine.trace import span
@@ -25,9 +24,7 @@ from fsla.routing.masks import PREFILL, Masks
 class PrefillContext:
     """One segment's RAW inputs -- everything before a single fact is found.
 
-    `state` is the facade's :class:`~fsla.FSLAState`, which owns its own plane;
-    `state_in` is the same fact handed in directly, which is how a caller drives the
-    kernels without the state object.
+    `state` is the facade's :class:`~fsla.FSLAState`, which owns its own plane, or ``None`` for a stateless call.
     """
 
     routes: Any
@@ -36,24 +33,14 @@ class PrefillContext:
     density: Any
     decay: Any = None
     state: Any = None
-    state_in: torch.Tensor | None = None
-    want_state: bool = False
 
 
-def backing(state_in, want_state, routes, d_v):
-    """The plane a launch stores into -- and for a CONTINUATION it is the plane it reads.
-
-    A FRESH PLANE IS ZEROED, and that is the price of the store predicate: the exit
-    sweep writes the atoms this call WRITES and no others, so the atoms it skips must
-    already hold the zero state. It is one fill per SEQUENCE, never per call.
-
-    A continued sequence advances its state IN PLACE (docs/internals/state.md#the-dense-continuation).
-    Only a FRESH bind allocates.
-    """
+def backing(state, routes, d_v):
+    """The plane a stateful call reads and stores into, IN PLACE: the state's own, zeroed where the state was constructed
+    (docs/internals/state.md#the-dense-continuation), after the state checks the call against its format; ``None`` for a
+    stateless call."""
     with span("backing"):
-        if not want_state:
-            return None
-        return planes.state_plane(routes, d_v=d_v, zeros=True) if state_in is None else state_in
+        return None if state is None else state._entry(routes, d_v=d_v)
 
 
 def launch(descriptor, workspace, routes, values, masks, density, decay, state_in, state_out):
@@ -83,12 +70,14 @@ def descriptor_of(ctx: PrefillContext):
     """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, whether a decay is handed, whether a state is
     handed, and the operands' device. Memoized by the call and the device (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is
     `fsla.ops._ext.device_index`'s and the unbuilt-kernel refusal the owed descriptor's, both when the descriptor is made."""
+    from fsla._state import level_order
     from fsla.ops._ext import device_index
     from fsla.ops.produce import _prefill_descriptor
 
     routes = ctx.routes
+    order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology, routes.group)
     return _prefill_descriptor(routes.topology, ctx.values.width, ctx.decay is not None, routes.tokens, routes.batch * routes.heads,
-                               ctx.want_state or ctx.state is not None, device_index(routes.device))
+                               ctx.state is not None, order, device_index(routes.device))
 
 
 def validate_context(ctx: PrefillContext) -> None:
@@ -134,7 +123,7 @@ def validate_context(ctx: PrefillContext) -> None:
         decay.validate_against(routes.topology)
     if ctx.state is not None and not isinstance(ctx.state, FSLAState):
         raise TypeError(
-            "prefill's `state` argument is a fsla.FSLAState from fsla.dense_state(), got "
+            "prefill's `state` argument is a fsla.FSLAState (fsla.dense_state(...), or a layer's new_state), got "
             f"{type(ctx.state).__name__}. A raw tensor is not one: the state owns its own "
             "plane and the shape it is bound to.")
     if type(ctx.masks) is not Masks:
@@ -164,15 +153,14 @@ def _check_density(density, routes) -> None:
 
 def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Tensor | None]:
     """Run the prefill over a VALIDATED `ctx` and its `descriptor` (:func:`validate_context`, which the caller runs in its own
-    grad mode): ``(y, state_out)``, the plane the call stored into or ``None``.
+    grad mode): ``(y, plane)``, the state's plane the call advanced in place, or ``None``.
 
     The intra reads the bundle; the carry leg's floating operands are `fsla.ops.prefill`'s,
     dequantized there once a call until the carry reads the rows.
     """
     from fsla.ops import prefill as prefill_ops
 
-    state_out = backing(ctx.state_in, ctx.want_state, ctx.routes, ctx.values.width)
+    plane = backing(ctx.state, ctx.routes, ctx.values.width)
     workspace = prefill_ops._build_workspace(descriptor)
-    num, den = launch(descriptor, workspace, ctx.routes, ctx.values, ctx.masks, ctx.density, ctx.decay, ctx.state_in,
-                      state_out)
-    return post(num, den, ctx.routes), state_out
+    num, den = launch(descriptor, workspace, ctx.routes, ctx.values, ctx.masks, ctx.density, ctx.decay, plane, plane)
+    return post(num, den, ctx.routes), plane

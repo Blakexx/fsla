@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE PRODUCER: one call from a stretch of tokens to the bundle -- the routes and the values, in the internal format.
 
-    routes, values, masks, density = produce_prefill(x, routing, weights)     # or produce_decode: the decode step's layout, no density
+    routes, values, masks, density = produce_prefill(x, routing, weights)     # or produce_decode: (routes, raw v), no masks
 
 The layer declares WHAT it routes (:class:`fsla.routing.producer.Routing`) and owns the weights; these two are the one primitive per
 consumer that computes the bundle from them, and the masks beside it in the layout of that consumer (:mod:`fsla.routing.masks`). The heads, the
@@ -30,7 +30,7 @@ from fsla.ops.descriptor import Descriptor, call_facts, descriptor
 from fsla.routing import quant
 from fsla.routing.entmax.production import production_routing_levels
 from fsla.routing.factors import RouteFactors
-from fsla.routing.masks import DECODE, PREFILL, Masks, density_of_masks, pack_digits, pack_tokens
+from fsla.routing.masks import PREFILL, Masks, density_of_masks, pack_tokens
 from fsla.routing.producer import Routing
 from fsla.routing.projection import RouterLayout, router_logits
 from fsla.routing.quant import ScaledBlock
@@ -75,29 +75,33 @@ def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
     """``x [B, T, hidden]`` -> ``(RouteFactors, values, Masks, density)``, the operands the prefill takes, the values a
     :class:`~fsla.routing.quant.ScaledBlock` in the ``VALUES`` form, the masks token-packed (:data:`fsla.routing.masks.PREFILL`)
     and the density ``[2, D]`` of those masks (:func:`fsla.routing.masks.density_of_masks`, after the solve; a level-side whose activation
-    cannot make exact zeros -- on the read side, no read head's -- has NO mask: its entry is ``None``, dense, and the byte 255).
-    ``group`` is ``G``, the query heads reading each write head (the layer's): the read side is ``H_w * G`` heads.
-    The fused kernel's on CUDA with no gradient -- not built on this line (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
-    routes, values, masks = _produce(x, routing, weights, PREFILL, group)
-    return routes, values, masks, density_of_masks(routes, masks)
+    cannot make exact zeros is 255): the fused kernel's on CUDA with no gradient -- not built on this line
+    (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
+    layout = _admitted(x, routing, weights, group)
+    routes, v, read_levels, write_levels, support = _composition(x, routing, layout, weights)
+    masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
+    return routes, ScaledBlock.quantize(v, quant.VALUES), masks, density_of_masks(routes, masks)
 
 
 def produce_decode(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *,
-                   group: int = 1) -> tuple[RouteFactors, ScaledBlock, Masks]:
-    """``x [B, 1, hidden]`` -> ``(RouteFactors, values, Masks)``, the operands the decode step takes, the masks digit-packed
-    (:data:`fsla.routing.masks.DECODE`), ``group`` as :func:`produce_prefill` takes it:
-    the fused kernel's on CUDA with no gradient -- not built on this line (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
-    return _produce(x, routing, weights, DECODE, group)
+                   group: int = 1) -> tuple[RouteFactors, torch.Tensor]:
+    """``x [B, 1, hidden]`` -> ``(RouteFactors, v)``, the operands the decode step takes: the bundle and the values RAW,
+    ``v_proj``'s output as it is (bf16 ``[B, 1, H_w, d_v]``; fp64 on the fp64 reference), no scale and no mask
+    (docs/CONSTITUTION.md#r17; the step ballots its own digits); ``group`` as :func:`produce_prefill` takes it: the fused
+    kernel's on CUDA with no gradient -- not built on this line (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
+    layout = _admitted(x, routing, weights, group)
+    routes, v, _read, _write, _support = _composition(x, routing, layout, weights)
+    return routes, v
 
 
-def _produce(x: torch.Tensor, routing: Routing, weights: ProducerWeights, consumer: str,
-             group: int) -> tuple[RouteFactors, ScaledBlock, Masks]:
+def _admitted(x: torch.Tensor, routing: Routing, weights: ProducerWeights, group: int) -> RouterLayout:
+    """The call's layout, after the shapes are checked and the unbuilt fused kernel is refused by name."""
     layout = routing.layout(group)
     _geometry(x, weights)
     operands = (x, weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W)
     if x.is_cuda and x.dtype != torch.float64 and not requires_backward(*(t for t in operands if t is not None)):
         not_built("produce")
-    return _composition(x, routing, layout, weights, consumer)
+    return layout
 
 
 def _geometry(x: torch.Tensor, weights: ProducerWeights) -> tuple[int, int]:
@@ -115,9 +119,9 @@ def _geometry(x: torch.Tensor, weights: ProducerWeights) -> tuple[int, int]:
     return num_heads, v_W.shape[0] // num_heads
 
 
-def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weights: ProducerWeights,
-                 consumer: str) -> tuple[RouteFactors, ScaledBlock, Masks]:
-    """The producer in torch: the fp64 and host reference, and the path a gradient takes."""
+def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weights: ProducerWeights):
+    """The producer in torch: the fp64 and host reference, and the path a gradient takes. ``(routes, v, read levels, write
+    levels, support)``: the bundle, the raw values ``[B, T, H_w, d_v]``, the public levels and the solve's support words."""
     B, T, _ = x.shape
     H_w, d_v = _geometry(x, weights)
     logits, gain_logits = route_logits(x, routing, weights, group=layout.group)
@@ -130,13 +134,11 @@ def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weight
                           device=x.device)
     write_levels = (write_levels[0] * g_write.unsqueeze(-1), *write_levels[1:])
     routes = RouteFactors.from_levels(routing.topology, read_levels, write_levels)
-    masks = _masks(layout, consumer, read_levels, write_levels, support, B=B, H_w=H_w)
 
     #: `v` FLOWS bf16 into the format (docs/api.md section 4.1); the fp64 reference computes it in fp64
     v_dtype = torch.float64 if x.dtype == torch.float64 else torch.bfloat16
     v = F.linear(x.to(v_dtype), weights.v_W.to(v_dtype))
-    values = ScaledBlock.quantize(rearrange(v, "b l (h d) -> b l h d", d=d_v), quant.VALUES)
-    return routes, values, masks
+    return routes, rearrange(v, "b l (h d) -> b l h d", d=d_v), read_levels, write_levels, support
 
 
 def route_logits(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, group: int = 1):
@@ -166,29 +168,24 @@ def _public(levels: tuple[torch.Tensor, ...], *, B: int, H: int) -> tuple[torch.
     return tuple(level.reshape(B, H, -1, level.shape[-1]).permute(0, 2, 1, 3) for level in levels)
 
 
-def _masks(layout: RouterLayout, consumer: str, read_levels, write_levels, support, *, B: int, H_w: int) -> Masks:
-    """THE MASKS the producer emits, in the layout of ``consumer``: a bit where the producer's own level is
-    nonzero (the producer knows what it gives). For the prefill, a level the CUDA solve wrote support words for takes
-    them as the kernel wrote them (:func:`_solve_words`); the host composition packs the floating level. A prefill level-side whose
-    declared activation cannot make exact zeros -- on the read side, no read head's -- gets no mask (``None``: dense); a read level
-    some heads of which can make zeros has one mask over every query head, a dense head's bits its rows'; the decode's masks are
-    made for every level-side."""
-    def packed(level: torch.Tensor) -> torch.Tensor:
-        return pack_tokens(level != 0) if consumer == PREFILL else pack_digits(level != 0)
-
+def _masks(layout: RouterLayout, read_levels, write_levels, support, *, B: int, H_w: int) -> Masks:
+    """THE PREFILL'S MASKS the producer emits, token-packed: a bit where the producer's own level is nonzero (the producer
+    knows what it gives). A level the CUDA solve wrote support words for takes them as the kernel wrote them
+    (:func:`_solve_words`); the host composition packs the floating level. A level-side whose declared activation cannot
+    make exact zeros -- on the read side, no read head's -- gets no mask (``None``: dense); a read level some heads of which
+    can make zeros has one mask over every query head, a dense head's bits its rows'."""
     walks = activation_walks(layout.topology)
     sides = []
     for side, levels in enumerate((read_levels, write_levels)):
         out = []
         for index, level in enumerate(levels):
-            if consumer == PREFILL and not walks[side][index]:
+            if not walks[side][index]:
                 out.append(None)
                 continue
-            words = None if support is None or consumer != PREFILL else _solve_words(
-                layout, index, side, support, B=B, H_w=H_w)
-            out.append(packed(level) if words is None else words)
+            words = None if support is None else _solve_words(layout, index, side, support, B=B, H_w=H_w)
+            out.append(pack_tokens(level != 0) if words is None else words)
         sides.append(tuple(out))
-    return Masks(consumer, *sides)
+    return Masks(PREFILL, *sides)
 
 
 def _solve_words(layout: RouterLayout, index: int, side: int, support, *, B: int, H_w: int) -> torch.Tensor | None:
@@ -219,32 +216,37 @@ def _solve_words(layout: RouterLayout, index: int, side: int, support, *, B: int
 
 def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int]:
     """The facts a call of ``kernel`` states per level: each width as its log2 (a level's width is a power of two,
-    ``fsla._state.StateFormat``'s law), the write side's walk of each level (:func:`activation_walks`) where the kernel's call facts name it (decode's ``write_listed_k``, 1 where it
-    walks the level by its lists; the prefill's facts are the widths and ``levels`` alone, its densities are the call's own input and no fact of it) and ``levels``;
-    a level beyond the call's depth is 0. The kernel's own call facts name how many levels its contract holds."""
+    ``fsla._state.StateFormat``'s law) and ``levels``; a level beyond the call's depth is 0. The kernel's own call facts
+    name how many levels its contract holds. No fact states a side's walk or density: the prefill's densities are the
+    call's own input, and decode ballots its own digits."""
     for level, width in enumerate(widths):
         if width < 1 or width & (width - 1):
             raise ValueError(f"level {level + 1}'s width is {width}: a level's width is a power of two (the contract states it as "
                              f"width_bits_{level + 1}, its log2)")
-    names = call_facts(kernel)
-    depth = sum(name.startswith("width_bits_") for name in names)
-    write_walk = activation_walks(topology)[1]
+    depth = sum(name.startswith("width_bits_") for name in call_facts(kernel))
     facts = {"levels": len(widths)}
     for level in range(depth):
-        have = level < len(widths)
-        facts[f"width_bits_{level + 1}"] = widths[level].bit_length() - 1 if have else 0
-        if f"write_listed_{level + 1}" in names:
-            facts[f"write_listed_{level + 1}"] = int(write_walk[level]) if have else 0
+        facts[f"width_bits_{level + 1}"] = widths[level].bit_length() - 1 if level < len(widths) else 0
     return facts
 
 
-@cache
-def _decode_descriptor(topology, d_v: int, decay: bool, batch_heads: int, device: int) -> Descriptor:
-    return descriptor(kernel="decode", device=device, d_v=d_v, decay=int(decay), batch_heads=batch_heads,
-                      **level_facts("decode", topology, tuple(topology.widths)))
+def order_facts(kernel: str, order: tuple[int, ...]) -> dict[str, int]:
+    """The state's level order as a call's facts (docs/internals/state.md#level-order): ``stored_level_k`` the declared
+    level (from 1) the state stores at position ``k`` from the outermost, 0 beyond the call's depth -- the runtime field
+    a kernel addresses the state's pages through."""
+    depth = sum(name.startswith("stored_level_") for name in call_facts(kernel))
+    return {f"stored_level_{k + 1}": order[k] + 1 if k < len(order) else 0 for k in range(depth)}
 
 
 @cache
-def _prefill_descriptor(topology, d_v: int, decay: bool, tokens: int, batch_heads: int, stateful: bool, device: int) -> Descriptor:
+def _decode_descriptor(topology, d_v: int, group: int, decay: bool, order: tuple[int, ...], batch_heads: int,
+                       device: int) -> Descriptor:
+    return descriptor(kernel="decode", device=device, d_v=d_v, group=group, decay=int(decay), batch_heads=batch_heads,
+                      **level_facts("decode", topology, tuple(topology.widths)), **order_facts("decode", order))
+
+
+@cache
+def _prefill_descriptor(topology, d_v: int, decay: bool, tokens: int, batch_heads: int, stateful: bool, order,
+                        device: int) -> Descriptor:
     return descriptor(kernel="prefill", device=device, d_v=d_v, decay=int(decay), tokens=tokens, batch_heads=batch_heads, stateful=int(stateful),
-                      **level_facts("prefill", topology, tuple(topology.padded_widths)))
+                      **level_facts("prefill", topology, tuple(topology.padded_widths)), **order_facts("prefill", order))

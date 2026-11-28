@@ -69,7 +69,7 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
     return out.reshape(*logical.shape[:-2], layout.bytes)
 
 
-def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (tests/integration/test_decode_fold.py)
+def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed: docs/internals/decode/decode.md#build-order)
     """The inverse view: stored ``[..., page_bytes]`` uint8 pages as the logical ``[..., 16, d_v + 1]`` fp32 -- every
     leaf-channel ``(hi << 8 | lo) * 2^e`` and the mass; ``hi_only`` reads what a READ-ONLY load reconstructs, the hi
     plane alone (``lo`` taken as zero). ORACLE AND BRIDGE ONLY: a measured path never rejoins a page on the host

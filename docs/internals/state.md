@@ -16,24 +16,17 @@ The state is an INTERFACE, `fsla.FSLAState` (an abstract base in `fsla/_state.py
 the dense state, `DenseState`, built by the public constructor `fsla.dense_state(...)` from the routing and the call's
 shape ([§2](#binding); the owner's ruling, recorded in
 [`DELETIONS.md`](DELETIONS.md): v1 targets the dense state only, and the state is an interface with one
-implementation per form, which each takes whatever parameters it needs). The interface below is the one built, a
-state that binds at its first call; construction from the routing replaces `bound` and the binding seams. The interface is:
+implementation per form, which each takes whatever parameters it needs). The interface is:
 
 | a caller may ask | |
 |---|---|
-| `format`, `bound`, `shape`, `device`, `dtype` | the descriptor, whether a call has bound it, `[B, H, N, cols]`, the bound device, the storage's dtype |
-| `carries` | whether anything is stored yet |
+| `format`, `shape`, `device` | the descriptor, `[B, H_w, N, cols]`, the state's device |
 | `materialize()`, `clone()` | the logical tensor for the oracle and a test; an eager deep copy |
 
-and the seam the ops take the plane in and hand it back through, private to the library: `_kernel_entry(routes, *, d_v)`
-binds the state to the call (or checks the call against what it is bound to) and returns the plane the kernel reads,
-`_kernel_commit(plane)` takes the plane a call that bound a FRESH state stored into, `_require_carrying()` refuses a
-decode step on a state with nothing to continue from, `_decode_entry(routes)` returns the plane a decode step
-updates in place, and the layer's segmentation takes the last two ([the view](#view)): `_bind_plane(*, batch, heads, widths, d_v, device)`
-binds the state from a call's shape facts alone and holds a zeroed plane where it carries nothing, and `_view(batch, heads)` is a state
-over a range of batch-heads sharing its plane. Everything that handles a state holds the interface; the dense state is the one thing that is
-constructed. `tests/unit/test_state_interface.py` pins the interface as built, a dense state constructed with no argument; NOT
-BUILT: the constructor's routing and shape ([§2](#binding)).
+and the seam the ops take the plane in through, private to the library: `_entry(routes, *, d_v)` checks the call's routing, write heads and value width against the state's
+format and returns the plane the kernel reads and updates in place (prefill and decode alike), and `_view(batch, heads)` is a state over a range of batch-heads sharing its plane
+([the view](#view)). Everything that handles a state holds the interface; the dense state is the one thing that is constructed.
+`tests/unit/test_state_interface.py` pins the interface as built.
 
 The dense state takes no storage parameter -- only the routing and the shape -- because each of the three it had was paging's, or had one built value: `pool_slack` and
 `backing` belong to a page arena, and `strategy` named a copy-on-write form that is future work with it
@@ -80,9 +73,7 @@ and its device ([`../api.md`](../api.md#the-state)): `[B, H, N, cols]` and the f
 allocated and zeroed there, and nothing about the format is learned from a call. `cols` needs `d_v`, which is NOT on
 the routing -- the value width is the value stream's own fact -- so it is the constructor's argument, and the layer's
 `layer.new_state(batch, device)` supplies its own. A layer or op whose routing or shape differs from the state's
-refuses it. The plane's contents advance in place each call; the format never changes. NOT BUILT: `fsla/_state.py`
-still builds an unbound state that binds `[B, H, N, cols]`, its format and its device at the first call that receives
-it (`_kernel_entry`, `_bind_plane`), taking `d_v` from `v.shape[-1]`.
+refuses it. The plane's contents advance in place each call; the format never changes. The constructor is `fsla.dense_state(routing, *, batch, write_heads, d_v, device, group=1)`.
 
 <a id="format"></a>**THE STATE OWNS ITS FORMAT**. What its construction fixes is a FORMAT DESCRIPTOR (`state.format`, a
 frozen `StateFormat`), and it is what every kernel derives its addressing from:
@@ -106,7 +97,8 @@ doubling on a level saves a fetch for each side whose size there still exceeds i
 dense draws the carve's doublings and the 16-digit floor on it rarely binds; and a token's live leaves lie in long
 contiguous runs. The order is recorded in the format. THE ORACLE AND `materialize()`
 REPORT LEAVES IN THE DECLARED LEVEL ORDER: the permutation the storage order applies is undone in those two places
-only, and nowhere else. NOT BUILT: the order today is the declared one.
+only, and nowhere else. The order is built: `fsla/_state.py`'s `level_order(topology, group)` computes it from the routing's declaration and the group, `format_of` records it in the
+format, and a call states it as the `stored_level_k` facts of its descriptor (the prefill's and the decode step's), which the launch reads as `stored`.
 
 <a id="stored-width"></a>**THE STORED WIDTH IS DECOUPLED FROM EXECUTION.** The state stores `d_v` rounded up to the
 format's 32-channel group and no further. A kernel whose tile is wider -- the prefill's 64 channels on the MMA's M
@@ -123,8 +115,7 @@ admission law is a second contract to keep in step with the first, and the two k
 partition ONE state.
 
 **Later calls are CHECKED against it, and a mismatch is a refusal at the seam naming
-the field that differs** — at `_kernel_entry` for a prefill call, at `_decode_entry` for a
-step. Two states of the same `N` and `cols` built from DIFFERENT widths have different
+the field that differs** — at `_entry`, for a prefill call and a decode step alike. Two states of the same `N` and `cols` built from DIFFERENT widths have different
 leaf orders, and interchanging them is refused, because the leaf order, the page rectangle and the value width are
 precisely what a
 kernel addresses bytes with — a state that disagrees with the call is not a risk for the
@@ -135,8 +126,8 @@ own. The descriptor is fixed for the state's life and travels with the
 
 **`tests/unit/test_state_contract.py` PINS THIS CONTRACT WITHOUT A KERNEL BODY**: the seven-field list above, each
  field's own
-refusal, and that `_kernel_entry` (prefill) and `_decode_entry` (decode) both build the
-call's presented format through `_format_of` and check it through `StateFormat.check` --
+refusal, and that `_entry`, the one seam of prefill and decode, builds the
+call's presented format through `format_of` and checks it through `StateFormat.check` --
 the same two calls, never a second comparison at either seam, which is the ADMISSION LAW
 paragraph above made structural.
 
@@ -194,10 +185,8 @@ atom a sweep skips must already hold what it carried in, so a continuation's exi
 
 The ORDER of a stateful call is the prefill call's and is stated there
 ([`engine/prefill_call.md`](engine/prefill_call.md)). What is the STATE's own
-is this: the call's entry checks the call's routing and shape against the state's format and hands back the plane, zeroed
-at construction for a state that carries nothing yet, and the launch advances it in place. NOT BUILT: today's
-`_kernel_entry` binds an unbound state's shape, device and format at the call and hands back `None` for a state that
-carries nothing, and `_kernel_commit` takes the final plane for a state that just bound.
+is this: the call's entry (`_entry`) checks the call's routing and shape against the state's format and hands back the plane, zeroed
+at construction for a state that carries nothing yet, and the launch advances it in place.
 
 ### <a id="four-shapes"></a>The kernel's four shapes, and no plane the caller did not make
 
@@ -249,16 +238,16 @@ range of one sequence's write heads, so its rows are ONE CONTIGUOUS RUN: sequenc
 are rows `[b0 * H + h0, (b1 - 1) * H + h1)`. `_view((b0, b1), (h0, h1))` is a `DenseState` whose plane is that slice of the caller's (no copy),
 whose shape is `[b1 - b0, h1 - h0, N, cols]` and whose format is the caller's with its page ids, `ids`, restated for those rows; a block whose
 rows are not one run, or a state that carries nothing, is refused. A call on the view is an ordinary continuation of a state of that shape:
-`_kernel_entry` checks the block's routing against the view's format and hands back the slice, the launch advances it in place, and the caller's
+`_entry` checks the block's routing against the view's format and hands back the slice, the launch advances it in place, and the caller's
 plane holds the update. The views of a call's blocks partition the rows, so no two blocks touch one row.
 
 The caller's state already covers the whole call: it was constructed from the routing and the call's shape facts alone (the batch, the
 write heads, the value width and the device, [§2](#binding)), never from a whole-call produce, which is the bundle segmentation exists to
 avoid. Its plane was zeroed at construction, so a block's first step on a state that carries nothing continues from the zero state, which is
 the fresh sequence, its skipped atoms already holding zero ([the continuation](#the-dense-continuation)). The state is checked against the
-call, and a carried plane is kept. NOT BUILT: the layer binds an unbound state to the whole call first (`_bind_plane`).
+call, and a carried plane is kept.
 `tests/unit/test_state_view.py` pins the view on the host: its rows, shape and format, that a write through it lands in the plane, its
-refusals, and the bind.
+refusals.
 
 ## <a id="arms"></a>5. There is one arm, and no bridge
 
@@ -271,7 +260,7 @@ the facade, and the dense-contents bridge that existed to carry it (`_dense_entr
 
 ## <a id="decode-seam"></a>5b. The `T = 1` seam
 
-`fsla.decode_step_gated(routes, values, masks, state, decay=...)` takes and
+`fsla.decode_step(routes, values, state, decay=...)` takes and
 returns the state exactly as `fsla.prefill` does. Two things live
 behind that seam:
 
@@ -280,15 +269,12 @@ behind that seam:
   membership test. The ORDER and the holding discipline are that step's page
   ([`engine/decode_step.md` §4](engine/decode_step.md#the-scratch)); what the state owes
   them is only its identity, which is what the scratch table is keyed on.
-* **The plane.** `_decode_entry` returns the state's own plane, not a copy, which is what makes the kernel's in-place
+* **The plane.** `_entry` returns the state's own plane, not a copy, which is what makes the kernel's in-place
   update the state's update, after checking the step's routing against the state's format
   ([`decode/decode.md#determinism`](decode/decode.md#determinism)).
 
-A decode step CONTINUES, so `_require_carrying` refuses a state that carries nothing —
-asked once by the decode family's `validate_context` before the step's first launch, and
-again at `_decode_entry` for a caller reaching the seam directly:
-there is no prefill at one token and no entry state to read. That is a computational
-impossibility and not a policy, which is the only kind of refusal this surface has.
+A decode step CONTINUES a state constructed for its call (`fsla.dense_state(...)`, or a layer's `new_state`): the plane exists from construction, zeroed where nothing is carried, so
+the step needs no verdict about whether anything was stored, and a state of another routing or shape is refused at `_entry` naming the field that differs.
 
 ## <a id="clone"></a>6. `clone()` is the transition
 

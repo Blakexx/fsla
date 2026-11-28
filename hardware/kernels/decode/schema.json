@@ -29,6 +29,13 @@
       "doc": "B times H, the call's independent streams: the extent the kernels' queues and grids are sized by"
     },
     {
+      "name": "group",
+      "type": "int",
+      "unit": "read heads a write head",
+      "read": "CALL",
+      "doc": "G = H / H_w, the query heads reading each write head (grouped queries): a compiled axis of the arm, the register shape a lane's accumulators take (docs/CONSTITUTION.md#r12)"
+    },
+    {
       "name": "width_bits_1",
       "type": "int",
       "unit": "log2 of a level's width (0: the call has no such level)",
@@ -57,32 +64,32 @@
       "doc": "the log2 of level 4's width: a level's width is a power of two (fsla/_state.py StateFormat), so a range states every width exactly; 0 for a level beyond the call's `levels`"
     },
     {
-      "name": "write_listed_1",
+      "name": "stored_level_1",
       "type": "int",
-      "unit": "0 or 1 (0: every digit is walked, or the call has no such level)",
+      "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "1 when the write side of level 1 is WALKED BY ITS LISTS, 0 when every digit of it is walked (an action, never a property of the data: a wrong walk costs time and never the result). The producer's rule chooses it from the declaration (fsla.routing.types.activation_walks: a side whose activation has exact zeros is walked by its lists); 0 for a level beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 1 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
-      "name": "write_listed_2",
+      "name": "stored_level_2",
       "type": "int",
-      "unit": "0 or 1 (0: every digit is walked, or the call has no such level)",
+      "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "1 when the write side of level 2 is WALKED BY ITS LISTS, 0 when every digit of it is walked (an action, never a property of the data: a wrong walk costs time and never the result). The producer's rule chooses it from the declaration (fsla.routing.types.activation_walks: a side whose activation has exact zeros is walked by its lists); 0 for a level beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 2 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
-      "name": "write_listed_3",
+      "name": "stored_level_3",
       "type": "int",
-      "unit": "0 or 1 (0: every digit is walked, or the call has no such level)",
+      "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "1 when the write side of level 3 is WALKED BY ITS LISTS, 0 when every digit of it is walked (an action, never a property of the data: a wrong walk costs time and never the result). The producer's rule chooses it from the declaration (fsla.routing.types.activation_walks: a side whose activation has exact zeros is walked by its lists); 0 for a level beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 3 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
-      "name": "write_listed_4",
+      "name": "stored_level_4",
       "type": "int",
-      "unit": "0 or 1 (0: every digit is walked, or the call has no such level)",
+      "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "1 when the write side of level 4 is WALKED BY ITS LISTS, 0 when every digit of it is walked (an action, never a property of the data: a wrong walk costs time and never the result). The producer's rule chooses it from the declaration (fsla.routing.types.activation_walks: a side whose activation has exact zeros is walked by its lists); 0 for a level beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 4 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     }
   ]
 }

@@ -10,7 +10,6 @@
 #include "plan/cta_carve.h"
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
-#include "plan/lattice.h"
 #include "plan/leaf_groups.h"
 #include "plan/mask_prepare/contract.h"
 #include "plan/planner.h"
@@ -156,54 +155,8 @@ void print_launch(const fsla::plan::PrefillDescriptor& device, const Named& call
               static_cast<long long>(p.windows));
 }
 
-void print_box(int k, long long m, long long bc, long long owners, const std::string& spans,
-               const std::string& grids) {
-  std::printf("lattice: k=%d m=%lld bc=%lld owners=%lld spans=%s grids=%s\n", k, m, bc, owners,
-              spans.c_str(), grids.c_str());
-}
-
-//: THE LATTICE of level widths `text` (a comma list): the box the search picks, and the law's constants
-void print_lattice(const std::string& text) {
-  using namespace fsla::plan;
-  int widths[kDecodeMaxLevels] = {};
-  int count = 0;
-  std::size_t at = 0;
-  while (at < text.size()) {
-    std::size_t end = text.find(',', at);
-    if (end == std::string::npos) end = text.size();
-    if (count == kDecodeMaxLevels) {
-      refuse("--lattice takes at most " + std::to_string(kDecodeMaxLevels) + " widths");
-    }
-    widths[count++] = std::stoi(text.substr(at, end - at));
-    at = end + 1;
-  }
-  if (count == 0) refuse("--lattice takes the level widths, a comma list");
-  const auto box = lattice_solve<kDecodeMaxLevels>(widths, count);
-  print_box(box.k, box.m, box.bc, box.owners, list_of(box.s, count), list_of(box.g, count));
-  std::printf("constants: atom_leaves=%d cap_bc=%d max_span=%d max_span_k=%d\n", kLatticeAtomLeaves,
-              kLatticeCapBc, kLatticeMaxSpan, kLatticeMaxSpanK);
-}
-
-//: THE LAUNCH'S LAYOUT: the lattice's box, the unit's bits, the tables' sizes and the step's derived sizes
-void print_layout(const fsla::plan::DecodeLaunch& launch) {
-  const auto& layout = launch.layout;
-  const int levels = launch.arm.levels;
-  print_box(layout.lat_k, layout.lat_m, 1LL << layout.lat_local_bits,
-            layout.leaves >> layout.lat_local_bits, list_of(layout.lat_s, levels),
-            list_of(layout.lat_g, levels));
-  std::printf("unit: local_bits=%d inner_bits=%d outer_bits=%d\n", layout.lat_local_bits,
-              layout.lat_inner_bits, layout.lat_outer_bits);
-  std::printf("tables: mask_total=%d olist_total=%d dlist_total=%d write_atoms=%d\n",
-              layout.mask_total, layout.olist_total, layout.dlist_total, layout.write_atoms);
-  std::printf("step: leaves=%lld total_rows=%d unit_ceiling=%lld step_words=%lld\n",
-              static_cast<long long>(layout.leaves), layout.total_rows,
-              static_cast<long long>(layout.unit_ceiling),
-              static_cast<long long>(layout.step_words));
-}
-
-//: THE DECODE KERNEL ON A DEVICE AND A CALL: the descriptor, the arm and the launch's arguments, and the grid when `--grid` names its inputs
-void print_decode(const Named& device_facts, const Named& call_facts, const std::string& model,
-                  const std::string& grid_text, std::vector<std::string>& keep) {
+//: THE DECODE KERNEL ON A DEVICE AND A CALL: the descriptor, the arm, the launch's arguments and its layout
+void print_decode(const Named& device_facts, const Named& call_facts, const std::string& model) {
   const auto device = fsla::plan::device_descriptor<Decode>(device_facts, model);
   if (!device.ok()) refuse(device.refusal);
   const auto call = fsla::plan::describe<Decode>(device.descriptor, call_facts, model);
@@ -213,24 +166,15 @@ void print_decode(const Named& device_facts, const Named& call_facts, const std:
   const auto& args = launch.args;
 
   std::printf("descriptor: %s\n", fsla::plan::spell<Decode>(call.descriptor).c_str());
-  std::printf("arm: d_v=%d levels=%d decay=%d\n", arm.d_v, arm.levels, arm.decay);
+  std::printf("arm: d_v=%d levels=%d decay=%d group=%d\n", arm.d_v, arm.levels, arm.decay,
+              arm.group);
   std::printf("args: cc=%d threads=%d pad=%d sms=%d\n", args.cc, args.threads, args.pad, args.sms);
-
-  std::string widths, offsets;
-  for (int l = 0; l < arm.levels; ++l) {
-    widths += (l ? "," : "") + std::to_string(args.widths[l]);
-    offsets += (l ? "," : "") + std::to_string(args.row_offsets[l]);
-  }
-  std::printf("levels: widths=%s row_offsets=%s write_dense=%d\n", widths.c_str(), offsets.c_str(),
-              args.write_dense);
-  print_layout(launch);
-
-  if (!grid_text.empty()) {
-    const Named grid = parse(grid_text, keep);
-    if (grid.size() != 3) refuse("--grid is unit_ceiling=n,bh=n,forced=n");
-    const int ctas = fsla::plan::decode_grid(args, grid[0].second, grid[1].second, grid[2].second);
-    std::printf("grid: %d\n", ctas);
-  }
+  std::printf(
+      "levels: widths=%s row_offsets=%s stored=%s\n", list_of(args.widths, arm.levels).c_str(),
+      list_of(args.row_offsets, arm.levels).c_str(), list_of(args.stored, arm.levels).c_str());
+  std::printf("layout: leaves=%lld atoms=%lld total_rows=%d\n",
+              static_cast<long long>(launch.layout.leaves),
+              static_cast<long long>(launch.layout.atoms), launch.layout.total_rows);
 }
 
 //: THE WIDTHS OF A LAUNCH'S LEVELS, a comma list
@@ -483,14 +427,11 @@ void print_entmax_kernel(const std::string& kernel, const Named& device_facts,
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string kernel, device_text, call_text, model, grid_text, launch_text, lattice_text,
-      widths_text, cta_carve_text, write_density_text, read_density_text, segments_text, step_text,
-      policy_text;
+  std::string kernel, device_text, call_text, model, launch_text, widths_text, cta_carve_text,
+      write_density_text, read_density_text, segments_text, step_text, policy_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
-    if (flag == "--lattice") {
-      lattice_text = argv[i + 1];
-    } else if (flag == "--cta-carve") {
+    if (flag == "--cta-carve") {
       cta_carve_text = argv[i + 1];
     } else if (flag == "--segments") {
       segments_text = argv[i + 1];
@@ -512,44 +453,47 @@ int main(int argc, char** argv) {
       model = argv[i + 1];
     } else if (flag == "--launch") {
       launch_text = argv[i + 1];
-    } else if (flag == "--grid") {
-      grid_text = argv[i + 1];
     } else if (flag == "--widths") {
       widths_text = argv[i + 1];
     } else {
       refuse("unknown argument " + flag);
     }
   }
+
   const bool launch_given = !kernel.empty() && !device_text.empty() && !call_text.empty();
   const bool planned = !segments_text.empty() || !step_text.empty() || !policy_text.empty();
-  const bool alone = !lattice_text.empty() || !cta_carve_text.empty() || planned;
+  const bool alone = !cta_carve_text.empty() || planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
         "usage: plan_tool --kernel decode|prefill|mask_prepare|<entmax kernel> --device name=v,... --call name=v,... [--model text] "
-        "[--grid ...] (decode) | [--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
-        "levels' widths; --call takes several calls, `;` between them) | plan_tool --lattice w1,w2,... (the lattice of level widths, no device) | "
+        "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
+        "levels' widths; --call takes several calls, `;` between them) | "
         "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "
         "plan_tool --step widths/masked/heads/value_width/windows/window (a step's bytes, no device) | "
         "plan_tool --policy widths/masked/heads/value_width/limit/window (a step's policy under a byte limit, no device)");
   }
+
   if (!step_text.empty()) {
     if (argc != 3) refuse("--step stands alone");
     print_step(step_text);
     return 0;
   }
+
   if (!policy_text.empty()) {
     if (argc != 3) refuse("--policy stands alone");
     print_policy(policy_text);
     return 0;
   }
+
   if (!segments_text.empty()) {
     if (argc != 3) refuse("--segments stands alone");
     print_segments(segments_text);
     return 0;
   }
+
   if (!cta_carve_text.empty()) {
-    if (!lattice_text.empty() || !kernel.empty() || !device_text.empty() || !call_text.empty()) {
+    if (!kernel.empty() || !device_text.empty() || !call_text.empty()) {
       refuse("--cta-carve stands alone");
     }
     //: calls, `;` between them: one line of JSON each
@@ -573,13 +517,6 @@ int main(int argc, char** argv) {
     for (std::size_t i = 0; i < widths.size(); ++i) print_cta_carve(widths[i], writes[i], reads[i]);
     return 0;
   }
-  if (!lattice_text.empty()) {
-    if (!kernel.empty() || !device_text.empty() || !call_text.empty()) {
-      refuse("--lattice stands alone");
-    }
-    print_lattice(lattice_text);
-    return 0;
-  }
 
   std::vector<std::string> keep;
   keep.reserve(64);
@@ -598,14 +535,14 @@ int main(int argc, char** argv) {
     }
     return 0;
   }
+
   const Named call_facts = parse(call_text, keep);
   if (kernel == "decode") {
     if (!launch_text.empty()) refuse("--launch is the prefill's");
-    print_decode(device_facts, call_facts, model, grid_text, keep);
+    print_decode(device_facts, call_facts, model);
   } else if (kernel == "prefill") {
     const auto device = fsla::plan::device_descriptor<Prefill>(device_facts, model);
     if (!device.ok()) refuse(device.refusal);
-    if (!grid_text.empty()) refuse("--grid is decode's");
     if (!launch_text.empty()) {
       if (launch_text != "json") refuse("--launch takes json");
       print_launch(device.descriptor, call_facts, model);
@@ -616,8 +553,8 @@ int main(int argc, char** argv) {
     std::printf("descriptor: %s\n", fsla::plan::spell<Prefill>(call.descriptor).c_str());
   } else if (kernel == fsla::plan::mask_prepare::Kernel::name) {
     using MaskPrepare = fsla::plan::mask_prepare::Kernel;
-    if (!grid_text.empty() || !launch_text.empty()) {
-      refuse("--grid is decode's and --launch the prefill's");
+    if (!launch_text.empty()) {
+      refuse("--launch is the prefill's");
     }
     const auto device = fsla::plan::device_descriptor<MaskPrepare>(device_facts, model);
     if (!device.ok()) refuse(device.refusal);

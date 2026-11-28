@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PER-LEVEL FACTS (docs/internals/common/plan/levels.md): the one lookup of a level's width and of decode's write-side walk, over a kernel's `Facts`.
+// THE PER-LEVEL FACTS (docs/internals/common/plan/levels.md): the one lookup of a level's width and of the state's level order, over a kernel's `Facts`.
 #pragma once
 
 #include "plan/rules.h"
@@ -31,19 +31,19 @@ constexpr Interval level_width_bits(const F& d, int l) {
   }
 }
 
-//: the call's write-side flag of level `l` (0-based): 1 when the write side walks it by its lists (decode's alone)
+//: the call's stored-level fact of storage position `k` (0-based, outermost first) -- see docs/internals/common/plan/levels.md#level-stored-at
 template <typename F>
-constexpr Interval level_write_listed(const F& d, int l) {
+constexpr Interval level_stored_at(const F& d, int k) {
   using R = typename F::Read;
-  switch (l) {
+  switch (k) {
     case 0:
-      return R::write_listed_1(d);
+      return R::stored_level_1(d);
     case 1:
-      return R::write_listed_2(d);
+      return R::stored_level_2(d);
     case 2:
-      return R::write_listed_3(d);
+      return R::stored_level_3(d);
     default:
-      return R::write_listed_4(d);
+      return R::stored_level_4(d);
   }
 }
 

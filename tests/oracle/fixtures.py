@@ -20,7 +20,6 @@ from fsla.ops.naive import naive_fsla
 from fsla.ops.paging import decode_pages, encode_pages
 from fsla.routing import quant
 from fsla.routing.factors import RouteFactors
-from fsla.routing.masks import DECODE, Masks, pack_digits
 from tests.oracle import tolerances
 
 
@@ -71,32 +70,9 @@ def with_gain(write, g_write):
 
 def step_bundles(v, read, write, topology):
     """Floating step operands in the internal format: ``(RouteFactors, values)`` as the framework's epilogue writes
-    them (u8 rows, the values' bf16 scaled block). The bundle carries no flag; the bits a fixture's draw supports are
-    :func:`masks_of`'s."""
+    them (u8 rows, the values' bf16 scaled block). The bundle carries no flag."""
     routes = RouteFactors.from_levels(topology, tuple(t.float() for t in read), tuple(t.float() for t in write))
     return routes, quant.ScaledBlock.quantize(v.float(), quant.VALUES)
-
-
-def masks_of(routes):
-    """THE DECODE MASKS A FIXTURE'S DRAW SUPPORTS: a bit where the bundle's own row is nonzero (the producer knows what
-    it gives; a test fixture is the producer here). Data handed to the op, never read back by it. The prefill's masks
-    are the library's own (``fsla.masks_and_density``)."""
-    return Masks(DECODE, tuple(pack_digits(rows != 0) for rows in routes.read_rows),
-                 tuple(pack_digits(rows != 0) for rows in routes.write_rows))
-
-
-def live_of(routes, side):
-    """THE LIVE DIGITS of one side as the one-token step's masks hold them: bool ``[B, 1, H, width_l]`` a level, the bits
-    of :func:`masks_of`'s decode layout (what a fixture's draw supports)."""
-    masks = masks_of(routes)
-    return tuple(masks.bits(side, level, 1, routes.rows(level, side).shape[-1]) for level in range(routes.topology.D))
-
-
-def bundle_operands(routes, values):
-    """What the kernel is handed, in fp64 -- the op oracle's inputs: ``(v, read, write)``, the bundle's levels as
-    stored (docs/api.md section 2.1)."""
-    read, write = routes.dequantized()
-    return values.dequantized().double(), tuple(r.double() for r in read), tuple(w.double() for w in write)
 
 
 def state_pages(logical):
@@ -109,31 +85,6 @@ def state_pages(logical):
 def logical_state(pages, d_v: int):
     """Stored pages ``[BH, N/16, page_bytes]`` as the logical ``[BH, N, d_v + 1]`` fp32 state (`decode_pages`)."""
     return decode_pages(pages, d_v).reshape(pages.shape[0], -1, d_v + 1)
-
-
-def state_quantum(state):
-    """Each slot's storage quantum under the int8 state format, ``2^e`` with ``e = max(k - 23, -126)`` from its (leaf,
-    32-channel group)'s largest magnitude ``f * 2^k``; zero on the fp32 mass column (`encode_pages`)."""
-    d_v = state.shape[-1] - 1
-    groups = state[..., :d_v].double().reshape(*state.shape[:-1], d_v // 32, 32)
-    amax = groups.abs().amax(-1, keepdim=True)
-    _, k = torch.frexp(amax)
-    quantum = torch.ldexp(torch.ones_like(groups), (k - 23).clamp_min(-126).expand_as(groups))
-    quantum = torch.where(amax == 0, torch.zeros_like(quantum), quantum)
-    return torch.cat([quantum.reshape(*state.shape[:-1], d_v), torch.zeros_like(state[..., d_v:]).double()], -1)
-
-
-def state_rounded(state):
-    """THE DECLARED STORE, in fp64: every leaf-channel rounded once to its group's s24 quantum (`state_quantum`), the
-    mass untouched -- what the decode kernel's store does to a row it writes, so a chained oracle that applies it after
-    each step is the kernel's declared arithmetic (`oracle-two-purposes-doctrine`: a fidelity gate mirrors it)."""
-    quantum = state_quantum(state)
-    d_v = state.shape[-1] - 1
-    out = state.double().clone()
-    q = quantum[..., :d_v]
-    out[..., :d_v] = torch.where(q == 0, out[..., :d_v],
-                                 torch.round(out[..., :d_v] / q.clamp_min(2.0 ** -149)).clamp(-(2 ** 23 - 1), 2 ** 23 - 1) * q)
-    return out.to(state.dtype)
 
 
 def assert_fresh_binary():

@@ -1,7 +1,8 @@
 #pragma once
 
-// THE T=1 DECODE PATH -- the parameter block and the objects both decode TUs
-// share; see docs/internals/decode/decode.md#note-l3
+// THE T=1 DECODE STEP: its plan and its parameter block; see docs/internals/decode/decode.md
+
+#include <cuda_bf16.h>
 
 #include <cstdint>
 
@@ -12,147 +13,59 @@
 namespace fsla {
 namespace decode {
 
-constexpr int kAtomLeaves =
-    plan::kLatticeAtomLeaves;  // the page granule, the plan's; see decode.md#kmaxlevels
+//: FIXED by the state's page: a page holds 16 leaves of the storage-innermost level -- see docs/internals/state.md#format
+constexpr int kAtomLeaves = 16;
+//: 1 <= D <= 4 -- see docs/internals/decode/decode.md#kmaxlevels
+constexpr int kMaxLevels = plan::kDecodeMaxLevels;
 
-constexpr int kMaxLevels = plan::kDecodeMaxLevels;  // 1 <= D <= 4; see decode.md#kmaxlevels-2
-
-constexpr int kProducerMaxBranchWidth = 256;  // a GATE; see decode.md#kproducermaxbranchwidth
-constexpr int kDecodeMaxLevelWidth = 256;
-static_assert(kDecodeMaxLevelWidth >= kProducerMaxBranchWidth,
-              "the decode path's level-width capacity is below the producer's "
-              "MAX_BRANCH_WIDTH: a topology the producer can emit would over-read "
-              "the staged amplitude row");
-
-//: THE STEP'S PLAN at build `B`: ONE CTA an SM, of the threads the build's registers hold (`plan::decode_threads`, the launch function's own).
+//: THE STEP'S PLAN at build `B`: ONE CTA an SM, of the threads the build's registers hold (`plan::decode_threads`)
 //: -- see docs/internals/decode/decode.md#declared-residency
 template <::denseref::arch::Build B>
 struct DecodePlan {
   static constexpr int kThreads =
       ::fsla::plan::decode_threads(::denseref::arch::traits_of(B).caps.regs_per_sm);
   static constexpr int kWarps = kThreads / 32;
-  static constexpr int kBlocksPerSm = ::fsla::plan::kDecodeBlocksPerSm;
   static_assert(kThreads % 32 == 0 && kThreads <= 1024,
                 "the step's CTA is whole warps, at most 1024 threads");
-  static_assert((2 * kMaxLevels * kDecodeMaxLevelWidth) % kThreads == 0,
-                "the digit pass gives every thread the same count of both sides' digit slots");
-  static_assert(kWarps >= 3 * kMaxLevels - 1,
-                "the prologue's list and row-sum jobs are a warp each");
-  static_assert(kThreads >= 64, "a thread a value channel, at the widest value head");
 };
 
-constexpr int kUnitBlockWarps = 8;  // NOT the warp count; decode.md#kunitblockwarps
-constexpr int kUnitBlockWarpsBits = 3;
-static_assert(1 << kUnitBlockWarpsBits == kUnitBlockWarps,
-              "kUnitBlockWarpsBits must be log2(kUnitBlockWarps)");
-
-//: the owner span the device reads as one slice: the solver admits no wider one; decode.md#kdecodemaxspan
-constexpr int kDecodeMaxSpan = ::fsla::plan::kLatticeMaxSpan;
-
-//: `expf(88) = 1.65e38 < FLT_MAX`. THE SAME VALUE AND THE SAME CONVENTION as -- see docs/internals/decode/decode.md#kdecodemaxexponent
-constexpr float kDecodeMaxExponent = 88.0f;
-
-//: THE LEAF'S LANES: a leaf row is `DV / 8` lanes of 8 channels, so a warp walks `32 / (DV / 8)` units at once. -- see docs/internals/decode/decode.md#leaf-lanes
-template <int DV>
-struct LeafLanes {
-  static constexpr int kLanes = DV / 8;
-  static constexpr int kGroups = 32 / kLanes;
-  static_assert(DV % 32 == 0 && kLanes <= 32, "a leaf row is whole 32-channel groups of 4 lanes");
-};
-
-//: THE STEP'S PHASES, as the phase ledger books them; see decode.md#phase-ledger
-enum DecodePhase : int { kPhFold, kPhFactor, kPhWalk, kPhCombine, kDecodePhases };
-
-constexpr int kAtomShift = plan::kLatticeAtomShift;  // shift+mask; decode.md#katomshift
-constexpr int kAtomMask = kAtomLeaves - 1;
-
-struct Span {  // one operand's address, as the producer left it; decode.md#span
+//: one operand's address as the producer left it: a `[B, 1, heads, w]` view's strides, in elements
+struct Span {
   const void* base;
   int64_t sb;
   int64_t sh;
   int64_t sw;
 };
 
-struct DecodeParams {     // every pointer/extent one decode step needs; see decode.md#decodeparams
-  Span read[kMaxLevels];  // unit-max coefficient rows, u8; see decode.md#decodeparams
-  Span write[kMaxLevels];
-  Span read_scale[kMaxLevels];  // fp32 row maxima, [B, 1, H]
-  Span write_scale[kMaxLevels];
-  Span v;           // the value, bf16 against the token's largest channel
-  Span v_scale;     // the token's fp32 value scale
-  int write_atoms;  // the write term walks whole atoms; decode.md#whole-atoms
-
-  int level_width[kMaxLevels];       // B_l
-  int level_amp_offset[kMaxLevels];  // into the flat [sum_l b_l] SMEM staging
-  int level_row_offset[kMaxLevels];  // into the flattened per-head dial array
-
-  //: THE (k, m) BOX, the lattice's fields as runtime scalars, the launch layout's own (`plan::DecodeLayout`, `common/plan/decode_launch.h`) -- see docs/internals/decode/decode.md#decodeparams-note-l174
-  int lat_k;
-  int lat_s[kMaxLevels];
-  int lat_g[kMaxLevels];
-  int lat_gsuf[kMaxLevels];       // prod_{l' > l} lat_g[l']
-  int lat_sbits[kMaxLevels];      // log2 lat_s[l]: a digit splits into (owner, run) by shifts
-  int lat_run_shift[kMaxLevels];  // lattice run_shift(l)
-  int lat_local_bits;             // lattice local bits = log2 BC
-
-  int lat_inner_bits;  // the walk's unit; log2 s_{D-1}; see decode.md#decodeparams-note-l190
-  int lat_outer_bits;  // lat_local_bits - lat_inner_bits: the unit's radix inside an owner
-  int lat_oshift[kMaxLevels];  // r_l's shift inside the unit index; see decode.md#near-line-129
-  int mask_off[kMaxLevels];    // digit masks' word layout; see decode.md#near-line-132
-  int mask_words[kMaxLevels];
-  int mask_total;
-  int olist_off[kMaxLevels];  // compacted bitmask lists; decode.md#decodeparams-note-l221
-  int olist_total;
-  int dlist_off[kMaxLevels];  // write side's live-digit list, outer only; decode.md#near-line-150
-  int dlist_total;
-  int atoms_per_unit_shift;  // the atoms a whole-atom write unit holds, as log2; decode.md#whole-atoms
-
-  const float* dials;  // [H, total_rows] or nullptr
-
-  uint8_t* state;  // [BH, atoms, page bytes]; see decode.md#state
-  float* y;        // [BH, d_v] -- the FUSED ratio readout, num/(den + eps)
-
-  float* yacc;  // [BH, cols] -- a head's readout sums, zeroed by its finisher; see decode.md#queue
-  int32_t* queue;  // [3 BH + 2] -- the work queue's counters; see decode.md#queue
-  long long*
-      ledger;  // [ctas][the plan's warps][kDecodePhases] cycles, or null; see decode.md#phase-ledger
-
-  int64_t N;
-  int atoms_per_bh;  // N / kAtomLeaves: the pages a batch-head.
-  int BH;
-  int H;
-  int D;
-  int ctas;        // the resident grid; see decode.md#queue
-  int total_rows;  // sum_l b_l
+//: EVERY POINTER AND EXTENT ONE STEP NEEDS -- see docs/internals/decode/decode.md#decodeparams
+struct DecodeParams {
+  Span read[kMaxLevels];         // the read side's u8 rows over the H query heads
+  Span write[kMaxLevels];        // the write side's over the H_w write heads
+  Span read_scale[kMaxLevels];   // fp32 row maxima, [B, 1, H]
+  Span write_scale[kMaxLevels];  // [B, 1, H_w]
+  Span v;                        // the raw bf16 value, [B, 1, H_w, d_v]
+  const float* dials;            // [H_w, total_rows] or nullptr
+  uint8_t* state;                // [B H_w, atoms, page bytes], in the state's level order
+  __nv_bfloat16* y;  // [B H, d_v]: every query head's output, written by its write head's finisher
+  float* yacc;       // [B H, DV + 1]: a query head's sums, zeroed by its finisher
+  int32_t*
+      queue;  // [3 B H_w + 2]: the work queue's counters -- see docs/internals/decode/decode.md#queue
+  int widths[kMaxLevels];       // B_l, declared order
+  int row_offsets[kMaxLevels];  // into the flattened per-level rows
+  int stored[kMaxLevels];       // the declared level at storage position k, outermost first
+  int64_t atoms;                // the pages a write head
+  int bh_w;                     // B H_w: the write heads, the queue's extent
+  int heads;                    // H, the query heads a sequence
+  int write_heads;              // H_w
+  int d_v;                      // the call's value width (the arm's DV pads it)
+  int levels;
+  int ctas;
+  int total_rows;
   float eps;
-
-  const int32_t* read_mask
-      [kMaxLevels];  // digit-packed words [B, H, ceil(B_l / 32)] a level, contiguous: `fold_digits`' liveness
-  const int32_t* write_mask[kMaxLevels];
 };
 
-//: `ceil(n / d)` for non-negative ints, used on host and device.
-__host__ __device__ __forceinline__ int ceil_div_int(int n, int d) { return (n + d - 1) / d; }
-
-//: EXTRACT `count` bits of a packed bitmap starting at BIT index `start`, -- see docs/internals/decode/decode.md#extract-bits-2
-__device__ __forceinline__ uint32_t extract_bits(const uint32_t* src, int src_words, int start,
-                                                 int count) {
-  const int w = start >> 5;
-  const int sh = start & 31;
-  const uint32_t lo = (w < src_words) ? src[w] : 0u;
-  const uint32_t hi = ((w + 1) < src_words) ? src[w + 1] : 0u;
-  //: HAZARD shift-32-ub -- docs/internals/decode/decode.md#shift-32-ub
-  const uint32_t v = (sh == 0) ? lo : ((lo >> sh) | (hi << (32 - sh)));
-  return (count >= 32) ? v : (v & ((1u << count) - 1u));
-}
-
-// ---------------------------------------------------------------------------
-// The step's entry points. `decode.cu` owns the step and the host entry;
-// `fsla_api.cpp` binds only the host entry.
-// ---------------------------------------------------------------------------
-
 namespace detail {
-//: THE STEP'S WARPS at a card's build, for the host (`DecodePlan`).
+//: THE STEP'S WARPS at a card's build, for the host (`DecodePlan`)
 int step_warps(const Card& card);
 }  // namespace detail
 

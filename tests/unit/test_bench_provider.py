@@ -27,7 +27,7 @@ def binary(monkeypatch):
     """A binary carrying every decode arm (the intra reads its widths by rule)."""
     import fsla.ops.decode as decode
 
-    tables = SimpleNamespace(decode=[(dv, d, decay) for dv in (32, 64) for d in (1, 2, 3, 4) for decay in (False, True)])
+    tables = SimpleNamespace(decode=[(dv, d, decay, g) for dv in (32, 64) for d in (1, 2, 3, 4) for decay in (False, True) for g in (1, 2, 4, 8)])
     declared_decode = tuple(tables.decode)
     monkeypatch.setattr(decode, "arms", lambda: tuple(tables.decode))
     monkeypatch.setattr(provider, "_carried", lambda family: tuple(tables.decode))

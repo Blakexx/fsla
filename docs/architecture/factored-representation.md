@@ -45,7 +45,7 @@ Kronecker broadcast rather than storing one).
 | Object | Factored form stored | Expansion, and where it lives |
 |---|---|---|
 | **Routing gates** | the bundle's per-level rows `[B, T, H, b_l]` | a carry's operand, a token's rows times its coefficient, formed where the rows are staged for its MMAs -- on hopper by the carry CTA that steps it, from the bytes and token indices of its own lists ([`hopper-carry.md`](hopper-carry.md#what-a-cta-makes)); the intra's per-level Grams; decode's per-unit amplitude products. The gates are **never materialized** as `[L, N]`. |
-| **The Kronecker ledger** — the leaf-index arithmetic | the widths and the box's extents | shifts and masks evaluated where a leaf is addressed; decode's unit fixes every level but the innermost, so their product is formed once a unit ([`decode/decode_lattice.md#the-unit`](../internals/decode/decode_lattice.md#the-unit)). |
+| **The Kronecker ledger** — the leaf-index arithmetic | the widths and the box's extents | shifts and masks evaluated where a leaf is addressed, in the state's level order ([`state.md#level-order`](../internals/state.md#level-order)). |
 | **Liveness** | the supplied per-level digit masks, sized by `Σ_l b_l` | a box's liveness for a token is **evaluated** as the AND over levels of its digits' mask bits where the box is read; it is stored for no single leaf (the prefill's mask-preparation pass stores it a leaf group at a time: a leaf group's line is its masked levels' group words ANDed, a bit a token; [`facts/liveness_contract.md`](../internals/facts/liveness_contract.md)). |
 | **The schedule** | the same per-level bitmaps | the per-owner work set, re-evaluated in kernel. Storing it would be the `O(L·N)` wall. |
 | **The token-gather ballots** | the same factor words | live-token masks computed from the support words already loaded; on the prefill, a leaf group's line is the call's own tokens ANDed with its group's word on each listed level (a group's word being its digits' mask words ORed) and its count the live tokens of the window, written into the op's workspace by the mask-preparation pass ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)). |
@@ -99,6 +99,5 @@ waste or worse:
 ## Provenance
 
 - The Cartesian-product support structure:
-  [`docs/internals/decode/decode.md`](../internals/decode/decode.md#kronecker-support),
-  [`docs/internals/decode/decode_lattice.md`](../internals/decode/decode_lattice.md); reference semantics:
+  [`docs/internals/state.md`](../internals/state.md#level-order); reference semantics:
   `fsla/ops/naive.py::_leaf_product`.

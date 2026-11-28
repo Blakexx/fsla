@@ -24,7 +24,9 @@
    }
   },
   "decode_stamp_kernel": {
-   "oracle": "tests/unit/test_decode_capacity.py",
+   "oracle": {
+    "owed": "its test (tests/unit/test_decode_capacity.py) went with the lattice; the skeleton's integration test (every arm launches) owes the stamp's read"
+   },
    "sanitizer": {
     "exempt": "one thread writes one constant"
    },
@@ -39,12 +41,18 @@
    }
   },
   "decode_step_kernel": {
-   "oracle": "tests/oracle/test_decode_vs_oracle.py",
-   "sanitizer": "decode",
+   "oracle": {
+    "owed": "the oracle test of the decode step went with the lattice's step; the fold's walk lands it again (the skeleton's integration test is owed first)"
+   },
+   "sanitizer": {
+    "owed": "no sanitizer row launches it: the decode row's test went with the lattice's step, and the row returns with the skeleton's integration test"
+   },
    "budget": {
     "owed": "no tools/budgets/decode.json: the decode step's budget lines are written on its plan card, not as a gated file"
    },
-   "phases": "tests/integration/test_decode_phase_ledger.py",
+   "phases": {
+    "owed": "books no phase ledger: the lattice's ledger and its test went; the walk's phases are booked when it lands"
+   },
    "floor": {
     "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
    }

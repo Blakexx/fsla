@@ -57,18 +57,6 @@
   },
   {
    "path": "csrc/fsla/src/common/plan/decode_launch.h",
-   "message": "kDecodeBlocksPerSm is the number 1: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "cdc8bc56f7d83c5c",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/decode_launch.h",
-   "message": "kDecodeListKinds is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "facb4627557d8b44",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/decode_launch.h",
    "message": "kDecodeMaxLevels is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "1b6a9cacb61a8678",
    "count": 1
@@ -77,12 +65,6 @@
    "path": "csrc/fsla/src/common/plan/decode_launch.h",
    "message": "kDecodeRegsPerThread is the number 128: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "ff9134d0d31e6797",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/decode_launch.h",
-   "message": "kDecodeUnitsPerCta is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "25f4d84738cef6d3",
    "count": 1
   },
   {
@@ -146,36 +128,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/common/plan/lattice.h",
-   "message": "kLatticeAtomLeaves is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "0d5d52df1c2d4d4a",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/lattice.h",
-   "message": "kLatticeAtomShift is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "ea1fc8b89ba43873",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/lattice.h",
-   "message": "kLatticeCapBc is the number 128: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "b9f42934f5d5db34",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/lattice.h",
-   "message": "kLatticeMaxSpan is the number 32: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "25bac1dd5ef4ab4f",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/lattice.h",
-   "message": "kLatticeMaxSpanK is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "41c53e0470e1f71e",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/plan/levels.h",
    "message": "kHopperCc is the number 900: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "a6b2988873166fd6",
@@ -203,60 +155,6 @@
    "path": "csrc/fsla/src/common/state_page.cuh",
    "message": "kRows is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "a014589cd118a790",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode.cuh",
-   "message": "kDecodeMaxLevelWidth is the number 256: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "724b21c7916b5e5f",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode.cuh",
-   "message": "kProducerMaxBranchWidth is the number 256: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "c8b76cc0dfd3a729",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode.cuh",
-   "message": "kUnitBlockWarps is the number 8: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "466a3d1297c38416",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode.cuh",
-   "message": "kUnitBlockWarpsBits is the number 3: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "be889495456b7753",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_lattice.cuh",
-   "message": "kFieldWidthMax is the number 10: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "726d802f04c4d1e5",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_lattice.cuh",
-   "message": "kKindR is the number 1: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "5d6eef12f20bdc6e",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_lattice.cuh",
-   "message": "kKindRW is the number 2: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "e3b80d909746bb1f",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_lattice.cuh",
-   "message": "kKindRmW is the number 3: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "0be9c2f13fd5b128",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_lattice.cuh",
-   "message": "kKindW is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "61889e83362ec187",
    "count": 1
   },
   {

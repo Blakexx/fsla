@@ -27,7 +27,7 @@ measured in the lab before it is written into the library.
 | piece | state |
 |---|---|
 | fp64 oracle, routing declaration, activations, the layer's modules | built, tested against the oracle |
-| decode (the `T = 1` step, over the dense fixed-size state) | **built** |
+| decode (the `T = 1` step, over the dense fixed-size state) | its skeleton: every arm launches and writes `y = 0`, the fold, the lists and the walk not yet built |
 | entmax / softmax row solves, the dense state | built |
 | prefill: the mask-preparation pass | built (a kernel and its op, `fsla.ops.mask_prepare.prepare_masks`) and writing each side's leaf groups' mask words and counts; exact on an H100 against its host reference (`tests/oracle`), its time's record owed ([`docs/lab/mask_prepare_time.md`](docs/lab/mask_prepare_time.md)) ([`docs/internals/mask_prepare/mask_prepare.md`](docs/internals/mask_prepare/mask_prepare.md)) |
 | prefill: the carry, the intra, the producer kernel | **not built.** Designed and measured in [`docs/lab/`](docs/lab/README.md); `fsla.prefill` refuses every prefill call by name until the carry exists |
@@ -45,8 +45,8 @@ H100, not of the library.
 ## What the interface looks like
 
 Two levels. **The layer** declares its levels and does everything. **The op** takes what a producer made: factors,
-values and masks, and a static plan. Masks are data in each consumer's layout: decode computes with the product
-`r * m`, and the prefill takes its mask as the caller's guarantee that a row is zero where its bit is 0, beside its own `density` input (a uint8 `[1 + G, D]`, a row a read head and the write side's, a byte `b` the share `b / 255` of a level's digits live, 255 every digit; NOT BUILT: the call takes `[2, D]` today),
+values and the prefill's masks, and a static plan. Masks are the prefill's data: decode takes none (it ballots the digits
+it loads), and the prefill takes its mask as the caller's guarantee that a row is zero where its bit is 0, beside its own `density` input (a uint8 `[1 + G, D]`, a row a read head and the write side's, a byte `b` the share `b / 255` of a level's digits live, 255 every digit; NOT BUILT: the call takes `[2, D]` today),
 which the library's helpers build
 ([`docs/api.md` §2.6](docs/api.md#26-the-masks-are-data-in-each-consumers-native-layout)). Plans are frozen static
 objects chosen from the declaration, never a runtime configuration. The op is agnostic to activations: no activation
@@ -89,17 +89,16 @@ weights = ProducerWeights(
 
 # prefill: the masks come in the prefill layout (refused by name until the carry is built, as in the layer)
 routes, values, masks, density = produce_prefill(x, routing, weights)  # H, hidden and d_v are read off the weights and x
-state = fsla.dense_state()
+state = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda", group=G)
 y, state = fsla.prefill(routes, values, masks, density, state=state)
 
-# decode: the decode producer and the masks in the decode layout
-routes, values, masks = produce_decode(x_token, routing, weights)  # x_token: [B, 1, hidden]
-y, state = fsla.decode_step_gated(routes, values, masks, state)
+# decode: the decode producer's bundle and raw bf16 values, no masks
+routes, values = produce_decode(x_token, routing, weights, group=G)  # x_token: [B, 1, hidden]
+y, state = fsla.decode_step(routes, values, state)
 ```
 
 The masks' layouts: **prefill**, int32 `[B, H, ceil(T / 32), width_l]` per level and side, token-packed (bit `t % 32` of
-word `t // 32` is token `t`'s liveness of that digit); **decode**, int32 `[B, H, ceil(width_l / 32)]`, digit-packed
-(bit `d % 32` of word `d // 32` is digit `d`). In the prefill layout a level-side whose activation cannot make exact zeros (softmax) has no mask: its entry is absent (`None`), and absent means dense, every digit of every token live; decode's masks are always made.
+word `t // 32` is token `t`'s liveness of that digit); decode takes none. A level-side whose activation cannot make exact zeros (softmax) has no mask: its entry is absent (`None`), and absent means dense, every digit of every token live.
 `fsla.naive_fsla` is the oracle, shipped in the wheel so a suspected numerical problem can be checked on your own
 shapes with no checkout. The contract in full is [`docs/api.md`](docs/api.md).
 

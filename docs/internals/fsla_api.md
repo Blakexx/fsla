@@ -44,26 +44,21 @@ reaches into the module itself.
 | the prefill's mask-preparation pass | `mask_prepare`, `mask_prepare_bytes` (`mask_prepare(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, Tensor density, Tensor(a!) workspace) -> ()`; `mask_prepare_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int`, `device` the card's index: the op derives the card's window) |
 | the planner's descriptor | `fsla_call_facts`, `fsla_descriptor`, `fsla_owed_kernels` |
 | the segments of a call | `fsla_segment_plan` (`fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]`: the steps and the tokens a step, and a head block's sequences and write heads, a maximum 0 no limit), `fsla_step_bytes` (`fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]`: a step's workspace and operand bytes), `fsla_step_policy` (`fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]`: a step's most tokens and most write heads under `limit` bytes, 0 for no limit); [`common/plan/segments.md`](common/plan/segments.md#entries) |
-| the T=1 decode path | `fsla_decode_forward`, `fsla_decode_launch`, `fsla_decode_lattice`, `fsla_decode_lattice_box`, `fsla_decode_build_stamp`, `fsla_decode_arms`, `fsla_decode_ledger_bind`, `fsla_decode_ledger_warps`, `fsla_decode_capacity`, `fsla_decode_producer_width_mirror` |
+| the T=1 decode path | `fsla_decode_forward`, `fsla_decode_launch`, `fsla_decode_build_stamp`, `fsla_decode_arms` |
 
 Every operator that launches a kernel opens with `check_arch_table()`, the closed-world refusal of an architecture the
 binary was never measured on ([`common/arch_runtime.md`](common/arch_runtime.md)). A schema names every argument, so
 `torch.ops.fsla` takes the same keywords the pybind binding did; the default (`sm_clock_ghz`'s spin) is the schema's.
 
-Three of the decode entries are gates rather than operations: `fsla_decode_capacity` reports the decode path's maximum
-level width, which must be `>=` the producer's `MAX_BRANCH_WIDTH` (`tests/unit/test_decode_capacity.py` pins the pair);
-`fsla_decode_producer_width_mirror` is the C++ mirror of that producer constant, pinned equal to the Python value so a
-stale mirror cannot satisfy the capacity `static_assert`; and <a id="decode-build-stamp"></a>`fsla_decode_build_stamp`
-is the device-side fact a stale extension cannot fake ([`decode/decode_api.md`
-§build-stamp](decode/decode_api.md#build-stamp)).
+One of the decode entries is a gate rather than an operation: <a id="decode-build-stamp"></a>`fsla_decode_build_stamp` is the device-side fact a stale extension cannot fake
+([`decode/decode_api.md` §build-stamp](decode/decode_api.md#build-stamp)).
 
 ## <a id="the-step"></a>5. `fsla_decode_forward` — the whole step, one launch
 
-The decode step is ONE kernel: the operand fold, the `(k, m)` lattice's factor tables and the token-stationary walk are
-phases of it, so what the boundary passes is the caller's raw `[B, 1, H, *]` views and not a widened plane. There is no
-separate fold entry and no `heads` argument -- `v`'s own shape carries `H`
-([`decode/decode_fold.md`](decode/decode_fold.md)).
+The decode step is ONE kernel: the prologue's fold, the lists and the walk are components of it, so what the boundary passes is the caller's raw `[B, 1, H, *]` views and the raw bf16
+value and not a widened plane. There is no separate fold entry and no `heads` argument -- the read rows' own shape carries `H` and `v`'s `H_w`
+([`decode/decode.md`](decode/decode.md#build-order)).
 
-`state` is the dense `[BH, N / 16, page bytes]` plane ([`decode/decode_api.md` §3](decode/decode_api.md#dense-state)).
+`state` is the dense `[B H_w, N / 16, page bytes]` plane ([`decode/decode_api.md` §3](decode/decode_api.md#dense-state)).
 `yacc` and `queue` are the work queue's sums and counters
-([`decode/decode.md#queue`](decode/decode.md#queue)); `queue` is `[3 BH + 2]`.
+([`decode/decode.md#queue`](decode/decode.md#queue)); `queue` is `[3 B H_w + 2]`.

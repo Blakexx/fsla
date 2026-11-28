@@ -2,26 +2,21 @@
 # SPDX-License-Identifier: Apache-2.0
 """The carried recurrent state: an interface, :class:`FSLAState`, and its one implementation, :class:`DenseState`.
 
-The interface is what a caller may ask of a state (its format, bound shape, device, dtype, whether it carries
-anything, a ``materialize`` and a ``clone``) and the seam the ops take the plane in and hand it back through. The
-dense state is the one implementation: one ``[BH, N/16, page_bytes]`` plane of the stored page format, the whole
-leaf space resident. Another implementation takes whatever parameters its own storage needs and is built by its
-own constructor (docs/internals/state.md#interface).
+The interface is what a caller may ask of a state (its format, shape, device, a ``materialize`` and a ``clone``) and
+the seam the ops take the plane in through. The dense state is the one implementation: one ``[B H_w, N/16,
+page_bytes]`` plane of the stored page format, the whole leaf space resident, ZEROED where it is made. Its FORMAT is
+fixed when it is constructed, from the routing and the call's shape, and never changes (docs/internals/state.md).
 
-    s = fsla.dense_state()               # unbound; the first call binds the shape
-    y1, s = fsla.prefill(routes1, values1, masks1, state=s)
-    y2, s = fsla.prefill(routes2, values2, masks2, state=s)
+    s = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda", group=G)
+    y1, s = fsla.prefill(routes1, values1, masks1, density1, state=s)
+    y2, s = fsla.decode_step(routes2, values2, s)
 
-``state=None`` is the stateless call and returns ``(y, None)``. That predicate --
-``state is not None`` -- is the whole engagement signal at the op and at the layer.
+``state=None`` is the stateless call and returns ``(y, None)``. That predicate -- ``state is not None`` -- is the whole
+engagement signal at the op and at the layer. A layer's ``new_state(batch, device)`` is only a convenience over the
+constructor.
 
-**A fixed-size recurrent state is not a KV cache.** A KV cache grows with the
-sequence; this shape does not mention ``T`` at all, which is why nothing here borrows
-``transformers``' cache vocabulary (concatenation, eviction, window rolling).
-
-Using one across a branch, or against a call it was not bound by, is the CALLER's
-business exactly as it is for a ``torch`` tensor: a disagreement fails as a shape
-error where the bytes are addressed, and nothing here polices it in advance.
+**A fixed-size recurrent state is not a KV cache.** A KV cache grows with the sequence; this shape does not mention
+``T`` at all, which is why nothing here borrows ``transformers``' cache vocabulary.
 """
 
 from __future__ import annotations
@@ -34,48 +29,60 @@ import torch
 
 from fsla.engine.types import MMA_K_QUANTUM
 
-__all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state"]
+__all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state", "format_of", "level_order", "stored_width"]
 
-#: The page rectangle, as a bit count: an atom is the trailing
-#: ``log2(MMA_K_QUANTUM)`` canonical leaf bits, and the page IS that rectangle.
+#: The page rectangle, as a bit count: an atom is the trailing ``log2(MMA_K_QUANTUM)`` bits of the leaf order, 16
+#: digits of the storage-innermost level, and the page IS that rectangle.
 PAGE_RECTANGLE_BITS = MMA_K_QUANTUM.bit_length() - 1
 
-#: The one canonical leaf order a descriptor may name today. It is a FIELD rather
-#: than an assumption so a second order is a refusal at the seam and not a silent
-#: reinterpretation of somebody's bytes.
-CANONICAL_ORDER = "mixed-radix-msb-first"
-
-#: THE STATE FORMAT (ruled 2026-09-28): a leaf-channel is an s24 at its (leaf, 32-channel group)'s s8
-#: power-of-two exponent, stored as an s16 hi plane and a u8 lo plane; the mass is fp32
-#: (`fsla.ops.paging.page_layout`, docs/internals/common/state_page.md).
+#: THE STATE FORMAT (ruled 2026-09-28): a leaf-channel is an s24 at its (leaf, 32-channel group)'s s8 power-of-two
+#: exponent, stored as an s16 hi plane and a u8 lo plane; the mass is fp32 (`fsla.ops.paging.page_layout`,
+#: docs/internals/common/state_page.md).
 STATE_DTYPE = "s24 hi/lo planes at an s8 group exponent, fp32 mass"
 
-#: THE UNPORTED CARRY'S OWN PAGE, fp32 split into two bf16 planes: it describes the carry's
-#: descriptor alone, and the carry port deletes it.
-SPLIT_PLANE_DTYPE = "fp32 as split bf16 planes"
-
-#: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which
-#: is what makes every span fit inside one level's run and the atom stay inside it.
+#: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which is what keeps every span inside
+#: one level's run and the atom inside the storage-innermost level.
 MIN_LEVEL_WIDTH = 16
+
+#: The format's channel group: one exponent a group of 32 channels, so the stored width ``DV`` is ``d_v`` rounded up to it.
+CHANNEL_GROUP = 32
+
+
+def stored_width(d_v: int) -> int:
+    """``DV``: the value width rounded up to the format's 32-channel group and no further (docs/internals/state.md#stored-width)."""
+    if type(d_v) is not int or d_v < 1:
+        raise ValueError(f"d_v is a positive exact int, got {d_v!r}")
+    return -(-d_v // CHANNEL_GROUP) * CHANNEL_GROUP
+
+
+def level_order(topology, group: int) -> tuple[int, ...]:
+    """THE STATE'S LEVEL ORDER (docs/internals/state.md#level-order): the declared levels, outermost first, ordered by how
+    many parties -- the write side and the ``group`` read heads -- read each one dense (its activation makes no exact
+    zeros), the fewest outermost and ties in the declared order. Read from the routing's declaration alone."""
+    from fsla.routing.types import Tied, activation_properties
+
+    write = topology.write
+
+    def dense(activation) -> int:
+        return 0 if activation_properties(activation).exact_zeros else 1
+
+    counts = [dense(write[level]) + sum(dense(write[level] if type(head[level]) is Tied else head[level])
+                                        for head in topology.read_heads(group))
+              for level in range(topology.D)]
+    return tuple(sorted(range(topology.D), key=lambda level: (counts[level], level)))
 
 
 @dataclass(frozen=True, slots=True)
 class StateFormat:
-    """THE STATE OWNS ITS FORMAT: how a kernel reads these bytes.
+    """THE STATE OWNS ITS FORMAT: how a kernel reads these bytes, fixed at construction and checked at every call.
 
-    Bound from the FIRST call that receives the state and CHECKED against every later
-    one, which is what replaces the old "later calls are NOT checked" clause: a state
-    handed to a call it does not fit is refused at the seam, by name, instead of
-    mis-addressing bytes somewhere inside a kernel.
-
-    ``dtype`` is the LOGICAL element type -- fp32 -- and the split-plane form is how
-    that word is laid out inside a page, not a narrowing of it
-    (docs/internals/state.md#format).
-    """
+    ``B`` is the per-level widths in the DECLARED level order; ``order`` the declared levels in the STORAGE order,
+    outermost first (a leaf's index is MSB-first mixed radix over them); ``DV`` the stored value width
+    (docs/internals/state.md#format)."""
 
     D: int
     B: tuple[int, ...]
-    order: str
+    order: tuple[int, ...]
     page_bits: int
     DV: int
     dtype: str
@@ -87,27 +94,16 @@ class StateFormat:
         for level, width in enumerate(self.B):
             if width & (width - 1) or width < MIN_LEVEL_WIDTH:
                 raise ValueError(
-                    f"B_l is a power of two at or above {MIN_LEVEL_WIDTH} (the axis law: the "
-                    f"floor is K_max, which is what keeps every span inside one level's run and "
-                    f"the atom inside one level); level {level} is {width}")
-        if self.order != CANONICAL_ORDER:
-            raise ValueError(f"the only leaf order this build addresses is {CANONICAL_ORDER!r}")
+                    f"B_l is a power of two at or above {MIN_LEVEL_WIDTH} (the axis law: the floor is K_max, which keeps "
+                    f"every span inside one level's run and the atom inside one level); level {level} is {width}")
+        if sorted(self.order) != list(range(self.D)):
+            raise ValueError(f"the level order is a permutation of the {self.D} declared levels, got {self.order!r}")
         if self.page_bits != PAGE_RECTANGLE_BITS:
-            raise ValueError(
-                f"the page rectangle is the trailing {PAGE_RECTANGLE_BITS} canonical bits")
-        if self.dtype == STATE_DTYPE and self.DV % 32:
-            raise ValueError(f"a channel group is 32 channels, so DV is a multiple of 32; got {self.DV}")
-        if self.dtype == SPLIT_PLANE_DTYPE and self.DV % 2:
-            raise ValueError(
-                f"the split planes address a PAIR of value columns per 32-bit access, so DV is "
-                f"even; got {self.DV}")
-        if self.N % (1 << self.page_bits):
-            raise ValueError(
-                f"THERE IS NO RAGGED STATE: N = {self.N} is not a whole number of "
-                f"{1 << self.page_bits}-leaf pages. Under the law above N = prod_l B_l with "
-                f"every B_l a power of two at or above 16, so a lawful state is page aligned "
-                f"by construction; a ragged one is refused here rather than padded or split "
-                f"across a tail page (docs/internals/state.md#format)")
+            raise ValueError(f"the page rectangle is the trailing {PAGE_RECTANGLE_BITS} bits of the leaf order")
+        if self.dtype != STATE_DTYPE:
+            raise ValueError(f"the one stored format is {STATE_DTYPE!r}, got {self.dtype!r}")
+        if self.DV % CHANNEL_GROUP:
+            raise ValueError(f"a channel group is {CHANNEL_GROUP} channels, so DV is a multiple of it; got {self.DV}")
 
     @property
     def N(self) -> int:
@@ -127,122 +123,92 @@ class StateFormat:
         return self.N >> self.page_bits
 
     @property
-    def page_bytes(self) -> int:
-        """One page's bytes: the int8 state page (`fsla.ops.paging.page_layout`), or the carry's split fp32 page."""
-        if self.dtype == STATE_DTYPE:
-            from fsla.ops.paging import page_layout
+    def stored_widths(self) -> tuple[int, ...]:
+        """The widths in the storage order, outermost first."""
+        return tuple(self.B[level] for level in self.order)
 
-            return page_layout(self.DV).bytes
-        return (1 << self.page_bits) * self.cols * 4
+    @property
+    def page_bytes(self) -> int:
+        """One page's bytes: the int8 state page (`fsla.ops.paging.page_layout`)."""
+        from fsla.ops.paging import page_layout
+
+        return page_layout(self.DV).bytes
 
     def check(self, other: StateFormat) -> None:
-        """Refuse ``other`` against the bound format, naming the field that differs."""
+        """Refuse ``other`` against this format, naming the field that differs."""
         for field in ("D", "B", "order", "page_bits", "DV", "dtype", "ids"):
             mine, theirs = getattr(self, field), getattr(other, field)
             if mine != theirs:
                 raise ValueError(
-                    f"this state was bound with {field}={mine!r} and the call presents "
-                    f"{field}={theirs!r}. A state carries its FORMAT: its leaf order, its "
-                    f"page rectangle and its value width are what every kernel derives its "
-                    f"addressing from, so a call that disagrees is refused here rather than "
-                    f"reading somebody else's bytes. Bind a fresh fsla.dense_state() for this shape.")
+                    f"this state was constructed with {field}={mine!r} and the call presents {field}={theirs!r}. A "
+                    "state carries its FORMAT: its leaf order, its page rectangle and its value width are what every "
+                    "kernel derives its addressing from, so a call that disagrees is refused here rather than reading "
+                    "somebody else's bytes. Construct a state for this call's routing and shape.")
 
 
-def _format_of(routes, d_v: int, BH: int) -> StateFormat:
-    """The descriptor a CALL presents: the routes' widths and the value stream's DV."""
-    return _format_of_widths(tuple(routes.topology.widths), d_v, BH)
-
-
-def _format_of_widths(widths: tuple[int, ...], d_v: int, BH: int) -> StateFormat:
-    """The descriptor of ``BH`` batch-heads over levels of ``widths`` digits at value width ``d_v``."""
+def format_of(topology, *, group: int, batch_heads: int, d_v: int) -> StateFormat:
+    """The format of ``batch_heads`` write streams over ``topology`` (at its kernel-facing widths) read by ``group`` heads
+    a write head, at value width ``d_v``: what construction fixes and what a call presents."""
+    widths = tuple(topology.padded_widths)
     n = 1
     for width in widths:
         n *= width
-    return StateFormat(D=len(widths), B=widths, order=CANONICAL_ORDER,
-                       page_bits=PAGE_RECTANGLE_BITS, DV=int(d_v), dtype=STATE_DTYPE,
-                       ids=BH * (n >> PAGE_RECTANGLE_BITS))
+    return StateFormat(D=len(widths), B=widths, order=level_order(topology, group), page_bits=PAGE_RECTANGLE_BITS,
+                       DV=stored_width(d_v), dtype=STATE_DTYPE, ids=batch_heads * (n >> PAGE_RECTANGLE_BITS))
 
 
-def dense_state() -> DenseState:
-    """A fresh UNBOUND dense state. Everything binds at the first call that receives it."""
-    return DenseState()
+def dense_state(routing, *, batch: int, write_heads: int, d_v: int, device, group: int = 1) -> DenseState:
+    """THE CONSTRUCTOR: a dense state of ``batch`` sequences' ``write_heads`` write heads over ``routing`` (a
+    :class:`fsla.Routing`, or its :class:`~fsla.routing.types.Topology`), read by ``group`` query heads a write head, at
+    value width ``d_v``, on ``device``; its plane allocated and zeroed here."""
+    from fsla.engine.facts.planes import dense_plane
+
+    topology = getattr(routing, "topology", routing)
+    for name, value in (("batch", batch), ("write_heads", write_heads), ("group", group)):
+        if type(value) is not int or value < 1:
+            raise ValueError(f"a state's {name} is a positive exact int, got {value!r}")
+    fmt = format_of(topology, group=group, batch_heads=batch * write_heads, d_v=d_v)
+    device = torch.device(device)
+    plane = dense_plane(batch * write_heads, fmt.atoms_per_bh, fmt.page_bytes, device=device)
+    return DenseState(fmt, (batch, write_heads, fmt.N, d_v + 1), device, plane)
 
 
 class FSLAState(ABC):
     """THE STATE INTERFACE: one sequence's carried state, mutated in place and handed back.
 
-    What a caller may ask is the public half; the underscored half is the seam the ops take the plane in and hand it
-    back through (`fsla/interface.py`, `fsla/engine/decode_step.py`). The first stateful call binds the shape and the
-    device from the call itself -- binding is SHAPE ACQUISITION, not a fingerprint, and there is no later
-    compatibility interview. An implementation owns its storage and the parameters that storage takes.
+    What a caller may ask is the public half; the underscored half is the seam the ops take the plane in through
+    (`fsla/engine/prefill_call.py`, `fsla/engine/decode_step.py`). An implementation owns its storage and the
+    parameters that storage takes.
     """
 
     __slots__ = ()
 
-    # -- what a caller may ask -------------------------------------------------
+    @property
+    @abstractmethod
+    def format(self) -> StateFormat:
+        """This state's FORMAT DESCRIPTOR (docs/internals/state.md#format)."""
 
     @property
     @abstractmethod
-    def format(self) -> StateFormat | None:
-        """This state's FORMAT DESCRIPTOR, or ``None`` while unbound (docs/internals/state.md#format)."""
+    def shape(self) -> tuple[int, int, int, int]:
+        """``[B, H_w, N, d_v + 1]``: the sequences, the write heads, the leaves and the logical columns."""
 
     @property
     @abstractmethod
-    def bound(self) -> bool:
-        """Whether a call has bound this state's shape and device yet."""
-
-    @property
-    @abstractmethod
-    def shape(self) -> tuple[int, int, int, int] | None:
-        """``[B, H, N, cols]``, or ``None`` while unbound."""
-
-    @property
-    @abstractmethod
-    def device(self) -> torch.device | None:
-        """The bound device, or ``None`` while unbound."""
-
-    @property
-    @abstractmethod
-    def dtype(self) -> torch.dtype | None:
-        """The STORAGE's dtype, or ``None`` while nothing is carried."""
-
-    @property
-    @abstractmethod
-    def carries(self) -> bool:
-        """Whether anything is STORED yet. A bound state can still be empty: binding fixes the shape, contents
-        arrive with the first call that finishes."""
+    def device(self) -> torch.device:
+        """The state's device."""
 
     @abstractmethod
-    def materialize(self) -> torch.Tensor | None:
-        """``[B, H, N, cols]`` fp32, or ``None`` while nothing is carried. ORACLE AND BRIDGE ONLY."""
+    def materialize(self) -> torch.Tensor:
+        """``[B, H_w, N, d_v + 1]`` fp32, its leaves in the DECLARED level order. ORACLE AND BRIDGE ONLY."""
 
     @abstractmethod
     def clone(self) -> FSLAState:
         """An EAGER deep copy: an independent sequence, either handle passable into any op with no effect on the other."""
 
-    # -- the seam (fsla/interface.py, fsla/engine/decode_step.py) --------------
-
     @abstractmethod
-    def _kernel_entry(self, routes, *, d_v: int) -> torch.Tensor | None:
-        """Bind this state to the call's shape, device and format (or check the call against what it is bound to),
-        and return the plane the kernel reads in, or ``None`` for a state that carries nothing yet."""
-
-    @abstractmethod
-    def _kernel_commit(self, plane: torch.Tensor) -> None:
-        """Take the plane a call that bound a FRESH state stored into; a continuation has nothing to take."""
-
-    @abstractmethod
-    def _require_carrying(self) -> None:
-        """Refuse a state with nothing to continue from: a decode step CONTINUES a sequence."""
-
-    @abstractmethod
-    def _decode_entry(self, routes) -> torch.Tensor:
-        """The plane one decode step reads and updates in place, after checking the step's routing against the bound format."""
-
-    @abstractmethod
-    def _bind_plane(self, *, batch: int, heads: int, widths: tuple[int, ...], d_v: int, device: torch.device) -> None:
-        """Bind this state to a call's shape from its facts alone (or check them against what it is bound to), and hold a
-        ZEROED plane where it carries nothing yet: what the layer does before it runs a call's head blocks on views."""
+    def _entry(self, routes, *, d_v: int) -> torch.Tensor:
+        """The plane a call reads and updates in place, after checking the call's routing and shape against the format."""
 
     @abstractmethod
     def _view(self, batch: tuple[int, int], heads: tuple[int, int]) -> FSLAState:
@@ -251,127 +217,67 @@ class FSLAState(ABC):
 
 
 class DenseState(FSLAState):
-    """The dense state: one ``[BH, N/16, page_bytes]`` plane of the stored page format, mutated in place.
+    """The dense state: one ``[B H_w, N/16, page_bytes]`` plane of the stored page format, mutated in place.
 
-    The plane is the whole leaf space, every page resident. A continuation advances it IN PLACE and returns THIS
-    object; a fresh plane is ZEROED at bind (docs/internals/state.md#the-dense-continuation). It takes no parameter:
-    its storage has nothing to configure.
-    """
+    The plane is the whole leaf space, every page resident, zeroed at construction: a call advances it IN PLACE and
+    returns THIS object (docs/internals/state.md#the-dense-continuation). It is made by :func:`dense_state`."""
 
-    __slots__ = ("_shape", "_device", "_plane", "_format", "__weakref__")
+    __slots__ = ("_format", "_shape", "_device", "_plane", "__weakref__")
 
-    def __init__(self) -> None:
-        self._shape: tuple[int, int, int, int] | None = None
-        self._device: torch.device | None = None
-        self._plane: torch.Tensor | None = None
-        self._format: StateFormat | None = None
+    def __init__(self, fmt: StateFormat, shape: tuple[int, int, int, int], device: torch.device,
+                 plane: torch.Tensor) -> None:
+        self._format, self._shape, self._device, self._plane = fmt, shape, device, plane
 
     def __repr__(self) -> str:
-        if not self.bound:
-            return "DenseState(unbound)"
-        return f"DenseState(shape={self._shape}, device={self._device})"
+        return f"DenseState(shape={self._shape}, order={self._format.order}, device={self._device})"
 
     @property
-    def format(self) -> StateFormat | None:
+    def format(self) -> StateFormat:
         return self._format
 
     @property
-    def bound(self) -> bool:
-        return self._shape is not None
-
-    @property
-    def shape(self) -> tuple[int, int, int, int] | None:
+    def shape(self) -> tuple[int, int, int, int]:
         return self._shape
 
     @property
-    def device(self) -> torch.device | None:
+    def device(self) -> torch.device:
         return self._device
 
-    @property
-    def dtype(self) -> torch.dtype | None:
-        return None if self._plane is None else self._plane.dtype
-
-    @property
-    def carries(self) -> bool:
-        return self._plane is not None
-
-    def materialize(self) -> torch.Tensor | None:
-        """`[B, H, N, cols]`, or `None` while nothing is carried. ORACLE AND BRIDGE ONLY: it rejoins every page on the
-        host, so it is for the fp64 oracle, for a cross-arm hand-off and for a test -- never on a measured path."""
-        if self._plane is None:
-            return None
+    def materialize(self) -> torch.Tensor:
+        """`[B, H_w, N, d_v + 1]`, the leaves in the declared level order: the storage order's permutation is undone here
+        and in the oracle alone. ORACLE AND BRIDGE ONLY: it rejoins every page on the host."""
         from fsla.ops.paging import decode_pages
 
-        return decode_pages(self._plane, self._format.DV).view(self._shape)
+        B, H, N, cols = self._shape
+        fmt = self._format
+        pages = decode_pages(self._plane, fmt.DV).reshape(B * H, N, fmt.cols)
+        stored = torch.cat((pages[..., :cols - 1], pages[..., fmt.DV:]), dim=-1)
+        declared = stored.reshape(B * H, *fmt.stored_widths, cols).permute(
+            0, *(1 + fmt.order.index(level) for level in range(fmt.D)), fmt.D + 1)
+        return declared.reshape(self._shape)
 
     def clone(self) -> DenseState:
-        out = DenseState()
-        if not self.bound:
-            return out
-        out._shape, out._device, out._format = self._shape, self._device, self._format
-        if self._plane is not None:
-            out._plane = self._plane.clone()
-        return out
+        return DenseState(self._format, self._shape, self._device, self._plane.clone())
 
-    def _kernel_entry(self, routes, *, d_v: int) -> torch.Tensor | None:
-        routes.refuse_grouped("the carried state")
-        presented = _format_of(routes, d_v, routes.batch * routes.heads)
-        if not self.bound:
-            self._shape = (routes.batch, routes.heads, routes.topology.N, d_v + 1)
-            self._device = routes.device
-            self._format = presented
-        else:
-            self._format.check(presented)
+    def _entry(self, routes, *, d_v: int) -> torch.Tensor:
+        """The plane itself, not a copy, which is what makes a kernel's in-place update the state's update; the call's
+        routing, write heads and value width are CHECKED against the format first (docs/internals/state.md#format)."""
+        if d_v + 1 != self._shape[3]:
+            raise ValueError(f"this state holds d_v={self._shape[3] - 1}; the call presents d_v={d_v}")
+        if routes.device != self._device:
+            raise ValueError(f"this state is on {self._device}; the call's routing is on {routes.device}")
+        self._format.check(format_of(routes.topology, group=routes.group,
+                                     batch_heads=routes.batch * routes.write_heads, d_v=d_v))
         return self._plane
-
-    def _kernel_commit(self, plane: torch.Tensor) -> None:
-        """A continuation launched with `s_out` aliased onto its own plane, so its update landed in place; the one
-        call that moves a reference here is the one that BOUND the state (docs/internals/state.md#the-dense-continuation)."""
-        if self._plane is None:
-            self._plane = plane
-
-    def _require_carrying(self) -> None:
-        if not self.carries:
-            raise RuntimeError(
-                "a decode step continues a carried state, and this one carries nothing: "
-                "at T = 1 there is no prefill to run and no entry state to read. Run the "
-                "sequence's first tokens through fsla.prefill and step from the state it "
-                "returns.")
-
-    def _decode_entry(self, routes) -> torch.Tensor:
-        """The plane itself, not a copy: which is what makes the kernel's in-place update the state's update. The step's
-        routing is CHECKED against the bound format first: a decode step derives its lattice and its unit from the
-        descriptor, so a routing that disagrees is refused here rather than walked (docs/internals/state.md#format)."""
-        self._require_carrying()
-        self._format.check(_format_of(routes, self._format.DV,
-                                      self._shape[0] * self._shape[1]))
-        return self._plane
-
-    def _bind_plane(self, *, batch: int, heads: int, widths: tuple[int, ...], d_v: int, device: torch.device) -> None:
-        from fsla.engine.facts.planes import dense_plane
-
-        presented = _format_of_widths(tuple(widths), d_v, batch * heads)
-        if not self.bound:
-            self._shape = (batch, heads, presented.N, d_v + 1)
-            self._device = device
-            self._format = presented
-        else:
-            self._format.check(presented)
-        if self._plane is None:
-            self._plane = dense_plane(batch * heads, widths, d_v=d_v, device=self._device, zeros=True)
 
     def _view(self, batch: tuple[int, int], heads: tuple[int, int]) -> DenseState:
         """The plane's rows ``[b0 * H + h0, (b1 - 1) * H + h1)`` -- one contiguous run, because a view is whole sequences
         or a range of one sequence's write heads -- with its shape and its format's page ids restated for them."""
-        self._require_carrying()
         (b0, b1), (h0, h1) = batch, heads
         B, H, N, cols = self._shape
         if not (0 <= b0 < b1 <= B and 0 <= h0 < h1 <= H) or (b1 - b0 > 1 and h1 - h0 < H):
             raise ValueError(f"a view of a [{B}, {H}] state is whole sequences or a range of one sequence's heads, so its rows "
                              f"are one contiguous run; got sequences {batch} and heads {heads}")
         first, last = b0 * H + h0, (b1 - 1) * H + h1
-        view = DenseState()
-        view._shape, view._device = (b1 - b0, h1 - h0, N, cols), self._device
-        view._format = dataclasses.replace(self._format, ids=(last - first) * self._format.atoms_per_bh)
-        view._plane = self._plane[first:last]
-        return view
+        fmt = dataclasses.replace(self._format, ids=(last - first) * self._format.atoms_per_bh)
+        return DenseState(fmt, (b1 - b0, h1 - h0, N, cols), self._device, self._plane[first:last])

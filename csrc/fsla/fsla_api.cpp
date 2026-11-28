@@ -82,9 +82,8 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
       "fsla_decode_forward(Tensor[] read, Tensor[] write, Tensor[] read_scale, Tensor[] write_scale, "
-      "Tensor[] read_mask, Tensor[] write_mask, Tensor? dials, Tensor v, Tensor v_scale, "
-      "Tensor(a!) state, Tensor(b!) yacc, Tensor(c!) queue, int ctas, float eps, int[] descriptor) -> "
-      "Tensor");
+      "Tensor? dials, Tensor v, Tensor(a!) state, Tensor(b!) yacc, Tensor(c!) queue, int ctas, float eps, "
+      "int[] descriptor) -> Tensor");
   m.def("fsla_call_facts(str kernel) -> str");
   m.def("fsla_descriptor(str kernel, int device, int[] call) -> int[]");
   m.def("fsla_owed_kernels(str kernel, int device, int[] call) -> str");
@@ -99,13 +98,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "int device) -> int[]");
   m.def("fsla_decode_build_stamp() -> int");
   m.def("fsla_decode_launch(int[] descriptor, int device) -> int[]");
-  m.def("fsla_decode_lattice(int[] widths) -> int[]");
-  m.def("fsla_decode_lattice_box(int[] widths, int k, int m) -> int[]");
   m.def("fsla_decode_arms() -> int[][]");
-  m.def("fsla_decode_ledger_bind(Tensor? ledger) -> ()");
-  m.def("fsla_decode_ledger_warps() -> int");
-  m.def("fsla_decode_capacity() -> int");
-  m.def("fsla_decode_producer_width_mirror() -> int");
 }
 
 STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
@@ -117,8 +110,6 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_step_bytes", TORCH_BOX(&fsla::plan::fsla_step_bytes));
   m.impl("fsla_step_policy", TORCH_BOX(&fsla::plan::fsla_step_policy));
   m.impl("fsla_decode_launch", TORCH_BOX(&fsla::decode::fsla_decode_launch));
-  m.impl("fsla_decode_lattice", TORCH_BOX(&fsla::decode::fsla_decode_lattice));
-  m.impl("fsla_decode_lattice_box", TORCH_BOX(&fsla::decode::fsla_decode_lattice_box));
 
   m.impl("csrc_build_stamp", TORCH_BOX(&fsla::csrc_build_stamp));
   m.impl("sm_clock_ghz", TORCH_BOX(&fsla::sm_clock_ghz));
@@ -135,13 +126,8 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_softmax_forward_arms", TORCH_BOX(&fsla::entmax::softmax_forward_arms));
   m.impl("fsla_softmax_backward_arms", TORCH_BOX(&fsla::entmax::softmax_backward_arms));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
-  m.impl("fsla_decode_ledger_bind", TORCH_BOX(&fsla::decode::fsla_decode_ledger_bind));
-  m.impl("fsla_decode_ledger_warps", TORCH_BOX(&fsla::decode::fsla_decode_ledger_warps));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));
-  m.impl("fsla_decode_capacity", TORCH_BOX(&fsla::decode::fsla_decode_capacity));
-  m.impl("fsla_decode_producer_width_mirror",
-         TORCH_BOX(&fsla::decode::fsla_decode_producer_width_mirror));
 }
 
 // THE MODULE OBJECT: importing `fsla_cu13._C` loads this library, whose static registrations above run on load. The module

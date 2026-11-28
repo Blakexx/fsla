@@ -15,7 +15,7 @@ is the value stream in the internal format -- a ``ScaledBlock`` in the ``VALUES`
 -- ``masks`` is the DATA beside the rows (a bit per side, level, digit and token; a bit of 0 is the caller's guarantee that the row is zero; a level-side's mask may be absent, ``None``, which means dense),
 ``density`` is how full each level is (a uint8 ``[2, D]``, 255 for every digit live, built by ``fsla.masks_and_density`` or ``fsla.density_of_masks``; it chooses how the work is laid out and changes no result),
 the ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial. The call carries only its inputs: it builds its own descriptor
-and workspace inside. The one-token decode step is ``fsla.decode_step_gated(routes, values, masks, state, decay=decay)``. The layer DECLARES its routing -- the
+and workspace inside. The one-token decode step is ``fsla.decode_step(routes, values, state, decay=decay)``. The layer DECLARES its routing -- the
 topology once, a flat nonnegative activation a write level, and the read heads' tuples -- and computes the bundles itself, in one producer call; a
 caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and ``ScaledBlock.quantize``:
 
@@ -32,12 +32,12 @@ and the op decides how it runs, inside the call.
 
 | Group | Names | Stability |
 |---|---|---|
-| op | `prefill`, `decode_step_gated` | STABLE, semver-major to break |
+| op | `prefill`, `decode_step` | STABLE, semver-major to break |
 | feature map | `RouteFactors`, `Masks`, `masks_and_density`, `density_of_masks`, `Routing` | STABLE |
 | scaled blocks | `ScaledBlock` (a routing level-side's rows, the values) | STABLE |
 | recurrence dials | `ConstantDecay`, `LearnedDecay`, `DecaySource`, `LeafMassDecay` | STABLE |
 | layer | `FSLA`, `LayerContinuation` | STABLE |
-| state | `dense_state()`, `FSLAState` | STABLE |
+| state | `dense_state(...)`, `FSLAState` | STABLE |
 | segmentation | `SegmentPolicy(max_tokens, max_heads)`, `max_tokens(n)`, `max_memory(bytes)`, `segment_plan(length, policy, *, batch, heads)` | STABLE |
 | configuration | `Topology`, `softmax()`, `entmax(alpha)`, `tied()` | STABLE |
 | oracle | `naive_fsla` | STABLE signature, EXACT semantics — it is the definition |
@@ -48,7 +48,7 @@ __version__ = "0.1.0.dev0"
 #: `fsla.dense_state` is the CONSTRUCTOR and nothing else. The interface and the function live
 #: in the private `fsla._state` (docs/internals/state.md)
 from fsla._state import FSLAState, dense_state
-from fsla.engine.decode_step import decode_step_gated
+from fsla.engine.decode_step import decode_step
 from fsla.interface import prefill
 from fsla.layer import FSLA, LayerContinuation
 from fsla.ops.naive import naive_fsla
@@ -72,7 +72,7 @@ __all__ = [
     # the ops — the prefill, the single autograd boundary (fsla/interface.py), and the decode step
     # (fsla/engine/decode_step.py)
     "prefill",
-    "decode_step_gated",
+    "decode_step",
     # the feature map: the bundle (the whole producer contract) and the shipped producer
     "RouteFactors",
     "Masks",

@@ -47,12 +47,11 @@ import torch
 import torch.nn as nn
 
 from fsla._inference_copy import InferenceCopy, reads_copy
-from fsla._state import dense_state
-from fsla.engine.decode_step import decode_step_gated
+from fsla._state import DenseState, dense_state
+from fsla.engine.decode_step import decode_step
 from fsla.engine.facts.call import refuse_backward
 from fsla.interface import (
     BackwardNotImplemented,
-    operands_of,
     prefill,
     requires_backward,
 )
@@ -224,6 +223,12 @@ class FSLA(nn.Module):
         """The read side's heads, ``num_heads * group``: query head ``w * G + g`` is read head ``g`` of write head ``w``."""
         return self.num_heads * self.group
 
+    def new_state(self, batch: int, device) -> DenseState:
+        """A zeroed state for ``batch`` sequences of this layer (:func:`fsla.dense_state` over its routing, write heads,
+        group and value width): only a convenience over the constructor."""
+        return dense_state(self.routing, batch=batch, write_heads=self.num_heads, d_v=self.head_v_dim, device=device,
+                           group=self.group)
+
     def validate_decode_envelope(self, *operation_inputs) -> None:
         """THE DECODE ARM'S OWN CLAUSE: it is forward-only and has no node.
 
@@ -278,11 +283,9 @@ class FSLA(nn.Module):
         B, L, _ = x.shape
         H = self.query_heads
         decay = None if self.decay is None else self.decay()
-        #: a state that carries CONTENTS, which is what makes a step a continuation.
-        #: A bound-but-empty state is a fresh sequence, and takes the prefill arm.
-        carrying = state is not None and state.carries
-
-        if L == 1 and carrying:
+        #: one token against a state is a decode step: the state is constructed zeroed, so a step from a fresh one
+        #: is the sequence's first token, the same recurrence the prefill computes
+        if L == 1 and state is not None:
             projected = self._step(x, state)
             self.last_execution_backend = "decode"
             return projected, LayerContinuation(state=state)
@@ -292,16 +295,15 @@ class FSLA(nn.Module):
         return self._project(out.reshape(B, L, H * self.head_v_dim), x.dtype), LayerContinuation(state=state)
 
     def _step(self, x: torch.Tensor, state) -> torch.Tensor:
-        """ONE DECODED TOKEN WITH NO HOST READ INSIDE: the producer's launch, the gated decode step and the output
+        """ONE DECODED TOKEN WITH NO HOST READ INSIDE: the producer's launch, the decode step and the output
         projection, ``x [B, 1, hidden]`` to the projected ``[B, 1, hidden]`` -- CUDA-graph capturable: the step builds its
         descriptor on every call (memoized process-wide: no device read after the first).
         """
         decay = None if self.decay is None else self.decay()
-        routes, values, masks = produce_decode(x, self.routing, self._weights(x), group=self.group)
-        #: decode's envelope is its own -- BC-blind, general in the topology -- so it is never asked the PREFILL
-        #: matrix's questions.
-        self.validate_decode_envelope(*operands_of(routes, values, decay))
-        out, _state = decode_step_gated(routes, values, masks, state, decay=decay)
+        routes, values = produce_decode(x, self.routing, self._weights(x), group=self.group)
+        #: decode's envelope is its own -- general in the topology -- so it is never asked the PREFILL matrix's questions.
+        self.validate_decode_envelope(values, *routes.tensors(), *(() if decay is None else decay.dials))
+        out, _state = decode_step(routes, values, state, decay=decay)
         return self._project(out.reshape(x.shape[0], 1, self.query_heads * self.head_v_dim), x.dtype)
 
     def _project(self, out: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
@@ -332,17 +334,13 @@ class FSLA(nn.Module):
         (:func:`fsla.segment_plan`), and for each head block, for each token range, the step projects only that block's
         heads over that stretch of tokens, runs the op on it and writes the output's block, carrying the block's state to its
         next step, so the projections are bounded with the op. Stateless: a block that spans steps carries a fresh state of
-        its own and nothing is handed back. Stateful, over more than one block: the caller's state is bound to the whole call
-        first (a zeroed plane where it carries nothing) and each block runs on a view of its rows, so its update lands in the
-        caller's plane in place."""
+        its own and nothing is handed back. Stateful, over more than one block: each block runs on a view of the caller's state's
+        rows, so its update lands in the caller's plane in place."""
         plan = self._segment_plan(x)
         weights = self._weights(x)
         blocks = plan.blocks()
         if len(blocks) == 1 and plan.steps == 1:
             return self._prefill_step(x, weights, state, decay)
-        if state is not None and len(blocks) > 1:
-            state._bind_plane(batch=plan.batch, heads=plan.heads, widths=tuple(self.routing.topology.widths), d_v=self.head_v_dim,
-                              device=x.device)
         G = self.group
         out = torch.empty(plan.batch, plan.length, plan.heads * G, self.head_v_dim, dtype=torch.float32, device=x.device)
         for block in blocks:
@@ -350,7 +348,9 @@ class FSLA(nn.Module):
             sequences, heads = slice(*block.batch), slice(block.heads[0] * G, block.heads[1] * G)
             carried = state if len(blocks) == 1 or state is None else state._view(block.batch, block.heads)
             if carried is None and plan.steps > 1:
-                carried = dense_state()
+                carried = dense_state(self.routing, batch=block.batch[1] - block.batch[0],
+                                      write_heads=block.heads[1] - block.heads[0], d_v=self.head_v_dim, device=x.device,
+                                      group=self.group)
             block_weights, block_decay = self._block_weights(weights, block), self._block_decay(decay, block)
             for start, end in plan.bounds():
                 y, carried = self._prefill_step(x[sequences, start:end], block_weights, carried, block_decay)

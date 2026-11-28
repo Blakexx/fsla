@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The compute-sanitizer NAMED gate on the decode and entmax oracle cells.
+"""The compute-sanitizer NAMED gate on the entmax oracle cell (the decode step's row returns with its integration test).
 
 `docs/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
 over a named subset, never a PR gate -- the tools cost one to two orders of
@@ -14,7 +14,7 @@ This is that measurement, promoted from an ad-hoc invocation (recorded once, by
 hand, in FINDINGS `## PROBE-K35` under "memcheck on paging") to a script anyone
 can run and CI can schedule: `racecheck`/`synccheck`/`initcheck` (memcheck already
 ran, ad hoc, on paging -- K39 card) against ONE named oracle cell per family
-(decode, entmax), each run as its own
+(entmax), each run as its own
 `compute-sanitizer`-wrapped pytest process so a hang or an error in one tool
 cannot block another, under the GPU lock every campaign shares.
 
@@ -89,11 +89,6 @@ _FAMILIES = {
         test="tests/oracle/test_carry_vs_oracle.py::"
              "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
         kernel="fsla::carry::carry_forward", present=False),
-    #: THE DECODE STEP on the whole resident grid: the work queue's visits, claims and head switches.
-    "decode": Family(
-        test="tests/oracle/test_decode_vs_oracle.py::"
-             "test_g1_the_state_is_byte_reproducible_against_itself[widths0-64]",
-        kernel="fsla::decode::fsla_decode_forward", present=True),
     #: THE PRODUCER'S SOLVES: their own block-wide reductions, on the routing path.
     "entmax": Family(
         test="tests/integration/test_production_levels.py::"

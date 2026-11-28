@@ -2,36 +2,6 @@
  "lint": "work_codes",
  "findings": [
   {
-   "path": "docs/internals/decode/decode_lattice.md",
-   "message": "names the work code 'K6'",
-   "line_sha256": "6beadcaa660feef7",
-   "count": 1
-  },
-  {
-   "path": "docs/internals/decode/decode_lattice.md",
-   "message": "names the work code 'T0'",
-   "line_sha256": "7168f0b07226695f",
-   "count": 1
-  },
-  {
-   "path": "docs/internals/decode/decode_lattice.md",
-   "message": "names the work code 'T1'",
-   "line_sha256": "7168f0b07226695f",
-   "count": 1
-  },
-  {
-   "path": "docs/internals/decode/decode_lattice.md",
-   "message": "names the work code 'T2'",
-   "line_sha256": "5cd2bcb98862dc91",
-   "count": 1
-  },
-  {
-   "path": "docs/internals/decode/decode_lattice.md",
-   "message": "names the work code 'T2'",
-   "line_sha256": "7168f0b07226695f",
-   "count": 1
-  },
-  {
    "path": "docs/internals/facts/liveness_contract.md",
    "message": "names the work code 'K50'",
    "line_sha256": "52cac4c088a407a6",
@@ -47,12 +17,6 @@
    "path": "docs/provenance.md",
    "message": "names the work code 'V2'",
    "line_sha256": "35eb35d58c20eb3d",
-   "count": 1
-  },
-  {
-   "path": "tests/integration/test_decode_dispatch.py",
-   "message": "names the work code 'K45'",
-   "line_sha256": "fe7cb9d97d45b13b",
    "count": 1
   },
   {
@@ -119,90 +83,6 @@
    "path": "tests/oracle/reference.py",
    "message": "names the work code 'K31'",
    "line_sha256": "1148f34562a3c15d",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_family.py",
-   "message": "names the work code 'G6'",
-   "line_sha256": "dca3a370a7f2a3b6",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_family.py",
-   "message": "names the work code 'G7'",
-   "line_sha256": "ac70c367ccd326d9",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_family.py",
-   "message": "names the work code 'K31'",
-   "line_sha256": "d3eb4cf28d36df7b",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'D2'",
-   "line_sha256": "16f338d604817a37",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'D2'",
-   "line_sha256": "3ec6674f46e7e726",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'D2-b'",
-   "line_sha256": "6c2ce55c167c6811",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'G5'",
-   "line_sha256": "85c4b1be4069cc76",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K31'",
-   "line_sha256": "16f338d604817a37",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K31'",
-   "line_sha256": "2eae677e4e91cdbb",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K31'",
-   "line_sha256": "3013031f2879e0cb",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K31'",
-   "line_sha256": "6c2ce55c167c6811",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K53'",
-   "line_sha256": "0569558428460b98",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'K53'",
-   "line_sha256": "bd43569a1c66521b",
-   "count": 1
-  },
-  {
-   "path": "tests/oracle/test_decode_vs_oracle.py",
-   "message": "names the work code 'P67'",
-   "line_sha256": "6c2ce55c167c6811",
    "count": 1
   },
   {
@@ -338,18 +218,6 @@
    "count": 1
   },
   {
-   "path": "tests/unit/test_state_contract.py",
-   "message": "names the work code 'K50'",
-   "line_sha256": "13d60052e4c35cca",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_state_contract.py",
-   "message": "names the work code 'K50'",
-   "line_sha256": "bb5518db96c0e760",
-   "count": 1
-  },
-  {
    "path": "tools/lint/lint_standards.py",
    "message": "names the work code 'A1'",
    "line_sha256": "4e6bbe3e17b0a805",
@@ -437,12 +305,6 @@
    "path": "tools/lint/primitives_census.py",
    "message": "names the work code 'K4'",
    "line_sha256": "98789200604ccbbd",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/r9_enforcement.py",
-   "message": "names the work code 'G2'",
-   "line_sha256": "cd08726ae05ebcc2",
    "count": 1
   },
   {

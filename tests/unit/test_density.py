@@ -142,9 +142,6 @@ def test_the_density_of_masks_refuses_masks_that_do_not_fit_the_bundle():
     short = Masks(PREFILL, (masks.read[0][:, :, :1], *masks.read[1:]), masks.write)
     with pytest.raises(ValueError, match=r"Masks.read\[0\] \(prefill layout\)"):
         density_of_masks(routes, short)
-    decode = Masks("decode", masks.read, masks.write)
-    with pytest.raises(ValueError, match="the density is the prefill's"):
-        density_of_masks(routes, decode)
 
 
 # --------------------------------------------------------------- the call's refusals, by their words
@@ -265,10 +262,10 @@ def test_the_oracle_with_an_absent_entry_equals_the_oracle_with_an_all_ones_mask
     torch.testing.assert_close(absent_result, filled_result, rtol=0, atol=0)
 
 
-def test_a_decode_bundle_with_an_absent_entry_is_refused_by_its_words():
+def test_a_bundle_for_the_decode_step_is_refused_by_its_words():
     routes, _ = _bundle((4, 8), 1, 1, 1, 1, keep=1.0)
     masks, _ = masks_and_density(routes)
-    with pytest.raises(ValueError, match=r"Masks.write\[1\] is absent in a 'decode'-layout bundle"):
+    with pytest.raises(ValueError, match=r"the decode step takes no masks"):
         Masks("decode", masks.read, (masks.write[0], None))
 
 

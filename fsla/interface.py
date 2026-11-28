@@ -71,8 +71,8 @@ def prefill(
     and NOTHING about its values (every byte is a valid density); it is carried with the call's other inputs to where the prefill's kernels will read it, to choose how the work is laid out. The GPU
     prefill is not built (it is refused by name) and the reference path does not use the density: as a fact of the contract, the density
     changes no defined result. ``state``: ``None`` for a stateless
-    call, or a :class:`~fsla.FSLAState` from :func:`fsla.dense_state` -- an unbound one binds from this call, a bound
-    one is continued; ``decay``: the recurrence dial, or ``None``. Returns ``y: [B, T, H, d_v]`` fp32 and the SAME state object,
+    call, or a :class:`~fsla.FSLAState` constructed for this call's routing and shape (:func:`fsla.dense_state`), which
+    the call continues in place; ``decay``: the recurrence dial, or ``None``. Returns ``y: [B, T, H, d_v]`` fp32 and the SAME state object,
     mutated in place (``None`` when the call was stateless).
 
     A call outside the built envelope -- a CPU operand, decay, a topology or value
@@ -81,16 +81,12 @@ def prefill(
     """
     from fsla.engine.prefill_call import PrefillContext, descriptor_of, validate_context
 
-    ctx = PrefillContext(routes=routes, values=values, masks=masks, density=density, decay=decay, state=state,
-                         want_state=state is not None)
+    ctx = PrefillContext(routes=routes, values=values, masks=masks, density=density, decay=decay, state=state)
     #: in the CALLER's grad mode: inside the node's forward autograd has turned it off, and the gradient
     #: clause would never speak.
     validate_context(ctx)
     descriptor = descriptor_of(ctx)
-    y, plane = _PrefillNode.run(ctx, descriptor)
-    if state is None:
-        return y, None
-    state._kernel_commit(plane)
+    y, _plane = _PrefillNode.run(ctx, descriptor)
     return y, state
 
 

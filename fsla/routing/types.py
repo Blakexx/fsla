@@ -350,8 +350,6 @@ DecayConfig: TypeAlias = None | LeafMassDecay
 @cache
 def activation_walks(topology) -> tuple[tuple[bool, ...], tuple[bool, ...]]:
     """WHICH LEVEL-SIDES CAN MAKE EXACT ZEROS, ``(read, write)`` a bool a level, from the declaration's activation metadata (an opaque level, which
-    may have zeros, included; on the read side, any read head's) and never from the data; asked once a topology. It has two readers. THE PRODUCER'S
-    WALK RULE: a side walks such a level BY ITS LISTS (the rest digit by digit), which :func:`fsla.ops.produce.level_facts` states as decode's
-    ``write_listed_k`` facts. THE PREFILL'S MASKS: the producer and the masks' helpers (:mod:`fsla.routing.masks`) make a mask exactly for these
-    level-sides, and leave the rest absent, dense."""
+    may have zeros, included; on the read side, any read head's) and never from the data; asked once a topology. THE PREFILL'S MASKS: the
+    producer and the masks' helpers (:mod:`fsla.routing.masks`) make a mask exactly for these level-sides, and leave the rest absent, dense."""
     return tuple(tuple(topology.can_zero(side, level) for level in range(topology.D)) for side in ("read", "write"))

@@ -91,10 +91,9 @@ every other level fixed, and THE CARVE GIVES EVERY CTA AT LEAST 16 DIGITS OF THA
 whole pages.
 
 **Boxes.** A box (§4; a hopper CTA owns two, R20) holds a rectangle of digits a level — an extent at level `l` dividing `B_l` — and a
-channel extent. Decode's own lattice is the `(k, m)` box: an owner's span `s(l)` at level `l`, grid `g(l) = B_l / s(l)`,
-`BC = Π_l s(l)` leaves, and the map from the leaf index to the lattice index a fixed BIT PERMUTATION, so the
-owner index is a bit-field extract and never a division chain
-([`decode/decode_lattice.md`](internals/decode/decode_lattice.md)).
+channel extent. Decode has no box of its own: its leaves are the state's, in the state's level order (the page is 16 digits of the
+storage-innermost level, [`internals/state.md#level-order`](internals/state.md#level-order)), and the touched set of a
+token is enumerated over that order as an exact mixed radix, never through a lattice of its own.
 
 **Widths have a floor.** Every level is at least 16 wide (`B_l` a power of two ≥ 16), and every side's leaf group at
 least 16 leaves where its box holds as many (R10), a group raised after the carve and never past a share (R20), so no
@@ -221,7 +220,7 @@ every kernel still working for whatever it returns.
 | **page** | 16 leaves of the state's order = one atom = one slot | the state's format |
 | **box** | a CTA's leaves × channels: the carry's state, in registers for the whole call | the carve |
 | **warp tile** | a side's lists × operand rows: a warp's share of the box | the carve's plan |
-| **decode unit** | an owner and every run offset but the innermost: a contiguous run, one atom at the flagship | the decode step |
+| **decode unit** | a contiguous run of the state's leaves in its level order, at least one atom (the walk lands it) | the decode step |
 
 **The grains nest on the page and nowhere else** (CONSTITUTION §R14). Prefill and decode ownership are
 decoupled: two kernels partitioning the same state, whose shared contract is the atom.
@@ -237,7 +236,7 @@ The compiled key is the family's own:
 | family | compiled key | runtime addressing |
 |---|---|---|
 | carry | not built on this line: no arm is declared | the box's per-level extents, the depth, the widths |
-| decode | `DV × D × decay` (`csrc/fsla/src/decode/arms.bzl`) | the `(k, m)` lattice, the widths, the operand storage types |
+| decode | `DV × D × decay × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
 | intra | the depth, one or two levels | each level's width in 16-digit granules |
 | producer (design, not built) | none: one instantiation each | every width, kind and offset, from the plan or the layout |
 | mask-preparation pass | none: the build tag alone, one arm a card; the group is no compiled key | each level-side's group, switched on the device from its density byte (`uniform_switch` over the eight prepared group sizes), and its place, from the layout |
@@ -252,7 +251,7 @@ density, a live count or "small L" never is.
 one layout, sized from the card's budget, and the launch reserves the bytes that layout states, up to the call's last element where the last tenant is
 addressed at run time (CONSTITUTION R12;
 [`internals/common/smem_layout.md`](internals/common/smem_layout.md)). What a call needs of a tenant is checked against
-the tenant's capacity at the seam, as a refusal (decode's step: [`internals/decode/decode.md`](internals/decode/decode.md#smem)).
+the tenant's capacity at the seam, as a refusal (the prefill's and the producer's tenants; decode's step has none beyond its control words until its walk lands).
 
 ---
 
@@ -322,14 +321,12 @@ BLACKWELL: NOT STATED -- no blackwell intra is designed and no blackwell card me
 
 ### 6.5 Decode — the `T = 1` step
 
-At `T = 1` every tiling decision is degenerate, so decode is its own kernel: a sparse gather-GEMV per step over the
-`(k, m)` lattice, its operands folded from the bundle by the step itself. One wave of resident CTAs VISITS heads from
-a work queue: a visit builds its head's factor tables in a three-phase prologue, the warps claim positions of the
-head's terms (the union of the read and write products as a disjoint sum), and each lane group walks a unit:
-resolve, update-then-read — the deposit lands before the readout reads the row, which IS the semantics — and
-accumulate; a visit adds its partial into the head's sums and the head's last visit writes `y`. A read-only leaf
-pulls the hi plane alone (§3.2). The step updates the state's plane in place ([`internals/decode/decode.md`](internals/decode/decode.md),
-[`internals/decode/decode_lattice.md`](internals/decode/decode_lattice.md)).
+At `T = 1` every tiling decision is degenerate, so decode is its own kernel, one a call and an arm `(d_v, D, decay, G)`: a sparse gather-GEMV per step over the state's pages in the state's
+level order, its operands read from the bundle's own views by the step itself (no masks: the step ballots its digits). One wave of resident CTAs VISITS write heads from a work queue: a visit
+stages its write head's and its `G` read heads' digits, enumerates the touched set (the union of the write and the read supports), and walks the touched pages update-then-read — the
+deposit lands before the readout reads the row, which IS the semantics — and a head's finish writes its `G` query heads' `y`. A read-only leaf pulls the hi plane alone (§3.2). The step
+updates the state's plane in place. BUILT: the surface, the arms, the visits, the queue and the finish; the prologue, the lists and the walk are skeleton stubs that land in turn
+([`internals/decode/decode.md#build-order`](internals/decode/decode.md#build-order)).
 
 ---
 
@@ -406,7 +403,7 @@ card; a kernel's schedule is designed, and written into its own page, before it 
 | the carve: the box and the operation plans | [`internals/engine/rules.md#carve`](internals/engine/rules.md#carve) |
 | the host order of a call | [`internals/engine/prefill_call.md`](internals/engine/prefill_call.md), [`internals/engine/decode_step.md`](internals/engine/decode_step.md) |
 | the digits and the row alignment law | [`internals/facts/liveness_contract.md`](internals/facts/liveness_contract.md) |
-| decode: the step, the walk, capture | [`internals/decode/decode.md`](internals/decode/decode.md), [`internals/decode/decode_lattice.md`](internals/decode/decode_lattice.md) |
+| decode: the step, the walk, capture | [`internals/decode/decode.md`](internals/decode/decode.md), [`internals/decode/decode_floor.md`](internals/decode/decode_floor.md) |
 | the segments of a long prefill: the plan and the handles | [`internals/common/plan/segments.md`](internals/common/plan/segments.md), [`api.md`](api.md) section 4.2 |
 | the mask-preparation pass and its layout | [`internals/mask_prepare/mask_prepare.md`](internals/mask_prepare/mask_prepare.md), [`internals/common/plan/mask_prepare_layout.md`](internals/common/plan/mask_prepare_layout.md) |
 | the entmax solves | [`internals/entmax/entmax.md`](internals/entmax/entmax.md), [`internals/entmax/factor.md`](internals/entmax/factor.md) |

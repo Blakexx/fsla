@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE PLANNER ON ENVIRONMENTS THAT ARE NOT THIS MACHINE'S (`csrc/fsla/src/common/plan/planner.h`, `decode_launch.h`, docs/internals/common/plan/planner.md):
 `plan_tool` is the library's own planner on device facts and a call given by hand, with no GPU. A device in the contract's ranges plans; one
-outside it is refused naming the facts, as is a call outside it; the launch function maps a call's `d_v` into its arm's; the grid is the launch
-function's and a forced count replaces it."""
+outside it is refused naming the facts, as is a call outside it; the launch function maps a call's `d_v` into its arm's; the call's stored level order is the launch's."""
 from __future__ import annotations
 
 import re
@@ -26,12 +25,13 @@ HOPPER = registry.device_point()
 
 def _full(call: str, kernel: str = "decode") -> str:
     """The call with the facts it does not name given a lawful value: a call over one batch-head, 16-wide levels
-    (`width_bits_k` 4) for the levels it has and no level written by lists (a dense innermost write); the prefill's call also has one token and a state."""
+    (`width_bits_k` 4) for the levels it has, stored in the declared order (`stored_level_k` k), one query head a write head (decode's `group`); the prefill's call also has one token and a state."""
     named = dict(cell.split("=") for cell in call.split(",") if "=" in cell)
     levels = int(named.get("levels", 0))
     rest = {"batch_heads": 1,
-            **({"tokens": 1, "stateful": 1} if kernel == "prefill" else {f"write_listed_{k}": 0 for k in (1, 2, 3, 4)}),
-            **{f"width_bits_{k}": 4 if k <= levels else 0 for k in (1, 2, 3, 4)}}
+            **({"tokens": 1, "stateful": 1} if kernel == "prefill" else {"group": 1}),
+            **{f"width_bits_{k}": 4 if k <= levels else 0 for k in (1, 2, 3, 4)},
+            **{f"stored_level_{k}": k if k <= levels else 0 for k in (1, 2, 3, 4)}}
     return ",".join([call, *(f"{k}={v}" for k, v in rest.items() if k not in named)])
 
 
@@ -51,25 +51,26 @@ def test_a_device_of_other_facts_in_the_ranges_plans_with_its_own_numbers():
     for sms in (114, 120, 132):
         out = _lines(_plan({"sm_count": sms}))
         assert out["args"] == f"cc=900 threads=512 pad=0 sms={sms}"
-        assert out["arm"] == "d_v=64 levels=2 decay=1"
+        assert out["arm"] == "d_v=64 levels=2 decay=1 group=1"
 
 
-@pytest.mark.parametrize("call, widths, offsets, dense", [
-    ("d_v=64,levels=1,decay=0,width_bits_1=8", "256", "0", 1),
-    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4,write_listed_2=1", "32,16", "0,32", 0),
-    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4,write_listed_1=1", "32,16", "0,32", 1),
-    ("d_v=64,levels=4,decay=0,width_bits_1=4,width_bits_2=5,width_bits_3=6,width_bits_4=7", "16,32,64,128", "0,16,48,112", 1),
+@pytest.mark.parametrize("call, widths, offsets, stored", [
+    ("d_v=64,levels=1,decay=0,width_bits_1=8", "256", "0", "0"),
+    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4", "32,16", "0,32", "0,1"),
+    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4,stored_level_1=2,stored_level_2=1", "32,16", "0,32", "1,0"),
+    ("d_v=64,levels=4,decay=0,width_bits_1=4,width_bits_2=5,width_bits_3=6,width_bits_4=7", "16,32,64,128", "0,16,48,112", "0,1,2,3"),
 ])
-def test_the_launch_function_derives_the_whole_atom_deposit_and_takes_each_levels_width_and_row_offset_from_the_calls_facts(call, widths, offsets, dense):
+def test_the_launch_function_takes_each_levels_width_row_offset_and_stored_position_from_the_calls_facts(call, widths, offsets, stored):
     out = _lines(_plan(None, call))
-    assert out["levels"] == f"widths={widths} row_offsets={offsets} write_dense={dense}"
+    assert out["levels"] == f"widths={widths} row_offsets={offsets} stored={stored}"
 
 
 @pytest.mark.parametrize("call, named", [
     ("d_v=64,levels=2,decay=1,width_bits_1=3", "width_bits_1=3 (the contract: 4..8)"),
     ("d_v=64,levels=2,decay=1,width_bits_2=9", "width_bits_2=9 (the contract: 4..8)"),
     ("d_v=64,levels=2,decay=1,width_bits_3=4", "width_bits_3=4 (the contract: 0)"),
-    ("d_v=64,levels=2,decay=1,write_listed_1=2", "write_listed_1=2 (the contract: 0..1)"),
+    ("d_v=64,levels=2,decay=1,group=3", "group=3 (the contract: "),
+    ("d_v=64,levels=2,decay=1,stored_level_1=3", "stored_level_1=3 (the contract: "),
 ])
 def test_a_width_or_an_action_outside_the_contract_is_refused_naming_the_fact(call, named):
     run = _plan(None, call)
@@ -102,7 +103,7 @@ def test_the_model_key_names_the_device_in_a_refusal_and_is_never_the_match():
 @pytest.mark.parametrize("d_v, arm, pad", [(2, 32, 30), (31, 32, 1), (32, 32, 0), (33, 64, 31), (48, 64, 16), (64, 64, 0)])
 def test_the_launch_function_maps_a_value_width_to_the_arm_that_holds_it(d_v, arm, pad):
     out = _lines(_plan(None, f"d_v={d_v},levels=3,decay=0"))
-    assert out["arm"] == f"d_v={arm} levels=3 decay=0"
+    assert out["arm"] == f"d_v={arm} levels=3 decay=0 group=1"
     assert f"pad={pad} " in out["args"]
 
 
@@ -127,6 +128,7 @@ def test_a_call_outside_the_contract_is_refused_before_any_launch_naming_the_fac
     ("d_v=64,levels=2,decay=1,tokens=1", "the call names 'tokens', which is no fact a decode call supplies"),
     ("d_v=64,levels=2,decay=1,stateful=1", "the call names 'stateful', which is no fact a decode call supplies"),
     ("d_v=64,levels=2,decay=1,read_listed_1=1", "the call names 'read_listed_1', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,decay=1,write_listed_1=0", "the call names 'write_listed_1', which is no fact a decode call supplies"),
     ("d_v=64,levels=2,decay=1,prefill=0", "the call names 'prefill', which is no fact a decode call supplies"),
 ])
 def test_a_call_that_misstates_its_facts_is_refused_by_name(call, why):
@@ -140,28 +142,6 @@ def test_a_device_read_that_misstates_its_facts_is_refused_by_name():
     run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", ",".join(f"{k}={v}" for k, v in {**HOPPER, "d_v": 64}.items()), "--call", "d_v=64,levels=2,decay=1"],
                          capture_output=True, text=True)
     assert run.returncode == 1 and "the device read names 'd_v', which is no integer fact the device supplies" in run.stderr
-
-
-def _grid(device: dict | None, ceiling: int, bh: int, forced: int) -> int:
-    run = _plan(device, "d_v=64,levels=2,decay=1", "--grid", f"unit_ceiling={ceiling},bh={bh},forced={forced}")
-    return int(_lines(run)["grid"])
-
-
-def test_the_grid_is_one_wave_of_the_devices_sms_at_most_the_heads_unit_supply():
-    assert _grid({"sm_count": 120}, ceiling=256, bh=64, forced=-1) == 120
-    assert _grid({"sm_count": 132}, ceiling=256, bh=64, forced=-1) == 132
-    assert _grid({"sm_count": 132}, ceiling=256, bh=2, forced=-1) == 32  # 2 heads of 16 CTAs' supply each
-    assert _grid({"sm_count": 132}, ceiling=16, bh=3, forced=-1) == 3  # one CTA's share a head
-    assert _grid({"sm_count": 132}, ceiling=1, bh=1, forced=-1) == 1
-
-
-def test_a_forced_grid_replaces_the_planned_one_at_every_count_the_device_could_plan():
-    """The forced-plan law's CPU half: a gate's count reaches the launch as it was given, whatever the device and the data; the device half
-    (the same data at each forced count matches the oracle) is the gated decode tests'."""
-    for sms in (114, 132):
-        planned = _grid({"sm_count": sms}, ceiling=256, bh=64, forced=-1)
-        for forced in (1, 2, planned - 1, planned, planned + 1, 4 * sms):
-            assert _grid({"sm_count": sms}, ceiling=256, bh=64, forced=forced) == forced
 
 
 def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on():
@@ -186,7 +166,7 @@ def test_the_batch_heads_the_contract_states_plan_at_both_ends_and_one_beyond_ei
     """`batch_heads` is a range of the contract: its two ends plan, the point below and the point above are refused naming the fact and the range."""
     for bh in (1, BATCH_HEADS_MAX):
         out = _lines(_plan(None, f"d_v=64,levels=2,decay=1,batch_heads={bh}"))
-        assert out["arm"] == "d_v=64 levels=2 decay=1"
+        assert out["arm"] == "d_v=64 levels=2 decay=1 group=1"
     for bh in (0, BATCH_HEADS_MAX + 1):
         run = _plan(None, f"d_v=64,levels=2,decay=1,batch_heads={bh}")
         assert run.returncode == 1 and f"batch_heads={bh} (the contract: 1..{BATCH_HEADS_MAX})" in run.stderr

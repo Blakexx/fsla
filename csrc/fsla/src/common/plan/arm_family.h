@@ -31,10 +31,12 @@ struct ArmFamily<decode::Kernel> {
   using Arm = DecodeArm;
   using Reach = DecodeReach;
 
-  static constexpr std::array<const char*, 3> fields = {"d_v", "levels", "decay"};
+  static constexpr std::array<const char*, 4> fields = {"d_v", "levels", "decay", "group"};
   static constexpr const char* matcher = "csrc/fsla/src/common/plan/decode_launch.h";
 
-  static constexpr std::array<int, 3> key(const Arm& a) { return {a.d_v, a.levels, a.decay}; }
+  static constexpr std::array<int, 4> key(const Arm& a) {
+    return {a.d_v, a.levels, a.decay, a.group};
+  }
 
   static constexpr Reach reach(const Facts& d) { return decode_reach(d); }
 

@@ -292,11 +292,8 @@ def test_the_reference_reads_the_bytes_the_layout_names(words):
 
 def test_the_face_refuses_what_needs_no_card():
     from fsla.ops.mask_prepare import prepare_masks
-    from fsla.routing.masks import DECODE
 
     density = torch.zeros(2, 1, dtype=torch.uint8)
-    with pytest.raises(ValueError, match="prefill's"):
-        prepare_masks(Masks(DECODE, (torch.zeros(1, 1, 1, dtype=torch.int32),), (torch.zeros(1, 1, 1, dtype=torch.int32),)), density, [16], [1, 1], 1)
     with pytest.raises(ValueError, match="density is on the host"):
         prepare_masks(Masks(PREFILL, (None,), (None,)), density, [16], [1, 1], 1)
 

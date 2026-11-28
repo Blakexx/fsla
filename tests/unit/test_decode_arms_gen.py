@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """DECODE'S LAUNCH FUNCTION OVER THE CONTRACT AND THE ARM GENERATOR (`csrc/fsla/src/common/plan/decode_launch.h`, `arms_gen.cpp`,
 docs/internals/common/plan/arms_gen.md): the arms the launch function reaches over the contract are the decode arm list, in canonical order
-(`d_v`, then `levels`, then `decay`); a contract context no arm covers fails the generator, naming the context, and so fails the build; a
+(`d_v`, then `levels`, then `decay`, then `group`); a contract context no arm covers fails the generator, naming the context, and so fails the build; a
 context whose ranges hold a point no arm covers fails it too, naming such a point, whatever the count of its ranged facts (the coverage check is the rule
 language's three-valued walk over the ranges, exact: no corner is sampled)."""
 from __future__ import annotations
@@ -27,8 +27,11 @@ from hardware import registry  # noqa: E402
 TOOL = ROOT / "csrc" / "fsla" / "arms_gen"
 PLAN = ROOT / "csrc" / "fsla" / "decode_plan"
 
-#: every arm the contract reaches: each built value width at each depth and decay
-REACHED = [[dv, levels, decay] for dv in (32, 64) for levels in (1, 2, 3, 4) for decay in (0, 1)]
+#: the compiled groups (G, the query heads a write head: docs/CONSTITUTION.md#r12)
+GROUPS = (1, 2, 4, 8)
+
+#: every arm the contract reaches: each built value width at each depth, decay and group
+REACHED = [[dv, levels, decay, group] for dv in (32, 64) for levels in (1, 2, 3, 4) for decay in (0, 1) for group in GROUPS]
 
 
 def _run(contexts: str, tmp_path: Path):
@@ -58,7 +61,7 @@ def _contract_with(tmp_path: Path, parts: dict | None = None, levels=None, **cal
     return registry.contexts_text("decode", registry.contexts("decode", root))
 
 
-def test_the_launch_function_over_the_contract_reaches_the_sixteen_arms_in_canonical_order(tmp_path):
+def test_the_launch_function_over_the_contract_reaches_the_sixty_four_arms_in_canonical_order(tmp_path):
     run, out = _run(registry.contexts_text("decode", registry.contexts("decode")), tmp_path)
     assert run.returncode == 0, run.stderr
     assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == REACHED
@@ -66,16 +69,16 @@ def test_the_launch_function_over_the_contract_reaches_the_sixteen_arms_in_canon
 
 
 def test_the_graphs_arm_list_is_that_list_and_each_context_reaches_both_value_widths():
-    assert json.loads((PLAN / "decode_arm_rows.json").read_text()) == {"family": "decode", "key": ["d_v", "levels", "decay"], "arms": REACHED}
+    assert json.loads((PLAN / "decode_arm_rows.json").read_text()) == {"family": "decode", "key": ["d_v", "levels", "decay", "group"], "arms": REACHED}
     lines = (PLAN / "decode_selection_record.txt").read_text().splitlines()[1:]
-    assert len(lines) == 8
+    assert len(lines) == 32
     for line in lines:
         context, reach = line.split("\t-> ")
-        name, decay_cell = context.split()
-        levels, decay = int(name.removeprefix("hopper_decode_d")), int(decay_cell.split("=")[1])
-        assert context == f"hopper_decode_d{levels} decay={decay}"
-        indices = [REACHED.index([dv, levels, decay]) for dv in (32, 64)]
-        assert reach == " ".join(f"{i}(d_v={REACHED[i][0]}, levels={levels}, decay={decay})" for i in indices)
+        name, decay_cell, group_cell = context.split()
+        levels, decay, group = int(name.removeprefix("hopper_decode_d")), int(decay_cell.split("=")[1]), int(group_cell.split("=")[1])
+        assert context == f"hopper_decode_d{levels} decay={decay} group={group}"
+        indices = [REACHED.index([dv, levels, decay, group]) for dv in (32, 64)]
+        assert reach == " ".join(f"{i}(d_v={REACHED[i][0]}, levels={levels}, decay={decay}, group={group})" for i in indices)
 
 
 @pytest.mark.parametrize("fact, value, named", [
@@ -121,14 +124,14 @@ def test_a_range_reaches_every_arm_the_range_can(tmp_path):
     assert "d_v=32:64" in contract
     run, out = _run(contract, tmp_path)
     assert run.returncode == 0, run.stderr
-    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [[32, 1, 0], [64, 1, 0]]
-    assert "0(d_v=32, levels=1, decay=0) 1(d_v=64, levels=1, decay=0)" in (out / "decode_selection_record.txt").read_text()
+    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [[dv, 1, 0, group] for dv in (32, 64) for group in GROUPS]
+    assert "0(d_v=32, levels=1, decay=0, group=1) 4(d_v=64, levels=1, decay=0, group=1)" in (out / "decode_selection_record.txt").read_text()
 
 
 def test_a_range_inside_one_arms_width_reaches_that_arm_alone(tmp_path):
     run, out = _run(_contract_with(tmp_path, d_v={"lo": 33, "hi": 64}, levels=[1], decay=[0]), tmp_path)
     assert run.returncode == 0, run.stderr
-    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [[64, 1, 0]]
+    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [[64, 1, 0, group] for group in GROUPS]
 
 
 NINE = list(registry.device_point().items())
@@ -162,7 +165,7 @@ def _expected(d_v, levels, decay):
     arms, gap = set(), False
     for dv, lv, dc in itertools.product(range(d_v[0], d_v[1] + 1), range(levels[0], levels[1] + 1), range(decay[0], decay[1] + 1)):
         if 1 <= dv <= 64 and 1 <= lv <= 4 and dc in (0, 1):
-            arms.add((32 if dv <= 32 else 64, lv, dc))
+            arms.update((32 if dv <= 32 else 64, lv, dc, group) for group in GROUPS)
         else:
             gap = True
     return sorted(arms), gap

@@ -169,39 +169,33 @@ def decode_step(fx) -> Launch:
     its first step would otherwise allocate and zero inside the timed call.
     """
     import fsla
-    from fsla.engine.decode_step import decode_call, descriptor_of, scratch
-    from fsla.engine.facts import planes
+    from fsla.engine.decode_step import descriptor_of, scratch
     from fsla.ops.produce import produce_decode
-    from fsla.routing.quant import VALUES
 
     spec = fx["cell"]
     if spec.decode_steps == 0:
         raise ValueError(f"{spec.name} is a prefill-only cell; it has no decode subject")
-    #: The seed binds through the state's own entry and commits a zeroed plane -- a decode step's
-    #: cost is a function of the routing, not of the numbers stored, so nothing has to have computed them.
+    #: The seed is a constructed state, its plane zeroed -- a decode step's cost is a function of the routing, not of
+    #: the numbers stored, so nothing has to have computed them.
     layer = fx["layer"]
-    routes = fx["routes"]
     token = fx["x"][:, spec.tokens:spec.tokens + 1]
     with torch.no_grad():
-        step_routes, _values, step_masks = produce_decode(token, layer.routing, layer._weights(token), group=layer.group)
-        values = fsla.ScaledBlock.quantize(fx["v"][:, spec.tokens:spec.tokens + 1].contiguous(), VALUES)
-    BH, device = decode_call(step_routes)
-    descriptor = descriptor_of(step_routes, values, None, BH, device)
+        step_routes, _v = produce_decode(token, layer.routing, layer._weights(token), group=layer.group)
+        values = fx["v"][:, spec.tokens:spec.tokens + 1].to(torch.bfloat16).contiguous()
     seeded: dict = {}
 
     def reset():
         seeded.clear()
-        state = fsla.dense_state()
-        state._kernel_entry(routes, d_v=spec.dv)
-        state._kernel_commit(planes.state_plane(routes, d_v=spec.dv, zeros=True))
-        scratch(state, descriptor, BH, device)
+        state = layer.new_state(spec.B, token.device)
+        scratch(state, descriptor_of(step_routes, values, None, state), step_routes.batch, step_routes.heads,
+                step_routes.write_heads, state.format.cols, token.device)
         seeded.update(state=state)
 
     reset()
 
     def run():
         with torch.no_grad():
-            y, _state = fsla.decode_step_gated(step_routes, values, step_masks, seeded["state"])
+            y, _state = fsla.decode_step(step_routes, values, seeded["state"])
         return y
 
     return Launch(call=run, reset=reset)

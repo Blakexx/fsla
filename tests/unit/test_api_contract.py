@@ -205,24 +205,10 @@ def test_the_write_heads_must_divide_the_query_heads():
         _grouped(3, 2)
 
 
-def test_the_prefill_reads_groups_and_a_consumer_of_one_head_count_refuses_them_by_name():
+def test_the_prefill_reads_groups():
     """The prefill's kernels read groups -- the values a write head's, the bundle's rows its query heads' -- so its
-    fast-fail admits a grouped bundle; a consumer that reads one head count (the decode step, the carried state)
-    refuses one at its seam."""
+    fast-fail admits a grouped bundle (the decode step reads groups too: G is a compiled axis of its arms)."""
     _admitted(_grouped(4, 2), torch.randn(2, 6, 2, 8, dtype=torch.float64))
-    with pytest.raises(NotImplementedError, match="a consumer reads one head count"):
-        _grouped(4, 2).refuse_grouped("a consumer")
-    _grouped(2, 2).refuse_grouped("a consumer")
-
-
-def test_the_decode_digit_mirrors_the_quantizer():
-    """`decode_fold.cuh` and `fsla.routing.quant` state one format: the row max's digit."""
-    from pathlib import Path
-
-    from fsla.routing import quant
-
-    text = (Path(__file__).resolve().parents[2] / "csrc/fsla/src/decode/decode_fold.cuh").read_text()
-    assert "constexpr float kRowMaxDigit = 255.0f;" in text and quant.AMP_LEVELS == 255.0
 
 
 def test_the_factory_refuses_an_entry_its_form_does_not_hold():
@@ -500,8 +486,8 @@ def test_the_calls_carry_only_their_inputs_and_no_plan_object_exists():
     assert op["density"].kind is inspect.Parameter.POSITIONAL_OR_KEYWORD and op["density"].default is inspect.Parameter.empty
     assert all(op[name].kind is inspect.Parameter.KEYWORD_ONLY for name in ("state", "decay"))
     assert op["state"].default is None and op["decay"].default is None
-    step = inspect.signature(fsla.decode_step_gated).parameters
-    assert list(step) == ["routes", "values", "masks", "state", "decay"]
+    step = inspect.signature(fsla.decode_step).parameters
+    assert list(step) == ["routes", "values", "state", "decay"]
     assert step["decay"].kind is inspect.Parameter.KEYWORD_ONLY and step["decay"].default is None
     for gone in ("Descriptor", "descriptor", "workspace_bytes", "build_workspace", "prefill_descriptor", "decode_descriptor", "fsla_op"):
         assert not hasattr(fsla, gone) and gone not in fsla.__all__
@@ -597,12 +583,11 @@ def test_the_prefill_path_imports_from_the_INSTALLED_package_layout():
             "import fsla;"
             "from fsla.layer import FSLA;"
             "from fsla.interface import prefill;"
-            "from fsla.ops.decode import step_plane;"
             "from fsla.engine.facts.call import refuse_backward;"
             "from fsla.engine.rules.envelope import envelope;"
             "from fsla.engine.prefill_call import PrefillContext, run_prefill;"
             "from fsla.ops.prefill import prefill;"
-            "from fsla.ops.decode import decode_launch;"
+            "from fsla.ops.decode import step;"
             "from fsla.ops.paging import MMA_K_QUANTUM, decode_pages, encode_pages;"
             # Nothing may have come from a `measure/` or `tests/` tree.
             "bad = [m.__name__ for m in list(sys.modules.values())"

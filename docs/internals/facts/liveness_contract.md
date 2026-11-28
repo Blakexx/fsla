@@ -12,7 +12,7 @@ K50); `b_l` = its LOGICAL width, which never leaves the host; `L` = tokens in th
 ## <a id="max"></a>The digits: each against its row's max
 
 Python's statement of the digits is `fsla.routing.quant` (`AMP_LEVELS`, the `ROWS` form);
-the decode fold's `kRowMaxDigit` (`csrc/fsla/src/decode/decode_fold.cuh`) is the same 255, which `tests/unit/test_api_contract.py` holds.
+`fsla.routing.quant.AMP_LEVELS` is that 255 (the decode step's own digit ballots, when they land, read the same u8 digits).
 
 Every level's row is stored unit-max: u8 digits with the row's largest at 255 (`fsla.routing.quant.AMP_LEVELS`), the row's max beside
 it as an fp32 scale. A digit `b` is the amplitude `b / 255 × scale`. An all-zero row, its scale 0, is a dead token at

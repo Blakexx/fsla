@@ -29,6 +29,7 @@ def _launch(widths: list[int], tokens: int = 65536, **override):
     facts = {"d_v": 64, "decay": 0, "tokens": tokens, "batch_heads": 1, "stateful": 0, "levels": levels}
     for k in range(1, 5):
         facts[f"width_bits_{k}"] = widths[k - 1] if k <= levels else 0
+        facts[f"stored_level_{k}"] = k if k <= levels else 0
     facts.update(override)
     return subprocess.run([str(TOOL), "--kernel", "prefill", "--device", ",".join(f"{k}={v}" for k, v in HOPPER.items()),
                            "--call", ",".join(f"{k}={v}" for k, v in facts.items()), "--launch", "json"],

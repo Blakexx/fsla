@@ -17,7 +17,7 @@ validate  ->  steps, in order  ->  Launch  ->  execute(launch)
 ```
 
 * each call is ONE PLAIN FUNCTION: `run_prefill` ([`prefill_call.md`](prefill_call.md)) and
-  `decode_step_gated` ([`decode_step.md`](decode_step.md)). Its body is its steps as explicit calls in
+  `decode_step` ([`decode_step.md`](decode_step.md)). Its body is its steps as explicit calls in
   their order, passing values as arguments and locals; the order is the code's.
 * a step may launch and may allocate. A RULE ([`rules.md`](rules.md)) is a pure host fold from values to
   a decision, which launches nothing and allocates nothing.
@@ -44,11 +44,9 @@ ONE umbrella package, and one sentence decides what is in it at all:
   gradient clause they fold into — `refuse_backward` (`call.py`). A fact primitive is not
   a wrapper that defers its logic elsewhere; the primitive IS here.
 * `fsla/engine/rules/` — one fold per decision.
-* `fsla/ops/` — the launches and the bodies around them. `decode.py` is the geometry,
-  the scratch and `step`, plus `_decode_step` — those same bodies in the step's order
-  for a caller holding tensors rather than a bundle; the fold and the factor tables are
-  IN the step's one launch and have no separate body here
-  ([`decode/decode_fold.md`](../decode/decode_fold.md), [`decode/decode_lattice.md`](../decode/decode_lattice.md)).
+* `fsla/ops/` — the launches and the bodies around them. `decode.py` is the arm census,
+  the scratch and `step`; the prologue's fold and the walk are IN the step's one launch
+  and have no separate body here ([`decode/decode.md`](../decode/decode.md)).
 
 **A domain reaches the core through its own module, never through a sibling domain.**
 The core imports no domain, and `fsla/engine/facts/` re-exports nothing, because a domain
@@ -78,13 +76,13 @@ correctness dependency, and its absence never changes behaviour.
 ## <a id="memoization"></a>5. The held scratch
 
 The one cache a call keeps is the decode step's per-sequence scratch (`decode_step.scratch`): a module-level
-`WeakKeyDictionary` keyed on the state object, each value a dict keyed `(descriptor, BH, device)`, for device
+`WeakKeyDictionary` keyed on the state object, each value a dict keyed by the step's descriptor, for device
 allocations belonging to ONE live sequence. The weakness is required
 rather than incidental: a dropped sequence must drop its buffers, and two live
 sequences must never share one.
 
 **The held scratch is REBUILDABLE TRANSIENTS ONLY**, and the state is its KEY
-rather than an input of the build: the build is a function of `(descriptor, BH, device)`, and
+rather than an input of the build: the build is a function of the descriptor and the call's extents (`B`, `H`, `H_w`, the columns, the device), and
 never reads the sequence at all. That is what makes the handle-IS-the-sequence invariant survive caching — two
 handles onto one geometry get interchangeable objects, and a fork or a rollback
 inherits nothing through the cache (`docs/internals/state.md` §9.1).

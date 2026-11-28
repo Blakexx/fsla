@@ -16,7 +16,7 @@ every public tensor a VIEW of the solve's packed layout with zero copy. Padding 
 would break both pins for no reason: nothing downstream of the producer needs a padded
 `RouteFactors` to exist as an object.
 
-**KERNEL CONTRACT.** A padding seam -- the decode step (`fsla.ops.decode._decode_step`), the one that is built, and
+**KERNEL CONTRACT.** A padding seam -- the decode step (`fsla.ops.decode.step`), the one that is built, and
 the prefill's carry leg when its kernel is (`fsla.ops.prefill` refuses by name until then) -- receives the
 caller's logical tensors and widths and pads INTERNALLY, once, before any launch-facing
 derivation. The kernel itself is never handed a width other than its own; `y` is sliced
@@ -57,9 +57,9 @@ in a backward pass, and no parameter reads a pad column, so its gradient is exac
   a padded digit dead; the prefill's contract declares that floor (`hardware/kernels/prefill/parts/`, a level's width
   bits from 4). The carry's carve and the mask-preparation pass would take a narrower level, and the contract hands
   them none.
-* **decode** (`fsla.ops.decode._decode_step`) pads ONLY
+* **decode** (`fsla.ops.decode.step`) pads ONLY
   `d_v` -> the `DV` of the arm the planner's launch function
-  (`fsla.ops.decode.decode_launch`, [`common/plan/decode_launch.md`](common/plan/decode_launch.md)) maps it to: the narrowest arm that holds it. Its
+  (`plan::decode_launch`, [`common/plan/decode_launch.md`](common/plan/decode_launch.md)) maps it to: the narrowest arm that holds it. Its
   per-level widths are NEVER padded: a level's width is a call fact of the descriptor (`width_bits_k`, its log2, [`docs/internals/hardware/registry.md`](hardware/registry.md#parts)), the contract's
   range runs from the state format's floor (`fsla._state.MIN_LEVEL_WIDTH`) to the decode path's capacity, and a width outside it is refused when the descriptor is made
   (the descriptor the decode step builds from its bundle, `fsla.ops.produce._decode_descriptor`'s rule), never padded to one inside it.
@@ -71,7 +71,7 @@ in a backward pass, and no parameter reads a pad column, so its gradient is exac
 
 ## Where the shipped sets come from
 
-Decode's value widths are the launch function's: it maps a call's `d_v` into the arm that holds it (`fsla.ops.decode.decode_launch`), and the
+Decode's value widths are the launch function's: it maps a call's `d_v` into the arm that holds it (`plan::decode_launch`), and the
 contract bounds it (`hardware/kernels/decode/parts/call.json`), so no literal tuple here can drift from what the binary carries. The intra reads one
 value width, `fsla.ops.intra.VALUE_WIDTH`.
 

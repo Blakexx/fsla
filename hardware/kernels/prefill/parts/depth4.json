@@ -33,6 +33,34 @@
         "hi": 8
       },
       "declared_by": "the log2 of level 4's width, from fsla/_state.py MIN_LEVEL_WIDTH (the floor, 16 = 2^4: StateFormat's law, B_l a power of two at or above it) up to csrc/fsla/src/decode/decode.cuh kDecodeMaxLevelWidth (256 = 2^8: the widest level the decode path holds, which tests/unit/test_decode_capacity.py holds equal to the producer's MAX_BRANCH_WIDTH in fsla/routing/topology.py)"
+    },
+    "stored_level_1": {
+      "value": {
+        "lo": 1,
+        "hi": 4
+      },
+      "declared_by": "docs/internals/state.md#level-order: position 1 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+    },
+    "stored_level_2": {
+      "value": {
+        "lo": 1,
+        "hi": 4
+      },
+      "declared_by": "docs/internals/state.md#level-order: position 2 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+    },
+    "stored_level_3": {
+      "value": {
+        "lo": 1,
+        "hi": 4
+      },
+      "declared_by": "docs/internals/state.md#level-order: position 3 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+    },
+    "stored_level_4": {
+      "value": {
+        "lo": 1,
+        "hi": 4
+      },
+      "declared_by": "docs/internals/state.md#level-order: position 4 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     }
   }
 }

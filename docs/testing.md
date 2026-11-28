@@ -129,7 +129,7 @@ along the sequence grows as `sqrt(T)`, so a short fixture under-charges it, and 
 <a id="whole-call-gates"></a>
 THE WHOLE-CALL GATES run on those cells and are OWED until the kernel under them is built: a test that needs a kernel not built on this line carries `@pytest.mark.requires_kernel("carry")` (or `"intra"`, `"prefill"`, `"produce"`) and `tests/conftest.py` makes it a STRICT XFAIL on `fsla.ops._ext.KernelNotBuilt`, the reason naming the kernel. It always runs: the refusal is the expected failure (reported xfailed, counted by kernel in the run's `owed (carry: a, ...)` summary line, never a pass); a pass is a strict XPASS, a failure, so the markers come off in the commit that builds the kernel; any other exception, a refusal naming another kernel included, is a failure. The carry's inter numerator against the fp64 inter term in the recurrence's units (`tests/oracle/test_carry_vs_oracle.py`, its drawn-cell supplement `test_carry_hypothesis_cells.py`), the op's readout and handed-back state against `naive_fsla` (`tests/oracle/test_prefill_vs_oracle.py`) are owed this way. Operands for a kernel under test come from the reference producer (`tests/conftest.py`'s `reference_produce`, the torch composition), never the producer kernel. THE TOLERANCES OF THOSE KERNELS ARE OWED (`tests/oracle/tolerances.py`'s `Owed`: `CARRY_NUM`, `CARRY_DEN`, `PREFILL_READOUT`, `PREFILL_STATE`) by each kernel's own measurement on the hardware it lands on, and none is stated before; grading against one refuses by name (`fsla.ops._ext.KernelNotBuilt`). The carry's verdict per cell against the fp64 inter term (a `diff_verdict` in `measure/BUILD.bazel`) is declared once its clauses are measured and not before.
 
-Decode is its own family (`tests/oracle/test_decode_family.py`): the prefill-to-decode hand-off, a 32-step horizon with
+Decode is its own family (its oracle family test went with the lattice and returns with the walk): the prefill-to-decode hand-off, a 32-step horizon with
 checkpoints ALONG it (a per-step check cannot see cross-call compounding), and frozen density declarations proven
 performance-only under drifting realized routing.
 
@@ -146,8 +146,8 @@ performance-only under drifting realized routing.
 2. **A rule that cannot fail is the same defect as a tolerance that cannot fail**, so each gate plants errors on the
    kernel's own output that must fail (`fixtures.assert_planted_errors_fail`), and `tests/unit/test_oracle_rule.py`
    holds the rule itself. `tests/oracle/tolerances.py` records the measured margins.
-3. **A kernel whose arithmetic is declared is graded against a reference that mirrors it** (the state's
-   `state_rounded`), so the tolerance
+3. **A kernel whose arithmetic is declared is graded against a reference that mirrors it** (the decode
+   state's declared store, rounded once a leaf-channel), so the tolerance
    charges only accumulation order, never a rounding the reference skipped. Where a third party's arithmetic is opaque
    (a cuBLAS reduction order), the gate sits at the seam: the production intermediate is fed to the reference. A fused
    kernel is gated through a shipped probe composed of its own device components, so the agreement is a fact of the
@@ -258,8 +258,7 @@ The engine's host steps are host-only, so their battery is too.
 per-sequence scratch: one build a key `(descriptor, BH, device)`, no sharing between two live sequences, the weakness itself (a dropped
 sequence drops its buffers), the refusal of a second scratch for one state, and the TRANSIENTS-ONLY discipline (the build runs against a
 state that raises on any attribute read). The step's capture property (no host read of a device value, no allocation a step) is stated in
-[`internals/engine/decode_step.md#capturable`](internals/engine/decode_step.md#capturable); the CAPTURE ITSELF is
-`tests/integration/test_decode_graph_step.py`'s.
+[`internals/engine/decode_step.md#capturable`](internals/engine/decode_step.md#capturable); the capture itself is held by the skeleton's integration test (owed with the GPU tier).
 
 **`tests/unit/test_facts_rules.py`** holds the RULE layer: every rule fed plain values and asserted on its
 decision. The

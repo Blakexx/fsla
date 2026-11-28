@@ -158,12 +158,12 @@ tell a real finding from a false one, so a human decides each, and the decision 
 
 | lint | baseline (2026-09-14) | what burns it down |
 |---|---|---|
-| `work_codes.py` | 558; 90 (2026-11-27) | prose: `open-work.md` needs rows that say what each change did; the rest are test and tool docstrings. `DELETIONS.md`, a history ledger whose rows quote the campaign names of their day, is exempt |
+| `work_codes.py` | 558; 75 (2026-11-28) | prose: `open-work.md` needs rows that say what each change did; the rest are test and tool docstrings. `DELETIONS.md`, a history ledger whose rows quote the campaign names of their day, is exempt |
 | `constant_parameters.py` | 134; 63 (2026-09-29) | a ruling per finding: inline the constant, or mark the parameter `reserved:` with its reason. The tests count as callers of the public surface (the names `fsla` exports), and a constructor's parameters are keyed by its class -- keyed `__init__`, they matched no call and every class shared one key, which filed 17 exercised options as dead. Callers outside the tree and positional calls are invisible, so it over-reports |
 | `run_vulture.sh` | 60 | a ruling per finding: delete the dead code, or whitelist a demonstrated dynamic use (name-dispatched methods, fixtures, a library's reads) |
-| `drift_guards.py` | 20 over 11 rules | the table below |
-| `facts_in_template.py` | 65 over 3 rules (2026-11-24) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
-| `r9_enforcement.py` | 1 | `decode_lattice.cuh`'s `switch (kind)` folds its fourth case into a bare default; the fix is a `uniform_switch`, a decode kernel change |
+| `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |
+| `facts_in_template.py` | 38 over 3 rules (2026-11-28) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
+| `r9_enforcement.py` | 0 (2026-11-28) | nothing: the one finding it held, `decode_lattice.cuh`'s `switch (kind)`, went with the decode lattice (`DELETIONS.md`) |
 | `rules_table.py --owed` | 63 (2026-11-17) | the `owed` rows of `docs/rules.json`: each leaves when its rule gains a mechanism, a `gate`, `tool`, `hook` or `review` row, in the commit that lands it ([above](#rules-table)) |
 | `coverage.py` | 0 (2026-09-29) | nothing: it gates the undeclared gaps (a kernel not in `tools/coverage.json`, a pointer to nothing); the owed obligations -- budgets, phase ledgers, sanitizer rows and oracle tests for the entmax solves, three kernels -- are the backlog it prints ([`coverage.md`](coverage.md)) |
 | `burst_tier.py` | 0 (2026-11-09) | KERNEL_STANDARDS §24: an MMA issued outside a `//: @burst` function or a vote, sync, barrier, `while`, data `if` or `unroll 1` inside one, over every device function (a `static` or `__host__` one among them); `//: @burst-exempt <reason>` names a debt (the dense fold's and the dense readout's loops over a chunk's slots, `steps_dense`, `read_dense`, `dense_den`). It reads only a function that issues an MMA itself: a loop above a burst function that hand-rolls what `Burst` units do is a debt it cannot see, named on that kernel's page (owed with the kernel) |
@@ -188,9 +188,9 @@ inventory nobody flips.
 | rule | findings |
 |---|---|
 | `arm_axes` | 1 |
-| `bytes_equal` | 5: decode's batteries assert state identity with `torch.equal` |
+| `bytes_equal` | 0 (the decode batteries that held the five went with the lattice) |
 | `comments_describe_the_present` | 3 |
-| `device_switch_is_uniform` | 1: `decode_lattice.cuh`'s `switch (kind)`, the site `r9_enforcement.py` finds |
+| `device_switch_is_uniform` | 0 |
 | `host_dispatch_is_arm_switch` | 0 |
 | `one_admission_law` | 0 |
 | `one_body_per_family` | 1 |

@@ -69,8 +69,6 @@ _LAUNCHLESS = {
     "entmax_max_levels": "returns the matcher's compile-time level bound",
     "entmax_width_class": "a host derivation over a width (the matcher's padded width); no device work",
     "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no device work",
-    "fsla_decode_lattice": "a host derivation over level widths (the launch function's lattice solve); no device work",
-    "fsla_decode_lattice_box": "a host derivation over level widths and a (k, m); no device work",
     "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract (common/plan/environment.cu); no device work",
     "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on (common/plan/environment.cu); no device work",
     "fsla_call_facts": "names a kernel's call facts; no device work",
@@ -81,9 +79,6 @@ _LAUNCHLESS = {
     "intra_build_stamp": "returns a compiled-in stamp",
     "fsla_decode_build_stamp": "returns a compiled-in stamp",
     "csrc_build_stamp": "returns a compiled-in stamp",
-    "fsla_decode_capacity": "a host derivation over the descriptor; no device work",
-    "fsla_decode_producer_width_mirror": "returns a compiled-in width",
-    "fsla_decode_ledger_bind": "binds the device buffer the next decode step books into; issues no launch",
     "device_card": "admits the device's card (the closed-world checks, common/select.cu) and reads it; no device work",
 }
 

@@ -263,12 +263,21 @@ def _host_layer(heads: int = 4) -> fsla.FSLA:
     return fsla.FSLA(_routing(widths=_HOST_WIDTHS), hidden_size=32, num_heads=heads, d_v=64).eval()
 
 
+class _Weighted:
+    """A layer as the reference producer reads it, with the weights of a head block."""
+
+    def __init__(self, layer, weights):
+        self.routing, self.group, self._w = layer.routing, layer.group, weights
+
+    def _weights(self, x):
+        return self._w
+
+
 def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_in_fp64():
     """THE WEIGHTS' SLICING: a head block's producer call, on its sequences with its heads' rows of ``route_W``,
     ``route_bias``, ``gain_bias`` and ``v_W``, is the whole-heads produce's block, routes, values and masks alike (the
     reference producer, in fp64)."""
-    from fsla.ops.produce import _composition
-    from fsla.routing.masks import PREFILL
+    from conftest import reference_produce
 
     for group in (1, 2):
         routing = _routing(("write", "read"), (16, 32), bias=True) if group == 1 else fsla.Routing(
@@ -280,12 +289,12 @@ def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_i
             layer.gain_bias.normal_()
         x = torch.randn(3, 70, 32, dtype=torch.float64)
         with torch.no_grad():
-            weights, layout = layer._weights(x), layer.routing.layout(layer.group)
-            whole = _composition(x, layer.routing, layout, weights, PREFILL)
+            weights = layer._weights(x)
+            whole = reference_produce(layer, x)
             for block in (HeadBlock(batch=(1, 2), heads=(1, 3)), HeadBlock(batch=(0, 1), heads=(3, 4)),
                           HeadBlock(batch=(1, 3), heads=(0, 4))):
                 b, h = slice(*block.batch), slice(*block.heads)
-                part = _composition(x[b], layer.routing, layout, layer._block_weights(weights, block), PREFILL)
+                part = reference_produce(_Weighted(layer, layer._block_weights(weights, block)), x[b])
                 for (mine, axis, per), (theirs, _, _) in zip(_leaves(part, group), _leaves(whole, group), strict=True):
                     assert (mine is None) == (theirs is None)
                     if mine is not None:
@@ -307,19 +316,15 @@ def _leaves(bundle, group: int) -> list[tuple[torch.Tensor | None, int, int]]:
 
 def _stand_in(calls: list):
     """A stand-in for the op on the host: it records each call's sequences, heads and tokens, returns the values as the
-    readout, and for a state binds it (or checks it) through the seam and adds one to every byte of the plane it runs on."""
-    from fsla.engine.facts.planes import state_plane
+    readout, and for a state checks it through the seam and adds one to every byte of the plane it runs on."""
 
     def prefill(routes, values, masks, density, *, state=None, decay=None):
         calls.append((routes.batch, routes.heads, routes.tokens))
         y = values.dequantized().float()
         if state is None:
             return y, None
-        plane = state._kernel_entry(routes, d_v=values.width)
-        if plane is None:
-            plane = state_plane(routes, d_v=values.width, zeros=True)
+        plane = state._entry(routes, d_v=values.width)
         plane += 1
-        state._kernel_commit(plane)
         return y, state
 
     return prefill
@@ -354,15 +359,14 @@ def test_the_layers_loop_runs_each_block_and_step_and_assembles_the_whole_calls_
 @pytest.mark.parametrize("length,tokens,most,batch,window", _HOST_PLANS)
 @pytest.mark.parametrize("carrying", [False, True])
 def test_a_stateful_loop_lands_every_blocks_steps_in_the_callers_plane_in_place(monkeypatch, length, tokens, most, batch, window, carrying):
-    """The caller's state is bound to the whole call (a zeroed plane where it carries nothing) and each block runs on a view
+    """The caller's state is constructed for the whole call (a zeroed plane where it carries nothing) and each block runs on a view
     of its rows: every row of the caller's plane is advanced once a token step, and no row twice."""
     calls: list = []
     monkeypatch.setattr("fsla.layer.prefill", _stand_in(calls))
     layer = _host_layer()
     x = torch.randn(batch, length, 32)
-    state = fsla.dense_state()
+    state = layer.new_state(batch, x.device)
     if carrying:
-        state._bind_plane(batch=batch, heads=layer.num_heads, widths=_HOST_WIDTHS, d_v=layer.d_v, device=x.device)
         state._plane.fill_(5)
     plane = state._plane
     (plan,) = _planned([(length, tokens, most, batch, layer.num_heads)], window)
@@ -370,7 +374,7 @@ def test_a_stateful_loop_lands_every_blocks_steps_in_the_callers_plane_in_place(
     with torch.no_grad():
         _, out_state = layer._prefill(x, state, None)
     assert out_state is state and state.shape == (batch, layer.num_heads, _HOST_WIDTHS[0] * _HOST_WIDTHS[1], layer.d_v + 1)
-    assert plane is None or state._plane is plane, "a carried plane is advanced in place, never replaced"
+    assert state._plane is plane, "a carried plane is advanced in place, never replaced"
     assert bool((state._plane == (5 if carrying else 0) + plan.steps).all())
 
 

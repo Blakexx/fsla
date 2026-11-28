@@ -15,8 +15,7 @@ generator.
 
 THE MARKER THIS LINT DEFINES (none exists in the tree yet): a comment `// R9-CASES: <case-set name>` on the line
 immediately above the `switch`/first `if` of a structure branch, naming the
-generated set of admissible cases it covers (e.g. the term-kind enumeration a
-future `decode_lattice` generator emits). A structure branch with a trapping
+generated set of admissible cases it covers (e.g. a term-kind enumeration a generator emits). A structure branch with a trapping
 default AND this marker is COMPLIANT; either one missing is a finding.
 
 WHAT COUNTS AS A "STRUCTURE BRANCH" HERE (heuristic; two shapes):
@@ -30,14 +29,9 @@ untaken arms never exist in the binary -- so it is already exactly the
 "branch on structure the declaration fixes" R9 asks for, with nothing left for
 a trap to guard (CUTE_NO_UNROLL-style metaprogramming, not a dispatch).
 
-MEASURED ON THIS TREE (2026-08-29, before G2 lands): every `else if` chain
-under csrc/fsla/ is `if constexpr` (excluded); the one `switch` on a runtime
-value is `decode_lattice.cuh::kind_bits`'s `switch (kind)` -- three explicit
-cases plus a bare `default: return r & ~w;` (the fourth legitimate case,
-`kKindRmW`, folded into the default rather than named) and no marker. This is
-exactly the shape R9's addendum forbids ("a trapping default, never a
-fallthrough"); the decode family's fix is a `uniform_switch`, and until it lands the finding is the
-ratchet's baseline.
+MEASURED ON THIS TREE (2026-11-28): every `else if` chain under csrc/fsla/ is `if constexpr` (excluded) and no `switch` on a runtime
+value stands in a device function: the one the baseline held, `decode_lattice.cuh`'s `switch (kind)`, went with the lattice (DELETIONS.md,
+2026-11-28), so the baseline is empty.
 """
 from __future__ import annotations
 

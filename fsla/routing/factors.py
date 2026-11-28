@@ -126,13 +126,6 @@ class RouteFactors:
         """The query heads reading each write head, ``H / H_w`` (1 for an ungrouped layer)."""
         return self.heads // self.write_heads
 
-    def refuse_grouped(self, consumer: str) -> None:
-        """THE SEAM'S REFUSAL for a consumer that reads one head count: a grouped bundle (``group`` > 1) is refused by
-        name rather than read at the wrong heads (docs/api.md section 2.1)."""
-        if self.group != 1:
-            raise NotImplementedError(f"{consumer} reads one head count, and this bundle groups {self.heads} query "
-                                      f"heads over {self.write_heads} write heads (docs/api.md section 2.1)")
-
     @property
     def device(self) -> torch.device:
         return self.read[0].device

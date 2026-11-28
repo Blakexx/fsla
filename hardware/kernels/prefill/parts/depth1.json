@@ -24,6 +24,25 @@
     "width_bits_4": {
       "value": 0,
       "declared_by": "a depth-1 call has no level 4: its width fact is 0"
+    },
+    "stored_level_1": {
+      "value": {
+        "lo": 1,
+        "hi": 1
+      },
+      "declared_by": "docs/internals/state.md#level-order: position 1 of a depth-1 state holds one of its 1 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+    },
+    "stored_level_2": {
+      "value": 0,
+      "declared_by": "a depth-1 call has no position 2: its stored level is 0"
+    },
+    "stored_level_3": {
+      "value": 0,
+      "declared_by": "a depth-1 call has no position 3: its stored level is 0"
+    },
+    "stored_level_4": {
+      "value": 0,
+      "declared_by": "a depth-1 call has no position 4: its stored level is 0"
     }
   }
 }

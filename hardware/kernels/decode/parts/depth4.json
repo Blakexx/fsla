@@ -1,6 +1,6 @@
 {
   "name": "depth4",
-  "doc": "the decode step's depth 4: `levels`, the log2 of each level's width and each level's write-side walk (listed or not), correlated (a level beyond `levels` has width_bits 0 and walks 0), which a part's crossed lists cannot state, so each depth is a part of its own that a descriptor composes beside the `call` part",
+  "doc": "the decode step's depth 4: `levels`, the log2 of each level's width and the state's level order, correlated (a level beyond `levels` has width_bits 0 and no stored position), which a part's crossed lists cannot state, so each depth is a part of its own that a descriptor composes beside the `call` part",
   "facts": {
     "levels": {
       "value": 4,
@@ -34,33 +34,33 @@
       },
       "declared_by": "the log2 of level 4's width, from fsla/_state.py MIN_LEVEL_WIDTH (the floor, 16 = 2^4: StateFormat's law, B_l a power of two at or above it) up to csrc/fsla/src/decode/decode.cuh kDecodeMaxLevelWidth (256 = 2^8: the widest level the decode path holds, which tests/unit/test_decode_capacity.py holds equal to the producer's MAX_BRANCH_WIDTH in fsla/routing/topology.py)"
     },
-    "write_listed_1": {
+    "stored_level_1": {
       "value": {
-        "lo": 0,
-        "hi": 1
+        "lo": 1,
+        "hi": 4
       },
-      "declared_by": "fsla.routing.types.activation_walks: 1 when the write side of level 1 is walked by its lists, 0 when every digit is walked (the producer's rule chooses it from the declaration), either value is a lawful call; one context, not two, because the walk of a level is independent of every other fact"
+      "declared_by": "docs/internals/state.md#level-order: position 1 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
-    "write_listed_2": {
+    "stored_level_2": {
       "value": {
-        "lo": 0,
-        "hi": 1
+        "lo": 1,
+        "hi": 4
       },
-      "declared_by": "fsla.routing.types.activation_walks: 1 when the write side of level 2 is walked by its lists, 0 when every digit is walked (the producer's rule chooses it from the declaration), either value is a lawful call; one context, not two, because the walk of a level is independent of every other fact"
+      "declared_by": "docs/internals/state.md#level-order: position 2 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
-    "write_listed_3": {
+    "stored_level_3": {
       "value": {
-        "lo": 0,
-        "hi": 1
+        "lo": 1,
+        "hi": 4
       },
-      "declared_by": "fsla.routing.types.activation_walks: 1 when the write side of level 3 is walked by its lists, 0 when every digit is walked (the producer's rule chooses it from the declaration), either value is a lawful call; one context, not two, because the walk of a level is independent of every other fact"
+      "declared_by": "docs/internals/state.md#level-order: position 3 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
-    "write_listed_4": {
+    "stored_level_4": {
       "value": {
-        "lo": 0,
-        "hi": 1
+        "lo": 1,
+        "hi": 4
       },
-      "declared_by": "fsla.routing.types.activation_walks: 1 when the write side of level 4 is walked by its lists, 0 when every digit is walked (the producer's rule chooses it from the declaration), either value is a lawful call; one context, not two, because the walk of a level is independent of every other fact"
+      "declared_by": "docs/internals/state.md#level-order: position 4 of a depth-4 state holds one of its 4 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     }
   }
 }

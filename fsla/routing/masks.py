@@ -1,9 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE MASKS: the op's DATA operand beside the rows, like attention's mask -- a bit per side, per level, per digit, per
-token. For the PREFILL a bit of 0 is the caller's GUARANTEE that the entry's row is zero and a bit of 1 guarantees nothing; for
-DECODE the op computes with ``r * m`` (the rows times their bits). A bit is data and is never tested against the rows
-(docs/api.md section 2.6). The prefill's DENSITY, ``[2, D]``, is its own input beside the masks: :func:`masks_and_density` builds both from a
+"""THE PREFILL'S MASKS: its DATA operand beside the rows, like attention's mask -- a bit per side, per level, per digit, per
+token. A bit of 0 is the caller's GUARANTEE that the entry's row is zero and a bit of 1 guarantees nothing. A bit is data
+and is never tested against the rows (docs/api.md section 2.6). The decode step takes no masks: it ballots the digits it
+loads. The prefill's DENSITY, ``[2, D]``, is its own input beside the masks: :func:`masks_and_density` builds both from a
 bundle's rows and :func:`density_of_masks` the density of masks a caller already has.
 
 THE DENSE FLAG IS THE DENSITY BYTE 255: a level-side at 255 is computed with every digit live and its mask is never read, so in the
@@ -11,17 +11,14 @@ PREFILL layout its entry in a bundle may be ABSENT, ``None``. An absent entry's 
 check. The library's producer and helpers leave a mask absent, and state the 255, exactly where the level-side's declared activation
 cannot make exact zeros (:func:`fsla.routing.types.activation_walks`: softmax), from the declaration and never from the data; a
 level-side that can make zeros (entmax, an opaque level) always gets its mask, however dense its data turns out.
-DECODE has no absent entry: its masks are made for every level-side.
 
-Two layouts, each the CONSUMER's native one, chosen by the producer called
-(:func:`fsla.ops.produce.produce_prefill`, :func:`fsla.ops.produce.produce_decode`), with no conversion between the producer and the op:
+The layout is the consumer's native one, made by :func:`fsla.ops.produce.produce_prefill` with no conversion between the
+producer and the op:
 
 * ``PREFILL``: token-packed, the entmax kernels' ``support_words`` as they are. A level's mask is int32
   ``[B, H, ceil(T / 32), width_l]`` (``H`` the side's heads: ``H_w`` on the write side): bit ``t % 32`` of word
   ``t // 32`` at digit ``d`` = token ``t`` live at digit ``d``. The solve's stream axis is ``B * H`` with ``H`` inner,
   so the words' ``[B * H, ...]`` is this shape as a free view. Bits past ``T`` are zero.
-* ``DECODE``: digit-packed, one token. A level's mask is int32 ``[B, H, ceil(width_l / 32)]``: bit ``d % 32`` of word
-  ``d // 32`` = digit ``d`` live. Bits past ``width_l`` are zero.
 """
 from __future__ import annotations
 
@@ -35,10 +32,9 @@ from fsla.routing.types import activation_walks
 if TYPE_CHECKING:
     from fsla.routing.factors import RouteFactors
 
-__all__ = ["DECODE", "PREFILL", "Masks", "density_of_masks", "masks_and_density", "pack_digits", "pack_tokens",
-           "unpack_digits", "unpack_tokens"]
+__all__ = ["PREFILL", "Masks", "density_of_masks", "masks_and_density", "pack_tokens", "unpack_tokens"]
 
-PREFILL, DECODE = "prefill", "decode"
+PREFILL = "prefill"
 WORD_BITS = 32
 WORD_DTYPE = torch.int32
 
@@ -73,28 +69,10 @@ def unpack_tokens(words: torch.Tensor, tokens: int) -> torch.Tensor:
     return bits.permute(0, 3, 1, 2)
 
 
-def pack_digits(live: torch.Tensor) -> torch.Tensor:
-    """The DECODE layout of one level: bool ``[B, 1, H, width]`` -> int32 ``[B, H, ceil(width / 32)]``."""
-    B, T, H, W = live.shape
-    if T != 1:
-        raise ValueError(f"the decode layout holds one token, got T={T}")
-    pad = -W % WORD_BITS
-    bits = live[:, 0]
-    if pad:
-        bits = torch.cat([bits, bits.new_zeros((B, H, pad))], dim=-1)
-    return _words(bits.reshape(B, H, -1, WORD_BITS))
-
-
-def unpack_digits(words: torch.Tensor, width: int) -> torch.Tensor:
-    """The inverse of :func:`pack_digits`: int32 ``[B, H, ceil(width / 32)]`` -> bool ``[B, 1, H, width]``."""
-    B, H, _ = words.shape
-    return _lanes(words).reshape(B, H, -1)[..., :width].unsqueeze(1)
-
-
 @dataclass(frozen=True, slots=True)
 class Masks:
     """One bit per side, level, digit and token, in the layout of the consumer named by ``consumer``: ``read`` and
-    ``write`` are each one int32 tensor a level (:data:`PREFILL`, :data:`DECODE` above), or in the PREFILL layout ``None``: ABSENT
+    ``write`` are each one int32 tensor a level (:data:`PREFILL` above), or ``None``: ABSENT
     MEANS DENSE, every digit of every token live on that level-side. Tensors and a static name, nothing else. They are DATA:
     validated for shape, dtype and device (:meth:`check`), never for their values."""
 
@@ -103,16 +81,10 @@ class Masks:
     write: tuple[torch.Tensor | None, ...]
 
     def __post_init__(self) -> None:
-        if self.consumer not in (PREFILL, DECODE):
-            raise ValueError(f"Masks.consumer is {PREFILL!r} or {DECODE!r}, got {self.consumer!r}")
+        if self.consumer != PREFILL:
+            raise ValueError(f"Masks.consumer is {PREFILL!r} (the decode step takes no masks), got {self.consumer!r}")
         object.__setattr__(self, "read", tuple(self.read))
         object.__setattr__(self, "write", tuple(self.write))
-        if self.consumer == DECODE:
-            for side in ("read", "write"):
-                for level, mask in enumerate(getattr(self, side)):
-                    if mask is None:
-                        raise ValueError(f"Masks.{side}[{level}] is absent in a {DECODE!r}-layout bundle: only the {PREFILL!r} layout "
-                                         f"may leave a level-side's mask absent (dense); the decode step's masks are made for every level-side")
 
     def level(self, side: str, level: int) -> torch.Tensor | None:
         """``side``'s level mask, or ``None`` where it is absent (dense)."""
@@ -126,9 +98,7 @@ class Masks:
         """The shape ``side``'s level mask has against ``routes``' rows."""
         rows = routes.rows(level, side)
         B, T, H, W = rows.shape
-        if self.consumer == PREFILL:
-            return (B, H, -(-T // WORD_BITS), W)
-        return (B, H, -(-W // WORD_BITS))
+        return (B, H, -(-T // WORD_BITS), W)
 
     def check(self, routes) -> None:
         """Shape, dtype and device against the bundle's rows, and nothing about the values; an absent (``None``) entry is dense and holds nothing to check."""
@@ -155,7 +125,7 @@ class Masks:
         if mask is None:
             raise ValueError(f"Masks.{side}[{level}] is absent (dense) and holds no bits to unpack; Masks.live(routes, {side!r}, {level}) "
                              f"gives its bits, all live")
-        return unpack_tokens(mask, tokens) if self.consumer == PREFILL else unpack_digits(mask, width)
+        return unpack_tokens(mask, tokens)
 
     def live(self, routes, side: str, level: int) -> torch.Tensor:
         """``side``'s level as bool ``[B, T, H, width]`` against ``routes``' rows: :meth:`bits` of a present entry, and for an absent
