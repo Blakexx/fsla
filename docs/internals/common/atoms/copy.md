@@ -38,3 +38,10 @@ Mirrors `csrc/fsla/src/common/atoms/copy.cuh`, a concern of the baseline operati
   instruction of the bulk engine, nothing landed in the issuing CTA and nothing to wait for; `bytes` a multiple of 16 from a 16-byte
   boundary. The planning launch's writers prefetch the masks' rows they will OR while the search runs, so the rows' HBM reads are under
   the search ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#writers)).
+
+- <a id="stage-box"></a>`stage_box_2d`, `stage_box_3d`: the tensor copy in (`cp.async.bulk.tensor`, sm_90), one thread's
+  issue a box of the tensor a `__grid_constant__` map describes, its bytes completing an `mbarrier` whose arrival stated
+  them (`mbar_expect_bytes`, [`barrier.md`](barrier.md#expect-bytes)). MEASURED ([`tma_box`](../../../lab/tma_box.md)):
+  a 48 KB stage of 128-byte lines, 128-byte swizzled, 966 cycles a CTA (50.9 bytes a cycle an SM) where one warp's
+  `cp.async` takes 5,664 and the same box of 16-byte lines 5,360 -- so a box's lines are 128 bytes (the swizzled form a
+  swizzled `wgmma` descriptor reads), never 16.

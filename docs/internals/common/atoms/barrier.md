@@ -55,3 +55,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   `ld.acquire.gpu`: the writer's prior writes are visible to a reader whose acquire returns the written value. A reader may spin on
   it only where the writer's CTA is resident whatever the reader does: the planning launch is launched cooperatively, every CTA
   resident at once ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#flag)).
+
+- <a id="expect-bytes"></a>`mbar_expect_bytes(a, bytes)`: an arrival on `a` that states the bytes an asynchronous copy
+  (a tensor copy, [`copy.md`](copy.md#stage-box)) completes the phase with; the phase completes once its arrivals are in
+  and the stated bytes have landed.
