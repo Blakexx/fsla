@@ -147,7 +147,8 @@ genrule(
     ],
     outs = ["readme/README.md"],
     cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath README.md) --out $@",
-    tags = ["no-sandbox"],
+    #: and not remotely: the store venv is no executor's input yet
+    tags = ["no-sandbox", "no-remote-exec"],
     tools = [
         "//tools:supported.py",
         "@fsla_env//:venv/.complete",
@@ -172,7 +173,8 @@ genrule(
     ],
     outs = ["support/support.md"],
     cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath docs/support.md) --out $@",
-    tags = ["no-sandbox"],
+    #: and not remotely: the store venv is no executor's input yet
+    tags = ["no-sandbox", "no-remote-exec"],
     tools = [
         "//tools:supported.py",
         "@fsla_env//:venv/.complete",
@@ -194,6 +196,7 @@ genrule(
     tools = [
         "//tools:oci_layout.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 )
 
@@ -259,6 +262,7 @@ genrule(
         "//tools:oci_layout.py",
         "//tools:usrmerge_layer.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 )
 
@@ -317,6 +321,7 @@ genrule(
     tools = [
         "//tools:oci_layout.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 )
 

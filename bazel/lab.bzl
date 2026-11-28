@@ -7,6 +7,7 @@ verdict, so a refusal fails the build. Each experiment's RUN TARGET, `<name>.run
 runfiles: it runs and stores the experiment, or reads its build, and runs no compiler, no disassembler and no nested build."""
 
 load("@rules_cc//cc:defs.bzl", "cc_binary")
+load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:defs.bzl", "lab_run", "warpline_root")
 
@@ -89,7 +90,7 @@ def _lab_experiment_impl(ctx):
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [args],
-            inputs = [objects[0], parts["ptxas"], ctx.file._facts, ctx.file._checked] + tools + warpline,
+            inputs = python_inputs(ctx.attr._python, [objects[0], parts["ptxas"], ctx.file._facts, ctx.file._checked] + tools + warpline),
             outputs = [parts[part] for part in _FACTS],
             env = env,
             mnemonic = "LabFacts",
@@ -109,7 +110,7 @@ def _lab_experiment_impl(ctx):
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [check],
-            inputs = [stated, ctx.file.source, ctx.file._check, ctx.file._rules] + parts.values() + ctx.files._lab_sources + warpline,
+            inputs = python_inputs(ctx.attr._python, [stated, ctx.file.source, ctx.file._check, ctx.file._rules] + parts.values() + ctx.files._lab_sources + warpline),
             outputs = [verdict],
             env = env,
             mnemonic = "LabCheck",
@@ -133,7 +134,7 @@ def _lab_experiment_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [check],
-        inputs = [stated, units, ctx.file.source, ctx.file._check, ctx.file._rules] + checked + ctx.files._lab_sources + warpline,
+        inputs = python_inputs(ctx.attr._python, [stated, units, ctx.file.source, ctx.file._check, ctx.file._rules] + checked + ctx.files._lab_sources + warpline),
         outputs = [verdict],
         env = env,
         mnemonic = "LabCheck",

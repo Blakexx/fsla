@@ -44,6 +44,16 @@ def ptxas_info(line: str, inside: bool) -> bool:
     return line.startswith("ptxas info") or (inside and line[:1].isspace())
 
 
+#: ptxas's per-function timing line (`-v`): its milliseconds differ run to run, so the report kept as an output -- a cache
+#: entry, the lab's diagnostics -- leaves it out and is the same for the same compile
+_COMPILE_TIME = re.compile(r"ptxas info\s*: Compile time = ")
+
+
+def report(stderr: str) -> str:
+    """nvcc's diagnostics as the report keeps them: every line but ptxas's timing lines."""
+    return "".join(line for line in stderr.splitlines(keepends=True) if not _COMPILE_TIME.match(line))
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--source", required=True, help="the unit's source, which its dependency file must name")
@@ -56,7 +66,7 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix="fsla_nvcc_") as scratch:
         depfile = Path(scratch) / "unit.d"
         done = subprocess.run([*command, "-MD", "-MF", str(depfile)], stderr=subprocess.PIPE, text=True)
-        a.report.write_text(done.stderr)
+        a.report.write_text(report(done.stderr))
         inside = False
         for line in done.stderr.splitlines(keepends=True):
             inside = ptxas_info(line, inside)

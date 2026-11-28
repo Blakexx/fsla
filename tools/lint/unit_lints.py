@@ -103,8 +103,9 @@ def _verdict(lint: str, command: dict, package: str, output: str, returncode: in
     """The diagnostics that count: a warning or error in the unit's own package (a vendored or a toolkit header's is not
     its to fix), and any compiler error -- a unit the compiler cannot parse is a unit no lint read."""
     findings, errors = [], 0
-    #: the action's own directory is the sandbox's: a path is reported from the execution root
-    output = _SANDBOX.sub("", output)
+    #: a path is reported from the execution root: the action's own directory wherever it ran (a remote executor's), and
+    #: a sandbox's execution root
+    output = _SANDBOX.sub("", output.replace(os.getcwd() + "/", ""))
     for line in output.splitlines():
         m = _DIAGNOSTIC.match(line)
         if m and (m["path"].startswith(package + "/") or m["severity"] != "warning"):

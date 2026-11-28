@@ -25,6 +25,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load(":cuda.bzl", "CudaUnitInfo", "cuda_unit", "declaration", "kernel_pattern")
+load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 
 #: THE FAMILIES A BUILD SHIPS, each `arm_family`'d in `csrc/fsla/BUILD.bazel` with its declaration beside its kernel
 #: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other
@@ -48,7 +49,7 @@ def _emit(ctx, what, rows, out, args = [], progress = None):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [arguments],
-        inputs = [rows, ctx.file._script],
+        inputs = python_inputs(ctx.attr._python, [rows, ctx.file._script]),
         outputs = [out],
         mnemonic = "FslaArm" + what.capitalize(),
         progress_message = progress or ("Writing %s's arm " + what),

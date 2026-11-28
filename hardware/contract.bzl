@@ -3,6 +3,7 @@
 or a narrowed contract of one kernel's `descriptors/dev/`, which narrows that kernel alone)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 
 def _contract_output_impl(ctx):
     out = ctx.actions.declare_file(ctx.attr.out)
@@ -14,7 +15,7 @@ def _contract_output_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [args],
-        inputs = ctx.files.registry + [ctx.file._script],
+        inputs = python_inputs(ctx.attr._python, ctx.files.registry + [ctx.file._script]),
         outputs = [out],
         mnemonic = "FslaContract",
         progress_message = "Writing the %s contract's %s" % (ctx.attr.kernel, ctx.attr.what),

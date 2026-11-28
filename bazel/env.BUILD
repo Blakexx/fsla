@@ -2,11 +2,6 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 
 package(default_visibility = ["//visibility:public"])
 
-#: the interpreter the graph's actions run: the environment's base Python (a link it resolves to find its standard
-#: library), standard library only
-filegroup(name = "python", srcs = ["bin/python3"])
-
-
 cc_library(
     name = "torch_headers",
     hdrs = glob(["site-packages/torch/include/**"]),

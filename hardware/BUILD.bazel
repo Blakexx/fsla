@@ -45,6 +45,7 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     tools = [
         "emit.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 ) for kernel in KERNELS]
 

@@ -45,6 +45,8 @@ environment.pinned(
 environment.python(
     name = "fsla_env",
     build_file = "//bazel:env.BUILD",
+    #: the graph's actions' interpreter: rules_python's hermetic CPython at the environment's version (uv_pin.json's 3.11)
+    interpreter = "@python_3_11_x86_64-unknown-linux-gnu//:python",
     index_from = "//tools:toolchains/cu13.json",
     lock = "//:requirements.lock",
     post = "//bazel:flags.py",
@@ -111,7 +113,9 @@ environment.host_toolchain(
 use_repo(environment, "clang_tidy", "cuda_tools", "docrefs", "fsla_cells", "fsla_data", "host_toolchain", "host_gpu", "mold", "fsla_env", "fsla_tree", "uv")
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
-use_repo(python, "python_3_14_host")
+python.toolchain(python_version = "3.14", is_default = True)
+python.toolchain(python_version = "3.11")
+use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
 
 register_toolchains("@host_toolchain//:toolchain")
 

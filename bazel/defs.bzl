@@ -39,6 +39,7 @@ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@warpline//:checker.bzl", "WARPLINE_CHECK_ATTRS", "warpline_check_actions")
 load(":arms.bzl", "ARM_FAMILIES")
 load(":cuda.bzl", "CudaUnitInfo")
+load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 
 #: THE GRAPH'S ENVIRONMENT BY LABEL (`@fsla_env//:flags.bzl`'s `VENV`, fsla-devtools' `environment`): what a rule here that
 #: runs on the environment takes, its completion mark resolved to the store venv where the script or action runs
@@ -69,7 +70,7 @@ def _headers_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [args],
-        inputs = ctx.files._sources + [ctx.file._script],
+        inputs = python_inputs(ctx.attr._python, ctx.files._sources + [ctx.file._script]),
         outputs = [builds],
         mnemonic = "FslaHeaders",
         progress_message = "Writing the build's carried builds",
@@ -202,7 +203,7 @@ def _gated(ctx, probes):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [args],
-        inputs = [stated_file, ctx.file._gate_declarations, ctx.file._rules] + files + ctx.files._gate_sources,
+        inputs = python_inputs(ctx.attr._python, [stated_file, ctx.file._gate_declarations, ctx.file._rules] + files + ctx.files._gate_sources),
         outputs = declared.values(),
         mnemonic = "FslaDeclarations",
         progress_message = "Writing the SASS gate's declarations for %{label}",
@@ -295,7 +296,7 @@ def _extension_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [args],
-        inputs = ctx.files._record_sources + ctx.files._sources + tables.values() + [ctx.file._record, ptxas, ctx.file._cuobjdump, ctx.file._nvdisasm],
+        inputs = python_inputs(ctx.attr._python, ctx.files._record_sources + ctx.files._sources + tables.values() + [ctx.file._record, ptxas, ctx.file._cuobjdump, ctx.file._nvdisasm]),
         outputs = [record],
         mnemonic = "FslaRecord",
         progress_message = "Gating the build (rules 1, 3, 5) and writing its record",
@@ -321,13 +322,13 @@ def _extension_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [arm_args],
-        inputs = ctx.files._sources + [so, stub, ctx.file._arm_gate] + headers.values() + [tables[family] for family in ARM_FAMILIES] + env,
+        inputs = python_inputs(ctx.attr._python, ctx.files._sources + [so, stub, ctx.file._arm_gate] + headers.values() + [tables[family] for family in ARM_FAMILIES] + env),
         outputs = [arm_verdict],
         mnemonic = "FslaArmGate",
         progress_message = "The arm table and its coverage sweep on %{label}'s library",
-        #: the environment's interpreter reads its packages from the store, which the sandbox does not hold; the
-        #: environment's key, an input, keys the action by it
-        execution_requirements = {"no-sandbox": "1"},
+        #: the environment's interpreter reads its packages from the store, which neither the sandbox nor a remote
+        #: executor holds; the environment's key, an input, keys the action by it
+        execution_requirements = {"no-sandbox": "1", "no-remote-exec": "1"},
     )
 
     verdicts = sass_verdicts + [arm_verdict]
@@ -906,7 +907,7 @@ def _unit_lints_impl(target, ctx):
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [tool.path, "command", "--argv", argv.path, "--arch", arch, "--cuda-root", ctx.file._cuda_root.path, "--out", command.path],
-            inputs = [argv, tool],
+            inputs = python_inputs(ctx.attr._python, [argv, tool]),
             outputs = [command],
             mnemonic = "FslaUnitCommand",
             progress_message = "The clang command of %s (sm_%s)" % (unit, arch),
@@ -919,8 +920,8 @@ def _unit_lints_impl(target, ctx):
             arguments = [tool.path, "tidy", "--command", command.path, "--clang-tidy", ctx.file._clang_tidy.path, "--config", config.path, "--package", target.label.package, "--out", verdict.path],
             #: clang reads the C and C++ libraries from the pinned toolchain's whole installation (unit_lints.py's
             #: `toolchain_flags`), which a host compile's inputs carry only in part
-            inputs = depset([command, tool, config, ctx.file._clang_tidy, ctx.file._cuda_root] + ctx.files._clang_tidy_resources,
-                            transitive = [reads, find_cc_toolchain(ctx).all_files]),
+            inputs = python_inputs(ctx.attr._python, [command, tool, config, ctx.file._clang_tidy, ctx.file._cuda_root] + ctx.files._clang_tidy_resources,
+                                   transitive = [reads, find_cc_toolchain(ctx).all_files]),
             outputs = [verdict],
             mnemonic = "FslaClangTidy",
             progress_message = "clang-tidy on %s (sm_%s)" % (unit, arch),
@@ -933,7 +934,7 @@ def _unit_lints_impl(target, ctx):
             ctx.actions.run(
                 executable = ctx.file._python,
                 arguments = [tool.path, "warnings", "--argv", argv.path, "--arch", arch, "--package", target.label.package, "--out", warnings.path],
-                inputs = depset([argv, tool], transitive = [reads]),
+                inputs = python_inputs(ctx.attr._python, [argv, tool], transitive = [reads]),
                 outputs = [warnings],
                 mnemonic = "FslaHostWarnings",
                 progress_message = "The host warnings of %s (sm_%s)" % (unit, arch),
@@ -1005,7 +1006,7 @@ def _compile_database_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [ctx.file._tool.path, "database", "--anchor", ctx.file._anchor.path, "--out", out.path] + [c.path for c in commands],
-        inputs = depset(commands + [ctx.file._tool], transitive = [built]),
+        inputs = python_inputs(ctx.attr._python, commands + [ctx.file._tool], transitive = [built]),
         outputs = [out],
         mnemonic = "FslaCompileDatabase",
         execution_requirements = {"no-sandbox": "1", "no-cache": "1", "no-remote": "1"},

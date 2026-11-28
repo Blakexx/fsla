@@ -28,6 +28,7 @@ genrule(
     tools = [
         "//hardware:emit.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 )
 
@@ -90,6 +91,7 @@ genrule(
     tools = [
         "//tools:csrc_stamp.py",
         "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
     ],
 )
 

@@ -7,6 +7,7 @@ load("@bazel_tools//tools/build_defs/cc:action_names.bzl", CC_ACTION_NAMES = "AC
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
+load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 
 CudaUnitInfo = provider(
     doc = "The units a target compiled or links, for ratify's census (bazel/defs.bzl's `ratify_census`), and what is declared beside them: the SASS gate " +
@@ -65,6 +66,22 @@ _RESOURCE_SETS = {
     (False, 1): _bare_1,
     (False, 2): _bare_2,
     (False, 3): _bare_3,
+}
+
+#: THE SAME SIZE TO A REMOTE EXECUTOR: an exec group a size (`_RESOURCE_SETS`'s keys), whose exec properties every unit
+#: carries (`cuda_unit`) -- BuildBuddy's `EstimatedCPU` and `EstimatedMemory` (buildbuddy.io/docs/rbe-platforms), from
+#: `compile_size` as the local scheduler's are -- and a compile runs in its own size's group, so one declaration sizes it
+#: on a desk and on an executor
+def _group(parses_torch, archs):
+    return "%s_%d" % ("torch" if parses_torch else "bare", archs)
+
+_EXEC_PROPERTIES = {
+    "%s.%s" % (_group(torch, archs), key): value
+    for torch, archs in _RESOURCE_SETS
+    for key, value in (
+        ("EstimatedCPU", str(compile_size(torch, archs).cpu)),
+        ("EstimatedMemory", "%dMB" % compile_size(torch, archs).memory),
+    )
 }
 
 def declaration(kernel, rule, allow, reason, arch = None):
@@ -205,15 +222,18 @@ def _cuda_unit_impl(ctx):
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [args],
-            inputs = depset([src, candidates, ctx.file._script], transitive = [headers, cc_toolchain.all_files, depset(ctx.files._nvcc_files)]),
+            inputs = python_inputs(ctx.attr._python, [src, candidates, ctx.file._script], transitive = [headers, cc_toolchain.all_files, depset(ctx.files._nvcc_files)]),
             outputs = [obj, report, unused],
             unused_inputs_list = unused,
             #: the search path every C++ action of the graph runs under (Bazel's fixed action path, never the client's):
-            #: the pinned toolchain's driver is a shell wrapper that resolves its own place with the machine's coreutils
-            env = {"PATH": "/bin:/usr/bin:/usr/local/bin"},
+            #: the pinned toolchain's driver is a shell wrapper that resolves its own place with the machine's coreutils;
+            #: and `PWD` the action's directory by a name that is the same in every sandbox and executor (Bazel's own for its
+            #: C++ actions), which the compilers record as the line table's directory in place of the sandbox's path
+            env = {"PATH": "/bin:/usr/bin:/usr/local/bin", "PWD": "/proc/self/cwd"},
             mnemonic = "CudaCompile",
             progress_message = "Compiling %s" % src.path,
             resource_set = resource_set,
+            exec_group = _group(parses_torch, len(arch_flags) // 2),
         )
         #: the unit's SASS, one text a unit by the graph's own disassembler: read where a SASS diff is wanted (`bazel build :<name>_sass`)
         listing = ctx.actions.declare_file("_objs/%s/%s.sass" % (ctx.label.name, stem))
@@ -272,6 +292,7 @@ _cuda_unit = rule(
     },
     fragments = ["cpp"],
     toolchains = use_cc_toolchain(),
+    exec_groups = {_group(torch, archs): exec_group() for torch, archs in _RESOURCE_SETS},
     provides = [CcInfo, CudaUnitInfo],
     doc = "CUDA units compiled by the pinned toolkit's nvcc (a position-independent object, always linked), each by one " +
           "action whose unread headers leave its cache key.",
@@ -284,5 +305,5 @@ def cuda_unit(name, declarations = [], **kwargs):
 
     Each compile declares its size (`compile_size`): its architectures and its torch class, which is whether its deps' include roots
     hold torch's headers."""
-    _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], **kwargs)
+    _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], exec_properties = _EXEC_PROPERTIES, **kwargs)
 
