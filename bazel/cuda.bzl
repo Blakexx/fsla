@@ -208,6 +208,15 @@ def _cuda_unit_impl(ctx):
             command += ["-isystem", include]
         command += ["-D" + define for define in context.defines.to_list()]
         command += [_check_opt(opt) for opt in ctx.attr.copts]
+
+        #: the object a function of the unit's inputs alone, never of where it compiles: cudafe++ hashes the source's path
+        #: (nvcc hands it the resolved absolute one) into every internal-linkage name, the host stubs' and the device code's
+        #: alike, so the source is named by its execution-root path, the same in every checkout, output base and executor;
+        #: the module id's second part, which cudafe++ derives from the source file's identity (its path and its
+        #: modification time: a generated source's differ every build), is the seed's, the object's path, one a unit;
+        #: and the intermediates are named after the object, never by nvcc's process id (`tmpxft_<pid>_`), whose name the
+        #: host compile records as the object's file symbol
+        command += ["-Xcudafe", "--orig_src_path_name=" + src.path, "-frandom-seed=" + obj.path, "--objdir-as-tempdir"]
         command += ["-c", src.path, "-o", obj.path]
         args = ctx.actions.args()
         args.add(ctx.file._script)

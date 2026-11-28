@@ -123,8 +123,14 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   prunable: the toolkit and the pinned C++ toolchain (rule 4) key every compile whole. The action keeps nvcc's
   diagnostics, ptxas's `-v` report among them but its `Compile time =` lines (milliseconds that differ run to run), as
   `<unit>.ptxas.txt` (the `ptxas_reports` output group); the console shows them without the report's lines. The
-  compile's `PWD` is `/proc/self/cwd`, so nvcc's line table names one directory in every sandbox and executor: the same
-  source makes the same objects and listings.
+  compile's `PWD` is `/proc/self/cwd`, so nvcc's line table names one directory in every sandbox and executor; cudafe++
+  is handed the source's execution-root path (`-Xcudafe --orig_src_path_name=`) in place of the resolved absolute one
+  nvcc passes, which it hashes into every internal-linkage name (`_INTERNAL_<hash>_`, `_GLOBAL__N__<hash>_`, host stub
+  and device code alike); the module id's second part, which cudafe++ derives from the source file's identity (its path
+  and modification time: a generated source's differ every build), comes from `-frandom-seed=<the object's path>`, one
+  seed a unit; and nvcc's intermediates are named after the object (`--objdir-as-tempdir`), never by its
+  process id (`tmpxft_<pid>_`), which the host compile records as the object's file symbol. The same source makes the
+  same objects and listings in every checkout, output base and executor.
 - ONE ARCHITECTURE SPEC A CARD: the library's transition writes `//bazel:cuda_archs` as
   `compute_90a:sm_90a`, one spec an architecture; a comma list is one spec, which compiles every card from the
   lowest virtual architecture.
@@ -220,10 +226,11 @@ free runners): the gate's build targets but the devbox image's, built twice, eac
 remote cache, and every executed spawn's outputs compared by path and digest (fsla-devtools'
 `fsla_devtools.graph.repro`: `digests` reads one build's JSON execution log, `compare` the two); a difference names the
 mnemonic and the path and fails the run. The first output base and its log go once their outputs are read, so the
-runner holds one build's disk. It needs no secret. It guards a compile's two reproducibility fixes (one line-table
-directory a compile, `PWD=/proc/self/cwd`, [above](#compile); no ptxas timing in a compile's report) and finds the next; it compares one executor with
-itself, so a difference between executors (2026-11-28: nvcc's `_INTERNAL_<hash>_` prefix, local against remote) is
-not its finding.
+runner holds one build's disk. It needs no secret. It guards a compile's reproducibility fixes (one line-table
+directory a compile, `PWD=/proc/self/cwd`; the source's execution-root path for cudafe++'s internal-linkage hash; the
+object's path as the module id's seed; the intermediates named after the object: [above](#compile); no ptxas timing in a compile's report) and finds the next. It
+compares one executor with itself; the fixes that make a compile independent of its place also make a local object
+and a remote executor's one equal, which a local and a remote build's logs compared by the same module show.
 
 - THE TREE is `//:tree`: every tracked file (`git ls-files`, read by the environment extension's `@fsla_tree`, which
   reads again when git's index moves), each package's part its `tracked` filegroup (`bazel/defs.bzl`'s `tree_part`,
