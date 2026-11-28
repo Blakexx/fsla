@@ -238,7 +238,7 @@ The compiled key is the family's own:
 | carry | not built on this line: no arm is declared | the box's per-level extents, the depth, the widths |
 | decode | `DV × D × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
 | intra | the depth, one or two levels | each level's width in 16-digit granules |
-| producer (design, not built) | none: one instantiation each | every width, kind and offset, from the plan or the layout |
+| producer (skeleton, `produce/produce.cuh`) | the lo plane (written exactly when a gradient is on, the owner's 2026-11-27 ruling) and the CTAs an SM (the ring's depth from the card's budget) | every width, kind, job and offset, from the plan |
 | mask-preparation pass | none: the build tag alone, one arm a card; the group is no compiled key | each level-side's group, switched on the device from its density byte (`uniform_switch` over the eight prepared group sizes), and its place, from the layout |
 | entmax solves, each kernel its own family | the padded width class (its lane width and items a thread), alpha (not the softmax kernels), the two operand dtypes (`csrc/fsla/src/entmax/arms.bzl`) | the level table |
 
@@ -273,8 +273,9 @@ survives.
 
 ONE launch from a stretch of tokens to the bundle: every routing level's projection, its exact entmax or softmax
 solve and its unit-max rows, the write gain, and the values, compiled from the layer's declared `Routing` so every
-width, kind and offset is a runtime field and the family is one instantiation. No producer kernel is built on this
-line (its hopper form: section 9); the solves are their own kernels
+width, kind and offset is a runtime field and the family is one instantiation a (lo plane, CTAs an SM) pair. Its
+SKELETON is built (`csrc/fsla/src/produce/produce.cuh`, [`internals/produce/produce.md`](internals/produce/produce.md);
+its hopper form: section 9), every component a stub; the solves are their own kernels
 ([`internals/entmax/entmax.md`](internals/entmax/entmax.md)), and the torch composition behind the same call is the
 fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 
@@ -391,6 +392,7 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | the box grain | one CTA per multiprocessor, a box a CTA the budget-filling shape the carry's one cost model prices least -- the leaf budget the folds' accumulators over `d_v`, 512 leaves at `d_v` 64 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) -- two fold warpgroups holding half each, one readout warpgroup over both halves' images and a light supply (R20); no cluster -- its sum, its state transfer and its multicast each measured as a loss ([`cluster_sum`](lab/cluster_sum.md), [`state_move`](lab/state_move.md), [`value_cast`](lab/value_cast.md)) |
 | the mask-preparation pass | global loads of a window's masks, each listed level's group words formed in shared memory behind CTA barriers (a warp shuffle across a group's lanes), ANDed a leaf group and stored as its line and count; no tensor core ([`internals/mask_prepare/mask_prepare.md`](internals/mask_prepare/mask_prepare.md); its time has no record) |
 | decode's walk and combine | per-lane-group gathers, a work queue of visits, global atomics into a head's sums |
+| the producer | one launch a call: a CTA a sequence's 128-token tile and a write head, two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of `mbarrier`s (its depth from the card's budget), a loader warp, the job table a `__grid_constant__` plan, tickets joining the density and the growth ([`internals/produce/produce.md`](internals/produce/produce.md); its lab rows MEASURED) |
 | the closed world | the declared targets and the per-build gates, device stamp |
 
 ---
