@@ -1,8 +1,10 @@
 # THE NIGHTLY REPRODUCIBILITY BUILD (docs/build-graph.md#checks): the gate's build targets built twice on a fresh public
 # runner, each on a fresh output base with no disk or remote cache, and every executed spawn's outputs compared by path
 # and digest (fsla-devtools' `fsla_devtools.graph.repro`): a difference names the mnemonic and the path, and fails the
-# run. Every input is public and pinned: the run needs no secret, only the default token, read-only. The first build's
-# output base and log are deleted once its outputs are read, so the runner holds one build's disk at a time.
+# run. Every input of the two builds is public and pinned by the graph (its toolchain, its downloads by digest); the
+# runner image and the actions' major-version tags are GitHub's and move, which both builds of one run share. The run
+# needs no secret, only the default token, read-only. The first build's output base and log are deleted once its
+# outputs are read, so the runner holds one build's disk at a time.
 name: nightly-repro
 
 on:
