@@ -252,8 +252,8 @@
   "moduleExtensions": {
     "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
-        "bzlTransitiveDigest": "/9BQsPkGB9x4m3FUSQ/LakAMtFrDcgjOzIO2hXaju6Y=",
-        "usagesDigest": "xHr77I7Q8ek6+3YIz3o44/vOECLFzQ4uUXNky7OYRRc=",
+        "bzlTransitiveDigest": "U1JX5xog7emZoKkM6iNeIZ30LIoH5abOxzUOsYnU3II=",
+        "usagesDigest": "zkx5M6HlsCdp0zhWJxvwxXL4Nln2CYrN9pmg6VUH1vM=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",
           "REPO_MAPPING:,fsla_pypi rules_python++pip+fsla_pypi",
@@ -322,8 +322,8 @@
             "repoRuleId": "@@fsla_devtools+//bazel/private/repo:data.bzl%data_repo",
             "attributes": {
               "remote": "https://github.com/Blakexx/fsla-results",
-              "commit": "a889deedd6b6b1c6f1081a92af66ae8f79ac0882",
-              "sha256": "b8c239b7fb4dac1a62c680686d0d3004158811293ccf6eba228a300fba700532"
+              "commit": "a9f3c778da13af2154445f13c6c4fc83a6b5248e",
+              "sha256": "783be0100b24b7b4836213dd15ffaf166c88f644a38991a332e51393d6c67beb"
             }
           },
           "fsla_cells": {
