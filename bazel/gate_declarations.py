@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE SASS GATE'S DECLARATIONS, one file a built architecture: what fsla states for warpline's check of a library (bazel/defs.bzl's
+"""THE SASS GATE'S DECLARATIONS, one file a built architecture: what fsla states for warpline's check of a library (bazel/private/extension.bzl's
 `_sass_gate`, which runs `warpline_check_actions` once an architecture over the file written here). warpline's checker computes every
 finding and makes the one judgment; what is fsla's is what the declarations say:
 

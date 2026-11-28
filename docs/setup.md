@@ -105,6 +105,15 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
   builds. On a desk the container's group sits beside the slice, not inside it: a container check is run when the
   desk's own builds are quiet.
 
+### <a id="the-devices"></a>The machine's devices: chosen, never detected
+
+What every device tier, device lane and device instrument is keyed on is `host.devices` in the dev config's
+`host.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
+never runs nvidia-smi (fsla-devtools' `host_gpu` repository writes the identity from the config alone); `bazel run
+//:check` holds the config to the driver and, on a mismatch, prints the exact `"devices": [...]` line to set. A desk
+sets it once and again when its driver moves; a rented box's image or the fleet's provisioning writes it from the
+instance's GPU. A machine with no GPU leaves it unset, and a device tier there refuses.
+
 ## <a id="the-devbox-image"></a>2. The devbox image
 
 The devbox image (`//:image`) is a graph target and a thin wrapper around the bootstrap: what a host supplies itself

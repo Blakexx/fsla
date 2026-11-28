@@ -1,6 +1,6 @@
 # The SASS gate -- the ptxas signatures, on every build
 
-The library's SASS gate is WARPLINE'S CHECK on the linked library, run by the library rule itself (`bazel/defs.bzl`'s `_sass_gate`, which
+The library's SASS gate is WARPLINE'S CHECK on the linked library, run by the library rule itself (`bazel/private/extension.bzl`'s `_sass_gate`, which
 calls warpline's `warpline_check_actions` once a built architecture): the checker's MANIFEST of the binary (every rule of its
 registry on every function, there is no subset, and the build's ptxas notices counted under the ledger's rules), then its COMPARISON
 with fsla's declarations. A refusal fails the comparison's action, so `bazel build //:library` fails, printing it; the comparison's

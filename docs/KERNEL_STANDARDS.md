@@ -427,7 +427,7 @@ ever compared. From here the floor is a GATE, per component, before composition:
   after the core is at its floor.
 
 ## <a id="s20"></a>§20 — ptxas SIGNATURES (law, 2026-09-09): what the SASS gate reads, and the rule behind each
-The library's SASS gate (warpline's check, `bazel/defs.bzl`'s `_sass_gate`) runs in every build (the library's own actions, iteration
+The library's SASS gate (warpline's check, `bazel/private/extension.bzl`'s `_sass_gate`) runs in every build (the library's own actions, iteration
 builds included), on every function of the binary, and fails on the first, second, fourth (its predicated-`HMMA` half) and fifth of these,
 and on a kernel the source defines that no function carries; the predicated-chain signature, the pair body's
 if-conversion count, copy-task coalescing and the instructions-per-MMA ceiling (a `step_density` declaration no arm

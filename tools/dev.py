@@ -430,6 +430,12 @@ def cmd_check(a) -> int:
 
     for ok, what, fix in build_limit.checks():
         row(ok, what, fix)
+    #: the machine's devices (fsla-devtools' `devices`, `host.devices`): the config's are the driver's, or the line to set
+    #: (docs/setup.md#the-devices)
+    from fsla_devtools.graph import devices
+
+    for ok, what, fix in devices.checks():
+        row(ok, what, fix)
     ghz = dev_config.get("clock.ghz")
     row(True, f"clock: {'locks at ' + str(ghz) + ' GHz' if ghz else 'unlocked (rows carry their measured clock)'}")
     suite = Path(dev_config.get("workspace.suite"))

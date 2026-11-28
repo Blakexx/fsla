@@ -59,7 +59,7 @@ closed-world rule ([`ratification.md`](ratification.md#the-closed-world-rules)):
 4. **The arm table.** The selection header names exactly the arms this build selected, of the table the graph generated
    from the declaration, and the built `_C` carries exactly those
    ([`ratification.md#arm-switch`](ratification.md#arm-switch)).
-5. **The SASS gate.** warpline's check on the linked library (KERNEL_STANDARDS §20, `bazel/defs.bzl`'s `_sass_gate`): local memory, convergence
+5. **The SASS gate.** warpline's check on the linked library (KERNEL_STANDARDS §20, `bazel/private/extension.bzl`'s `_sass_gate`): local memory, convergence
    subroutines, predicated HMMA, the step lints, a PTX image (R2 on the binary itself), and a kernel the source
    defines that no function carries. It runs on every build, iteration builds included, and its manifest is a build output
    (`//:static_manifest`, [`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#manifest)).

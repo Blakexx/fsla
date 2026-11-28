@@ -11,7 +11,7 @@ load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 CudaUnitInfo = provider(
     doc = "The units a target compiled or links, for ratify's census (bazel/defs.bzl's `ratify_census`), and what is declared beside them: the SASS gate " +
-          "reads the notices of their reports and the declarations of their kernels (bazel/defs.bzl).",
+          "reads the notices of their reports and the declarations of their kernels (bazel/private/extension.bzl's `_gated`).",
     fields = {
         "units": "depset of struct(source, report, object, sass): each unit's source, nvcc's diagnostics, its object, its SASS as text",
         "declarations": "depset of struct(arch, kernel, rule, allow, reason): the declarations stated beside the units (`declaration`), an arm family's among them",
