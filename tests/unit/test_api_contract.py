@@ -589,10 +589,12 @@ def test_the_prefill_path_imports_from_the_INSTALLED_package_layout():
             "from fsla.ops.prefill import prefill;"
             "from fsla.ops.decode import step;"
             "from fsla.ops.paging import MMA_K_QUANTUM, decode_pages, encode_pages;"
-            # Nothing may have come from a `measure/` or `tests/` tree.
+            # Nothing may have come from the checkout's `measure/` or `tests/` tree (by path: the
+            # environment itself may sit under a directory of either name, a test's runfiles).
+            f"trees = {tuple(str(r / d) for r in {root, pathlib.Path(__file__).parents[2]} for d in ('measure', 'tests'))!r};"
             "bad = [m.__name__ for m in list(sys.modules.values())"
             " if getattr(m, '__file__', None)"
-            " and ('measure' in str(m.__file__) or '/tests/' in str(m.__file__))];"
+            " and str(m.__file__).startswith(trees)];"
             "print(('BAD' + repr(bad)) if bad else 'CLEAN')")
 
         env = dict(os.environ)

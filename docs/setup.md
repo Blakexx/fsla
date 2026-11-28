@@ -172,7 +172,7 @@ container's checkouts, tools, caches and environment are its own, a second copy 
 //:container_compose` as its `initializeCommand`, which hands the image to Docker and writes
 `.devcontainer/compose.local.yaml` (never committed): the image's tag, the devbox's volumes and the mounts above. The
 `fsla` service of `.devcontainer/compose.yaml` then runs on the devbox's own volumes, once a machine: `fsla-devbox-home`
-at `/root` (the pinned tools, Bazel's caches, the environment store) and `fsla-devbox-work` at `/workspace` (the
+at `/root` (the pinned tools, Bazel's caches, the bundles' checkouts) and `fsla-devbox-work` at `/workspace` (the
 checkouts). Inside, clone the checkouts into `/workspace` (fsla beside fsla-devtools, fsla-results and fsla-bench, where
 the reader's defaults look), then run the host's loop in `/workspace/fsla`.
 
@@ -191,13 +191,13 @@ the host link with the byte-identical binary and no machine installs one.
 ## 3c. The checkout's venv: many worktrees on one environment
 
 Each checkout needs its OWN `fsla` (its own library, matching its own commit), but installing the whole
-`requirements.lock` for every worktree is minutes of identical bytes. The graph builds the environment once into the
-shared store, keyed by the lock (docs/build-graph.md#environment), and `bazel run //:dev_env` writes each checkout a
-venv over it, `venv-<checkout>` beside the checkout ([`internals/tools/dev.md`](internals/tools/dev.md)). It holds the
+`requirements.lock` for every worktree is minutes of identical bytes. The graph composes the environment from the
+lock's wheels, held once in the shared repository cache (docs/build-graph.md#environment), and `bazel run //:dev_env`
+writes each checkout a venv over the composed tree in its output base, `venv-<checkout>` beside the checkout ([`internals/tools/dev.md`](internals/tools/dev.md)). It holds the
 invariants that make it safe:
 
-- **It is the environment's interpreter**: the venv is made on the store's Python, so the packages it names are the
-  ones that interpreter's ABI built.
+- **It is the environment's interpreter**: the venv is made on the environment's Python (rules_python's), so the
+  packages it names are the ones that interpreter's ABI selected.
 - **The `.pth` order puts the checkout first**: `site.py` reads `.pth` files in filename order, so the checkout's
   `fsla` and the co-developed sibling checkouts resolve before the environment's copy of anything with the same name.
 - **Nothing is installed into it**: its packages are the environment's, and its bin carries the environment's
