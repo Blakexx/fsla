@@ -197,21 +197,19 @@ def _extension_impl(ctx):
     for family in ARM_FAMILIES:
         arm_args.add("--header", "%s=%s" % (family, headers[family].path))
         arm_args.add("--table", "%s=%s" % (family, tables[family].path))
-    #: the environment's interpreter by its execution-root path, through the environment repository's link to the venv
-    mark, env = _environment(ctx, ctx.attr._venv)
-    arm_args.add("--python", mark.dirname + "/bin/python3")
+    #: the environment's interpreter: its launcher, a tool of the action, its runfiles staged beside it
+    env = _environment(ctx, ctx.attr._venv)
+    arm_args.add("--python", env.launcher)
     arm_args.add("--driver-stub", stub)
     arm_args.add("--out", arm_verdict)
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [arm_args],
-        inputs = python_inputs(ctx.attr._python, ctx.files._sources + [so, stub, ctx.file._arm_gate] + headers.values() + [tables[family] for family in ARM_FAMILIES] + env),
+        inputs = python_inputs(ctx.attr._python, ctx.files._sources + [so, stub, ctx.file._arm_gate] + headers.values() + [tables[family] for family in ARM_FAMILIES] + [env.key]),
+        tools = [env.tool],
         outputs = [arm_verdict],
         mnemonic = "FslaArmGate",
         progress_message = "The arm table and its coverage sweep on %{label}'s library",
-        #: the environment's interpreter reads its packages from the store, which neither the sandbox nor a remote
-        #: executor holds (docs/open-work.md M-f); the environment's key, an input, keys the action by it
-        execution_requirements = {"no-sandbox": "1", "no-remote-exec": "1"},
     )
 
     verdicts = sass_verdicts + [arm_verdict]

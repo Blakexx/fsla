@@ -49,7 +49,7 @@ fsla_extension(
     toolchain = TOOLCHAIN,
     torch = TORCH,
     torch_cuda = TORCH_CUDA,
-    shared_libraries = ["@fsla_env//:torch_libraries"],
+    shared_libraries = ["//bazel:torch_libraries"],
     #: the unit lints read the units it links; the test tiers import it; a timing entry's bundle carries it
     visibility = [
         "//csrc/fsla:__pkg__",
@@ -147,12 +147,9 @@ genrule(
         "//tools:toolchains.py",
     ],
     outs = ["readme/README.md"],
-    cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath README.md) --out $@",
-    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
-    tags = ["no-sandbox", "no-remote-exec"],
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --readme $(execpath README.md) --out $@",
     tools = [
         "//tools:supported.py",
-        "@fsla_env//:venv/.complete",
         VENV,
     ],
 )
@@ -169,12 +166,9 @@ genrule(
         "//tools:toolchains/cu13.json",
     ],
     outs = ["flags/flags.bzl"],
-    cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //bazel:flags.py) " +
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //bazel:flags.py) " +
           "$(execpath //tools:toolchains/cu13.json) > $@",
-    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
-    tags = ["no-sandbox", "no-remote-exec"],
     tools = [
-        "@fsla_env//:venv/.complete",
         VENV,
     ],
 )
@@ -201,12 +195,9 @@ genrule(
         "//tools:toolchains.py",
     ],
     outs = ["support/support.md"],
-    cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath docs/support.md) --out $@",
-    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
-    tags = ["no-sandbox", "no-remote-exec"],
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --readme $(execpath docs/support.md) --out $@",
     tools = [
         "//tools:supported.py",
-        "@fsla_env//:venv/.complete",
         VENV,
     ],
 )

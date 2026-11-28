@@ -106,8 +106,8 @@ _DEPS = [
     ":plan_headers",
     "//csrc/third_party:cutlass",
     ":generated",
-    "@fsla_env//:python_headers",
-    "@fsla_env//:torch_headers",
+    "//bazel:python_headers",
+    "//bazel:torch_headers",
 ]
 
 #: the one unit that reads the device stamp, the digest of every source: only it depends on the stamp, so an edit to

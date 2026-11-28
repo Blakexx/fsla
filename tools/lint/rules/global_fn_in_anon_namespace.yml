@@ -3,9 +3,11 @@ language: cpp
 severity: error
 message: >-
   ancestral code standard / anon-namespace-kernels-unratifiable: a __global__
-  function inside an anonymous namespace gets the BUILD PATH hashed into its
-  mangled name, so a worktree manifest refuses an identical binary built
-  elsewhere (fix 7577850). Every device kernel needs a NAMED namespace.
+  function inside an anonymous namespace gets its source's PATH hashed into its
+  mangled name (the execution-root path in this graph, an absolute path in
+  another build), so a move, a rename or another build renames the kernel and a
+  manifest refuses an identical binary (fix 7577850). Every device kernel needs
+  a NAMED namespace.
 files:
   - "csrc/**"
   - "tools/lint/fixtures/**"

@@ -126,9 +126,10 @@ PASS or FAIL; it is answering a question nobody asked.
 
 Two measured instances, both in this tree:
 
-- **A symbol name is a key, and an anonymous namespace makes it depend on the checkout
-  PATH.** A kernel in an anonymous namespace carries a mangled discriminator derived
-  from the source directory — an input the key never named, because
+- **A symbol name is a key, and an anonymous namespace makes it depend on the source's
+  PATH.** A kernel in an anonymous namespace carries a mangled discriminator hashed
+  from the source's path (the checkout's absolute path before the graph named it by
+  its execution-root path; a move or a rename still changes it) — an input the key never named, because
   "the source" was assumed to mean the file's *content* — so a build at another path
   is certifiable-looking and wrong. The fix is at the cause, not a path convention:
   every kernel lives in a named namespace (the ast-grep rule

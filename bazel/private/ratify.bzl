@@ -70,14 +70,14 @@ exec python3 tools/{script} --graph {census} --runfiles "$TEST_SRCDIR/_main" {ar
 
 def _census_test_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    mark, env = _environment(ctx, ctx.attr._venv)
+    env = _environment(ctx, ctx.attr._venv)
     ctx.actions.write(script, _CENSUS_TEST.format(
-        venv = _venv_line(mark),
+        venv = _venv_line(env),
         script = ctx.attr.script,
         census = shell.quote(ctx.file.census.short_path),
         args = " ".join([shell.quote(arg) for arg in ctx.attr.args_]),
     ), is_executable = True)
-    runfiles = ctx.runfiles(files = ctx.files.data + env).merge(ctx.attr.census[DefaultInfo].default_runfiles)
+    runfiles = ctx.runfiles(files = ctx.files.data).merge_all([env.runfiles, ctx.attr.census[DefaultInfo].default_runfiles])
     return [DefaultInfo(executable = script, runfiles = runfiles)]
 
 census_test = rule(
@@ -105,9 +105,9 @@ exec "$venv/bin/python3" tools/ratify.py --graph "$runfiles/{census}" --runfiles
 
 def _ratify_run_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    mark, env = _environment(ctx, ctx.attr._venv)
-    ctx.actions.write(script, _RATIFY.format(venv = _venv_line(mark), census = ctx.file.census.short_path), is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = env).merge(ctx.attr.census[DefaultInfo].default_runfiles))]
+    env = _environment(ctx, ctx.attr._venv)
+    ctx.actions.write(script, _RATIFY.format(venv = _venv_line(env), census = ctx.file.census.short_path), is_executable = True)
+    return [DefaultInfo(executable = script, runfiles = env.runfiles.merge(ctx.attr.census[DefaultInfo].default_runfiles))]
 
 ratify_run = rule(
     implementation = _ratify_run_impl,

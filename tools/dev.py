@@ -606,8 +606,9 @@ def cmd_dev_env(a) -> int:
     origins = json.loads(found.stdout)
     want = {"fsla": checkout, "fsla_devtools": Path(dev_config.get("workspace.devtools")),
             "torch": site_packages(Path(a.env))}
+    #: a package of the environment is found under its site-packages (a link into its wheel's repository, unresolved)
     wrong = [f"{name} from {origins[name]}, not {root}" for name, root in want.items()
-             if not Path(origins[name]).resolve().is_relative_to(root.resolve())]
+             if not Path(origins[name]).is_relative_to(root) and not Path(origins[name]).resolve().is_relative_to(root.resolve())]
     if wrong:
         raise SystemExit(f"{venv}: " + "; ".join(wrong))
     print(f"venv {venv}: fsla from {checkout}, the environment {a.env}; the commit hooks run from it")
@@ -866,7 +867,7 @@ def main() -> int:
 
     p = sub.add_parser("dev-env", help="this checkout's venv over the graph's environment (`bazel run //:dev_env`)")
     p.add_argument("--checkout", required=True, help="the checkout ($BUILD_WORKSPACE_DIRECTORY)")
-    p.add_argument("--env", required=True, help="the graph's environment, its store venv")
+    p.add_argument("--env", required=True, help="the graph's environment, its directory in the run's runfiles")
     p.add_argument("--python", required=True, help="the environment's interpreter")
     p.add_argument("--uv", required=True, help="the environment's uv")
     p.set_defaults(fn=cmd_dev_env)

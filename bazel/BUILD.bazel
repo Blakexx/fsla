@@ -2,7 +2,7 @@
 and the record writer, the CUDA runtime's headers, and the sources their actions read (docs/build-graph.md)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
-load(":defs.bzl", "cuda_root", "tree_part")
+load(":defs.bzl", "cuda_root", "tree_part", "wheel_files")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -83,3 +83,46 @@ filegroup(
 
 #: this package's part of the tree the checks read
 tree_part()
+
+#: TORCH'S HEADERS AND LIBRARIES, from the lock's wheels (`@fsla_pypi//torch`, and the CUDA wheels its libraries load):
+#: the headers the extension compiles against, as a C++ library; the libraries it links (its NEEDED); and those torch's own
+#: need beside them (libtorch_cpu's NEEDED: the OpenMP runtime its wheel carries, CUPTI and the CUDA runtime from the CUDA
+#: wheels), which an executable linked against torch's libraries resolves at its link
+wheel_files(
+    name = "torch_headers",
+    includes = [
+        "torch/include",
+        "torch/include/torch/csrc/api/include",
+    ],
+    under = ["torch/include"],
+    wheels = ["@fsla_pypi//torch"],
+)
+
+wheel_files(
+    name = "torch_libraries",
+    paths = [
+        "torch/lib/libc10.so",
+        "torch/lib/libtorch_cpu.so",
+    ],
+    wheels = ["@fsla_pypi//torch"],
+)
+
+wheel_files(
+    name = "torch_runtime_libraries",
+    paths = [
+        "nvidia/cu13/lib/libcudart.so.13",
+        "nvidia/cu13/lib/libcupti.so.13",
+        "torch/lib/libgomp.so.1",
+    ],
+    wheels = [
+        "@fsla_pypi//nvidia_cuda_cupti",
+        "@fsla_pypi//nvidia_cuda_runtime",
+        "@fsla_pypi//torch",
+    ],
+)
+
+#: Python's headers: the interpreter's own (rules_python's runtime)
+alias(
+    name = "python_headers",
+    actual = "@python_3_11_x86_64-unknown-linux-gnu//:python_headers",
+)

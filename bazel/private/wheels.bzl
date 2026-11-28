@@ -18,9 +18,9 @@ def _wheels_impl(ctx):
     so = [f for f in files if f.basename == "_C.abi3.so"][0]
     record = [f for f in files if f.basename == "_build_config.py"][0]
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    mark, env = _environment(ctx, ctx.attr._venv)
-    ctx.actions.write(script, _WHEELS.format(venv = _venv_line(mark), so = so.short_path, record = record.short_path), is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = [so, record] + env))]
+    env = _environment(ctx, ctx.attr._venv)
+    ctx.actions.write(script, _WHEELS.format(venv = _venv_line(env), so = so.short_path, record = record.short_path), is_executable = True)
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = [so, record]).merge(env.runfiles))]
 
 fsla_wheels = rule(
     implementation = _wheels_impl,

@@ -157,7 +157,8 @@ a mismatched or unstamped pair rather than reporting the whole matrix as differi
 
 **Worktree builds and cross-path SASS comparison are ordinary operations.** Every kernel lives in a named namespace,
 so a kernel's name is a function of source content and toolchain only: an anonymous-namespace kernel's mangled name
-embeds a discriminator derived from the source directory, and the ast-grep rule refuses one
+embeds a discriminator hashed from the source's path (its execution-root path in this graph, an absolute one in another
+build), so a move or a rename renames it, and the ast-grep rule refuses one
 ([`internals/tools/lint.md`](internals/tools/lint.md)).
 
 **`--split-compile` is REJECTED, measured.** It changes the assembled code of most entries (1,073 of 1,228 when

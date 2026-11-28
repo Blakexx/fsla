@@ -17,8 +17,8 @@ A one-thread kernel returns `FSLA_CSRC_STAMP`: 60 bits of the sha256 of
 The value is written by the device out of a constant this translation unit compiled
 in, so it is a fact about the loaded fatbin and not about the host process that asks.
 The kernel is in a named namespace, `fsla::stampdet`, and not an anonymous one: nvcc
-mangles an anonymous-namespace kernel with a hash of the build path, and a record
-keyed on that name would refuse the same kernel built in another directory.
+mangles an anonymous-namespace kernel with a hash of its source's path, and a record
+keyed on that name would refuse the same kernel moved, renamed or built by another build.
 
 `tests/unit/test_build_stamp.py` is what makes it a gate rather than a number: the
 value the fatbin returns must EQUAL what this tree hashes to right now. The test reads

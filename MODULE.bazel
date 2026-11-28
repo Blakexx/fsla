@@ -32,7 +32,7 @@ git_override(
 )
 
 #: THE GRAPH'S ENVIRONMENT (fsla-devtools' environment extension, docs/build-graph.md#environment): the pinned uv; the
-#: Python environment built from requirements.lock into the shared store, fsla-devtools from its module's source, the
+#: Python environment composed in the graph from requirements.lock's wheels and fsla-devtools' source, the
 #: graph's compile flags and facts from bazel/flags.py; the pinned linker and clang-tidy; the
 #: devices' identity; the checkout's tracked files; the pinned CUDA toolkit and cuRAND's headers; the central cells
 environment = use_extension("@fsla_devtools//bazel:extensions.bzl", "environment")
@@ -44,13 +44,11 @@ environment.pinned(
 )
 environment.python(
     name = "fsla_env",
-    build_file = "//bazel:env.BUILD",
-    #: the graph's actions' interpreter: rules_python's hermetic CPython at the environment's version (uv_pin.json's 3.11)
+    #: the graph's actions' interpreter: rules_python's hermetic CPython at the environment's version (3.11)
     interpreter = "@python_3_11_x86_64-unknown-linux-gnu//:python",
-    index_from = "//tools:toolchains/cu13.json",
     lock = "//:requirements.lock",
-    uv = "@uv//:uv",
-    uv_pin = "@fsla_devtools//pins:uv_pin.json",
+    #: every locked wheel, one repository each (the hub below)
+    requirements = "@fsla_pypi//:requirements.bzl",
 )
 environment.pinned(
     name = "mold",
@@ -107,6 +105,21 @@ python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 python.toolchain(python_version = "3.14", is_default = True)
 python.toolchain(python_version = "3.11")
 use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
+
+#: THE LOCK'S WHEELS (docs/build-graph.md#environment): one repository a wheel, fetched by Bazel's downloader against the
+#: lock's hashes and held once in the shared repository cache; torch and its CUDA wheels from the toolkit pin's index
+#: (tools/toolchains/cu13.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
+#: fetch on their hashes); namespace packages as their wheels ship them (`nvidia/`), every wheel's files merged by the
+#: environment (fsla-devtools' `py_environment`)
+pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
+pip.parse(
+    enable_implicit_namespace_pkgs = True,
+    extra_pip_args = ["--extra-index-url", "https://download.pytorch.org/whl/cu130"],
+    hub_name = "fsla_pypi",
+    python_version = "3.11",
+    requirements_lock = "//:requirements.lock",
+)
+use_repo(pip, "fsla_pypi")
 
 register_toolchains("@host_toolchain//:toolchain")
 

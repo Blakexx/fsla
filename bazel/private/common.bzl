@@ -6,8 +6,8 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@fsla_env//:flags.bzl", "VENV")
 
 #: THE GRAPH'S ENVIRONMENT BY LABEL (`@fsla_env//:flags.bzl`'s `VENV`, fsla-devtools' `environment`): what a rule here that
-#: runs on the environment takes, its completion mark resolved to the store venv where the script or action runs
-VENV_ATTRS = {"_venv": attr.label(default = VENV, allow_files = True)}
+#: runs on the environment takes -- a script its runfiles, an action its launcher as a tool
+VENV_ATTRS = {"_venv": attr.label(default = VENV)}
 
 #: the build's parameters (the root package's settings), as every rule here reads them
 SETTINGS = {"_archs": "//:archs", "_contract": "//:contract"}

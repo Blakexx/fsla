@@ -29,9 +29,9 @@ def _dev_run_impl(ctx):
         resolve.append('tool%d="$(readlink -f %s)"\n' % (i, shell.quote(found[0].short_path)))
         words += [flag, '"$tool%d"' % i]
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    mark, env = _environment(ctx, ctx.attr._venv)
-    ctx.actions.write(script, _DEV_RUN.format(resolve = "".join(resolve), venv = _venv_line(mark), command = " ".join(words)), is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = tools + env))]
+    env = _environment(ctx, ctx.attr._venv)
+    ctx.actions.write(script, _DEV_RUN.format(resolve = "".join(resolve), venv = _venv_line(env), command = " ".join(words)), is_executable = True)
+    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = tools).merge(env.runfiles))]
 
 dev_run = rule(
     implementation = _dev_run_impl,
@@ -39,7 +39,7 @@ dev_run = rule(
     attrs = VENV_ATTRS | {
         "command": attr.string_list(mandatory = True, doc = "the dev.py command and its fixed arguments"),
         "checkout": attr.bool(doc = "pass the checkout (`--checkout`, $BUILD_WORKSPACE_DIRECTORY)"),
-        "env": attr.bool(doc = "pass the graph's environment, its store venv (`--env`)"),
+        "env": attr.bool(doc = "pass the graph's environment, its directory in the runfiles (`--env`)"),
         "tools": attr.label_keyed_string_dict(allow_files = True, doc = "each tool and the flag that names its path"),
     },
     doc = "A tools/dev.py command run by `bazel run` in the checkout (docs/build-graph.md#use): its arguments follow `--`.",

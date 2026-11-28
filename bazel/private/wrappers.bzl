@@ -61,7 +61,7 @@ _ARM_TABLES = {Label("//csrc/fsla:%s_table" % family): "build/generated/%s_arms.
 
 def timing_bundle(name, **kwargs):
     """A BUNDLE of this tree (docs/measurement.md#entries): the Python its executors import and the library with its
-    build record, the arm tables laid out where `measure/provider.py` reads them, on the environment's store venv."""
+    build record, the arm tables laid out where `measure/provider.py` reads them, on the composed environment."""
     _timing_bundle(name = name, layout = _ARM_TABLES, venv = VENV, python = Label("@fsla_env//:python"), **kwargs)
 
 def timing_entry(name, **kwargs):

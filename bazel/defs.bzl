@@ -32,6 +32,7 @@ load(
     _ratify_run = "ratify_run",
     _unit_sass = "unit_sass",
 )
+load("//bazel/private:wheel_files.bzl", _wheel_files = "wheel_files")
 load("//bazel/private:wheels.bzl", _fsla_wheels = "fsla_wheels")
 load(
     "//bazel/private:wrappers.bzl",
@@ -66,6 +67,7 @@ ratify_run = _ratify_run
 unit_sass = _unit_sass
 
 fsla_wheels = _fsla_wheels
+wheel_files = _wheel_files
 
 committed_file = _committed_file
 lock_update = _lock_update

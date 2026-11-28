@@ -30,7 +30,7 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 | the machine (the base OS libraries a binary loads at run time, `/bin/bash` and the coreutils Bazel's actions run in, git, the `python3` the front door starts on) | the host, or the devbox image (`//:image`, docs/setup.md#the-devbox-image) | the image |
 | bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 tools/bootstrap.py` under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`toolchain.bazel`; `check` has the row), on a host and in the devbox container alike | `host.tools_dir` |
 | Bazel | `.bazelversion`, verified against `.bazeliskrc`'s digest | bazelisk's cache |
-| the Python environment | `requirements.lock`, synced with `--require-hashes` by the pinned uv (fsla-devtools' `pins/uv_pin.json`, the graph's `@uv`, which `//:dev_env` writes venvs with too) into the pinned CPython (3.11.13), and fsla-devtools from its module's source, by fsla-devtools' environment extension (`MODULE.bazel`'s `environment.python` tag, `@fsla_env`; `fsla_devtools.graph.make_env`) | `host.build_cache/bazel/store`, one environment a key (the lock, fsla-devtools' content, the Python, uv and the torch index), under a file lock; uv's cache there hardlinks the packages; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL (`@fsla_env//:venv`: the venv's completion mark through the repository's link to the store venv, and its key, `environment.key`), so an action names the interpreter by its execution-root path, a script resolves the venv from its runfiles where it runs, and the key is an input of each -- no command, script or output names the store's machine path; the store is bounded by `host.store_max_gb` and `host.store_max_age_days`: each environment build sweeps the idle or oversized environments and wheels, and a swept environment is rebuilt, never read wrong |
+| the Python environment | `requirements.lock`'s wheels, one repository each (rules_python's `pip.parse`, `@fsla_pypi`: Bazel's downloader against the lock's hashes, torch and its CUDA wheels from the toolkit pin's index), the pinned CPython (rules_python's 3.11) and fsla-devtools' source, composed in the graph by fsla-devtools' `py_environment` (`MODULE.bazel`'s `environment.python` tag, `@fsla_env//:venv`): runfiles, one link a file in a tree of real directories; uv (fsla-devtools' `pins/uv_pin.json`, `@uv`) compiles the lock (`//:lock_update`) and writes `//:dev_env`'s venv | the shared repository cache, the wheels once; the composed tree is each output base's links into it; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL: a test or a run takes its runfiles, an action runs its launcher as a tool (its runfiles staged beside it, in a sandbox or on an executor), its key (the lock's digest, the wheel repositories, fsla-devtools' files) an input of every record made on it |
 | the linker | mold at fsla-devtools' `pins/mold_pin.json`'s release (`@mold`) | the shared repository cache |
 | the lints' analyzer | clang-tidy at fsla-devtools' `pins/clang_tidy_pin.json`'s wheel, by the wheel's digest (`@clang_tidy`) | the shared repository cache |
 | the pinned toolkit, the one CUDA toolkit (the graph's compile takes nvcc, its headers and the runtime from it) | fsla-devtools' `pins/cuda_toolkit_pin.json`: NVIDIA's redistributable manifest by its digest, every component it names unpacked into one tree, `@cuda_tools` -- what the compile reads and every tool too, through `dev_config.cuda_home()` (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest and the declared toolchain to the pin): the disassemblers the SASS gate reads with (cuobjdump, nvdisasm), compute-sanitizer (the sanitizer lane's) and the whole toolkit the test tiers hand their tests (`FSLA_CUDA_HOME`); beside it cuRAND's headers, the graph's alone (clang's CUDA front end includes one) | the shared repository cache |
@@ -110,9 +110,11 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   graph's `//:flags_generated` runs on the environment's interpreter; `//:flags` fails when the file differs, `bazel run
   //:flags_update` writes it) -- the nvcc codegen flags and torch's extension defines, the host C++ flags, the built
   architectures and the lock's torch -- so a review reads them, no repository rule imports torch, and the graph states
-  none of its own. the compile adds nothing of its own (no extended lambdas, compilation-mode flags, random seed or host
-  toolchain flags), so nvcc's command line is the build flags, the `-gencode` targets, `--threads` (their count), `-x cu`,
-  `-ccbin` (the pinned C++ toolchain's driver) and the include roots.
+  none of its own. The compile adds no flag of its own that changes the code (no extended lambdas, compilation-mode
+  flags or host toolchain flags): nvcc's command line is the build flags, the `-gencode` targets, `--threads` (their
+  count), `-x cu`, `-ccbin` (the pinned C++ toolchain's driver), the include roots, and the three that make the object a
+  function of the unit's inputs alone ([below](#compile): the source's execution-root path for cudafe++, the object's
+  path as the module id's seed, the intermediates named after the object).
 - EACH UNIT IS ONE ACTION OF THE GRAPH'S OWN RULE (`bazel/cuda.bzl`'s `cuda_unit`, which runs
   `bazel/cuda_compile.py`): nvcc is the pinned toolkit's (`@cuda_tools`, the one CUDA toolkit: no second declaration), its command line written by the rule, one
   position-independent object a unit, always linked. nvcc writes a dependency file (`-MD -MF`), and every declared
@@ -193,8 +195,8 @@ among them: it is a report, on demand ([below](#census)).
   refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#graph)).
 - THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`): the built arm table against the declared arms, and the coverage sweep -- the binary asked
   what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
-  binary's on any machine. It runs outside the sandbox, where the environment's packages are, on the environment's
-  interpreter by its execution-root path (through `@fsla_env`'s link to the store venv), the environment's key an input.
+  binary's on any machine. It runs on the environment's launcher, a tool of the action (its runfiles staged beside it, in
+  the sandbox or on an executor), the environment's key an input.
 
 ## <a id="census"></a>The census
 
@@ -348,9 +350,8 @@ names one).
    one in one test's runfiles beside every other test's link to the real file was the suspect when the checkout's
    `measure/__init__.py` was found emptied after a test phase). THE HERMETIC SANDBOX (only an action's declared inputs
    and the allowlist's mounts visible, no network) builds the gate's targets at no measured cost (2026-11-28: 316 s
-   against the plain sandbox's 330 s, one clean build each); the rc carries it once the checks that run on the store
-   venv read the environment as declared inputs, since today the sandbox holds no store ([`open-work.md`](open-work.md)
-   M-f).
+   against the plain sandbox's 330 s, one clean build each); the rc carries it once every check is run under it
+   ([`open-work.md`](open-work.md) M-f).
 5. A GPU TEST'S RESULT IS THE MACHINE'S: its key carries the devices' identity (`@host_gpu`: each one's name, UUID,
    driver and compute capability, the dev config's `host.devices`), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
    every worktree runs its own server.
@@ -362,8 +363,7 @@ names one).
 9. WORKSPACES AND OUTPUT BASES LIVE ON THE LINUX DISK, never under `/mnt` (WSL's Windows mounts: slow, and file
    watching is undefined there).
 10. THE SANDBOX STAYS ON: Bazel 9's hermetic `/tmp` keeps nvcc's temporary files apart, so nothing runs
-    `--spawn_strategy=local` to dodge it. Three kinds of work leave it: the arm gate, because it imports the
-    environment's packages from the store, which the sandbox does not hold (the environment's key is its input); the
+    `--spawn_strategy=local` to dodge it. Two kinds of work leave it: the
     checks of the commit, whose input is the checkout itself (rule 15); and the test
     tiers, which take the machine's locks in `/tmp`, a sandbox's own.
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
@@ -385,9 +385,8 @@ names one).
     its files (fsla-devtools' `python_inputs`, a genrule's `@fsla_env//:python_stdlib`); a compile states its size to an
     executor as it does to the local scheduler -- an exec group a size (`bazel/cuda.bzl`'s `_EXEC_PROPERTIES`), whose
     `EstimatedCPU` and `EstimatedMemory` (a CPU count, and megabytes as `<n>MB`, the properties a BuildBuddy executor sizes
-    an action by) come from `compile_size`. The actions that read the store's venv (the arm gate, the README's and
-    support.md's generated blocks, devtools' Instrument) run locally (`no-remote-exec` beside their `no-sandbox`): their
-    venv is no executor's input until it is composed in the graph ([`open-work.md`](open-work.md) M-f).
+    an action by) come from `compile_size`. The actions on the environment (the arm gate, the README's and support.md's
+    generated blocks, devtools' Instrument) run it as a tool, its runfiles an executor's inputs like any other.
 
 ## <a id="use"></a>Using it
 

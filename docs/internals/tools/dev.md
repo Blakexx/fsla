@@ -68,7 +68,7 @@ does it write `clock.json`.
 - **On Linux:** it writes `sudo -n nvidia-smi -lgc` commands and prints the sudoers rule they need.
 
 **`dev-env`** is `bazel run //:dev_env`'s implementation, which passes the checkout and the graph's environment
-(its store venv, interpreter and uv). It writes the checkout's venv, `venv-<checkout>` beside it, on the environment's
+(its directory in the run's runfiles, the interpreter and uv). It writes the checkout's venv, `venv-<checkout>` beside it, on the environment's
 interpreter. Its site holds five `.pth` files, read in name order: the checkout's root (`aa_fsla_<name>.pth`), the
 graph's output (`ab_fsla_<name>_built.pth`), the co-developed sibling checkout (`fsla_devtools.pth`, `LINKED`), the environment's site-packages
 (`zz_fsla_env.pth`, the venv's marker) and the bytecode prefix (`zz_fsla_pycache.pth`: `sys.pycache_prefix` under
