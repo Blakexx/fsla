@@ -77,6 +77,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`l2_policy`](l2_policy.md) | experiment |
 | [`dependent_launch`](dependent_launch.md) | experiment |
 | [`produce_skeleton`](produce_skeleton.md) | experiment |
+| [`write_pattern`](write_pattern.md) | experiment |
 
 ## The carry's experiments
 
