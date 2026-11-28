@@ -137,8 +137,7 @@ reads the STORED value (the row rounded into the page), so the next step reads e
 
 A walk that waits one memory round trip for each leaf pays two in a row if the assembler issues a leaf's loads after the shuffles of the one
 before. The rule that holds every kernel of the library is the SASS gate's `load_behind_load` (no declaration, 0 loads issued behind another
-load's wait). The skeleton has no leaf loads; the walk lands under the rule, and under the one exception
-([`KERNEL_STANDARDS.md#s23-addendum`](../../KERNEL_STANDARDS.md#s23-addendum) item 2) only where its own listing shows it needs it.
+load's wait). The skeleton has no leaf loads; the walk lands under the rule.
 
 ## <a id="elsewhere"></a>Elsewhere
 
