@@ -58,8 +58,12 @@ fsla-devtools checkout `tools/bootstrap.py` finds.
   graph's actions. The front door
   overrides only fsla-devtools' pin with a local checkout; warpline is always the pinned commit.
 - THE SHARED MACHINERY IS FSLA-DEVTOOLS' MODULE: its environment extension and generic rules (`tree_test`,
-  `checkout_test`, `tool_test`, `tool_run`, `tree_part`, `pytest_tier`, `device_lane`; `bazel/defs.bzl` hands each
-  fsla's environment). `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
+  `checkout_test`, `tool_test`, `tool_run`, `tree_part`, `pytest_tier`, `device_lane`, from its one public file
+  `@fsla_devtools//bazel:defs.bzl`; `bazel/private/wrappers.bzl` hands each fsla's environment). fsla's own Starlark
+  keeps the module's standard layout, held by the gate's `//:starlark_layout`: `bazel/defs.bzl` only re-exports, each
+  rule family a file of `bazel/private/` (`headers`, `extension`, `ratify`, `wheels`, `committed`, `dev`, `lints`,
+  `contract`, `wrappers`, and `common` for what they share); the CUDA rule, the arm families, the lab and the floor are
+  `bazel/cuda.bzl`, `arms.bzl`, `lab.bzl` and `floor.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
   fsla-devtools; the front door overrides that pin with the checkout it found, in an rc file of this workspace's own
   (`--override_module`), so a change made there is the one the graph runs. A machine with no checkout clones one at
   the pin first (`tools/bootstrap.py --devtools-pin`), so every graph runs on an override and `MODULE.bazel.lock` is
@@ -174,7 +178,7 @@ among them: it is a report, on demand ([below](#census)).
   pinned toolkit's manifest and the compiler's, which `tests/unit/test_cuda_toolkit_pin.py` holds equal), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
-- THE SASS GATE (KERNEL_STANDARDS section 20, `bazel/defs.bzl`'s `_sass_gate`) on the linked library: warpline's check
+- THE SASS GATE (KERNEL_STANDARDS section 20, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
   (`@warpline//:checker.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
   and `cu++filt` (`@cuda_tools`, the pinned toolkit): the checker's manifest of every function and of the units' ptxas notices
   (a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)); and a PTX image

@@ -3,7 +3,7 @@
 """THE SEAM TO WARPLINE: warpline's checker (`warpline.checker`) as this tree's tools call it, in one place, so the model, the
 rules and the readers are loaded once and one way. warpline reads and checks the SASS and the profiler's exports; what is fsla's is
 which code is which phase (`tools/region_ledger.py`'s attribution) and the budgets. The production SASS gate is warpline's own check
-in the graph (bazel/defs.bzl's `_sass_gate`); the judgment here is the one it makes, the manifest of the kernels compared with the
+in the graph (bazel/private/extension.bzl's `_sass_gate`); the judgment here is the one it makes, the manifest of the kernels compared with the
 declarations (`warpline.declare.compare`), on the same notice ledger and the same notes (the `checker` section of `docs/rules.json`).
 
     checker()                       the checker's modules, imported from the directory `dev_config.warpline_python()` names; in the

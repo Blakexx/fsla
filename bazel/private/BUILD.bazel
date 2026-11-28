@@ -1,0 +1,5 @@
+"""fsla's rule families, one a file, which bazel/defs.bzl re-exports (fsla-devtools' layout lint holds the form)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+tree_part()

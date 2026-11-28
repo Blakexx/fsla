@@ -1,0 +1,40 @@
+"""WHAT FSLA'S RULES SHARE (bazel/private/): the graph's environment by label (`VENV_ATTRS`), the build's parameters
+(the root package's settings, `setting_attrs`, `setting_value`, `parameters`), the CUDA settings a transition sets
+(`cuda_settings`), and the directory that holds warpline's package (`warpline_root`)."""
+
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
+load("@fsla_env//:flags.bzl", "VENV")
+
+#: THE GRAPH'S ENVIRONMENT BY LABEL (`@fsla_env//:flags.bzl`'s `VENV`, fsla-devtools' `environment`): what a rule here that
+#: runs on the environment takes, its completion mark resolved to the store venv where the script or action runs
+VENV_ATTRS = {"_venv": attr.label(default = VENV, allow_files = True)}
+
+#: the build's parameters (the root package's settings), as every rule here reads them
+SETTINGS = {"_archs": "//:archs", "_contract": "//:contract"}
+
+def setting_attrs():
+    return {name: attr.label(default = label) for name, label in SETTINGS.items()}
+
+def setting_value(ctx, name):
+    return getattr(ctx.attr, name)[BuildSettingInfo].value
+
+def parameters(ctx, args):
+    args.add("--archs", ",".join(setting_value(ctx, "_archs")))
+    args.add("--contract", setting_value(ctx, "_contract"))
+
+#: the build's architectures as the compile's (`//bazel:cuda_archs`): the units carry the runtime's headers alone, the library links
+#: the runtime itself, so no unit carries a dynamic library whose search path the link would write into the binary
+def cuda_settings(archs):
+    return {
+        #: one spec an architecture, each its own virtual one: a comma list would compile every card from the first's
+        str(Label("//bazel:cuda_archs")): ";".join(["compute_%s:sm_%s" % (a, a) for a in archs]),
+    }
+
+def warpline_root(ctx, target):
+    """The directory that holds the `warpline` package of `target` (a warpline module's target: the package's `__init__.py` is the
+    shared part's, which a module's runfiles carry), as the resolved path `FSLA_WARPLINE_PYTHON` names, and the files it holds."""
+    files = target[DefaultInfo].default_runfiles.files.to_list()
+    package = [f for f in files if f.path.endswith("/warpline/__init__.py")]
+    if len(package) != 1:
+        fail("%s: %s names %d `warpline/__init__.py`, not one" % (ctx.label, target.label, len(package)))
+    return package[0], files
