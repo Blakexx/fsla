@@ -11,7 +11,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_list_fla
 load("@fsla_env//:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TOOLCHAIN", "TORCH", "TORCH_CUDA", "VENV")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_instrument", "fsla_wheels", "hermetic_test", "tool_run", "tool_test", "tree_part", "tree_test")
-load("@fsla_devtools//bazel:rules.bzl", "bazel_version_test")
+load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
 load("@tar.bzl", "tar")

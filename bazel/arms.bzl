@@ -25,7 +25,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load(":cuda.bzl", "CudaUnitInfo", "cuda_unit", "declaration", "kernel_pattern")
-load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 #: THE FAMILIES A BUILD SHIPS, each `arm_family`'d in `csrc/fsla/BUILD.bazel` with its declaration beside its kernel
 #: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other

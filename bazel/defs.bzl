@@ -6,30 +6,28 @@
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("@fsla_devtools//bazel:hermetic.bzl", _hermetic_test = "hermetic_test")
 load(
-    "@fsla_devtools//bazel:measure.bzl",
+    "@fsla_devtools//bazel:defs.bzl",
+    "python_inputs",
+    _checkout_test = "checkout_test",
+    _device_lane = "device_lane",
     _diff_side = "diff_side",
+    _docrefs_test = "docrefs_test",
+    _environment = "environment",
+    _hermetic_test = "hermetic_test",
     _instrument = "instrument",
     _interleaved_timing = "interleaved_timing",
     _measure_memory = "measure_memory",
+    _pytest_tier = "pytest_tier",
     _results_store = "results_store",
     _timing_bundle = "timing_bundle",
     _timing_entry = "timing_entry",
-    _workspace_stamp = "workspace_stamp",
-)
-load(
-    "@fsla_devtools//bazel:rules.bzl",
-    _checkout_test = "checkout_test",
-    _device_lane = "device_lane",
-    _docrefs_test = "docrefs_test",
-    _environment = "environment",
-    _pytest_tier = "pytest_tier",
     _tool_run = "tool_run",
     _tool_test = "tool_test",
     _tree_part = "tree_part",
     _tree_test = "tree_test",
     _venv_line = "venv_line",
+    _workspace_stamp = "workspace_stamp",
 )
 load("@fsla_env//:flags.bzl", "BUILT_ARCHS", "VENV")
 load("@fsla_tree//:tree.bzl", "TRACKED")
@@ -39,7 +37,6 @@ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@warpline//:checker.bzl", "WARPLINE_CHECK_ATTRS", "warpline_check_actions")
 load(":arms.bzl", "ARM_FAMILIES")
 load(":cuda.bzl", "CudaUnitInfo")
-load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 
 #: THE GRAPH'S ENVIRONMENT BY LABEL (`@fsla_env//:flags.bzl`'s `VENV`, fsla-devtools' `environment`): what a rule here that
 #: runs on the environment takes, its completion mark resolved to the store venv where the script or action runs
@@ -633,7 +630,7 @@ def committed_file(name, committed, generated):
         tool = Label("//tools:committed_file.py"),
     )
 
-#: THE GENERIC RULES are fsla-devtools' (`@fsla_devtools//bazel:rules.bzl`), each handed this workspace's environment:
+#: THE GENERIC RULES are fsla-devtools' (`@fsla_devtools//bazel:defs.bzl`), each handed this workspace's environment:
 #: its environment by label (VENV), its interpreter, the tracked tree (TRACKED), the pinned toolkit and the devices' identity
 
 def tree_test(**kwargs):

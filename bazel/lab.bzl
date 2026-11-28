@@ -7,7 +7,7 @@ verdict, so a refusal fails the build. Each experiment's RUN TARGET, `<name>.run
 runfiles: it runs and stores the experiment, or reads its build, and runs no compiler, no disassembler and no nested build."""
 
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
 

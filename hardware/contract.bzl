@@ -3,7 +3,7 @@
 or a narrowed contract of one kernel's `descriptors/dev/`, which narrows that kernel alone)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 def _contract_output_impl(ctx):
     out = ctx.actions.declare_file(ctx.attr.out)

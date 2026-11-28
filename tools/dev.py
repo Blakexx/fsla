@@ -172,8 +172,6 @@ def install_pinned(name: str) -> str:
                 own = all(n == root or n.startswith(root + "/") for n in tf.getnames())
                 tf.getmember(f"{root}/{rel}" if own else rel)
                 tf.extractall(dest if own else dest / root, filter="tar")
-    if "binary_sha256" in pin and hashlib.sha256(binary.read_bytes()).hexdigest() != pin["binary_sha256"]:
-        raise SystemExit(f"{name}: {binary} sha256 is not the pin's {pin['binary_sha256']}")
     print(f"installed {pin['version_string']} -> {binary}")
     return str(binary)
 

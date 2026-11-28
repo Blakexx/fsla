@@ -7,7 +7,7 @@ load("@bazel_tools//tools/build_defs/cc:action_names.bzl", CC_ACTION_NAMES = "AC
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
-load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 CudaUnitInfo = provider(
     doc = "The units a target compiled or links, for ratify's census (bazel/defs.bzl's `ratify_census`), and what is declared beside them: the SASS gate " +

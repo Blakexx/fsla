@@ -35,7 +35,7 @@ git_override(
 #: Python environment built from requirements.lock into the shared store, fsla-devtools from its module's source, the
 #: graph's compile flags and facts from bazel/flags.py; the pinned linker and clang-tidy; the
 #: devices' identity; the checkout's tracked files; the pinned CUDA toolkit and cuRAND's headers; the central cells
-environment = use_extension("@fsla_devtools//bazel:environment.bzl", "environment")
+environment = use_extension("@fsla_devtools//bazel:extensions.bzl", "environment")
 environment.pinned(
     name = "uv",
     build_file = "//bazel:uv.BUILD",
@@ -92,8 +92,8 @@ environment.data(
 #: every central cell's description as a target (`@fsla_cells//:<cell>`), which a timing entry takes (docs/measurement.md)
 environment.cells(
     name = "fsla_cells",
-    uv = "@uv//:uv",
-    uv_pin = "@fsla_devtools//pins:uv_pin.json",
+    #: the registry's code runs on rules_python's standard-library interpreter, a download by digest
+    python = "@python_3_14_host//:python",
 )
 #: the doc references' tool (fsla-devtools' `fsla_devtools.docrefs`), which `//:docrefs` runs
 environment.docrefs(name = "docrefs")

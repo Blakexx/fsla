@@ -250,10 +250,10 @@
   },
   "selectedYankedVersions": {},
   "moduleExtensions": {
-    "@@fsla_devtools+//bazel:environment.bzl%environment": {
+    "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
-        "bzlTransitiveDigest": "SuuqDeGD14l2IsdK31kN6rzU6h26QnHvpBwt2eW6G9M=",
-        "usagesDigest": "GWaQXcnVPkgD+Qw6Wvb7adcmPeM6UBNloWAVBfhJd04=",
+        "bzlTransitiveDigest": "LZauRXLD6TsCzBmHTXne9FmEuDPAdIxHJ/xS+VAv1v4=",
+        "usagesDigest": "eMNtFcvl5m2irCn5iEeiPtqo/F05cNf2quZum4+5a1I=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",
           "REPO_MAPPING:,python_3_11_x86_64-unknown-linux-gnu rules_python++python+python_3_11_x86_64-unknown-linux-gnu",
@@ -262,7 +262,7 @@
         ],
         "generatedRepoSpecs": {
           "fsla_env": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_python_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:python_env.bzl%python_repo",
             "attributes": {
               "lock": "@@//:requirements.lock",
               "uv": "@@fsla_devtools++environment+uv//:uv",
@@ -292,7 +292,7 @@
             }
           },
           "uv": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_pinned_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:pinned.bzl%pinned_repo",
             "attributes": {
               "pin": "@@fsla_devtools+//pins:uv_pin.json",
               "build": "",
@@ -300,7 +300,7 @@
             }
           },
           "mold": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_pinned_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:pinned.bzl%pinned_repo",
             "attributes": {
               "pin": "@@fsla_devtools+//pins:mold_pin.json",
               "build": "",
@@ -308,7 +308,7 @@
             }
           },
           "clang_tidy": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_pinned_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:pinned.bzl%pinned_repo",
             "attributes": {
               "pin": "@@fsla_devtools+//pins:clang_tidy_pin.json",
               "build": "",
@@ -316,11 +316,11 @@
             }
           },
           "host_gpu": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_host_gpu_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:host_gpu.bzl%host_gpu_repo",
             "attributes": {}
           },
           "cuda_tools": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_cuda_toolkit_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:cuda_toolkit.bzl%cuda_toolkit_repo",
             "attributes": {
               "pin": "@@fsla_devtools+//pins:cuda_toolkit_pin.json",
               "beside": {
@@ -334,11 +334,11 @@
             }
           },
           "fsla_tree": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_tree_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:tree.bzl%tree_repo",
             "attributes": {}
           },
           "fsla_data": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_data_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:data.bzl%data_repo",
             "attributes": {
               "remote": "https://github.com/Blakexx/fsla-results",
               "commit": "a889deedd6b6b1c6f1081a92af66ae8f79ac0882",
@@ -346,18 +346,17 @@
             }
           },
           "fsla_cells": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_cells_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:cells.bzl%cells_repo",
             "attributes": {
-              "uv": "@@fsla_devtools++environment+uv//:uv",
-              "uv_pin": "@@fsla_devtools+//pins:uv_pin.json"
+              "python": "@@rules_python++python+python_3_14_host//:python"
             }
           },
           "docrefs": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_docrefs_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:docrefs.bzl%docrefs_repo",
             "attributes": {}
           },
           "host_toolchain": {
-            "repoRuleId": "@@fsla_devtools+//bazel:environment.bzl%_host_toolchain_repo",
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:host_toolchain.bzl%host_toolchain_repo",
             "attributes": {
               "pin": "@@fsla_devtools+//pins:host_toolchain_pin.json",
               "python": "@@rules_python++python+python_3_14_host//:python"
