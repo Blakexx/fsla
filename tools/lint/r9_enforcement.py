@@ -30,8 +30,7 @@ untaken arms never exist in the binary -- so it is already exactly the
 a trap to guard (CUTE_NO_UNROLL-style metaprogramming, not a dispatch).
 
 MEASURED ON THIS TREE (2026-11-28): every `else if` chain under csrc/fsla/ is `if constexpr` (excluded) and no `switch` on a runtime
-value stands in a device function: the one the baseline held, `decode_lattice.cuh`'s `switch (kind)`, went with the lattice (DELETIONS.md,
-2026-11-28), so the baseline is empty.
+value stands in a device function, so the baseline is empty.
 """
 from __future__ import annotations
 

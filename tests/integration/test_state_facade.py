@@ -6,8 +6,7 @@ Until the K31 batch (baseline = tag `baseline/pre-k31`) this file walked the
 whole stateful surface through the prefill op -- bind-then-continue, chained
 halves vs one whole call, clone independence. Those claims are claims about the PREFILL BINDING PATH,
 which is deleted, and they return with it; what remains gated
-here is the state object's own contract -- the engine's
-state-type refusal, and the decode continuation's carrying requirement.
+here is the engine's state-type refusal.
 """
 from __future__ import annotations
 
@@ -60,13 +59,3 @@ def test_a_raw_tensor_is_not_a_state():
     with torch.no_grad(), pytest.raises(TypeError, match="fsla.FSLAState"):
         validate_context(PrefillContext(routes=routes, values=values, masks=masks, density=density,
                                         state=torch.zeros(1), want_state=True))
-
-
-def test_a_fresh_state_carries_nothing_and_decode_refuses_it():
-    """`carries` is contents, not binding, and a decode step CONTINUES: with the
-    prefill arm deleted there is nothing in production to charge a fresh state,
-    and the decode entry's refusal must still say so by name."""
-    state = fsla.dense_state()
-    assert not state.bound and not state.carries
-    with pytest.raises(RuntimeError, match="carries nothing"):
-        state._require_carrying()

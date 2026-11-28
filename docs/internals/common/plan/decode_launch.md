@@ -20,8 +20,7 @@ parameters carry. The three parts are composed from three functions and stay str
   16-leaf page granule) and `total_rows`, the digits of every level together. `decode.cu`'s entry checks the state's extents against it.
 - `decode_order_lawful(launch)` is whether the stored levels are a permutation of the call's levels, the one order a state may hold; the entry refuses a descriptor whose are not.
   `decode_args_reflect` is the check that a launch's arguments are the descriptor's own.
-
-The grid is the entry's: one wave of the declared residency, `min(sms, B H_w)` CTAs, or a gate's forced count ([`../../decode/decode.md#the-split-policy`](../../decode/decode.md#the-split-policy)).
+- `decode_grid(args, bh_w, forced)` is THE STEP'S GRID, computed here right before the launch (`docs/CONSTITUTION.md#r24`): one wave of the declared residency, `min(sms, B H_w)` CTAs, or a gate's forced count ([`../../decode/decode.md#the-split-policy`](../../decode/decode.md#the-split-policy)).
 
 EVERY CONTEXT OF DECODE'S CONTRACT IS A DECODE STEP, so the matcher tests no call kind. THERE IS NO DECODE PLAN. The op takes its data (`op(data...)`) and builds the descriptor itself:
 the descriptor is every device fact and every call fact, immutable and hashable, and everything derived from those facts (the widths and offsets above, the arm, the threads, the layout) is

@@ -39,7 +39,7 @@ decode_step(routes: RouteFactors, values: Tensor, state, *,
 `routes` is the `(q, k)` pair after the feature map. `values` is the value stream, the `[B, T, H_w, d_v]` projection in
 bf16 as `v_proj` writes it: no scale and no normalization ([§2.2](#values)).
 `masks` is the prefill's data beside the rows, like attention's mask (§2.6): the caller's guarantee about the rows. Decode
-takes none: it ballots the digits it loads (the owner, 2026-11-27, decode decision 2). `density` is the prefill's own input (§2.6): a `torch.uint8` `[1 + G, D]` tensor, how full each level is for
+takes none: it ballots the digits it loads (Blake, 2026-11-27; [`CONSTITUTION.md#r24`](CONSTITUTION.md#r24)). `density` is the prefill's own input (§2.6): a `torch.uint8` `[1 + G, D]` tensor, how full each level is for
 each read head and the write side (255 is every digit live), which chooses how the work
 is laid out; decode takes none ("decode doesn't need it, once again it has its own design", the owner, 2026-11-24).
 `decay` is the recurrence dial (§3): decode has its arm, the prefill refuses it; leave it `None` for a prefill. `y` is
@@ -227,8 +227,9 @@ its rows and scales (`[B, T, H_w]`), and with it the values, the decay dials and
 order); `H_w = H` is the ungrouped layer. The oracle reads grouped bundles (`tests/oracle/test_oracle_grouped.py`: a
 grouped run is the ungrouped run with each write head's side repeated for its query heads). Query head `w * G + g` is READ HEAD `g` of
 write head `w`, produced by the routing's `g`-th read tuple (§2.3): the layer's producer makes grouped bundles, and its read
-heads' activations and listed levels may differ. A carry reads them a CTA a write head, its query heads' rows with it, as does the intra, so the prefill reads them. The decode step and the carried state read one head count
-today, and each refuses a grouped bundle by name (`RouteFactors.refuse_grouped`).
+heads' activations and listed levels may differ. A carry reads them a CTA a write head, its query heads' rows with it, as does the intra, so the prefill reads them. The decode step reads them
+a write head a visit, its `G` query heads with it (`G` in `{1, 2, 4, 8}`, a compiled axis of its arm), and the state is constructed
+with its group ([`internals/state.md`](internals/state.md)).
 `RouteFactors.rows(level, side)` is a level's rows, and its scale the row's max: the level as its producer handed it
 over, whatever its sum ([§2.2](#22-the-scaled-block-and-the-gain)). This is what
 the consumers read, and it is written by the framework's producer
@@ -448,7 +449,7 @@ shared across read heads and the write side's is never duplicated for them. A ma
 attention's mask (ruled 2026-11-22). The masks are validated for shape, dtype and device, never for
 their values. What a bit says depends on the consumer.
 
-**DECODE TAKES NO MASK** (the owner, 2026-11-27, decode decision 2): the step ballots the digits it loads, so its result is the
+**DECODE TAKES NO MASK** (Blake, 2026-11-27; [`CONSTITUTION.md#r24`](CONSTITUTION.md#r24)): the step ballots the digits it loads, so its result is the
 rows' alone, the oracle's over the rows.
 
 **The PREFILL's published math is over the rows and the values**, and its mask is a guarantee from the caller (the owner, 2026-11-24:

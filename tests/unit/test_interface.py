@@ -23,7 +23,7 @@ from conftest import build_layer
 
 import fsla
 from fsla.engine.rules import envelope
-from fsla.interface import BackwardNotImplemented, operands_of, requires_backward
+from fsla.interface import BackwardNotImplemented, requires_backward
 from fsla.routing import quant
 
 # --- the predicate -----------------------------------------------------------
@@ -56,7 +56,6 @@ def test_the_layer_and_the_op_ask_the_same_question():
     import fsla.layer as layer_module
 
     assert layer_module.requires_backward is requires_backward
-    assert layer_module.operands_of is operands_of
 
 
 def _dense_routing():

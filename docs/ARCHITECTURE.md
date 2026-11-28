@@ -93,7 +93,7 @@ whole pages.
 **Boxes.** A box (§4; a hopper CTA owns two, R20) holds a rectangle of digits a level — an extent at level `l` dividing `B_l` — and a
 channel extent. Decode has no box of its own: its leaves are the state's, in the state's level order (the page is 16 digits of the
 storage-innermost level, [`internals/state.md#level-order`](internals/state.md#level-order)), and the touched set of a
-token is enumerated over that order as an exact mixed radix, never through a lattice of its own.
+token is enumerated over that order as an exact mixed radix.
 
 **Widths have a floor.** Every level is at least 16 wide (`B_l` a power of two ≥ 16), and every side's leaf group at
 least 16 leaves where its box holds as many (R10), a group raised after the carve and never past a share (R20), so no
@@ -325,7 +325,7 @@ At `T = 1` every tiling decision is degenerate, so decode is its own kernel, one
 level order, its operands read from the bundle's own views by the step itself (no masks: the step ballots its digits). One wave of resident CTAs VISITS write heads from a work queue: a visit
 stages its write head's and its `G` read heads' digits, enumerates the touched set (the union of the write and the read supports), and walks the touched pages update-then-read — the
 deposit lands before the readout reads the row, which IS the semantics — and a head's finish writes its `G` query heads' `y`. A read-only leaf pulls the hi plane alone (§3.2). The step
-updates the state's plane in place. BUILT: the surface, the arms, the visits, the queue and the finish; the prologue, the lists and the walk are skeleton stubs that land in turn
+updates the state's plane in place. BUILT: the surface, the arms, the visits, the queue and the finish; the prologue, the lists and the walk are not in the kernel yet, their stubs owed first
 ([`internals/decode/decode.md#build-order`](internals/decode/decode.md#build-order)).
 
 ---

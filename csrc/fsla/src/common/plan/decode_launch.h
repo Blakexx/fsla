@@ -81,7 +81,7 @@ inline constexpr int kDecodeArmWidths[] = {32, 64};
 inline constexpr int kDecodeLevelsUpto[] = {1, 2, 3, 4};
 inline constexpr int kDecodeDecayUpto[] = {0, 1};
 
-//: the read heads a write head the arms are compiled at: the carry's set (the owner, 2026-11-27, decode decision 3)
+//: the read heads a write head the arms are compiled at: the carry's set (Blake, 2026-11-27) -- see docs/internals/decode/decode.md#arms
 inline constexpr int kDecodeGroups[] = {1, 2, 4, 8};
 
 using DecodeReach = Reach<DecodeArm, kMaxDecodeArms>;
@@ -167,6 +167,14 @@ constexpr DecodeLaunch decode_launch(const DecodeDescriptor& d) {
   const DecodeArm arm = decode_arm(d);
   const DecodeArgs args = decode_args(d, arm);
   return {arm, args, decode_layout(arm, args)};
+}
+
+//: THE STEP'S GRID, right before the launch: one wave of the declared residency, one CTA an SM and at most a CTA a write
+//: head of `bh_w`; `forced` (a gate's count, at least 1) replaces it, -1 leaves it -- see docs/internals/decode/decode.md#the-split-policy
+constexpr int decode_grid(const DecodeArgs& args, std::int64_t bh_w, std::int64_t forced) {
+  if (forced >= 1) return static_cast<int>(forced);
+  const std::int64_t grid = args.sms < bh_w ? args.sms : bh_w;
+  return static_cast<int>(grid > 1 ? grid : 1);
 }
 
 //: whether the stored levels are a permutation of the call's levels: the one order a state may hold

@@ -88,7 +88,8 @@ def test_segments_carried_through_a_state_are_the_whole_call():
     routes, values, masks = _bundles(4 * window_of())
     with torch.no_grad():
         whole, _ = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
-        state = fsla.dense_state()
+        state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.width,
+                                 device=routes.device)
         parts = []
         for span in (slice(0, window_of()), slice(window_of(), 4 * window_of())):
             cut_routes, cut_values, cut_masks = _cut(routes, span), _cut(values, span), _cut_masks(masks, span)
@@ -127,10 +128,10 @@ def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
     layer = _layer(heads=4, segments=None).cuda().eval()
     x, more = torch.randn(2, 4 * window_of(), 64, device="cuda"), torch.randn(2, window_of(), 64, device="cuda")
     with torch.no_grad():
-        _, whole = layer(x, continuation=fsla.LayerContinuation(state=fsla.dense_state()))
+        _, whole = layer(x, continuation=fsla.LayerContinuation(state=layer.new_state(2, "cuda")))
         y_whole, whole = layer(more, continuation=whole)
         layer.segments = policy(window_of())
-        _, segmented = layer(x, continuation=fsla.LayerContinuation(state=fsla.dense_state()))
+        _, segmented = layer(x, continuation=fsla.LayerContinuation(state=layer.new_state(2, "cuda")))
         layer.segments = None
         y_segmented, segmented = layer(more, continuation=segmented)
     a, b = whole.state.materialize(), segmented.state.materialize()

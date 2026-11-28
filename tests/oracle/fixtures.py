@@ -17,9 +17,6 @@ import torch
 
 from fsla.ops import carry as carry_ops
 from fsla.ops.naive import naive_fsla
-from fsla.ops.paging import decode_pages, encode_pages
-from fsla.routing import quant
-from fsla.routing.factors import RouteFactors
 from tests.oracle import tolerances
 
 
@@ -43,48 +40,11 @@ def simplex(shape, k_tok, gen, device, live=None):
     return x / x.sum(-1, keepdim=True)
 
 
-def reordered_close(got, want) -> bool:
-    """Is ``got`` the same step's readout as ``want`` up to the order its partials were summed?
-
-    A decode step adds its warps' partials into a batch-head's sums atomically, in the order the
-    work queue hands out positions (docs/internals/decode/decode.md#queue-finish), so two runs of
-    one step agree to fp32 reordering of a sum over the step's leaves, not to the bit: relative
-    ``2^-14`` and absolute ``2^-16`` of the readout's largest magnitude.
-    """
-    scale = float(want.abs().max()) or 1.0
-    return bool(torch.allclose(got, want, rtol=2.0 ** -14, atol=scale * 2.0 ** -16))
-
-
-def assert_reordered_close(got, want, what: str) -> None:
-    """:func:`reordered_close`, as a gate."""
-    worst = float((got - want).abs().max())
-    assert reordered_close(got, want), f"{what}: off by up to {worst:.3g} beyond summation reordering"
-
-
 def with_gain(write, g_write):
     """A fixture's write levels with its drawn gain folded into level 0, as a producer folds its own
     (docs/CONSTITUTION.md#r23): ``W = g prod_l k_l`` either way, and each level's share is unchanged."""
     write = tuple(write)
     return (write[0] * g_write[..., None].to(write[0].dtype), *write[1:])
-
-
-def step_bundles(v, read, write, topology):
-    """Floating step operands in the internal format: ``(RouteFactors, values)`` as the framework's epilogue writes
-    them (u8 rows, the values' bf16 scaled block). The bundle carries no flag."""
-    routes = RouteFactors.from_levels(topology, tuple(t.float() for t in read), tuple(t.float() for t in write))
-    return routes, quant.ScaledBlock.quantize(v.float(), quant.VALUES)
-
-
-def state_pages(logical):
-    """A logical ``[..., N, d_v + 1]`` state as its stored int8-format pages ``[BH, N/16, page_bytes]``: every leading
-    axis folds into the batch-head axis the decode kernel indexes (`fsla.ops.paging.encode_pages`)."""
-    n, cols = logical.shape[-2], logical.shape[-1]
-    return encode_pages(logical.float().reshape(-1, n // 16, 16, cols))
-
-
-def logical_state(pages, d_v: int):
-    """Stored pages ``[BH, N/16, page_bytes]`` as the logical ``[BH, N, d_v + 1]`` fp32 state (`decode_pages`)."""
-    return decode_pages(pages, d_v).reshape(pages.shape[0], -1, d_v + 1)
 
 
 def assert_fresh_binary():

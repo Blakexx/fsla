@@ -383,8 +383,8 @@ scales and counts.
 A level's sparse MASK is not a plan field but an OPERAND, data as its rows are (Blake, 2026-11-13): the op
 reads no row to find what is live. On the prefill a bit of 0 is its supplier's guarantee that the entry's row is zero,
 and a 1 guarantees nothing (Blake, 2026-11-24: "if it's zero you are guaranting to use this value is zero. If it's not
-zero, you will get a wrong answer. If it's 1, it can be anything"); decode's op multiplies its rows by its mask's bits
-until decode has its own design.
+zero, you will get a wrong answer. If it's 1, it can be anything"); decode takes no mask: its step ballots the digits it
+loads (Blake, 2026-11-27).
 The producer knows what it gives, its sparsity too, and owns the rules that turn that into a plan; the layer calls
 them, and any other caller supplies whatever valid plan it wants. The op refuses a plan the data's shape cannot
 take and derives nothing from how the data was made. A plan is never wrong for the data in a way that changes the

@@ -41,4 +41,4 @@ each a hi word pair, byte 0 of each a lo word quad).
 
 A value is exact to within half a quantum `2^e`, i.e. `2^-24` of its group's largest magnitude; a group's small
 values keep that absolute precision, not a relative one, which is why the gates allow the store's quantum
-(the decode walk's oracle gates mirror the declared store in fp64; their fixtures went with the lattice's tests, [`../DELETIONS.md`](../DELETIONS.md), and return with the walk).
+(the decode walk's oracle gates mirror the declared store in fp64).

@@ -2,9 +2,8 @@
 // queue; a visit's prologue stages its write head's and G read heads' digits, its walk updates the touched atoms of the
 // state in place and reads them, and its finish writes its G query heads' outputs.
 //
-// THE SKELETON (KERNEL_STANDARDS section 19): the visits, the queue and the finish are the step's own; the prologue (the
-// fold and its ballots, the lists and the term table) and the walk (the ring a warp) are stubs that leave the sums zero
-// and the plane unchanged, so a step writes y = 0 / (0 + eps) for every query head. Each lands into this form in turn:
+// BUILT SO FAR: the visits, the queue and the finish; the prologue, the lists and the walk are not in the kernel yet, so
+// the sums stay zero and the plane unchanged, and a step writes y = 0 / (0 + eps) for every query head:
 // docs/internals/decode/decode.md#build-order
 
 #include "common/torch_seam.cuh"
@@ -242,8 +241,7 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   p.levels = D;
   p.total_rows = launch.layout.total_rows;
   p.eps = static_cast<float>(eps);
-  //: one wave of one CTA an SM, at most a CTA a write head, or a gate's forced count
-  p.ctas = static_cast<int>(ctas >= 1 ? ctas : std::min<int64_t>(launch.args.sms, bh_w));
+  p.ctas = plan::decode_grid(launch.args, bh_w, ctas);
   launch_decode_step(card, launch, p);
   return y;
 }

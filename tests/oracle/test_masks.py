@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE MASKS ARE DATA (ruled 2026-11-22): the layouts as the consumers read them, the producer's output in each, and the
+"""THE MASKS ARE DATA (ruled 2026-11-22): the prefill's layout as its kernels read it, the producer's output in it, and the
 oracle computing ``r * m`` -- planted nonzero rows under zero bits change nothing but the bits, and a masked
 coefficient's gradient is zero. No device: the oracle is fp64 torch and the producer's composition is the host's.
 
@@ -14,7 +14,7 @@ from conftest import build_layer
 
 from fsla.ops.naive import naive_fsla
 from fsla.ops.produce import produce_decode, produce_prefill
-from fsla.routing.masks import DECODE, PREFILL, Masks, pack_digits, pack_tokens, unpack_digits, unpack_tokens
+from fsla.routing.masks import PREFILL, Masks, pack_tokens, unpack_tokens
 from fsla.routing.types import Topology, activation_walks, entmax, softmax, tied
 
 _TOPOLOGY = Topology(widths=(4, 6), write=(softmax(), softmax()), read=((softmax(), softmax()),))
@@ -40,20 +40,6 @@ def test_the_prefill_layout_is_token_packed_bit_t_mod_32_of_word_t_div_32():
     assert torch.equal(unpack_tokens(words, T), live)
 
 
-def test_the_decode_layout_is_digit_packed_bit_d_mod_32_of_word_d_div_32():
-    W, H = 70, 3
-    live = torch.zeros(2, 1, H, W, dtype=torch.bool)
-    live[1, 0, 2, 33] = True
-    live[0, 0, 0, 0] = True
-    live[0, 0, 1, 31] = True
-    words = pack_digits(live)
-    assert words.dtype is torch.int32 and tuple(words.shape) == (2, H, 3)
-    assert int(words[1, 2, 1]) == 1 << 1
-    assert int(words[0, 0, 0]) == 1
-    assert int(words[0, 1, 0]) == -(1 << 31)
-    assert torch.equal(unpack_digits(words, W), live)
-
-
 def test_the_solve_stream_view_is_free():
     """The entmax kernels' stream axis is ``B * H`` with ``H`` inner, so their ``[B * H, ceil(T / 32), cols]`` words are
     the public ``[B, H, ceil(T / 32), cols]`` as a view."""
@@ -75,16 +61,13 @@ def _layer_and_x(T, routing=None):
     return layer, torch.randn(2, T, 32, dtype=torch.float64)
 
 
-@pytest.mark.parametrize("consumer", (PREFILL, DECODE))
-def test_each_producer_returns_the_masks_in_its_consumers_layout(consumer):
-    """The softmax layer's prefill masks are absent on every level-side (dense); its decode masks are made for every one."""
-    T = 1 if consumer == DECODE else 70
-    layer, x = _layer_and_x(T)
-    produce = produce_decode if consumer == DECODE else produce_prefill
-    routes, _values, masks, *_ = produce(x, layer.routing, layer._weights(x))
-    assert masks.consumer == consumer
+def test_the_prefill_producer_returns_its_masks_in_the_prefill_layout():
+    """The softmax layer's prefill masks are absent on every level-side (dense)."""
+    layer, x = _layer_and_x(70)
+    routes, _values, masks, *_ = produce_prefill(x, layer.routing, layer._weights(x))
+    assert masks.consumer == PREFILL
     masks.check(routes)
-    assert (masks.tensors() == ()) == (consumer == PREFILL)
+    assert masks.tensors() == ()
     for side in ("read", "write"):
         for level in range(routes.topology.D):
             rows = routes.rows(level, side)
@@ -120,14 +103,14 @@ def test_masks_are_validated_for_shape_and_dtype_and_never_for_values():
 
 
 def test_the_walk_rule_reads_the_declaration_alone():
-    """The producer-owned rule chooses from the DECLARATION: the levels each side walks by lists, which the descriptor states as its
-    ``write_listed_k`` facts (decode's); no operand is read, and the declaration is hashable (the rule's cache key)."""
+    """The producer-owned rule chooses from the DECLARATION: the level-sides that can make exact zeros, which the prefill's masks
+    are made for; no operand is read, and the declaration is hashable (the rule's cache key)."""
     layer, _x = _layer_and_x(1)
     assert activation_walks(layer.topology) == ((False, False), (False, False))
     topology = Topology(widths=(256, 256), write=(softmax(), softmax()), read=((softmax(), softmax()),))
     assert activation_walks(topology) == ((False, False), (False, False))
     assert hash(topology) == hash(topology)
-    #: a read level walks by its lists where ANY read head's entry can make zeros, a tied one by the write side's
+    #: a read level can make zeros where ANY read head's entry can, a tied one where the write side's can
     grouped = Topology(widths=(16, 16), write=(entmax(1.5), softmax()), read=((softmax(), softmax()), (tied(), entmax(2.0))))
     assert activation_walks(grouped) == ((True, True), (True, False))
 
@@ -135,8 +118,8 @@ def test_the_walk_rule_reads_the_declaration_alone():
 # --------------------------------------------------------------- the oracle: r * m, planted
 
 
-def _draw(T, consumer):
-    """Nonzero rows everywhere (so every bit is a real choice), random bits, the masks in ``consumer``'s layout."""
+def _draw(T):
+    """Nonzero rows everywhere (so every bit is a real choice), random bits, the masks in the prefill's layout."""
     gen = torch.Generator().manual_seed(11)
     B, H, d_v = 1, 2, 3
     read = [torch.rand(B, T, H, w, generator=gen, dtype=torch.float64) + 0.1 for w in (4, 6)]
@@ -148,17 +131,16 @@ def _draw(T, consumer):
             live = torch.rand(B, T, H, w, generator=gen) < 0.6
             live[..., 0] = True
             bits[side].append(live)
-    pack = pack_tokens if consumer == PREFILL else pack_digits
-    masks = Masks(consumer, tuple(pack(b) for b in bits["read"]), tuple(pack(b) for b in bits["write"]))
+    masks = Masks(PREFILL, tuple(pack_tokens(b) for b in bits["read"]), tuple(pack_tokens(b) for b in bits["write"]))
     return v, read, write, bits, masks
 
 
-@pytest.mark.parametrize(("consumer", "T"), [(DECODE, 1)])
-def test_the_oracle_computes_r_times_m_and_a_masked_coefficients_gradient_is_zero(consumer, T):
+@pytest.mark.parametrize("T", (1, 37))
+def test_the_oracle_computes_r_times_m_and_a_masked_coefficients_gradient_is_zero(T):
     """PLANTED: nonzero rows under zero bits. The forward and every gradient equal the oracle run on the rows pre-multiplied
     by their bits (an independent bool expansion, not the masks' own reader); a masked coefficient's gradient is exactly
     zero; and the unmasked oracle differs, so the planting is not vacuous."""
-    v, read, write, bits, masks = _draw(T, consumer)
+    v, read, write, bits, masks = _draw(T)
     assert any(not b.all() for b in bits["read"] + bits["write"])
     leaves = [[t.clone().requires_grad_() for t in side] for side in (read, write)]
     twin = [[t.clone().requires_grad_() for t in side] for side in (read, write)]
@@ -178,7 +160,7 @@ def test_the_oracle_computes_r_times_m_and_a_masked_coefficients_gradient_is_zer
 
 
 def test_the_oracle_without_masks_is_every_bit_set():
-    v, read, write, _bits, _masks = _draw(37, PREFILL)
+    v, read, write, _bits, _masks = _draw(37)
     ones = Masks(PREFILL, tuple(pack_tokens(torch.ones_like(t, dtype=torch.bool)) for t in read),
                  tuple(pack_tokens(torch.ones_like(t, dtype=torch.bool)) for t in write))
     a, _ = naive_fsla(v, tuple(read), tuple(write), _TOPOLOGY, None)

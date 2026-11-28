@@ -45,6 +45,12 @@ def call(operands_, state=None):
     return fsla.prefill(routes, values, masks, density, state=state)
 
 
+def state_of(routes, values):
+    """A zeroed state the bundle's shape: its sequences, write heads, group and value width, on its device."""
+    return fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.width,
+                            device=routes.device, group=routes.group)
+
+
 def oracle(routes, values, entry=None):
     """`tests.oracle.fixtures.oracle_run` on the bundle's own operands, chained from ``entry``."""
     read, write = routes.dequantized()
@@ -68,7 +74,7 @@ def test_the_op_hands_back_the_fp64_state(spec):
     """A stateful call binds the state and hands back the recurrence's final state, leaf by leaf in canonical order
     (`FSLAState.materialize`), against the oracle's and its envelope."""
     routes, values, _masks, _density = operands_ = operands(spec)
-    state = fsla.dense_state()
+    state = state_of(routes, values)
     call(operands_, state=state)
     want = oracle(routes, values)
     assert_slots_close(state.materialize(), want.state, output=PREFILL_STATE, envelope=want.state_envelope,
@@ -81,9 +87,9 @@ def test_a_chained_call_equals_one_long_call():
     the long call's readout and final state, each against the oracle's one long run."""
     spec = by_name("carry-alt-k4-256x256-T4096")
     half = spec.tokens // 2
-    state = fsla.dense_state()
-    ys = [call(operands(spec, part), state=state)[0] for part in (slice(0, half), slice(half, spec.tokens))]
     routes, values, _masks, _density = operands(spec)
+    state = state_of(routes, values)
+    ys = [call(operands(spec, part), state=state)[0] for part in (slice(0, half), slice(half, spec.tokens))]
     want = oracle(routes, values)
     assert_slots_close(torch.cat(ys, dim=1), want.y, output=PREFILL_READOUT, envelope=want.y_envelope,
                        what="chained y")

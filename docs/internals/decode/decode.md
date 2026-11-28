@@ -14,9 +14,11 @@ write head (the product of the `B_l`); an **atom** is 16 leaves, the state's pag
 
 ## <a id="build-order"></a>What is built, and what is not
 
-THE SKELETON (`docs/KERNEL_STANDARDS.md#s19`): the visits, the work queue and the finish are the step's own and are
-built; every other component is a stub with its real place in the step, and each lands into this form in turn. A step
-today writes `y = 0 / (0 + eps)` for every query head and leaves the state's plane unchanged.
+THE VISITS, THE WORK QUEUE AND THE FINISH are built. The prologue, the lists and the walk are not in the kernel yet: a
+step today writes `y = 0 / (0 + eps)` for every query head and leaves the state's plane unchanged. Step 3 opens by
+declaring them as `docs/KERNEL_STANDARDS.md#s19` asks of a skeleton -- each a stub component with its real signature,
+its real shared-memory tenants and its edges, so the composed kernel compiles in its final form -- before any of their
+bodies lands; that declaration is OWED, and no component below lands before it.
 
 | component | state | lands |
 |---|---|---|
@@ -24,18 +26,18 @@ today writes `y = 0 / (0 + eps)` for every query head and leaves the state's pla
 | the arms: `(d_v, levels, decay, group)`, 64 of them | built | step 1 |
 | the visits: a CTA takes write heads by the queue's cursor until none is left | built ([the queue](#queue)) | step 2 |
 | the finish: a write head's `G` query heads, `y = sums / (den + eps)` bf16, the sums zeroed | built ([the finish](#queue-finish)) | step 2 |
-| the prologue: every digit of the write side and the `G` read sides staged and balloted, the union masks | stub | step 3 |
-| the lists and the term table: the touched set as an exact mixed radix over the state's level order | stub | step 4 |
-| the walk: update first, then read, a ring a warp over the touched pages ([the semantics](#update-then-read)) | stub | step 5 (`G = 1`), 6 (decay), 7 (`G > 1`) |
+| the stubs of the three below, their signatures, tenants and edges (`docs/KERNEL_STANDARDS.md#s19`) | owed | step 3, first |
+| the prologue: every digit of the write side and the `G` read sides staged and balloted, the union masks | not built | step 3 |
+| the lists and the term table: the touched set as an exact mixed radix over the state's level order | not built | step 4 |
+| the walk: update first, then read, a ring a warp over the touched pages ([the semantics](#update-then-read)) | not built | step 5 (`G = 1`), 6 (decay), 7 (`G > 1`) |
 
 The step's design is the decode design's, in the ruled forms: the state's order is the state's level order
 ([`../state.md#level-order`](../state.md#level-order)); the step takes no masks (it ballots its own digits); `G` is
-compiled in `{1, 2, 4, 8}`; the values are raw bf16. The prologue and the walk are declared in `decode.cu` as stubs, so a
-later step changes their bodies and no signature.
+compiled in `{1, 2, 4, 8}`; the values are raw bf16.
 
 ## <a id="arms"></a>The arms
 
-One kernel a call, `decode_step_kernel<Build, DV, D, DECAY, G>`: `DV` in `{32, 64}` (the narrowest arm that holds the
+One kernel a call, `decode_step_kernel<Build, D_V, LEVELS, DECAY, GROUP>` (the arm key's names, `DV`, `D` and `G` below): `DV` in `{32, 64}` (the narrowest arm that holds the
 call's `d_v`; the seam pads the rest), `D` in `1..4`, `DECAY` in `{0, 1}` and `G` in `{1, 2, 4, 8}` — 64 arms.
 `G` is a compiled axis because it is the register shape a lane's accumulators take (`docs/CONSTITUTION.md#r12`). The list is
 data (`arms.bzl`'s key, the generated selection header): a build compiles the arms its contract reaches, and a
@@ -59,7 +61,7 @@ declared, not discovered: the kernel's own launch bound is one CTA an SM.
 
 ## <a id="the-split-policy"></a>The grid
 
-The grid is ONE WAVE of the declared residency: `min(sms, B H_w)` CTAs (one CTA an SM, at most a CTA a write head); a gate's forced
+The grid is the launch function's (`plan::decode_grid`, right before the launch), ONE WAVE of the declared residency: `min(sms, B H_w)` CTAs (one CTA an SM, at most a CTA a write head); a gate's forced
 count (`ctas >= 1`) replaces it and `-1` leaves it. The work is queued by write head, so a count that does not divide `B H_w`
 leaves no CTA idle while a head waits.
 
@@ -119,7 +121,7 @@ decode step is reached; the op's own guard exists for a direct caller.
 ## <a id="determinism"></a>Determinism
 
 RULED (Blake, 2026-09-29): "I don't care about determinism" for `y`: a head's sums are added into by its visits in the order the CTAs
-arrive, so `y` is reproducible to the reassociation of a few fp32 adds (`tests/oracle/fixtures.py`'s `reordered_close`). The STATE is a
+arrive, so `y` is reproducible to the reassociation of a few fp32 adds. The STATE is a
 different claim and the design holds it bit for bit: a leaf the step writes has exactly one depositing lane group, its new bytes are a
 function of its old bytes and the token's operands alone, and no atomic touches the plane. The skeleton touches no plane, so it holds both
 trivially; the walk's gates compare the state bit for bit against itself across forced CTA counts when it lands.
@@ -135,8 +137,8 @@ reads the STORED value (the row rounded into the page), so the next step reads e
 
 A walk that waits one memory round trip for each leaf pays two in a row if the assembler issues a leaf's loads after the shuffles of the one
 before. The rule that holds every kernel of the library is the SASS gate's `load_behind_load` (no declaration, 0 loads issued behind another
-load's wait): a loop's loads sit under a predicate only the launch knows (`ops::launch_known`, [`../common/atoms/warp.md#launch-known`](../common/atoms/warp.md#launch-known)).
-The skeleton has no leaf loads; the walk lands under the rule.
+load's wait). The skeleton has no leaf loads; the walk lands under the rule, and under the one exception
+([`KERNEL_STANDARDS.md#s23-addendum`](../../KERNEL_STANDARDS.md#s23-addendum) item 2) only where its own listing shows it needs it.
 
 ## <a id="elsewhere"></a>Elsewhere
 

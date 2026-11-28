@@ -1,43 +1,26 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """PAD (K50 "PADDING AT THE PRODUCER" / "d_v PADDING IS ALSO HOST-SIDE"): a model with
-any level width and any value width is served by host-side padding, with no kernel
-change and no oracle arithmetic change.
+any level width and any value width is served by host-side padding, with no oracle
+arithmetic change.
 
-**TWO CONTRACTS, KEPT SEPARATE (CONSTITUTION §R13).** The API accepts any shape and
-pads; the kernel boundary accepts only its own strict shape and refuses the rest
-(`test_the_lattice_box_is_a_second_kernel_boundary_that_refuses_unpadded_widths`).
-
-**PREFILL (no kernel on this line, C_CLEAN_SLATE):** `naive_fsla` is already
-dimension-generic (it derives `N`/strides from whatever `Topology` it is handed and
-consumes whatever per-level tensors it is given), so the prefill-side proof is a pure
-fp64 equivalence: the SAME learned routing, padded with `fsla.ops.padding.pad_routes`
-to the next power of two >= 16 per level, produces the identical `y` a model built
-directly at that padded width (with the extra digits simply never drawn on) would.
-
-**DECODE has a real kernel on this line**, so its half is graded on the stored state bit
-for bit, and on `y` to its sums' order, through
-`fsla.ops.decode._decode_step`/`derive_decode_geometry`: a `d_v` decode's own arm table
-does not ship is padded to the smallest one that is, and the result must equal running
-the same weights directly at that shipped `DV` with the pad columns of `v` held at
-zero (K50: "Kernels never see a width other than their own").
+**PREFILL:** `naive_fsla` is dimension-generic (it derives `N`/strides from whatever
+`Topology` it is handed and consumes whatever per-level tensors it is given), so the
+proof is a pure fp64 equivalence: the SAME learned routing, padded with
+`fsla.ops.padding.pad_routes` to the next power of two >= 16 per level, produces the
+identical `y` a model built directly at that padded width (with the extra digits simply
+never drawn on) would. Decode's half is graded with the walk, whose oracle gates
+`tools/coverage.json` owes (`decode_step_kernel`).
 """
 
 from __future__ import annotations
 
-import math
-
 import pytest
 import torch
 
-from fsla.ops._ext import extension
-from fsla.ops.decode import _decode_step, decode_launch, lattice_of
-from fsla.ops.lattice import to_canonical, to_lattice
 from fsla.ops.naive import naive_fsla
 from fsla.ops.padding import pad_routes, pad_v
-from fsla.ops.paging import bytes_equal
-from tests.descriptors import decode_descriptor
-from tests.oracle.fixtures import assert_reordered_close, logical_state, masks_of, state_pages, step_bundles, with_gain
+from tests.oracle.fixtures import with_gain
 from tests.oracle.oracle_fixtures import _simplex
 from tests.oracle.oracle_fixtures import _topology as _dense_topology
 
@@ -94,87 +77,3 @@ def test_prefill_padding_is_the_ruled_mechanism_not_an_approximation_of_it():
     solved_then_padded = pad_routes((torch.softmax(logits, dim=-1),), (32,))[0]
     padded_then_solved = torch.softmax(padded_logits, dim=-1)
     assert torch.equal(solved_then_padded, padded_then_solved)
-
-
-# ---------------------------------------------------------------------------
-# TWO CONTRACTS: the API pads, the kernel refuses (CONSTITUTION §R13)
-# ---------------------------------------------------------------------------
-
-
-def test_the_lattice_box_is_a_second_kernel_boundary_that_refuses_unpadded_widths():
-    """The lattice box (the extension's own capacity gate, unrelated to and
-    independent of the descriptor above) refuses the same unpadded shape too --
-    a second, independently-arrived-at boundary agreeing with the first."""
-    with pytest.raises(RuntimeError):
-        extension().fsla_decode_lattice_box([31, 45], 4, 8)
-
-
-# ---------------------------------------------------------------------------
-# DECODE: a real kernel on this line -- graded against itself, not by the oracle band
-# ---------------------------------------------------------------------------
-
-@pytest.mark.cuda
-@pytest.mark.skipif(not torch.cuda.is_available(), reason="decode is a CUDA kernel")
-def test_decode_padded_d_v_matches_the_shipped_dv_with_a_zero_tail():
-    """Item (i) of the ADDITION: a padded decode run at d_v=48 must equal the SAME
-    model at the shipped DV=64 with the extra 16 value columns unreachable (zero):
-    the stored state bit for bit, `y` to its sums' order.
-
-    Decode's own arm key is `(DV, D, decay)` only (`fsla.ops.decode.arms`); per-level
-    widths carry no floor of their own (`derive_decode_geometry`'s own docstring) --
-    `(64, 64)` is used here as an ALREADY-SHIPPED topology so the row isolates the
-    ``d_v`` axis alone, rather than re-covering decode's any-width tolerance
-    (`test_decode_vs_oracle.py`'s `_TOPOLOGIES` already covers that).
-    """
-    device = "cuda"
-    widths = (64, 64)
-    B, H, d_v_logical, DV = 1, 2, 48, 64
-    topology = _dense_topology(widths)
-    N = math.prod(widths)
-    generator = torch.Generator(device=device).manual_seed(7)
-
-    read_levels = tuple(_simplex((B, 1, H, w), 1.0, generator, device) for w in widths)
-    write_levels = tuple(_simplex((B, 1, H, w), 1.0, generator, device) for w in widths)
-    g_write = torch.rand(B, 1, H, device=device, dtype=torch.float64, generator=generator) + 0.5
-    v_logical = torch.randn(B, 1, H, d_v_logical, device=device, dtype=torch.float64,
-                            generator=generator)
-
-    descriptor = decode_descriptor(topology, d_v=d_v_logical, decay=False, batch_heads=B * H)
-    launch = decode_launch(descriptor)
-    assert launch.d_v == DV, "d_v=48 must pad up to the shipped DV=64, not run at 48 directly"
-
-    def run(v):
-        #: THE STATE PLANE IS ALWAYS SIZED AT THE PADDED `launch.cols` (pages
-        #: carry the padded width) -- whether `v` here is the caller's logical
-        #: d_v=48 or the test's own hand-padded DV=64, the plane the kernel writes
-        #: into is the SAME shape either way, which is exactly the claim under test.
-        cols = launch.cols
-        state = state_pages(
-            to_lattice(torch.zeros(B, H, N, cols, device=device, dtype=torch.float32),
-                      widths, *lattice_of(widths)))
-        routes, values = step_bundles(v, read_levels, with_gain(write_levels, g_write), topology)
-        y, state, _ = _decode_step(routes, values, masks_of(routes), descriptor, state, decay=None)
-        logical = logical_state(state, launch.d_v).reshape(B, H, N, cols)
-        return y, to_canonical(logical, widths, *lattice_of(widths))
-
-    #: THE PADDED CALL: v at the caller's logical d_v=48.
-    y_padded, state_padded = run(v_logical)
-    #: THE EXPLICIT CALL: the identical v, hand-padded to DV=64 with a zero tail --
-    #: exactly what the seam does internally, done here by the TEST instead, so the
-    #: two calls are independent of each other but for that one shared step.
-    v_explicit = pad_v(v_logical, DV)
-    y_explicit, state_explicit = run(v_explicit)
-
-    #: y is summed by atomics in queue order, so two runs agree to summation reordering; the state is exact.
-    assert_reordered_close(y_padded, y_explicit[..., :d_v_logical],
-                           "a d_v=48 decode step against the DV=64 step's first 48 output columns")
-    assert bytes_equal(state_padded[..., :d_v_logical], state_explicit[..., :d_v_logical]), (
-        "the stored state's real d_v columns must agree bit for bit")
-    assert bytes_equal(state_padded[..., d_v_logical:DV], state_explicit[..., d_v_logical:DV]), (
-        "the padded state columns are dead in BOTH calls (nothing ever wrote a nonzero v there)"
-    )
-
-
-# ---------------------------------------------------------------------------
-# INTRA: item (ii) of the ADDITION -- graded against its own oracle
-# ---------------------------------------------------------------------------

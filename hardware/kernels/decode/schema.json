@@ -24,9 +24,9 @@
     {
       "name": "batch_heads",
       "type": "int",
-      "unit": "batch times heads",
+      "unit": "batch times write heads",
       "read": "CALL",
-      "doc": "B times H, the call's independent streams: the extent the kernels' queues and grids are sized by"
+      "doc": "B times H_w, the write heads the step visits: the extent its queue and grid are sized by"
     },
     {
       "name": "group",
