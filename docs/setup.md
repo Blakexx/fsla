@@ -15,7 +15,7 @@ a box with no host of its own to set up, which runs the host's same loop.
 ## 0. The dev environment: `tools/dev.py`
 
 Everything this tree needs from a machine -- the CUDA toolkit, Nsight Compute,
-the host's compile slots, the lock files, the SM
+the build's limit, the lock files, the SM
 clock, the measurements store and the worktrees folder -- is one
 directory of JSON files, the dev config (`~/.config/fsla/`,
 `docs/internals/tools/dev_config.md`, KERNEL_STANDARDS §23). One command sets a
@@ -34,6 +34,7 @@ python3 tools/bootstrap.py              # the one step outside the graph: the pi
 bazel run //:init                       # detect, install pinned tools, wire the commit gate, check
 bazel run //:clock -- --mhz 1665        # once per host: lock the SM clock (one administrator prompt under WSL)
 bazel run //:check                      # every dependency, one row each; exit 1 on a red
+bazel run //:dev_slice                  # host.build_limit "machine" only: the build's slice, sized from the machine
 bazel run //:dev_env                    # this checkout's venv, which its commit gate runs from
 bazel run //:worktree -- <name> <sha>   # a worktree under the machine's cap, its venv and gate, its extension
 bazel --worktree remove                 # in a worktree: remove it, its Bazel output base first
@@ -66,6 +67,43 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
     the container. Run it BEFORE anything else on a fresh machine;
     `bazel run //:container_check` (step 3) is the whole proof.
 * **git**, to clone the repo and (for a developer) create worktrees.
+
+### <a id="the-build-limit"></a>The build's limit: one server, or the machine's slice
+
+How much of the machine the builds take is `host.build_limit` in the dev config's `host.json`, chosen there and never
+detected (fsla-devtools' README, "The build's limit"). The budget is the machine's: its CPUs less two, memory throttled
+past 75 % of it and a process killed only past 87.5 %, the rest kept for the shells and agents.
+
+* **"server"** (the default; a rented box, CI, the devbox container): each Bazel server is told the budget and nothing
+  is set up. The front door refuses a command while another server on the machine is building, and names "machine".
+* **"machine"** (a desk where several checkouts build at once): every server runs inside the systemd user slice
+  `fsla-build.slice`, whose limits are the budget, so the sum over every server is the kernel's to hold. It depends on
+  the environment -- cgroup v2 with the memory and cpu controllers delegated to the user's systemd manager -- and its
+  one-time setup is root's, both lines read at WSL's next start (`wsl.exe --shutdown` from Windows):
+
+  ```ini
+  # /etc/wsl.conf
+  [boot]
+  systemd=true
+  ```
+
+  ```ini
+  # /etc/systemd/system/user@.service.d/delegate.conf (systemd 249 delegates only pids and memory to a user)
+  [Service]
+  Delegate=cpu cpuset io memory pids
+  ```
+
+  Then `"build_limit": "machine"` in `host.json` and `bazel run //:dev_slice`, which writes
+  `~/.config/systemd/user/fsla-build.slice` from the machine's budget, reloads the user's manager and starts the slice.
+  `bazel run //:check` holds every piece -- systemd running, the user manager answering, the controllers delegated, the
+  slice installed with its limits in force, every live Bazel server inside it -- and names the fix of each that is
+  missing. The front door starts each workspace's server in a scope of the slice and restarts one it finds outside.
+* **The devbox container** runs "server" (its config's default): one server, on a machine of its own, with no systemd.
+  Its group is root's to make, and Docker -- root -- makes it: the launcher (`bazel run //:container_check`,
+  `bazel run //:container_compose`, `tools/dev.py`'s `_limits`) starts the container with the host's build budget,
+  `--cpus` its CPUs and `--memory` its MemoryMax, so the container's builds are held to what the machine gives
+  builds. On a desk the container's group sits beside the slice, not inside it: a container check is run when the
+  desk's own builds are quiet.
 
 ## <a id="the-devbox-image"></a>2. The devbox image
 

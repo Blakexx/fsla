@@ -3,8 +3,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE GRAPH'S FRONT DOOR, this workspace's stub: bazelisk runs `bazel/bazel` -- this file, the wrapper `.bazeliskrc`
 names -- in place of the Bazel it downloaded, and it runs fsla-devtools' front door (`fsla_devtools.graph.front_door`)
-for this checkout, from the fsla-devtools checkout `tools/bootstrap.py` finds: the machine's caches, every build under
-the host budget, and that checkout as the override of MODULE.bazel's fsla-devtools pin.
+for this checkout, from the fsla-devtools checkout `tools/bootstrap.py` finds: the machine's caches, every build within
+the build's limit and under the quiet lock, and that checkout as the override of MODULE.bazel's fsla-devtools pin.
 
 Runs under the machine's `python3` before any venv exists. Docs: docs/build-graph.md#front-door.
 """

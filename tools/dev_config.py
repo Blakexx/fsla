@@ -98,6 +98,8 @@ HANDOFFS = {
     POINTER: "which config directory a child reads (set by a test tier and a check of the commit from the checkout's "
              "`.bazel/dev-config`, the front door's link, or by a test; never by a setting)",
     "PYTEST_XDIST_WORKER": "pytest-xdist's worker id",
+    "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
+                            "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
     "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",

@@ -6,7 +6,8 @@ run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its a
 
     python3 tools/bootstrap.py                   # the one step outside the graph: the pinned bazelisk and `bazel`
     bazel run //:init [-- --force]               # write this machine's dev config, install the pinned tools, wire hooks and the action-hook dispatcher
-    bazel run //:check                           # every value, tool, pin and lock this tree depends on; exit 1 on a red
+    bazel run //:check                           # every value, tool, pin, lock and the build's limit this tree depends on; exit 1 on a red
+    bazel run //:dev_slice                       # under host.build_limit "machine": the build's slice, written, reloaded, started
     bazel run //:show                            # every resolved setting and the file it came from
     bazel run //:get -- <section.key>            # one value, for a person or a shell
     bazel run //:clock -- --mhz 1665             # lock this host's SM clock once, prove the round trip, record it
@@ -425,6 +426,12 @@ def cmd_check(a) -> int:
         row(os.access(path, os.W_OK), f"{key} writable: {path}")
     row(True, f"this checkout's scratch: {dev_config.scratch('lab').parent}")
     row(os.access(Path(dev_config.get("host.gpu_lock")).parent, os.W_OK), f"host.gpu_lock: {dev_config.get('host.gpu_lock')}")
+    #: the build's limit (fsla-devtools' `build_limit`, `host.build_limit`): under "machine" systemd, the user manager, the
+    #: delegated controllers, the slice and every live server inside it (docs/setup.md#the-build-limit)
+    from fsla_devtools.graph import build_limit
+
+    for ok, what, fix in build_limit.checks():
+        row(ok, what, fix)
     ghz = dev_config.get("clock.ghz")
     row(True, f"clock: {'locks at ' + str(ghz) + ' GHz' if ghz else 'unlocked (rows carry their measured clock)'}")
     suite = Path(dev_config.get("workspace.suite"))
@@ -645,6 +652,16 @@ LOCK_PATH = Path(dev_config.SCHEMA["host"]["lock_dir"].default)
 LOCK_GPU = Path(dev_config.SCHEMA["host"]["gpu_lock"].default)
 
 
+def _limits() -> list[str]:
+    """The container's group, which Docker (root) makes: the machine's build budget (fsla-devtools' `build_limit`), its
+    CPUs and its memory past which a process is killed, so a container's builds stay inside what the machine gives
+    builds (docs/setup.md#the-build-limit)."""
+    from fsla_devtools.graph import build_limit
+
+    budget = build_limit.budget()
+    return ["--cpus", str(budget.cpus), "--memory", f"{budget.max_mb}m"]
+
+
 def _mounts() -> list[str]:
     """What a container started here shares with the host, as `source:target[:ro]`: the host's lock directory at the
     one lock path (`host.lock_dir`'s default, which a container's own config keeps), so one lock governs the GPU both
@@ -753,7 +770,7 @@ def _container_check(digest: str, tag: str) -> int:
         args = [x for mount in [*_git_mounts(Path(staging)), *_mounts()] for x in ("-v", mount)]
         args += [x for volume, at in volumes.items() for x in ("-v", f"{volume}:{at}")]
         subprocess.run(["docker", "rm", "-f", CHECK_VOLUMES], capture_output=True)
-        subprocess.run(["docker", "run", "-d", "--name", CHECK_VOLUMES, "--gpus", "all", "--ipc", "host", *args,
+        subprocess.run(["docker", "run", "-d", "--name", CHECK_VOLUMES, "--gpus", "all", "--ipc", "host", *_limits(), *args,
                         tag, "sleep", "infinity"],
                        capture_output=True, check=True)
         try:
@@ -800,7 +817,8 @@ def cmd_container(a) -> int:
         return _container_check(digest, tag)
     local = ROOT / ".devcontainer" / "compose.local.yaml"
     volumes = [f"{DEVBOX_REPO}-home:/root", f"{DEVBOX_REPO}-work:{CONTAINER_CHECKOUT.parent}"]
-    doc = {"services": {"fsla": {"image": tag, "volumes": [*volumes, *_mounts()]}}}
+    cpus, memory = _limits()[1::2]
+    doc = {"services": {"fsla": {"image": tag, "volumes": [*volumes, *_mounts()], "cpus": float(cpus), "mem_limit": memory}}}
     local.write_text(json.dumps(doc, indent=1) + "\n")
     print(f"wrote {local} ({tag})")
     return 0

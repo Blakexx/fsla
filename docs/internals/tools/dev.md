@@ -119,5 +119,10 @@ line is `bazel run //:results` (`commit -m` commits the records).
 
 **`get`** prints one value, for a person or a shell.
 
-**Running a CPU-heavy command under the host budget** is `python -m fsla_devtools.locks.host [--slots N]
-[--exclusive] -- <cmd>`, niced per `host.nice`. The graph's front door takes it for every build.
+**Running a CPU-heavy command as a build runs** is `python -m fsla_devtools.locks.host [--exclusive] -- <cmd>`: under
+the quiet lock shared (never beside a measurement), niced per `host.nice`, inside the build's slice under
+`host.build_limit` "machine". The graph's front door holds the quiet lock for every build.
+
+**`dev_slice`** (`bazel run //:dev_slice`, fsla-devtools' `build_limit`): under `host.build_limit` "machine", the build's
+slice `fsla-build.slice` written from the machine's budget, the user's systemd manager reloaded and the slice started;
+`check` holds it ([`setup.md`](../../setup.md#the-build-limit)).

@@ -11,10 +11,10 @@ test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are
 ([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the commit gate's checks through the graph
 (`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a run
 target (`bazel run //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
-entry's bundle and the session's manifest, and the session program it starts holds the GPU, the host budget and the
+entry's bundle and the session's manifest, and the session program it starts holds the GPU, the quiet lock and the
 clock as machine-wide locks, which Bazel cannot do for an action. An instrument's record is a run target too
 (`bazel run //measure:store_oracle_tier`, [`measurement.md`](measurement.md#instruments)): one on the device runs in the
-run, never in a build, which holds the host budget, and so does a diff over a side on the device
+run, never in a build, which holds the quiet lock, and so does a diff over a side on the device
 ([`measurement.md#the-diffs`](measurement.md#the-diffs)).
 
 - <a id="stamp"></a>THE BUILD IS STAMPED: `.bazelrc` names `bazel/status.sh` as the workspace status command, which
@@ -68,12 +68,16 @@ fsla-devtools checkout `tools/bootstrap.py` finds.
 - THE MACHINE'S SETTINGS come from the dev config: the shared disk and repository caches under `host.build_cache`
   (`bazel/disk`, `bazel/repository`), in an rc file it regenerates on every run and hands Bazel after the workspace's
   (`--bazelrc`). Nothing in the checkout names a machine.
-- EVERY BUILD RUNS UNDER THE HOST BUDGET (`fsla_devtools.locks.host`): a command's build phase holds the slots free
-  when it starts, at least one, and runs `slots / host.nvcc_threads` jobs (nvcc runs one cicc an architecture). A
-  `test` command builds under the budget, then runs its tests holding none; a `run` command writes its
-  launch script under the budget (`--script_path`), then runs it holding none. A test or a measurement takes its own
-  locks, as outside the graph: a GPU test under a held budget would deadlock against a measurement, which takes the
-  GPU before the host's slots. A timing session holds every slot, so no build runs during one.
+- EVERY BUILD RUNS WITHIN THE BUILD'S LIMIT (fsla-devtools' `build_limit`, [`setup.md`](setup.md#the-build-limit)):
+  each server is told the machine's budget (`--local_resources` cpu, memory and the GPU's shared slots), every compile
+  declares its size (`bazel/cuda.bzl`, [`build.md`](build.md#compile-ledger)) and a device test the GPU
+  (`resources:gpu:1`); under `host.build_limit` "machine" every server runs in the systemd slice `fsla-build.slice`,
+  started there by the front door, and under "server" a command is refused while another server builds.
+- NO BUILD RUNS BESIDE A MEASUREMENT: a command's build phase holds the quiet lock shared (`fsla_devtools.locks.host`),
+  and a timing session holds it exclusive, after the GPU. A `test` command builds under it, then runs its tests holding
+  none; a `run` command writes its launch script under it (`--script_path`), then runs it holding none. A test or a
+  measurement takes its own locks, as outside the graph: a GPU test under a held quiet lock would deadlock against a
+  measurement, which takes the GPU first.
 - IT HOLDS THE MACHINE'S DISK (`fsla_devtools.disk`, fsla-devtools' README, "The machine's disk"): a `build`, `test`
   or `run` is refused before Bazel starts while the root or, under WSL, the Windows drive WSL's virtual disk lives on
   has less free than `host.free_floor_gb` (30 GiB) -- the refusal names each filesystem, its free space, the floor and
@@ -144,7 +148,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   gates are made for each name in it, so a family joins by being named there and declared beside its kernel.
 - `--threads` IS THE UNIT'S ARCHITECTURE COUNT (`bazel/cuda.bzl`): nvcc runs one cicc a `-gencode` target, so more buys
   nothing; it is the build's and never the machine's, so no compile is keyed by a machine. The machine's
-  `host.nvcc_threads` is the job budget's divisor alone (the front door's schedule, [above](#front-door)).
+  `host.nvcc_threads` is read only for an older commit a bundle builds by its own pins; a compile's CPUs are its
+  architectures (its declared size, [above](#front-door)).
 - THE LINK is the pinned mold's, of every unit's objects (each target `alwayslink`, so every object is linked)
   and, by path, torch's `libc10.so` and `libtorch_cpu.so`, the CUDA runtime and the driver's stub: each NEEDED by its
   soname, no search path written (no unit carries a dynamic library; the units' CUDA runtime is its headers,
@@ -188,8 +193,7 @@ among them: it is a report, on demand ([below](#census)).
 compiles ([`ratification.md`](ratification.md)): `tools/ratify.py --graph` in the checkout, `--json PATH` for the raw
 record. The census (`//:census`, `bazel/defs.bzl`'s `ratify_census`) is each unit's ptxas report and object (the
 `cuda_unit` rule's) with the graph's assembler and disassemblers; the scope is
-the build's parameters, and the census's disassemblers run a unit a host-budget slot (the machine's budget under
-`bazel run`, a pool of the sandbox's own under a sandboxed test). `bazel test //csrc/fsla:unused_instantiations` reads the census for
+the build's parameters. `bazel test //csrc/fsla:unused_instantiations` reads the census for
 the template kernels no unit instantiates.
 
 THE CLOSED WORLD IS THE DECLARED TARGETS AND THE GATES EVERY BUILD RUNS: a kernel's arms (`arms.bzl`), the built
@@ -238,8 +242,8 @@ index (`GIT_INDEX_FILE`, which `@fsla_tree` reads when the hook hands it in).
   `pytest_tier`; `//tests:lab`, the lab's and the dev config's unit tests on their own, is in the gate, its checker the
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
   built library copied into a real tree, outside the sandbox (the machine's locks live in `/tmp`). The CPU tier is
-  sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard drawing a host slot, and sees no device; a device
-  tier runs alone, takes the machine's GPU lock itself, and has the devices' identity among its inputs (`@host_gpu`).
+  sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
+  device tier takes the server's GPU (`resources:gpu:1`), takes the machine's GPU lock itself, and has the devices' identity among its inputs (`@host_gpu`).
   `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. Every tier reads the machine's dev config
   (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment, and hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,
@@ -296,8 +300,10 @@ names one).
 2. NO MACHINE IN THE CHECKOUT: `.bazelrc` holds the graph's settings and names no path; the machine's come from the dev
    config through the front door. Startup options are never inside a `--config`.
 3. THE DISK CACHE IS BOUNDED, AND ITS BOUND RUNS: `--experimental_disk_cache_gc_max_size` caps the shared cache at
-   5 GB, the graph's budget on every machine: a full build of `//:library` puts 34 MB in it (measured 2026-11-08), so
-   the bound holds ~150 builds' outputs across every worktree of a machine, and the collector runs only after
+   the machine's `host.disk_cache_max_gb` (15 GB, the front door's machine rc file; the extracted repositories'
+   `--repo_contents_cache_gc_max_age` at `host.repo_contents_max_age_days`, 3 days): a full build of `//:library` puts
+   34 MB in it (measured 2026-11-08), so the bound holds ~450 builds' outputs across every worktree of a machine, and
+   the collector runs only after
    the server has idled `--experimental_disk_cache_gc_idle_delay` (5 minutes), so the server's `--max_idle_secs` (15
    minutes) stays above that delay -- below it the cache grows without bound.
    The repository cache's path never moves: Bazel 9 keeps every fetched repository's contents inside it
@@ -336,9 +342,10 @@ names one).
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and
     resolving it imports the checkout's files instead of the action's declared inputs.
-13. TWO SCHEDULERS SHARE ONE HOST through the host budget: the front door holds it for every build phase and never for
-    a test or run phase; a caller that holds host slots never starts a Bazel build, whose actions run in a server that
-    does not inherit the caller's hold.
+13. EVERY SERVER SHARES ONE MACHINE through the build's limit, never a pool of slots: each server schedules its own
+    actions by their declared sizes, and the machine's slice ("machine") holds the sum; the front door holds the quiet
+    lock for every build phase and never for a test or run phase, and a caller that holds it never starts a Bazel
+    build, whose actions run in a server that does not inherit the caller's hold.
 14. A CHECK OVER FILES READS A COPY: the runfiles are links into the checkout, so a tool that resolves a path, walks
     a directory or asks git reads the checkout instead of the check's inputs; `tree_test` copies them into a real tree
     (a git index of exactly them where the check asks git), and the test's own script is not among them.

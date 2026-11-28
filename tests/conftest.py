@@ -290,20 +290,22 @@ def _gpu_lock_held():
         yield
 
 
-#: THE HOST-COMPUTE BUDGET, PER PARALLEL PROCESS ("a pytest tier that forks
-#: workers draws 1 per worker"): an xdist worker (`PYTEST_XDIST_WORKER`, never
-#: the controller) or one of a sharded tier's shards (`--bazel-shard`,
-#: fsla_devtools.graph.pytest_shards) competes with compiles, sanitizer runs and clang-tidy
-#: passes for the shared pool; a single process draws nothing.
+#: THE QUIET LOCK, PER PARALLEL PROCESS: an xdist worker (`PYTEST_XDIST_WORKER`,
+#: never the controller) or one of a sharded tier's shards (`--bazel-shard`,
+#: fsla_devtools.graph.pytest_shards) of a CPU tier (no device visible) is CPU-heavy
+#: work, kept from a measurement as a build is (shared); its CPU and memory are the
+#: Bazel server's to schedule and the build limit's to hold. A device tier's process
+#: takes none: the GPU lock already keeps it apart, and a quiet hold taken before
+#: the GPU would invert the lock order (the GPU first). A single process takes none.
 @pytest.fixture(scope="session", autouse=True)
-def _host_budget_worker_slot(request):
+def _quiet_worker(request):
     worker = os.environ.get("PYTEST_XDIST_WORKER") or request.config.getoption("--bazel-shard", None)
-    if worker is None:
+    if worker is None or os.environ.get("CUDA_VISIBLE_DEVICES") != "":
         yield
         return
     from fsla_devtools.locks import host
 
-    with host.acquire(1, label=f"pytest-worker:{worker}"):
+    with host.quiet(label=f"pytest-worker:{worker}"):
         yield
 
 

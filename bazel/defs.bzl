@@ -1036,7 +1036,7 @@ _TIER_TOOLKIT = {
 
 def pytest_tier(name, device = False, **kwargs):
     """A test tier as one target, outside the sandbox: it takes the machine's locks itself (tests/conftest.py); a device
-    tier is keyed on the devices' identity and runs alone."""
+    tier is keyed on the devices' identity and takes the server's GPU (`resources:gpu:1`)."""
     _pytest_tier(name = name, venv = VENV, devices = Label("@host_gpu//:identity.txt") if device else None,
                  **(_TIER_TOOLKIT | kwargs))
 

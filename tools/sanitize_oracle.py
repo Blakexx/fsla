@@ -48,7 +48,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import toolchains
-from fsla_devtools.locks import host
 from fsla_devtools.locks.gpu import gpu_lock
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -301,11 +300,10 @@ def main() -> int:
 
     failures: list = []
     absent: list = []
-    #: a sanitizer run is CORRECTNESS work on the GPU
-    #: (`mode="shared"`) AND draws K=2 of the host-compute budget
-    #: -- `compute-sanitizer` itself is CPU-heavy (instrumenting every
-    #: memory access), on top of whatever the wrapped pytest process spends.
-    with host.acquire(2, label="sanitize_oracle"), gpu_lock(mode="shared"):
+    #: a sanitizer run is CORRECTNESS work on the GPU (`mode="shared"`), which
+    #: keeps it apart from a measurement; its CPU is its Bazel server's and the
+    #: build limit's (it runs as the `sanitizer` lane's test)
+    with gpu_lock(mode="shared"):
         for family in families:
             for tool in tools:
                 reason = SKIP.get((family, tool))

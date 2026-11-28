@@ -8,7 +8,7 @@ fsla-devtools checkout the reader comes from. Run, it is the machine's one step 
     python3 tools/bootstrap.py --bin-dir        # the directory `bazel`'s link is in, for a PATH that lacks it
 
 
-The reader (`fsla_devtools.config`) and the host budget (`fsla_devtools.locks.host`) are standard-library Python in the
+The reader (`fsla_devtools.config`) and the locks (`fsla_devtools.locks`) are standard-library Python in the
 fsla-devtools checkout. The graph's front door (`bazel/front_door.py`) runs before any venv exists, under the
 machine's own `python3`, so it reads one value here first -- `workspace.devtools` -- and imports the reader from that
 checkout. Standard library only. Docs: docs/internals/tools/dev_config.md#bootstrap.

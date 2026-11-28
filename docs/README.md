@@ -13,7 +13,7 @@ truth; what was removed, and why it was safe, is [`internals/DELETIONS.md`](inte
 | [`architecture/`](architecture/README.md) | the permanent decisions and their arguments: the self-masking theorem, the affine recurrence, the factored representation, fp32 accumulation, closed-world codegen, the guarantee/choice/preference taxonomy |
 | [`api.md`](api.md) | the public surface and its envelope: `fsla.prefill`, `fsla.decode_step_gated`, the bundle, the routing and producer, decay, the layer |
 | [`build.md`](build.md) | building: what the build checks, iteration subsets, the arm lists, a kernel's identity, fatbin compression, the stable ABI, the wheels |
-| [`build-graph.md`](build-graph.md) | the build graph: Bazel through its front door (the machine's caches, the host budget), the environment's layers, the graph's rules |
+| [`build-graph.md`](build-graph.md) | the build graph: Bazel through its front door (the machine's caches, the build's limit, the quiet lock), the environment's layers, the graph's rules |
 | [`ratification.md`](ratification.md) | the closed world (the declared targets and the per-build gates), the census, the closed-world rules |
 | [`support.md`](support.md) | the contract, kernel by kernel: every run-time context each kernel accepts, a fact a column (generated; the README's table is its summary) |
 | [`testing.md`](testing.md) | the test tiers, the oracle and its dual run, per-slot tolerance, the gates, running the suite, the GPU lock, the sanitizer lane |

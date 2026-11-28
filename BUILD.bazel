@@ -103,6 +103,14 @@ filegroup(
 #: requirements.lock with the pinned uv
 lock_update(name = "lock_update")
 
+#: THE BUILD'S SLICE (docs/setup.md#the-build-limit): fsla-devtools' `build_limit`, `bazel run //:dev_slice` under
+#: `host.build_limit` "machine" -- the slice's unit sized from the machine, the user's systemd manager reloaded, the slice started
+tool_run(
+    name = "dev_slice",
+    environment = True,
+    module = "fsla_devtools.graph.build_limit",
+)
+
 #: THE CHECKOUT'S VENV over the graph's environment, which its commit hooks then run from (docs/build-graph.md#use)
 dev_run(
     name = "dev_env",

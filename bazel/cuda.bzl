@@ -18,6 +18,55 @@ CudaUnitInfo = provider(
     },
 )
 
+#: THE COMPILE'S DECLARED SIZE (docs/build.md#compile-ledger), which the server's scheduler reads (`resource_set`): a cicc's measured
+#: peak by what its unit parses -- torch's extension header (2.86-2.92 GB) or no torch header (0.19-0.33 GB), rounded up -- one cicc, and one CPU,
+#: a `-gencode` target (`--threads` the architecture count), and the compile's driver beside them
+CICC_PEAK_MB = {"torch": 3000, "torch_free": 400}
+DRIVER_MB = 100
+
+#: the most architectures one unit compiles: `resource_set` takes a top-level function, never a closure, so one is written a count
+MAX_ARCHS = 3
+
+#: the include root of torch's headers (`@fsla_env//:torch_headers`): a unit that sees it parses the extension header
+_TORCH_INCLUDE = "site-packages/torch/include"
+
+def compile_size(parses_torch, archs):
+    """A compile's CPUs and memory in MB: `archs` cicc at the ledger's peak, and the driver."""
+    if archs < 1 or archs > MAX_ARCHS:
+        fail("a unit compiles 1 to %d architectures at once, not %d (MAX_ARCHS)" % (MAX_ARCHS, archs))
+    return struct(cpu = archs, memory = archs * CICC_PEAK_MB["torch" if parses_torch else "torch_free"] + DRIVER_MB)
+
+def _size(parses_torch, archs):
+    size = compile_size(parses_torch, archs)
+    return {"cpu": size.cpu, "memory": size.memory}
+
+def _torch_1(_os, _inputs_size):
+    return _size(True, 1)
+
+def _torch_2(_os, _inputs_size):
+    return _size(True, 2)
+
+def _torch_3(_os, _inputs_size):
+    return _size(True, 3)
+
+def _bare_1(_os, _inputs_size):
+    return _size(False, 1)
+
+def _bare_2(_os, _inputs_size):
+    return _size(False, 2)
+
+def _bare_3(_os, _inputs_size):
+    return _size(False, 3)
+
+_RESOURCE_SETS = {
+    (True, 1): _torch_1,
+    (True, 2): _torch_2,
+    (True, 3): _torch_3,
+    (False, 1): _bare_1,
+    (False, 2): _bare_2,
+    (False, 3): _bare_3,
+}
+
 def declaration(kernel, rule, allow, reason, arch = None):
     """A declaration of a kernel's findings, stated beside the unit that compiles it (`cuda_unit(declarations = [...])`): the checker's form,
     `kernel` a regex over the kernel's demangled name, `rule` a rule of the checker or a notice rule of the checker's ledger, `allow` the count
@@ -108,6 +157,14 @@ def _cuda_unit_impl(ctx):
     headers = depset(ctx.files.hdrs, transitive = [context.headers])
     nvcc = ctx.file._nvcc
 
+    #: the declared size is the unit's: its torch class held to what it can include, its architectures counted
+    sees_torch = any([path.endswith(_TORCH_INCLUDE) for path in context.system_includes.to_list() + context.includes.to_list()])
+    if sees_torch != ctx.attr.parses_torch:
+        fail("%s: parses_torch is %s, but its deps %s torch's headers: the compile's declared size is the ledger's for what it parses" %
+             (ctx.label, ctx.attr.parses_torch, "carry" if sees_torch else "do not carry"))
+    compile_size(ctx.attr.parses_torch, len(arch_flags) // 2)
+    resource_set = _RESOURCE_SETS[(ctx.attr.parses_torch, len(arch_flags) // 2)]
+
     #: the prunable inputs: the declared headers, never a tool (nvcc's files, the pinned C++ toolchain's, which key every
     #: compile whole)
     candidates = ctx.actions.declare_file("_objs/%s/headers.txt" % ctx.label.name)
@@ -159,6 +216,7 @@ def _cuda_unit_impl(ctx):
             env = {"PATH": "/bin:/usr/bin:/usr/local/bin"},
             mnemonic = "CudaCompile",
             progress_message = "Compiling %s" % src.path,
+            resource_set = resource_set,
         )
         #: the unit's SASS, one text a unit by the graph's own disassembler: read where a SASS diff is wanted (`bazel build :<name>_sass`)
         listing = ctx.actions.declare_file("_objs/%s/%s.sass" % (ctx.label.name, stem))
@@ -206,6 +264,7 @@ _cuda_unit = rule(
         "hdrs": attr.label_list(allow_files = True, doc = "headers beside the units (candidates for pruning, like the deps')"),
         "archs": attr.string_list(doc = "the architectures as `compute_XX:sm_XX`; none: the build's (`--//bazel:cuda_archs`, written by the library's transition)"),
         "declarations": attr.string_list(doc = "the declarations of the units' kernels (`declaration`), each as JSON"),
+        "parses_torch": attr.bool(doc = "whether the units see torch's headers: the compile's declared size (`CICC_PEAK_MB`)"),
         "_cuda_headers": attr.label(default = "//bazel:cuda_headers", providers = [CcInfo]),
         "_default_archs": attr.label(default = "//bazel:cuda_archs"),
         "_nvcc": attr.label(default = "@cuda_tools//:bin/nvcc", allow_single_file = True, cfg = "exec"),
@@ -222,9 +281,19 @@ _cuda_unit = rule(
           "action whose unread headers leave its cache key.",
 )
 
-def cuda_unit(name, declarations = [], **kwargs):
+def cuda_unit(name, declarations = [], deps = [], archs = [], **kwargs):
     """CUDA units; `declarations` (`declaration`) the
     findings their kernels keep, which the library's SASS gate holds them to. The output group `sass` is the SASS of each of its units as text, by the
-    graph's own disassembler (`_objs/<name>/<unit>.sass`, every architecture the build carries), which `unit_sass` (bazel/defs.bzl) names by unit."""
-    _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], **kwargs)
+    graph's own disassembler (`_objs/<name>/<unit>.sass`, every architecture the build carries), which `unit_sass` (bazel/defs.bzl) names by unit.
+
+    Each compile declares its size (`compile_size`, its architectures counted by the rule), torch's class read off `deps`, which the
+    rule holds to the headers they carry."""
+    _cuda_unit(
+        name = name,
+        declarations = [json.encode(d) for d in declarations],
+        deps = deps,
+        archs = archs,
+        parses_torch = any([str(dep).endswith(":torch_headers") for dep in deps]),
+        **kwargs
+    )
 

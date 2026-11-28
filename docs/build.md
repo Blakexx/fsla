@@ -30,9 +30,11 @@ bazel run //:wheels                                    # the two wheels of a cle
 A build's PARAMETERS are the graph's settings -- `--//:archs` and `--//:contract`
 ([`build-graph.md`](build-graph.md#compile)) -- and everything about the MACHINE is the dev config.
 `nvcc --threads` is each unit's number of `-gencode` targets, set by the compile rule (`bazel/cuda.bzl`), never by the
-machine: beyond the target count it buys nothing and multiplies the resident set, since the two parallelism axes multiply. Every build runs under the
-machine-wide host budget, which the front door takes for it ([`build-graph.md`](build-graph.md#front-door)); any other
-CPU-heavy command runs under the same pool with `python -m fsla_devtools.locks.host [--exclusive] -- <cmd>`.
+machine: beyond the target count it buys nothing and multiplies the resident set, since the two parallelism axes multiply. Every compile
+declares its size, a cicc at the [ledger](#compile-ledger)'s peak and a CPU an architecture (`bazel/cuda.bzl`'s `compile_size`,
+`resource_set`), and every build runs within the build's limit, which the front door holds ([`build-graph.md`](build-graph.md#front-door),
+[`setup.md`](setup.md#the-build-limit)); any other CPU-heavy command runs as a build does with `python -m fsla_devtools.locks.host
+[--exclusive] -- <cmd>`.
 
 ## What the build checks
 
@@ -125,9 +127,11 @@ refuses a torch header in a per-arm unit. MEASURED per `cicc` (`--threads=1`, on
 
 Over a full both-arch build every unit that parses the extension header lands in one narrow band (`factor.cu` 2.92 GB,
 `decode.cu` 2.81), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
-`cicc` the host budget runs at once, and it stops being a function of the arm count.
+`cicc` the server runs at once, and it stops being a function of the arm count. The compile rule declares these peaks
+(`bazel/cuda.bzl`'s `CICC_PEAK_MB`: 3000 MB a cicc of a unit that sees torch's headers, 400 MB of one that does not, the
+rule holding each unit's class to its deps), so the server admits no more compiles than its memory holds.
 
-Per-arm units are what let the arms compile in parallel across the jobs the host budget grants, each a Bazel action keyed
+Per-arm units are what let the arms compile in parallel across what the server admits, each a Bazel action keyed
 on the argv and the content of every input the compiler reported reading.
 
 ## <a id="arm-lists"></a>The arm lists

@@ -286,11 +286,14 @@ graph rule):
   shape, housekeeping) go in the NEXT brief instead.
 - A development build compiles a subset of the arms only by naming a declared narrowed contract (`--//:contract=<name>`, a descriptor
   of its own under `hardware/kernels/<kernel>/descriptors/dev/`); the full contract is enforced in the gate and in releases.
-<a id="s15-addendum"></a>§15 addendum (build parallelism, 2026-08-27; re-measured since): a cicc peaks at ~2.9 GB in a unit that parses torch's
-extension header and ~0.33 GB in a torch-free arm unit (docs/build.md#compile-ledger), on a 16-CPU / 24 GB machine.
-A build's jobs are the host-budget slots the front door holds, divided by `host.nvcc_threads` (2: one cicc an
-architecture), every build under the same machine-wide pool (§23); an iteration build is single-arch and narrowed-contract.
-Re-derive the budget if cicc's peak changes (a per-leaf nest can push it back to 6 GB — §1).
+<a id="s15-addendum"></a>§15 addendum (build parallelism, 2026-08-27; re-measured since; the build's limit, Blake 2026-11-28): a cicc peaks at
+~2.9 GB in a unit that parses torch's extension header and ~0.33 GB in a torch-free arm unit (docs/build.md#compile-ledger), on
+a 16-CPU / 24 GB machine. Every compile declares that peak and a CPU an architecture (`bazel/cuda.bzl`'s `compile_size`, its
+`resource_set`; the unit's torch class held to its deps), and each Bazel server admits what its share of the machine holds
+(`--local_resources`, the build's limit, docs/setup.md#the-build-limit); under `host.build_limit` "machine" every server runs
+inside the systemd user slice `fsla-build.slice`, sized from the machine, whose MemoryHigh, MemoryMax and CPUQuota hold the
+sum over every server (§23). An iteration build is single-arch and narrowed-contract. Re-derive `CICC_PEAK_MB` if cicc's
+peak changes (a per-leaf nest can push it back to 6 GB — §1).
 
 ## <a id="s16"></a>§16 — The closed world is the declared targets (Blake, 2026-08-28; amended 2026-11-21)
 
@@ -365,8 +368,9 @@ carry_kernel.cuh 35%, decode.cu 32%, facts_kernel.cuh 32%.
 ## <a id="s14-addendum-2"></a>§14 addendum 2 (law, 2026-08-28, after Blake had to shut WSL down): ONE MACHINE, ONE COMPILE BUDGET
 Three tooling agents each ran a full rebuild concurrently (MAX_JOBS=4 each -> 12+ cicc + 3 links) and
 pegged the host at 100% CPU for 10+ minutes. The compile budget is MACHINE-WIDE and TOOL-ENFORCED, not
-brief-enforced: the graph's front door takes machine-wide slots for every build (`fsla_devtools.graph.front_door` over
-`fsla_devtools.locks.host`, §23) and waits when they are full — a brief cannot forget it. An agent checks
+brief-enforced: every build runs within the build's limit the graph's front door holds (`fsla_devtools.graph.front_door`
+over `fsla_devtools.graph.build_limit`, §15 addendum, §23): each server sized to the machine, every compile's declared size,
+and on a desk every server inside the machine's slice — a brief cannot forget it. An agent checks
 `pgrep -c cicc` before launching and never wraps a full build in a repeated timing run (bounded to 3 runs, on the
 LINK step only). Coordinator error recorded: two briefs omitted the build lock.
 
@@ -379,7 +383,7 @@ hooks are fixed (the hook, or the tree), never routed around.
 The lane (`bazel test //tests:sanitizer`, which runs `tools/sanitize_oracle.py` with the toolkit's own compute-sanitizer,
 `docs/testing.md#the-sanitizer-lane`) runs memcheck, synccheck and initcheck on
 each kernel's one-CTA cells -- `tools/coverage.json` names every kernel's row -- when a component lands and on a schedule; never per commit (Blake: "every commit too noisy ... it nearly crashed the computer
-sometimes though, racecheck especially"). Each run is guarded by a kill timeout and the host budget. It reports zero
+sometimes though, racecheck especially"). Each run is guarded by a kill timeout and runs within the build's limit (its lane's server). It reports zero
 hazards, and a target killed under the sanitizer is a failing gate, never a resource problem to work around: racecheck
 exhausting the host on `cp.async` was a hazard's own signature. Benign races (every warp storing the same word) are not
 tolerated either: one warp writes, the readers stand behind an edge (`docs/CONSTITUTION.md#r21`). Racecheck is deferred

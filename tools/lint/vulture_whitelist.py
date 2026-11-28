@@ -59,7 +59,7 @@ class _Whitelist:
     # and never named anywhere, and a non-autouse one is reached through `request.getfixturevalue(NAME)` -- a string.
     poison_torch_memory = None
     _gpu_lock_held = None
-    _host_budget_worker_slot = None
+    _quiet_worker = None
     _take_gpu_lock = None
 
     # DOCUMENTED PUBLIC SURFACE, read by a user rather than by this tree: `Activation`, the spec-facing
@@ -90,7 +90,7 @@ _ = _Whitelist()
 _referenced = (_.pytestmark, _.pytest_addoption, _.pytest_configure,
                _.pytest_collection_modifyitems, _.pytest_pyfunc_call, _.pytest_terminal_summary,  # ruff B018: a bare attribute is "useless"
                _.timed, _.read_clock,
-               _.forward, _.poison_torch_memory, _._gpu_lock_held, _._host_budget_worker_slot, _._take_gpu_lock,
+               _.forward, _.poison_torch_memory, _._gpu_lock_held, _._quiet_worker, _._take_gpu_lock,
                _.union_table, _.v_row_bytes, _.y_dtype, _.token_bit, _.Activation, _.state_size, _.sequence_length,
                _.external_attr, _.compress_type, _.whitespace_split, _.commenters, _.assert_fresh_binary,
                _.build_wheel, _.build_sdist, _.build_editable, _.dont_write_bytecode)

@@ -80,7 +80,7 @@ Not a checklist: the session program and the runner's setup do each of these, an
 | step | what happens |
 |---|---|
 | GPU lock | the GPU lock exclusive through `gpu_lock()`, for the whole session, its marker inherited by the entry workers, so a self-locking tool an entry starts does not wait on it. An exclusive holder never lowers its priority. The lock's rules are [`testing.md#running-it`](testing.md#running-it)'s. |
-| host budget | every slot of the host budget, after the GPU ([`build-graph.md#front-door`](build-graph.md#front-door)): no build runs beside a session. |
+| quiet lock | the quiet lock exclusive, after the GPU ([`build-graph.md#front-door`](build-graph.md#front-door)): it waits for every build phase, and no build runs beside a session. |
 | clock lock | the machine's clock lock (`fsla_devtools.locks.clock`, the dev config's `clock.json`), engaged by its first holder and released by its last, so another process finishing never unlocks it mid-session; proven by the clock reader (`//measure:clock`, this binary's read of the SM clock) before the members set up and after the last call, and a read off the lock fails the session. A host whose dev config declares no lock is refused unless the session's `claim` is `unlocked`, and a host that declares one refuses a session that names no clock reader. Every session target in fsla and fsla-bench claims `unlocked`, so a host that declares a lock locks and proves it and a host that declares none (the rented card's container) is measured unlocked; the semantics say which (`clock`: `locked` or `unlocked`), so a locked and an unlocked session are never one record. |
 | binary identity | building an arm refuses a binary whose build record marks it an iteration build or that lacks an arm its tree declares, and asks the device for the subject's family stamp, refusing the arm without it: a path or a hash passes against a stale extension, a device-side fact does not. |
 | extension identity | each worker reports the file every module the entry `binds` (`fsla` and the extension) was loaded from, and a file outside the entry's bundle refuses the member: an import path that names another tree (a checkout's venv, another output base) otherwise answers with that tree's kernel while the record carries this tree's commit. |
@@ -328,7 +328,7 @@ AN INSTRUMENT is a tool's JSON over the files it reads (fsla-devtools' `instrume
 `bazel/defs.bzl`): the tool runs in a tree of copies of those files, and one that cannot run on what it was handed
 writes `{"refused": WHY}`, which is its output and stops nothing else, while one that fails fails. Without a device it
 is an action, its JSON a build output; ON THE DEVICE (`device = True`, keyed on the devices' identity) it runs in the
-run phase of the store target that records it, never in a build, since a build holds the host budget and the GPU taken
+run phase of the store target that records it, never in a build, since a build holds the quiet lock and the GPU taken
 under it deadlocks against a measurement, which takes the GPU first ([`build-graph.md`](build-graph.md#front-door)).
 
 A STORE TARGET (fsla-devtools' `results_store`) records a build output: `bazel run` stores each of its files as a sample

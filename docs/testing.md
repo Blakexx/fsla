@@ -296,8 +296,9 @@ lane run on their own cadence, never per-commit. **Never `pytest tests/` unscope
 (`fsla_devtools.locks.gpu`): shared for correctness runs, exclusive for measurement. Invoke them BARE: an external
 `flock` on the lock's path around a self-locking tool deadlocks, and a lint rule in `tools/lint/lint_standards.py`
 refuses one on a command line. A tier runs outside the sandbox, since the locks it takes live in `/tmp` by default
-(the GPU lock `host.gpu_lock`, the host budget's slots in `host.lock_dir`) and a sandboxed test's `/tmp` is its own;
-a device tier runs alone (`exclusive`), and each shard of a sharded tier draws a host slot, as an xdist worker does.
+(the GPU lock `host.gpu_lock`, the quiet lock in `host.lock_dir`) and a sandboxed test's `/tmp` is its own; a device
+tier takes the server's GPU (`resources:gpu:1`; the GPU lock holds the machine), and each shard of a CPU tier holds the
+quiet lock shared, as an xdist worker does, so none runs beside a measurement.
 
 **THE `cuda` MARKER IS NOT THE LOCK'S QUESTION.** The marker's job is *collection-time deselection* — it lets the first
 tier avoid initializing a CUDA context at all. It is **not** a device partition: `tests/integration` carries rows that
