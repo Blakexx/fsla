@@ -19,13 +19,11 @@ build --platforms=//bazel:linux_x86_64
 # THE MACHINE'S C++ COMPILER IS NEVER DETECTED: the one C++ toolchain is the pinned toolset (MODULE.bazel's `host_toolchain`);
 # rules_cc's auto-configured toolchain, which would find the machine's gcc, is off, so nothing can fall back to it
 common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
-# A py_binary starts on its own hermetic runtime, never the machine's `python3`: rules_python's default bootstrap runs
-# `python3` from PATH, whose standard library no action declares (the hermetic sandbox refused warpline's checker_cli
-# for it, docs/build-graph.md#hermetic)
+# A py_binary starts on its own hermetic runtime, never the machine's `python3` (rules_python's default bootstrap runs
+# `python3` from PATH, whose standard library no action declares; docs/build-graph.md#hermetic)
 common --@rules_python//python/config_settings:bootstrap_impl=script
-# No implicit __init__.py: rules_python's legacy creation puts an EMPTY measure/__init__.py in a py_test's runfiles at
-# the path where every other test's runfiles link the real one (//measure/floors:wiring_floor's), and the tree was
-# found with measure/__init__.py emptied after a test phase (2026-11-28); every package here states its own
+# No implicit __init__.py: each package states its own, so no runfiles tree holds an empty one at the path where
+# another tree links the real file (docs/build-graph.md#hermetic)
 common --incompatible_default_to_explicit_init_py
 
 # THE TOOLS' CACHES NEVER LAND IN A CHECKOUT: a target that runs a tool in the source tree (a `bazel run`, a test outside the

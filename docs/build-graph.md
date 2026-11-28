@@ -342,7 +342,8 @@ names one).
    `measure/__init__.py` was found emptied after a test phase). THE HERMETIC SANDBOX (only an action's declared inputs
    and the allowlist's mounts visible, no network) builds the gate's targets at no measured cost (2026-11-28: 316 s
    against the plain sandbox's 330 s, one clean build each); the rc carries it once the checks that run on the store
-   venv read the environment as declared inputs (fsla-devtools' plan, item 3), since today the sandbox holds no store.
+   venv read the environment as declared inputs, since today the sandbox holds no store ([`open-work.md`](open-work.md)
+   M-f).
 5. A GPU TEST'S RESULT IS THE MACHINE'S: its key carries the devices' identity (`@host_gpu`: each one's name, UUID,
    driver and compute capability, the dev config's `host.devices`), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
    every worktree runs its own server.
