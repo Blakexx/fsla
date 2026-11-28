@@ -147,7 +147,7 @@ genrule(
     ],
     outs = ["readme/README.md"],
     cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath README.md) --out $@",
-    #: and not remotely: the store venv is no executor's input yet
+    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
     tags = ["no-sandbox", "no-remote-exec"],
     tools = [
         "//tools:supported.py",
@@ -173,7 +173,7 @@ genrule(
     ],
     outs = ["support/support.md"],
     cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //tools:supported.py) --readme $(execpath docs/support.md) --out $@",
-    #: and not remotely: the store venv is no executor's input yet
+    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
     tags = ["no-sandbox", "no-remote-exec"],
     tools = [
         "//tools:supported.py",

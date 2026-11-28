@@ -9,7 +9,7 @@ runfiles: it runs and stores the experiment, or reads its build, and runs no com
 load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@fsla_devtools//bazel/private/python:interpreter.bzl", "python_inputs")
 load("//bazel:cuda.bzl", "cuda_unit")
-load("//bazel:defs.bzl", "lab_run", "warpline_root")
+load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
 
 #: the lab's architecture: the one of this tree (`tools/lab.py`'s `ARCH`), and `lab.cuh`'s `kLabBuild` compute capability (`hardware/registry.py`'s
 #: `cc_of`: x 10, as `__CUDA_ARCH__` reads it)
@@ -201,6 +201,21 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
         binary = ":%s.%s" % (name, _ARCH),
         units = [":" + unit for unit in units],
         source = src,
+    )
+
+    #: THE EXPERIMENT UNDER THE TOOLKIT'S COMPUTE-SANITIZER, a device lane (`bazel test //measure/lab:<name>.sanitize`): one
+    #: repetition of its binary under the graph's compute-sanitizer (pinned with nvcc, the sanitizer lane's), memcheck, killed at
+    #: the test's timeout -- a device fault a run cannot place is placed there by kernel, access and source line (the lab compiles
+    #: `-lineinfo`); never a commit's suite
+    device_lane(
+        name = name + ".sanitize",
+        timeout = "long",
+        cmd = ["{compute-sanitizer}", "--tool", "memcheck", "--error-exitcode", "1", "--show-backtrace", "device",
+               "{%s.%s}" % (name, _ARCH), "--reps", "1"],
+        tools = {
+            "@cuda_tools//:compute_sanitizer": "compute-sanitizer",
+            ":%s.%s" % (name, _ARCH): "%s.%s" % (name, _ARCH),
+        },
     )
 
     #: THE EXPERIMENT'S RUN TARGET: `bazel run //measure/lab:<name>.run` measures and stores it (`lab run`), and

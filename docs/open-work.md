@@ -42,6 +42,7 @@ sanitizer row, a budget line, a phase ledger, a floor gate — are declared in
 | **M-c** | **Skip-induced wave drift.** Boxes that skip windows race ahead of busy ones and de-phase the CTAs' shared working set in L2; measure on a built carry before designing a fix (a grid-wide window edge, a shared liveness scan, or a skip that keeps its stream position). | [`ARCHITECTURE.md` §6.3](ARCHITECTURE.md#63-the-carry--the-inter-window-term) |
 | **M-d** | **The class-drift check.** No gate asserts that a two-branches-agree class's declared members still cover the code's branches. | [`testing.md`](testing.md) |
 | **M-e** | **Spec requirement IDs.** Every normative clause an immutable `[SPEC-...]` ID, tests citing IDs only, CI checking each cited ID exists once and pinning its clause's content hash. | — |
+| **M-f** | **The venv composed in the graph.** The environment's venv is a link into the machine's store, so the actions that read it -- the arm gate, the README's and support.md's generated blocks, devtools' Instrument -- run outside the sandbox and never remotely (`no-sandbox`, `no-remote-exec`); composed from wheel repositories as declared inputs, they run anywhere. | [`build-graph.md`](build-graph.md#remote) |
 
 ## The surface
 

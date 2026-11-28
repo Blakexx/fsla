@@ -90,13 +90,10 @@ def test_no_store_keeps_the_record_in_the_scratch_store(handed):
 
 def test_the_run_targets_command_line_is_the_drivers(monkeypatch):
     monkeypatch.setattr(lab, "HANDED", {})
-    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:add_rate.run", "--sanitizer", "/cs",
-              "add_rate"]
+    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:add_rate.run", "add_rate"]
     assert lab.handed(handed) == ["run", "add_rate"]
-    assert {"built": Path("/b"), "stamp": Path("/s.json"), "label": "@fsla//measure/lab:add_rate.run",
-            "sanitizer": Path("/cs")} == lab.HANDED
+    assert {"built": Path("/b"), "stamp": Path("/s.json"), "label": "@fsla//measure/lab:add_rate.run"} == lab.HANDED
     assert lab.handed([*handed, "sass", "k", "--full"]) == ["sass", "add_rate", "k", "--full"]
-    assert lab.handed([*handed, "sanitize", "--tool", "racecheck"]) == ["sanitize", "add_rate", "--tool", "racecheck"]
     assert lab.handed(["trace", "add_rate"]) == ["trace", "add_rate"]
     with pytest.raises(SystemExit, match="runs `trace`"):
         lab.handed([*handed, "trace"])

@@ -59,7 +59,6 @@ SUMMARY = ("ptxas info    : Compiling entry function '{0}' for 'sm_90a'\n"
            "ptxas info    : Function properties for {0}\n"
            "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\n"
            "ptxas info    : Used 90 registers, used 1 barriers, 4096 bytes smem\n"
-           "ptxas info    : Compile time = 1.044 ms\n"
            "ptxas info    : 0 bytes gmem")
 AR = "program dependence on compiler-inserted WG.AR in divergent path"
 
@@ -91,7 +90,7 @@ def test_every_line_a_build_prints_is_a_notice_with_its_tool_code_and_text(tmp_p
     read = lab.read_notices(binary_with(tmp_path, C7520.format("k"), SETMAXNREG, BARE, UNSET, LOOP, SUMMARY.format("k")))
     assert [(n.tool, n.code) for n in read] == [
         ("ptxas", "C7520"), ("ptxas", "C7505"), ("ptxas", None), ("nvcc", "#549-D"), ("nvcc", "#128-D"),
-        ("nvcc", None), ("ptxas", None), ("ptxas", None), ("ptxas", None), ("ptxas", None), ("ptxas", None)]
+        ("nvcc", None), ("ptxas", None), ("ptxas", None), ("ptxas", None), ("ptxas", None)]
     assert read[0].function == "k" and read[0].text.endswith("WG.AR in divergent path in the function '{}'")
     assert read[3].where == "x.cu(1706)" and read[3].function is None
 

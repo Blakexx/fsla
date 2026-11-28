@@ -69,7 +69,7 @@ _RESOURCE_SETS = {
 }
 
 #: THE SAME SIZE TO A REMOTE EXECUTOR: an exec group a size (`_RESOURCE_SETS`'s keys), whose exec properties every unit
-#: carries (`cuda_unit`) -- BuildBuddy's `EstimatedCPU` and `EstimatedMemory` (buildbuddy.io/docs/rbe-platforms), from
+#: carries (`cuda_unit`) -- `EstimatedCPU` and `EstimatedMemory` (docs/build-graph.md#remote), from
 #: `compile_size` as the local scheduler's are -- and a compile runs in its own size's group, so one declaration sizes it
 #: on a desk and on an executor
 def _group(parses_torch, archs):
