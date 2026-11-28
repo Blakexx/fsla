@@ -1,0 +1,48 @@
+# THE NIGHTLY REPRODUCIBILITY BUILD (docs/build-graph.md#checks): the gate's build targets built twice on a fresh public
+# runner, each on a fresh output base with no disk or remote cache, and every executed spawn's outputs compared by path
+# and digest (fsla-devtools' `fsla_devtools.graph.repro`): a difference names the mnemonic and the path, and fails the
+# run. Every input is public and pinned: the run needs no secret, only the default token, read-only. The first build's
+# output base and log are deleted once its outputs are read, so the runner holds one build's disk at a time.
+name: nightly-repro
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fsla-nightly-repro
+  cancel-in-progress: false
+
+jobs:
+  repro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/graph
+      - name: build twice, each on a fresh output base with no cache, its executed outputs read before it is deleted
+        run: |
+          for n in 1 2; do
+            ob="$RUNNER_TEMP/ob$n"
+            bazel --output_base="$ob" query 'tests(//:gate) except //:dev_container' > "$RUNNER_TEMP/targets"
+            bazel --output_base="$ob" build --disk_cache= --remote_cache= --noremote_accept_cached \
+              --execution_log_json_file="$RUNNER_TEMP/exec$n.json" --target_pattern_file="$RUNNER_TEMP/targets"
+            PYTHONPATH=../fsla-devtools python3 -m fsla_devtools.graph.repro digests "$RUNNER_TEMP/exec$n.json" \
+              "$RUNNER_TEMP/outputs$n.json"
+            bazel --output_base="$ob" clean --expunge
+            rm -f "$RUNNER_TEMP/exec$n.json"
+          done
+      - name: every executed spawn's outputs, compared by path and digest
+        run: >-
+          PYTHONPATH=../fsla-devtools python3 -m fsla_devtools.graph.repro compare
+          "$RUNNER_TEMP/outputs1.json" "$RUNNER_TEMP/outputs2.json"
+      - name: both builds' outputs, kept for a difference's reading
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repro-outputs
+          path: ${{ runner.temp }}/outputs*.json

@@ -101,7 +101,7 @@ the genrule `//csrc/fsla:hardware_header` writes it from the registry's device p
 the include path every unit reads (`//csrc/fsla:headers`), whatever the build's parameters
 ([`internals/common/hardware.md`](internals/common/hardware.md)).
 
-- THE BUILD'S PARAMETERS are the root package's settings: `--//:archs` (default `@fsla_env//:flags.bzl`'s
+- THE BUILD'S PARAMETERS are the root package's settings: `--//:archs` (default the committed `bazel/flags.bzl`'s
   `BUILT_ARCHS`, the registry's built architectures: those a device part of `hardware/parts/device` states,
   [`architecture/families.md`](architecture/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
   `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](build.md#narrowed)). Any value but a default makes an iteration build, which its record says; `//:gate`
@@ -214,6 +214,16 @@ over every commit pushed, `-- --range`: the full history is public, so a home pa
 address, a credential format, a provider id or a ledger event id is refused before it is history):
 `tools/git-hooks/pre-commit` runs it with the changes not staged for the commit set aside, and the tree the commit's
 index (`GIT_INDEX_FILE`, which `@fsla_tree` reads when the hook hands it in).
+
+<a id="nightly-repro"></a>THE NIGHTLY REPRODUCIBILITY BUILD (`.github/workflows/nightly-repro.yml`, on the public repository's
+free runners): the gate's build targets but the devbox image's, built twice, each on a fresh output base with no disk or
+remote cache, and every executed spawn's outputs compared by path and digest (fsla-devtools'
+`fsla_devtools.graph.repro`: `digests` reads one build's JSON execution log, `compare` the two); a difference names the
+mnemonic and the path and fails the run. The first output base and its log go once their outputs are read, so the
+runner holds one build's disk. It needs no secret. It guards what the remote trial fixed (one line-table directory a
+compile, `PWD=/proc/self/cwd`; no ptxas timing in a compile's report) and finds the next; it compares one executor with
+itself, so a difference between executors (2026-11-28: nvcc's `_INTERNAL_<hash>_` prefix, local against remote) is
+not its finding.
 
 - THE TREE is `//:tree`: every tracked file (`git ls-files`, read by the environment extension's `@fsla_tree`, which
   reads again when git's index moves), each package's part its `tracked` filegroup (`bazel/defs.bzl`'s `tree_part`,

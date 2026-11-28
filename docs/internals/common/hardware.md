@@ -38,7 +38,7 @@ capabilities; the constitution's R8). Instruction differences stay at the atom, 
 A BUILD is the key a kernel compiles at: `Build{cc}`, one for each architecture a device part states (`registry.architectures()`); a device runs its
 architecture's build, so a kernel is compiled once an architecture, never once a product. Every kernel that reads a build trait
 compiles at each carried build. An architecture is BUILT when a device part states it (`registry.built`: the graph's default `--//:archs`,
-`BUILT_ARCHS` in `@fsla_env//:flags.bzl`); an architecture no part states is not tabulated either (`tabulated(cc)` is false for it).
+`BUILT_ARCHS` in the committed `bazel/flags.bzl`); an architecture no part states is not tabulated either (`tabulated(cc)` is false for it).
 
 <a id="builds-renamed"></a>
 A kernel templated on its build is the same code under a new name, so a refactor compares by signature:

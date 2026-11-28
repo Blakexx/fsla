@@ -241,7 +241,7 @@ fsla_extension = rule(
     attrs = setting_attrs() | _SASS_GATE_ATTRS | VENV_ATTRS | {
         "deps": attr.label_list(providers = [CcInfo], doc = "the units and the arm set"),
         "shared_libraries": attr.label_list(allow_files = [".so"], doc = "torch's libraries the extension links"),
-        "torch": attr.string(mandatory = True, doc = "the environment's torch version (@fsla_env//:flags.bzl)"),
+        "torch": attr.string(mandatory = True, doc = "the lock's torch version (the committed bazel/flags.bzl's TORCH)"),
         "torch_cuda": attr.string(mandatory = True, doc = "the CUDA release the environment's torch was built for"),
         "toolchain": attr.string(mandatory = True, doc = "the toolchain's name (its record)"),
         "cxx11_abi": attr.bool(mandatory = True, doc = "the environment's torch ABI flag"),

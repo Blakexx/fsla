@@ -277,7 +277,7 @@ _cuda_unit = rule(
     attrs = {
         "srcs": attr.label_list(allow_files = [".cu"], doc = "the units, one compile each"),
         "deps": attr.label_list(providers = [CcInfo], doc = "the headers and include roots the units compile against"),
-        "copts": attr.string_list(doc = "nvcc's options (tools/build_flags.py's, through @fsla_env//:flags.bzl)"),
+        "copts": attr.string_list(doc = "nvcc's options (tools/build_flags.py's, through the committed bazel/flags.bzl)"),
         "hdrs": attr.label_list(allow_files = True, doc = "headers beside the units (candidates for pruning, like the deps')"),
         "archs": attr.string_list(doc = "the architectures as `compute_XX:sm_XX`; none: the build's (`--//bazel:cuda_archs`, written by the library's transition)"),
         "declarations": attr.string_list(doc = "the declarations of the units' kernels (`declaration`), each as JSON"),
