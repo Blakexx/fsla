@@ -89,6 +89,7 @@ _DEPS = {
     "decode_ring": ["//csrc/fsla:headers"],
     "decode_step": ["//csrc/fsla:headers", "//csrc/fsla:plan_headers"],
     "entmax_solve": ["//csrc/fsla:headers"],
+    "l2_policy": ["//csrc/fsla:headers"],
     "mask_prepare_time": ["//csrc/fsla:headers"],
     "newton_row": ["//csrc/fsla:headers"],
 }
