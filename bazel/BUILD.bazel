@@ -41,6 +41,7 @@ exports_files([
     "arm_emit.py",
     "arms.bzl",
     "arms.py",
+    "flags.bzl",
     "flags.py",
     "gate_declarations.py",
     "gates.py",

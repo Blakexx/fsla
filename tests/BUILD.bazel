@@ -2,7 +2,7 @@
 `pytest_tier`). Each test is in one tier: the CPU tier is tests/unit's rows that launch nothing, run with no device
 visible; a device tier takes the server's GPU. Every tier takes the library: collecting a tier reaches the plugin."""
 
-load("@fsla_env//:flags.bzl", "BUILT_ARCHS", "NVCC_FLAGS")
+load("//bazel:flags.bzl", "BUILT_ARCHS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "arm_family", "arm_rows", "arm_selection")
 load("//bazel:cuda.bzl", "cuda_unit")

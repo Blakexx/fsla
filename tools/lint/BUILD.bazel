@@ -2,7 +2,7 @@
 targets run over their sources, the modes a person runs by hand, and each linter's self-test on its fixtures. The lints
 themselves live beside what they check: csrc/fsla's own, and the repo-wide checks in the root package."""
 
-load("@fsla_env//:flags.bzl", "BUILT_ARCHS")
+load("//bazel:flags.bzl", "BUILT_ARCHS")
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:defs.bzl", "tool_run", "tool_test", "tree_part", "tree_test", "unit_lint_test")

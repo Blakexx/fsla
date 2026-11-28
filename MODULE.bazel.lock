@@ -253,7 +253,7 @@
     "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
         "bzlTransitiveDigest": "6aL8Rq1vURR4lZzZHWGhsZ+3jfxgp20Y5fp0PnEWdts=",
-        "usagesDigest": "eMNtFcvl5m2irCn5iEeiPtqo/F05cNf2quZum4+5a1I=",
+        "usagesDigest": "lfPbN3LuDdmyMw35rJ91d3sZ9g5hoiujrOdGml7VRvk=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",
           "REPO_MAPPING:,python_3_11_x86_64-unknown-linux-gnu rules_python++python+python_3_11_x86_64-unknown-linux-gnu",
@@ -274,19 +274,10 @@
               "devtools": true,
               "packages": [],
               "isolated_builds": true,
-              "post": "@@//bazel:flags.py",
-              "post_args": [
-                "@@//tools:toolchains/cu13.json"
-              ],
+              "post_args": [],
               "post_env": [],
-              "watch": [
-                "@@//hardware:__init__.py",
-                "@@//hardware:registry.py",
-                "@@//tools:build_flags.py"
-              ],
-              "watch_trees": [
-                "@@//hardware:parts/device"
-              ],
+              "watch": [],
+              "watch_trees": [],
               "build": "",
               "build_file": "@@//bazel:env.BUILD"
             }

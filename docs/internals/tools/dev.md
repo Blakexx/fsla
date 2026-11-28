@@ -49,6 +49,8 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - The action-hook dispatcher is installed and current, wired into the user's settings and a listed root holds this checkout (green where there is no `~/.claude`).
 - The lock directory, scratch directory and GPU lock directory are writable.
 - This checkout's own scratch directory (`host.scratch`, one folder a checkout) is printed, green by itself.
+- The build's limit holds (fsla-devtools' `build_limit` rows).
+- `host.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../../setup.md#the-devices)); red prints the line to set.
 - The clock is set, or the host is marked unlocked.
 - The worktrees folder exists; `store.root` is a checkout of the data repository (fsla-results: `records/`, `lab/`),
   and `fsla_devtools` imports from `workspace.devtools` in the checkout's own venv.

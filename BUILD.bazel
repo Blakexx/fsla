@@ -8,7 +8,8 @@
 """
 
 load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_list_flag")
-load("@fsla_env//:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TOOLCHAIN", "TORCH", "TORCH_CUDA", "VENV")
+load("@fsla_env//:flags.bzl", "VENV")
+load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TOOLCHAIN", "TORCH", "TORCH_CUDA")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "tool_run", "tool_test", "tree_part", "tree_test")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test")
@@ -154,6 +155,34 @@ genrule(
         "@fsla_env//:venv/.complete",
         VENV,
     ],
+)
+
+#: THE GRAPH'S FLAGS AND TORCH'S FACTS (docs/build-graph.md#compile): bazel/flags.py on the environment's interpreter,
+#: from tools/build_flags.py (the one source of the flag list), the registry's built architectures and the lock's torch;
+#: committed as bazel/flags.bzl, which the BUILD files load, so the flags are source a review reads
+genrule(
+    name = "flags_generated",
+    srcs = [
+        "//bazel:flags.py",
+        "//hardware:registry",
+        "//tools:build_flags.py",
+        "//tools:toolchains/cu13.json",
+    ],
+    outs = ["flags/flags.bzl"],
+    cmd = "$$(dirname $(execpath @fsla_env//:venv/.complete))/bin/python3 $(execpath //bazel:flags.py) " +
+          "$(execpath //tools:toolchains/cu13.json) > $@",
+    #: and not remotely: the store venv is no executor's input (docs/open-work.md M-f)
+    tags = ["no-sandbox", "no-remote-exec"],
+    tools = [
+        "@fsla_env//:venv/.complete",
+        VENV,
+    ],
+)
+
+committed_file(
+    name = "flags",
+    committed = "//bazel:flags.bzl",
+    generated = ":flags_generated",
 )
 
 committed_file(
@@ -622,6 +651,7 @@ test_suite(
     tests = [
         ":dev_container",
         ":docrefs",
+        ":flags",
         ":learnings",
         ":ratchet_baselines",
         ":devbox_image",

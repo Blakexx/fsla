@@ -49,17 +49,8 @@ environment.python(
     interpreter = "@python_3_11_x86_64-unknown-linux-gnu//:python",
     index_from = "//tools:toolchains/cu13.json",
     lock = "//:requirements.lock",
-    post = "//bazel:flags.py",
-    post_args = ["//tools:toolchains/cu13.json"],
     uv = "@uv//:uv",
     uv_pin = "@fsla_devtools//pins:uv_pin.json",
-    #: the flags' sources, the registry module and the device parts (the directory, watched as a tree: any part added or changed is a new set of built architectures), which state the architectures that are the build's defaults
-    watch = [
-        "//hardware:__init__.py",
-        "//hardware:registry.py",
-        "//tools:build_flags.py",
-    ],
-    watch_trees = ["//hardware:parts/device"],
 )
 environment.pinned(
     name = "mold",

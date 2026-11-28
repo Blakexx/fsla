@@ -4,7 +4,7 @@ architecture) and the editor's compile database (`compile_database`)."""
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
-load("@fsla_env//:flags.bzl", "BUILT_ARCHS")
+load("//bazel:flags.bzl", "BUILT_ARCHS")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load(":common.bzl", "cuda_settings")

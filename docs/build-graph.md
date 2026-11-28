@@ -106,8 +106,10 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   [`architecture/families.md`](architecture/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
   `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](build.md#narrowed)). Any value but a default makes an iteration build, which its record says; `//:gate`
   refuses a non-default `--//:contract`.
-- THE FLAGS ARE `tools/build_flags.py`'S: the environment repository writes `@fsla_env//:flags.bzl` from it
-  (`bazel/flags.py`) -- the nvcc codegen flags and torch's extension defines, the host C++ flags -- and the graph states
+- THE FLAGS ARE `tools/build_flags.py`'S: the committed `bazel/flags.bzl` holds them (`bazel/flags.py`, which the
+  graph's `//:flags_generated` runs on the environment's interpreter; `//:flags` fails when the file differs, `bazel run
+  //:flags_update` writes it) -- the nvcc codegen flags and torch's extension defines, the host C++ flags, the built
+  architectures and the lock's torch -- so a review reads them, no repository rule imports torch, and the graph states
   none of its own. the compile adds nothing of its own (no extended lambdas, compilation-mode flags, random seed or host
   toolchain flags), so nvcc's command line is the build flags, the `-gencode` targets, `--threads` (their count), `-x cu`,
   `-ccbin` (the pinned C++ toolchain's driver) and the include roots.
