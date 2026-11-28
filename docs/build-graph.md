@@ -340,14 +340,6 @@ names one).
     environment's packages from the store, which the sandbox does not hold (the environment's key is its input); the
     checks of the commit, whose input is the checkout itself (rule 15); and the test
     tiers, which take the machine's locks in `/tmp`, a sandbox's own.
-16. <a id="remote"></a>AN ACTION RUNS WHERE ITS DECLARED INPUTS ARE, a sandbox or a remote executor: every Python action
-    runs the environment repository's `:python`, rules_python's hermetic CPython at the environment's version, and declares
-    its files (fsla-devtools' `python_inputs`, a genrule's `@fsla_env//:python_stdlib`); a compile states its size to an
-    executor as it does to the local scheduler -- an exec group a size (`bazel/cuda.bzl`'s `_EXEC_PROPERTIES`), whose
-    `EstimatedCPU` and `EstimatedMemory` (a CPU count, and megabytes as `<n>MB`, the properties a BuildBuddy executor sizes
-    an action by) come from `compile_size`. The actions that read the store's venv (the arm gate, the README's and
-    support.md's generated blocks, devtools' Instrument) run locally (`no-remote-exec` beside their `no-sandbox`): their
-    venv is no executor's input until it is composed in the graph ([`open-work.md`](open-work.md) M-f).
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and
@@ -362,6 +354,14 @@ names one).
 15. A CHECK OF THE COMMIT IS NEVER CACHED: its input is the repository's state (HEAD, the index, the commits a doc
     pins), which no file set names, so it runs in the checkout tagged `external` -- never as a cached test that
     passes on a stale verdict.
+16. <a id="remote"></a>AN ACTION RUNS WHERE ITS DECLARED INPUTS ARE, a sandbox or a remote executor: every Python action
+    runs the environment repository's `:python`, rules_python's hermetic CPython at the environment's version, and declares
+    its files (fsla-devtools' `python_inputs`, a genrule's `@fsla_env//:python_stdlib`); a compile states its size to an
+    executor as it does to the local scheduler -- an exec group a size (`bazel/cuda.bzl`'s `_EXEC_PROPERTIES`), whose
+    `EstimatedCPU` and `EstimatedMemory` (a CPU count, and megabytes as `<n>MB`, the properties a BuildBuddy executor sizes
+    an action by) come from `compile_size`. The actions that read the store's venv (the arm gate, the README's and
+    support.md's generated blocks, devtools' Instrument) run locally (`no-remote-exec` beside their `no-sandbox`): their
+    venv is no executor's input until it is composed in the graph ([`open-work.md`](open-work.md) M-f).
 
 ## <a id="use"></a>Using it
 

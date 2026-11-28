@@ -41,9 +41,10 @@ records, from `bazel run //tools:lab -- <command> <name> ...` (`list`, `path`, `
 disassembly). `bazel run //measure/lab:<name>.run -- ncu --metric M [--metric ...]` reads
 hardware counters per kernel (the median over its launches), stored as a record of its own (the kind `counters`), for a
 question about traffic rather than time.
-`bazel test //measure/lab:<name>.sanitize` runs one repetition of the experiment's binary under the toolkit's compute-sanitizer
-(memcheck) as a device lane -- the graph's sanitizer, pinned with nvcc (`@cuda_tools//:compute_sanitizer`, the sanitizer lane's),
-so a box needs none of its own, and the run is a graph action killed at the test's timeout -- and its log is the sanitizer's report:
+`bazel test //measure/lab:<name>.<tool>` (`memcheck`, `racecheck`, `synccheck`, `initcheck`) runs one repetition of the
+experiment's binary under the toolkit's compute-sanitizer as a device lane, under the GPU lock -- the graph's sanitizer, pinned
+with nvcc (`@cuda_tools//:compute_sanitizer`, the sanitizer lane's), so a box needs none of its own, and the run is a graph
+action killed at the test's timeout; racecheck runs it at one CTA (`--blocks 1`) -- and its log is the sanitizer's report:
 a device fault a run cannot place is placed there, by kernel, access and source line (the lab compiles `-lineinfo`).
 `bazel run //measure/lab:<name>.run -- ledger [--kernel REGEX]` attributes a kernel's executed instructions to its phases --
 the `//:` headings of the experiment's source -- per declared unit (KERNEL_STANDARDS §29.13; the method:
@@ -367,7 +368,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, run by the
   driver before anything is timed), `variant(launch, measure)` warms up and repeats a launch, `record(name, unit,
   samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps' clocks. `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
-  can run an experiment at one CTA (racecheck's host memory grows with the CTAs it tracks).
+  runs an experiment at one CTA (racecheck's host memory grows with the CTAs it tracks: its lane, `<name>.racecheck`, passes `--blocks 1`).
 * `Bench::budget(kernel, class, max)` — KERNEL_STANDARDS §29's instruction budget, per MMA, gated on ncu's executed
   counts by `run`; `Bench::units(kernel, unit, n)` makes a kernel with no MMAs budgeted per unit, its first launch
   doing `n` of them.

@@ -33,6 +33,9 @@ _COPTS = [
 #: (nvcc's `--static-global-template-stub`, true by default), linked by the name the host's launches declare (`extern template`)
 _UNIT_COPTS = ["--static-global-template-stub=false"]
 
+#: the compute-sanitizer tools an experiment's lanes run it under (`<name>.<tool>`)
+_SANITIZER_TOOLS = ["memcheck", "racecheck", "synccheck", "initcheck"]
+
 #: what the facts action writes beside the binary, each `<name>.<arch>.<part>` (`tools/lab.py`'s `PARTS`)
 _FACTS = ["cubin", "sass", "usage", "graph", "lines", "names", "toolkit"]
 
@@ -203,20 +206,23 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
         source = src,
     )
 
-    #: THE EXPERIMENT UNDER THE TOOLKIT'S COMPUTE-SANITIZER, a device lane (`bazel test //measure/lab:<name>.sanitize`): one
-    #: repetition of its binary under the graph's compute-sanitizer (pinned with nvcc, the sanitizer lane's), memcheck, killed at
-    #: the test's timeout -- a device fault a run cannot place is placed there by kernel, access and source line (the lab compiles
-    #: `-lineinfo`); never a commit's suite
-    device_lane(
-        name = name + ".sanitize",
-        timeout = "long",
-        cmd = ["{compute-sanitizer}", "--tool", "memcheck", "--error-exitcode", "1", "--show-backtrace", "device",
-               "{%s.%s}" % (name, _ARCH), "--reps", "1"],
-        tools = {
-            "@cuda_tools//:compute_sanitizer": "compute-sanitizer",
-            ":%s.%s" % (name, _ARCH): "%s.%s" % (name, _ARCH),
-        },
-    )
+    #: THE EXPERIMENT UNDER THE TOOLKIT'S COMPUTE-SANITIZER, a device lane a tool (`bazel test //measure/lab:<name>.<tool>`): one
+    #: repetition of its binary under the graph's compute-sanitizer (pinned with nvcc, the sanitizer lane's) and the GPU lock, its
+    #: grid one CTA under racecheck (its host memory grows with the CTAs it tracks), killed at the test's timeout -- a device
+    #: fault a run cannot place is placed there by kernel, access and source line (the lab compiles `-lineinfo`); never a
+    #: commit's suite
+    for tool in _SANITIZER_TOOLS:
+        device_lane(
+            name = "%s.%s" % (name, tool),
+            timeout = "long",
+            cmd = ["python3", "-m", "fsla_devtools.locks.gpu", "--", "{compute-sanitizer}", "--tool", tool,
+                   "--error-exitcode", "1", "--show-backtrace", "device", "{%s.%s}" % (name, _ARCH), "--reps", "1"] +
+                  (["--blocks", "1"] if tool == "racecheck" else []),
+            tools = {
+                "@cuda_tools//:compute_sanitizer": "compute-sanitizer",
+                ":%s.%s" % (name, _ARCH): "%s.%s" % (name, _ARCH),
+            },
+        )
 
     #: THE EXPERIMENT'S RUN TARGET: `bazel run //measure/lab:<name>.run` measures and stores it (`lab run`), and
     #: `-- <command> ...` is any other lab command that reads its build (`sass`, `ncu`, `ledger`, `waits`, `steps`)
