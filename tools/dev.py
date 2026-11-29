@@ -21,6 +21,7 @@ The settings live in the dev config directory (`tools/dev_config.py`). Docs: doc
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import shutil
@@ -79,20 +80,35 @@ def site_packages(venv: Path) -> Path:
     return Path(out.stdout.strip())
 
 
-#: the shared checkouts every venv here imports, by a one-line `.pth` naming each: fsla-devtools' `fsla_devtools` (the
-#: store's code among it, `fsla_devtools.results`; the store's data repository is data, which nothing imports)
-LINKED = {"fsla_devtools.pth": "workspace.devtools"}
+#: the one-line `.pth` that makes fsla-devtools' `fsla_devtools` importable in a checkout's venv (the store's code among
+#: it, `fsla_devtools.results`; the store's data repository is data, which nothing imports), naming `devtools(checkout)`
+DEVTOOLS_PTH = "fsla_devtools.pth"
+
+
+def devtools(checkout: Path) -> Path:
+    """The fsla-devtools checkout the front door of `checkout` runs (`bazel/front_door.py`'s `devtools`, read from this
+    tree's stub): the commit `checkout`'s MODULE.bazel pins, checked out once under the build cache (fetched here on its
+    first use) -- or the dev config's `workspace.devtools` where one is set, the override for developing fsla-devtools.
+    So a venv imports the devtools its checkout's graph runs, never a shared checkout that moves under it."""
+    spec = importlib.util.spec_from_file_location("fsla_front_door_stub", ROOT / "bazel" / "front_door.py")
+    stub = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(stub)
+    return stub.devtools(Path(checkout))
 
 
 def link_packages() -> list[Path]:
-    """`fsla_devtools` importable from every interpreter that runs here, by the `LINKED` `.pth` files:
-    each checkout's own venv (`checkout_venv`: it names the environment as a plain path, which reads none of its .pth
-    files). Never the machine's own python: nothing here runs from it."""
-    sites = [site_packages(v) for v in (checkout_venv(c) for c in _worktrees()) if v is not None]
-    for site in sites:
+    """`fsla_devtools` importable from every interpreter that runs here, by the `DEVTOOLS_PTH` `.pth` file naming each
+    checkout's own devtools (`devtools`) in that checkout's own venv (`checkout_venv`: it names the environment as a
+    plain path, which reads none of its .pth files). Never the machine's own python: nothing here runs from it."""
+    sites = []
+    for checkout in _worktrees():
+        venv = checkout_venv(checkout)
+        if venv is None:
+            continue
+        site = site_packages(venv)
         site.mkdir(parents=True, exist_ok=True)
-        for pth, key in LINKED.items():
-            (site / pth).write_text(f"{dev_config.get(key)}\n")
+        (site / DEVTOOLS_PTH).write_text(f"{devtools(checkout)}\n")
+        sites.append(site)
     return sites
 
 
@@ -322,17 +338,15 @@ def cmd_check(a) -> int:
     row(store is not None and (Path(store) / "records").is_dir(),
         f"store.root is a checkout of the data repository (records/): {store}",
         "clone fsla-results to store.root, or point store.root at a checkout (`bazel run //:init` names the sibling one)")
-    devtools = Path(dev_config.get("workspace.devtools"))
-    row((devtools / "fsla_devtools" / "mirror.py").is_file(), f"workspace.devtools is a fsla-devtools checkout: {devtools}",
-        "clone fsla-devtools to workspace.devtools, or point workspace.devtools at a checkout")
-    #: the co-developed checkouts import in the checkout's own venv (its hooks, `container`)
+    #: the checkout's own venv (its hooks, `container`) imports the devtools its front door runs: its pin's checkout
     if readable and own is not None:
-        python = own / "bin" / "python"
+        python, pinned_root = own / "bin" / "python", devtools(ROOT)
         found = subprocess.run([str(python), "-c", "import fsla_devtools; print(fsla_devtools.__file__)"],
                                capture_output=True, text=True)
         lines = found.stdout.split()
-        row(lines[:1] == [str(devtools / "fsla_devtools" / "__init__.py")],
-            f"fsla_devtools imports from workspace.devtools in {python}", "bazel run //:init")
+        row(lines[:1] == [str(pinned_root / "fsla_devtools" / "__init__.py")],
+            f"fsla_devtools imports in {python} from the devtools this checkout's front door runs: {pinned_root}",
+            "bazel run //:init")
     return _report(rows)
 
 
@@ -432,8 +446,8 @@ def cmd_clock(a) -> int:
 
 def cmd_dev_env(a) -> int:
     """THIS CHECKOUT'S VENV OVER THE GRAPH'S ENVIRONMENT (`bazel run //:dev_env`): `venv-<checkout>` beside the checkout
-    on the environment's interpreter. Its site names the checkout, the sibling checkouts this machine co-develops
-    (`LINKED`) and the environment's packages, in that order, and moves bytecode out of the checkout
+    on the environment's interpreter. Its site names the checkout, the fsla-devtools checkout its front door runs
+    (`devtools`) and the environment's packages, in that order, and moves bytecode out of the checkout
     (`sys.pycache_prefix`); the checkout's commit hooks then run from it."""
     checkout = Path(a.checkout).resolve()
     venv = dev_venv(checkout)
@@ -447,8 +461,7 @@ def cmd_dev_env(a) -> int:
     #: the graph's output beside it: the built `fsla_cu13` (the extension and its record) is found where the build left it,
     #: never copied into the tree (`fsla_cu13/__init__.py` joins the two directories into the one package)
     (site / f"ab_fsla_{checkout.name}_built.pth").write_text(f"{checkout / BUILT}\n")
-    for pth, key in LINKED.items():
-        (site / pth).write_text(f"{dev_config.get(key)}\n")
+    (site / DEVTOOLS_PTH).write_text(f"{devtools(checkout)}\n")
     (site / ENV_PTH).write_text(f"{site_packages(Path(a.env))}\n")
     prefix = Path(dev_config.get("host.build_cache")) / "pycache"
     (site / "zz_fsla_pycache.pth").write_text(f"import sys; sys.pycache_prefix = {str(prefix)!r}\n")
@@ -479,7 +492,7 @@ def cmd_dev_env(a) -> int:
     if found.returncode:
         raise SystemExit(f"{venv}: its interpreter cannot import the tree's packages:\n{found.stderr[-2000:]}")
     origins = json.loads(found.stdout)
-    want = {"fsla": checkout, "fsla_devtools": Path(dev_config.get("workspace.devtools")),
+    want = {"fsla": checkout, "fsla_devtools": devtools(checkout),
             "torch": site_packages(Path(a.env))}
     #: a package of the environment is found under its site-packages (a link into its wheel's repository, unresolved)
     wrong = [f"{name} from {origins[name]}, not {root}" for name, root in want.items()

@@ -54,7 +54,8 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - `host.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../../setup.md#the-devices)); red prints the line to set.
 - The clock is set, or the host is marked unlocked.
 - The worktrees folder exists; `store.root` is a checkout of the data repository (fsla-results: `records/`, `lab/`),
-  and `fsla_devtools` imports from `workspace.devtools` in the checkout's own venv.
+  and `fsla_devtools` imports in the checkout's own venv from the devtools its front door runs (`devtools`: its pin's
+  checkout under the build cache, or the dev config's `workspace.devtools` override).
 
 <a id="action-hooks"></a>
 **The action-hook dispatcher** (`.claude/hooks/repo_hooks.py`; KERNEL_STANDARDS `#every-rule-has-a-row`, the `hook` mechanism; the hooks, the manifest and what the dispatcher trusts: [`lint.md`](lint.md#action-hooks)). A rule enforced by a hook holds only in a session that fires it, and a session may start in any checkout, so `init` installs the one generic dispatcher at the user level and `check` has a row that it is current, wired and rooted. The roots it may run code under are the machine-dependent value `workspace.hook_roots` (null: this repository's checkouts and `workspace.worktrees`); `~/.claude/repo_hooks_roots.json` is derived from it on every `init` and never edited (KERNEL_STANDARDS §23.1: one location). `init` does nothing where `~/.claude` is absent (the devbox image).
@@ -71,7 +72,7 @@ does it write `clock.json`.
 **`dev-env`** is `bazel run //:dev_env`'s implementation, which passes the checkout and the graph's environment
 (its directory in the run's runfiles, the interpreter and uv). It writes the checkout's venv, `venv-<checkout>` beside it, on the environment's
 interpreter. Its site holds five `.pth` files, read in name order: the checkout's root (`aa_fsla_<name>.pth`), the
-graph's output (`ab_fsla_<name>_built.pth`), the co-developed sibling checkout (`fsla_devtools.pth`, `LINKED`), the environment's site-packages
+graph's output (`ab_fsla_<name>_built.pth`), the fsla-devtools checkout its front door runs (`fsla_devtools.pth`, `devtools`: the pin's), the environment's site-packages
 (`zz_fsla_env.pth`, the venv's marker) and the bytecode prefix (`zz_fsla_pycache.pth`: `sys.pycache_prefix` under
 `host.build_cache`, so no `__pycache__` lands in the checkout). An activated venv is a developer's shell, so its bin
 carries every command the devbox has: the environment's (ruff, pytest, ast-grep, clangd, py-spy, ...), run by the
@@ -114,7 +115,8 @@ Docker loads it (`//:image_tarball`), tagged `fsla-devbox:<digest[:12]>`.
 **The measurements store** (`store.root`, a checkout of the data repository, fsla-results, which `init` names: the
 sibling `fsla-results`) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
 `init` links into each checkout's own venv (it names the environment's site-packages as a plain path, which reads none
-of its `.pth` files) by a one-line `fsla_devtools.pth`, and `dev-env` links each venv it writes. The store's own command
+of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own pin's devtools, and `dev-env` links
+each venv it writes. The store's own command
 line is `bazel run //:results` (`commit -m` commits the records).
 
 `init`, `check`, `show`, `get`, `clock`, `dev-env` and `worktree` run from whichever python starts them (`dev-env`'s is the environment's, through its run target); `container` re-executes itself under the checkout's own venv (`bazel run //:dev_env`), because the container check stores through `fsla_devtools.results`, which it links; the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' commit gate), from no venv of this tree's.

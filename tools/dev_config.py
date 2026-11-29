@@ -11,8 +11,8 @@ prints every resolved value with the file it came from.
 The reader and the machine's own sections -- `host` (the locks, the compute budget, scratch) and `clock` -- are
 fsla-devtools' (`fsla_devtools.config`), shared with the locks (`fsla_devtools.locks`) and every repository on the
 host; the sections below them are fsla's. fsla-devtools is a development dependency, pinned in MODULE.bazel: the
-graph's environment installs it from the module's source, and `bazel run //:init` links the checkout at
-`workspace.devtools` into every venv here.
+graph's environment installs it from the module's source, and `bazel run //:init` links into each checkout's venv the
+checkout that checkout's front door runs: its pin's, under the build cache (`workspace.devtools` overrides it).
 
 A setting is never read from the process environment. The environment variables the tree still uses are listed in
 `HANDOFFS`, each a value one of the tree's own processes passes to a child it starts (a build's parameters are the
@@ -69,8 +69,10 @@ SCHEMA: dict[str, dict[str, Key]] = {
                      "the fsla-bench checkout that measures this tree across commits (its measure/ sessions over "
                      "this tree's bundles)"),
         "devtools": Key("path", str(SIBLINGS / "fsla-devtools"),
-                        "the fsla-devtools checkout (the content checks, the build graph's shared machinery), linked into "
-                        "every venv that runs here"),
+                        "the fsla-devtools checkout every front door runs and every venv links in place of its checkout's "
+                        "pin (bazel/front_door.py's `devtools`), for developing fsla-devtools; unset in a dev config, "
+                        "each checkout runs and links its pin's checkout under the build cache. The default names the "
+                        "sibling a container clones (`CLONED`); the stub reads no default"),
         "worktrees": Key("path", str(ROOT.parent / "worktrees") if ROOT.parent.name != "worktrees" else str(ROOT.parent),
                          "the one folder every worktree and its venv live in"),
         "hook_roots": Key("argv?", None,

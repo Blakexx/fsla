@@ -12,7 +12,8 @@ or key is refused, so a typo fails instead of silently taking the default.
 locks (`fsla_devtools.locks`) read them, for every repository and container on the host. This loader declares fsla's
 own sections beside them and, owning the directory, refuses a file no section declares. fsla-devtools is a development
 dependency, pinned in `MODULE.bazel` (its module's `git_override`): the graph's environment carries it from the module's
-source, and `bazel run //:init` links the `workspace.devtools` checkout into every venv on the machine.
+source, and `bazel run //:init` links into each checkout's venv the devtools that checkout's front door runs (its
+pin's, under the build cache; `workspace.devtools` overrides it).
 
 | file | keys |
 |---|---|
@@ -20,7 +21,7 @@ source, and `bazel run //:init` links the `workspace.devtools` checkout into eve
 | `host.json` | `build_limit` ("server" or "machine": the build's limit, [setup](../../setup.md#the-build-limit)), `nvcc_threads` (handed to an older commit a bundle builds), `disk_cache_max_gb` and `repo_contents_max_age_days` (Bazel's caches' bounds), `lock_dir`, `gpu_lock`, `gpu_shared_slots`, `nice`, `locks_trace`, `scratch`, `build_cache` (the build systems' caches: the graph's under `bazel/`), `tools_dir` and `bazel` (the pinned tools' folder and `bazel`'s link, [the bootstrap](#bootstrap)), `repositories`, `worktree_cap` and `bazel_output_roots` (the machine's worktree cap and where a worktree's output base is), `free_floor_gb` and `watched_filesystems` (the free-space floor under every build), `downloads_max_age_days` (the repository cache's download trim) -- the machine's disk, fsla-devtools' (its README's "The machine's disk") -- `windows_system32`, `wsl_lib` |
 | `clock.json` | `ghz`, `lock`, `unlock` (null `ghz`: the host measures unlocked) |
 | `store.json` | `root` (the measurements store: a checkout of the data repository, fsla-results; fsla-devtools' section, with no default, which `init` writes as the sibling `fsla-results`) |
-| `workspace.json` | `suite` (the fsla-bench checkout that measures this tree across commits, its `measure/` sessions over this tree's bundles), `devtools` (the fsla-devtools checkout, the build graph's shared machinery, linked into every venv), `worktrees` (the one folder worktrees live in), `hook_roots` (the folders the action-hook dispatcher may run a checkout's hooks under; null: this repository's checkouts and `worktrees`), `base_venv` (a venv the checkouts on the machine whose hooks run from it read; this tree reads none of it) |
+| `workspace.json` | `suite` (the fsla-bench checkout that measures this tree across commits, its `measure/` sessions over this tree's bundles), `devtools` (the override of every checkout's pinned fsla-devtools, for developing fsla-devtools: unset, each front door runs and each venv links its pin's checkout), `worktrees` (the one folder worktrees live in), `hook_roots` (the folders the action-hook dispatcher may run a checkout's hooks under; null: this repository's checkouts and `worktrees`), `base_venv` (a venv the checkouts on the machine whose hooks run from it read; this tree reads none of it) |
 
 <a id="bootstrap"></a>**Before the reader is importable.** The graph's front door (`bazel/front_door.py`, a stub of the
 standard library over `fsla_devtools.graph.front_door`) runs under the machine's `python3`, before any venv exists. It

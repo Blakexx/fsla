@@ -201,7 +201,8 @@ invariants that make it safe:
 - **It is the environment's interpreter**: the venv is made on the environment's Python (rules_python's), so the
   packages it names are the ones that interpreter's ABI selected.
 - **The `.pth` order puts the checkout first**: `site.py` reads `.pth` files in filename order, so the checkout's
-  `fsla` and the co-developed sibling checkouts resolve before the environment's copy of anything with the same name.
+  `fsla` and the fsla-devtools its front door runs (its pin's checkout under the build cache) resolve before the
+  environment's copy of anything with the same name.
 - **Nothing is installed into it**: its packages are the environment's, and its bin carries the environment's
   commands, so an activated venv has `ruff`, `pytest` and the rest; the checkout's library is the one
   `bazel run //:library` copies into it.
