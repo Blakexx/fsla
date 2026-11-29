@@ -128,8 +128,7 @@ THE FIXES (desk-built; [`../internals/decode/decode_kernel.md#claim`](../interna
 next block opens: a round trip a block, under its trips, and the visit's first take under its prologue; (2) a CTA's first
 visit is its own index, so a one-wave grid takes no ticket and no exit count (two round trips and a fence gone from every
 visit, one from its entry); (3) a head of one visit writes its outputs from its CTA's fold, with no sums in L2 and no join
-(three round trips gone); (4) the fences acquire-release (`MEMBAR.ALL.GPU` for `MEMBAR.SC.GPU`), unpriced, predicted at
-nothing. PREDICTED before the run, each row's fixed parts from the first run's stamps less the round trips removed
+(three round trips gone); (4) the fences acquire-release (`fence.acq_rel.gpu` for `fence.sc.gpu`), priced as the sequentially consistent form was: a fence a wait of at most a round trip ([`../internals/tools/budgets.md#prices`](../internals/tools/budgets.md#prices)), the forms' difference predicted at nothing. PREDICTED before the run, each row's fixed parts from the first run's stamps less the round trips removed
 (~700 cycles each), the walk at its stream's measured fraction:
 
 | row | first run | predicted | band | rests on |

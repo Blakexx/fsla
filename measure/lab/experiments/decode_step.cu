@@ -14,10 +14,12 @@
 // and order-free, so the check compares every query head's output with the host's bit for bit, and every leaf the
 // first head wrote byte for byte. A row is the launch's time by events; its bytes are the work function's
 // (measure/floors/decode_step_work.py), the device's 64-byte grain.
-// TIMELINE: a CTA's visit is its prologue (three CTA barriers), then each warp's walk -- claim a position a position
-// ahead, issue an item's copies into its ring K - 1 items ahead of its compute, compute it from shared memory, its own
-// sync the slot's release -- then the finish (two barriers, a fold in the rings' bytes, one atomic). Live: 9 accumulators
-// a lane, a leaf's hi and lo words, the cursor's unit.
+// TIMELINE: a CTA's visit (its first its own index) is its prologue (three CTA barriers, each warp's first take under
+// them), then each warp's walk -- take a block of positions a block ahead, issue an item's copies into its ring K - 1
+// items ahead of its compute, compute it from shared memory, its own sync the slot's release -- then the finish (two
+// barriers, a fold in the rings' bytes; a head of several visits its adds' fence, the join and its last visit's reads, a
+// round trip each; a lone visit its outputs from the fold). Live: 9 accumulators a lane, a leaf's hi and lo words, the
+// cursor's unit, the take.
 // see docs/internals/tools/lab.md#decode-step
 #include "lab.cuh"
 #include "decode/decode_kernel.cuh"

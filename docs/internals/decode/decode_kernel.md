@@ -9,7 +9,8 @@ write head, `DV` the arm's value width, an atom 16 leaves.
 
 `decode_kernel.cuh` holds the step's device code as one struct, `Step<Bt, DV, LEVELS, GROUP>`: the arm's shape, its
 shared memory and a method a component (`docs/KERNEL_STANDARDS.md#s19`: a component is a device function of one job).
-`run` composes them ([below](#run)): a CTA takes a visit (a write head) by the queue's cursor, runs the PROLOGUE (the
+`run` composes them ([below](#run)): a CTA takes a visit (a write head) -- its first its own index, the later ones by
+the queue's cursor where the grid is under its visits ([`decode.md#queue`](decode.md#queue)) -- runs the PROLOGUE (the
 stage, the lists, the terms, a CTA barrier after each), then every warp WALKS on its own (no CTA barrier inside the
 walk), then the FINISH. Symbols: `S = 1 + G` sides (the write head and its `G` read heads); `R = sum_l B_l` a side's
 digits; a CHUNK is 32 digits of one level (`C = sum_l ceil(B_l / 32)` a side); `kLanes = DV / 8` lanes hold a leaf
@@ -36,7 +37,7 @@ missed, the price that was wrong is corrected in the price list and the miss is 
 | `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~27 (a run's word stored: its number above its kind mask) | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
 | `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table; none for the outermost, which takes no split), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
 | `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits and its address one 32-by-32 wide multiply ~4: ~45 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): ~51 | issue |
-| `take` | lane 0, a block of positions, a block ahead ([below](#claim)) | 1 a block (4 positions at the reference cell's 64 heads); ~3 a trip, the block's vote and count | 1 global atomic (`atom.inc` with a limit, predicated on lane 0: not aggregated, a branch region), its shuffle at the next block; the block's first position and the next take ~15 | latency: one round trip a block, under the block's trips (a stated line said "used a position later": the aggregation's shuffle waited on it at once, [`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)) |
+| `take` | lane 0, a block of positions, a block ahead ([below](#claim)) | 1 a block (4 positions at the reference cell's 64 heads); ~3 a trip, the block's vote and count | 1 global atomic (`atom.inc` with a limit, predicated on lane 0: not aggregated, a branch region), its shuffle at the next block; the block's first position and the next take ~15 | latency: one round trip a block, under the block's trips |
 | `issue`, whole written | every lane, an atom | `ceil(198 / 32)` = 7 copies | 7 unpredicated `LDGSTS` + ~2 address each (past the page's chunks a lane copies its last chunk again), the header by every lane (~6 shared stores) | HBM: 3,168 B read |
 | `issue`, whole read | every lane, an atom | `ceil(134 / 32)` = 5 copies | 5 unpredicated `LDGSTS` + ~3 address each (the tail's select; past the atom's chunks a copy reads nothing and zero-fills unread bytes), the header | HBM: 2,208 B |
 | `issue`, pieces | every lane, an item of `kGroups` leaves | 1 round | FLO/POPC for the next leaf, 2 unpredicated `LDGSTS` a lane (chunk `j`, the hi line; chunk `kLanes + j`, the lo line or the exponents' or the masses' 16 bytes, a dead copy zero-filling the piece's padding), ~12 address, the entry by every lane of the group (`2 + G` amplitude loads and multiplies, ~8 shared stores) | HBM: 272 B a read leaf, 427 + 249 a written leaf (64-byte grain) |
@@ -53,9 +54,11 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
 - a SCATTERED READ ITEM (4 leaves of 4 atoms): ~55 + 3 + 40 + 35 + 12 = ~145 for 4 x 272 = 1,088 bytes, 88 cycles at
   the read stream's 12.42 B a cycle, 351 issue slots: 0.41 of the issue. Bound by bytes and latency (decode_ring's
   READ_ONE PIECES: 0.80 of its floor at the 64-byte grain).
-- THE PROLOGUE: ~1,300 cycles a visit (one L2 round trip and the stage's issue, the lists' ~100, the terms' ~150, three
-  barriers), the fixed cost the step's setup floor is. MEASURED 2,000 to 3,000 (`decode_step`'s stamps,
-  [`../../lab/decode_step.md#measured`](../../lab/decode_step.md#measured)): 1.5 to 2.3x the line, its parts unstamped.
+- THE PROLOGUE: 2,000 to 3,000 cycles a visit, as `decode_step`'s stamps measure it
+  ([`../../lab/decode_step.md#measured`](../../lab/decode_step.md#measured)): the stage's round trip and issue, the
+  lists', the terms', three barriers. The parts' line (~1,300: one L2 round trip, the lists' ~100, the terms' ~150) is
+  its ledger's row ([`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)); until a row stamps the parts, the
+  measured span is the prologue's price, the fixed cost the step's setup floor is.
 
 ## <a id="smem"></a><a id="ring"></a>Its shared memory
 
