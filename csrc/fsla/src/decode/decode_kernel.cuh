@@ -47,31 +47,31 @@ struct Entry {
   float r[GROUP];
 };
 
-//: A TERM of the touched set: on each storage level its list (offset into the lists), its length and the length's
-//: inverse `ceil(2^32 / n)` as a low word and a high bit; its units, positions and first position, and whether its
-//: atoms are whole
+//: A TERM of the touched set: on each storage level its list (offset into the lists), on each split level (`s > 0`,
+//: at `s - 1`; D 1 has none and keeps one slot) its length and the length's inverse `ceil(2^32 / n)` as a low word and
+//: a high bit; its units, its first position, whether its atoms are whole
 template <int LEVELS>
-struct Term {
+struct alignas(16) Term {
+  static constexpr int kSplits = LEVELS > 1 ? LEVELS - 1 : 1;
   int list[LEVELS];
-  int n[LEVELS];
-  uint32_t mlo[LEVELS];
-  uint32_t mhi[LEVELS];
+  int n[kSplits];
+  uint32_t mlo[kSplits];
+  uint32_t mhi[kSplits];
   int units;
-  int positions;
   int first;
   int whole;
 };
 
-//: THE VISIT'S CONTROL: the call's level geometry (once a kernel), the visit's ticket, the lists' lengths and fullness
-//: and the head's positions
+//: THE VISIT'S CONTROL: each term's end side by side (the last's the head's positions), the call's level geometry
+//: (once a kernel), the visit's ticket, the lists' lengths and fullness
 template <int LEVELS>
 struct Control {
+  alignas(16) int end[LEVELS + 1];
   int word_off[LEVELS];
   int atom_stride[LEVELS];
   int ticket;
   int length[kKinds][LEVELS];
   int full[kKinds];
-  int positions;
 };
 
 //: A UNIT RESOLVED: its page, its live leaves (its term's 16-bit kind mask on its run), its inner level's first row, and
@@ -312,8 +312,8 @@ struct Step {
   }
 
   //: THE LISTS: a warp a list, a kind on a storage level -- an outer level's digits of the kind in order; the
-  //: innermost level's 16-digit runs whose kind mask is not empty, and whether every such run is full -- see
-  //: docs/internals/decode/decode_kernel.md#lists
+  //: innermost level's 16-digit runs whose kind mask is not empty, a word each (the run's number above its 16-bit kind
+  //: mask), and whether every such run is full -- see docs/internals/decode/decode_kernel.md#lists
   __device__ __forceinline__ void make_lists() const {
     if (warp >= kKinds * LEVELS) return;
     const int kind = warp / LEVELS, s = warp - kind * LEVELS;
@@ -340,7 +340,8 @@ struct Step {
       const uint32_t word = kind_word(km, first + (run ? lane / 2 : 0));
       const uint32_t m16 = run ? (word >> (16 * (lane & 1))) & 0xffffu : 0u;
       const uint32_t set = __ballot_sync(0xffffffffu, m16 != 0u);
-      ops::store_shared_u8_if(out + __popc(set & below), lane, m16 != 0u);
+      ops::store_shared_u32_if(out + 4 * __popc(set & below),
+                               static_cast<uint32_t>(lane) << 16 | m16, m16 != 0u);
       n = __popc(set);
       const bool full = __all_sync(0xffffffffu, m16 == 0u || m16 == 0xffffu);
       ctl->full[kind] = full ? 1 : 0;
@@ -356,8 +357,8 @@ struct Step {
   }
 
   //: THE TERMS: the touched set as LEVELS + 1 disjoint products of the lists, a lane a term -- its lists, their
-  //: lengths' inverses, its units, its positions (a whole atom each, or a lane group's atom each) and its first
-  //: position -- and the head's positions -- see docs/internals/decode/decode_kernel.md#terms
+  //: lengths' inverses, its units, its positions (a whole atom each, or a lane group's atom each), its first position
+  //: and its end -- see docs/internals/decode/decode_kernel.md#terms
   __device__ __forceinline__ void make_terms() const {
     if (warp != 0) return;
     //: a lane past the terms computes and stores the last term's words, and counts nothing in the scan
@@ -370,10 +371,12 @@ struct Step {
       const int kind = kind_of(t, s);
       const int n = ctl->length[kind][s];
       term.list[s] = (kind * LEVELS + s) * kWidth;
-      term.n[s] = n;
-      //: `ceil(2^32 / n)` from the table (its low word; n = 1's is the high bit alone)
-      term.mlo[s] = kInverses.m[n];
-      term.mhi[s] = n == 1 ? 1u : 0u;
+      if (s > 0) {
+        term.n[s - 1] = n;
+        //: `ceil(2^32 / n)` from the table (its low word; n = 1's is the high bit alone)
+        term.mlo[s - 1] = kInverses.m[n];
+        term.mhi[s - 1] = n == 1 ? 1u : 0u;
+      }
       units *= n;
     }
     const int whole = ctl->full[kind_of(t, LEVELS - 1)];
@@ -386,12 +389,11 @@ struct Step {
       first += lane >= x ? up : 0;
     }
     term.units = units;
-    term.positions = positions;
     term.first = first - positions;
     term.whole = whole;
     terms[t] = term;
-    //: the head's positions, the last term's inclusive count, stored by every lane
-    ctl->positions = __shfl_sync(0xffffffffu, first, kTerms - 1);
+    //: the term's end, its inclusive count (the lanes past the terms the last's, the head's positions)
+    ctl->end[t] = first;
   }
 
   //: unit `u` of term `t` RESOLVED, by exact mixed radix over the storage levels, the innermost fastest -- see
@@ -406,14 +408,19 @@ struct Step {
     uint32_t q = u;
 #pragma unroll
     for (int s = LEVELS - 1; s >= 0; --s) {
-      //: `q / n` exact: the high word of `q x ceil(2^32 / n)` (docs/internals/decode/decode_kernel.md#exact)
-      const uint32_t quo = __umulhi(q, term.mlo[s]) + q * term.mhi[s];
-      const int i = static_cast<int>(q - quo * static_cast<uint32_t>(term.n[s]));
-      q = quo;
-      const int e = lists[term.list[s] + i];
+      //: `q / n` exact, the high word of `q x ceil(2^32 / n)`; the outermost digit the quotient left (#exact)
+      int i = static_cast<int>(q);
+      if (s > 0) {
+        const uint32_t quo = __umulhi(q, term.mlo[s - 1]) + q * term.mhi[s - 1];
+        i = static_cast<int>(q - quo * static_cast<uint32_t>(term.n[s - 1]));
+        q = quo;
+      }
       if (s == LEVELS - 1) {
-        run = e;
+        const uint32_t word = *reinterpret_cast<const uint32_t*>(lists + term.list[s] + 4 * i);
+        run = static_cast<int>(word >> 16);
+        out.live = word & 0xffffu;
       } else {
+        const int e = lists[term.list[s] + i];
         const int row = p.row_offsets[p.stored[s]] + e;
         atom += e * ctl->atom_stride[s];
         out.w *= amps[row];
@@ -422,14 +429,7 @@ struct Step {
       }
     }
     atom += run;
-    const int inner = p.stored[LEVELS - 1];
-    out.base = p.row_offsets[inner] + 16 * run;
-    const int word = ctl->word_off[inner] + run / 2, shift = 16 * (run & 1);
-    const uint32_t w16 = (masks[word] >> shift) & 0xffffu;
-    uint32_t u16 = 0;
-#pragma unroll
-    for (int g = 1; g < kSides; ++g) u16 |= (masks[g * kWords + word] >> shift) & 0xffffu;
-    out.live = t == 0 ? w16 : t < LEVELS ? u16 : (u16 & ~w16);
+    out.base = p.row_offsets[p.stored[LEVELS - 1]] + 16 * run;
     //: the page's number in 32 bits (the entry's bound), its byte address one 32-by-32 wide multiply
     out.page = p.state + static_cast<uint32_t>(head * p.atoms + atom) * uint64_t{Page::kBytes};
     return out;
@@ -449,11 +449,11 @@ struct Step {
 
   //: position `pos` opened: its term (the terms before it counted), its unit for this lane group
   __device__ __forceinline__ void open(Cursor& c, int pos, int head) const {
-    c.valid = __any_sync(0xffffffffu, pos < ctl->positions);
+    c.valid = __any_sync(0xffffffffu, pos < ctl->end[kTerms - 1]);
     if (!c.valid) return;
     int t = 0;
 #pragma unroll
-    for (int x = 0; x < kEarlierTerms; ++x) t += pos >= terms[x].first + terms[x].positions;
+    for (int x = 0; x < kEarlierTerms; ++x) t += pos >= ctl->end[x];
     const Term<LEVELS>& term = terms[t];
     c.whole = __any_sync(0xffffffffu, term.whole != 0);
     c.written = __any_sync(0xffffffffu, t == 0);
@@ -775,8 +775,8 @@ struct Step {
     const bool first = threadIdx.x == 0;
     ops::store_global_u32_if(p.queue + head, 0u, first);
     ops::store_global_u32_if(p.queue + p.bh_w + head, 0u, first);
-    ops::store_global_u32_if(p.queue + 2 * p.bh_w + head, static_cast<uint32_t>(ctl->positions),
-                             first);
+    ops::store_global_u32_if(p.queue + 2 * p.bh_w + head,
+                             static_cast<uint32_t>(ctl->end[kTerms - 1]), first);
   }
 
   //: THE STEP'S VISITS, the kernel's body and the lab's, `tracer` marking each part of a visit -- see

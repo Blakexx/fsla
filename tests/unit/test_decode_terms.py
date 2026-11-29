@@ -34,8 +34,9 @@ def _split(q: int, n: int) -> tuple[int, int]:
 
 def _touched(widths, w_sides, r_sides):
     """Every (atom, leaf) the terms enumerate, with the term each came from. `widths`, `w_sides[k]` and `r_sides[g][k]`
-    are by storage level (outermost first); a unit is an outer digit tuple and an inner run, its live leaves the term's
-    kind mask on the run."""
+    are by storage level (outermost first); a unit is an outer digit tuple and an inner run, the inner list a word a run
+    (its number above its 16-bit kind mask, `Step::make_lists`), the unit's live leaves that mask. A unit is split
+    innermost first, `D - 1` splits: the outermost level's digit is the quotient left."""
     D = len(widths)
     u_sides = [set().union(*(r[k] for r in r_sides)) for k in range(D)]
     out = []
@@ -43,18 +44,22 @@ def _touched(widths, w_sides, r_sides):
         outer = [_masks(_kind(t, k), w_sides[k], u_sides[k], widths[k]) for k in range(D - 1)]
         inner = _masks(_kind(t, D - 1), w_sides[D - 1], u_sides[D - 1], widths[D - 1])
         runs = sorted({d // 16 for d in inner})
-        lists = [*outer, runs]
+        words = [r << 16 | sum(1 << (d % 16) for d in inner if d // 16 == r) for r in runs]
+        lists = [*outer, words]
         units = 1
         for lst in lists:
             units *= len(lst)
         for u in range(units):
             q, idx = u, [0] * D
-            for k in range(D - 1, -1, -1):
+            for k in range(D - 1, 0, -1):
                 q, idx[k] = _split(q, len(lists[k]))
+            assert q < len(lists[0]), "a unit under its term's units leaves its outermost digit as the quotient"
+            idx[0] = q
             digits = [lists[k][idx[k]] for k in range(D - 1)]
-            run = lists[D - 1][idx[D - 1]]
+            word = lists[D - 1][idx[D - 1]]
+            run, live = word >> 16, word & 0xFFFF
             for leaf in range(16):
-                if run * 16 + leaf in inner:
+                if live >> leaf & 1:
                     out.append((t, (*digits, run * 16 + leaf)))
     return out
 
@@ -93,14 +98,15 @@ def test_a_unit_split_by_its_inverse_is_exact_over_the_contract():
 
 
 def test_the_bound_holds_at_the_widest_contract():
-    """At D = 4 and every level 256 wide, each split's largest `q` times `n - 1` stays under 2^32."""
+    """At D = 4 and every level 256 wide, each split's largest `q` times `n - 1` stays under 2^32 (the outermost level
+    takes no split: its digit is the quotient left)."""
     widths = [256] * 4
     runs = widths[-1] // 16
     lengths = [*widths[:-1], runs]
     q_max = 1
     for n in lengths:
         q_max *= n
-    for k in range(3, -1, -1):
+    for k in range(3, 0, -1):
         n = lengths[k]
         assert (q_max - 1) * (n - 1) < 1 << 32, k
         q_max //= n

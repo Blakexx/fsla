@@ -33,9 +33,9 @@ missed, the price that was wrong is corrected in the price list and the miss is 
 |---|---|---|---|---|
 | `geometry` | every thread, once a kernel | `D` levels | ~10 a level: integer | none (once) |
 | `stage` | every warp, a visit | `ceil(S / 2) D` = 2 chunks a warp (a chunk of each level of its side, every one unrolled) | ~38 a chunk: 2 global loads (the digit, the scale), 1 float conversion by the float pipe (`IADD` + `FADD`), 2 `FMUL`, 1 shared store, 1 vote, 1 shared store by lane 0; the side's two views selected by the warp (half the CTA stages the write side, half a read head): 4 `LDC` of each view's fields by a computed address and the address 2, a view's offset 3 `IMAD` and the 64-bit add 2 (IADD3 + LEA.HI.X), the masks' and amplitudes' addresses and the chunk's predicates ~8; the value's channel once (~10) | latency: ONE L2 round trip a visit (every load issued before any is used): ~600 cycles and the loads' issue |
-| `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~25 | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
-| `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
-| `open` + `resolve` | every lane, a position | 1 a position | `kTerms - 1` x 2 shared loads + compares; ~14 a level (3 integer for the exact split -- `IMAD.HI`, `IMAD`, `IMAD` -- 1 shared load of the list's digit, `1 + G` shared loads and `FMUL`s of the amplitudes, 1 shared load of the stride, 2 address); the inner run's `1 + G` mask words; the page's number in 32 bits and its address one 32-by-32 wide multiply: ~45 at `D` 2 | issue |
+| `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~27 (a run's word stored: its number above its kind mask) | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
+| `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table; none for the outermost, which takes no split), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
+| `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits and its address one 32-by-32 wide multiply ~4: ~45 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): ~51 | issue |
 | `claim` | lane 0, a position, a position ahead | 1 | 1 global atomic (an increment predicated on lane 0), 1 shuffle; the assembler's aggregation of a one-lane atomic and its convergence region (~10) | latency hidden: used a position later |
 | `issue`, whole written | every lane, an atom | `ceil(198 / 32)` = 7 copies | 7 unpredicated `LDGSTS` + ~2 address each (past the page's chunks a lane copies its last chunk again), the header by every lane (~6 shared stores) | HBM: 3,168 B read |
 | `issue`, whole read | every lane, an atom | `ceil(134 / 32)` = 5 copies | 5 unpredicated `LDGSTS` + ~3 address each (the tail's select; past the atom's chunks a copy reads nothing and zero-fills unread bytes), the header | HBM: 2,208 B |
@@ -60,8 +60,9 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
 
 ONE `SmemLayout` (`Step::Smem`), every tenant sized at compile time from the card's budget (R12): the amplitudes
 (`S x D x 256` fp32), the mask words (`S x D x 8`), the lists (`4 x D x 256` bytes, a kind and a storage level each),
-the value (`DV` fp32), the term table (`D + 1` terms), the control words (the call's geometry -- each level's first mask
-word, each storage level's atom stride -- the ticket, the lists' lengths and fullness, the head's positions), and THE RINGS in what the budget leaves
+the value (`DV` fp32), the term table (`D + 1` terms), the control words (each term's end, the last the head's positions;
+the call's geometry -- each level's first mask word, each storage level's atom stride -- the ticket, the lists' lengths
+and fullness), and THE RINGS in what the budget leaves
 (`Rest`): a ring a warp of `K` slots, `K` the slots the rest holds over the 16 warps, at most 8 (decode_ring's
 measured form) and at least 2. A slot is a unit's bytes -- a page (the widest item, 3,168 B at `DV` 64) -- and a
 header: a kind word (present, written, whole) and an ENTRY a lane group (the page, the leaf's row, its write weight and
@@ -94,8 +95,9 @@ step takes no masks: it ballots the digits it loads, Blake, 2026-11-27). Every t
 From the masks, a level's KIND words: the write side's `W`, the read union `U = OR_g R_g`, `U & W` and `U & ~W`. A warp
 a (kind, storage level): an OUTER level's list is its kind's digits in order, its chunks unrolled (each set bit's place
 its prefix count; the chunk's word is every lane's, so no ballot), a kind's word two logic operations,
-`(U | any_u) & ((W ^ flip_w) | any_w)`; the INNERMOST level's list is its 16-digit RUNS whose kind mask is not empty, and the list records
-whether every listed run is FULL (all 16 bits). The read union is the ruled first form (Blake, 2026-11-28): each claimed
+`(U | any_u) & ((W ^ flip_w) | any_w)`; the INNERMOST level's list is its 16-digit RUNS whose kind mask is not empty, a word
+a run (its number above its 16-bit kind mask, the mask a unit's live leaves without a second reading of the masks), and
+the list records whether every listed run is FULL (all 16 bits). The read union is the ruled first form (Blake, 2026-11-28): each claimed
 atom loads only the union's leaves and each head computes over its own weights; at `G = 1` the union is the read side.
 
 ## <a id="terms"></a>The terms
@@ -107,14 +109,17 @@ prod_{k > t - 1} U_k`; each leaf of the union is in exactly one. A term's UNITS 
 neighbouring pages). A term is WHOLE when every run of its inner list is full: a POSITION is then one atom, copied whole;
 otherwise a position is `kGroups` consecutive atoms, a lane group's each, its live leaves copied as pieces (the two
 measured patterns of decode_ring: WRITE_ALL / READ_ALL and WRITE_ONE / READ_ONE by the PIECES ring). Warp 0 builds the
-term table, a lane a term: its lists, their lengths and the lengths' inverses, its units, its positions and its first
-position; the head's positions are their sum.
+term table, a lane a term: its lists, the split levels' lengths and their inverses (every level's but the outermost,
+[below](#exact)), its units, its positions and its first position, and its END (its inclusive count) into the control words, the terms' ends side by side so a position finds its
+term in 16-byte loads (one to `D` 3, two at `D` 4); the last term's end is the head's positions.
 
 ## <a id="exact"></a><a id="resolve"></a>Exact mixed radix
 
 A unit's digits are split from its number by EXACT MIXED RADIX (Blake, 2026-11-27: no padded fields, no holes): `q / n`
 is the high word of `q x m`, `m = ceil(2^32 / n)` held as a low word and a high bit (`n = 1`'s `m` is `2^32`), so a
-level costs `IMAD.HI`, `IMAD` (the high bit's `q`) and `IMAD` (the remainder). It is exact while `q (n - 1) < 2^32`:
+split costs `IMAD.HI`, `IMAD` (the high bit's `q`) and `IMAD` (the remainder). A unit takes `D - 1` splits, innermost
+first: the quotient the last leaves is the outermost level's digit, under that level's length because the unit is under
+its term's units. It is exact while `q (n - 1) < 2^32`:
 the innermost split's `q` is under `N / 16 <= 2^28` and its `n` at most 16 runs; an outer split's `q` is under the
 product of the levels outside it, at most `2^24`, and its `n` at most 256 -- so it is exact over the whole contract
 (`D <= 4`, `B_l <= 256`; `tests/unit/test_decode_terms.py` checks the bound and the split). The inverses are a
@@ -123,15 +128,27 @@ term's level: the path has no device division (a visit's head and sequence are s
 [`decode.md#decodeparams`](decode.md#decodeparams)).
 
 RESOLVED, a unit is its page (`plane + (head x atoms + atom) x page_bytes`, the page's number in 32 bits), its LIVE leaves (the term's 16-bit kind
-mask on its run: `W`, `U`, or `U & ~W` for the last read term), its inner level's first row and its outer levels'
+mask on its run: `W`, `U`, or `U & ~W` for the last read term, read with the run from the inner list's word), its inner level's first row and its outer levels'
 amplitude products (the write side's and each read head's). A leaf's weight is that product times its inner digit's
 amplitude: zero for a head whose digit is dead, so a dead leaf of the union costs a multiply and no byte.
+
+<a id="accesses"></a>THE SHARED ACCESSES of the lists and the terms (`docs/KERNEL_STANDARDS.md#s30`), each list 256 bytes on
+a 256-byte boundary in its tenant:
+
+| access | lanes and addresses | banks |
+|---|---|---|
+| an outer list's digit, stored (`make_lists`) | a set bit's lane stores its byte at the list's byte `prefix`: distinct bytes of one chunk's 32 consecutive | at most 8 words: conflict-free (bytes of a word one access) |
+| the inner list's run word, stored (`make_lists`) | a listed run's lane stores its word at word `prefix` of the list: distinct words, at most 16, of one 64-byte span | 16 distinct banks: conflict-free |
+| the terms' ends, the term's words (`open`, `resolve`) | every lane the same 16-byte words (the term is the warp's) | a broadcast |
+| a run's word (`resolve`) | a lane group's unit's, of one term's inner list: at most 16 words, 64 bytes | the same word a broadcast, distinct words distinct banks: conflict-free |
+| an outer list's digit (`resolve`) | a lane group's unit's: a position's units are consecutive, so a level's digits are consecutive bytes, or where the level wraps its last and its first | conflict-free but at a wrap whose last digit's word is the 33rd (a length of 129 to 132): 2-way, once |
+
 
 ## <a id="walk"></a><a id="issue"></a><a id="consume"></a>The walk
 
 A warp's own pipeline (`//: @barrier-free`): it claims positions from the head's word (an increment by its first lane,
 issued a position ahead of its use, a claim made whatever the cursor: past the head's positions it is an invalid
-position), opens each (its term by the terms' first positions, its unit for each lane group, resolved), and
+position), opens each (its term by the terms' ends, its unit for each lane group, resolved), and
 streams ITEMS through its ring: a whole atom is one item; a pieces position is as many items as its lane groups' most
 live leaves, each item a lane group's next live leaf. Every branch of the walk is on a vote (the cursor's validity, its modes, the
 next position), so each is the warp's. A trip ISSUES item `n`'s copies into slot `n % K` (16-byte `cp.async`,
@@ -159,17 +176,17 @@ the lab times the library's composition itself. The visits' loop, the queue's wo
 
 The arm `(64, 2, 1)` as built (`bazel build //csrc/fsla:decode_sass` and `//:static_manifest`, sm_90a, the pinned
 toolkit; the components by the inline line marks of the lab's build of the same composition, `bazel build
-//measure/lab:decode_step`): 1,566 instructions, 112 registers, no spill and no stack at any of the 32 arms (the `G > 1`
+//measure/lab:decode_step`): 1,532 instructions, 109 registers, no spill and no stack at any of the 32 arms (the `G > 1`
 arms' walk is a stub: its `G` accumulators and its cursor's `G` weights are owed their register budget). A loop's count
 is static (a loop's instructions, not its trips).
 
 | component | read | the budget's line |
 |---|---|---|
 | the stage | no loop: 90 for its two chunks and the value, ~40 a chunk; one round trip | ~38: held (1.05x) |
-| the lists' chunk | 8 chunks unrolled, ~19 a chunk executed (205 static over the outer and inner forms) | ~17: held (1.1x) |
-| the terms | 52 | ~8 a level: held |
-| open and resolve | 80 (one site) | ~45: OVER, 1.8x -- the term search (`kTerms - 1` compares of two shared loads), the `1 + G` mask words and the amplitudes' products; owed, a price this reading did not correct |
-| the walk's item loop (issue, consume and the cursor, every mode) | 709 | -- |
+| the lists' chunk | 8 chunks unrolled, ~19 a chunk executed (209 static over the outer and inner forms) | ~17: held (1.1x) |
+| the terms | 45 | ~8 a level: held |
+| open and resolve | 54 (one site; 57 at `d_v` 32): the validity's load, compare, vote and branch 4; the term's compares and select 6; the term's words 3 loads and an address; the mode votes 4; the unit's number and hold 5; the inner split 4, its list word 3 and its unpacking 2; the outer level's digit 2, its row, stride and amplitudes 7; the inner row 2; the page 4; the shared window's base (the terms', the lists') 6; the next region's mark 1 | ~51, the tenants' bases at their price (the ledger's row, [`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)): held (1.06x) |
+| the walk's item loop (issue, consume and the cursor, every mode) | 683 | -- |
 | a whole written atom's trip (a leaf a lane group) | 153 (its own loop; the read atom's 39) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
 | the finish's fold sum | unrolled over the CTA's trips (16 shared loads, the adds, 1 `RED` a sum); the head's last visit's output loop 34 | ~20 a column: held |
 
