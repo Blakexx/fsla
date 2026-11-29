@@ -348,7 +348,8 @@ long long covered_stores(Outputs& o) {
 
 }  // namespace produce_skeleton
 
-//: A ROW: the variant's check over the test matrix and the cell, its launch timed, and (TRACE) two CTAs' timelines
+//: A ROW: the variant's check over the test matrix and the cell, its launch a timed row, and (TRACE) its stamped twin a
+//: timed row beside it and two CTAs' timelines
 template <int LO, int CTAS, int TRACE>
 void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long* rows) {
   using namespace produce_skeleton;
@@ -370,7 +371,8 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
           first = std::string(r.name) + " at " + std::to_string(sh.tokens) + " tokens";
         wrong += n;
       }
-  Outputs o;
+  //: the cell's outputs, kept for the timing session's server: its timed rows read them past this function
+  Outputs& o = *new Outputs;
   plan_of(
       kCell,
       Shape{kCellShape.batch, kCellShape.tokens, kCellShape.write_heads, hidden, kCellShape.d_v},
@@ -381,24 +383,11 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
   b.check(name, wrong == 0,
           std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans"
               + (first.empty() ? "" : ", the first at " + first));
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  const auto timed = [&](auto go) {
-    return b.variant(go, [&] {
-      LAB_CHECK(cudaEventRecord(e0));
-      go();
-      LAB_CHECK(cudaEventRecord(e1));
-      LAB_CHECK(cudaEventSynchronize(e1));
-      float ms = 0;
-      LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-      return 1000.0 * ms;
-    });
-  };
-  b.record(name, "microseconds a launch", timed([&] { launch<LO, CTAS, 0>(o.plan, nullptr); }));
+  const pk::Plan plan = o.plan;
+  b.timed(name, "microseconds a launch", [plan] { launch<LO, CTAS, 0>(plan, nullptr); });
   if constexpr (TRACE != 0) {
     const std::string traced = name + ", every warp's phases stamped";
-    b.record(traced, "microseconds a launch", timed([&] { launch<LO, CTAS, 1>(o.plan, rows); }));
+    b.timed(traced, "microseconds a launch", [plan, rows] { launch<LO, CTAS, 1>(plan, rows); });
     std::vector<std::string> roles;
     for (int w = 0; w < kWarps; ++w)
       roles.push_back(w < pk::kMathWarps ? "math " + std::to_string(w / 4) : "loader");
@@ -417,11 +406,9 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
                                  {kPhases + pk::kSiteExit, "exit"}});
     b.trace(traced, rows, kWarps, {0, grid_of(o.plan) / 2}, roles, legend);
   }
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
 }
 
-//: THE STORES ALONE'S ROW: its check over the test matrix and the cell, and its launch timed at the cell
+//: THE STORES ALONE'S ROW: its check over the test matrix and the cell, and its launch at the cell a timed row
 template <int CTAS>
 void run_stores(lab::Bench& b, const std::string& name) {
   using namespace produce_skeleton;
@@ -434,26 +421,14 @@ void run_stores(lab::Bench& b, const std::string& name) {
         wrong += covered_stores<CTAS>(o);
         ++plans;
       }
-  Outputs o;
+  //: the cell's outputs, kept for the timing session's server
+  Outputs& o = *new Outputs;
   plan_of(kCell, kCellShape, false, o);
   wrong += covered_stores<CTAS>(o);
   b.check(name, wrong == 0,
           std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans");
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  const auto go = [&] { stores_only<CTAS><<<grid_of(o.plan), pk::kThreads>>>(o.plan); };
-  b.record(name, "microseconds a launch", b.variant(go, [&] {
-    LAB_CHECK(cudaEventRecord(e0));
-    go();
-    LAB_CHECK(cudaEventRecord(e1));
-    LAB_CHECK(cudaEventSynchronize(e1));
-    float ms = 0;
-    LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-    return 1000.0 * ms;
-  }));
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  const pk::Plan plan = o.plan;
+  b.timed(name, "microseconds a launch", [plan] { stores_only<CTAS><<<grid_of(plan), pk::kThreads>>>(plan); });
 }
 
 int main(int argc, char** argv) {
@@ -492,5 +467,5 @@ int main(int argc, char** argv) {
   run<0, 1, 1>(b, cell + ", hidden 0", 0, rows);
   run<1, 1, 0>(b, cell + ", the lo plane", kCellShape.hidden, rows);
   run_stores<2>(b, cell + ", the stores alone, two CTAs an SM");
-  return 0;
+  return b.serve();
 }

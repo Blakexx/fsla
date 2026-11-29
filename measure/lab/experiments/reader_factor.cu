@@ -6,7 +6,7 @@
 // factor at the cell (`layer-alt-entmax1.5-256x256-T65536-h4`: B 1, T 65,536, the read side's H = H_w G = 4 heads,
 // two levels), a thread a (head, token), `t` fastest, its levels' two scales read and their product stored: from the
 // scales TOKEN-MAJOR (a head's tokens 16 bytes apart) and HEAD-MAJOR (a head's tokens contiguous). THE CHECK: every
-// product against the host's, exactly. ROWS: the two layouts, each its launch timed.
+// product against the host's, exactly. ROWS: the two layouts, each its launch a timed row (the timing session's).
 // TIMELINE: a thread's two loads, one multiply, one store. Live: two scales.
 // see docs/internals/tools/lab.md#reader-factor
 #include <cstdint>
@@ -38,17 +38,22 @@ inline float scale_at(int l, int h, int t) {
 
 }  // namespace reader_factor
 
-//: A ROW: its layout's scales filled, its factor checked against the host's exactly, its launch timed
+//: A ROW: its layout's scales filled (its own buffers, which the timing session's server keeps), its factor checked
+//: against the host's exactly, its launch a timed row
 template <int HEAD_MAJOR>
-void run(lab::Bench& b, float* const* scales, float* r, const std::string& name) {
+void run(lab::Bench& b, float* r, const std::string& name) {
   using namespace reader_factor;
+  float* scales[kLevels] = {};
+  for (float*& s : scales) LAB_CHECK(cudaMalloc(&s, kItems * 4));
   std::vector<float> host(kItems);
   for (int l = 0; l < kLevels; ++l) {
     for (int h = 0; h < kHeads; ++h)
       for (int t = 0; t < kTokens; ++t) host[HEAD_MAJOR != 0 ? h * kTokens + t : t * kHeads + h] = scale_at(l, h, t);
     LAB_CHECK(cudaMemcpy(scales[l], host.data(), host.size() * 4, cudaMemcpyHostToDevice));
   }
-  const auto go = [&] { factor<HEAD_MAJOR><<<kItems / kThreads, kThreads>>>(scales[0], scales[1], r); };
+  const float* const s0 = scales[0];
+  const float* const s1 = scales[1];
+  const auto go = [s0, s1, r] { factor<HEAD_MAJOR><<<kItems / kThreads, kThreads>>>(s0, s1, r); };
   LAB_CHECK(cudaMemset(r, 0, kItems * 4));
   go();
   LAB_CHECK(cudaDeviceSynchronize());
@@ -57,20 +62,7 @@ void run(lab::Bench& b, float* const* scales, float* r, const std::string& name)
   for (int h = 0; h < kHeads; ++h)
     for (int t = 0; t < kTokens; ++t) wrong += host[h * kTokens + t] != scale_at(0, h, t) * scale_at(1, h, t);
   b.check(name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(kItems) + " factors differ");
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  b.record(name, "microseconds a launch", b.variant(go, [&] {
-             LAB_CHECK(cudaEventRecord(e0));
-             go();
-             LAB_CHECK(cudaEventRecord(e1));
-             LAB_CHECK(cudaEventSynchronize(e1));
-             float ms = 0;
-             LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-             return 1000.0 * ms;
-           }));
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  b.timed(name, "microseconds a launch", go);
 }
 
 int main(int argc, char** argv) {
@@ -78,14 +70,10 @@ int main(int argc, char** argv) {
   lab::Bench b(argc, argv);
   for (int m = 0; m < 2; ++m) b.expect(lab::kernel("factor", {m}), "LDG", ">=", kLevels);
   if (b.expect_only) return 0;
-  float* scales[kLevels] = {};
   float* r = nullptr;
-  for (float*& s : scales) LAB_CHECK(cudaMalloc(&s, kItems * 4));
   LAB_CHECK(cudaMalloc(&r, kItems * 4));
   const std::string cell = "the reader factor at the cell";
-  run<0>(b, scales, r, cell + ", the scales token-major");
-  run<1>(b, scales, r, cell + ", the scales head-major");
-  for (float* s : scales) LAB_CHECK(cudaFree(s));
-  LAB_CHECK(cudaFree(r));
-  return 0;
+  run<0>(b, r, cell + ", the scales token-major");
+  run<1>(b, r, cell + ", the scales head-major");
+  return b.serve();
 }

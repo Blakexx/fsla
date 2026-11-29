@@ -264,12 +264,13 @@ struct Buffers {
 }  // namespace write_pattern
 
 //: A ROW: its way's check (every byte it owns zero, every guard the sentinel; the side work's outputs and workspace
-//: where it runs) and its launch timed
+//: where it runs) and its launch a timed row
 template <int WAY, int SIDE>
 void run(lab::Bench& b, write_pattern::Buffers& o, const std::string& name) {
   using namespace write_pattern;
   LAB_CHECK(cudaFuncSetAttribute(stores<WAY, SIDE>, cudaFuncAttributeMaxDynamicSharedMemorySize, kReserved));
-  const auto go = [&] { stores<WAY, SIDE><<<kItems, kThreads, kReserved>>>(o.planes); };
+  const auto planes = o.planes;
+  const auto go = [planes] { stores<WAY, SIDE><<<kItems, kThreads, kReserved>>>(planes); };
   long long wrong = 0, bytes = 0;
   for (const Buffer& buf : o.of(WAY)) LAB_CHECK(cudaMemset(buf.at, kSentinel, buf.bytes + kGuard));
   for (const Buffer& buf : o.side) LAB_CHECK(cudaMemset(buf.at, kSentinel, buf.bytes + kGuard));
@@ -285,20 +286,7 @@ void run(lab::Bench& b, write_pattern::Buffers& o, const std::string& name) {
   }
   b.check(name, wrong == 0 && bytes == static_cast<long long>(kItems) * 2 * kShareBytes,
           std::to_string(wrong) + " wrong bytes over " + std::to_string(bytes) + " written");
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  b.record(name, "microseconds a launch", b.variant(go, [&] {
-             LAB_CHECK(cudaEventRecord(e0));
-             go();
-             LAB_CHECK(cudaEventRecord(e1));
-             LAB_CHECK(cudaEventSynchronize(e1));
-             float ms = 0;
-             LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-             return 1000.0 * ms;
-           }));
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  b.timed(name, "microseconds a launch", go);
 }
 
 int main(int argc, char** argv) {
@@ -316,5 +304,5 @@ int main(int argc, char** argv) {
   run<kOwn, kNone>(b, o, own);
   run<kOwn, kSerial>(b, o, own + ", with the growth and the tickets in the library's form");
   run<kOwn, kSpread>(b, o, own + ", with the growth and the tickets spread");
-  return 0;
+  return b.serve();
 }

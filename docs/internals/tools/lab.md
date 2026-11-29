@@ -10,13 +10,16 @@ re-runs the experiments its rules cite (`docs/KERNEL_STANDARDS.md` §26).
 
 1. A QUESTION about the machine, asked as one experiment, `measure/lab/experiments/<name>.cu`: its header states the
    QUESTION and the METHOD, its kernels are template instantiations (one per variant), and its `main` declares the SASS
-   each kernel must contain and times the variants.
+   each kernel must contain, reads the variants by the kernels' own clocks and declares its TIMED ROWS, each a launch
+   whose time the timing session reads ([below](#timed)).
 2. `bazel build //measure/lab:<name>.store` measures and stores it: a LAB ROW, a build of device actions routed by their needs
    ([below](#rows)). Its device actions run on a platform that serves them -- a rented box the router places them on, or this
    machine's own card where its platform has the needs -- each reading the experiment's target ([below](#graph): the graph
    compiles it for sm_90a, its disassemblers read it and its checks are the build's validation, which every row action takes as
-   an input, so nothing measures an experiment its checks refuse). The timed action checks the GPU is quiet, runs the
-   repetitions and prints median, min and max, flagging a result whose samples spread past 5%; the record's action reads the SASS
+   an input, so nothing measures an experiment its checks refuse). The plain run (`<name>.timed`) checks the GPU is quiet, runs
+   the repetitions the kernel's own clocks read (cycles, `%globaltimer` marks: attribution, never a launch's time) and prints
+   median, min and max, flagging a result whose samples spread past 5%, and runs each timed row twice untimed, declaring it;
+   a timed row's time is its session's (`bazel build //measure/lab:<name>.session.store`, [below](#timed)); the record's action reads the SASS
    again and REFUSES unless every declared expectation holds, every notice the toolkit printed is allowed by [the ledger](#ledger) (a kernel that spills or keeps a stack frame is the toolkit's own warning) and no kernel holds a
    convergence call nobody declared (the checker's `convergence_call`, as the SASS gate reads it: ptxas's loop-exit
    `CALL.REL.NOINC` and guarded fallbacks are not ones).
@@ -76,7 +79,7 @@ their copies' waits unclocked (2026-11-15). A TRACED row's timeline is read by `
 rows (`tools/lab_trace.py`): every warp's stamps (`lab::Trace`) -- each phase's start in a coarse row, and in a fine one the start and end of each
 wait, each arrival and each copy's issue too -- stored as the sample's parts, WARPLINE'S NATIVE RECORDS, `trace/` of
 `row<i>.json`, a traced row each, in the order the rows ran (the record's `variant` its name), two CTAs a row (the first and
-the middle one; a one-CTA grid's, its one: a scope `cta<N>` each, a warp a lane `warp<W>`), the timed launches' last. The
+the middle one; a one-CTA grid's, its one: a scope `cta<N>` each, a warp a lane `warp<W>`), the plain run's last launch of the row. The
 directory is the container because each of warpline's commands (`python -m warpline check|path|window|rates|perfetto
 <record>`) takes one record by its path, so a row's file is what they are pointed at; a variant's name is far longer than a
 file name allows, so it is in the record. `Bench::trace` writes each record into the run (`trace_record`, host code in `lab.cuh`, through
@@ -295,11 +298,12 @@ A LAB ROW IS A BUILD (Blake, 2026-11-29: measurements declare their needs like t
 
 | target | what it is | its needs (`@fsla_devtools//platforms`) |
 |---|---|---|
-| `<name>.timed` | a DEVICE ACTION, `tools/lab.py timed`: the inputs, the quiet check, the timed repetitions under the kill timeout, the outputs' checks and the traced rows' soundness; its output a directory (`timed.json`, `trace/row<i>.json`) | `sm_90a`, `gpu_exclusive` |
+| `<name>.timed` | a DEVICE ACTION, `tools/lab.py timed`, THE PLAIN RUN: the inputs, the quiet check, the repetitions the kernel's own clocks read under the kill timeout, the outputs' checks, the traced rows' soundness and the timed rows it reaches (their count the BUILD's, `TIMED_ROWS`: [below](#timed)); its output a directory (`timed.json`, `trace/row<i>.json`) | `sm_90a`, `gpu_exclusive` |
 | `<name>.counted` | a DEVICE ACTION, `tools/lab.py counted`: the standard counters' profiled run ([below](#counters)); its output a directory (`counted.json`, `profile/launch<i>.run.manifest.json`) | `sm_90a`, `gpu_exclusive`, `gpu_counters` |
 | `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
 | `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters` |
 | `<name>.store`, `<name>.counters.store` | fsla-devtools' store step over `<name>.run`'s and `<name>.counters`' sample directories | the machine's own sandbox, whose results mount is the store's records |
+| `<name>.session.store`, `<name>.null.store` | an experiment with timed rows: fsla-devtools' `device_session` over its session (`<name>.session`) or its null gate (`<name>.null`), measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
 
 No row locks the clock (only warpline's sampled layer and an isolation session do) and none declares a quiet host: a row's
 figures are the device's own clocks and counters. A device action resolves to a platform whose need set holds its needs and
@@ -311,11 +315,58 @@ driver's version and the GPU's utilization through the driver's management libra
 the driver): no `nvidia-smi` is there. Every row action takes the experiment's validation as an input, and each states its timeout
 (the router's `action_timeout_s`: 1200 s timed, 1800 s profiled).
 
-THE ROW'S SETTINGS are build flags of `//measure/lab` (`measure/lab/BUILD.bazel`), each in the actions' keys: `reps` (7), `blocks`
+THE ROW'S SETTINGS are build flags of `//measure/lab` (`measure/lab/BUILD.bazel`), each in the actions' keys (a session's are its
+own: [below](#timed)): `reps` (7), `blocks`
 (0, the experiment's own grid), `force` (measure on a busy GPU; record past a budget), `variant` (a named condition), `no_counters`
 (a host granting no counters, named), `metrics` (a counters row's) and `take` (any word: a new take of the same row, where the
 cache would hand back the last sample). A row's outputs are build outputs, cached and keyed on the platform each ran on: the same
 commit's row built twice is one sample, which the store step stores once.
+
+## <a id="timed"></a>The timed rows
+
+ONE BARE-TIMING PATH (Blake, 2026-11-29: the lab's timed rows go through fsla-devtools' timing session, the lab binary an
+entry; the lab's own repetition loop as a bare clock goes). A row whose figure is a LAUNCH'S TIME -- microseconds a launch,
+a pair, a step; GB/s the device over the bytes it moves; a call's milliseconds -- is a TIMED ROW, declared by
+`Bench::timed(name, unit, launch[, reset], Timing{per, scale, bytes, stream})`, and only the timing session times it
+([`measurement.md`](../../measurement.md#sessions)): its entries interleaved call by call in a fresh order each rep, behind
+its barrier, past its warm-up floor, on its one stopwatch, `cuda_events`, with its null gate beside it. No experiment reads a
+host stopwatch: the lab's check refuses an event pair's elapsed time or a host clock in an experiment's source
+(`host_stopwatch`), so the repetition loop (`Bench::variant`) reads only the kernel's own clocks -- a warp's cycles, a span, a
+`%globaltimer` mark, which attribute a launch's time and never are it, as warpline's stamps do.
+
+- THE PLAIN RUN (`<name>.timed`) runs each timed row's reset and launch twice, untimed -- a warm-up, then the launch whose
+  outputs what follows reads (a traced row's stamps, a later check) -- and declares it (`{"lab": "timed", ...}`: its ordinal,
+  name, unit and figure); the row's output check is held as any row's is ([KERNEL_STANDARDS 29](../../KERNEL_STANDARDS.md)),
+  and the run refuses an experiment that reaches another count of timed rows than its BUILD declares
+  (`measure/lab/BUILD.bazel`'s `TIMED_ROWS`, one entry a row). The record holds the declarations (`timed`), never a time.
+- THE SERVER: under `--serve` (`--reps 1`, no trace written) the binary keeps every timed row -- its launch and its reset as
+  lambdas holding by value what they read, nothing they read freed before `main` ends with `return b.serve();` -- and answers
+  `call K` (the device drained, an event on the row's stream, the launch, an event, the device drained: the milliseconds) and
+  `reset K` on its stdin until it ends. A row's RESET restores, untimed, what its first call saw where another call changes it:
+  the L2's fetch granularity (`decode_ring`, `decode_step`), a plane another row's layout overwrote (`decode_ring`), the
+  symbols another cell set (`carry_plan`), buffers a chain consumes (`launch_gap`).
+- THE ENTRY (`measure/lab/entry.py`, `timed`): one a timed row, `<name>.row<k>`, on the lab's one cell (`//measure/lab:fixture`,
+  `lab_cell`: its data the experiment's own inputs, drawn by its binary; its description's draw digest the pinned
+  fsla_devtools'), in the experiment's bundle (`<name>.bundle`: its binary and the entry). Its set-up starts the experiment's
+  server once a worker -- every row of the experiment shares its buffers, so a decode ring's plane is held once -- and refuses
+  the row (the member's failure) where the binary reaches no such row or the row's check failed or is missing; its `call()` is
+  one call of the row's launch, its `reset()` the row's where it states one.
+- THE SESSION (`<name>.session`, its null gate `<name>.null`): every timed row of the experiment, `unlocked` -- the card's own
+  clocks (Blake, 2026-11-27) -- measured only as a DEVICE ACTION (`<name>.session.store`, `<name>.null.store`: fsla-devtools'
+  `device_session` on `sm_90a` and `gpu_exclusive`, 1800 s), never a `bazel run`, and stored at its own label,
+  `@fsla//measure/lab:<name>.session` (`.null`). The rows of one experiment are compared inside its one session.
+- THE READING: a record's timed rows are read from the session of the record's own commit (`measure/data.py`'s `lab_session`
+  and `timed_rows`): each row's figure from a call's milliseconds -- its `bytes` over the time where it moves bytes (GB/s),
+  else the time times `scale` over `per` -- its median, quartiles and extremes over the session's samples. A record held to
+  a grid (`blocks`) other than the session's has no timed rows of its grid. A long call's CARD'S CLOCK is the reader's: the
+  plain run's span of the call in SM cycles over the session's milliseconds (`measure/lab/pages/_record.py`'s
+  `long_call_clocks`).
+- A TRACED ROW's stamped twin that times a launch (`produce_skeleton`'s) is a timed row too, judged beside its plain twin in
+  the same session; the stamps' record is the plain run's (`warpline run --stamps`), the profiled run's counters the counted
+  action's, both unchanged.
+- WHAT A SESSION CANNOT TIME: a row's figure that is not a launch's time (cycles a window, a mark's nanoseconds) stays the
+  plain run's; `--//measure/lab:blocks` holds the plain run's grid, never a session's; an experiment's `inputs.py` is the plain
+  run's alone (no timed row reads one).
 
 <a id="counters"></a>
 
@@ -355,7 +406,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 `warpline_run`). `lab.cuh`'s `Bench` holds one marked region (`warpline::run::Region`, `@warpline//:run`) from the end of its
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
-- THE TIMED RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
+- THE PLAIN RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
   `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
@@ -441,8 +492,10 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   `cluster_wait` (acquiring from it) and `cluster_fence_init`,
   and `cluster_sync` (the cluster's own barrier: before any CTA reaches into a mate, and before any exits).
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, run by the
-  driver before anything is timed), `variant(launch, measure)` warms up and repeats a launch, `record(name, unit,
-  samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps' clocks. `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
+  driver before anything is measured), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
+  kernel's own clocks, `record(name, unit, samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps'
+  clocks; `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
+  ([above](#timed)). `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
   runs an experiment at one CTA (racecheck's host memory grows with the CTAs it tracks: its lane, `<name>.racecheck`, passes `--blocks 1`).
 * `Bench::budget(kernel, class, max)` — KERNEL_STANDARDS §29's instruction budget, per MMA, gated on ncu's executed
   counts by a row's record; `Bench::units(kernel, unit, n)` makes a kernel with no MMAs budgeted per unit, its first launch
@@ -483,7 +536,10 @@ Every item below cost a wrong number before the lab existed; each is now a guard
   math with a constant operand measured ~4x cheaper than with two registers. Habit: write the operand pattern the
   kernels use.
 * **Phase lock.** Two warps a scheduler can fall into a slow relative phase on some launches (up to 22% for a pure HMMA
-  stream). Guard: repetitions; the driver flags spread.
+  stream). Guard: repetitions; the driver flags spread; a timed row's spread is its session's, judged by the verdict.
+* **A bare clock.** An experiment that timed its own launches (an event pair, a host clock) timed them back to back on one
+  warm fixture, a clock drift landing between its rows, on a stopwatch no session named. Guard: the lab's check refuses a
+  host stopwatch in a source; a launch's time is a timed row ([above](#timed)).
 * **A busy GPU.** Another consumer time-slices every kernel. Guard: the driver refuses above 5% utilization before a
   run (`--//measure/lab:force` to override).
 

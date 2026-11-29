@@ -14,7 +14,8 @@
 // four, its programmatic attribute off or on; the chain eager or as one graph). Read: the consumer's first CTA entry
 // after the producer's last CTA exit (the launch gap; below zero where the consumer was resident first), its first and
 // last plan read after that exit (the gap the plan's reader sees), the next producer's first entry after the consumer's
-// last exit, a pair's device span and its wall time, each the median of the chain's last seven pairs. Checked: every
+// last exit and a pair's device span, each the median of the chain's last seven pairs, and a pair's time launch to
+// finish, a timed row (the timing session's call of the chain, its buffers cleared before it, untimed). Checked: every
 // consumer thread read the plan word the host's copy of the search computes and its range's words, on buffers cleared
 // before each chain, so a read before the producer's writes fails the row.
 // TIMELINE: each kernel one warpgroup a CTA, no roles. The producer: its entry's timer read, the trigger, then CTA 0's
@@ -27,7 +28,6 @@
 #include "lab.cuh"
 
 #include <algorithm>
-#include <chrono>
 #include <string>
 #include <vector>
 
@@ -166,7 +166,8 @@ int main(int argc, char** argv) {
       }
       for (const bool graphed : {false, true}) {
         for (const bool programmatic : {false, true}) {
-          const auto chain = [&] {
+          //: the chain, every value it reads held by the lambda (the timing session's server calls it past this loop)
+          const auto chain = [=, &b] {
             for (int k = 0; k < kPairs; ++k) {
               unsigned long long* const at = marks + pair_marks * k;
               plan<<<grid, kThreads, 0, stream>>>(words + pair_words * k, plans + k, at, tags[k], rounds);
@@ -194,22 +195,24 @@ int main(int argc, char** argv) {
             LAB_CHECK(cudaGraphInstantiate(&exec, graph, 0));
             LAB_CHECK(cudaGraphDestroy(graph));
           }
-          const auto launch = [&] {
+          const auto launch = [graphed, exec, chain, stream] {
             if (graphed) LAB_CHECK(cudaGraphLaunch(exec, stream));
             else chain();
           };
-          lab::Samples entry_gap, first_read, last_read, next_entry, span, wall, produced, consumed;
-          long long failed = 0;
-          for (int r = -1; r < b.reps; ++r) {
+          //: before a chain, untimed: its buffers cleared, so a read before the producer's writes fails the row
+          const auto reset = [=] {
             LAB_CHECK(cudaMemsetAsync(words, 0, sizeof(uint32_t) * pair_words * kPairs, stream));
             LAB_CHECK(cudaMemsetAsync(plans, 0, sizeof(uint32_t) * kPairs, stream));
             LAB_CHECK(cudaMemsetAsync(marks, 0, sizeof(unsigned long long) * pair_marks * kPairs, stream));
             LAB_CHECK(cudaMemsetAsync(bad, 0, sizeof(int), stream));
             LAB_CHECK(cudaStreamSynchronize(stream));
-            const auto t0 = std::chrono::steady_clock::now();
+          };
+          lab::Samples entry_gap, first_read, last_read, next_entry, span, produced, consumed;
+          long long failed = 0;
+          for (int r = -1; r < b.reps; ++r) {
+            reset();
             launch();
             LAB_CHECK(cudaStreamSynchronize(stream));
-            const double secs = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
             int seen = 0;
             LAB_CHECK(cudaMemcpy(&seen, bad, sizeof(int), cudaMemcpyDeviceToHost));
             LAB_CHECK(cudaMemcpy(got.data(), marks, got.size() * sizeof(unsigned long long), cudaMemcpyDeviceToHost));
@@ -259,9 +262,7 @@ int main(int argc, char** argv) {
             produced.v.push_back(median(pd));
             consumed.v.push_back(median(cd));
             span.v.push_back((c_out[kPairs - 1] - p_in[1]) / (kPairs - 1));
-            wall.v.push_back(secs * 1e6 / kPairs);
           }
-          if (exec) LAB_CHECK(cudaGraphExecDestroy(exec));
           const std::string name = std::string(graphed ? "a graph" : "eager") + ", " +
                                    (programmatic ? "programmatic" : "plain") + " launch, the search " +
                                    std::to_string(rounds) + " rounds, the prologue " +
@@ -277,10 +278,11 @@ int main(int argc, char** argv) {
           b.record(name + ": the producer's span", "nanoseconds", produced);
           b.record(name + ": the consumer's span", "nanoseconds", consumed);
           b.record(name + ": a pair's device span", "nanoseconds", span);
-          b.record(name + ": a pair's wall time", "microseconds", wall);
+          b.timed(name + ": a pair's time, launch to finish", "microseconds", launch, reset,
+                  lab::Timing{.per = kPairs, .stream = stream});
         }
       }
     }
   }
-  return 0;
+  return b.serve();
 }

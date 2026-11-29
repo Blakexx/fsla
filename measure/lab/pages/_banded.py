@@ -4,9 +4,9 @@
 bands: `RUNS` (each run's id, the date its predictions were written before it, their basis, and its CLAIMS -- a figure
 of the record's rows, by a label, with its band) is the one statement of the predictions; `write_banded` rewrites the
 page from its first `PREDICTION` line to its end: every run's claims, then the newest sample's figures against the
-claims of the run that recorded it, and whether each held. Where no sample is pinned yet, it writes the predictions
-alone. It REFUSES where the record holds a failed check, was recorded by a run `RUNS` does not hold, or lacks a row a
-claim reads (`Record`)."""
+claims of the run that recorded it, and whether each held -- a timed row's figure the timing session's of the record's
+commit (`_record.py`'s `with_timed`). Where no sample is pinned yet, it writes the predictions alone. It REFUSES where
+the record holds a failed check, was recorded by a run `RUNS` does not hold, or lacks a row a claim reads (`Record`)."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass
 
-from _record import Record, card, read
+from _record import Record, card, read, timed_line, with_timed
 
 #: the run not yet recorded: its predictions stand alone until its sample is pinned and takes its id
 PENDING = "pending"
@@ -60,20 +60,25 @@ def write_banded(root: pathlib.Path, data: pathlib.Path, instance: str, experime
     claims = {rid: cs for rid, _, _, cs in runs}
     if run not in claims:
         raise SystemExit(f"lab page: the newest sample's run {run} states no predictions in RUNS: none was written before it")
-    R = Record({r["name"]: r["median"] for r in d["results"]})
+    every, session = with_timed(data, sample)
+    R = Record({name: r["median"] for name, r in every.items()})
     rows = []
     for c in claims[run]:
         f = c.figure(R)
         verdict = "held" if c.lo <= f <= c.hi else "MISSED"
         rows.append(f"| {c.label} | {f:,.2f} {c.unit} | {_band(c)} | {verdict} |")
     table = "\n".join(["| the figure | measured | the prediction | held |", "|---|---:|---|---|"] + rows)
-    spread = max((r["max"] - r["min"]) / r["median"] for r in d["results"] if r["median"])
+    timed = {t["name"] for t in d.get("timed", [])}
+    spreads = [(r["max"] - r["min"]) / r["median"] for n, r in every.items() if r["median"] and n not in timed]
+    ranges = [(r["q3"] - r["q1"]) / r["median"] for n, r in every.items() if r["median"] and n in timed]
+    spread = "; ".join(([f"the widest spread of a row {100 * max(spreads):.1f}%"] if spreads else [])
+                       + ([f"the widest interquartile range of a timed row {100 * max(ranges):.1f}%"] if ranges else []))
     checked = sum(1 for c in d["checks"] if c["lab"] == "check" and c["ok"])
-    figures = "\n".join(f"- {r['name']}: {r['median']:,.2f} {r['unit']}." for r in d["results"])
+    figures = "\n".join(f"- {r['name']}: {r['median']:,.2f} {r['unit']}." for r in every.values())
     text = "\n".join(paragraphs) + f"""
 MEASURED ({card(d['device'], instance)}, driver {d['driver']}; {d['date'][:10]}, the experiment at
-{d['git']['sha'][:8]}, run {run}; {d['reps']} repetitions, the {checked} checked variants exact; the median, the widest
-spread of a row {100 * spread:.1f}%; the clock as the card left it):
+{d['git']['sha'][:8]}, run {run}; {d['reps']} repetitions{timed_line(session)}; the {checked} checked variants exact; the
+median, {spread}; the clock as the card left it):
 
 {table}
 

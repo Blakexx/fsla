@@ -24,7 +24,7 @@ attribute off (plain) or on; the chain launched kernel by kernel (eager) or as o
 chain's last seven pairs: the consumer's first CTA entry after the producer's last CTA exit (the launch gap; below
 zero where the consumer was resident first), its first and last plan read after that exit (the gap the plan's reader
 sees), the next producer's first entry after the consumer's last exit, the two kernels' spans, a pair's device span
-and its wall time. Checked: every consumer thread read the plan word the host's copy of the search computes and its
+and its time launch to finish, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)). Checked: every consumer thread read the plan word the host's copy of the search computes and its
 range's words, on buffers cleared before each chain, so a read before the producer's writes fails the row.
 
 PREDICTED, before the run: plain launches leave some 1 to 4 us from the producer's exit to the consumer's entry,

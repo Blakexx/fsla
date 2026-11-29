@@ -33,7 +33,7 @@
 // what the readout's steps
 // wait behind: the readout and the drains with NO fold warp running (the image as it lies); every barrier's wait
 // by the instruction that may suspend its thread, where the others poll. With both sides and no access out, the
-// state and every output row are checked exactly, and a long call's span over its wall time reads the card's clock.
+// state and every output row are checked exactly, and a long call's span over its time (a timed row's) reads the card's clock.
 // (THE VECTOR-DRAIN rows' drain warp: a chunk's four 16-byte loads of the panel, then its four 16-byte adds.)
 // TIMELINE: a fold warpgroup's trip is a window: the image a tile group at a time, four -- the wait on the
 // readout's read of that group a window back, 4 stores a thread and their fence, the group's arrival -- then a
@@ -128,7 +128,6 @@
 // under the next window's image. NO LOAD OF A THROUGH OR A ONE-VIEW ROW'S LINES IS A STAGE AHEAD of its use: a fold thread has no register to
 // hold one across its steps, and what those loads cost in the trip that uses them is what the rows measure.
 // see docs/internals/tools/lab.md#carry-window
-#include <chrono>
 
 #include "lab.cuh"
 
@@ -2844,29 +2843,22 @@ void run(lab::Bench& b, uint32_t* waits, const uint32_t* values, const uint32_t*
     LAB_CHECK(cudaFree(rows));
   }
   //: the composed row's sites, and the read side's own but the fold's wait on a producer, which does not run there
-  //: the long call and its wall time also run for the winner's form and the big tables': the headline's rows
+  //: the long call also runs for the winner's form and the big tables': the headline's rows
   if constexpr (ROLES == (kFold | kRead) || ROLES == (kFold | kRead | kSuspend | kLean)
                 || ROLES == (kFold | kRead | kBig) || ROLES == (kFold | kRead | kSuspend | kLean | kBig)) {
-    //: THE CARD'S CLOCK: a long call's span in SM cycles over its wall time, the launch and its wait included (a
-    //: call of some 20 ms: they are under a percent of it)
+    //: THE LONG CALL (a call of some 20 ms, its launch and its wait under a percent of it): its span in SM cycles, the
+    //: kernel's own clocks, and its time launch to finish, a timed row scaled to 65,536 tokens (a window is 8 tokens a
+    //: CTA, the card's CTAs one a multiprocessor) -- the headline a drifting clock cannot touch. THE CARD'S CLOCK is the
+    //: reader's: the span's cycles over the call's time (measure/data.py's `LabSession`)
     constexpr int kLong = 4096;
-    lab::Samples clock_rate, wall;
-    for (int r = 0; r < 5; ++r) {
-      LAB_CHECK(cudaDeviceSynchronize());
-      const auto t0 = std::chrono::steady_clock::now();
-      kernel<<<b.sms, kLaunch, kSmemBytes>>>(b.times, waits, b.sinks, values, dense, state, out, rows, kLong);
-      LAB_CHECK(cudaDeviceSynchronize());
-      const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-      clock_rate.v.push_back(b.span(kWarps) / seconds / 1e9);
-      wall.v.push_back(seconds * 1000.0 * (65536.0 / (static_cast<double>(kLong) * 8 * b.sms)));
-    }
-    b.unchecked(name + ": the card's clock", "a rate read off this row's long call, which the row checks");
-    b.record(name + ": the card's clock, the long call's span over its wall time", "GHz", clock_rate);
-    //: THE WALL TIME, the headline a drifting clock cannot touch: the long call's seconds scaled to 65,536 tokens
-    //: (a window is 8 tokens a CTA, the card's CTAs one a multiprocessor)
-    b.unchecked(name + ": by wall time, scaled to 65,536 tokens",
-                "the same launches as the card's clock: the row checks the kernel");
-    b.record(name + ": the long call by wall time, scaled to 65,536 tokens", "milliseconds", wall);
+    const auto long_call = [kernel, sms = b.sms, times = b.times, waits, sinks = b.sinks, values, dense, state, out, rows] {
+      kernel<<<sms, kLaunch, kSmemBytes>>>(times, waits, sinks, values, dense, state, out, rows, kLong);
+    };
+    b.record(name + ": the long call's span", "cycles", b.variant(long_call, [&] { return b.span(kWarps); }));
+    b.unchecked(name + ": the long call, launch to finish, scaled to 65,536 tokens",
+                "the same launches as the long call's span: the row checks the kernel");
+    b.timed(name + ": the long call, launch to finish, scaled to 65,536 tokens", "milliseconds", long_call,
+            lab::Timing{.per = static_cast<double>(kLong) * 8 * b.sms / 65536.0, .scale = 1});
   }
   if (!(ROLES & (kNoLoads | kNoAdds | kNoImage | kNoClock)) && ROLES & kRead)
     for (int i = 0; i < kSites; ++i)
@@ -3686,5 +3678,5 @@ int main(int argc, char** argv) {
   run<kFold | kRead | kSuspend | kLean | kNoClock | kApart>(b, waits, values, dense, state, out);
   run<kFold | kFresh>(b, waits, values, dense, state, out);
   run<kFold | kRead | kSuspend | kLean | kNoClock | kFresh>(b, waits, values, dense, state, out);
-  return 0;
+  return b.serve();
 }

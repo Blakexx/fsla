@@ -4,12 +4,10 @@
 // left free or has left. METHOD: the two labs' own kernels, unchanged -- `carry_window`'s winner's form with the
 // den and no clock inside a role, on the cell's 128 CTAs of the card's 132 multiprocessors, and `intra_window`'s
 // form with the levels tile-major and the values token-major, 16 CTAs a window -- each over 16 calls of 65,536
-// tokens so a launch's own time is small beside them. Rows, by wall time a call: the carry alone, the intra alone,
+// tokens so a launch's own time is small beside them. Rows, timed rows, a call's time: the carry alone, the intra alone,
 // the two on one stream, the two on two streams. The kernels' outputs are their own labs' to check.
 // TIMELINE: the two kernels', each stated in its experiment's header; this experiment adds no device code.
 // see docs/internals/tools/lab.md#call-pair
-#include <chrono>
-
 #define main carry_window_main
 #include "carry_window.cu"
 #undef main
@@ -76,19 +74,11 @@ int main(int argc, char** argv) {
         intra.maps[0], intra.maps[1], intra.maps[2], intra.tiled, intra_times, intra.out, intra.den, kCalls,
         intra_window::kTiles);
   };
-  //: a row: its launches, timed wall to wall from a drained device, a call's share
+  //: a row: its launches, a timed row (the timing session's call, from a drained device, the two streams' launches
+  //: between its stopwatch's events on the default stream, which both streams are ordered with), a call's share
   const auto row = [&](const std::string& name, auto launches) {
-    lab::Samples ms;
-    launches();
-    LAB_CHECK(cudaDeviceSynchronize());
-    for (int r = 0; r < b.reps; ++r) {
-      const auto t0 = std::chrono::steady_clock::now();
-      launches();
-      LAB_CHECK(cudaDeviceSynchronize());
-      ms.v.push_back(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count() * 1000.0 / kCalls);
-    }
-    b.unchecked(name, "a pair of kernels each checked in its own experiment; this row is their wall time");
-    b.record(name, "milliseconds a call of 65,536 tokens", ms);
+    b.unchecked(name, "a pair of kernels each checked in its own experiment; this row is their time");
+    b.timed(name, "milliseconds a call of 65,536 tokens", launches, lab::Timing{.per = kCalls, .scale = 1});
   };
   row("the carry alone", [&] { launch_carry(first); });
   row("the intra alone", [&] { launch_intra(first); });
@@ -104,5 +94,5 @@ int main(int argc, char** argv) {
     launch_intra(second);
     launch_carry(first);
   });
-  return 0;
+  return b.serve();
 }

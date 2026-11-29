@@ -1,13 +1,14 @@
 """THE LAB'S EXPERIMENTS: one target each (bazel/lab.bzl, docs/internals/tools/lab.md#graph), built by the graph's CUDA rule for sm_90a,
 read by the graph's disassemblers and checked by the lab's checks as the target's validation (`bazel build //measure/lab:<name>`);
 its ROWS are builds of device actions routed by their needs (`bazel build //measure/lab:<name>.store` measures it on a platform that
-serves them and stores its record in the data repository at `<name>.run`'s label: docs/internals/tools/lab.md#rows), and its run
-target reads its build (`bazel run //measure/lab:<name>.lab -- sass`)."""
+serves them and stores its record in the data repository at `<name>.run`'s label: docs/internals/tools/lab.md#rows), its TIMED ROWS
+are timing entries of a session measured as a device action (`bazel build //measure/lab:<name>.session.store`:
+docs/internals/tools/lab.md#timed), and its run target reads its build (`bazel run //measure/lab:<name>.lab -- sass`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag", "string_flag", "string_list_flag")
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "include_root", "tree_part", "workspace_stamp")
-load("//bazel:lab.bzl", "lab_checked_test", "lab_experiment")
+load("//bazel:lab.bzl", "lab_cell", "lab_checked_test", "lab_experiment")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -94,6 +95,36 @@ _DEPS = {
     "produce_skeleton": ["//csrc/fsla:headers"],
 }
 
+#: THE TIMED ROWS each experiment's binary reaches (`Bench::timed`, docs/internals/tools/lab.md#timed): a launch's time, read by
+#: the timing session alone, one entry a row (`lab_session`); the plain run refuses an experiment that reaches another count
+TIMED_ROWS = {
+    "call_pair": 5,
+    "carry_plan": 60,
+    "carry_token": 1,
+    "carry_window": 4,
+    "decode_ring": 78,
+    "decode_step": 37,
+    "dependent_launch": 3,
+    "l2_policy": 4,
+    "launch_gap": 24,
+    "produce_skeleton": 6,
+    "reader_factor": 2,
+    "stream_rate": 10,
+    "write_pattern": 5,
+}
+
+#: THE LAB'S CELL, every timed row's: the experiment's own inputs, which its binary draws (`measure/lab/entry.py`'s `fixture`)
+lab_cell(name = "fixture")
+
+#: what a timed row's bundle runs: the lab's entry executor and the package it is in
+filegroup(
+    name = "entry_code",
+    srcs = [
+        "entry.py",
+        "//measure:lab_data",
+    ],
+)
+
 #: the experiments whose kernels are compiled a kernel a unit (`kernel_units`, docs/internals/tools/lab.md#units): how many
 #: kernels each parts out of its host's unit
 _KERNEL_UNITS = {}
@@ -104,6 +135,7 @@ _KERNEL_UNITS = {}
     includes = _INCLUDES.get(src[len("experiments/"):-len(".cu")], []),
     deps = _DEPS.get(src[len("experiments/"):-len(".cu")], []),
     kernel_units = _KERNEL_UNITS.get(src[len("experiments/"):-len(".cu")], 0),
+    timed_rows = TIMED_ROWS.get(src[len("experiments/"):-len(".cu")], 0),
 ) for src in glob(["experiments/*.cu"])]
 
 #: THE GATE'S LAB BUILD (`//:gate`): every experiment's checked build -- its compile, its facts and its LabCheck -- so a commit that

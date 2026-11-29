@@ -578,6 +578,18 @@ def collective_selected(path: Path) -> list[int]:
     return [text.count("\n", 0, m.start()) + 1 for m in _SELECTED.finditer(text)]
 
 
+#: A HOST STOPWATCH in an experiment's source: a launch's time is the timing session's alone (`Bench::timed`,
+#: docs/internals/tools/lab.md#timed), never an event pair or a host clock the experiment reads itself
+_STOPWATCH = re.compile(r"\bcudaEventElapsedTime\s*\(|\bstd::chrono::\w*clock::now\s*\(|\b(?:clock_gettime|gettimeofday)\s*\(")
+
+
+def host_stopwatch(path: Path) -> list[int]:
+    """The lines of an experiment's source that read a host stopwatch: a launch timed by the experiment itself, the bare
+    clock the timing session replaces (docs/internals/tools/lab.md#timed)."""
+    text = re.sub(r"//[^\n]*", "", path.read_text())
+    return [text.count("\n", 0, m.start()) + 1 for m in _STOPWATCH.finditer(text)]
+
+
 def timeline(path: Path) -> bool:
     """Whether the experiment's header comment states its TIMELINE: each phase's stream, and which load is a stage
     ahead of which use (KERNEL_STANDARDS section 32, written before the kernel)."""
@@ -791,12 +803,15 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
 
 def experiment_check(built: Built, expected: list[dict], kernels: list[str], stepped: list[str]) -> list[str]:
     """THE CHECKS OF THE EXPERIMENT WHOLE, over every unit's `kernels` and `stepped` ones (demangled): each count it expects names a
-    kernel, each bound one with tensor steps (`bound_failures`), and its source states its TIMELINE and takes no collective as an
-    operand of a conditional."""
+    kernel, each bound one with tensor steps (`bound_failures`), its source reads no host stopwatch (`host_stopwatch`), states its
+    TIMELINE and takes no collective as an operand of a conditional."""
     failures = [f"no kernel matches {e['kernel']!r}" for e in expected
                 if e["op"] not in HAZARDS and not any(re.search(e["kernel"], k) for k in kernels)]
     failures += bound_failures(expected, stepped)
     experiment = built.name
+    for at in host_stopwatch(experiments()[experiment]):
+        failures.append(f"{experiment}: line {at}: a host stopwatch -- a launch's time is a timed row, `Bench::timed`, which the "
+                        "timing session calls interleaved on its one stopwatch (docs/internals/tools/lab.md#timed)")
     if experiment not in _PRE_TIMELINE:
         if not timeline(experiments()[experiment]):
             failures.append(f"{experiment}: its header states no TIMELINE -- each phase's stream and which load is a "
@@ -1065,6 +1080,8 @@ def execute(binary: Path, reps: int, extra: list[str], timeout: int, traces: boo
             results.append({**item, **summarize(item["samples"])})
         elif item["lab"] in ("check", "unchecked"):
             device.setdefault("_checks", []).append(item)
+        elif item["lab"] == "timed":
+            device.setdefault("_timed", []).append({k: v for k, v in item.items() if k != "lab"})
     if out is not None:
         for path in sorted((out / "records").glob("*.record.json")):
             record = json.loads(path.read_text())
@@ -1084,14 +1101,15 @@ def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
 
 def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
     """KERNEL_STANDARDS section 29: the variants whose outputs failed their check, and (past the debts) the recorded
-    variants with neither a check nor a stated reason for none -- a result belongs to the variant whose label it starts
-    with."""
+    variants -- a result, or a timed row the session will time -- with neither a check nor a stated reason for none: a
+    row belongs to the variant whose label it starts with."""
     checks = device.get("_checks", [])
     bad = [f"{c['variant']}: {c['detail']}" for c in checks if c["lab"] == "check" and not c["ok"]]
     if name in _PRE_29:
         return bad
     covered = [c["variant"] for c in checks]
-    bad += [f"{r['name']}: no output check" for r in results if not any(r["name"].startswith(v) for v in covered)]
+    rows = [*results, *device.get("_timed", [])]
+    bad += [f"{r['name']}: no output check" for r in rows if not any(r["name"].startswith(v) for v in covered)]
     return bad
 
 
@@ -1127,7 +1145,17 @@ def untraced(name: str, source: str, device: dict) -> list[str]:
     return composed(source)
 
 
+def declared_timed(device: dict) -> list[dict]:
+    """THE TIMED ROWS the run reached (`Bench::timed`, docs/internals/tools/lab.md#timed): each a row's name, unit, the
+    figure's divisor, scale and bytes, and whether it resets, in the order reached (a row's ordinal its entry's `row`).
+    Their times are the timing session's (`<name>.session.store`), never this run's."""
+    return device.get("_timed", [])
+
+
 def report(name: str, arch: str, device: dict, results: list[dict], reps: int) -> None:
+    if not results:
+        print(f"{name} on {device.get('name')} ({arch}): no row read by the kernel's own clocks")
+        return
     width = max(len(r["name"]) for r in results)
     print(f"{name} on {device.get('name')} ({arch}), {reps} repetitions -- median [min, max]")
     for r in results:
@@ -1143,7 +1171,7 @@ def body_of(name: str, arch: str, device: dict, results: list[dict], table: dict
     inputs' digests, the grid held to `blocks`), the results with their samples and checks, each kernel's registers and
     leading opcodes, and the counters -- or `refused`, the written exception of a host that grants none, in their place."""
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "device": device.get("name"),
-            "checks": device.get("_checks", []),
+            "checks": device.get("_checks", []), "timed": declared_timed(device),
             "driver": driver, "toolkit": built["toolkit"], "git": built["git"], "reps": reps, "date": date,
             "utilization_before": utilization, "inputs": digests, "results": results,
             "kernels": {k: {"regs": v.get("regs"), "ops": dict(Counter(v["ops"]).most_common(12))}
@@ -1223,10 +1251,12 @@ def _grid(extra: list[str], blocks: int) -> list[str]:
 
 
 def timed(name: str, opts) -> int:
-    """A ROW'S TIMED ACTION (`<name>.timed`, sm_90a with the device to itself): the inputs, a quiet GPU, the timed
-    repetitions under the kill timeout, the outputs' checks and the traced rows' soundness, written into `opts.out`
-    (`TIMED`, `trace/row<i>.json`) under the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`,
-    a no-op where the platform holds it). A refusal writes nothing and fails the action."""
+    """A ROW'S PLAIN RUN (`<name>.timed`, sm_90a with the device to itself): the inputs, a quiet GPU, the repetitions read
+    by the kernel's own clocks under the kill timeout, the outputs' checks, the traced rows' soundness and the TIMED ROWS
+    the run reaches (`Bench::timed`: declared, each run twice untimed, their count the BUILD's `--timed-rows`; their times
+    are the timing session's, `<name>.session.store`, never this run's), written into `opts.out` (`TIMED`,
+    `trace/row<i>.json`) under the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`, a no-op where
+    the platform holds it). A refusal writes nothing and fails the action."""
     from fsla_devtools.locks.gpu import gpu_lock
     from fsla_devtools.results import run_id
 
@@ -1251,6 +1281,14 @@ def timed(name: str, opts) -> int:
     wrong = unverified(name, device, results)
     if wrong:
         print(f"lab: {name}'s outputs are not verified, not recorded:", *wrong, sep="\n  ")
+        return 1
+    reached = declared_timed(device)
+    for row in reached:
+        print(f"  timed row {row['row']}: {row['name']} ({row['unit']}): the timing session's, `{name}.session.store`")
+    if len(reached) != opts.timed_rows:
+        print(f"lab: {name} reaches {len(reached)} timed rows (`Bench::timed`) and its BUILD declares {opts.timed_rows} "
+              f"(measure/lab/BUILD.bazel's TIMED_ROWS): its timing session's entries are one a row, so the two agree, "
+              "not recorded")
         return 1
     #: warpline's `check` on each traced row's record (a device run is `warpline run`'s, so warpline's package is here): a
     #: record with findings is not recorded
@@ -1802,6 +1840,9 @@ def main() -> int:
     for row in (tm, cd, sm):
         row.add_argument("--blocks", type=int, default=0, help="the grid held to N CTAs, a lighter load: a record of its own")
     tm.add_argument("--reps", type=int, default=7)
+    tm.add_argument("--timed-rows", type=int, default=0,
+                    help="the timed rows the experiment declares (measure/lab/BUILD.bazel's `TIMED_ROWS`): its timing "
+                         "session's entries, one a row, which the run must reach")
     tm.add_argument("--timeout", type=int, default=900, help="seconds before the experiment is killed")
     for row in (tm, sm):
         row.add_argument("--force", action="store_true", help="measure on a busy GPU; record past the budget")

@@ -498,8 +498,8 @@ barrier); every barrier's wait by the instruction that may suspend its thread (`
 other rows poll (`test_wait` in a loop, an instruction every trip of every waiting warp). THE FOLD'S, THE READOUT'S AND THE DRAIN WARPS'
 WAITS at their barriers are clocked, and the readout's cycles FORMING its steps' A (the coefficients' rounds and
 the 32 words held) apart from those IN ITS STEPS (the fence, 8 steps, the commit, the next chunk's 8 loads issued,
-the wait). THE CARD'S CLOCK and the long call's WALL TIME are read from each
-headline row's own long calls -- the baseline, the winner's form and the big-table composed rows -- each record
+the wait). THE LONG CALL'S TIME, launch to finish, is a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)), and THE CARD'S CLOCK
+its span's cycles over that time, read from each headline row's own long calls -- the baseline, the winner's form and the big-table composed rows -- each record
 named by its row. With both sides and nothing taken out, the fold's state and
 every output row are checked exactly against the host's: the state summed in integers, the image its truncation to
 bf16, a line its rounding to f16. The fold's state is stored out for that checked call alone: a timed call leaves it in

@@ -108,26 +108,13 @@ void run(lab::Bench& b, const uint4* stream, const uint4* table, uint32_t* sums)
       wrong += got[static_cast<size_t>(blk) * kThreads + tid] != want;
     }
   b.check(name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(got.size()) + " chains differ");
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  lab::Samples us;
-  const lab::Samples cycles = b.variant(
-      [&] {
-        LAB_CHECK(cudaEventRecord(e0));
-        kernel<<<b.sms, kThreads>>>(b.times, stream, table, sums, per, trips);
-        LAB_CHECK(cudaEventRecord(e1));
-      },
-      [&] {
-        float ms = 0;
-        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-        us.v.push_back(ms * 1000.0);
-        return b.span(kThreads >> 5) / trips;
-      });
+  //: the trip's cycles, the kernel's own clocks; the launch's time, a timed row
+  const auto go = [kernel, sms = b.sms, times = b.times, stream, table, sums, per, trips] {
+    kernel<<<sms, kThreads>>>(times, stream, table, sums, per, trips);
+  };
+  const lab::Samples cycles = b.variant(go, [&] { return b.span(kThreads >> 5) / trips; });
   b.record(name + ": a trip", "cycles a trip a CTA (64 KB of the stream, 64 KB of the table)", cycles);
-  b.record(name + ": the launch", "microseconds", us);
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  b.timed(name + ": the launch", "microseconds", go);
 }
 
 int main(int argc, char** argv) {
@@ -155,5 +142,5 @@ int main(int argc, char** argv) {
     run<0, 40>(b, stream, table, sums);
     run<1, 40>(b, stream, table, sums);
   }
-  return 0;
+  return b.serve();
 }

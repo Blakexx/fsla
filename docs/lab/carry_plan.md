@@ -8,13 +8,13 @@ and the carry launches dependent on it so the search hides behind the carry's pr
 carry see when it is launched dependent on it -- eager and in a CUDA graph, against the same pair launched plainly?
 
 THE FORM. The production launch ([`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md)) on the desk's twelve cells (as
-[`carry_carve`](carry_carve.md)'s), each masked level-side's mask random at its density (a bit live at `4 / w`): ALONE, its device span by events,
+[`carry_carve`](carry_carve.md)'s), each masked level-side's mask random at its density (a bit live at `4 / w`): ALONE, its device span, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)),
 at the default writers (the fewest items a writer, [`carry_plan.md`](../internals/carry_plan/carry_plan.md#writers)) and at a quarter of the SMs, each beside THE SAME GRID IDLE (a kernel of its grid, threads and shared
 bytes that does nothing, launched as the planning launch is: the launch's own cost from an idle card). THE PAIR, at the default writers, at the design cell and the longest search's
 (four sparse levels of 16): a chain of eight (plan, carry) pairs on one stream, the carry the carry's entry
 ([`carry_entry.md`](../internals/carry/carry_entry.md): the carry's arguments, its prologue as designed, the roles' registers, the wait, the plan's read)
 with a stub body, at the carry's grid (the state's leaves over a CTA's), launched four ways (eager or a graph; the carry's programmatic attribute off or
-on), and the carry's chain alone (eager, a graph). Read: a pair's device span by events over the chain; from the carry's stamps (`%globaltimer` at its entry,
+on), and the carry's chain alone (eager, a graph). Read: a pair's device span, a timed row over the chain; from the carry's stamps (`%globaltimer` at its entry,
 its prologue's end and its wait's return) its prologue and its wait past the prologue, each the median over the chain's last seven pairs of the median over
 its CTAs. The plan's visible cost is the pair's span less the carry's alone. Checked: the record against the host's search of the same cell (the same
 header's), every range word against the host's OR of the masks at the record's tiles, the flag words cleared, every carry thread's read of the box.

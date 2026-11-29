@@ -16,8 +16,8 @@
 // function's (`plan::decode_grid`). The plane holds small integers (an s16 hi at exponent -8, a zero lo, a mass of 1
 // to 8), every live digit is 255 under a scale of 1 (an amplitude of exactly 1), the value integers: every sum is exact
 // and order-free, so the check compares every query head's output with the host's bit for bit, and every leaf the
-// first head wrote byte for byte. A row is the launch's time by events; its bytes are the work function's
-// (measure/floors/decode_step_work.py), the device's 64-byte grain.
+// first head wrote byte for byte. A row is the launch's time, a timed row (the timing session's); its bytes are the
+// work function's (measure/floors/decode_step_work.py), the device's 64-byte grain.
 // TIMELINE: a CTA's visit (its first its own index) is its prologue (three CTA barriers, each warp's first take under
 // them), then each warp's walk -- take a block of positions a block ahead, issue an item's copies into its ring K - 1
 // items ahead of its compute, compute it from shared memory, its own sync the slot's release -- then the finish (two
@@ -305,22 +305,12 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   b.check(name, wrong == 0 && bytes_wrong == 0,
           std::to_string(wrong) + " outputs and " + std::to_string(bytes_wrong)
               + " written bytes differ");
-  //: THE TIME: events around each launch (the plane advances every launch; its bytes are the step's whatever it holds)
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  const lab::Samples us = b.variant(
-      [&] {
-        LAB_CHECK(cudaEventRecord(e0));
-        kernel<<<p.ctas, kThreads, kSmem>>>(p, b.times, rows);
-        LAB_CHECK(cudaEventRecord(e1));
-      },
-      [&] {
-        float ms = 0;
-        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-        return static_cast<double>(ms) * 1e3;
-      });
-  b.record(name, "us a step", us);
+  //: THE TIME: the launch a timed row (the plane advances every launch; its bytes are the step's whatever it holds); its
+  //: reset, untimed, holds the L2's fetch grain at the cell's (another row's call may leave the device's)
+  const size_t grain = cell.grain ? static_cast<size_t>(cell.grain) : device_grain;
+  b.timed(
+      name, "us a step", [kernel, p, times = b.times, rows] { kernel<<<p.ctas, kThreads, kSmem>>>(p, times, rows); },
+      [grain] { LAB_CHECK(cudaDeviceSetLimit(cudaLimitMaxL2FetchGranularity, grain)); });
   if (trace) {
     std::vector<std::string> roles(kWarps, "walker");
     const std::vector<std::pair<uint32_t, std::string>> names = {
@@ -341,19 +331,8 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
       stamped.push_back(p.ctas / 2);
     b.trace(name, rows, kWarps, stamped, roles, names);
   }
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
   LAB_CHECK(cudaDeviceSetLimit(cudaLimitMaxL2FetchGranularity, device_grain));
-  for (int l = 0; l < 2; ++l) {
-    LAB_CHECK(cudaFree(dw[l]));
-    LAB_CHECK(cudaFree(dr[l]));
-  }
-  LAB_CHECK(cudaFree(dscale));
-  LAB_CHECK(cudaFree(dv));
-  LAB_CHECK(cudaFree(plane));
-  LAB_CHECK(cudaFree(yacc));
-  LAB_CHECK(cudaFree(y));
-  LAB_CHECK(cudaFree(queue));
+  //: the row's buffers are kept: the timing session's server calls its launch once `main` reaches `serve`
 }
 
 //: a cell's row at its group's arm
@@ -367,7 +346,7 @@ void run_cell(lab::Bench& b, const Cell& cell, int trace, unsigned long long* ro
     run<DV, 1>(b, cell, trace, rows);
 }
 
-//: A LAUNCH ROW: the empty body on `ctas` CTAs, timed by events as a step's row is
+//: A LAUNCH ROW: the empty body on `ctas` CTAs, a timed row as a step's row is
 template <int DV>
 void launch_row(lab::Bench& b, int ctas, unsigned long long* rows) {
   using S = dd::Step<Bt, DV, 2, 1>;
@@ -378,23 +357,12 @@ void launch_row(lab::Bench& b, int ctas, unsigned long long* rows) {
   const std::string name = "LAUNCH, the step's shape and an empty body, " + std::to_string(ctas)
                            + (ctas == 1 ? " CTA" : " CTAs") + ", d_v " + std::to_string(DV);
   b.unchecked(name, "the launch alone: its body returns at once, so there is nothing to check");
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  const lab::Samples us = b.variant(
-      [&] {
-        LAB_CHECK(cudaEventRecord(e0));
-        launch_only<DV><<<ctas, kThreads, kSmem>>>(p, b.times, rows);
-        LAB_CHECK(cudaEventRecord(e1));
-      },
-      [&] {
-        float ms = 0;
-        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-        return static_cast<double>(ms) * 1e3;
-      });
-  b.record(name, "us a step", us);
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  //: the launch a timed row, at the device's own L2 fetch grain
+  size_t grain = 0;
+  LAB_CHECK(cudaDeviceGetLimit(&grain, cudaLimitMaxL2FetchGranularity));
+  b.timed(
+      name, "us a step", [ctas, p, times = b.times, rows] { launch_only<DV><<<ctas, kThreads, kSmem>>>(p, times, rows); },
+      [grain] { LAB_CHECK(cudaDeviceSetLimit(cudaLimitMaxL2FetchGranularity, grain)); });
 }
 
 }  // namespace decode_step
@@ -484,6 +452,5 @@ int main(int argc, char** argv) {
     }
   //: the tail's row: every CTA's phases stamped, traced alone
   run_cell<64>(b, every_end, 1, rows);
-  LAB_CHECK(cudaFree(rows));
-  return 0;
+  return b.serve();
 }

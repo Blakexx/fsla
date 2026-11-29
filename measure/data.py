@@ -7,12 +7,16 @@ and a tool reads lives. The graph hands its root to what reads it as `FSLA_DATA`
 `lab_record`: the newest sample of its question (`lab_semantics`) that the experiment's run target wrote through the
 results store (`fsla_devtools.results`) at its own label, `@fsla//measure/lab:<experiment>.run` (the row's record, a device
 action's sample directory the store step stores: docs/internals/tools/lab.md#rows).
+A lab experiment's TIMED ROWS (a launch's time, `Bench::timed`) are not in its record: they are members of its timing
+session, stored at the session's own label, `@fsla//measure/lab:<experiment>.session` (docs/internals/tools/lab.md#timed), and
+read through `lab_session`, the session of the record's own commit; `timed_rows` is a record's rows with them.
 docs/measurement.md#the-data.
 """
 from __future__ import annotations
 
 import json
 import os
+import statistics
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -81,3 +85,90 @@ def lab_record(experiment: str, arch: str, *, kind: str = "run", blocks: int = 0
         raise SystemExit(f"no lab record of {json.dumps(semantics, sort_keys=True)} at {store.label} -- the "
                          f"experiment has not been run and stored (`bazel build //measure/lab:{experiment}.store`)")
     return LabSample(store, ok[0])
+
+
+def _commits(sample: dict) -> set[str]:
+    """The commits a stored timing ran: every bundle's stamp in its provenance."""
+    return {stamp.get("git_sha") for stamp in sample.get("provenance", {}).get("checkouts", {}).values()}
+
+
+def _figure(built: dict, ms: float) -> float:
+    """A timed row's figure from a call's milliseconds (`lab.cuh`'s `Timing`): its bytes over the time in GB/s where it moves
+    bytes, else the time times its scale over its divisor."""
+    if built["bytes"]:
+        return built["bytes"] / (ms * 1e6)
+    return ms * built["scale"] / built["per"]
+
+
+@dataclass(frozen=True)
+class LabSession:
+    """One stored sample of a lab experiment's timing session: its output (`session.json`, fsla-devtools' session program's)."""
+
+    store: Store
+    sample: dict
+
+    def body(self) -> dict:
+        return json.loads(self.store.output(self.sample).read_text())
+
+    @property
+    def run(self) -> str:
+        return self.sample["run"]
+
+    @property
+    def cited(self) -> str:
+        return f"{PREFIX}records/{label_path(self.store.label).as_posix()}/{self.sample['output']}"
+
+    def rows(self) -> dict[str, dict]:
+        """Each timed row its members timed, by name: its unit; the median, least, most and quartiles of its figure over the
+        session's samples (every round's every rep); the median milliseconds of a call; and the samples' count. A member that
+        did not set up or failed a call is no row."""
+        body = self.body()
+        out = {}
+        for member in body["members"]:
+            if member.get("status") != "ok":
+                continue
+            built = member["built"]
+            ms = [x["ms"] for x in body["samples"] if x["member"] == member["id"]]
+            if not ms:
+                continue
+            figures = sorted(_figure(built, m) for m in ms)
+            n = len(figures)
+            out[built["name"]] = {"name": built["name"], "unit": built["unit"], "median": statistics.median(figures),
+                                  "min": figures[0], "max": figures[-1], "q1": figures[int(0.25 * n)],
+                                  "q3": figures[int(0.75 * n)], "ms": statistics.median(ms), "samples": n,
+                                  "sms": built.get("sms")}
+        return out
+
+
+def lab_session(experiment: str, *, commit: str | None = None, data: Path | None = None) -> LabSession:
+    """THE NEWEST STORED SESSION of `experiment`'s timed rows at its label (`@fsla//measure/lab:<experiment>.session`), of the
+    commit `commit` where given (a record's own: its timed rows ran by the same code), in the pinned data or in `data`;
+    refused by name where none is stored."""
+    store = Store(f"@fsla//measure/lab:{experiment}.session", (data or root()) / "records")
+    ok = [s for s in store.samples() if s["ok"] and (commit is None or commit in _commits(s))]
+    if not ok:
+        raise SystemExit(f"no timing session of {experiment}'s timed rows" + (f" at commit {commit[:12]}" if commit else "")
+                         + f" at {store.label} -- its timed rows have not been timed and stored (`bazel build "
+                         f"//measure/lab:{experiment}.session.store`)")
+    return LabSession(store, ok[0])
+
+
+def timed_rows(record: LabSample, data: Path | None = None) -> tuple[dict[str, dict], LabSession | None]:
+    """A RECORD'S ROWS WITH ITS TIMED ROWS: its results by name, and -- where the record declares timed rows (its `timed`) --
+    each timed row's figure from the session of the record's own commit (`lab_session`), and that session. A record the lab
+    wrote before its timed rows were the session's holds every row in its results, and no session; so does one held to a grid
+    (`blocks`) other than the session's, which times the experiment's own."""
+    body = record.body()
+    rows = {r["name"]: r for r in body["results"]}
+    if not body.get("timed"):
+        return rows, None
+    session = lab_session(body["experiment"], commit=body["git"]["sha"], data=data)
+    timed = session.rows()
+    #: a session times the experiment's own grid: a record held to another (`blocks`) has no timed rows of its grid
+    if body.get("blocks") and any(r["sms"] != body["blocks"] for r in timed.values()):
+        return rows, None
+    missing = [t["name"] for t in body["timed"] if t["name"] not in timed]
+    if missing:
+        raise SystemExit(f"the timing session {session.cited} timed no row {missing[0]!r} of {record.cited}: a member that did not "
+                         "set up is that row's refusal, in the session's members")
+    return rows | {t["name"]: timed[t["name"]] for t in body["timed"]}, session

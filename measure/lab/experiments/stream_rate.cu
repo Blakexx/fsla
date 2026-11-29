@@ -140,27 +140,14 @@ void run(lab::Bench& b, const stream_rate::Row& row, const uint4* src, uint4* ds
   }
   b.check(row.name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(checked) + " words differ");
 
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
+  //: a CTA's bytes a cycle, the kernel's own clocks; the device's GB/s, a timed row over the bytes the launch moves
   const double moved = static_cast<double>(row.units) * kUnitBytes * (MODE == kCopy ? 2 : 1);
-  lab::Samples per_sm;
-  const lab::Samples device = b.variant(
-      [&] {
-        LAB_CHECK(cudaEventRecord(e0));
-        kernel<<<grid, kThreads>>>(b.times, src, dst, sums, row.walk, row.units);
-        LAB_CHECK(cudaEventRecord(e1));
-      },
-      [&] {
-        float ms = 0;
-        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-        per_sm.v.push_back(moved / b.span(kThreads >> 5, grid));
-        return moved * grid / (ms * 1.0e6);
-      });
-  b.record(std::string(row.name) + ": the device", "GB/s", device);
+  const auto go = [kernel, grid, times = b.times, src, dst, sums, walk = row.walk, units = row.units] {
+    kernel<<<grid, kThreads>>>(times, src, dst, sums, walk, units);
+  };
+  const lab::Samples per_sm = b.variant(go, [&] { return moved / b.span(kThreads >> 5, grid); });
   b.record(std::string(row.name) + ": a CTA", "bytes a cycle an SM", per_sm);
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+  b.timed(std::string(row.name) + ": the device", "GB/s", go, lab::Timing{.bytes = moved * grid});
 }
 
 int main(int argc, char** argv) {
@@ -218,5 +205,5 @@ int main(int argc, char** argv) {
   run<kReadL2>(b, rows[7], src, dst, sums);
   run<kReadL2>(b, rows[8], src, dst, sums);
   run<kReadL2>(b, rows[9], src, dst, sums);
-  return 0;
+  return b.serve();
 }

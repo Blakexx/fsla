@@ -1,6 +1,8 @@
 // measure/lab/lab.cuh -- THE LAB'S KIT: what every experiment shares -- a warp's cycles over a region, a sink the
-// compiler cannot drop, the atoms as PTX, and the host runner that launches a variant, repeats it, prints one JSON line
-// a result and declares the SASS each kernel must contain (checked by `tools/lab.py` before any number is kept).
+// compiler cannot drop, the atoms as PTX, and the host runner that launches a variant, repeats it and reads the
+// kernel's own clocks, prints one JSON line a result, declares the SASS each kernel must contain (checked by
+// `tools/lab.py` before any number is kept) and serves a TIMED row's launch to fsla-devtools' timing session, the one
+// stopwatch a launch's time is read by (`Bench::timed`, `Bench::serve`).
 // see docs/internals/tools/lab.md
 #pragma once
 
@@ -14,6 +16,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <dlfcn.h>
+#include <functional>
+#include <iostream>
 #include <map>
 #include <memory>
 #include <set>
@@ -776,16 +780,34 @@ struct Samples {
 };
 
 //: THE RUNNER. `--expect` prints the declared SASS and runs nothing; otherwise each `variant` warms up once, repeats
-//: `--reps` times, and `record` prints a result as one JSON line `tools/lab.py` reads. The run is warpline's
+//: `--reps` times reading the kernel's OWN clocks (`WarpClock`, `WarpSpan`, `%globaltimer` marks: attribution, never a
+//: launch's time), and `record` prints a result as one JSON line `tools/lab.py` reads. A launch's TIME is never read
+//: here: a row that times a launch is a TIMED row (`timed`), declared to the plain run and served, under `--serve`, to
+//: fsla-devtools' timing session (`serve`, the lab's entry executor `measure/lab/entry.py`), which times it interleaved
+//: with the experiment's other timed rows on one stopwatch (docs/internals/tools/lab.md#timed). The run is warpline's
 //: (`warpline run`, docs/internals/tools/lab.md#warpline-run): everything the experiment launches after its set-up is inside
 //: one marked region (`warpline::run::Region`, from the end of the constructor to the destructor), so a profiled run
 //: (`warpline run --profile`, the profiler from start off) captures every launch, as a profiler from the start did, and a
 //: traced row is a record of the run (`trace`).
+//: A TIMED ROW'S FIGURE from the session's milliseconds a call: `bytes` over the time (GB/s) where it moves `bytes`, else
+//: the time times `scale` (1000: microseconds) over `per` (the pairs, calls or steps one call holds); `stream` the stream
+//: its launches run on (a non-blocking one is not ordered with the default stream the stopwatch's events would otherwise
+//: be recorded on)
+struct Timing {
+  double per = 1;
+  double scale = 1000;
+  double bytes = 0;
+  cudaStream_t stream = nullptr;
+};
+
 class Bench {
  public:
   static constexpr int kMaxWarps = 64;
   int sms = 0, reps = 7, blocks = 0;
   bool expect_only = false;
+  //: `--serve`: the timing session's server (`serve`): every row runs once, no trace is written, and the timed rows are
+  //: kept to be called by the session once `main` reaches `serve`
+  bool serving = false;
   long long* times = nullptr;
   int* sinks = nullptr;
 
@@ -794,8 +816,10 @@ class Bench {
       if (!std::strcmp(argv[i], "--expect")) expect_only = true;
       if (!std::strcmp(argv[i], "--reps") && i + 1 < argc) reps = std::atoi(argv[++i]);
       if (!std::strcmp(argv[i], "--blocks") && i + 1 < argc) blocks = std::atoi(argv[++i]);
+      if (!std::strcmp(argv[i], "--serve")) serving = true;
     }
     if (expect_only) return;
+    if (serving) reps = 1;
     LAB_CHECK(cudaDeviceGetAttribute(&sms, cudaDevAttrMultiProcessorCount, 0));
     //: `--blocks N`: the grid an experiment launches over `sms` held to N CTAs (a sanitizer's run at one CTA)
     if (blocks > 0 && blocks < sms) sms = blocks;
@@ -932,6 +956,8 @@ class Bench {
   //: does not state `traces`) it writes nothing and the run stops: a traced row is never lost.
   void trace(const std::string& variant, const unsigned long long* rows, int warps, const std::vector<int>& ctas,
              const std::vector<std::string>& roles, const std::vector<std::pair<uint32_t, std::string>>& legend) const {
+    //: the session's server writes no trace: a traced row's record is the plain run's, under `warpline run --stamps`
+    if (serving) return;
     constexpr int kRow = Trace<true>::kRow;
     std::vector<std::vector<unsigned long long>> host;
     for (int cta : ctas) {
@@ -956,7 +982,91 @@ class Bench {
                 name.c_str(), unit, vals.c_str());
   }
 
+  //: A TIMED ROW: `launch` -- the one launch, or the one launch sequence, the row times -- run as the timing session
+  //: calls it (docs/internals/tools/lab.md#timed). The plain run and the server alike run `reset` and `launch` twice,
+  //: untimed (a warm-up, then the launch whose outputs what follows reads: a traced row's stamps, a later check) and
+  //: declare the row (`{"lab": "timed", ...}`, its ordinal the order the rows are reached); under `--serve` the row is
+  //: kept, with its state, until `serve`. `reset` restores, untimed, what the row's first call saw where a call changes
+  //: it (the device's L2 fetch granularity, a buffer a launch consumes, a symbol another row set). Every lambda is kept
+  //: past the code that made it, so it holds by value what it reads and nothing it reads is freed before `serve`.
+  template <class Launch>
+  void timed(const std::string& name, const char* unit, Launch launch, Timing t = {}) {
+    timed_row(name, unit, std::function<void()>(launch), std::function<void()>(), t);
+  }
+  template <class Launch, class Reset>
+  void timed(const std::string& name, const char* unit, Launch launch, Reset reset, Timing t = {}) {
+    timed_row(name, unit, std::function<void()>(launch), std::function<void()>(reset), t);
+  }
+
+  //: THE SERVER (`--serve`, the lab's entry executor's child, `measure/lab/entry.py`): at the end of `main`, every timed
+  //: row kept, it says `{"lab": "serving", "rows": N}` and answers one request a line on its stdin -- `call K` (row K's
+  //: launch between two events on its stream, the device drained before: `{"lab": "ms", "ms": MS}`, the session's
+  //: `cuda_events` stopwatch) and `reset K` (`{"lab": "reset"}`) -- until its stdin ends. Outside `--serve` it returns 0
+  //: at once. An experiment with timed rows ends `main` with `return b.serve();`, every buffer a row reads still held.
+  int serve() const {
+    if (!serving) return 0;
+    std::printf("{\"lab\": \"serving\", \"rows\": %zu}\n", rows_.size());
+    std::fflush(stdout);
+    cudaEvent_t e0, e1;
+    LAB_CHECK(cudaEventCreate(&e0));
+    LAB_CHECK(cudaEventCreate(&e1));
+    std::string line;
+    while (std::getline(std::cin, line)) {
+      const auto space = line.find(' ');
+      const std::string op = line.substr(0, space);
+      const long k = space == std::string::npos ? -1 : std::strtol(line.c_str() + space + 1, nullptr, 10);
+      if ((op != "call" && op != "reset") || k < 0 || k >= static_cast<long>(rows_.size())) {
+        std::fprintf(stderr, "lab: the server was asked %s: it answers `call K` and `reset K`, K below %zu\n", line.c_str(),
+                     rows_.size());
+        return 2;
+      }
+      const Row& row = rows_[static_cast<size_t>(k)];
+      if (op == "reset") {
+        if (row.reset) row.reset();
+        LAB_CHECK(cudaDeviceSynchronize());
+        std::printf("{\"lab\": \"reset\"}\n");
+      } else {
+        LAB_CHECK(cudaDeviceSynchronize());
+        LAB_CHECK(cudaEventRecord(e0, row.timing.stream));
+        row.launch();
+        LAB_CHECK(cudaEventRecord(e1, row.timing.stream));
+        LAB_CHECK(cudaEventSynchronize(e1));
+        LAB_CHECK(cudaDeviceSynchronize());
+        float ms = 0;
+        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
+        std::printf("{\"lab\": \"ms\", \"ms\": %.9g}\n", static_cast<double>(ms));
+      }
+      std::fflush(stdout);
+    }
+    LAB_CHECK(cudaEventDestroy(e0));
+    LAB_CHECK(cudaEventDestroy(e1));
+    return 0;
+  }
+
  private:
+  //: a timed row as the server keeps it
+  struct Row {
+    std::function<void()> launch, reset;
+    Timing timing;
+  };
+
+  void timed_row(const std::string& name, const char* unit, std::function<void()> launch, std::function<void()> reset,
+                 Timing t) {
+    if (expect_only) return;
+    for (int i = 0; i < 2; ++i) {
+      if (reset) reset();
+      launch();
+      LAB_CHECK(cudaDeviceSynchronize());
+    }
+    std::printf("{\"lab\": \"timed\", \"row\": %d, \"name\": \"%s\", \"unit\": \"%s\", \"per\": %.17g, "
+                "\"scale\": %.17g, \"bytes\": %.17g, \"reset\": %s}\n",
+                timed_rows_++, name.c_str(), unit, t.per, t.scale, t.bytes, reset ? "true" : "false");
+    if (serving) rows_.push_back(Row{std::move(launch), std::move(reset), t});
+  }
+
+  //: the timed rows reached so far, and those the server keeps
+  int timed_rows_ = 0;
+  std::vector<Row> rows_;
   //: the marked region the run's launches are in (null under `--expect`); its end synchronizes and stops the capture
   std::unique_ptr<warpline::run::Region> region_;
   //: the traced rows written so far: the next one's number

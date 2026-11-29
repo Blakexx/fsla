@@ -4,16 +4,17 @@ parts out and its host's (`kernel_units`, docs/internals/tools/lab.md#units) -- 
 each unit's object once (`tools/lab_facts.py`); and the checks -- the SASS checker, the notices' ledger, the declarations'
 (`tools/lab_check.py`) -- are validation actions over those files, a unit's over its own kernels and the experiment's over every unit's
 verdict, so a refusal fails the build. Each experiment's ROWS (`lab_row`, docs/internals/tools/lab.md#rows) are device actions routed by
-their needs, whose outputs are its measurements and its record a sample directory, and the store step that stores it; its RUN TARGET,
+their needs, whose outputs are its measurements and its record a sample directory, and the store step that stores it; its TIMED ROWS
+(`lab_session`, docs/internals/tools/lab.md#timed) are fsla-devtools' timing entries, timed by a session that is a device action; its RUN TARGET,
 `<name>.lab`, is the lab (`tools/lab.py`) with that build in its runfiles, which reads it. None runs a compiler, a disassembler or a nested
 build."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "python_inputs", "store_samples")
+load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "CellInfo", "device_backend", "device_routing", "device_session", "environment", "python_inputs", "store_samples", "timing_bundle", "timing_entry")
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:cuda.bzl", "cuda_unit")
-load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
+load("//bazel:defs.bzl", "device_lane", "interleaved_timing", "lab_run", "warpline_root")
 
 #: the lab's architecture: the one of this tree (`tools/lab.py`'s `ARCH`), and `lab.cuh`'s `kLabBuild` compute capability (`hardware/registry.py`'s
 #: `cc_of`: x 10, as `__CUDA_ARCH__` reads it)
@@ -247,7 +248,7 @@ def _lab_device_impl(ctx):
     if ctx.attr.command in ("timed", "counted"):
         extra += ["--blocks", str(_setting(ctx, "_blocks"))]
     if ctx.attr.command == "timed":
-        extra += ["--reps", str(_setting(ctx, "_reps"))] + (["--force"] if _setting(ctx, "_force") else [])
+        extra += ["--reps", str(_setting(ctx, "_reps")), "--timed-rows", str(ctx.attr.timed_rows)] + (["--force"] if _setting(ctx, "_force") else [])
     if ctx.attr.command == "counters":
         extra += ["--metric=" + m for m in _setting(ctx, "_metrics")]
     if ctx.attr.command in ("counted", "counters"):
@@ -263,6 +264,7 @@ _lab_device = rule(
     exec_groups = DEVICE_EXEC_GROUPS,
     attrs = _row_attrs() | {
         "command": attr.string(mandatory = True, values = ["timed", "counted", "counters"], doc = "the lab's row command the action runs"),
+        "timed_rows": attr.int(doc = "the experiment's timed rows (`Bench::timed`), which its plain run must reach: its session's entries"),
         "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = config.exec(DEVICE)),
         "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = config.exec(DEVICE)),
     },
@@ -297,7 +299,7 @@ _lab_sample = rule(
           "as a SAMPLE DIRECTORY (fsla-devtools' store_step), at the label `record` names, which the store step stores.",
 )
 
-def lab_row(name, experiment, src, timeout_s = _TIMED_TIMEOUT_S, counted_timeout_s = _COUNTED_TIMEOUT_S):
+def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S, counted_timeout_s = _COUNTED_TIMEOUT_S):
     """THE EXPERIMENT'S ROWS (docs/internals/tools/lab.md#rows), every one `manual`: `<name>.timed` and `<name>.counted`, its device
     actions (`_TIMED_NEEDS`, `_COUNTED_NEEDS`); `<name>.run`, the record they make, a sample directory at the label
     `@<workspace>//<package>:<name>.run`; `<name>.counters`, a counters row's device action, its own sample directory; and
@@ -310,7 +312,7 @@ def lab_row(name, experiment, src, timeout_s = _TIMED_TIMEOUT_S, counted_timeout
         "record": "@%s//%s:%s.run" % (native.module_name(), native.package_name(), name),
         "tags": ["manual"],
     }
-    _lab_device(name = name + ".timed", command = "timed", **(common | device_routing(name + ".timed", _TIMED_NEEDS, timeout_s)))
+    _lab_device(name = name + ".timed", command = "timed", timed_rows = timed_rows, **(common | device_routing(name + ".timed", _TIMED_NEEDS, timeout_s)))
     _lab_device(name = name + ".counted", command = "counted", **(common | device_routing(name + ".counted", _COUNTED_NEEDS, counted_timeout_s)))
     _lab_device(name = name + ".counters", command = "counters", **(common | device_routing(name + ".counters", _COUNTED_NEEDS, counted_timeout_s)))
     _lab_sample(
@@ -325,14 +327,84 @@ def lab_row(name, experiment, src, timeout_s = _TIMED_TIMEOUT_S, counted_timeout
     store_samples(name = name + ".store", samples = [":%s.run" % name], venv = VENV)
     store_samples(name = name + ".counters.store", samples = [":%s.counters" % name], venv = VENV)
 
-def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
+
+#: A TIMED ROW'S SESSION (docs/internals/tools/lab.md#timed; the ruling 2026-11-29 "one bare-timing path"): a launch's time is
+#: read by fsla-devtools' timing session alone -- interleaved call by call in a fresh order each rep, behind its barrier, past its
+#: warm-up floor, on its one stopwatch (`cuda_events`) -- never by the lab's own loop. The session is measured as a DEVICE ACTION
+#: (`device_session`) on the timing needs, at the card's own clocks (`unlocked`, the ruling 2026-11-27: a real launch's time),
+#: and stored at its own label; its null gate likewise
+_SESSION_TIMEOUT_S = 1800
+
+#: THE LAB'S CELL'S DESCRIPTION, as fsla-devtools' `cell` describes one: its record (the lab's provider, `measure/lab/entry.py`'s
+#: `fixture`: an experiment draws its own inputs in its binary) and the digest of the code that draws cells (`draw_digest`, the
+#: pinned fsla_devtools' own), which the entry's worker checks against its own
+_CELL = """
+import json, sys
+from fsla_devtools.cells import draw_digest
+json.dump({"name": sys.argv[2], "data": "measure.lab.entry:fixture", "params": {}, "draw": draw_digest()},
+          open(sys.argv[1], "w"), indent=1, sort_keys=True)
+"""
+
+def _lab_cell_impl(ctx):
+    out = ctx.actions.declare_file(ctx.label.name + ".json")
+    env = environment(ctx, ctx.attr._venv)
+    ctx.actions.run(
+        executable = env.tool,
+        arguments = ["-I", "-c", _CELL, out.path, "lab-" + ctx.label.name],
+        inputs = [env.key],
+        outputs = [out],
+        mnemonic = "LabCell",
+        progress_message = "Describing the lab's cell %{label}",
+    )
+    return [DefaultInfo(files = depset([out])), CellInfo(name = ctx.label.name, description = out)]
+
+lab_cell = rule(
+    implementation = _lab_cell_impl,
+    attrs = {"_venv": attr.label(default = VENV)},
+    doc = "THE LAB'S CELL (`//measure/lab:fixture`): every lab entry's one cell, whose data is the experiment's own inputs, drawn by " +
+          "its binary -- a cell's description (fsla-devtools' `CellInfo`) as the central cells' are, never its tensors.",
+)
+
+def lab_session(name, timed_rows):
+    """THE EXPERIMENT'S TIMED ROWS AS TIMING ENTRIES (docs/internals/tools/lab.md#timed), every target `manual`: `<name>.bundle`, the
+    experiment's binary and the lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
+    (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; `<name>.session` and `<name>.null`, the session over
+    them and its null gate (`unlocked`: the card's own clocks); and `<name>.session.store` and `<name>.null.store`, each a DEVICE
+    ACTION on the timing needs (`_TIMED_NEEDS`) that measures it where the platform holds the device and stores its sample at the
+    session's own label (`@fsla//measure/lab:<name>.session`). Never a `bazel run` session."""
+    timing_bundle(
+        name = name + ".bundle",
+        data = [":%s.%s" % (name, _ARCH), "//measure/lab:entry_code"],
+        binds = ["measure.lab.entry"],
+        venv = VENV,
+        python = Label("@fsla_env//:python"),
+        tags = ["manual"],
+    )
+    entries = []
+    for k in range(timed_rows):
+        timing_entry(
+            name = "%s.row%d" % (name, k),
+            bundle = ":%s.bundle" % name,
+            executor = "measure.lab.entry:timed",
+            params = {"experiment": name, "row": k},
+            cells = ["//measure/lab:fixture"],
+            tags = ["manual"],
+        )
+        entries.append(":%s.row%d" % (name, k))
+    for session, gate in ((".session", False), (".null", True)):
+        interleaved_timing(name = name + session, entries = entries, claim = "unlocked", null_gate = gate, tags = ["manual"])
+        device_session(name = name + session + ".store", session = ":" + name + session, needs = _TIMED_NEEDS, venv = VENV,
+                       timeout_s = _SESSION_TIMEOUT_S)
+
+def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_rows = 0):
     """The lab experiment `name` (`src`, its source): its units, its binary, the outputs the lab reads and its run target
     `<name>.run` (the package's `:stamp`, `workspace_stamp`, the commit its records name). `includes`: the sources of
     other experiments it includes by name (`call_pair` is built of two others'). `deps`: the kernels' headers it includes beyond the
     harness's own (`//csrc/fsla:harness_headers`), so that an edit to a kernel's header rebuilds only the experiments that name it.
     `kernel_units`: how many kernels the source parts out (`lab.cuh`'s `LAB_HOST`): the source is compiled once a kernel, each unit
     `-DFSLA_LAB_UNIT=<k>` its kernel alone, and once more as the host's unit (`FSLA_LAB_UNIT` 0), all linked into the one binary, so
-    the kernels compile, are read and are checked in parallel; none (0), the source is one unit, as it is written."""
+    the kernels compile, are read and are checked in parallel; none (0), the source is one unit, as it is written. `timed_rows`: the
+    timed rows its binary reaches (`Bench::timed`), each a timing entry of its session (`lab_session`), which its plain run checks."""
     units = [name + "_unit"] + ["%s_unit%d" % (name, k) for k in range(1, kernel_units + 1)]
     for k, unit in enumerate(units):
         cuda_unit(
@@ -384,7 +456,12 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
 
     #: THE EXPERIMENT'S ROWS: `bazel build //measure/lab:<name>.store` measures it on a platform its needs route it to and stores
     #: its record (`lab_row`)
-    lab_row(name = name, experiment = ":" + name, src = src)
+    lab_row(name = name, experiment = ":" + name, src = src, timed_rows = timed_rows)
+
+    #: THE EXPERIMENT'S TIMED ROWS: `bazel build //measure/lab:<name>.session.store` times them in a session on a platform its needs
+    #: route it to and stores the session's sample (`lab_session`)
+    if timed_rows:
+        lab_session(name = name, timed_rows = timed_rows)
 
     #: THE EXPERIMENT'S RUN TARGET: `bazel run //measure/lab:<name>.lab -- <command> ...`, a lab command that reads its build
     #: (`sass`, `ledger`, `waits`, `steps`)

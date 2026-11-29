@@ -28,8 +28,8 @@
 // The roles' waits are suspended (`try_wait`) and no role reads a clock inside it: the rows are the plain kernel, its
 // launch's edges stamped (`TRACE` 1), every warp's phases stamped (2: the coarse row, which is also each of the seven
 // detail rows -- one barrier's waits and arrivals more, the packet's waits and its copies' issues, the fold's fill by
-// phases, or its steps by eighths, `DETAIL`), every warp's timeline stamped (3), the plain row's long call by wall
-// time (the card's clock, and a window's span), the plain and coarse kernels on the overlapping layout, the grouped kernels on
+// phases, or its steps by eighths, `DETAIL`), every warp's timeline stamped (3), the plain row's long call (its span,
+// and its time a timed row: the card's clock), the plain and coarse kernels on the overlapping layout, the grouped kernels on
 // their packets and the per-list kernel on the four-digit tokens, the per-list fold at the grouped kernel's registers
 // (`kSplit`), THE PER-COLUMN FORM (`kColumn`: one kernel holding the per-list fold and the grouped one, a box's width word
 // read from global memory before its window loop choosing its fold, any other word a trap) on packets of each width,
@@ -97,7 +97,6 @@
 // holds a pass's tile starts in 2 words (1 where a window is 4 steps) and its kernel is 176 registers a fold thread, 112 the
 // readout's and 48 a drain's; so is a `kAhead` kernel's.
 // see docs/internals/tools/lab.md#carry-token
-#include <chrono>
 
 #include "lab.cuh"
 
@@ -1788,27 +1787,20 @@ void run(lab::Bench& b, const Buffers& held) {
       [&] { kernel<<<b.sms, kThreads, kSmemBytes>>>(b.times, values, dense, table, readers, state, out, rows, kTimed); },
       [&] { return b.span(kWarps) / kTimed; });
   b.record(name, "cycles a window a CTA", cycles);
-  //: THE CARD'S CLOCK AND THE WALL TIME, the plain row's (the carry_window rows' form): a long call's span in SM cycles
-  //: over its wall time, the launch and its wait included, and its seconds scaled to 65,536 tokens, a window counted
-  //: as 8 tokens a CTA as carry_window's is, the card's CTAs one a multiprocessor. The kernel is the row's own
+  //: THE LONG CALL, the plain row's (the carry_window rows' form): its span in SM cycles, the kernel's own clocks, and its
+  //: time launch to finish, a timed row scaled to 65,536 tokens, a window counted as 8 tokens a CTA as carry_window's is,
+  //: the card's CTAs one a multiprocessor; THE CARD'S CLOCK is the reader's, the span's cycles over the call's time
+  //: (measure/data.py's `LabSession`). The kernel is the row's own
   if constexpr (TRACE == 0 && DETAIL == 0 && LAYOUT == 0 && PROBE == 0) {
     constexpr int kLong = 4096;
-    lab::Samples clock_rate, wall;
-    for (int r = 0; r < 5; ++r) {
-      LAB_CHECK(cudaMemset(b.times, 0, sizeof(long long) * b.sms * lab::Bench::kMaxWarps));
-      LAB_CHECK(cudaDeviceSynchronize());
-      const auto t0 = std::chrono::steady_clock::now();
-      kernel<<<b.sms, kThreads, kSmemBytes>>>(b.times, values, dense, table, readers, state, out, rows, kLong);
-      LAB_CHECK(cudaDeviceSynchronize());
-      const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-      clock_rate.v.push_back(b.span(kWarps) / seconds / 1e9);
-      wall.v.push_back(seconds * 1000.0 * (65536.0 / (static_cast<double>(kLong) * 8 * b.sms)));
-    }
-    b.unchecked(name + ": the card's clock", "a rate read off this row's long call, which the row checks");
-    b.record(name + ": the card's clock, the long call's span over its wall time", "GHz", clock_rate);
-    b.unchecked(name + ": by wall time, scaled to 65,536 tokens",
-                "the same launches as the card's clock: the row checks the kernel");
-    b.record(name + ": the long call by wall time, scaled to 65,536 tokens", "milliseconds", wall);
+    const auto long_call = [kernel, sms = b.sms, times = b.times, values, dense, table, readers, state, out, rows] {
+      kernel<<<sms, kThreads, kSmemBytes>>>(times, values, dense, table, readers, state, out, rows, kLong);
+    };
+    b.record(name + ": the long call's span", "cycles", b.variant(long_call, [&] { return b.span(kWarps); }));
+    b.unchecked(name + ": the long call, launch to finish, scaled to 65,536 tokens",
+                "the same launches as the long call's span: the row checks the kernel");
+    b.timed(name + ": the long call, launch to finish, scaled to 65,536 tokens", "milliseconds", long_call,
+            lab::Timing{.per = static_cast<double>(kLong) * 8 * b.sms / 65536.0, .scale = 1});
   }
   if constexpr (TRACE != 0) {
     //: a warp's role, and the sites' names: a barrier's offset over 8, or a phase's
@@ -2012,5 +2004,5 @@ int main(int argc, char** argv) {
   //: THE CTA'S OWN LISTS CONSUMED: the fixed readout's passes with every reader's place from the lists its drain warps made
   run<0, 0, 3, kWide | kFull | kOwn>(b, held);
   run<2, 0, 3, kWide | kFull | kOwn>(b, held);
-  return 0;
+  return b.serve();
 }

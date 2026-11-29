@@ -5,8 +5,8 @@
 // after its writes -- against the two launched plainly? METHOD: the FIRST kernel: a CTA an SM of 256 threads writes its
 // own 64 KB slice of an 8.4 MB buffer (16 bytes a lane an instruction). The SECOND: the same grid, its prologue loads
 // its own 32 KB slice of a weights table into shared memory and folds it, then waits, then reads the first's slice and
-// folds it with the weights, one word a thread out. A launch of 64 pairs back to back in one stream, timed by events; a
-// pair's time is the mean. The second's every word is checked: it saw the first's writes of the same pair.
+// folds it with the weights, one word a thread out. A launch of 64 pairs back to back in one stream, a timed row (the
+// timing session's call); a pair's time is the call's over 64. The second's every word is checked: it saw the first's writes of the same pair.
 // TIMELINE: the first: its trigger, 16 stores a thread. The second: 8 loads a thread into shared memory and their fold,
 // the dependency's wait, 16 loads a thread folded with the weights, a store. Live: a chain and its loads.
 // see docs/internals/tools/lab.md#dependent-launch
@@ -102,9 +102,6 @@ int main(int argc, char** argv) {
     }
     return sum;
   };
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
   //: the forms: two plain launches; the second dependent, the first's trigger at its top; and after its writes
   for (int form = 0; form < 3; ++form) {
     const bool dependent = form > 0;
@@ -121,19 +118,10 @@ int main(int argc, char** argv) {
     for (int blk = 0; blk < b.sms; ++blk)
       for (int tid = 0; tid < kThreads; ++tid) wrong += got[static_cast<size_t>(blk) * kThreads + tid] != want(blk, tid, 8);
     b.check(name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(got.size()) + " folds differ");
-    const lab::Samples us = b.variant(
-        [&] {
-          LAB_CHECK(cudaEventRecord(e0, stream));
-          for (int p = 0; p < kPairs; ++p) pair(dependent, trigger, static_cast<uint32_t>(p));
-          LAB_CHECK(cudaEventRecord(e1, stream));
-          LAB_CHECK(cudaStreamSynchronize(stream));
-        },
-        [&] {
-          float ms = 0;
-          LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-          return ms * 1000.0 / kPairs;
-        });
-    b.record(name + ": a pair", "microseconds a pair", us);
+    //: THE TIMED ROW: a run of `kPairs` pairs on the stream, a pair's share
+    b.timed(name + ": a pair", "microseconds a pair", [pair, dependent, trigger] {
+      for (int p = 0; p < kPairs; ++p) pair(dependent, trigger, static_cast<uint32_t>(p));
+    }, lab::Timing{.per = kPairs, .stream = stream});
   }
-  return 0;
+  return b.serve();
 }

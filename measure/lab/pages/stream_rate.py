@@ -5,7 +5,8 @@ predictions once, and the newest sample of `stream_rate`'s record is read agains
 
 `write(root, data, instance)` rewrites `docs/lab/stream_rate.md` under `root` from its first `PREDICTION` line to its
 end: each run of `RUNS` in order, its basis and every walk's band, then the newest sample's walks in a table against the
-bands of the run that recorded it, and whether each held. It REFUSES, naming what is missing, where the record is absent,
+bands of the run that recorded it, and whether each held -- a walk's GB/s the device its timed row's, the timing session's of
+the record's commit (`_record.py`'s `with_timed`). It REFUSES, naming what is missing, where the record is absent,
 holds a failed check, was recorded by a run `RUNS` does not hold (its predictions not stated before it), or holds a walk
 its run did not price. `PENDING` is the run not yet recorded: once its sample is pinned, the entry takes the sample's run
 id. `instance` is the rented box's label (`nb...` Nebius, `hs...` Hyperstack, digits vast.ai), which only words the
@@ -17,7 +18,7 @@ from __future__ import annotations
 import pathlib
 import re
 
-from _record import Record, card, read
+from _record import Record, card, read, timed_line, with_timed
 
 DEVICE, CTA = ": the device", ": a CTA"
 PENDING = "pending"
@@ -115,8 +116,9 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     if run not in bands:
         raise SystemExit(f"lab page: the newest sample's run {run} states no predictions in RUNS: none was written before it")
     predicted = bands[run]
-    R = Record({r["name"]: r["median"] for r in d["results"]})
-    walks = [r["name"][: -len(DEVICE)] for r in d["results"] if r["name"].endswith(DEVICE)]
+    every, session = with_timed(data, sample)
+    R = Record({name: r["median"] for name, r in every.items()})
+    walks = [name[: -len(DEVICE)] for name in every if name.endswith(DEVICE)]
     unpriced = [w for w in walks if w not in predicted]
     if unpriced:
         raise SystemExit(f"lab page: the record holds walks its run predicted nothing for: {unpriced}")
@@ -125,7 +127,10 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
         who = "the run to come" if rid == PENDING else f"run {rid}"
         lines = "\n".join(f"- {w}: {_band(*b)}." for w, b in walk_bands.items())
         paragraphs.append(f"PREDICTION, {who} (written {when}, before it ran; its basis: {basis}):\n\n{lines}\n")
-    spread = max((r["max"] - r["min"]) / r["median"] for r in d["results"])
+    timed = {t["name"] for t in d.get("timed", [])}
+    spread = max((r["max"] - r["min"]) / r["median"] for n, r in every.items() if n not in timed)
+    ranges = [(r["q3"] - r["q1"]) / r["median"] for n, r in every.items() if n in timed]
+    timed_spread = f", the widest interquartile range of a timed row {100 * max(ranges):.1f}%" if ranges else ""
     rows, shows = [], []
     for w in walks:
         which, lo, hi = predicted[w]
@@ -140,8 +145,8 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     checked = sum(1 for c in d["checks"] if c["lab"] == "check" and c["ok"])
     text = "\n".join(paragraphs) + f"""
 MEASURED ({card(d['device'], instance)}, driver {d['driver']}; {d['date'][:10]}, the experiment at
-{d['git']['sha'][:8]}, run {run}; {d['reps']} repetitions, the {checked} checked walks exact; the median, the widest spread
-of a row {100 * spread:.1f}%; the clock as the card left it):
+{d['git']['sha'][:8]}, run {run}; {d['reps']} repetitions{timed_line(session)}; the {checked} checked walks exact; the
+median, the widest spread of a row {100 * spread:.1f}%{timed_spread}; the clock as the card left it):
 
 {table}
 

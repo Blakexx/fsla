@@ -12,7 +12,7 @@ a clock, its tracer stamping each visit's phases (prologue, walk, finish); the g
 (`plan::decode_grid`). The plane holds small integers (an s16 hi at exponent -8, a zero lo, a mass of 1 to 8), every
 live digit is 255 under a scale of 1 (an amplitude of exactly 1) and the value integers, so every sum is exact and
 order-free: the check compares every query head's bf16 output with the host's bit for bit and every leaf the first head
-wrote byte for byte. A row is the launch's time by events, in microseconds a step, at `d_v` 64 and 32, each untraced
+wrote byte for byte. A row is the launch's time, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)), in microseconds a step, at `d_v` 64 and 32, each untraced
 and with every warp's phases stamped (its twin, the stamps' own cost); and the LAUNCH alone, the step's launch shape with
 an empty body, at one CTA and at the 64-head cells' grid.
 

@@ -2,11 +2,11 @@
 // writers, one cooperative grid -- alone, and how much of it does the carry see when the carry is launched dependent on it (programmatic dependent
 // launch: its CTAs enter and run their prologue before the plan's grid ends, each thread's wait holding its first read of the plan), eager and in a CUDA
 // graph, against the same pair launched plainly? METHOD: the production launch (csrc/fsla/src/carry_plan/carry_plan_launch.cuh) on the desk's cells, its
-// masks random at the cells' densities: alone, its device span by events, at the default writers (the fewest items a writer) and at a quarter of the SMs,
+// masks random at the cells' densities: alone, its device span a timed row, at the default writers (the fewest items a writer) and at a quarter of the SMs,
 // each beside the same grid launched the same way doing nothing (the launch's own cost from an idle card); then a chain of eight (plan, carry) pairs on
 // one stream, the carry the carry's entry (csrc/fsla/src/carry/carry_entry.cuh: the carry's arguments, its prologue as designed, the roles' registers,
 // the wait, the plan's read) with a stub body, at the carry's grid, four ways (eager or a graph; the carry's programmatic attribute off or on), and the
-// carry's chain alone. Read: a pair's device span by events over the chain, the chain of carries alone, their difference (the plan's visible cost), and
+// carry's chain alone. Read: a pair's device span, a timed row over the chain, the chain of carries alone, their difference (the plan's visible cost), and
 // from the carry's stamps (%globaltimer at its entry, its prologue's end and its wait's return) its prologue and its wait beyond the prologue, each the
 // median over the chain's last seven pairs of the median over its CTAs. Checked: the record against the host's search (the same header's), every range
 // word against the host's OR of the masks at the record's tiles, every carry thread's read of the box.
@@ -15,6 +15,7 @@
 // stamp, each role's registers and wait, the wait's stamp, the plan's read and its check.
 // see docs/lab/carry_plan.md
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <random>
 #include <string>
@@ -180,10 +181,6 @@ Masks masks_of(const Named& n) {
   return m;
 }
 
-void free_masks(Masks& m) {
-  for (std::uint32_t* p : m.device) LAB_CHECK(cudaFree(p));
-}
-
 //: the host's search of a cell: the same header's, on the cell the device builds from the same bytes
 CarrySolve host_search(const Named& n) {
   const CarryCell c = carry_plan_cell(n.levels, n.width_bits, n.inner, n.masked, n.density, n.heads, n.tokens, n.dv,
@@ -247,18 +244,17 @@ int main(int argc, char** argv) {
   const int smem = cp::part_bytes<Bt>();
   cudaStream_t stream;
   LAB_CHECK(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
   unsigned long long* marks = nullptr;
   LAB_CHECK(cudaMalloc(&marks, sizeof(unsigned long long) * kPairs * kMostCtas * kStamps));
   LAB_CHECK(cudaMemcpyToSymbol(g_marks, &marks, sizeof marks));
-  std::uint8_t* density = nullptr;
-  LAB_CHECK(cudaMalloc(&density, kPlanSides * kCarryMaxLevels));
   const std::vector<Named> all = cells();
   for (std::size_t c = 0; c < all.size(); ++c) {
     const Named& n = all[c];
+    //: the cell's masks, densities and workspaces are its own and kept: its timed rows are called by the timing session's
+    //: server once `main` reaches `serve`
     Masks m = masks_of(n);
+    std::uint8_t* density = nullptr;
+    LAB_CHECK(cudaMalloc(&density, kPlanSides * kCarryMaxLevels));
     LAB_CHECK(cudaMemcpy(density, n.density, sizeof n.density, cudaMemcpyHostToDevice));
     const std::int64_t heads[kPlanSides] = {n.heads, 1};
     const CarrySolve want = host_search(n);
@@ -270,23 +266,18 @@ int main(int argc, char** argv) {
     }
     LAB_CHECK(cudaMemcpyToSymbol(g_workspaces, ws.data(), sizeof(const std::uint8_t*) * kPairs));
     LAB_CHECK(cudaMemcpyToSymbol(g_want, want.box, sizeof(int) * kCarryMaxLevels));
+    std::array<int, kCarryMaxLevels> box{};
+    std::copy_n(want.box, kCarryMaxLevels, box.begin());
     const int defaults = cp::default_writers(b.sms, static_cast<int>(layout.items));
     //: THE PLANNING LAUNCH ALONE, at the default writers (the fewest items a writer, from the items) and at a quarter of the SMs (the tail's second
     //: point: more items a writer)
     for (const int writers : {defaults, std::min<int>(std::max(1, b.sms / 4), static_cast<int>(layout.items))}) {
       const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
                                      writers, smem, m.slot);
-      const lab::Samples s = b.variant(
-          [&] {
-            LAB_CHECK(cudaEventRecord(e0, stream));
-            LAB_CHECK(cp::launch<Bt>(a, density, ws[0], stream));
-            LAB_CHECK(cudaEventRecord(e1, stream));
-          },
-          [&] {
-            float ms = 0;
-            LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-            return 1e3 * static_cast<double>(ms);
-          });
+      std::uint8_t* const first = ws[0];
+      const auto planning = [a, density, first, stream] { LAB_CHECK(cp::launch<Bt>(a, density, first, stream)); };
+      planning();
+      LAB_CHECK(cudaStreamSynchronize(stream));
       std::vector<std::uint8_t> host(static_cast<std::size_t>(layout.bytes));
       LAB_CHECK(cudaMemcpy(host.data(), ws[0], host.size(), cudaMemcpyDeviceToHost));
       CarryPlan got{};
@@ -297,29 +288,15 @@ int main(int argc, char** argv) {
       b.check(name, carry_plan_is(got, want) && misses == 0 && flags[0] == 0 && flags[1] == 0,
               "the record the host's search's (its cycles within 1e-9), " + std::to_string(misses)
                   + " range words not the host's OR of the masks at its tiles, the flag words cleared");
-      b.record(name + ": its device span", "microseconds", s);
+      b.timed(name + ": its device span", "microseconds", planning, lab::Timing{.stream = stream});
       //: the same grid doing nothing: the launch's own share of the span
-      const lab::Samples idle_span = b.variant(
-          [&] {
-            LAB_CHECK(cudaEventRecord(e0, stream));
-            LAB_CHECK(launch_idle(1 + a.writers, stream));
-            LAB_CHECK(cudaEventRecord(e1, stream));
-          },
-          [&] {
-            float ms = 0;
-            LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-            return 1e3 * static_cast<double>(ms);
-          });
       const std::string idle = std::string(n.name) + ", the planning launch's grid idle, " + std::to_string(a.writers) + " writers";
       b.unchecked(idle, "the launch's own cost: its kernel does nothing, so there is nothing to check");
-      b.record(idle + ": its device span", "microseconds", idle_span);
+      b.timed(idle + ": its device span", "microseconds",
+              [ctas = 1 + a.writers, stream] { LAB_CHECK(launch_idle(ctas, stream)); }, lab::Timing{.stream = stream});
     }
     //: THE PAIR, at the default writers, at the design cell and the longest search's (four levels of 16, sparse)
-    if (c != 0 && c != 8) {
-      for (auto& w : ws) LAB_CHECK(cudaFree(w));
-      free_masks(m);
-      continue;
-    }
+    if (c != 0 && c != 8) continue;
     const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
                                    defaults, smem, m.slot);
     const int ctas = carry_ctas(n);
@@ -340,7 +317,7 @@ int main(int argc, char** argv) {
       for (const bool graphed : {false, true}) {
         for (const bool programmatic : {false, true}) {
           if (alone && programmatic) continue;
-          const auto chain = [&] {
+          const auto chain = [alone, programmatic, a, density, ws, args, ctas, stream] {
             for (int k = 0; k < kPairs; ++k) {
               if (!alone) LAB_CHECK(cp::launch<Bt>(a, density, ws[static_cast<std::size_t>(k)], stream));
               LAB_CHECK(ce::launch_dependent(carry, dim3(static_cast<unsigned>(ctas)), 0, stream, programmatic && !alone,
@@ -356,27 +333,33 @@ int main(int argc, char** argv) {
             LAB_CHECK(cudaGraphInstantiate(&exec, graph, 0));
             LAB_CHECK(cudaGraphDestroy(graph));
           }
-          lab::Samples span, prologue, wait;
-          int bad = 0;
-          std::vector<unsigned long long> got(static_cast<std::size_t>(kPairs) * kMostCtas * kStamps);
-          for (int r = -1; r < b.reps; ++r) {
-            const int zero = 0;
-            LAB_CHECK(cudaMemcpyToSymbol(g_bad, &zero, sizeof zero));
-            LAB_CHECK(cudaMemset(marks, 0, got.size() * sizeof(unsigned long long)));
-            LAB_CHECK(cudaStreamSynchronize(stream));
-            LAB_CHECK(cudaEventRecord(e0, stream));
+          //: the chain, eager or its graph (kept for the timing session's server); before it, untimed, the cell's symbols the
+          //: carry's check reads (another cell's rows set them) and its marks and count cleared
+          const auto launch = [graphed, exec, chain, stream] {
             if (graphed) LAB_CHECK(cudaGraphLaunch(exec, stream));
             else chain();
-            LAB_CHECK(cudaEventRecord(e1, stream));
+          };
+          const std::size_t mark_words = static_cast<std::size_t>(kPairs) * kMostCtas * kStamps;
+          const auto reset = [ws, box, marks, mark_words] {
+            LAB_CHECK(cudaMemcpyToSymbol(g_workspaces, ws.data(), sizeof(const std::uint8_t*) * kPairs));
+            LAB_CHECK(cudaMemcpyToSymbol(g_want, box.data(), sizeof(int) * kCarryMaxLevels));
+            const int zero = 0;
+            LAB_CHECK(cudaMemcpyToSymbol(g_bad, &zero, sizeof zero));
+            LAB_CHECK(cudaMemset(marks, 0, mark_words * sizeof(unsigned long long)));
+          };
+          lab::Samples prologue, wait;
+          int bad = 0;
+          std::vector<unsigned long long> got(mark_words);
+          for (int r = -1; r < b.reps; ++r) {
+            reset();
+            LAB_CHECK(cudaStreamSynchronize(stream));
+            launch();
             LAB_CHECK(cudaStreamSynchronize(stream));
             int seen = 0;
             LAB_CHECK(cudaMemcpyFromSymbol(&seen, g_bad, sizeof seen));
             bad += seen;
             LAB_CHECK(cudaMemcpy(got.data(), marks, got.size() * sizeof(unsigned long long), cudaMemcpyDeviceToHost));
             if (r < 0) continue;
-            float ms = 0;
-            LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-            span.v.push_back(1e3 * static_cast<double>(ms) / kPairs);
             std::vector<double> pro, wt;
             for (int k = 1; k < kPairs; ++k) {
               std::vector<double> p, w;
@@ -392,18 +375,16 @@ int main(int argc, char** argv) {
             prologue.v.push_back(median(pro));
             wait.v.push_back(median(wt));
           }
-          if (exec) LAB_CHECK(cudaGraphExecDestroy(exec));
           const std::string name = std::string(n.name) + (alone ? ", the carry alone, " : ", the pair, ")
                                    + (graphed ? "a graph" : "eager") + (programmatic ? ", programmatic" : ", plain");
           b.check(name, bad == 0, std::to_string(bad) + " carry threads that read another box than the host's search's, or stamps unwritten");
-          b.record(name + ": a pair's device span", "microseconds", span);
+          b.timed(name + ": a pair's device span", "microseconds", launch, reset,
+                  lab::Timing{.per = kPairs, .stream = stream});
           b.record(name + ": the carry's prologue", "nanoseconds", prologue);
           b.record(name + ": the carry's wait past its prologue", "nanoseconds", wait);
         }
       }
     }
-    for (auto& w : ws) LAB_CHECK(cudaFree(w));
-    free_masks(m);
   }
-  return 0;
+  return b.serve();
 }

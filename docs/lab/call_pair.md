@@ -12,7 +12,7 @@ a multiprocessor the carry left free or has left.
 THE FORM. The two labs' own kernels, unchanged, in one binary: [`carry_window`](carry_window.md)'s winner's form
 with the den and no clock inside a role, on the cell's 128 CTAs of the card's 132 multiprocessors, and
 [`intra_window`](intra_window.md)'s form with the levels tile-major and the values token-major, 16 CTAs a window.
-Each runs 16 calls of 65,536 tokens, so a launch's own time is small beside its work. Rows, by wall time a call:
+Each runs 16 calls of 65,536 tokens, so a launch's own time is small beside its work. Rows, each a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)), a call's time:
 the carry alone; the intra alone; the two on one stream; the two on two streams, either launched first. The
 kernels' outputs are their own experiments' to check: this one adds no device code.
 

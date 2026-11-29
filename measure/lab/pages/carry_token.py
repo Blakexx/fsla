@@ -7,8 +7,8 @@ and the warpline records each sample holds as its parts, `trace/row<i>.json` (a 
 and rewrites `docs/lab/carry_token.md` under `root` from its `MEASURED (` line to its end, every figure the records' own
 and every comparative word chosen by the figures it compares. Rows are matched by NAME -- a traced row's name with its
 trace suffix removed (`lab_trace.untraced_name`) is its plain twin's -- never by position. A row the experiment has and
-the record does not yet hold (the fold's fill by phases, the waits on the packets landed, the plain row's long call by
-wall time) is named as not yet recorded, and its figures are written when a record holds it.
+the record does not yet hold (the fold's fill by phases, the waits on the packets landed, the plain row's long call, its
+time the timing session's) is named as not yet recorded, and its figures are written when a record holds it.
 
 `instance` is the rented box's label: `nb...` Nebius, `hs...` Hyperstack, digits vast.ai. When the two records ran on two
 boxes it is both labels, joined by a comma (`nb26cmmpjn,nb8sredw87`); the records hold no box's id, so the page says
@@ -22,13 +22,13 @@ import pathlib
 import sys
 from collections import defaultdict
 
-from _record import Record, read
+from _record import CLOCK, LONG, Record, long_call_clocks, read, with_timed
 
 #: two windows (or two figures) within this share of each other (of the lesser) are said to agree
 SAME = 0.02
 #: the first windows left out of a traced row's steady span (`lab trace`'s default)
 SKIP = 3
-#: the experiment's tokens a window a CTA as `carry_window`'s wall-clock rows count them: 65,536 tokens are
+#: the experiment's tokens a window a CTA as `carry_window`'s long-call rows count them: 65,536 tokens are
 #: 65,536 / (TOKENS_A_WINDOW SMs) windows a CTA
 TOKENS_A_WINDOW = 8
 TOKENS = 65536
@@ -188,8 +188,10 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     )
     sms = full["blocks"]
     rows = {n: Record({r["name"]: r["median"] for r in rec["results"] if r["unit"] == UNIT}) for n, rec in recs.items()}
+    every = {n: with_timed(data, sample)[0] for n, sample in samples.items()}
     other = {
-        n: Record({r["name"]: r["median"] for r in rec["results"] if r["unit"] != UNIT}) for n, rec in recs.items()
+        n: Record({name: r["median"] for name, r in every[n].items() if r["unit"] != UNIT} | long_call_clocks(every[n]))
+        for n in recs
     }
     names = list(rows[132])
     assert list(rows[1]) == names, "lab page: the two records hold different rows"
@@ -361,7 +363,7 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
         f"BY THE LAUNCH'S OWN CLOCKS the coarse row's launch at {sms} CTAs (CTA {ctal}) is {g(lc['cycles'])} cycles in {g(lc['ns'])} ns:"
         f" the cycle counter runs {rate:,.0f} cycles a microsecond ({lc1['rate']:,.0f} at one CTA, CTA {ctal1}); the plain row's window"
         f" of {g(w(132, PLAIN))} cycles is {window_us:.2f} microseconds, and 65,536 tokens ({windows_a_cta:.0f} windows a CTA, a window"
-        f" counted as {TOKENS_A_WINDOW} tokens a CTA as `carry_window`'s wall-clock rows count it) some {ms:.2f} ms."
+        f" counted as {TOKENS_A_WINDOW} tokens a CTA as `carry_window`'s long-call rows count it) some {ms:.2f} ms."
     )
 
     # the trace's cost over the plain row, by name (the coarse row's twin is its name with the suffix removed)
@@ -847,16 +849,15 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
         )
     else:
         pending.append("the fold's wait on its packet's landing (the waits and the copies' issues)")
-    wall_name = PLAIN + ": the long call by wall time, scaled to 65,536 tokens"
-    clock_name = PLAIN + ": the card's clock, the long call's span over its wall time"
+    wall_name, clock_name = PLAIN + LONG, PLAIN + CLOCK
     if wall_name in other[132] and clock_name in other[132]:
         wall = other[132][wall_name]
         extra.append(
-            f"THE LONG CALL BY WALL TIME at {sms} CTAs: {wall:.3f} ms for 65,536 tokens ({TOKENS_A_WINDOW} tokens a window a CTA), the"
-            f" call's span over its wall time {other[132][clock_name]:.3f} GHz (the card's clock), against the launch-derived {ms:.3f} ms above."
+            f"THE LONG CALL, launch to finish (the timing session's), at {sms} CTAs: {wall:.3f} ms for 65,536 tokens ({TOKENS_A_WINDOW} tokens a"
+            f" window a CTA), the call's span over its time {other[132][clock_name]:.3f} GHz (the card's clock), against the launch-derived {ms:.3f} ms above."
         )
     else:
-        pending.append("the plain row's long call by wall time (the card's clock, and the call scaled to 65,536 tokens)")
+        pending.append("the plain row's long call (its span, its time the timing session's: the card's clock, and the call scaled to 65,536 tokens)")
     not_measured = "NOT MEASURED: the gather that writes the packets; a cell where the packets' bytes grow with duplication"
     if pending:
         not_measured += "; and, in the experiment and not yet in a record: " + "; ".join(pending)

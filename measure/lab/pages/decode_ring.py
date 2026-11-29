@@ -18,7 +18,7 @@ from __future__ import annotations
 import pathlib
 import re
 
-from _record import Record, card, read
+from _record import Record, card, read, timed_line, with_timed
 
 from fsla.ops.paging import page_layout
 
@@ -103,7 +103,8 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     if failed:
         raise SystemExit(f"lab page: the record holds failed checks, {failed}: its figures are not the page's to state")
     K = Record(c["kernels"])
-    results = t["results"]
+    every, session = with_timed(data, timed)
+    results = list(every.values())
 
     def timed_row(dv, g, mode, pat, form) -> dict:
         head = f"{PATTERNS[pat]}, d_v {dv}, G {g}: {FORMS[form]},"
@@ -199,7 +200,7 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     rise_rec = grain[(4, 64, 2)][0]["gbs"] / grain[(4, 64, 2)][1]["gbs"]
     wo_pieces, wo_reg = grain[(2, 64, 2)][0]["leaf"], grain[(2, 64, 0)][0]["leaf"]
     text = f"""MEASURED (the timed run: {card(t['device'], instance)}, driver {t['driver']}; {t['date'][:10]}, the experiment
-at {t['git']['sha'][:8]}; {t['reps']} repetitions; the counters: {c['date'][:10]}, the experiment at {c['git']['sha'][:8]},
+at {t['git']['sha'][:8]}; {t['reps']} repetitions{timed_line(session)}; the counters: {c['date'][:10]}, the experiment at {c['git']['sha'][:8]},
 `-- ncu`, each kernel's median over its launches in one repetition, a launch {SMS} CTAs). A row's GB/s is its declared
 bytes (its 32-byte sectors) over the launch's time; OF THE FLOOR is that against P1 (a read-only row) or P2 (a written
 one); OF THE FLOOR, BYTES MOVED is the DRAM bytes the counters measured over the same time against the same floor. The

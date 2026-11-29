@@ -5,7 +5,7 @@ Mirrors `measure/lab/experiments/dependent_launch.cu`, an experiment of the lab
 
 The producer's launch is followed by the op's, which reads what it wrote. What does programmatic dependent launch save a pair of dependent kernels -- the second launched with the attribute, its prologue (what it reads that the first does not write) run while the first drains, then `griddepcontrol.wait` -- against two plain launches?
 
-THE FORM. The first kernel, a CTA an SM of 256 threads, writes its own 64 KB slice of an 8.4 MB buffer, `griddepcontrol.launch_dependents` at its top, or (a third form) after its writes. The second, the same grid: its prologue stages and folds its own 32 KB of a weights table, then waits, then reads the first's slice. 64 pairs back to back in one stream, timed by events. Every word of the second is checked: it read its own pair's writes.
+THE FORM. The first kernel, a CTA an SM of 256 threads, writes its own 64 KB slice of an 8.4 MB buffer, `griddepcontrol.launch_dependents` at its top, or (a third form) after its writes. The second, the same grid: its prologue stages and folds its own 32 KB of a weights table, then waits, then reads the first's slice. 64 pairs back to back in one stream, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)). Every word of the second is checked: it read its own pair's writes.
 
 PREDICTION, run 20261128T014912Z-160980-6ad3db89 (written 2026-11-27, before it ran; its basis: the pair's bytes (8.4 MB written, 4.2 MB of weights and 8.4 MB read) at ~3 TB/s, ~7 us, and two launch gaps; the dependent second saves its gap and its prologue (the weights, ~1.4 us)):
 

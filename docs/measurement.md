@@ -41,7 +41,8 @@ on. `fsla` and the extension must load from inside the bundle (its `binds`), whi
 A session is a run target (`interleaved_timing`): `bazel run //measure:session_entmax` builds every bundle and starts the
 session program (`fsla_devtools.timing.session`), which measures and stores, and nothing outlives the run. Its entries --
 a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `entmax_solve`, `entmax_backward`,
-`layer_prefill`, `layer_op`, `decode_step`, `layer_decode`) or fsla-bench's `flash` -- are set up in worker processes, one a bundle, each on the bundle's interpreter
+`layer_prefill`, `layer_op`, `decode_step`, `layer_decode`), fsla-bench's `flash`, or a LAB EXPERIMENT'S TIMED ROW (its
+binary's launch, served to the session, on the lab's cell: [`internals/tools/lab.md#timed`](internals/tools/lab.md#timed)) -- are set up in worker processes, one a bundle, each on the bundle's interpreter
 with the bundle as its whole import path, behind a barrier: nothing is timed until every entry has set up. A worker that
 draws a cell with other code than the cell's description names, or loads a bound module from outside its bundle, fails
 that member. Each member is warmed (`warmup`, 10 calls, the program's floor), and then every rep of every round calls
@@ -108,7 +109,7 @@ session on that card follows; sizing a cell to fit is the same arithmetic there.
   that our context owns the device, and under WSL the consumer is invisible to `nvidia-smi --query-compute-apps`.
   Before reading an absolute number, and whenever a whole run shifts uniformly, read the idle utilization
   (`nvidia-smi --query-gpu=utilization.gpu,utilization.memory --format=csv` with nothing launched); not ~0%, stop
-  measuring and tell the owner, who alone can find the host-side consumer. The lab driver's own refusal above 5% is
+  measuring and tell the owner, who alone can find the host-side consumer. The lab's plain run's own refusal above 5% is
   [`internals/tools/lab.md`](internals/tools/lab.md). The 0x4 clock-event flag under sustained dense load (the card's
   boost power limit) and the constant aperture-size reading are not this: rule out the repository's own processes first.
 
@@ -201,8 +202,13 @@ host call, records an end event and synchronizes again, and its sample is the ti
 the call takes before its last enqueue is inside the sample: on a kernel of a few hundredths of a millisecond the host's
 dispatch can be most of the number, and at scale it is a rounding error.
 
-Every timed entry names its stopwatch (`Timed.instrument`; fsla's arms and the attention entry time with `cuda_events`),
-a session refuses entries that name two, and its record names the one it used. A duration under `ncu` (the lab's
+Every timed entry names its stopwatch (`Timed.instrument`; fsla's arms, the attention entry and the lab's timed rows time
+with `cuda_events` -- a lab row's two events taken inside its binary's server, the pipe outside the sample), a session
+refuses entries that name two, and its record names the one it used. ONE BARE-TIMING PATH (Blake, 2026-11-29): a
+launch's time is a session's sample and nothing else's -- the lab's repetition loop reads only a kernel's own clocks (a
+warp's cycles, a span, a `%globaltimer` mark), attribution as warpline's stamps are, and its check refuses an experiment
+that reads a host stopwatch ([`internals/tools/lab.md#timed`](internals/tools/lab.md#timed)); a stamped or profiled run is
+judged beside its plain twin, never as a time of its own. A duration under `ncu` (the lab's
 `-- ncu`, replayed, caches flushed, at base clocks) reads above the event time and is a counter's instrument, never a
 cross-check of a session's.
 
@@ -375,7 +381,8 @@ lab's pages and its `trace`/`path`, the floor model (`tools/carry_floor.py`), th
 read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A LAB RECORD is read through one function,
 `lab_record(experiment, arch)` (with `blocks` or `variant` where the question is another's): the newest sample of the
 run's record its question keys (`lab_semantics`: the experiment, the architecture, the kind -- `run` or `counters` --
-the grid it was held to and a named condition), its traced rows the sample's parts. A LAB ROW is a build of device actions
+the grid it was held to and a named condition), its traced rows the sample's parts; its TIMED ROWS are read from the
+session of the record's own commit (`lab_session`, `timed_rows`), stored at the session's label. A LAB ROW is a build of device actions
 routed by their needs, whose output is the sample ([`internals/tools/lab.md`](internals/tools/lab.md#rows)): `bazel build
 //measure/lab:NAME.store` measures on a platform that serves them and the store step stores the sample into the store's
 checkout (at `NAME.run`'s label), never this tree, and it becomes citable when a commit
@@ -408,7 +415,8 @@ and a timing only compares within the session that interleaved it.
 | `@fsla_bench//measure:null_<group>_<arms>` | the session program's null gate | the session's semantics, a null gate | the session of the two copies and, per entry and cell, whether they agree |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
-| `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, the kernels, the counters) and its traced rows as parts |
+| `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, its timed rows' declarations, the kernels, the counters) and its traced rows as parts |
+| `@fsla//measure/lab:<experiment>.session`, `.null` | the session program as a device action (`bazel build //measure/lab:<experiment>.session.store`, `.null.store`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and

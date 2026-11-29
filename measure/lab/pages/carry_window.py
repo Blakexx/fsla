@@ -23,7 +23,7 @@ import pathlib
 import re
 import sys
 
-from _record import Record, read
+from _record import LONG, Record, long_call_clocks, read, with_timed
 
 #: two windows within this share of each other (of the lesser) are said to agree
 SAME = 0.005
@@ -79,8 +79,10 @@ and coarse twins by its name with that suffix removed and replaced): each warp m
 
 
 def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib.Path]:
-    j = read(data, "carry_window").body()
-    R = Record({r["name"]: r["median"] for r in j["results"]})
+    sample = read(data, "carry_window")
+    j = sample.body()
+    every, _ = with_timed(data, sample)
+    R = Record({name: r["median"] for name, r in every.items()} | long_call_clocks(every))
     # a role's steps as the page reads them: their issue and their wait together (the record holds the two apart),
     # a warpgroup's first warp's the same; the wait alone is kept under the site's name with " (wait)"
     _FW = ", its warpgroup's first warp"
@@ -159,7 +161,7 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
     LSW = ", the readout's A in two sets and two batches a producer, the long waits asleep at named barriers, the readout's bytes one wide load a warp"
     SUS = ", every wait suspended"
     BIG = ", the tables 16 replicas the cache cannot hold"
-    WALL = ": the long call by wall time, scaled to 65,536 tokens"
+    WALL = LONG
     NM = ", the producers' coefficient arithmetic taken out"
     NB = ", the readout's byte loads taken out"
     WD = ": a readout warp waits on the drain"
@@ -386,16 +388,16 @@ the median; SM-cycles a token are the window's cycles over 8 -- a CTA of two box
 DUMP STAYS OUT OF THE TIMED CALLS, and one row restores it to price it in this session):
 
 {tab}
-THE WALL TIME, measured on this box and immune to its clock ({min(v for n, v in R.items() if "the card's clock" in n):.2f} to {max(v for n, v in R.items() if "the card's clock" in n):.2f} GHz, its rows' medians): the long call
+THE CALL'S TIME, launch to finish, the timing session's, measured on this box and immune to its clock ({min(v for n, v in R.items() if "the card's clock" in n):.2f} to {max(v for n, v in R.items() if "the card's clock" in n):.2f} GHz, its rows' medians): the long call
 scaled to 65,536 tokens is {R[B + WALL]:.3f} ms for the baseline, {R[B + SL + WALL]:.3f} ms for the winner's form, and {R[B + SL + BIG + WALL]:.3f} ms at the
 once-read bound ({R[B + BIG + WALL]:.3f} without the winner's changes). THE FLASH REFERENCES, from the session of instance 60450651 ON ANOTHER BOX (a different offer and driver)
 (`fsla_bench.measure.attention`, causal, 1 head, dv 64, bf16; the records in fsla-results at `flash/reference`):
 FlashAttention-3, built on the box at Dao's pinned commit, 1.775 ms at 65,536 tokens (0.300 at 16,384; 0.121 at
 1,024); torch's FlashAttention-2 3.072 ms (0.323; 0.040). THESE ARE ADJACENT MEASUREMENTS, NOT A COMPARISON: the
-carry's wall time is this lab's and the flash times the bench's attention entry's, two processes on a box with no
+carry's time is this lab's session's and the flash times the bench's attention entry's, two processes on a box with no
 clock lock, and the carry is one part of the op (no intra, facts pass, den or join). Flash is a LAYER entry, so
 the comparison is a layer comparison in the declared suite ([`measurement.md`](../measurement.md)), owed when a
-layer of this op is a session member beside it. THE PRICE (R22.2) is the once-read wall time -- a cache that may
+layer of this op is a session member beside it. THE PRICE (R22.2) is the once-read call's time -- a cache that may
 not hold the working set is priced as if it does not -- and the cached-table time is the upside when the cache
 holds; whether a streamed carry's arrivals keep it there is unmeasured.
 

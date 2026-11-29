@@ -18,7 +18,8 @@
 // launch touches each atom at most once and every form walks the same atoms. The plane holds small integers (an s16 hi
 // at exponent -8, a zero lo, a mass of 1 to 8) and the weights are 1 or 2, so every sum is exact and order-free: the
 // check sums every thread's accumulators against the host's, and compares every page CTA 0 wrote byte for byte. A row
-// is GB/s the device, the bytes the pattern moves (its sectors) over the launch's time by events.
+// is GB/s the device, the bytes the pattern moves (its sectors) over the launch's time, a timed row (the timing
+// session's call, the plane filled again in the row's layout before it, untimed).
 // TIMELINE: a ring warp's trip issues position `p`'s copies into slot `p % K`, waits position `p - K + 1`'s slot (its
 // mbarrier phase, or its copy group with `K - 1` groups after it), computes it from shared memory (every live leaf's G
 // heads' reads, and for a written leaf its deposit, its re-rounding and its stores from registers) and syncs the warp,
@@ -737,25 +738,19 @@ void run(lab::Bench& b, uint8_t* plane, float* sinks, unsigned long long* rows, 
   b.check(name, wrong == 0 && bytes_wrong == 0,
           std::to_string(wrong) + " of " + std::to_string(device.size()) + " sums and " + std::to_string(bytes_wrong) +
               " written bytes differ");
-  //: THE TIME: events around each launch; the bytes the pattern moves over it, GB/s the device
+  //: THE TIME: the launch a timed row, the bytes the pattern moves over it, GB/s the device; its reset, untimed, fills the
+  //: plane again in this row's layout (another row's launches leave it in theirs) and holds the L2's fetch granularity at
+  //: this row's (a grain row's 32 bytes, else the device's own)
   const double bytes = static_cast<double>(b.sms) * W::kPositions * (W::kRead + W::kWritten);
-  cudaEvent_t e0, e1;
-  LAB_CHECK(cudaEventCreate(&e0));
-  LAB_CHECK(cudaEventCreate(&e1));
-  const lab::Samples rate = b.variant(
-      [&] {
-        LAB_CHECK(cudaEventRecord(e0));
-        kernel<<<b.sms, kThreads, shared>>>(args);
-        LAB_CHECK(cudaEventRecord(e1));
+  size_t grain = 0;
+  LAB_CHECK(cudaDeviceGetLimit(&grain, cudaLimitMaxL2FetchGranularity));
+  b.timed(
+      name, "GB/s the device", [kernel, sms = b.sms, shared, args] { kernel<<<sms, kThreads, shared>>>(args); },
+      [plane, pages, grain] {
+        LAB_CHECK(cudaDeviceSetLimit(cudaLimitMaxL2FetchGranularity, grain));
+        fill<DV><<<4096, 256>>>(plane, pages, PAT == kRecord);
       },
-      [&] {
-        float ms = 0;
-        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-        return bytes / (static_cast<double>(ms) * 1e6);
-      });
-  b.record(name, "GB/s the device", rate);
-  LAB_CHECK(cudaEventDestroy(e0));
-  LAB_CHECK(cudaEventDestroy(e1));
+      lab::Timing{.bytes = bytes});
   static_assert(!(FORM == kProducer && TRACE == kStamped), "PRODUCER's rows are not stamped: docs/lab/decode_ring.md");
   if constexpr (TRACE == kStamped) {
     std::vector<std::string> roles(kWarps, "walker");
@@ -852,5 +847,5 @@ int main(int argc, char** argv) {
   rows_of<64, 1, kGrain32>(b, plane, sinks, rows, held.c_str());
   rows_of<32, 8, kGrain32>(b, plane, sinks, rows, held.c_str());
   LAB_CHECK(cudaDeviceSetLimit(cudaLimitMaxL2FetchGranularity, grain));
-  return 0;
+  return b.serve();
 }

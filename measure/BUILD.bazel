@@ -29,14 +29,18 @@ load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
 package(default_visibility = ["//:__pkg__"])
 
-#: what a lab row's actions read of this package: the lab's records' key (`measure/data.py`'s `lab_semantics`)
+#: what a lab row's actions read of this package: the lab's records' key (`measure/data.py`'s `lab_semantics`); and the package a
+#: lab timed row's bundle imports its entry executor from (`//measure/lab:entry_code`)
 filegroup(
     name = "lab_data",
     srcs = [
         "__init__.py",
         "data.py",
     ],
-    visibility = ["//tools:__pkg__"],
+    visibility = [
+        "//measure/lab:__pkg__",
+        "//tools:__pkg__",
+    ],
 )
 
 #: the Python a timing entry's executor imports, beside the library its bundle carries: this package, the `fsla` package,

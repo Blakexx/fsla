@@ -32,7 +32,7 @@ mass of 1 to 8) and every weight is 1 or 2, so every sum is exact whatever its o
 accumulators by head and channel against the host's, and compares every leaf CTA 0 wrote, byte for byte, against the
 host's codec (WRITE_SECTORS: with every other leaf's exponents and masses of the page, against the fill). A row is GB/s the device: the bytes the pattern moves (its 32-byte sectors: a WRITE_ALL page in and out, a
 READ_ALL page's hi plane and tail, a scattered leaf's hi line, lo line where written, and one sector each of exponents
-and masses) over the launch's time by events.
+and masses) over the launch's time, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)), the plane filled again in the row's layout before each call, untimed.
 
 ## The floors and the prices they rest on
 
