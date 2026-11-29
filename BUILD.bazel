@@ -674,6 +674,7 @@ hermetic_test(
     name = "hermetic",
     size = "small",
     allowlist = "//tools:hermetic.json",
+    sandbox = True,
     targets = [
         ":commit_checks",
         ":full_contract",

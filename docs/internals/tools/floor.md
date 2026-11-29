@@ -45,8 +45,8 @@ covers) is refused by the function in words, never priced at a guess. `kernel_fl
   does work the function does not declare) or OVER-DECLARED.
 
 fsla writes no comparison: the work function and this wiring are its part, and the pricing and the judging are warpline's
-(the rulings `2026-11-28-p93-warpline-s-floor-loop-a-kernel-s-work-is-a-real` and
-`2026-11-28-p93-the-floor-loop-is-not-done-when-a-kernel-declare`).
+(Blake, 2026-11-28: a kernel's work is a function of its cell, which warpline prices into the floor and each counter's band
+and judges; the floor loop is not done until a kernel's declared work is checked against its profiled run).
 
 ## <a id="the-runs"></a>The runs
 

@@ -42,7 +42,6 @@ sanitizer row, a budget line, a phase ledger, a floor gate — are declared in
 | **M-c** | **Skip-induced wave drift.** Boxes that skip windows race ahead of busy ones and de-phase the CTAs' shared working set in L2; measure on a built carry before designing a fix (a grid-wide window edge, a shared liveness scan, or a skip that keeps its stream position). | [`ARCHITECTURE.md` §6.3](ARCHITECTURE.md#63-the-carry--the-inter-window-term) |
 | **M-d** | **The class-drift check.** No gate asserts that a two-branches-agree class's declared members still cover the code's branches. | [`testing.md`](testing.md) |
 | **M-e** | **Spec requirement IDs.** Every normative clause an immutable `[SPEC-...]` ID, tests citing IDs only, CI checking each cited ID exists once and pinning its clause's content hash. | — |
-| **M-f** | **The hermetic sandbox in `.bazelrc`.** The build passes under it at no measured cost, and every check now reads the environment as declared inputs (the composed environment); the rc does not carry it until every check of the gate is run green under it. | [`build-graph.md`](build-graph.md#hermetic) |
 
 ## The surface
 

@@ -30,3 +30,18 @@ common --incompatible_default_to_explicit_init_py
 # sandbox) writes no bytecode and no ruff cache there; the other two caches are off in the tools' own config
 run  --run_env=PYTHONDONTWRITEBYTECODE=1 --run_env=RUFF_NO_CACHE=true
 test --test_env=PYTHONDONTWRITEBYTECODE=1 --test_env=RUFF_NO_CACHE=true
+
+
+# THE HERMETIC SANDBOX (fsla-devtools' `hermetic.SANDBOX_FLAGS`, which the hermetic check's `sandbox = True` reads here): an
+# action sees only its declared inputs and these mounts -- each named with why in fsla-devtools' allowlist
+# (bazel/hermetic.json's `mounts`): Bazel's fixed action path, the dynamic loader and the C library -- and no network; a
+# target tagged out of the sandbox (an allowlist's `opt_outs`) runs locally
+build --experimental_use_hermetic_linux_sandbox
+build --sandbox_default_allow_network=false
+build --spawn_strategy=linux-sandbox,local
+build --sandbox_add_mount_pair=/bin
+build --sandbox_add_mount_pair=/usr/bin
+build --sandbox_add_mount_pair=/usr/local/bin
+build --sandbox_add_mount_pair=/lib64
+build --sandbox_add_mount_pair=/lib/x86_64-linux-gnu
+build --sandbox_add_mount_pair=/usr/lib/x86_64-linux-gnu
