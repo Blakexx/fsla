@@ -994,9 +994,11 @@ gated, and an instrument's missing target is a red.
 2. PREDICT, THEN MEASURE, AND A MISS STOPS: each phase's cycles a warp a window are predicted by the family's
    timeline model (§22 addendum 2: the model that reproduces the measured timelines; a budget line's per-primitive
    prices bound a phase from below and are not its prediction) and written to the budget (`phase_cycles` per cell) before a schedule or composition change is built;
-   the family's phase ledger (OWED: none exists yet) reds a phase over 1.3x its prediction or without one. A miss stops work on the
-   kernel until the price or the model that was wrong is named and corrected (§29.13) -- §22's abandonment rule
-   applied to a phase.
+   the family's phase ledger (OWED: none exists yet) reds a phase over 1.3x its prediction or without one. A miss stops only the rows whose
+   predictions use the missed price: each lab row states the measured prices its prediction rests on, and a row is
+   independent only when no price it rests on is the missed one or derived from it, so its prediction cannot change with
+   the correction. An independent row runs on; a dependent row waits until the price or the model that was wrong is named
+   and corrected (§29.13) -- §22's abandonment rule applied to a phase.
 3. REGISTERS ARE BUDGETED PER PHASE: the budget's `registers` line states each component's peak live registers, under
    the allocation of the warps a scheduler the design wants; `tools/life_ranges.py --budget` (run by hand; no budget file exists yet) reds a component past
    its line or without one. §29.2's hoisting stops at the line: a value whose hoisting would pass it is re-derived at

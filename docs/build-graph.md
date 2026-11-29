@@ -17,7 +17,7 @@ clock as machine-wide locks, which Bazel cannot do for an action. An instrument'
 run, never in a build, which holds the quiet lock, and so does a diff over a side on the device
 ([`measurement.md#the-diffs`](measurement.md#the-diffs)).
 
-- <a id="stamp"></a>THE BUILD IS STAMPED: `.bazelrc` names `bazel/status.sh` as the workspace status command, which
+- <a id="stamp"></a>THE BUILD IS STAMPED: the front door names fsla-devtools' status script as the workspace status command, which
   writes the commit, the branch, the checkout's directory name and the sha256 of the uncommitted tracked diff (`git diff
   HEAD`, none when clean) as stable status keys. A timing entry's bundle manifest is the one action that reads them, so
   a new stamp rebuilds only the manifests; a git that fails fails the build, so no bundle names code it cannot name.
