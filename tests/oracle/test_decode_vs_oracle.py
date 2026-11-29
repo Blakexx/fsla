@@ -9,7 +9,8 @@ are read from the hi plane and the written ones from the stored value, which the
 (`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE). The state is graded against the oracle's through the declared
 store, each leaf a step writes allowed the store's derived rounding and an unwritten one the clauses alone
 (`fixtures.stored_step`, docs/testing.md#tolerance-discipline); an unwritten leaf's bytes are held exact by
-`test_a_leaf_not_written_keeps_its_bytes`."""
+`test_a_leaf_not_written_keeps_its_bytes`; the rule's teeth are planted on the kernel's own y and state
+(`test_the_rule_fails_planted_errors_on_the_kernels_own_output`)."""
 from __future__ import annotations
 
 import pytest
@@ -21,7 +22,13 @@ from fsla.ops import decode as bodies
 from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
 from fsla.routing.factors import RouteFactors
 from fsla.routing.types import Topology, entmax, softmax
-from tests.oracle.fixtures import assert_slots_close, oracle_run, simplex, stored_step
+from tests.oracle.fixtures import (
+    assert_planted_errors_fail,
+    assert_slots_close,
+    oracle_run,
+    simplex,
+    stored_step,
+)
 from tests.oracle.tolerances import DECODE_STATE, DECODE_Y
 
 pytestmark = [
@@ -222,6 +229,21 @@ def test_sixty_four_chained_steps_are_the_oracles_chain():
         assert_slots_close(y.float(), run.y.float(), output=DECODE_Y, what=f"decode y, step {t}", envelope=run.y_envelope)
     assert_slots_close(state.materialize(), run.state, output=DECODE_STATE, what="decode state after 64 steps",
                        envelope=run.state_envelope, derived_atol=allowance)
+
+
+@pytest.mark.parametrize("name", ["alternating 1/16 at (256, 256)", "sparse both sides at (64, 64)", "four levels"])
+def test_the_rule_fails_planted_errors_on_the_kernels_own_output(name):
+    """THE RULE HAS TEETH on the decode step (docs/testing.md#tolerance-discipline rule 2): the kernel's own y and stored
+    state pass, and the median slot wiped, the smallest allowances and each clause exceeded by half fail, the state's
+    through the same derived allowance the step's gate holds it to."""
+    widths, write_live, read_live = CELLS[name]
+    topology, routes, values, state = _cell(widths, write_live, read_live)
+    run, allowance = _oracle(topology, routes, values, state.materialize().double())
+    y, _ = fsla.decode_step(routes, values, state)
+    assert_planted_errors_fail(y.float(), run.y.float(), output=DECODE_Y, what=f"decode y, {name}",
+                               envelope=run.y_envelope)
+    assert_planted_errors_fail(state.materialize(), run.state, output=DECODE_STATE, what=f"decode state, {name}",
+                               envelope=run.state_envelope, derived_atol=allowance)
 
 
 def test_a_grouped_step_is_refused_by_name_until_its_walk_lands():

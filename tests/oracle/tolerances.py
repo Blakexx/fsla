@@ -52,9 +52,15 @@ relative error the rule sees on some slot of the output.
 One decode step's `y` reads a random-signed entry state over up to
 65536 leaves, so its terms cancel to about a fortieth of their sizes and that
 step alone sees only a uniform error above 41%; the same gate's state sees 1%.
-The TEETH are measured on the kernels' own outputs: the decode and projection
-gates each wipe the slot of median size and move the smallest slots past their
-allowance (`fixtures.assert_planted_errors_fail`).
+The decode rows above were measured against the unrounded oracle; the gates grade
+the state through the declared store (`fixtures.stored_step`), and their
+re-measurement under it is owed (see `DECODE_STATE`).
+The TEETH are planted on the kernels' own outputs: the decode step's y and stored
+state (`test_the_rule_fails_planted_errors_on_the_kernels_own_output`, in
+`tests/oracle/test_decode_vs_oracle.py`) and the projection logits each have the
+slot of median size wiped, the smallest allowances exceeded by half, and each
+clause exceeded by half where it binds, and the gate must fail every one
+(`fixtures.assert_planted_errors_fail`).
 """
 from __future__ import annotations
 
