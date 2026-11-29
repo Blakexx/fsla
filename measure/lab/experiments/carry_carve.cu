@@ -8,7 +8,7 @@
 // read, 16 unrolled terms, three doubles stored. The joins: a thread a key, its chunks read from the top. The entries: a thread a side's code, its key's
 // share and binomial read, five streams stored. The free tiles: a thread a box's side, its doublings' shares read from the table. The boxes: a lane a
 // box (one warp up to 32 boxes), each round's tiles' streams read from the table and compared at once. The least: one warp's shuffles. A store no
-// thread owns is a predicated store; no two threads write one word. see docs/lab/carry_carve.md
+// thread owns goes to the thread's own word, its address a select; no two threads write one word. see docs/lab/carry_carve.md
 #include <cstdint>
 
 #include "lab.cuh"
@@ -37,10 +37,11 @@ struct Sizes {
   int codes, passes, side_passes, chunks, boxes;
 };
 
-//: THE SHARED PART'S LAYOUT: the table's rows, the items' ratios (a key's at its item), the chunks' sums and the boxes' cycles, then the items',
-//: chunks' and boxes' words and the boxes' free tiles, and a word a thread its stores go to where they are no one's (a store's address a select, never
-//: a branch, and no word two threads write)
+//: THE SHARED PART'S LAYOUT, every array exactly its count: a word a thread (where a store no thread owns goes: its address a select, never a
+//: branch, so no word is written by two threads), the table's rows, the items' ratios (a key's at its item, an item a side's code), the chunks'
+//: sums and the neutral chunk after them, the boxes' cycles; then the items', chunks' and boxes' words and the boxes' free tiles
 struct Layout {
+  double* own;
   double* rows;
   double* key_ratio;
   double* chunk_w;
@@ -54,36 +55,34 @@ struct Layout {
   int* chunk_key;
   int* box_code;
   int* box_free;
-  double* own;
 };
 
-//: the chunks' extra slot: the neutral chunk (no weight, ratio 1) a join reads past a key's chunks
-__host__ __device__ inline int neutral_chunk(const Sizes& z) { return z.chunks + 1; }
+//: the neutral chunk (no weight, ratio 1) a join reads past a key's chunks, the slot after the chunks
+__host__ __device__ inline int neutral_chunk(const Sizes& z) { return z.chunks; }
 
 __host__ __device__ inline std::size_t layout_bytes(const Sizes& z) {
-  const std::size_t items = std::size_t{2} * z.codes + 1;
-  return sizeof(double) * (std::size_t{2} * kCarryEntry * z.codes + 1 + items + 3 * (z.chunks + 2) + (z.boxes + 1))
-         + sizeof(double) * kThreads + sizeof(int) * (std::size_t{4} * items + (z.chunks + 2) + (z.boxes + 1) + std::size_t{2} * kCarryMaxLevels * (z.boxes + 1));
+  const std::size_t items = std::size_t{2} * z.codes, chunks = z.chunks, boxes = z.boxes;
+  return sizeof(double) * (kThreads + std::size_t{2} * kCarryEntry * z.codes + items + 3 * (chunks + 1) + boxes)
+         + sizeof(int) * (4 * items + chunks + boxes + std::size_t{2} * kCarryMaxLevels * boxes);
 }
 
 __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
   Layout s{};
-  s.rows = reinterpret_cast<double*>(base);
-  const int items = 2 * z.codes + 1;
-  s.key_ratio = s.rows + 2 * kCarryEntry * z.codes + 1;
+  const int items = 2 * z.codes;
+  s.own = reinterpret_cast<double*>(base);
+  s.rows = s.own + kThreads;
+  s.key_ratio = s.rows + 2 * kCarryEntry * z.codes;
   s.chunk_w = s.key_ratio + items;
-  s.chunk_r = s.chunk_w + z.chunks + 2;
-  s.chunk_c = s.chunk_r + z.chunks + 2;
-  s.box_cycles = s.chunk_c + z.chunks + 2;
-  s.key_hi = reinterpret_cast<int*>(s.box_cycles + z.boxes + 1);
+  s.chunk_r = s.chunk_w + z.chunks + 1;
+  s.chunk_c = s.chunk_r + z.chunks + 1;
+  s.box_cycles = s.chunk_c + z.chunks + 1;
+  s.key_hi = reinterpret_cast<int*>(s.box_cycles + z.boxes);
   s.key_base = s.key_hi + items;
   s.key_chunks = s.key_base + items;
   s.key_first = s.key_chunks + items;
   s.chunk_key = s.key_first + items;
-  s.box_code = s.chunk_key + z.chunks + 2;
-  s.box_free = s.box_code + z.boxes + 1;
-  s.own = reinterpret_cast<double*>(s.box_free + std::size_t{2} * kCarryMaxLevels * (z.boxes + 1) + 1);
-  s.own = reinterpret_cast<double*>((reinterpret_cast<std::uintptr_t>(s.own) + 7) & ~std::uintptr_t{7});
+  s.box_code = s.chunk_key + z.chunks;
+  s.box_free = s.box_code + z.boxes;
   return s;
 }
 
@@ -103,7 +102,7 @@ __device__ inline unsigned scan_cta(unsigned v, unsigned* sums, unsigned* total,
     const unsigned y = __shfl_up_sync(kFull, x, d);
     x += lane >= d ? y : 0u;
   }
-  sums[lane == 31 ? warp : kWarps + 1 + tid] = x;
+  sums[lane == 31 ? warp : kWarps + tid] = x;
   __syncthreads();
   unsigned base = 0, all = 0;
 #pragma unroll
@@ -191,7 +190,7 @@ template <int PHASES, int LEVELS>
 __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ CarryCell call, const __grid_constant__ CarryForm form,
                                                       const __grid_constant__ Sizes z, Carve* out, long long* t) {
   extern __shared__ __align__(16) unsigned char smem[];
-  __shared__ unsigned sums[kWarps + 1 + kThreads];
+  __shared__ unsigned sums[kWarps + kThreads];
   __shared__ int winner;
   lab::WarpSpan span;
   span.start();
