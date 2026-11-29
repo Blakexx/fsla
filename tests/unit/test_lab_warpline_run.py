@@ -94,15 +94,16 @@ def test_a_killed_run_under_the_runner_is_killed_whole(config, tmp_path, capsys)
 
 
 def details(path: Path) -> Path:
-    """A profiled run's details page as the pinned warpline exports it: three launches -- the kernel twice (two variants),
-    another kernel once -- each with a count and the executed instructions by opcode; one metric this card does not collect."""
-    head = ('"ID","Kernel Name","Section Name","Metric Name","Metric Unit","Metric Value","Rule Name","Rule Type",'
-            '"Rule Description","Estimated Speedup Type","Estimated Speedup"')
+    """A profiled run's details page as the pinned warpline exports it for a counted row: three launches -- the kernel twice
+    (two variants), another kernel once -- each with a count and the executed instructions by opcode; one metric this card
+    does not collect. Metrics alone, no section: Nsight Compute prints no rule column (warpline's fixture
+    `tests/checker/fixtures/exports/metrics_only/`, a 2026.4 export)."""
+    head = '"ID","Kernel Name","Section Name","Metric Name","Metric Unit","Metric Value"'
     rows = []
     for rid, kernel, cycles, imad in (("0", KERNEL, 1000, 64), ("1", OTHER, 400, 8), ("2", KERNEL, 3000, 192)):
-        rows += [f'"{rid}","{kernel}","Command line profiler metrics","sm__cycles_elapsed.max","cycle","{cycles}",',
-                 f'"{rid}","{kernel}","Command line profiler metrics","{lab.PER_OPCODE}","","{imad + 1} (IMAD: {imad}; EXIT: 1)",',
-                 f'"{rid}","{kernel}","Command line profiler metrics","{UNCOLLECTED}","inst","n/a",']
+        rows += [f'"{rid}","{kernel}","Command line profiler metrics","sm__cycles_elapsed.max","cycle","{cycles}"',
+                 f'"{rid}","{kernel}","Command line profiler metrics","{lab.PER_OPCODE}","","{imad + 1} (IMAD: {imad}; EXIT: 1)"',
+                 f'"{rid}","{kernel}","Command line profiler metrics","{UNCOLLECTED}","inst","n/a"']
     path.write_text("\n".join([head, *rows]) + "\n")
     return path
 
