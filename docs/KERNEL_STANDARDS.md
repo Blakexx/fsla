@@ -797,8 +797,9 @@ latency chain, but nothing checked that one phase runs under another's stream.
    black boxing what happens in the cta. the hill climber has to get the cta to match what the design expects, within
    whatever bounds are given on how the cta should behave internally when i am opinionated"): what enters and leaves a
    CTA -- the bytes at each memory level -- and the compute the design requires of it, as a function of the cell.
-   Inside the CTA is the hill climb's free axis, bounded only by the owner's opinionated rulings on how it must behave
-   internally; the climb's objective is a CTA that matches the function's expected counters and comes within the
+   Inside the CTA is the hill climb's free axis, bounded by the owner's opinionated rulings on how it must behave
+   internally and by the qualities every free choice keeps (the constitution's principles: genericness,
+   maintainability, readability, simplicity, the lints and checkers, each card's budgets); the climb's objective is a CTA that matches the function's expected counters and comes within the
    floor's bound. A kernel's design states its work function and the internal rulings it fixes, and leaves the rest to
    the climb.
 ENFORCED: THE FLOOR GATE (`bazel/floor.bzl`'s `kernel_floor`, every one in `//measure/floors`, a member of `//:gate`;
