@@ -63,13 +63,15 @@ struct alignas(16) Term {
 };
 
 //: THE VISIT'S CONTROL: each term's end side by side (the last's the head's positions), the call's level geometry
-//: (once a kernel), the visit's ticket, the lists' lengths and fullness
+//: (once a kernel), the visit's ticket, a take's positions and the takes that claim that many (the rest one each),
+//: the lists' lengths and fullness
 template <int LEVELS>
 struct Control {
   alignas(16) int end[LEVELS + 1];
   int word_off[LEVELS];
   int atom_stride[LEVELS];
   int ticket;
+  int block, blocks;
   int length[kKinds][LEVELS];
   int full[kKinds];
 };
@@ -162,8 +164,9 @@ struct Step {
                     && 32 * kLanes <= static_cast<int>(kPiece),
                 "a read atom's and a piece's zero-filled copies land inside their slot's bytes");
   static constexpr int kEarlierTerms = kTerms - 1;
-  //: the finish's sums, `G (DV + 1)`, and a thread's trips over them
+  //: the finish's sums, `G (DV + 1)`, and a thread's trips over them; a lone visit's outputs, `G DV`, and its trips
   static constexpr int kSums = GROUP * kCols, kSumTrips = (kSums + kThreads - 1) / kThreads;
+  static constexpr int kOuts = GROUP * DV, kOutTrips = (kOuts + kThreads - 1) / kThreads;
   static_assert(Page::kBytes % 16 == 0 && Page::kExp % 16 == 0 && Page::kMass % 16 == 0,
                 "a page moves in 16-byte chunks");
   static_assert(kKinds * LEVELS <= kWarps, "a list a warp");
@@ -394,6 +397,13 @@ struct Step {
     terms[t] = term;
     //: the term's end, its inclusive count (the lanes past the terms the last's, the head's positions)
     ctl->end[t] = first;
+
+    //: A TAKE'S BLOCK: 4 positions where the head's warps take 8 blocks each or more, 2 where 8 of 2, else 1; the
+    //: head's last two positions a warp are taken one at a time, so its warps end within a trip or two (#claim)
+    const int total = __shfl_sync(0xffffffffu, first, kTerms - 1), warps = p.visits * kWarps;
+    const int shift = total >= 32 * warps ? 2 : total >= 16 * warps ? 1 : 0;
+    ctl->block = 1 << shift;
+    ctl->blocks = total > 2 * warps ? (total - 2 * warps) >> shift : 0;
   }
 
   //: unit `u` of term `t` RESOLVED, by exact mixed radix over the storage levels, the innermost fastest -- see
@@ -435,9 +445,11 @@ struct Step {
     return out;
   }
 
-  //: A POSITION CLAIMED from the head's word by the warp's first lane, a position ahead of its use
-  __device__ __forceinline__ int claim(int* word) const {
-    return __shfl_sync(0xffffffffu, ops::atom_global_inc_if(word, lane == 0), 0);
+  //: A BLOCK OF POSITIONS TAKEN from the head's word by the warp's first lane, its number in that lane's register and
+  //: read a block later: the increment's limit keeps the assembler from aggregating it, whose broadcast would wait on
+  //: the round trip at once -- see docs/internals/decode/decode_kernel.md#claim
+  __device__ __forceinline__ int take(int* word, int held, bool live) const {
+    return ops::atom_global_inc_if(word, 0x7fffffff, live && lane == 0, held);
   }
 
   //: THE WARP'S CURSOR: the position it issues from, its term, whether its atoms are whole and written, and this lane
@@ -661,15 +673,18 @@ struct Step {
     }
   }
 
-  //: THE WALK, a warp's own pipeline: claim positions a position ahead, issue each item's copies into the warp's ring
-  //: K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own sync --
-  //: no CTA barrier inside it -- see docs/internals/decode/decode_kernel.md#walk
+  //: THE WALK, a warp's own pipeline: take blocks of positions a block ahead, issue each item's copies into the warp's
+  //: ring K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
+  //: sync -- no CTA barrier inside it -- see docs/internals/decode/decode_kernel.md#walk
   //: @barrier-free
-  __device__ __forceinline__ void walk(int head, int* claimed, Acc<GROUP>& acc) const {
+  __device__ __forceinline__ void walk(int head, int* claimed, int taken, Acc<GROUP>& acc) const {
     uint8_t* const ring = rings + static_cast<uint32_t>(warp * K) * kSlot;
-    //: every branch on a vote; a trip opens the position claimed a trip before and claims the next whatever the cursor
+    const int block = ctl->block, blocks = ctl->blocks, end = ctl->end[kTerms - 1];
+
+    //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
+    //: may hold a position, so every take is read before the walk ends (the head's reset follows them all)
     Cursor c;
-    int ahead = claim(claimed);
+    int pos = 0, left = 0;
     bool next = true;
     int si = 0, n = 0, idle = 0;
 #pragma unroll 1
@@ -677,8 +692,17 @@ struct Step {
       const int ci = si == K - 1 ? 0 : si + 1;
       uint8_t* const slot = ring + si * kSlot;
       if (__any_sync(0xffffffffu, next)) {
-        open(c, ahead, head);
-        ahead = claim(claimed);
+        if (__any_sync(0xffffffffu, left == 0)) {
+          const int t = __shfl_sync(0xffffffffu, taken, 0);
+          const bool whole_block = t < blocks;
+          pos = whole_block ? t * block : blocks * (block - 1) + t;
+          left = whole_block ? block : 1;
+          const bool more = __any_sync(0xffffffffu, pos + left < end);
+          taken = take(claimed, more ? taken : end, more);
+        }
+        open(c, pos, head);
+        ++pos;
+        --left;
       }
       if (__any_sync(0xffffffffu, c.valid)) {
         issue(c, slot);
@@ -733,8 +757,33 @@ struct Step {
     }
     __syncthreads();
 
-    //: the CTA's sums, a thread a (head, column), the trips unrolled and predicated past the sums
     const int q0 = b * p.heads + hw * GROUP;
+    //: A HEAD OF ONE VISIT: the CTA's sums are the head's, so its outputs come from the fold's rows -- no sums in L2,
+    //: no join -- and only its claimed word is reset (docs/internals/decode/decode.md#queue-finish)
+    if (p.visits == 1) {
+#pragma unroll
+      for (int r = 0; r < kOutTrips; ++r) {
+        const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+        const int at = i < kOuts ? i : 0, g = at / DV, col = at - g * DV;
+        float sum = 0.0f, mass = 0.0f;
+#pragma unroll
+        for (int w = 0; w < kWarps; ++w) {
+          sum += ops::load_shared_f32(fold + 4 * ((w * GROUP + g) * kCols + col));
+          mass += ops::load_shared_f32(fold + 4 * ((w * GROUP + g) * kCols + DV));
+        }
+        const float y = __fdividef(sum, mass + p.eps);
+        ops::store_global_u16_if(p.y + ((q0 + g) * p.d_v + col),
+                                 __bfloat16_as_ushort(__float2bfloat16(y)),
+                                 i < kOuts && col < p.d_v);
+      }
+      const bool first = threadIdx.x == 0;
+      ops::store_global_u32_if(p.queue + head, 0u, first);
+      ops::store_global_u32_if(p.queue + 2 * p.bh_w + head,
+                               static_cast<uint32_t>(ctl->end[kTerms - 1]), first);
+      return;
+    }
+
+    //: the CTA's sums, a thread a (head, column), the trips unrolled and predicated past the sums
 #pragma unroll
     for (int r = 0; r < kSumTrips; ++r) {
       const int i = static_cast<int>(threadIdx.x) + r * kThreads;
@@ -748,13 +797,13 @@ struct Step {
     }
 
     //: THE HEAD'S JOIN: every thread's adds fenced, the CTA met, then thread 0 counts the visit done
-    __threadfence();
+    ops::device_fence();
     __syncthreads();
     //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
     int done = 0;
     if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
     if (!__syncthreads_or(threadIdx.x == 0 && done == p.visits - 1)) return;
-    __threadfence();
+    ops::device_fence();
     //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
 #pragma unroll 1
     for (int base = 32 * warp; base < kSums; base += kThreads) {
@@ -784,20 +833,19 @@ struct Step {
   template <class Tracer>
   __device__ __forceinline__ void run(const Tracer& tracer) const {
     int32_t* const cursor = p.queue + 3 * p.bh_w;
+    //: a CTA's first visit is its own index; past one wave of visits the later ones are the cursor's (#queue)
+    const int visits = p.bh_w * p.visits;
+    const bool queued = p.ctas < visits;
     geometry();
+    if (static_cast<int>(blockIdx.x) >= visits) return;
+    int ticket = static_cast<int>(blockIdx.x);
 #pragma unroll 1
     for (;;) {
-      if (warp == 0)
-        ops::store_shared_u32_if(
-            ops::smem_addr(&ctl->ticket),
-            static_cast<uint32_t>(ops::atom_global_add_lead(cursor, 1, lane == 0)), lane == 0);
-      __syncthreads();
-      //: every thread reads the one ticket: the exit is a vote, so the visit loop's branch is the warp's
-      const int ticket = ctl->ticket;
-      if (__all_sync(0xffffffffu, ticket >= p.bh_w * p.visits)) break;
       //: the ticket's write head, sequence and head by the host's divisors: no device division
       const int w = ticket - static_cast<int>(divide(ticket, p.by_bh_w)) * p.bh_w;
       const int b = static_cast<int>(divide(w, p.by_write_heads)), hw = w - b * p.write_heads;
+      //: each warp's first take, its round trip under the prologue (no walk at G > 1, so no take)
+      const int taken = take(p.queue + w, 0, GROUP == 1);
 
       tracer.phase(kPhasePrologue);
       stage(b, hw);
@@ -816,13 +864,24 @@ struct Step {
         for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = 0.0f;
         acc.m[g] = 0.0f;
       }
-      if constexpr (GROUP == 1) walk(w, p.queue + w, acc);
+      if constexpr (GROUP == 1) walk(w, p.queue + w, taken, acc);
       tracer.phase(kPhaseFinish);
       finish(w, b, hw, acc);
+      if (!queued) break;
+      if (warp == 0)
+        ops::store_shared_u32_if(
+            ops::smem_addr(&ctl->ticket),
+            static_cast<uint32_t>(p.ctas + ops::atom_global_add_lead(cursor, 1, lane == 0)),
+            lane == 0);
+      __syncthreads();
+      //: every thread reads the one ticket: the exit is a vote, so the visit loop's branch is the warp's
+      ticket = ctl->ticket;
+      if (__all_sync(0xffffffffu, ticket >= visits)) break;
     }
+    if (!queued) return;
 
     //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count
-    __threadfence();
+    ops::device_fence();
     __syncthreads();
     if (threadIdx.x == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
       cursor[0] = 0;

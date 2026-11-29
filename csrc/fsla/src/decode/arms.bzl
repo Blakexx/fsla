@@ -16,9 +16,9 @@ DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildT
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over
 #: the 32 arms (docs/internals/decode/decode_kernel.md#sass-read)
 DECODE_DECLARATIONS = [
-    arm_declaration("loop_convergence", 14, "every site's cause read on the desk (docs/internals/decode/decode_kernel.md#convergence): the walk's two claims (2 each: " +
-                                            "the assembler wraps a one-lane global atomic, aggregated over the warp, in a convergence region however it is written), " +
-                                            "a whole written atom's trip loop (2), and once a visit the term table's warp (2, the arms of G > 1 and D 2 to 4), " +
-                                            "the CTA's sums past its threads (2 a trip of 512), the head's join (2) and its last visit (2)"),
+    arm_declaration("loop_convergence", 14, "every site's cause read on the desk (docs/internals/decode/decode_kernel.md#convergence): the two takes, the visit's first and the walk's (2 each: " +
+                                            "the assembler branches around a one-lane global atomic predicated in the instruction), the whole atom's two trip loops " +
+                                            "(2 each), and once a visit the lone visit's finish (2), the CTA's sums past its threads (2 a trip of 512) and the head's join (2); " +
+                                            "at G > 1 8 to 12"),
     arm_declaration("load_in_trip", 2, "once a head, its last visit: the finish reads its query heads' sums after the join, one round trip"),
 ]

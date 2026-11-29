@@ -21,9 +21,16 @@ Mirrors `csrc/fsla/src/common/atoms/reduce.cuh`, a concern of the baseline opera
 - <a id="atom-shared-add"></a>`atom_shared_add_u32`: `atom.shared.add.u32` with the old value returned -- a shared
   counter's take. Stated shared, so ptxas emits no address-space probe.
 
-- <a id="atom-global-add-lead"></a>`atom_global_add_lead(p, v, lead)` and `atom_global_inc_if(p, live)`: a global
-  counter's take by one lane of a warp, its old value returned. The first is an `atom.global.add` every lane issues,
-  adding `v` where `lead` and 0 elsewhere, so the instruction is the converged warp's; the second an `atom.global.inc`
-  (no wrap below `2^32`) predicated in the instruction. Either way the assembler aggregates the warp's lanes into one
-  atomic behind a convergence region (a price, [`../../tools/budgets.md#prices`](../../tools/budgets.md#prices)): the
-  decode step's claims, its ticket and its join.
+- <a id="atom-global-add-lead"></a>`atom_global_add_lead(p, v, lead)`: a global counter's take by one lane of a warp,
+  its old value returned: an `atom.global.add` every lane issues, adding `v` where `lead` and 0 elsewhere, so the
+  instruction is the converged warp's. The assembler aggregates the warp's lanes into one atomic behind a convergence
+  region and broadcasts its value by a shuffle that waits on the round trip at once (a price,
+  [`../../tools/budgets.md#prices`](../../tools/budgets.md#prices)): the decode step's ticket and its join, whose value
+  is read at once anyway.
+
+- <a id="atom-global-inc-if"></a>`atom_global_inc_if(p, limit, live, old)`: an `atom.global.inc` wrapping past `limit`,
+  predicated in the instruction, its old value written into `old`'s register (kept where not `live`). An increment with a
+  limit is not associative, so the assembler cannot aggregate it: it branches the lane around the atomic and nothing
+  reads the value before the source does, so its round trip is waited on only where the value is read. Passing the
+  register the caller carries as `old` keeps the value in it (a separate output would be a move that waits at once):
+  the decode step's takes, read a block later ([`../../decode/decode_kernel.md#claim`](../../decode/decode_kernel.md#claim)).

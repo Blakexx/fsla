@@ -4,7 +4,8 @@
 D + 1 terms over the storage levels -- the write term `prod W` and read term `t`'s `prod_{k < t-1} (U & W) x (U & ~W)_{t-1} x
 prod_{k > t-1} U` -- cover the union of the write side's and the read heads' leaf supports EXACTLY ONCE, at the atom grain
 (an inner level's 16-digit runs) with each atom's live leaves; and a unit's split by `ceil(2^32 / n)` is exact over the
-whole contract, and a ticket split by the host's divisor is exact below 2^31. No GPU."""
+whole contract, a ticket split by the host's divisor is exact below 2^31, and the walk's takes (#claim) claim every
+position once. No GPU."""
 from __future__ import annotations
 
 import itertools
@@ -137,3 +138,44 @@ def test_a_ticket_split_by_the_hosts_divisor_is_exact_below_2_31():
         for n in [0, 1, d - 1, d, d + 1, top, top - 1, top - d, *rng.sample(range(top), 60)]:
             assert _divide(n, div) == n // d, (n, d)
 
+
+def _takes(positions: int, warps: int) -> tuple[int, int]:
+    """`Step::make_terms`' take block: 4 positions where the head's warps take 8 blocks each or more, 2 where 8 of 2,
+    else 1; the takes below `blocks` claim a block each, the rest one position each (the head's last two a warp)."""
+    shift = 2 if positions >= 32 * warps else 1 if positions >= 16 * warps else 0
+    blocks = (positions - 2 * warps) >> shift if positions > 2 * warps else 0
+    return 1 << shift, blocks
+
+
+def _walked(positions: int, warps: int, order: list[int]) -> list[int]:
+    """`Step::walk`'s positions, the warps' takes interleaved in `order` (a take's warp): a take's number from the head's
+    word, its block opened, the next taken only while the block ends before the head's positions."""
+    block, blocks = _takes(positions, warps)
+    word, seen = 0, []
+    taken = dict.fromkeys(range(warps))
+    done = set()
+    for w in order:
+        if w in done:
+            continue
+        if taken[w] is None:
+            taken[w], word = word, word + 1
+        t = taken[w]
+        pos = t * block if t < blocks else blocks * (block - 1) + t
+        left = block if t < blocks else 1
+        seen += [p for p in range(pos, pos + left) if p < positions]
+        if pos + left < positions:
+            taken[w], word = word, word + 1
+        else:
+            done.add(w)
+    return seen
+
+
+@pytest.mark.parametrize("positions,warps", [(0, 32), (1, 16), (100, 32), (1024, 32), (1216, 32), (4096, 32), (512, 32),
+                                             (1216, 1024), (3, 16), (4096 * 4, 2048)])
+def test_the_takes_claim_every_position_exactly_once(positions, warps):
+    """Whatever order the warps take in, the takes' blocks and single positions cover the head's positions once each,
+    and no warp takes past a block that reaches the end (every take is read before the walk ends)."""
+    rng = random.Random(positions * 7 + warps)
+    order = [rng.randrange(warps) for _ in range(64 * (positions + warps))]
+    seen = _walked(positions, warps, order)
+    assert sorted(seen) == list(range(positions))

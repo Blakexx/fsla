@@ -5,7 +5,8 @@
 // 256, read sparse on the inner: 16 digits, one a run) at (256, 256) over 64 write heads, the floor page's cell; DENSE
 // (every digit live on both sides) at (256, 256) over 64 heads; SCATTERED READS (the write side dead, the read side's 16
 // inner digits one a run) at (256, 256) over 64 heads; ONE HEAD of the alternating cell (its visits spread over the SMs);
-// and the SETUP (16, 16), one head, sparse both sides (a launch and a visit's prologue, its walk a handful of items).
+// and the SETUP (16, 16), one head, sparse both sides (a launch and a visit's prologue, its walk a handful of items);
+// and the LAUNCH alone, the step's launch shape with an empty body, at one CTA and at the 64-head cells' grid.
 // METHOD: this file compiles the library's device code (`decode/decode_kernel.cuh`) and puts a clock around the kernel
 // body the library's `decode_step_kernel` is, a CTA an SM of 512 threads; the grid and the visits are the launch
 // function's (`plan::decode_grid`). The plane holds small integers (an s16 hi at exponent -8, a zero lo, a mass of 1
@@ -60,6 +61,12 @@ __global__ void __launch_bounds__(kThreads, 1) timed(fsla::decode::DecodeParams 
   tr.mark(warpline::kPhaseBegin, kPhases + kExit);
   tr.close(0);
 }
+
+//: THE LAUNCH ALONE: the step's launch shape -- its parameter block, its threads, its shared memory -- and a body that
+//: returns at once
+template <int DV>
+__global__ void __launch_bounds__(kThreads, 1) launch_only(fsla::decode::DecodeParams, long long*,
+                                                           unsigned long long*) {}
 
 //: the plane's contents: leaf `r` of atom `a` of head `h`, channel `ch`, an s16 at exponent -8 (the value itself), its mass
 __host__ __device__ constexpr int hi_of(uint32_t a, int r, int ch) {
@@ -317,6 +324,36 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   LAB_CHECK(cudaFree(queue));
 }
 
+//: A LAUNCH ROW: the empty body on `ctas` CTAs, timed by events as a step's row is
+template <int DV>
+void launch_row(lab::Bench& b, int ctas, unsigned long long* rows) {
+  using S = dd::Step<Bt, DV, 2, 1>;
+  constexpr auto kSmem = S::Smem::bytes;
+  LAB_CHECK(cudaFuncSetAttribute(launch_only<DV>, cudaFuncAttributeMaxDynamicSharedMemorySize,
+                                 static_cast<int>(kSmem)));
+  const fsla::decode::DecodeParams p{};
+  const std::string name = "LAUNCH, the step's shape and an empty body, " + std::to_string(ctas)
+                           + (ctas == 1 ? " CTA" : " CTAs") + ", d_v " + std::to_string(DV);
+  b.unchecked(name, "the launch alone: its body returns at once, so there is nothing to check");
+  cudaEvent_t e0, e1;
+  LAB_CHECK(cudaEventCreate(&e0));
+  LAB_CHECK(cudaEventCreate(&e1));
+  const lab::Samples us = b.variant(
+      [&] {
+        LAB_CHECK(cudaEventRecord(e0));
+        launch_only<DV><<<ctas, kThreads, kSmem>>>(p, b.times, rows);
+        LAB_CHECK(cudaEventRecord(e1));
+      },
+      [&] {
+        float ms = 0;
+        LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
+        return static_cast<double>(ms) * 1e3;
+      });
+  b.record(name, "us a step", us);
+  LAB_CHECK(cudaEventDestroy(e0));
+  LAB_CHECK(cudaEventDestroy(e1));
+}
+
 }  // namespace decode_step
 
 int main(int argc, char** argv) {
@@ -364,6 +401,12 @@ int main(int argc, char** argv) {
        {strided(16, 2), strided(16, 4)},
        {strided(16, 4), strided(16, 2)}},
   };
+  //: the launch alone, at the setup's one CTA and the 64-head cells' grid (`plan::decode_grid`)
+  fsla::plan::DecodeArgs args{};
+  args.sms = b.sms;
+  args.threads = kThreads;
+  launch_row<64>(b, 1, rows);
+  launch_row<64>(b, fsla::plan::decode_grid({64, 2, 1}, args, 64, 4096, -1).ctas, rows);
   for (int trace : {0, 1})
     for (const Cell& cell : cells) {
       run<64>(b, cell, trace, rows);

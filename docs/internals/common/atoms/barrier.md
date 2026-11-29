@@ -31,6 +31,13 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   them, at BLOCK scope: producers and consumers that are warps of one CTA need no device-scope fence, which would
   order traffic no participant can observe (no shipped caller).
 
+- <a id="device-fence"></a>`device_fence()`: `fence.acq_rel.gpu`, the order between a thread's global accesses and the
+  device counter that publishes them (release) or after which it reads them (acquire). It compiles to the GPU-scope
+  memory barrier of all accesses and an L1 invalidation; `__threadfence()` is the sequentially consistent `fence.sc.gpu`
+  (the barrier's sequentially consistent form), whose total
+  order no publish or consume pair needs. Their prices on the card are unmeasured (the decode step's finish, its
+  caller, stamps them together with its round trips).
+
 - <a id="async-fence"></a>`async_fence()`: `fence.proxy.async.shared::cta`, the order between threads' shared-memory
   writes and an asynchronous operation's read of them (a tensor step's operand tile, a bulk copy's source): issued
   after the stores and before the barrier that hands the tile on (no shipped caller; the carry is designed, not built).

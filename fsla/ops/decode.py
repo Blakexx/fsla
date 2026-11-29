@@ -45,10 +45,12 @@ class DecodeScratch:
     in a CUDA graph (docs/internals/decode/decode.md#queue).
     """
 
-    #: `[B H, DV + 1]` fp32, a query head's readout sums, added into once by every CTA visit that walks its write head.
+    #: `[B H, DV + 1]` fp32, a query head's readout sums, added into once by every CTA visit that walks its write head
+    #: when the head has several visits (a head of one writes its outputs from its CTA's own sums).
     yacc: torch.Tensor
-    #: `[3 B H_w + 2]` int32, THE WORK QUEUE: per write head the positions claimed, the visits done and the last
-    #: step's position count (-1 before the first step), then the visits' cursor and the exit count.
+    #: `[3 B H_w + 2]` int32, THE WORK QUEUE: per write head the takes of its positions, the visits done and the last
+    #: step's position count (-1 before the first step), then the visits' cursor and the exit count (a grid under its
+    #: visits' only).
     queue: torch.Tensor
 
     @staticmethod

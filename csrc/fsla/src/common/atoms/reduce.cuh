@@ -45,12 +45,13 @@ __device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
   return old;
 }
 
-//: A COUNTER'S INCREMENT WHERE `live`, predicated -- see docs/internals/common/atoms/reduce.md#atom-global-add-lead
-__device__ __forceinline__ int atom_global_inc_if(int* p, bool live) {
-  int old = 0;
-  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p atom.global.inc.u32 %0, [%1], -1;\n}\n"
+//: A COUNTER'S INCREMENT WHERE `live`, predicated, wrapping past `limit`, its old value into `old`'s register (kept
+//: where not `live`): not aggregated, so the value is waited on only where it is read -- see
+//: docs/internals/common/atoms/reduce.md#atom-global-inc-if
+__device__ __forceinline__ int atom_global_inc_if(int* p, int limit, bool live, int old) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n@p atom.global.inc.u32 %0, [%1], %2;\n}\n"
                : "+r"(old)
-               : "l"(__cvta_generic_to_global(p)), "r"(static_cast<int>(live))
+               : "l"(__cvta_generic_to_global(p)), "r"(limit), "r"(static_cast<int>(live))
                : "memory");
   return old;
 }

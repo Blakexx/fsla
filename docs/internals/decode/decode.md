@@ -91,24 +91,32 @@ name.
 ## <a id="queue-buffers"></a><a id="queue"></a>The work queue
 
 A step is `B H_w x visits` visits. The queue is `[3 B H_w + 2]` int32 of the sequence's scratch: per write head its CLAIMED
-positions, its DONE visits and its PUBLISHED position count (the last step's, written by the head's last visit; -1 before
-its first), then the CTA cursor and the exit count. A CTA takes a visit -- a ticket of the cursor, its head the ticket
-modulo `B H_w` -- broadcast to its warps through the control words, runs the visit's prologue, and its warps claim the
-head's positions from its claimed word, each a position ahead of its use; it leaves the loop when the cursor is past
-`B H_w x visits`. Each take of a shared counter inside the visits (the ticket, the claims, the join) is one warp's: its first lane's
-increment (the warp's other lanes add 0 or are predicated off). At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
+word (the takes of its positions), its DONE visits and its PUBLISHED position count (the last step's, written by the head's
+last visit; -1 before its first), then the CTA cursor and the exit count. A visit is a TICKET, its head the ticket modulo
+`B H_w`: a CTA's first is its own index (a CTA past the visits has none and exits), and where the grid is under the
+visits (`ctas < B H_w x visits`) each later one is `ctas` plus a take of the cursor, broadcast to its warps through the
+control words, the loop left when it is past the visits. The visit runs its prologue and its warps take the head's
+positions from its claimed word in blocks, each a block ahead of its use ([`decode_kernel.md#claim`](decode_kernel.md#claim)).
+Each take of a shared counter inside the visits (the ticket, the takes, the join) is one warp's: its first lane's
+increment (the warp's other lanes add 0 or are predicated off). A grid under its visits ends by the exit count: every
+thread of a CTA fences its own writes (a fence orders only the fencing thread's,
 [`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit
-count; the last CTA out (the count reaches `ctas`) resets the cursor and the count, so no `memset` stands between two
-steps and the step is capturable ([`#capture`](#capture)). The queue and the sums are per sequence and held weakly on the state
+count; the last CTA out (the count reaches `ctas`) resets the cursor and the count. A grid of one wave of its visits
+touches neither, so no `memset` stands between two steps either way and the step is capturable ([`#capture`](#capture)).
+The fences are acquire-release at the GPU's scope (`ops::device_fence`, `fence.acq_rel.gpu`): each orders its thread's
+accesses before or after a counter, and nothing here needs sequential consistency's total order. The queue and the sums are per sequence and held weakly on the state
 ([`../engine/decode_step.md#the-scratch`](../engine/decode_step.md#the-scratch)).
 
 ## <a id="queue-finish"></a>The finish
 
-After its walk, a warp sums its lanes over their lane groups; the CTA folds its warps' rows in the rings' bytes and adds its
-`G (DV + 1)` sums into the head's `yacc` rows once a visit (`red.global.add`). Every thread fences, the CTA meets, and
-thread 0 counts the visit done; the head's LAST visit (its count reaching `visits`, a CTA-wide vote) reads the sums
-from L2 and writes `y[q, c] = sums[q, c] / (sums[q, DV] + eps)` as bf16, `c` over the call's `d_v` channels, zeroes
-those sums and resets the head's claimed and done words, publishing its position count. A head whose touched set is
+After its walk, a warp sums its lanes over their lane groups; the CTA folds its warps' rows in the rings' bytes. A head
+of ONE visit (`visits == 1`, every head of a grid whose `B H_w` fills the wave) has its sums in that fold: its CTA writes
+`y[q, c] = sums[q, c] / (sums[q, DV] + eps)` as bf16 from the fold's rows, `c` over the call's `d_v` channels, resets
+the head's claimed word and publishes its position count -- no sums in L2, no join, its done word never counted. A head
+of several visits: each CTA adds its `G (DV + 1)` sums into the head's `yacc` rows (`red.global.add`). Every thread
+fences, the CTA meets, and thread 0 counts the visit done; the head's LAST visit (its count reaching `visits`, a
+CTA-wide vote) reads the sums from L2 and writes `y` so, zeroes those sums and resets the head's claimed and done words,
+publishing its position count. A head whose touched set is
 empty writes `0 / (0 + eps) = 0`. Every `y` element is written by exactly one visit.
 
 ## <a id="empty-not-zeros"></a><a id="y"></a>`y` is `empty`, not `zeros`

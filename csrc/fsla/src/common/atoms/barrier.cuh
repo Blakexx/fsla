@@ -84,6 +84,10 @@ __device__ __forceinline__ void rendezvous_arrive(int id, int n) {
 //: THE ORDER BETWEEN A UNIT'S SHARED WRITES AND THE FLAG THAT PUBLISHES THEM -- see docs/internals/common/atoms/barrier.md#publish-fence
 __device__ __forceinline__ void publish_fence() { __threadfence_block(); }
 
+//: THE ORDER BETWEEN A THREAD'S GLOBAL ACCESSES AND THE DEVICE COUNTER THAT PUBLISHES OR CONSUMES THEM: acquire and
+//: release at the GPU's scope, not sequentially consistent -- see docs/internals/common/atoms/barrier.md#device-fence
+__device__ __forceinline__ void device_fence() { asm volatile("fence.acq_rel.gpu;" ::: "memory"); }
+
 //: THE ORDER BETWEEN THREADS' SHARED WRITES AND AN ASYNCHRONOUS OPERATION'S READ OF THEM -- see docs/internals/common/atoms/barrier.md#async-fence
 __device__ __forceinline__ void async_fence() {
   asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
