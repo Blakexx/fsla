@@ -919,24 +919,32 @@ FSLA_CARRY_FN inline int carry_side_room(const CarryCell& c, const CarryForm& f,
   return total < cap_bits ? total : cap_bits;
 }
 
-//: A SIDE'S FREE TILE in its box (`extent`): the prefix of its first K doublings, K the prefixes free from the first within the side's room -- a fold's 6 at
-//: most, a readout's each tested apart -- see docs/internals/common/plan/carry_work.md#tile-rule
-template <class Pricer>
-FSLA_CARRY_FN void carry_free_tile(const CarryCell& c, const CarryRates& r, const CarryForm& f,
-                                   const CarryCodes& codes, const Pricer& price, int side,
-                                   const int* extent, const int* rank, int* out) {
-  int bb[kCarryMaxLevels], bits[kCarryMaxLevels];
-  const int most = carry_side_room(c, f, side, extent, bb);
-  int free = most < kCarryFoldFreeBits ? most : kCarryFoldFreeBits;
-  if (side == kCarryRead) {
-    bool alive = true;
-    free = 0;
-    for (int k = 0; k < kCarryMaxLeafBits; ++k) {
-      alive = alive && k < most && carry_read_free_at(c, r, codes, price, bb, rank, k);
-      free += alive ? 1 : 0;
-    }
+//: A SIDE'S BOX AND ORDER: its extents (the folds' half for the fold, `carry_fold_box`), its levels' ranks and its extents' bits; returns its room
+FSLA_CARRY_FN inline int carry_side_box(const CarryCell& c, const CarryForm& f, int side,
+                                        const int* box, int* extent, int* rank, int* bb) {
+  double p[kCarryMaxLevels];
+  carry_fold_box(c, box, extent);
+  FSLA_CARRY_UNROLL
+  for (int l = 0; l < kCarryMaxLevels; ++l)
+    extent[l] = side == kCarryFold ? extent[l] : (l < c.levels ? box[l] : 1);
+  carry_side_p(c, side, p);
+  carry_density_ranks(p, c.levels, rank);
+  return carry_side_room(c, f, side, extent, bb);
+}
+
+//: A SIDE'S FREE TILE from its prefixes' tests (`tests`' bit k the readout's k-th prefix free; a fold's unread): the prefix of its first K doublings, K the
+//: prefixes free from the first within its room (`most`) -- a fold's 6 at most -- see docs/internals/common/plan/carry_work.md#tile-rule
+FSLA_CARRY_FN inline void carry_free_tile(const CarryCell& c, int side, const int* bb,
+                                          const int* rank, int most, unsigned tests, int* out) {
+  int bits[kCarryMaxLevels], read = 0;
+  bool alive = true;
+  FSLA_CARRY_UNROLL
+  for (int k = 0; k < kCarryMaxLeafBits; ++k) {
+    alive = alive & (k < most) & (((tests >> k) & 1u) != 0);
+    read += alive ? 1 : 0;
   }
-  carry_prefix(bb, rank, c.levels, free, bits);
+  const int fold = most < kCarryFoldFreeBits ? most : kCarryFoldFreeBits;
+  carry_prefix(bb, rank, c.levels, side == kCarryFold ? fold : read, bits);
   FSLA_CARRY_UNROLL
   for (int l = 0; l < kCarryMaxLevels; ++l) out[l] = 1 << bits[l];
 }
@@ -1094,20 +1102,17 @@ struct CarrySolver {
   CarryScales scales;
 };
 
-//: A BOX'S FREE TILE of a side: the side's box (the folds' half for the fold) and its order, then the tile
+//: A BOX'S FREE TILE of a side on the host: its box and order, each readout prefix tested in turn (the device's a lane each), then the tile
 template <class Pricer>
 FSLA_CARRY_FN void carry_box_free_tile(const CarryCell& c, const CarryRates& r, const CarryForm& f,
                                        const CarryCodes& codes, const Pricer& price, int side,
                                        const int* box, int* out) {
-  int extent[kCarryMaxLevels], rank[kCarryMaxLevels];
-  double p[kCarryMaxLevels];
-  carry_fold_box(c, box, extent);
-  FSLA_CARRY_UNROLL
-  for (int l = 0; l < kCarryMaxLevels; ++l)
-    extent[l] = side == kCarryFold ? extent[l] : (l < c.levels ? box[l] : 1);
-  carry_side_p(c, side, p);
-  carry_density_ranks(p, c.levels, rank);
-  carry_free_tile(c, r, f, codes, price, side, extent, rank, out);
+  int extent[kCarryMaxLevels], rank[kCarryMaxLevels], bb[kCarryMaxLevels];
+  const int most = carry_side_box(c, f, side, box, extent, rank, bb);
+  unsigned tests = 0;
+  for (int k = 0; side == kCarryRead && k < most; ++k)
+    tests |= carry_read_free_at(c, r, codes, price, bb, rank, k) ? 1u << k : 0u;
+  carry_free_tile(c, side, bb, rank, most, tests, out);
 }
 
 //: A SOLVE BEGUN from both sides' free tiles in the box: its lattices, the image as the readout's first other

@@ -42,7 +42,7 @@ loses the table's 16-byte alignment, so the first three arrays' offsets are cons
 instructions an item, by the call's levels D = 2, 3, 4, each loop's body counted in the build's `carry_carve.sm_90a.lines`): the start to the keys' loop 184 /
 218 / 248, a key 303 / 335 / 366, a chunk 209 with 100 doubles and 13 a step of its key's search (the bits of the keys with a sum),
 a join 38 a key and 52 a trip of four chunks, an entry 217 / 312 / 389 (fold) and 181 / 212 / 247 (readout), a box's free tiles,
-lattices, start and end 346 / 464 / 588 and a grow 193 / 199 / 202 with 7 dependent shared round trips (read off two pricing builds,
+lattices, start and end 394 / 517 / 646 and a grow 193 / 199 / 202 with 7 dependent shared round trips (read off two pricing builds,
 a slot of 32 nodes and one or three pairs of grows), the least 23 a trip and 120; and the counts `plan_tool --carry-carve` reports (its
 `search` block). A phase spread over warps costs its busiest scheduler's warps' larger of instructions and twice their doubles (a
 double holds its quadrant's FP64 pipe two cycles); a warp with no item skips by a vote. A LONE warp (a box's) issues at about 1.3
@@ -50,23 +50,22 @@ cycles an instruction (ESTIMATED, its dependent chains) and waits 25 cycles a de
 
 | cell | entries | keys with a sum | chunks | boxes | most grows a box | the table | the whole search | us | the desk's floor, us |
 |---|---|---|---|---|---|---|---|---|---|
-| the design cell | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~4,900 | ~2.4 (1.6%) | 148.3 |
-| eight read heads | 98 | 18 | 359 | 5 | 4 | ~3,200 | ~5,600 | ~2.8 (0.6%) | 433.0 |
-| (256,256) sparse | 98 | 54 | 207 | 5 | 3 | ~2,300 | ~4,400 | ~2.1 (4.0%) | 53.8 |
-| (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 4 | ~3,200 | ~5,600 | ~2.8 (1.8%) | 149.2 |
-| (256,256) dense | 98 | 0 | 0 | 5 | 3 | ~1,500 | ~3,500 | ~1.7 (0.1%) | 1,688 |
+| the design cell | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (1.6%) | 148.3 |
+| eight read heads | 98 | 18 | 359 | 5 | 4 | ~3,200 | ~5,700 | ~2.8 (0.6%) | 433.0 |
+| (256,256) sparse | 98 | 54 | 207 | 5 | 3 | ~2,300 | ~4,400 | ~2.2 (4.0%) | 53.8 |
+| (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 4 | ~3,200 | ~5,700 | ~2.8 (1.9%) | 149.2 |
+| (256,256) dense | 98 | 0 | 0 | 5 | 3 | ~1,500 | ~3,600 | ~1.8 (0.1%) | 1,688 |
 | (64,64,16) alternating | 302 | 14 | 176 | 6 | 4 | ~3,800 | ~6,500 | ~3.2 (1.9%) | 170.7 |
-| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,400 | ~8,600 | ~4.2 (6.0%) | 69.8 |
-| four levels of 16, alternating | 790 | 10 | 130 | 18 | 4 | ~8,500 | ~13,800 | ~6.8 (1.1%) | 641.9 |
-| four levels of 16, sparse | 790 | 85 | 738 | 18 | 4 | ~9,700 | ~15,000 | ~7.4 (5.1%) | 145.9 |
-| the design at 16K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~4,900 | ~2.4 (6.5%) | 37.1 |
-| the design at 256K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~4,900 | ~2.4 (0.4%) | 593.4 |
-| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 4 | ~2,400 | ~4,900 | ~2.4 (2.7%) | 89.6 |
+| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,400 | ~8,700 | ~4.2 (6.1%) | 69.8 |
+| four levels of 16, alternating | 790 | 10 | 130 | 18 | 4 | ~8,500 | ~14,000 | ~6.9 (1.1%) | 641.9 |
+| four levels of 16, sparse | 790 | 85 | 738 | 18 | 4 | ~9,700 | ~15,200 | ~7.4 (5.1%) | 145.9 |
+| the design at 16K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (6.5%) | 37.1 |
+| the design at 256K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (0.4%) | 593.4 |
+| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (2.7%) | 89.6 |
 
 THE TARGET was at most 3% of the desk's floor at every desk cell: met at 8 of the 12, missed at four -- the design at 16K tokens the
-most (its floor a quarter of the design's, the search's work the design's), then the three sparse cells. The cut before (its
-prediction from the SASS before the no-pass reads, the last column) met it at 6. What is left: at two levels the boxes (2,200 of
-the design's 4,900 cycles: four grows of about 430 and a box's free tiles, lattices and end of about 500), at three and four levels
+most (its floor a quarter of the design's, the search's work the design's), then the three sparse cells. What is left: at two levels the boxes (2,300 of
+the design's 5,000 cycles: four grows of about 430 and a box's free tiles, lattices and end of about 560), at three and four levels
 the keys and the entries (a side's code each), at the sparse cells the chunks; the next cuts are OPEN
 ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 

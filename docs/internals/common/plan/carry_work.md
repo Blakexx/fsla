@@ -114,9 +114,9 @@ fold's over the folds' half (`carry_fold_box`), each against the image and the o
 three pairs, a readout's and a fold's; `carry_solver_grown<SIDE>` moves the solve on). A grow starts from its side's FREE TILE
 (`carry_free_tile`): the PREFIX of its first K doublings (`carry_prefix`: the k-th prefix fills the levels in the side's density
 order, `carry_density_ranks`, densest first, a tie the higher level, each to its extent -- the tile k doublings of the first level
-in the order with room make), K the prefixes free from the first within the side's room (`carry_side_room`: its extents' bits and its
+in the order with room make), K the prefixes free from the first within the side's room (`carry_side_box` takes a side's extents and order, `carry_side_room` its extents' bits and its
 cap's) -- a fold's first 6 (below 64 leaves), a readout's while below 16 leaves or its doubling still holds at most 64 readers, each
-prefix's test apart from the others (`carry_read_free_at`; the device's a lane each and a ballot), the box's alone, so taken once a
+prefix's test apart from the others (`carry_read_free_at`; the host's in turn, `carry_box_free_tile`, the device's a lane each and a ballot, one `carry_free_tile` taking the tests either way), the box's alone, so taken once a
 box a side. THE GROW IS A WALK ON ITS TILE LATTICE (`CarryLattice`, `carry_lattice`): the tiles between the free tile and the side's box
 within its cap, a node's offsets a level past the free tile (`span` the most), numbered in mixed radices; every node's BINDING
 (`carry_node_binding`: the CTA's binding cycles with the node's tile's work and the other side's latest) is priced at once, each
@@ -171,9 +171,9 @@ keys with a sum and the boxes claimed in thread order by one 64-bit scan of the 
 search of the keys' first chunks), the joins (a thread a key with a sum, four chunks a trip), the entries (a thread a side's code,
 the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
-search. ITS COST IS PREDICTED, NOT MEASURED, from this build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about 4,900
-cycles a call at the design cell (1.6% of its desk floor), 3,500 to 15,000 over the desk's cells --
+search. ITS COST IS PREDICTED, NOT MEASURED, from this build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about 5,000
+cycles a call at the design cell (1.6% of its desk floor), 3,600 to 15,200 over the desk's cells --
 within 3% of the floor at 8 of the 12 and 4.0 to 6.5% at the other four (the design at 16K tokens, the three sparse cells). What is
-left: at two levels the boxes (a grow about 430 cycles, a box's free tiles, lattices and end about 500), at three and four levels the
+left: at two levels the boxes (a grow about 430 cycles, a box's free tiles, lattices and end about 560), at three and four levels the
 keys and the entries a side's code each, at the sparse cells the chunks. OPEN, the next cuts: the boxes' prologue (a lattice's
 fields from the host, the ranks once a call), the keys and the entries fused or enumerated from the keys alone.

@@ -81,7 +81,7 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
-  from the build's SASS: about 4,900 cycles a call at the design cell (1.6% of the carry's desk floor),
+  from the build's SASS: about 5,000 cycles a call at the design cell (1.6% of the carry's desk floor),
   within 3% of the floor at 8 of the 12 desk cells and 4.0 to 6.5% at the other four (the design at 16K tokens the most: its
   floor is a quarter of the design's, the search's work the design's; then the sparse cells' keys, entries and chunks). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
   facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
@@ -159,7 +159,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   `plan`): a launch between the producer and the carry runs the carve's search once and writes the plan (each side's tile
   ranges a level) and the per-level range words for exactly those ranges, so the carry runs no search and its supply ANDs one
   range word a level. It costs a launch's overhead (`LAUNCH_US`, 4 us, ESTIMATED: the low end of the 4 to 8 us launch gaps
-  [`facts_two`](../lab/facts_two.md) measured), the search (its predicted 1.7 to 7.4 us, one CTA: the boxes share the table) and
+  [`facts_two`](../lab/facts_two.md) measured), the search (its predicted 1.8 to 7.4 us, one CTA: the boxes share the table) and
   the pass, serial, against the search the carry runs itself in the other two: with the per-level pass's own launch unpriced, it is
   the per-level form plus the launch, 0.3 to 10% over it on the 12 cells. NOT BUILT: any form.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",

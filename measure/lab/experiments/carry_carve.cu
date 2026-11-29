@@ -389,32 +389,16 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
       const int x = base + warp;
       const bool in = x < boxes;
       if (!__any_sync(kFull, in)) continue;
-      int box[kCarryMaxLevels], fold_box[kCarryMaxLevels], extent[kCarryMaxLevels],
-          rank[kCarryMaxLevels], bb[kCarryMaxLevels], bits[kCarryMaxLevels];
+      int box[kCarryMaxLevels], extent[kCarryMaxLevels], rank[kCarryMaxLevels], bb[kCarryMaxLevels];
       int fold_free[kCarryMaxLevels], read_free[kCarryMaxLevels];
-      double p[kCarryMaxLevels];
       carry_shape_of(codes, s.box_code[in ? x : 0], box);
-      carry_fold_box(cell, box, fold_box);
-      //: the fold's free tile: its first 6 doublings within its room
-      carry_side_p(cell, kCarryFold, p);
-      carry_density_ranks(p, cell.levels, rank);
-      const int fold_most = carry_side_room(cell, form, kCarryFold, fold_box, bb);
-      carry_prefix(bb, rank, cell.levels,
-                   fold_most < kCarryFoldFreeBits ? fold_most : kCarryFoldFreeBits, bits);
-#pragma unroll
-      for (int l = 0; l < kCarryMaxLevels; ++l) fold_free[l] = 1 << bits[l];
-      //: the readout's: its prefixes free from the first, a lane a prefix, a ballot
-      carry_side_p(cell, kCarryRead, p);
-      carry_density_ranks(p, cell.levels, rank);
-#pragma unroll
-      for (int l = 0; l < kCarryMaxLevels; ++l) extent[l] = l < cell.levels ? box[l] : 1;
-      const int read_most = carry_side_room(cell, form, kCarryRead, extent, bb);
-      const bool free =
-          (lane < read_most) & carry_read_free_at(cell, rates, codes, table, bb, rank, lane);
-      const int prefixes = __ffs(~__ballot_sync(kFull, free)) - 1;
-      carry_prefix(bb, rank, cell.levels, prefixes, bits);
-#pragma unroll
-      for (int l = 0; l < kCarryMaxLevels; ++l) read_free[l] = 1 << bits[l];
+      //: the free tiles (carry_free_tile): the fold's from its room alone, the readout's from its prefixes' tests, a lane a prefix and a ballot
+      int most = carry_side_box(cell, form, kCarryFold, box, extent, rank, bb);
+      carry_free_tile(cell, kCarryFold, bb, rank, most, 0u, fold_free);
+      most = carry_side_box(cell, form, kCarryRead, box, extent, rank, bb);
+      const unsigned tests =
+          __ballot_sync(kFull, carry_read_free_at(cell, rates, codes, table, bb, rank, lane));
+      carry_free_tile(cell, kCarryRead, bb, rank, most, tests, read_free);
       CarrySolver sv;
       carry_solver_start(&sv, cell, rates, form, codes, box, fold_free, read_free);
       sv.done = !in;
