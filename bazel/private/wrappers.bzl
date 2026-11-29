@@ -84,11 +84,16 @@ def measure_memory(name, **kwargs):
     """A memory pass over timing entries, stored by `bazel run` at its own label (docs/measurement.md#sessions)."""
     _measure_memory(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
 
-def instrument(name, **kwargs):
+#: a device step's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's
+#: headers, a device tier's and a device instrument's alike
+_DEVICE = {"python_headers": Label("//bazel:python_headers")}
+
+def instrument(name, needs = [], **kwargs):
     """AN INSTRUMENT (docs/measurement.md#instruments): a tool's JSON over the files it reads, on the environment's
     interpreter, a build output; one on the device declares its `needs` (and `timeout_s`) and is a device action, routed
-    by them as a device tier is and keyed on the platform it ran on (fsla-devtools' README.md#instruments)."""
-    _instrument(name = name, venv = VENV, **kwargs)
+    by them as a device tier is and keyed on the platform it ran on (fsla-devtools' README.md#instruments), its JIT handed
+    the graph's compiler and the pinned interpreter's headers as a device tier's is (`_DEVICE`)."""
+    _instrument(name = name, venv = VENV, needs = needs, **((_DEVICE if needs else {}) | kwargs))
 
 def results_store(name, **kwargs):
     """A BUILD OUTPUT'S RECORD (docs/measurement.md#instruments): `bazel build` stores each of its files at this target's
@@ -113,9 +118,6 @@ _TIER_TOOLKIT = {
     "nvcc": Label("@cuda_tools//:bin/nvcc"),
     "toolkit": Label("@cuda_tools//:toolkit"),
 }
-
-#: a device test's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's headers
-_DEVICE = {"python_headers": Label("//bazel:python_headers")}
 
 def pytest_tier(name, needs = [], **kwargs):
     """A test tier as one target: it takes the machine's locks itself (tests/conftest.py). A device tier declares what it
