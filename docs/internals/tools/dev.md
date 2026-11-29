@@ -1,6 +1,6 @@
 # `tools/dev.py` — the dev environment, set up and checked by one command
 
-KERNEL_STANDARDS §23. One command sets up a machine for this tree (a host, or the devbox container), checks it and
+KERNEL_STANDARDS §23. One command sets up a machine for this tree, checks it and
 describes it. It
 replaced tools/build/new_worktree.sh, tools/setup_clock_lock.py and tools/build/build_lock.sh. The
 settings it writes and reads are the dev config ([dev_config.md](dev_config.md)).
@@ -14,8 +14,6 @@ settings it writes and reads are the dev config ([dev_config.md](dev_config.md))
     bazel run //:dev_env                     # dev-env, given the checkout and the graph's environment
     bazel run //:worktree -- <name> <sha>
     bazel --worktree remove                  # this worktree, its output base first (fsla-devtools' worktree tool)
-    bazel run //:container_check             # the devbox image's clean room
-    bazel run //:container_compose           # the devbox image for an editor's dev container
 
 Each target is this file's command of the same name (`bazel/defs.bzl`'s `dev_run`): run in the checkout on the
 graph's environment interpreter, its arguments after `--`.
@@ -24,14 +22,14 @@ graph's environment interpreter, its arguments after `--`.
 - No CUDA toolkit: it is the graph's (`@cuda_tools`, fsla-devtools' `pins/cuda_toolkit_pin.json`), which every compile, disassembly and
   assembler check outside the graph's own rules reads through `dev_config.cuda_home()`; init fetches none and `check` holds
   the graph's nvcc to the pin.
-- The pinned devbox tools (`DEV_TOOLS`: Nsight Systems), each where it is missing or does not report its pin's version
+- The developer's pinned tools (`DEV_TOOLS`: Nsight Systems), each where it is missing or does not report its pin's version
   (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which the lab's rows and its
   `ledger` are handed.
 - The Windows System32 mount under WSL.
 - The action-hook dispatcher, on a machine that has `~/.claude` ([below](#action-hooks)).
 
 A key already in a file is kept unless `--force`. A pinned tool that is missing, or does not report its pin's
-version, is installed by fsla-devtools (`fsla_devtools.pinned`, its README's "The bootstrap"; the devbox tools' pins by
+version, is installed by fsla-devtools (`fsla_devtools.pinned`, its README's "The bootstrap"; the developer's tools' pins by
 init, `pins/bazelisk_pin.json` by the bootstrap): downloaded from the pin's release URL or its `mirror_urls`, asked
 again after a server error or a dropped connection (github.com's release downloads returned gateway timeouts from its
 own edge for hours on 2026-11-08 while the API served the same assets), its release sha256 verified, which fixes every
@@ -45,7 +43,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
 **`check`** prints one row per dependency and exits 1 on any red:
 - The config parses.
 - The graph's toolkit's nvcc (`@cuda_tools`) reports the toolkit pin's version.
-- Each devbox tool reports its pin's version (Nsight Compute among them).
+- Each of the developer's pinned tools reports its pin's version (Nsight Compute among them).
 - The commit gate is wired.
 - The action-hook dispatcher is installed and current, wired into the user's settings and a listed root holds this checkout (green where there is no `~/.claude`).
 - The scratch directory is writable.
@@ -75,8 +73,8 @@ interpreter. Its site holds five `.pth` files, read in name order: the checkout'
 graph's output (`ab_fsla_<name>_built.pth`), the fsla-devtools checkout its front door runs (`fsla_devtools.pth`, `devtools`: the pin's), the environment's site-packages
 (`zz_fsla_env.pth`, the venv's marker) and the bytecode prefix (`zz_fsla_pycache.pth`: `sys.pycache_prefix` under
 `host.build_cache`, so no `__pycache__` lands in the checkout). An activated venv is a developer's shell, so its bin
-carries every command the devbox has: the environment's (ruff, pytest, ast-grep, clangd, py-spy, ...), run by the
-venv's interpreter so they import what its site names, and the devbox's pinned tools (ncu, nsys),
+carries every command a developer uses: the environment's (ruff, pytest, ast-grep, clangd, py-spy, ...), run by the
+venv's interpreter so they import what its site names, and the developer's pinned tools (ncu, nsys),
 linked from their folders under `host.tools_dir`, one install a machine whichever checkout links it. It refuses
 until init has installed them. It replaces only a venv it wrote, wires the checkout's commit gate to run from it, and refuses unless `fsla`, `fsla_devtools` and `torch` each import from
 where those files say.
@@ -96,32 +94,15 @@ it ([`build-graph.md`](../../build-graph.md#front-door)); `bazel --worktree list
 worktree's venv (`venv-<name>`) is left beside it; a worktree made again under that name gets it replaced by the
 `//:dev_env` that `//:worktree` runs, as any venv that tool wrote.
 
-**`container`** keeps the devbox image a supported environment (§23 (3), `docs/setup.md` §2-3). Each action takes the
-image's OCI layout (`//:image`), whose manifest digest is the image's identity, and `check` and `compose` the image as
-Docker loads it (`//:image_tarball`), tagged `fsla-devbox:<digest[:12]>`.
-- `check` (`bazel run //:container_check`) is the clean room: `CONTAINER_LOOP` run step by step by `docker exec` in a
-  container on fresh volumes of its own, which clones this checkout from its git directory mounted read-only
-  (at its commit, with its staged change; fsla-devtools is the pin's, fsla-results the graph's data pin and fsla-bench consumes this tree, none
-  cloned beside it), each step timed; `COLD_START` names the steps a fresh machine pays
-  before it can work. It stores the result through `fsla_devtools.results` at `environment`, one record per image digest, and
-  a green check removes its volumes (it needs `store.root`'s checkout to store into, and refuses at its start without one); the digest the tree names is the graph's (`bazel run //:devbox_image_update` writes
-  `tools/devbox_image.json`, `//:devbox_image` holds it).
-- `compose` (`bazel run //:container_compose`) writes `.devcontainer/compose.local.yaml`: the image's tag, the
-  devbox's own volumes and the host's mounts (`_mounts`: the host agent's directory, read-only, at its one path, the
-  WSL driver's libraries).
-- `gate` is the commit gate's check: a commit changing the name `tools/devbox_image.json` holds has a passing record for the new
-  digest (that the name is the image the graph builds is `//:devbox_image`'s). A commit that leaves the image alone needs no
-  Docker.
-
 **The measurements store** (`store.root`, a checkout of the data repository, fsla-results, which `init` names: the
-sibling `fsla-results`; read, and checked, by the commands that store -- the lab's `run` and `counters`, the container
-check -- never by `check`, which reads only what every developer needs) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
+sibling `fsla-results`; read, and checked, by the commands that store -- the lab's `run` and `counters` -- never by
+`check`, which reads only what every developer needs) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
 `init` links into each checkout's own venv (it names the environment's site-packages as a plain path, which reads none
 of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own pin's devtools, and `dev-env` links
 each venv it writes. The store's own command
 line is `bazel run //:results` (`commit -m` commits the records).
 
-`init`, `check`, `show`, `get`, `clock`, `dev-env` and `worktree` run from whichever python starts them (`dev-env`'s is the environment's, through its run target); `container` re-executes itself under the checkout's own venv (`bazel run //:dev_env`), because the container check stores through `fsla_devtools.results`, which it links; the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' commit gate), from no venv of this tree's.
+Every command runs from whichever python starts it (`dev-env`'s is the environment's, through its run target); the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' commit gate), from no venv of this tree's.
 
 **`get`** prints one value, for a person or a shell.
 

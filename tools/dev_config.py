@@ -86,8 +86,7 @@ SCHEMA: dict[str, dict[str, Key]] = {
     },
 }
 
-#: where WSL puts the driver's Linux libraries, which a container this tree starts sees at the same path (the devbox
-#: image's loader searches it first)
+#: where WSL puts the driver's Linux libraries (`host.wsl_lib`), which a device test's sandbox mounts at the same path
 WSL_LIB = "/usr/lib/wsl/lib"
 
 #: Environment variables one of the tree's processes sets for a child it starts. Never a setting: the parent resolved
@@ -100,8 +99,6 @@ HANDOFFS = {
     "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
                             "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
-    "FSLA_HOST_AGENT_PID": "the host agent's pid, which the container check hands its probe step to compare with the agent "
-                           "answering through the container's mount of the agent's directory (tools/dev.py)",
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
     "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",
     "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's `repos`)",
@@ -135,16 +132,6 @@ def reload() -> None:
 def get(dotted: str) -> Any:
     section, name = dotted.split(".", 1)
     return load()[section][name][0]
-
-
-def stored_root() -> Path:
-    """The records directory a command that stores writes: `records/` of `store.root`, a checkout of the data repository
-    (fsla-results). Checked here, where such a command reads it, never by `bazel run //:check`."""
-    store = get("store.root")
-    if store is None or not (Path(store) / "records").is_dir():
-        raise SystemExit(f"store.root is not a checkout of the data repository (records/): {store}; clone fsla-results "
-                         "there, or `bazel run //:init` names the sibling one")
-    return Path(store) / "records"
 
 
 @cache

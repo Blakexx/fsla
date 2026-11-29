@@ -29,8 +29,8 @@ results mount) the one host directory it writes.
 | layer | made by | stored |
 |---|---|---|
 | the host's NVIDIA driver and GPU | the host | -- |
-| the machine (the base OS libraries a binary loads at run time, `/bin/bash` and the coreutils Bazel's actions run in, git, the `python3` the front door starts on) | the host, or the devbox image (`//:image`, docs/setup.md#the-devbox-image) | the image |
-| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 bazel/bazel --bootstrap` (fsla-devtools' `fsla_devtools.pinned`) under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`host.bazel`; `check` has the row), on a host and in the devbox container alike | `host.tools_dir` |
+| the machine (the base OS libraries a binary loads at run time, `/bin/bash` and the coreutils Bazel's actions run in, git, the `python3` the front door starts on) | the host | -- |
+| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 bazel/bazel --bootstrap` (fsla-devtools' `fsla_devtools.pinned`) under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`host.bazel`; `check` has the row) | `host.tools_dir` |
 | Bazel | `.bazelversion`, verified against `.bazeliskrc`'s digest | bazelisk's cache |
 | the Python environment | `requirements.lock`'s wheels, one repository each (rules_python's `pip.parse`, `@fsla_pypi`, the FSLA workspaces' shared hub name -- fsla-devtools' `SHARED_HUB`, so a wheel the bench's and fsla-devtools' locks also hold is one extracted repository on the machine: Bazel's downloader against the lock's hashes, torch and its CUDA wheels from the toolkit pin's index), the pinned CPython (rules_python's 3.11) and fsla-devtools' source, composed in the graph by fsla-devtools' `py_environment` (`MODULE.bazel`'s `environment.python` tag, `@fsla_env//:venv`): runfiles, one link a file in a tree of real directories; uv (fsla-devtools' `pins/uv_pin.json`, `@uv`) compiles the lock (`//:lock_update`) and writes `//:dev_env`'s venv | the shared repository cache, the wheels once; the composed tree is each output base's links into it; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL: a test or a run takes its runfiles, an action runs its launcher as a tool (its runfiles staged beside it, in a sandbox or on an executor), its key (the lock's digest, the wheel repositories, fsla-devtools' files) an input of every record made on it |
 | the linker | mold at fsla-devtools' `pins/mold_pin.json`'s release (`@mold`) | the shared repository cache |
@@ -231,7 +231,7 @@ branch also takes every pushed commit's review, `docs/internals/tools/review_gat
 index (`GIT_INDEX_FILE`, which `@fsla_tree` reads when the hook hands it in).
 
 <a id="nightly-repro"></a>THE NIGHTLY REPRODUCIBILITY BUILD (`.github/workflows/nightly-repro.yml`, on the public repository's
-free runners): the gate's build targets but the devbox image's, built twice, each on a fresh output base with no disk or
+free runners): the gate's build targets, built twice, each on a fresh output base with no disk or
 remote cache, and every executed spawn's outputs compared by path and digest (fsla-devtools'
 `fsla_devtools.graph.repro`: `digests` reads one build's JSON execution log, `compare` the two); a difference names the
 mnemonic and the path and fails the run. The first output base and its log go once their outputs are read, so the
@@ -285,8 +285,7 @@ and a remote executor's one equal, which a local and a remote build's logs compa
 - THE CHECKS OF THE COMMIT (`//:commit_checks`, `bazel/defs.bzl`'s `checkout_test` and `docrefs_test`): what git
   knows rather than a file set -- no ratchet's baseline grown against HEAD's (`tools/lint/ratchet.py --grown`), every
   doc reference pinned, read, current and resolving (`//:docrefs`, fsla-devtools' `fsla_devtools.docrefs`: nothing
-  pending, unread or broken), the devbox image the one the tree names and checked (`tools/dev.py container
-  gate`, which builds `//:image`). Each runs in the
+  pending, unread or broken). Each runs in the
   checkout, outside the sandbox and never cached, its input the repository's state.
 
 ## <a id="committed-files"></a>Committed files the graph writes
@@ -302,10 +301,8 @@ date or host, so the same tree writes the same bytes.
 |---|---|---|---|
 | `README.md`'s generated block (the support summary) | `//:readme_generated`: `tools/supported.py --readme` over the README, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:readme` | `//:readme_update` |
 | `docs/support.md`'s generated block (the contract, every fact) | `//:support_generated`: `tools/supported.py --readme` over the page, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:support` | `//:support_update` |
-| `tools/devbox_image.json` | `//:devbox_image_record`: `//:image`'s content digest (`tools/oci_layout.py --record`) | `//:devbox_image` | `//:devbox_image_update` |
 
-`common/hardware.cuh` is not a committed file: it is a graph output the units include, and nothing checks a copy in. A change to the
-image's name still carries a passing container check (`tools/dev.py container gate`, `//:dev_container`).
+`common/hardware.cuh` is not a committed file: it is a graph output the units include, and nothing checks a copy in.
 
 ## <a id="packages"></a>The packages
 
@@ -313,7 +310,7 @@ The tree keeps the layout of a Python package with a native extension, as FlashA
 2026-11-08): `fsla/` beside `csrc/`, and the tests that drive the kernels through the op against the oracle in `tests/`,
 since the kernels serve the op alone and those tests grade the two as one. A BUILD file sits beside what it describes,
 its lints among it, and `bazel/` holds only the graph's own machinery:
-- the root package: the build's parameters, the extension, the devbox image, the
+- the root package: the build's parameters, the extension, the
   repo-wide checks and the gate;
 - `csrc/fsla`: the kernel tree, its units and its own lints; `csrc/third_party`: the vendored trees;
 - `tools`: the pins and records the graph reads, the generators it runs, and each tool's run target; `tools/lint`: the
@@ -432,8 +429,6 @@ names one).
     bazel test //:lane                                              # every test tier
     bazel run //:library                                            # the shipped build, in .bazel/bin/fsla_cu13/
     bazel run //:library --//:archs=90a --//:contract=decode_d32_l2   # an iteration build
-    bazel run //:image_load                                         # the devbox image, into Docker (docs/setup.md)
-    bazel run //:image_push                                         # the devbox image, published to Docker Hub
     bazel run //tools:<tool> -- <its arguments>                     # a tree tool, in the checkout on its own venv
     bazel run //tools/lint:ratchet -- <lint> --shrink               # a ratchet's baseline, shrunk with its fixes
     bazel run //:docrefs -- accept <doc>                            # a doc's citations pinned, read against their targets

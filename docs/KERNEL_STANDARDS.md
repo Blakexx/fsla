@@ -279,11 +279,10 @@ graph rule):
   compute-sanitizer), and `tools/sanitize_oracle.py` runs each (family, tool) pair as its own compute-sanitizer-wrapped pytest process under the GPU
   lock and a kill timeout, so one pair's hang or error cannot block another or hold the lock (Blake, 2026-10-12: "every commit too noisyt, maybe we
   can run it on a reduced cadence, i remmeber it nearly crasehed the computer sometimes though, racecheck especially, so i asked it to be run less").
-- (d) WHAT RUNS ON A RENTED BOX OR IN THE DEVBOX: a machine's own provisioning is its bootstrap, which the devbox image wraps, and
-  a rental's sessions are run there, not by the graph of the machine that rents it; a tool that lives outside the graph is pinned into the image and the
-  dev setup (Blake, 2026-11-08: "the container is mostly just a thin wrapper around the setup / bootstrap process that normally is done on the machine
-  (installing all non-graph managed things)"; "If we have tooling that lives outside the graph, then it needs to be pinned into the image and part of
-  our dev setup."). No call site of tracked code names this clause today; the lint's allowlist cites it only for one that does.
+- (d) WHAT RUNS ON A RENTED BOX: a machine's own provisioning is its bootstrap, and a rental's sessions are run there, not by the
+  graph of the machine that rents it; a tool that lives outside the graph is pinned and part of the dev setup, and an action runs in the one
+  action image, the pinned devbox_base (Blake, 2026-11-29: a developer needs only Bazel and the container runtime, the front door fetches
+  every pinned tool, and actions run in the one action image). No call site of tracked code names this clause today; the lint's allowlist cites it only for one that does.
 
 ## <a id="s15"></a>15. Stage cycle budget (recorded 2026-08-27 from the ledger: one stage ran 63 builds and 22 ratifies in 346 min)
 - A stage has a budget of THREE full build+gate cycles. Iteration is single-arch, narrowed-contract, oracle-first.
@@ -356,9 +355,8 @@ resolve through `$CLAUDE_PROJECT_DIR`, and a site's own locations come from the 
 ## <a id="s14-addendum-containers"></a>§14 addendum (law, 2026-08-28): CONTAINERS AND THE GPU LOCK
 A lock taken inside a container serializes nothing on the host or in another container unless both ask the same
 holder. Every lock is the host agent's (fsla-devtools' README.md#the-host-agent): the GPU, quiet and clock locks and the named file locks,
-and every container that touches the GPU mounts the host agent's directory read-only at its one path
-(`/var/tmp/fsla-agent`, every machine's default), so one agent governs all. One gate container at a time: stop the previous run before
-launching the next (three concurrent in-container probes turned a minutes-long gate into an hour).
+and every container that touches the GPU -- an executor's action container (fsla-devtools' desk and boxes) -- mounts the
+host agent's directory read-only at its one path (`/var/tmp/fsla-agent`, every machine's default), so one agent governs all.
 
 ## <a id="s18"></a>§18 — Tools refuse, they do not choose (law, 2026-08-28, from Blake's "why keep two linkers")
 A tool or build step that could run one of two ways — a linker present or not, a cache pinned or not,
@@ -601,17 +599,13 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
    `//:clock`, `//:dev_env`, `//:worktree`), are the only thing that sets up a host (config, pinned tools, commit gate,
    clock, each checkout's venv, worktrees) and the only thing that checks one (`check`: every dependency a row, exit 1 on
    a red, the build's own gates reused); outside the graph is only `python3 bazel/bazel --bootstrap` (fsla-devtools' bootstrap, run by this tree's
-   front-door stub), the pinned bazelisk the targets run under. The devbox container runs the same loop inside. A new machine-dependent value lands as a schema
+   front-door stub), the pinned bazelisk the targets run under. A new machine-dependent value lands as a schema
    key with its `init` detection and its `check` row in the same commit.
-3. THE CONTAINER IS KEPT CURRENT BY A KEYED GATE. The devbox image is a supported environment, not a document: a graph
-   target (`//:image`: the pinned base, the pinned OS packages) and a thin wrapper around the bootstrap, whose identity
-   is its content digest, named in `tools/devbox_image.json`. `bazel run //:container_check` runs the host's own loop
-   inside it on fresh volumes of its own -- the bootstrap, `init`, the checkout's venv, `check`, the commit gate, the
-   GPU and reference library, the host's agent answering through its mounted socket, an iteration build imported -- each step timed, and
-   records the result under the digest. The commit gate refuses a tree whose image is not the one it names (`//:devbox_image`: the file is what the graph writes,
-   `bazel run //:devbox_image_update`), and a change to the name without a passing record for the new digest. The loop's own inputs (a pin, the lock, `dev.py`)
-   are proven by every host that runs the same loop; the container shares only the host's locks (its agent's directory), the image's digest
-   (read-only) and, under WSL, the driver's libraries.
+3. A FRESH HOST IS PROVEN BY CI'S CLEAN RUNNER (Blake, 2026-11-29). A machine supplies only what `docs/setup.md` §1
+   lists, and an action runs in the one action image, the pinned devbox_base (fsla-devtools' `pins/devbox_base_pin.json`).
+   CI starts every push to master and every pull request on a fresh runner with nothing of this tree installed, runs the
+   bootstrap and the commit gate through the graph (`.github/actions/graph`, `.github/workflows/lint.yml`), and fails
+   when either does.
 4. STABLE BEFORE FASTER (Blake, 2026-09-13: "We should get the package, build, devloop, measure system stable before optimizing kernel. A standard process makes everything easier."): a broken or slow build, dev loop or measurement system is fixed before the next kernel optimization, and a toolchain move lands before more baselines accumulate.
 
 ## <a id="s24"></a>§24 — TWO TIERS: DECIDE COARSELY, BURST STATICALLY (law, 2026-09-17, from the fold's and readout's forms)

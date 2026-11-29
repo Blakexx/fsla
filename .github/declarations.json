@@ -6,7 +6,6 @@
   ".clang-format",
   ".clang-tidy",
   ".clangd",
-  ".devcontainer",
   ".github",
   ".gitignore",
   "bazel",

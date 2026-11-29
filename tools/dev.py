@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DEV ENVIRONMENT (KERNEL_STANDARDS §23): the commands that set up, check and describe a host or container, each
+"""THE DEV ENVIRONMENT (KERNEL_STANDARDS §23): the commands that set up, check and describe a machine, each
 run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its arguments after `--`:
 
     python3 bazel/bazel --bootstrap              # the one step outside the graph: the pinned bazelisk and `bazel`
@@ -13,8 +13,6 @@ run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its a
     bazel run //:clock -- --mhz 1665             # lock this host's SM clock once, prove the round trip, record it
     bazel run //:dev_env                         # this checkout's venv over the graph's environment, its hooks' venv
     bazel run //:worktree -- <name> <sha>        # a worktree under the machine's cap, its venv and gate, its extension
-    bazel run //:container_check                 # the devbox image's clean room: the host's loop inside it, recorded
-    bazel run //:container_compose               # the devbox image for an editor's dev container, on its own volumes
 
 The settings live in the dev config directory (`tools/dev_config.py`). Docs: docs/internals/tools/dev.md.
 """
@@ -27,35 +25,23 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import textwrap
 import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dev_config  # noqa: E402 -- path insert must precede this import
-import oci_layout  # noqa: E402
 from fsla_devtools import pinned  # noqa: E402 -- importable once dev_config is
 from toolchains import BUILT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-#: THE DEVBOX'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
+#: THE DEVELOPER'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
 #: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`) and found by
-#: its pin, never recorded as a machine key -- see docs/setup.md#the-devbox
+#: its pin, never recorded as a machine key -- see docs/setup.md#the-tools
 DEV_TOOLS = ("nsight_systems",)
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
-#: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/setup.md#the-devbox
+#: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/setup.md#the-tools
 TOOLKIT = "cuda_toolkit"
-
-
-#: THE DEVBOX IMAGE (`//:image`, docs/setup.md#the-devbox-image): the name Docker knows it by, and the digest the tree
-#: names, which a commit changing it carries a passing container check for (KERNEL_STANDARDS §23 (3))
-DEVBOX_REPO = "fsla-devbox"
-DEVBOX_DIGEST = ROOT / "tools" / "devbox_image.json"
-#: the clean room's container and the prefix of its volumes
-CHECK_VOLUMES = "fsla-devbox-check"
-#: the label the container checks are stored at (`fsla_devtools.results`): the target that runs them, a sample a run
-RESULTS_ENVIRONMENT = "@fsla//:container_check"
 
 
 def _write_section(section: str, values: dict, force: bool) -> None:
@@ -169,7 +155,7 @@ def dispatcher_state() -> tuple[bool, bool, bool]:
 def install_dispatcher() -> None:
     """The dispatcher installed where it differs, its hook entry added where it is absent and the roots file rewritten
     from `workspace.hook_roots` where it differs (the file is derived; the dev config is the one place to edit), on a
-    machine where Claude Code keeps a user configuration (`~/.claude`; the image has none); every other user setting is
+    machine where Claude Code keeps a user configuration (`~/.claude`); every other user setting is
     kept, and a settings file that does not parse is refused, never rewritten."""
     home = Path.home() / ".claude"
     if not home.is_dir():
@@ -281,7 +267,7 @@ def cmd_check(a) -> int:
         "bazel build @cuda_tools//:toolkit")
     for name in DEV_TOOLS:
         want = pinned.read_pin(name)["version_string"]
-        row(pinned.version(name, str(pinned.installed(name))) == want, f"devbox {name}: {pinned.installed(name)} is {want}",
+        row(pinned.version(name, str(pinned.installed(name))) == want, f"tool {name}: {pinned.installed(name)} is {want}",
             "bazel run //:init")
     bazelisk = pinned.installed("bazelisk")
     pin = pinned.read_pin("bazelisk")["version_string"]
@@ -334,7 +320,7 @@ def cmd_check(a) -> int:
     ghz = dev_config.get("clock.ghz")
     row(True, f"clock: {'locks at ' + str(ghz) + ' GHz' if ghz else 'unlocked (rows carry their measured clock)'}")
     row(Path(dev_config.get("workspace.worktrees")).is_dir(), f"workspace.worktrees: {dev_config.get('workspace.worktrees')}")
-    #: the checkout's own venv (its hooks, `container`) imports the devtools its front door runs: its pin's checkout
+    #: the checkout's own venv (its hooks) imports the devtools its front door runs: its pin's checkout
     if readable and own is not None:
         python, pinned_root = own / "bin" / "python", devtools(ROOT)
         found = subprocess.run([str(python), "-c", "import fsla_devtools; print(fsla_devtools.__file__)"],
@@ -475,10 +461,10 @@ def cmd_dev_env(a) -> int:
             target.chmod(0o755)
         else:
             target.symlink_to(tool)
-    #: and the devbox tools, by their pins' commands
+    #: and the developer's pinned tools, by their pins' commands
     for name in DEV_TOOLS:
         if not pinned.installed(name).is_file():
-            raise SystemExit(f"{venv}: the devbox's {name} is not installed at {pinned.installed(name)}: bazel run //:init")
+            raise SystemExit(f"{venv}: the pinned {name} is not installed at {pinned.installed(name)}: bazel run //:init")
         (venv / "bin" / pinned.read_pin(name)["command"]).symlink_to(pinned.installed(name))
 
     wire_hooks(checkout)
@@ -522,218 +508,6 @@ def cmd_worktree(a) -> int:
     return 0
 
 
-def _image(layout: str) -> tuple[str, str]:
-    """The devbox image's identity, its content digest (`//:image`'s manifest), and the name Docker knows it by."""
-    digest = oci_layout.digest(Path(layout))
-    return digest, f"{DEVBOX_REPO}:{oci_layout.tag(digest)}"
-
-
-def _load(tarball: str, tag: str) -> None:
-    """The graph's image handed to Docker (it only runs it), tagged by its digest."""
-    loaded = subprocess.run(["docker", "load", "-i", tarball], capture_output=True, text=True)
-    if loaded.returncode:
-        raise SystemExit(f"docker load: {loaded.stderr.strip()[-400:]}")
-    subprocess.run(["docker", "tag", f"{DEVBOX_REPO}:latest", tag], check=True)
-
-
-#: THE HOST AGENT'S ONE PATH: a container's agent directory, the dev config's default, where the host's is mounted
-AGENT_DIR = Path(dev_config.SCHEMA["host"]["agent_dir"].default)
-
-
-def _limits() -> list[str]:
-    """The container's group, which Docker (root) makes: the machine's build budget (fsla-devtools' `build_limit`), its
-    CPUs and its memory past which a process is killed, so a container's builds stay inside what the machine gives
-    builds (docs/setup.md#the-build-limit)."""
-    from fsla_devtools.graph import build_limit
-
-    budget = build_limit.budget()
-    return ["--cpus", str(budget.cpus), "--memory", f"{budget.max_mb}m"]
-
-
-def _mounts() -> list[str]:
-    """What a container started here shares with the host, as `source:target[:ro]`: the host agent's directory,
-    read-only, at its one path (`host.agent_dir`'s default, which a container's own config keeps), so the host's one
-    agent holds every lock of both (a read-only mount still connects to its socket); and under WSL
-    the driver's libraries at their own path. Nothing else: its checkouts and installs are its own."""
-    from fsla_devtools import agent
-
-    #: the host's agent running, so its directory (the mount's source, else made by the daemon as root) is its own
-    agent.ensure().close()
-    mounts = [f"{agent.directory()}:{AGENT_DIR}:ro"]
-    wsl_lib = dev_config.get("host.wsl_lib")
-    #: the whole WSL directory, not only lib/: its libcuda is a loader that opens the host's driver store beside it
-    return mounts + ([f"{Path(wsl_lib).parent}:{Path(wsl_lib).parent}:ro"] if wsl_lib else [])
-
-
-#: the one checkout a container clones: this one (docs/internals/tools/dev.md, `container`)
-CONTAINER_CHECKOUT = Path("/workspace/fsla")
-#: the checkout's venv in the container, by the rule a host's follows
-CONTAINER_PYTHON = dev_venv(CONTAINER_CHECKOUT) / "bin" / "python"
-
-#: THE CLEAN ROOM (`bazel run //:container_check`): the host's loop, step by step, in a container on fresh volumes of
-#: its own, each step timed. init's own check runs before the checkout's venv exists, so its gate row is the one red it
-#: may report (any other fails the step); `check`, after `dev_env`, is the verdict on the machine.
-CONTAINER_LOOP = {
-    "clone the checkout": f"""set -e
-git config --global --add safe.directory '*'
-mkdir -p {CONTAINER_CHECKOUT.parent}/worktrees
-name={CONTAINER_CHECKOUT.name}
-git clone -q "/mnt/git/$name" "{CONTAINER_CHECKOUT.parent}/$name"
-git -C "{CONTAINER_CHECKOUT.parent}/$name" checkout -q "$(cat "/mnt/git/$name.sha")"
-if [ -s /mnt/git/{CONTAINER_CHECKOUT.name}.staged ]; then
-  git -C {CONTAINER_CHECKOUT} apply --index /mnt/git/{CONTAINER_CHECKOUT.name}.staged
-fi""",
-    "bootstrap": "python3 bazel/bazel --bootstrap",
-    "init": """log=$(mktemp); trap 'rm -f "$log"' EXIT
-bazel run //:init > "$log" 2>&1; rc=$?; cat "$log"
-[ $rc -eq 0 ] || { [ "$(grep -c '^RED' "$log")" = 1 ] && grep -q '^RED  .* has no venv of its own' "$log"; }""",
-    "dev_env": "bazel run //:dev_env",
-    "check": "bazel run //:check",
-    "the commit gate": "bazel test $(bazel query 'tests(//:gate) except set(//:dev_container //:devbox_image)')",
-    "GPU, torch and its flash backend": f"""{CONTAINER_PYTHON} - <<'PY'
-import torch
-import torch.nn.functional as F
-from torch.nn.attention import SDPBackend, sdpa_kernel
-assert torch.cuda.is_available(), "no GPU"
-q = torch.randn(1, 1, 64, 64, device="cuda", dtype=torch.bfloat16)
-with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
-    F.scaled_dot_product_attention(q, q, q, is_causal=True)
-print(torch.cuda.get_device_name(0), torch.__version__)
-PY""",
-    "the host's agent answers here": f"""{CONTAINER_PYTHON} - {AGENT_DIR}/agent.sock <<'PY'
-import json, os, socket, sys
-s = socket.socket(socket.AF_UNIX)
-s.connect(sys.argv[1])
-s.sendall(b'{{"op": "hello"}}\\n')
-pid = json.loads(s.makefile("r").readline())["pid"]
-if str(pid) != os.environ["FSLA_HOST_AGENT_PID"]:
-    print(f"agent {{pid}} answers, not the host's {{os.environ['FSLA_HOST_AGENT_PID']}}")
-    sys.exit(1)
-print(f"the host's agent (pid {{pid}}) answers: one agent holds the locks of both")
-PY""",
-    "the library builds and imports": f"""set -e
-arch=$({CONTAINER_PYTHON} -c 'import torch; from hardware import registry; print(registry.device_arch(*torch.cuda.get_device_capability()).removeprefix("sm_"))')
-bazel run //:library --//:archs=$arch --//:contract=decode_d32_l2
-{CONTAINER_PYTHON} -c 'import fsla; from fsla_cu13._build_config import BUILD_CONFIG as c; print("built", c["archs"])'""",
-}
-#: the steps a fresh machine takes before it can work: the cold start a rented box pays
-COLD_START = ("clone the checkout", "bootstrap", "init", "dev_env")
-
-
-def _git_mounts(staging: Path) -> list[str]:
-    """This checkout's git directory, read-only, for the container to clone from, its commit beside it, and its
-    staged change too, so the container's tree is the commit as git will write it."""
-    mounts = []
-    name = CONTAINER_CHECKOUT.name
-    common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                            capture_output=True, text=True, check=True).stdout.strip()
-    sha = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
-                         check=True).stdout.strip()
-    (staging / f"{name}.sha").write_text(sha + "\n")
-    mounts.append(f"{common}:/mnt/git/{name}:ro")
-    staged = subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--binary"], capture_output=True, check=True)
-    (staging / f"{CONTAINER_CHECKOUT.name}.staged").write_bytes(staged.stdout)
-    for entry in sorted(staging.iterdir()):
-        mounts.append(f"{entry}:/mnt/git/{entry.name}:ro")
-    return mounts
-
-
-def _container_check(digest: str, tag: str) -> int:
-    from fsla_devtools.results import Store, checkout, portable
-
-    #: the check stores its result in the data repository's checkout: found, and checked, before a run that would end
-    #: unable to record itself
-    records = dev_config.stored_root()
-    volumes = {f"{CHECK_VOLUMES}-home": "/root", f"{CHECK_VOLUMES}-work": str(CONTAINER_CHECKOUT.parent)}
-    for volume in volumes:
-        subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
-    from fsla_devtools import agent
-
-    #: the host's agent, whose pid the container's probe step reads through the mounted socket
-    host_agent = agent.ensure()
-    rows = []
-    with tempfile.TemporaryDirectory(prefix="fsla_check_") as staging:
-        args = [x for mount in [*_git_mounts(Path(staging)), *_mounts()] for x in ("-v", mount)]
-        args += [x for volume, at in volumes.items() for x in ("-v", f"{volume}:{at}")]
-        subprocess.run(["docker", "rm", "-f", CHECK_VOLUMES], capture_output=True)
-        subprocess.run(["docker", "run", "-d", "--name", CHECK_VOLUMES, "--gpus", "all", "--ipc", "host", *_limits(), *args,
-                        tag, "sleep", "infinity"],
-                       capture_output=True, check=True)
-        try:
-            for what, script in CONTAINER_LOOP.items():
-                start = time.monotonic()
-                done = subprocess.run(["docker", "exec", "-w", "/" if what == "clone the checkout" else str(CONTAINER_CHECKOUT),
-                                       "-e", f"FSLA_HOST_AGENT_PID={host_agent.hello['pid']}",
-                                       CHECK_VOLUMES, "bash", "-c", script], capture_output=True, text=True)
-                seconds = round(time.monotonic() - start, 1)
-                tail = [portable(line, ROOT) for line in (done.stdout + done.stderr).strip().splitlines()[-3:]]
-                rows.append({"step": what, "ok": done.returncode == 0, "seconds": seconds, "tail": tail})
-                print(f"{'ok ' if done.returncode == 0 else 'RED'}  {what} ({seconds} s)" +
-                      ("" if done.returncode == 0 else f"  -- {tail}"), flush=True)
-                if done.returncode:
-                    break
-        finally:
-            subprocess.run(["docker", "rm", "-f", CHECK_VOLUMES], capture_output=True)
-            host_agent.close()
-    ok = len(rows) == len(CONTAINER_LOOP) and all(r["ok"] for r in rows)
-    cold = round(sum(r["seconds"] for r in rows if r["step"] in COLD_START), 1)
-    result = {"image": tag, "steps": rows, "cold_start_seconds": cold}
-    store = Store(RESULTS_ENVIRONMENT, records)
-    if ok:
-        store.put({"image_digest": digest}, output=result, provenance={"checkouts": {"fsla": checkout(ROOT)}})
-        #: a green run's volumes are its own and go with it; a red run's stay for a look until the next run
-        for volume in volumes:
-            subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
-    else:
-        store.put({"image_digest": digest}, error=f"RED: {[r['step'] for r in rows if not r['ok']]}",
-                  provenance={"checkouts": {"fsla": checkout(ROOT)}}, **result)
-    print(f"container check: {'green' if ok else 'RED'} (cold start {cold} s); recorded under {store.dir}" +
-          ("; name the image with `bazel run //:devbox_image_update`" if ok else ""))
-    return 0 if ok else 1
-
-
-def cmd_container(a) -> int:
-    if a.action == "gate":
-        return _container_gate()
-    if not a.layout:
-        raise SystemExit(f"container {a.action} needs --layout")
-    digest, tag = _image(a.layout)
-    _load(a.tarball, tag)
-    if a.action == "check":
-        return _container_check(digest, tag)
-    local = ROOT / ".devcontainer" / "compose.local.yaml"
-    volumes = [f"{DEVBOX_REPO}-home:/root", f"{DEVBOX_REPO}-work:{CONTAINER_CHECKOUT.parent}"]
-    cpus, memory = _limits()[1::2]
-    doc = {"services": {"fsla": {"image": tag, "volumes": [*volumes, *_mounts()], "cpus": float(cpus), "mem_limit": memory}}}
-    local.write_text(json.dumps(doc, indent=1) + "\n")
-    print(f"wrote {local} ({tag})")
-    return 0
-
-
-def _container_gate() -> int:
-    """KERNEL_STANDARDS §23 (3): a commit that changes the devbox image the tree names (`tools/devbox_image.json`, which
-    the graph writes: `//:devbox_image` holds it to the image the graph builds) carries a passing container check for the
-    new digest. So a commit that leaves the image alone needs no Docker (a rented box is itself a container)."""
-    from fsla_devtools.results import Store
-    from fsla_devtools.results import key as record_key
-
-    def named(rev: str) -> str | None:
-        blob = subprocess.run(["git", "-C", str(ROOT), "show", f"{rev}:{DEVBOX_DIGEST.relative_to(ROOT)}"],
-                              capture_output=True, text=True)
-        return json.loads(blob.stdout)["digest"] if blob.returncode == 0 else None
-
-    staged = named("")
-    if staged == named("HEAD"):
-        return 0
-    #: the store is read only here, for a commit that changes the image: a commit that leaves it alone needs no store
-    checks = Store(RESULTS_ENVIRONMENT, dev_config.stored_root()).samples(record_key({"image_digest": staged}))
-    if not any(s["ok"] for s in checks):
-        print(f"§23 (3): the commit changes the devbox image to {str(staged)[:19]}, which has no passing container check: "
-              f"bazel run //:container_check")
-        return 1
-    return 0
-
-
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -760,30 +534,8 @@ def main() -> int:
     p.add_argument("sha")
     p.set_defaults(fn=cmd_worktree)
 
-    p = sub.add_parser("container", help="the devbox image: its clean-room check, an editor's container, the commit gate")
-    p.add_argument("action", choices=("check", "compose", "gate"))
-    p.add_argument("--layout", help="check, compose: the image's OCI layout (`//:image`)")
-    p.add_argument("--tarball", help="check, compose: the image as Docker loads it (`//:image_tarball`)")
-    p.set_defaults(fn=cmd_container)
     a = ap.parse_args()
-    if a.cmd not in BOOTSTRAP:
-        _from_own_venv()
     return a.fn(a)
-
-
-#: the commands that make or read the environment itself, and so run from whichever python starts them
-BOOTSTRAP = ("init", "check", "show", "get", "clock", "dev-env", "worktree")
-
-
-def _from_own_venv() -> None:
-    """Every other command runs from this checkout's own venv, re-executing this file there when another python started
-    it: the container check stores through `fsla_devtools.results`, which the venv links, never the host's own python."""
-    own = checkout_venv(ROOT)
-    if own is None:
-        raise SystemExit(f"{ROOT.name} has no venv of its own to run this from: bazel run //:dev_env")
-    if Path(sys.prefix).resolve() != own.resolve():
-        python = own / "bin" / "python"
-        os.execv(str(python), [str(python), str(Path(__file__).resolve()), *sys.argv[1:]])
 
 
 if __name__ == "__main__":

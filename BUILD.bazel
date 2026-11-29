@@ -3,7 +3,7 @@
     bazel build //:library                      # fsla_cu13/_C.abi3.so and its build record, the shipped build, in .bazel/bin
     bazel run //:library                        # the same, with the build's generated headers in build/generated
     bazel run //:library --//:archs=90a --//:contract=decode_d32_l2    # an iteration build
-    bazel run //:readme_update                  # write the README's generated block (and //:devbox_image_update: docs/build-graph.md#committed-files)
+    bazel run //:readme_update                  # write the README's generated block (docs/build-graph.md#committed-files)
     bazel run //:ratify -- --census             # every shipped instantiation's registers and spills (docs/ratification.md)
 """
 
@@ -14,8 +14,6 @@ load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test", "stub_test")
 load("@fsla_tree//:tree.bzl", "TRACKED")
-load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
-load("@tar.bzl", "tar")
 
 exports_files([
     ".clang-format",
@@ -161,8 +159,7 @@ ratify_census(
 )
 
 #: THE COMMITTED FILES THE GRAPH WRITES (docs/build-graph.md#committed-files): each a test that the committed file is what
-#: the graph's action writes, and a `bazel run //:<name>_update` that writes it. The README's and docs/support.md's generated blocks (`tools/supported.py`, from the contract in `hardware/`); the devbox image's digest
-#: (docs/setup.md#the-devbox-image)
+#: the graph's action writes, and a `bazel run //:<name>_update` that writes it. The README's and docs/support.md's generated blocks (`tools/supported.py`, from the contract in `hardware/`)
 #: on the environment's interpreter by its execution-root path, through the environment repository's link to the store
 #: venv, which the sandbox does not hold; the environment (`VENV`, its key among its files) is an input
 genrule(
@@ -235,24 +232,6 @@ committed_file(
     generated = ":support_generated",
 )
 
-genrule(
-    name = "devbox_image_record",
-    srcs = [":image"],
-    outs = ["devbox_image/devbox_image.json"],
-    cmd = "$(execpath @fsla_env//:python) $(execpath //tools:oci_layout.py) --record $(execpath :image) > $@",
-    tools = [
-        "//tools:oci_layout.py",
-        "@fsla_env//:python",
-        "@fsla_env//:python_stdlib",
-    ],
-)
-
-committed_file(
-    name = "devbox_image",
-    committed = "//tools:devbox_image.json",
-    generated = ":devbox_image_record",
-)
-
 #: THE WHEELS (docs/build.md#wheels): `fsla` and its plugin `fsla-cu13` from this library, on a clean commit;
 #: `bazel run //:wheels` writes dist/
 fsla_wheels(
@@ -278,127 +257,6 @@ ratify_run(
     name = "ratify",
     census = ":census",
 )
-
-#: THE DEVBOX IMAGE, a thin wrapper around the bootstrap: what a host supplies itself before the graph, nothing the graph
-#: or the bootstrap installs -- see docs/setup.md#the-devbox-image. The packages' commands under the names their
-#: alternatives give them, which a layer of files cannot run
-tar(
-    name = "devbox_links",
-    mtree = [
-        "usr/local/bin uid=0 gid=0 mode=0755 time=0 type=dir",
-        "usr/local/bin/vim uid=0 gid=0 mode=0777 time=0 type=link link=/usr/bin/vim.nox",
-        "usr/local/bin/vi uid=0 gid=0 mode=0777 time=0 type=link link=/usr/bin/vim.nox",
-        "usr/local/bin/ctags uid=0 gid=0 mode=0777 time=0 type=link link=/usr/bin/ctags-universal",
-        "usr/local/bin/fd uid=0 gid=0 mode=0777 time=0 type=link link=/usr/bin/fdfind",
-        "usr/local/bin/clang-query uid=0 gid=0 mode=0777 time=0 type=link link=/usr/bin/clang-query-14",
-    ],
-)
-
-#: the packages as one layer for the base's merged /usr: what they ship under /bin, /lib, /lib64 or /sbin goes under
-#: /usr, as dpkg writes it through the base's links, which a layer's directories there would replace
-genrule(
-    name = "devbox_debs",
-    srcs = [
-        "@devbox//:flat",
-        "@devbox_base_linux_amd64",
-    ],
-    outs = ["devbox_debs.tar"],
-    cmd = "$(execpath @fsla_env//:python) $(execpath //tools:usrmerge_layer.py) --base $(execpath @devbox_base_linux_amd64) " +
-          "--in $(execpath @devbox//:flat) --out $@",
-    tools = [
-        "//tools:oci_layout.py",
-        "//tools:usrmerge_layer.py",
-        "@fsla_env//:python",
-        "@fsla_env//:python_stdlib",
-    ],
-)
-
-oci_image(
-    name = "image",
-    base = "@devbox_base",
-    cmd = ["/bin/bash"],
-    env = {
-        #: under WSL the driver's Linux libraries are mounted at /usr/lib/wsl/lib, which the loader must search first
-        "LD_LIBRARY_PATH": "/usr/lib/wsl/lib",
-        #: the bootstrap links `bazel` in ~/.local/bin (`host.bazel`), first on PATH as on a host
-        "PATH": "/root/.local/bin:${PATH}",
-    },
-    tars = [
-        ":devbox_debs",
-        ":devbox_links",
-    ],
-    workdir = "/workspace",
-)
-
-#: the package layer adds packages and never changes the base's: each package the base has is at the base's version
-tool_test(
-    name = "devbox_packages",
-    size = "small",
-    args_ = [
-        "--base",
-        "$(rootpath @devbox_base_linux_amd64)",
-        "--layer",
-        "$(rootpath :devbox_debs)",
-        "$(rootpaths @devbox//:packages)",
-    ],
-    data = [
-        ":devbox_debs",
-        "@devbox//:packages",
-        "@devbox_base_linux_amd64",
-        "//tools:oci_layout.py",
-        "//tools:usrmerge_layer.py",
-    ],
-    tool = "//tools:devbox_packages.py",
-)
-
-#: `bazel run //:image_load` hands the image to Docker, which only runs it
-oci_load(
-    name = "image_load",
-    image = ":image",
-    repo_tags = ["fsla-devbox:latest"],
-)
-
-#: `bazel run //:image_push` publishes the image to Docker Hub (`blakeresearch/fsla-devbox`, public like the namespace's
-#: other images), where a rented box pulls it by the digest the tree names; tagged by the digest's first 12 digits
-genrule(
-    name = "image_tag",
-    srcs = [":image"],
-    outs = ["image_tag.txt"],
-    cmd = "$(execpath @fsla_env//:python) $(execpath //tools:oci_layout.py) --tag $(execpath :image) > $@",
-    tools = [
-        "//tools:oci_layout.py",
-        "@fsla_env//:python",
-        "@fsla_env//:python_stdlib",
-    ],
-)
-
-oci_push(
-    name = "image_push",
-    image = ":image",
-    remote_tags = ":image_tag",
-    repository = "index.docker.io/blakeresearch/fsla-devbox",
-)
-
-#: the image as Docker loads it, which the container commands hand it
-filegroup(
-    name = "image_tarball",
-    srcs = [":image_load"],
-    output_group = "tarball",
-)
-
-#: THE CONTAINER (docs/setup.md#the-devbox-image): the clean room, the host's loop run inside the image on fresh
-#: volumes of its own and recorded under the image's digest; and an editor's dev container on the devbox's volumes
-[dev_run(
-    name = name,
-    command = ["container", action],
-    tools = {
-        ":image": "--layout",
-        ":image_tarball": "--tarball",
-    },
-) for name, action in [
-    ("container_check", "check"),
-    ("container_compose", "compose"),
-]]
 
 #: THE TREE: every tracked file, each package's part (`git ls-files`, @fsla_tree), as the checks read it; and its
 #: Python files
@@ -623,13 +481,6 @@ checkout_test(
     cmd = ["python3", "tools/lint/learnings.py"],
 )
 
-#: a change to the devbox image the tree names carries a passing container check (`//:devbox_image` holds the name to the image)
-checkout_test(
-    name = "dev_container",
-    size = "small",
-    cmd = ["python3", "tools/dev.py", "container", "gate"],
-)
-
 #: the Bazel release this workspace names (`.bazelversion`) is the one fsla-devtools' shared pins are tested with
 bazel_version_test(
     name = "bazelversion",
@@ -675,12 +526,10 @@ test_suite(
 test_suite(
     name = "commit_checks",
     tests = [
-        ":dev_container",
         ":docrefs",
         ":flags",
         ":learnings",
         ":ratchet_baselines",
-        ":devbox_image",
         ":readme",
         ":starlark_layout",
         ":support",

@@ -1,4 +1,4 @@
-# Developer setup — the dev container
+# Developer setup
 
 This page is the whole story for a DEVELOPER's machine: someone who is going to
 compile the kernels, run the battery, and use the reading/searching/profiling
@@ -9,8 +9,8 @@ on faith, and never runs anything in this file.
 The closed-world build (`docs/build.md`) is gated on an EXACT `ptxas` string and an exact set of the surrounding
 tools the docs name (`clangd`, `ast-grep`, ...). Reproducing that by hand on a new machine is
 exactly the kind of silent drift the rest of this repository refuses, so every one of them is a pin the graph or init
-installs, on a host and in the devbox container alike (`//:image`, `.devcontainer/`): an isolated, portable machine for
-a box with no host of its own to set up, which runs the host's same loop.
+installs: a machine supplies only what §1 lists, and an action runs in the one action image, the pinned devbox_base
+(fsla-devtools' `pins/devbox_base_pin.json`).
 
 ## 0. The dev environment: `tools/dev.py`
 
@@ -52,7 +52,8 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
   fsla-devtools' `pins/cuda_toolkit_pin.json`), so any driver >= 580 works. This repo's own dev box runs driver `595.95` against an
   RTX 3080 Ti, which builds, lints and checks SASS but runs no GPU test: master is hopper only, and every GPU test
   runs on a rented H100.
-* **Docker**, with the NVIDIA container runtime wired in:
+* **Docker**, with the NVIDIA container runtime wired in: the desk's executor runs an action in the pinned devbox_base
+  under it (fsla-devtools' README):
   * **Linux (native):** install `nvidia-container-toolkit`
     (https://github.com/NVIDIA/nvidia-container-toolkit), then
     `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`.
@@ -66,8 +67,7 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
     docker run --rm --gpus all nvidia/cuda:13.0.0-base-ubuntu22.04 nvidia-smi
     ```
     A working WSL2 GPU pass-through prints the host's GPU table from inside
-    the container. Run it BEFORE anything else on a fresh machine;
-    `bazel run //:container_check` (step 3) is the whole proof.
+    the container. Run it BEFORE anything else on a fresh machine.
 * **git**, to clone the repo and (for a developer) create worktrees.
 
 ### <a id="the-build-limit"></a>The build's limit: one server, or the machine's slice
@@ -76,7 +76,7 @@ How much of the machine the builds take is `host.build_limit` in the dev config'
 detected (fsla-devtools' README, "The build's limit"). The budget is the machine's: its CPUs less two, memory throttled
 past 75 % of it and a process killed only past 87.5 %, the rest kept for the shells and agents.
 
-* **"server"** (the default; a rented box, CI, the devbox container): each Bazel server is told the budget and nothing
+* **"server"** (the default; a rented box, CI): each Bazel server is told the budget and nothing
   is set up. The front door refuses a command while another server on the machine is building, and names "machine".
 * **"machine"** (a desk where several checkouts build at once): every server runs inside the systemd user slice
   `fsla-build.slice`, whose limits are the budget, so the sum over every server is the kernel's to hold. It depends on
@@ -100,13 +100,6 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
   `bazel run //:check` holds every piece -- systemd running, the user manager answering, the controllers delegated, the
   slice installed with its limits in force, every live Bazel server inside it -- and names the fix of each that is
   missing. The front door starts each workspace's server in a scope of the slice and restarts one it finds outside.
-* **The devbox container** runs "server" (its config's default): one server, on a machine of its own, with no systemd.
-  Its group is root's to make, and Docker -- root -- makes it: the launcher (`bazel run //:container_check`,
-  `bazel run //:container_compose`, `tools/dev.py`'s `_limits`) starts the container with the host's build budget,
-  `--cpus` its CPUs and `--memory` its MemoryMax, so the container's builds are held to what the machine gives
-  builds. On a desk the container's group sits beside the slice, not inside it: a container check is run when the
-  desk's own builds are quiet.
-
 ### <a id="the-devices"></a>The machine's devices: chosen, never detected
 
 What every device tier, lane and device instrument run on this machine is keyed on (its execution platform's
@@ -116,83 +109,13 @@ never runs nvidia-smi (the front door writes the identity into this machine's pl
 sets it once and again when its driver moves; a rented box's image or provisioning writes it from the
 instance's GPU. A machine with no GPU leaves it unset, and a device tier there is skipped (refused, asked for by name).
 
-## <a id="the-devbox-image"></a>2. The devbox image
-
-The devbox image (`//:image`) is a graph target and a thin wrapper around the bootstrap: what a host supplies itself
-before the graph, and nothing the graph or the bootstrap installs. rules_oci writes it as files in the standard image
-format, so Docker only runs it; `bazel run //:image_load` hands it to Docker as `fsla-devbox:latest`. Its base is
-`buildpack-deps:jammy` by digest (MODULE.bazel's `devbox_base`: a Docker Official Image, Ubuntu 22.04 with git, gcc,
-python3 and curl); on it, the OS packages the base lacks (vim, less, jq, fd, ctags, graphviz, sqlite3, clang-query),
-pinned: rules_distroless resolves them against Ubuntu's archive snapshot of the base image's day, its indexes' digests
-recorded in MODULE.bazel.lock and every package fetched by the digest they list; then the packages' commands under the
-names their alternatives give them, and `~/.local/bin` first on PATH, where the bootstrap links `bazel` as on a host.
-A package layer carries its whole closure, the base's core packages among them, so `bazel test //:devbox_packages`
-holds that every package the base already has is at the base's version (2026-11-08: 182 packages, 130 of them the
-base's, none at another version). The base merges /usr (its top-level links into it, read from the base itself:
-`/bin`, `/lib`, `/lib32`, `/lib64`, `/libx32`, `/sbin`), and a layer whose directories sit there would replace the
-links, so the packages' files go under /usr as dpkg writes them through the links (`tools/usrmerge_layer.py`), and the
-check refuses a layer with anything left there. 1.4 GB.
-
-Its identity is its content digest, which the tree names in `tools/devbox_image.json` (a committed file the graph writes:
-`bazel run //:devbox_image_update`, [`build-graph.md#committed-files`](build-graph.md#committed-files)). The commit gate builds the
-image and refuses a tree whose image is another, and a change to the name without a passing container check for the
-new digest (KERNEL_STANDARDS §23 (3)). A commit that leaves the image alone needs no Docker, which a rented box (itself
-a container) does not have.
-
-**Published:** after a green check that renames it, `bazel run //:image_push` publishes the image to Docker Hub as
-`blakeresearch/fsla-devbox:<the digest's first 12 digits>`, public like the namespace's other images. A rented box
-starts from `blakeresearch/fsla-devbox@<the digest tools/devbox_image.json names>` and runs the loop inside (§3).
-
-## 3. Prove it, then open it
-
-```bash
-bazel run //:container_check
-```
-
-is the clean room: the host's own loop, step by step, in the image on fresh volumes of its own, each step timed. The
-container clones this checkout from its git directory, mounted read-only, at its commit with its staged change applied, so its tree is the commit
-as git will write it. Inside it then runs `python3 bazel/bazel --bootstrap`, `bazel run //:init`, `bazel run //:dev_env`,
-`bazel run //:check` (init's own check runs before the checkout's venv exists, so its gate row is red by design; this
-one is the verdict) and the commit gate; then the GPU and a call through torch's flash backend, the host's agent
-answering through its mounted socket (so one agent holds the locks of host and container, KERNEL_STANDARDS §14
-addendum), and an iteration build of
-the library for the device's architecture, imported. The result, each step's time and the cold start (the clone, the
-bootstrap, init and the venv: what a fresh machine pays before it can work) are stored through `fsla_devtools.results` at
-`environment` under the image's digest. A green
-run's volumes go with it; a red run's stay for a look until the next run.
-
-**What a container shares with the host:** the host agent's directory (`host.agent_dir`, its socket inside: every
-lock), read-only, at the one path every machine's config defaults to (`/var/tmp/fsla-agent`), so the
-container's own default config reaches the host's one agent with nothing to detect (the container check starts the
-host's agent first; a long-lived container's command finds none where the host's agent idled out between its own
-commands: `bazel --agent start` on the host), and under
-WSL the directory above `host.wsl_lib` (`/usr/lib/wsl`) read-only: the image's loader path starts at
-`/usr/lib/wsl/lib`, and without the Windows driver's libraries there CUDA fails to initialize inside the container with
-error 500 even though `nvidia-smi` works (measured 2026-09-12, Docker Desktop 20.10.17, driver 595.95). The whole
-directory, not `lib/` alone: that `libcuda` is a loader that opens the driver store beside it. Nothing else: the
-container's checkouts, tools, caches and environment are its own, a second copy of the downloads on Docker's disk.
-
-**VS Code / Claude Code:** "Reopen in Container". `.devcontainer/devcontainer.json` runs `bazel run
-//:container_compose` as its `initializeCommand`, which hands the image to Docker and writes
-`.devcontainer/compose.local.yaml` (never committed): the image's tag, the devbox's volumes and the mounts above. The
-`fsla` service of `.devcontainer/compose.yaml` then runs on the devbox's own volumes, once a machine: `fsla-devbox-home`
-at `/root` (the pinned tools, Bazel's caches, the bundles' checkouts) and `fsla-devbox-work` at `/workspace` (the
-checkouts). Inside, clone this checkout into `/workspace/fsla` (fsla-devtools is the pin's, fsla-results the graph's data pin and fsla-bench
-consumes this tree, none cloned beside it), then run the host's loop there.
-
-**Without an editor:** `bazel run //:container_compose`, then
-`docker compose -f .devcontainer/compose.yaml -f .devcontainer/compose.local.yaml run --rm fsla bash`.
-
-Inside, the SM clock is not locked: the lock is a host act (`bazel run //:clock`), and rows measured in the container
-record `clock_locked = false`.
-
-## 3b. The linker is the graph's
+## 2. The linker is the graph's
 
 `mold` is THE extension's linker unconditionally (Blake, 2026-08-28), no fallback to `ld.bfd`/`ld.gold`. The graph
-fetches the pinned release itself (`@mold`, by fsla-devtools' `pins/mold_pin.json`'s digest) and links with it, so the container and
-the host link with the byte-identical binary and no machine installs one.
+fetches the pinned release itself (`@mold`, by fsla-devtools' `pins/mold_pin.json`'s digest) and links with it, so every
+machine links with the byte-identical binary and no machine installs one.
 
-## 3c. The checkout's venv: many worktrees on one environment
+## 3. The checkout's venv: many worktrees on one environment
 
 Each checkout needs its OWN `fsla` (its own library, matching its own commit), but installing the whole
 `requirements.lock` for every worktree is minutes of identical bytes. The graph composes the environment from the
@@ -234,7 +157,7 @@ bazel test //:lane     # every test tier: cpu, lab, unit_cuda, oracle, integrati
 
 This is the battery `docs/testing.md` "Running it" names; the session-scoped
 `gpu_lock()` fixture in `tests/conftest.py` serializes GPU-touching runs the
-way it does on the bare host — the container adds no scheduling of its own. The wall time is
+way it does on every machine. The wall time is
 `docs/testing.md`'s.
 
 ## 6. Measure this checkout
@@ -247,20 +170,20 @@ bazel run //measure:session_entmax
 The first builds the graph's library (whose build runs the SASS gate) and records its static manifests. The session builds the entmax solve's timing entry on its layer cell
 (`measure/BUILD.bazel`) and times it under the GPU and clock locks, stored as one sample at its label, `@fsla//measure:session_entmax`. A member
 this binary cannot run is recorded as that member's failure in the session's output, not skipped, and a session in
-which nothing set up fails -- which is the check this step stands in for: that the graph's build in the container
-carries the subjects a session measures.
+which nothing set up fails -- which is the check this step stands in for: that the graph's build carries the subjects
+a session measures.
 
-## <a id="the-devbox"></a>What's in the image, and why: the devbox
+## <a id="the-tools"></a>The developer's tools, and why
 
-The devbox has every tool a developer needs, each pinned, and every tool outside the graph pinned into the image or the
-dev setup. The devbox's own tools (`tools/dev.py`'s `DEV_TOOLS`) are one pin each, which init installs into its own
-versioned folder under `host.tools_dir`, one copy a machine (in the container, on its home volume); each checkout's venv
+Every tool a developer needs is pinned, and every tool outside the graph is a pin of the dev setup. The developer's own
+tools (`tools/dev.py`'s `DEV_TOOLS`) are one pin each, which init installs into its own versioned folder under
+`host.tools_dir`, one copy a machine; each checkout's venv
 links them (`bazel run //:dev_env`), so an activated venv has them first on PATH and the system's own tools are
 untouched. The environment's developer commands come with
 `requirements.lock`, on the same venv's bin. The tree's own code reaches a pinned tool by its pin or recorded path; a
 check finds the environment's commands (ast-grep, ruff) on the PATH the graph or the venv sets, which is the
-environment's own. THE GAP: the rows sourced from the OS's packages are pinned in the image (its package layer) but
-on a host they are the host OS's own, which init does not install.
+environment's own. THE GAP: the rows sourced from the OS's packages are the host OS's own, which init does not
+install.
 
 | Tool | Source | Role |
 |---|---|---|
@@ -269,8 +192,8 @@ on a host they are the host OS's own, which init does not install.
 | Nsight Compute 2026.4 | fsla-devtools' `pins/nsight_compute_pin.json` (NVIDIA's redistributable component at the toolkit's manifest, by digest), the graph's `@nsight_compute` | the profiler every profiled run takes: the lab's rows and its `ledger`, a perf-cell row |
 | Nsight Systems 2026.5 | fsla-devtools' `pins/nsight_systems_pin.json` (NVIDIA's redistributable component at the toolkit's manifest, by digest), init | timelines |
 | `ast-grep`, `py-spy`, `clangd` 22, `clang-format` 19.1.7 | `requirements.lock` (the environment) | structural code search; live Python profiling; the editor's language server, at the pinned clang-tidy's LLVM major; the formatter `.clang-format` names |
-| `graphviz`, `sqlite3` | the image's package layer; a host's own | dependency rendering, the store's record index inspection |
-| `universal-ctags` | the image's package layer; a host's own | cross-referencing the `csrc/` tree |
-| `jq`, `fd` (via `fd-find`) | the image's package layer; a host's own | the shell one-liners this repo's own docs use |
-| `clang-tools-14` (clang-query) | the image's package layer; a host's own | AST queries the lints and an author use; clang-tidy is the graph's pinned one (`@clang_tidy`), run by the unit lints |
+| `graphviz`, `sqlite3` | a host's own | dependency rendering, the store's record index inspection |
+| `universal-ctags` | a host's own | cross-referencing the `csrc/` tree |
+| `jq`, `fd` (via `fd-find`) | a host's own | the shell one-liners this repo's own docs use |
+| `clang-tools-14` (clang-query) | a host's own | AST queries the lints and an author use; clang-tidy is the graph's pinned one (`@clang_tidy`), run by the unit lints |
 | Python 3.11.13, `requirements.lock` | the graph's environment (`@fsla_env`, the lock generated by `uv pip compile`, see `requirements.in`'s header), each checkout's venv over it (`bazel run //:dev_env`) | the tree's one Python environment, the tests' `pytest-timeout` and `hypothesis` among it |

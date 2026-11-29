@@ -358,9 +358,8 @@ A question about the machine itself, rather than a shipped kernel, is a lab expe
 Every measuring tool stores what it measured through one library, fsla-devtools' `fsla_devtools.results`, into the
 data repository, fsla-results, which holds data and no code: `store.root` in the dev config (`bazel run //:init` names
 the `fsla-results` checkout beside the checkouts), its `records/` the store's backend. A result measured in any
-worktree of a machine lands in that one checkout, visible to every other at once; the devbox container clones none
-(`docs/setup.md#the-devbox-image`): a developer who stores inside it clones fsla-results at `store.root`, whose records reach another machine's by git (`bazel run //:results --
-commit`, then a push and a pull). The store refuses a sample whose stored output or provenance holds a home
+worktree of a machine lands in that one checkout, visible to every other at once, and reaches another machine's by git
+(`bazel run //:results -- commit`, then a push and a pull). The store refuses a sample whose stored output or provenance holds a home
 directory's path (`/home/<user>`, `/Users/<user>`, `/root`, a Windows user's directory), and a timing sample whose
 provenance does not name, for every checkout it ran, that checkout's commit (`checkouts.<owner>.git_sha`).
 
@@ -403,7 +402,6 @@ and a timing only compares within the session that interleaved it.
 | `@fsla//measure:session_entmax`, `@fsla_bench//measure:session_<group>_<arms>` (a session's own) | the session program (`bazel run //measure:session_entmax`, fsla-bench's sessions) | every entry's label, executor, parameters, cells, bundle digest and environment, the timing parameters, the claim, the clock's state, the machine's devices | every sample in order with its round, rep and position, each member's status, the seed, the clock reads, each bundle's manifest |
 | `@fsla//measure:memory`, `@fsla_bench//measure:memory_<group>` | the session program's memory pass | every entry's label, executor, parameters, cells, bundle digest and environment, the calls, the machine's devices | each entry's peak memory on each cell |
 | `@fsla_bench//measure:null_<group>_<arms>` | the session program's null gate | the session's semantics, a null gate | the session of the two copies and, per entry and cell, whether they agree |
-| `@fsla//:container_check` | `bazel run //:container_check` | the devbox image's digest | the steps, each timed, and the cold start |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
 | `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, the kernels, the counters) and its traced rows as parts |

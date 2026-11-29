@@ -1,7 +1,7 @@
-"""The dev box's base image is the hermetic sandbox's shell layer (fsla-devtools' pins/devbox_base_pin.json, FSLA_DEVTOOLS
-the module's root; fsla_devtools.shell_layer): MODULE.bazel's `devbox_base` pulls the image, by the digest and for the
-platform, whose shell, coreutils and C library every sandboxed action runs on, so the dev box and the sandbox run on one
-glibc. No CUDA, no GPU."""
+"""The pinned devbox_base image is the hermetic sandbox's shell layer (fsla-devtools' pins/devbox_base_pin.json,
+FSLA_DEVTOOLS the module's root; fsla_devtools.shell_layer): MODULE.bazel's `devbox_base` names the image, by the digest
+and for the platform, whose shell, coreutils and C library every sandboxed action runs on, so the remote executor that
+runs an action in it (.github/actions/graph) and the sandbox run on one glibc. No CUDA, no GPU."""
 from __future__ import annotations
 
 import json
