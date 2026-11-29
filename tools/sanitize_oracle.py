@@ -278,17 +278,23 @@ def main() -> int:
     #: the toolkit's own, never whichever is first on PATH: the lane reads the library with the release that built it
     ap.add_argument("--sanitizer", required=True,
                     help="the compute-sanitizer binary; `bazel test //tests:sanitizer` passes the toolkit's own")
+    ap.add_argument("--pin", type=Path, required=True,
+                    help="fsla-devtools' CUDA toolkit pin, whose version text the sanitizer must be; the lane passes it")
     args = ap.parse_args()
     sanitizer = Path(args.sanitizer)
     if not (sanitizer.is_absolute() and sanitizer.is_file() and os.access(sanitizer, os.X_OK)):
         ap.error(f"--sanitizer {args.sanitizer}: an absolute path to an executable, never a name PATH resolves -- the "
                  "lane passes the toolkit's own: bazel test //tests:sanitizer")
-    #: the release the toolchain record pins, byte for byte (normalized), as rule 1 pins the assembler and the readers
-    record = toolchains.named(toolchains.built_extension(ROOT).parent.name.removeprefix("fsla_"))
+    #: the release the toolkit pin names, byte for byte (normalized), as rule 1 pins the assembler and the readers; the
+    #: library read is the pin's toolchain's build
+    toolchain = toolchains.load(args.pin)
+    built = toolchains.built_extension(ROOT).parent.name
+    if built != f"fsla_{toolchain.name}":
+        ap.error(f"the built library is {built}, not toolchain {toolchain.name}'s (fsla_{toolchain.name})")
     here = toolchains.normalize(toolchains.version_text(str(sanitizer)))
-    if here != record.sanitizer:
-        ap.error(f"--sanitizer {sanitizer} is not toolchain {record.name}'s compute-sanitizer:\n  record: "
-                 f"{record.sanitizer}\n  here  : {here}")
+    if here != toolchain.sanitizer:
+        ap.error(f"--sanitizer {sanitizer} is not toolchain {toolchain.name}'s compute-sanitizer:\n  pin : "
+                 f"{toolchain.sanitizer}\n  here: {here}")
 
     tools = args.tool or list(_DEFAULT_TOOLS)
     families = args.family or list(_FAMILY_TESTS)

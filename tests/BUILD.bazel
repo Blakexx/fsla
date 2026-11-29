@@ -295,12 +295,18 @@ device_lane(
         "tools/sanitize_oracle.py",
         "--sanitizer",
         "{compute-sanitizer}",
+        "--pin",
+        "{cuda_toolkit_pin.json}",
     ],
     data = [
         "//:library",
         "//:tree",
     ],
-    tools = {"@cuda_tools//:compute_sanitizer": "compute-sanitizer"},
+    #: the toolkit's own sanitizer, and fsla-devtools' toolkit pin that names its version text
+    tools = {
+        "@cuda_tools//:compute_sanitizer": "compute-sanitizer",
+        "@fsla_devtools//pins:cuda_toolkit_pin.json": "cuda_toolkit_pin.json",
+    },
 )
 
 #: this package's part of the tree the checks read

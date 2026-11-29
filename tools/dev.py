@@ -4,7 +4,7 @@
 """THE DEV ENVIRONMENT (KERNEL_STANDARDS §23): the commands that set up, check and describe a host or container, each
 run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its arguments after `--`:
 
-    python3 tools/bootstrap.py                   # the one step outside the graph: the pinned bazelisk and `bazel`
+    python3 bazel/bazel --bootstrap              # the one step outside the graph: the pinned bazelisk and `bazel`
     bazel run //:init [-- --force]               # write this machine's dev config, install the pinned tools, wire hooks and the action-hook dispatcher
     bazel run //:check                           # every value, tool, pin, lock and the build's limit this tree depends on; exit 1 on a red
     bazel run //:dev_slice                       # under host.build_limit "machine": the build's slice, written, reloaded, started
@@ -21,37 +21,30 @@ The settings live in the dev config directory (`tools/dev_config.py`). Docs: doc
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
-import tarfile
 import tempfile
 import textwrap
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dev_config  # noqa: E402 -- path insert must precede this import
 import oci_layout  # noqa: E402
+from fsla_devtools import pinned  # noqa: E402 -- importable once dev_config is
 from toolchains import BUILT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DEVBOX'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
-#: versioned folder under `host.tools_dir` (`dev_config.pinned`), linked into every checkout's venv (`dev-env`) and found by
+#: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`) and found by
 #: its pin, never recorded as a machine key -- see docs/setup.md#the-devbox
 DEV_TOOLS = ("nsight_compute", "nsight_systems")
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
 #: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/setup.md#the-devbox
 TOOLKIT = "cuda_toolkit"
-
-
-read_pin = dev_config.read_pin
 
 
 #: THE DEVBOX IMAGE (`//:image`, docs/setup.md#the-devbox-image): the name Docker knows it by, and the digest the tree
@@ -62,23 +55,6 @@ DEVBOX_DIGEST = ROOT / "tools" / "devbox_image.json"
 CHECK_VOLUMES = "fsla-devbox-check"
 #: the label the container checks are stored at (`fsla_devtools.results`): the target that runs them, a sample a run
 RESULTS_ENVIRONMENT = "@fsla//:container_check"
-
-
-def _bazelisk_version(path: str) -> str:
-    """The pin's version string when the binary is the pinned release, by its digest (it prints no version alone)."""
-    pin = read_pin("bazelisk")
-    got = hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    return pin["version_string"] if got == pin["asset_sha256"] else f"bazelisk sha256 {got}"
-
-
-#: a pinned tool's own version reader, where its `--version` cannot say its pin's version string
-VERSION_OF = {"bazelisk": _bazelisk_version}
-
-
-def ensure_pinned(name: str) -> None:
-    """A pin installed where it is missing or does not report its pin's version."""
-    if _pinned_version(name, str(dev_config.pinned(name))) != read_pin(name)["version_string"]:
-        install_pinned(name)
 
 
 def _write_section(section: str, values: dict, force: bool) -> None:
@@ -92,88 +68,6 @@ def _write_section(section: str, values: dict, force: bool) -> None:
     path.write_text(json.dumps(merged, indent=1, sort_keys=True) + "\n")
     dev_config.reload()
     print(f"wrote {path}")
-
-
-#: a release host's transient failures (a gateway timeout, a dropped connection): the same artifact asked again, from
-#: the release's URL and then its mirrors (`mirror_urls`), the digest still the check -- see docs/internals/tools/dev.md
-DOWNLOAD_ATTEMPTS = 6
-
-
-def _download(urls: list[str], to: Path) -> None:
-    """Fetch the first of `urls` that answers to `to`, asking again after a server error or a dropped connection (2, 4,
-    8, ... s apart). An API asset URL serves the file's bytes under `Accept: application/octet-stream`."""
-    for attempt in range(1, DOWNLOAD_ATTEMPTS + 1):
-        for url in urls:
-            try:
-                request = urllib.request.Request(url, headers={"Accept": "application/octet-stream"})
-                with urllib.request.urlopen(request, timeout=300) as response, open(to, "wb") as out:
-                    shutil.copyfileobj(response, out)
-                return
-            except (urllib.error.HTTPError, urllib.error.URLError, ConnectionError, TimeoutError) as ex:
-                if isinstance(ex, urllib.error.HTTPError) and ex.code < 500:
-                    raise
-                print(f"{url}: {ex}; asking again ({attempt}/{DOWNLOAD_ATTEMPTS})", file=sys.stderr)
-        if attempt < DOWNLOAD_ATTEMPTS:
-            time.sleep(2 ** attempt)
-    raise SystemExit(f"none of {urls} answered in {DOWNLOAD_ATTEMPTS} attempts")
-
-
-def install_bazelisk() -> None:
-    """The pinned bazelisk under `host.tools_dir` and `bazel` linked to it: the machine's one step outside the graph
-    (`tools/bootstrap.py`, on a host and in the devbox alike), since every other command is a `bazel run`."""
-    ensure_pinned("bazelisk")
-    link_bazel()
-
-
-def link_bazel() -> None:
-    """`toolchain.bazel` linked to the pinned bazelisk: `bazel` is the command the docs name, and only the pinned
-    launcher reads `.bazeliskrc` and runs the graph's front door. A link it made to another pinned release (under
-    `host.tools_dir`) is replaced; anything else at the path is refused, named, never overwritten."""
-    link, bazelisk = Path(dev_config.get("toolchain.bazel")), dev_config.pinned("bazelisk")
-    if link.is_symlink() and link.resolve() == bazelisk.resolve():
-        return
-    tools = Path(dev_config.get("host.tools_dir")).resolve()
-    if link.exists() or link.is_symlink():
-        if not (link.is_symlink() and link.resolve().is_relative_to(tools)):
-            raise SystemExit(f"{link} is not the bootstrap's link to a pinned bazelisk ({link.resolve()}): move it, or set "
-                             f"toolchain.bazel to a free path on PATH, then python3 tools/bootstrap.py")
-        link.unlink()
-    link.parent.mkdir(parents=True, exist_ok=True)
-    link.symlink_to(bazelisk)
-    print(f"linked {link} -> {bazelisk}")
-
-
-def _verify(what: str, path: Path, sha256: str) -> None:
-    got = hashlib.sha256(path.read_bytes()).hexdigest()
-    if got != sha256:
-        raise SystemExit(f"{what}: sha256 {got} is not the pin's {sha256}")
-
-
-def install_pinned(name: str) -> str:
-    """Download the pinned release, verify its sha256 (which fixes the binary's bytes), and unpack the whole
-    release under `dest` -- its layout is part of the tool. A release is a tarball or a bare binary (`asset_kind`) installed under
-    its release's name."""
-    pin = read_pin(name)
-    root, rel = pin["archive_root"], pin["binary_path"]
-    dest, binary = Path(dev_config.get("host.tools_dir")), dev_config.pinned(name)
-    dest.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix=f"fsla_{name}_") as tmp:
-        asset = Path(tmp) / pin["release_asset"]
-        _download([pin["release_url"], *pin.get("mirror_urls", [])], asset)
-        _verify(f"{name} release", asset, pin["asset_sha256"])
-        if pin.get("asset_kind") == "binary":
-            #: a bare binary: installed in its pin's folder, as an archive's tree is
-            binary.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(asset, binary)
-            binary.chmod(0o755)
-        else:
-            with tarfile.open(asset) as tf:
-                #: an archive with no folder of its own unpacks into its pin's, so every version has one
-                own = all(n == root or n.startswith(root + "/") for n in tf.getnames())
-                tf.getmember(f"{root}/{rel}" if own else rel)
-                tf.extractall(dest if own else dest / root, filter="tar")
-    print(f"installed {pin['version_string']} -> {binary}")
-    return str(binary)
 
 
 def site_packages(venv: Path) -> Path:
@@ -328,7 +222,7 @@ def cmd_init(a) -> int:
         _write_section(section, values, a.force)
 
     for name in DEV_TOOLS:
-        ensure_pinned(name)
+        pinned.ensure(name)
     for site in link_packages():
         print(f"fsla_devtools: linked into {site}")
     for checkout in _worktrees():
@@ -343,25 +237,6 @@ def cmd_init(a) -> int:
     if dev_config.get("clock.ghz") is None:
         print("clock: unset -- this host measures UNLOCKED until `bazel run //:clock -- --mhz <MHz>` runs")
     return cmd_check(a)
-
-
-def _pinned_version(name: str, path: str) -> str:
-    """What the binary at `path` reports, as its pin's `version_string` is written: its own reader's answer, else the
-    pin's text when a line of its `--version` says it."""
-    try:
-        if name in VERSION_OF:
-            return VERSION_OF[name](path)
-    except (OSError, RuntimeError):
-        return ""
-    want = read_pin(name)["version_string"]
-    return want if want in _version(path).splitlines() else ""
-
-
-def _version(tool: str) -> str:
-    try:
-        return subprocess.run([tool, "--version"], capture_output=True, text=True, timeout=60).stdout.strip()
-    except OSError:
-        return ""
 
 
 def _graph_nvcc() -> str:
@@ -384,17 +259,17 @@ def cmd_check(a) -> int:
     except SystemExit as ex:
         row(False, f"config: {ex}", "fix the named file")
         return _report(rows)
-    want = read_pin(TOOLKIT)["version_string"]
+    want = pinned.read_pin(TOOLKIT)["version_string"]
     nvcc = _graph_nvcc()
-    row(_pinned_version(TOOLKIT, nvcc) == want, f"toolchain cuda: the graph's toolkit (@cuda_tools), {nvcc}, is {want}",
+    row(pinned.version(TOOLKIT, nvcc) == want, f"toolchain cuda: the graph's toolkit (@cuda_tools), {nvcc}, is {want}",
         "bazel build @cuda_tools//:toolkit")
     for name in DEV_TOOLS:
-        want = read_pin(name)["version_string"]
-        row(_pinned_version(name, str(dev_config.pinned(name))) == want, f"devbox {name}: {dev_config.pinned(name)} is {want}",
+        want = pinned.read_pin(name)["version_string"]
+        row(pinned.version(name, str(pinned.installed(name))) == want, f"devbox {name}: {pinned.installed(name)} is {want}",
             "bazel run //:init")
-    bazelisk = dev_config.pinned("bazelisk")
-    pin = read_pin("bazelisk")["version_string"]
-    row(_pinned_version("bazelisk", str(bazelisk)) == pin, f"bazelisk: {bazelisk} is {pin}", "python3 tools/bootstrap.py")
+    bazelisk = pinned.installed("bazelisk")
+    pin = pinned.read_pin("bazelisk")["version_string"]
+    row(pinned.version("bazelisk", str(bazelisk)) == pin, f"bazelisk: {bazelisk} is {pin}", "python3 bazel/bazel --bootstrap")
     #: bazelisk puts the front door's directory first on PATH for what it runs (`bazel run //:check`): the user's `bazel`
     #: is the first one past it
     front_door = (ROOT / "bazel").resolve()
@@ -402,7 +277,7 @@ def cmd_check(a) -> int:
                                                          if d and Path(d).resolve() != front_door))
     row(on_path is not None and Path(on_path).resolve() == bazelisk.resolve(),
         f"`bazel` on PATH is the pinned bazelisk: {on_path}",
-        f"python3 tools/bootstrap.py (links toolchain.bazel, {dev_config.get('toolchain.bazel')}); its directory on PATH")
+        f"python3 bazel/bazel --bootstrap (links host.bazel, {dev_config.get('host.bazel')}); its directory on PATH")
     readable = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode == 0
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)
@@ -593,9 +468,9 @@ def cmd_dev_env(a) -> int:
             target.symlink_to(tool)
     #: and the devbox tools, by their pins' commands
     for name in DEV_TOOLS:
-        if not dev_config.pinned(name).is_file():
-            raise SystemExit(f"{venv}: the devbox's {name} is not installed at {dev_config.pinned(name)}: bazel run //:init")
-        (venv / "bin" / read_pin(name)["command"]).symlink_to(dev_config.pinned(name))
+        if not pinned.installed(name).is_file():
+            raise SystemExit(f"{venv}: the devbox's {name} is not installed at {pinned.installed(name)}: bazel run //:init")
+        (venv / "bin" / pinned.read_pin(name)["command"]).symlink_to(pinned.installed(name))
 
     wire_hooks(checkout)
     found = subprocess.run([str(venv / "bin" / "python"), "-c", "import json, fsla, fsla_devtools, torch; "
@@ -704,7 +579,7 @@ done
 if [ -s /mnt/git/{CONTAINER_CHECKOUT.name}.staged ]; then
   git -C {CONTAINER_CHECKOUT} apply --index /mnt/git/{CONTAINER_CHECKOUT.name}.staged
 fi""",
-    "bootstrap": "python3 tools/bootstrap.py",
+    "bootstrap": "python3 bazel/bazel --bootstrap",
     "init": """log=$(mktemp); trap 'rm -f "$log"' EXIT
 bazel run //:init > "$log" 2>&1; rc=$?; cat "$log"
 [ $rc -eq 0 ] || { [ "$(grep -c '^RED' "$log")" = 1 ] && grep -q '^RED  .* has no venv of its own' "$log"; }""",

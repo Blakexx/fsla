@@ -28,7 +28,7 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 |---|---|---|
 | the host's NVIDIA driver and GPU | the host | -- |
 | the machine (the base OS libraries a binary loads at run time, `/bin/bash` and the coreutils Bazel's actions run in, git, the `python3` the front door starts on) | the host, or the devbox image (`//:image`, docs/setup.md#the-devbox-image) | the image |
-| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 tools/bootstrap.py` under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`toolchain.bazel`; `check` has the row), on a host and in the devbox container alike | `host.tools_dir` |
+| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 bazel/bazel --bootstrap` (fsla-devtools' `fsla_devtools.pinned`) under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`host.bazel`; `check` has the row), on a host and in the devbox container alike | `host.tools_dir` |
 | Bazel | `.bazelversion`, verified against `.bazeliskrc`'s digest | bazelisk's cache |
 | the Python environment | `requirements.lock`'s wheels, one repository each (rules_python's `pip.parse`, `@fsla_pypi`, the FSLA workspaces' shared hub name -- fsla-devtools' `SHARED_HUB`, so a wheel the bench's and fsla-devtools' locks also hold is one extracted repository on the machine: Bazel's downloader against the lock's hashes, torch and its CUDA wheels from the toolkit pin's index), the pinned CPython (rules_python's 3.11) and fsla-devtools' source, composed in the graph by fsla-devtools' `py_environment` (`MODULE.bazel`'s `environment.python` tag, `@fsla_env//:venv`): runfiles, one link a file in a tree of real directories; uv (fsla-devtools' `pins/uv_pin.json`, `@uv`) compiles the lock (`//:lock_update`) and writes `//:dev_env`'s venv | the shared repository cache, the wheels once; the composed tree is each output base's links into it; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL: a test or a run takes its runfiles, an action runs its launcher as a tool (its runfiles staged beside it, in a sandbox or on an executor), its key (the lock's digest, the wheel repositories, fsla-devtools' files) an input of every record made on it |
 | the linker | mold at fsla-devtools' `pins/mold_pin.json`'s release (`@mold`) | the shared repository cache |
@@ -42,8 +42,10 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 bazelisk runs `bazel/bazel` (`bazel/front_door.py`; the wrapper directory `.bazeliskrc` names, in place of
 bazelisk's default `tools/`) in place of the Bazel it downloaded, so every Bazel command
 in a checkout -- typed, or run by a tool -- goes through it. It runs under the machine's `python3` before any venv
-exists: a stub that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA repository's) from the
-fsla-devtools checkout `tools/bootstrap.py` finds.
+exists: a stub of the standard library that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA
+repository's) from the machine's fsla-devtools checkout -- the dev config's `workspace.devtools`, else the `fsla-devtools`
+checkout beside this one -- and, run by `python3` before `bazel` exists, its bootstrap (`python3 bazel/bazel
+--bootstrap`).
 
 - THE LAB'S IN-KERNEL STAMP AND ITS CHECKER ARE WARPLINE'S MODULE: `MODULE.bazel` pins it at a public commit (`git_override`, the one pin
   of warpline), and `bazel run //tools:lab` (bazel/defs.bzl's `lab_run`) hands `tools/lab.py` the directory of the `warpline` Python package
@@ -66,7 +68,7 @@ fsla-devtools checkout `tools/bootstrap.py` finds.
   `bazel/cuda.bzl`, `arms.bzl`, `lab.bzl` and `floor.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
   fsla-devtools; the front door overrides that pin with the checkout it found, in an rc file of this workspace's own
   (`--override_module`), so a change made there is the one the graph runs. A machine with no checkout clones one at
-  the pin first (`tools/bootstrap.py --devtools-pin`), so every graph runs on an override and `MODULE.bazel.lock` is
+  the pin first (CI's `.github/actions/graph` reads it from `MODULE.bazel`), so every graph runs on an override and `MODULE.bazel.lock` is
   the overridden resolution's (Bazel records one extension digest differently under the bare pin).
 
 - THE MACHINE'S SETTINGS come from the dev config: the shared disk and repository caches under `host.build_cache`
@@ -183,9 +185,8 @@ Building `//:library` runs the gates below; their verdicts are its outputs and i
 among them: it is a report, on demand ([below](#census)).
 
 - THE BUILD GATES AND THE RECORD (`bazel/record.py`): rule 1 (`tools/toolchains.py`'s `rule1`) -- the
-  graph's ptxas is the toolchain record's byte for byte (the tie between that record and
-  `MODULE.bazel`'s toolkit pin), its cuobjdump and nvdisasm are the record's byte for byte too (the tie between the
-  pinned toolkit's manifest and the compiler's, which `tests/unit/test_cuda_toolkit_pin.py` holds equal), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
+  graph's ptxas, cuobjdump and nvdisasm are fsla-devtools' toolkit pin's `version_texts` byte for byte (the tie between
+  the tools `@cuda_tools` unpacked and the pin that names them, an input of the action), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
 - THE SASS GATE (KERNEL_STANDARDS section 20, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
@@ -289,8 +290,8 @@ date or host, so the same tree writes the same bytes.
 
 | committed file | the graph writes it | the test | the update |
 |---|---|---|---|
-| `README.md`'s generated block (the support summary) | `//:readme_generated`: `tools/supported.py --readme` over the README, the contract and the device parts (`hardware/`), the toolchain record | `//:readme` | `//:readme_update` |
-| `docs/support.md`'s generated block (the contract, every fact) | `//:support_generated`: `tools/supported.py --readme` over the page, the contract and the device parts (`hardware/`), the toolchain record | `//:support` | `//:support_update` |
+| `README.md`'s generated block (the support summary) | `//:readme_generated`: `tools/supported.py --readme` over the README, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:readme` | `//:readme_update` |
+| `docs/support.md`'s generated block (the contract, every fact) | `//:support_generated`: `tools/supported.py --readme` over the page, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:support` | `//:support_update` |
 | `tools/devbox_image.json` | `//:devbox_image_record`: `//:image`'s content digest (`tools/oci_layout.py --record`) | `//:devbox_image` | `//:devbox_image_update` |
 
 `common/hardware.cuh` is not a committed file: it is a graph output the units include, and nothing checks a copy in. A change to the
@@ -397,7 +398,7 @@ names one).
 
 ## <a id="use"></a>Using it
 
-    python3 tools/bootstrap.py                                      # the pinned bazelisk, `bazel` linked to it
+    python3 bazel/bazel --bootstrap                                 # the pinned bazelisk, `bazel` linked to it
     bazel run //:init                                               # the machine's dev config and hooks
     bazel run //:dev_env                                            # this checkout's venv, which its hooks run from
     bazel test //:gate                                              # every check the graph holds

@@ -16,23 +16,24 @@ source, and `bazel run //:init` links the `workspace.devtools` checkout into eve
 
 | file | keys |
 |---|---|
-| `toolchain.json` | `cuda_home` (a CUDA toolkit older checkouts' files name; this tree uses the graph's, `@cuda_tools` pinned by fsla-devtools' `pins/cuda_toolkit_pin.json`, `cuda_home()`), `ncu` (a Nsight Compute CLI older checkouts' files name; this tree finds the pinned one by its pin, `ncu()`, which refuses until init installed it), `mold` (older checkouts' linker; this tree reads none of it, its graph links with its own mold), `clang_tidy` (the host's clang-tidy, which checkouts before the build graph's unit lints install and read; this tree reads none of it), `bazel` (where the bootstrap links the pinned bazelisk on PATH) |
-| `host.json` | `build_limit` ("server" or "machine": the build's limit, [setup](../../setup.md#the-build-limit)), `nvcc_threads` (handed to an older commit a bundle builds), `disk_cache_max_gb` and `repo_contents_max_age_days` (Bazel's caches' bounds), `lock_dir`, `gpu_lock`, `gpu_shared_slots`, `nice`, `locks_trace`, `scratch`, `build_cache` (the build systems' caches: the graph's under `bazel/`), `tools_dir`, `repositories`, `worktree_cap` and `bazel_output_roots` (the machine's worktree cap and where a worktree's output base is), `free_floor_gb` and `watched_filesystems` (the free-space floor under every build), `downloads_max_age_days` (the repository cache's download trim) -- the machine's disk, fsla-devtools' (its README's "The machine's disk") -- `windows_system32`, `wsl_lib` |
+| `toolchain.json` | `cuda_home` (a CUDA toolkit older checkouts' files name; this tree uses the graph's, `@cuda_tools` pinned by fsla-devtools' `pins/cuda_toolkit_pin.json`, `cuda_home()`), `ncu` (a Nsight Compute CLI older checkouts' files name; this tree finds the pinned one by its pin, `ncu()`, which refuses until init installed it), `mold` (older checkouts' linker; this tree reads none of it, its graph links with its own mold), `clang_tidy` (the host's clang-tidy, which checkouts before the build graph's unit lints install and read; this tree reads none of it) |
+| `host.json` | `build_limit` ("server" or "machine": the build's limit, [setup](../../setup.md#the-build-limit)), `nvcc_threads` (handed to an older commit a bundle builds), `disk_cache_max_gb` and `repo_contents_max_age_days` (Bazel's caches' bounds), `lock_dir`, `gpu_lock`, `gpu_shared_slots`, `nice`, `locks_trace`, `scratch`, `build_cache` (the build systems' caches: the graph's under `bazel/`), `tools_dir` and `bazel` (the pinned tools' folder and `bazel`'s link, [the bootstrap](#bootstrap)), `repositories`, `worktree_cap` and `bazel_output_roots` (the machine's worktree cap and where a worktree's output base is), `free_floor_gb` and `watched_filesystems` (the free-space floor under every build), `downloads_max_age_days` (the repository cache's download trim) -- the machine's disk, fsla-devtools' (its README's "The machine's disk") -- `windows_system32`, `wsl_lib` |
 | `clock.json` | `ghz`, `lock`, `unlock` (null `ghz`: the host measures unlocked) |
 | `store.json` | `root` (the measurements store: a checkout of the data repository, fsla-results; fsla-devtools' section, with no default, which `init` writes as the sibling `fsla-results`) |
 | `workspace.json` | `suite` (the fsla-bench checkout that measures this tree across commits, its `measure/` sessions over this tree's bundles), `devtools` (the fsla-devtools checkout, the build graph's shared machinery, linked into every venv), `worktrees` (the one folder worktrees live in), `hook_roots` (the folders the action-hook dispatcher may run a checkout's hooks under; null: this repository's checkouts and `worktrees`), `base_venv` (a venv the checkouts on the machine whose hooks run from it read; this tree reads none of it) |
 
-<a id="bootstrap"></a>**Before the reader is importable.** The graph's front door (`bazel/front_door.py`, a stub over
-`fsla_devtools.graph.front_door`) runs
-under the machine's `python3`, before any venv exists. `tools/bootstrap.py` reads one value the standard-library way --
-`workspace.devtools`, from `workspace.json` in the directory the reader's own rule names -- and the front door imports
-the reader and the locks from that checkout. Run (`python3 tools/bootstrap.py`), it is the machine's one step
-outside the graph: it imports the reader the same way and runs `tools/dev.py`'s `install_bazelisk`, the pinned bazelisk
-and the `bazel` link, since nothing can `bazel run` before `bazel` exists. Every tool pin, bazelisk's among them, is fsla-devtools' (`pins/`): `dev_config.read_pin` reads it from the `workspace.devtools` checkout, the one the front door hands the graph as `@fsla_devtools` ([build-graph](../../build-graph.md#front-door)), so the tools and the graph read one file; this tree holds none. The sibling checkouts' location (`SIBLINGS`, the default of
-`store.root`, `workspace.suite` and `workspace.devtools`) is defined there once, for both. Two read-outs serve a
-machine that has nothing yet, CI's runner (`.github/actions/graph`): `--devtools-pin`, the fsla-devtools repository
-and commit `MODULE.bazel` pins, which it clones beside the checkout first, and `--bin-dir`, the directory of
-`bazel`'s link (`toolchain.bazel`), for its PATH.
+<a id="bootstrap"></a>**Before the reader is importable.** The graph's front door (`bazel/front_door.py`, a stub of the
+standard library over `fsla_devtools.graph.front_door`) runs under the machine's `python3`, before any venv exists. It
+reads one value the standard-library way -- `workspace.devtools`, from `workspace.json` in the directory the reader's
+own rule names, else the `fsla-devtools` checkout beside this one -- and imports the front door, the reader and the
+locks from that checkout. Run by `python3` (`python3 bazel/bazel --bootstrap`), it is the machine's one step outside
+the graph: fsla-devtools' bootstrap (`fsla_devtools.pinned`), the pinned bazelisk and the `bazel` link (`host.bazel`),
+since nothing can `bazel run` before `bazel` exists; `--bootstrap --bin-dir` prints the link's directory, for a PATH
+that lacks it (CI's runner, `.github/actions/graph`, which clones fsla-devtools beside the checkout at the commit
+`MODULE.bazel` pins first). Every tool pin, bazelisk's among them, is fsla-devtools' (`pins/`), read and found by its
+`fsla_devtools.pinned` (`read_pin`, `installed`); this tree holds none. The sibling checkouts' location (`SIBLINGS`,
+the default of `store.root`, `workspace.suite` and `workspace.devtools`) is defined in `tools/dev_config.py`, by the
+rule the stub reads with.
 
 Each key's type, default and meaning are declared in `SCHEMA`. `bazel run //:show` prints every
 resolved value and the file it came from ([dev.md](dev.md)).
@@ -51,9 +52,7 @@ resolved value and the file it came from ([dev.md](dev.md)).
   the one place the machine's config already puts it (`bazel run //:check` prints this checkout's directory). It holds
   no compile: the lab's experiments are the graph's targets (`docs/internals/tools/lab.md#graph`), whose outputs Bazel keeps.
 - `windows_tool(rel)` returns a Windows tool under WSL.
-- `pinned(name)` returns where a pin's binary is installed (`read_pin(name)`: its folder under `host.tools_dir`,
-  the binary in it), the one lookup dev.py and the measurement tools use; `ncu()` returns the pinned Nsight Compute,
-  refusing until init installed it.
+- `ncu()` returns the pinned Nsight Compute (fsla-devtools' `pinned.installed`), refusing until init installed it.
 - `detect()` returns what `init` writes.
 - `reload()` rereads the files, here and in the locks' reader, for a test that points `FSLA_DEV_CONFIG` at a
   temporary directory.

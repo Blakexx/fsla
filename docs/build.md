@@ -48,10 +48,9 @@ closed-world rule ([`ratification.md`](ratification.md#the-closed-world-rules)):
 2. **R3 — built archs.** Every arch being built must be a built one: a device part of `hardware/parts/device` states it
    (`tools/build_record.py`'s `rule3`). A lookup in the registry the kernel's header is generated from, the cheapest check, which must never be
    tempting to skip.
-3. **R1 — toolchain.** The graph's `ptxas --version` selects the toolchain: the record in `tools/toolchains/` that
-   names it, whitespace-normalized ([`internals/tools/toolchains.md`](internals/tools/toolchains.md)). A toolkit no
-   record names refuses; the disassemblers the gates read with
-   (`cuobjdump`, `nvdisasm`) must report the record's `readers` byte for byte; torch must be built for the toolchain's
+3. **R1 — toolchain.** The graph's `ptxas --version` must be fsla-devtools' toolkit pin's `version_texts.ptxas`,
+   whitespace-normalized ([`internals/tools/toolchains.md`](internals/tools/toolchains.md)); another refuses; the
+   disassemblers the gates read with (`cuobjdump`, `nvdisasm`) must report the pin's texts byte for byte; torch must be built for the toolchain's
    CUDA major (`tools/toolchains.py`'s `rule1`). The whole output, not a parsed release number: the build string
    distinguishes two shipments of one nominal release, and it is exactly those that can move an allocation while the
    version says nothing changed. In the same pass, R5: the vendored subtree under `csrc/third_party/` must hash to its

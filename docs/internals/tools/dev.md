@@ -5,7 +5,7 @@ describes it. It
 replaced tools/build/new_worktree.sh, tools/setup_clock_lock.py and tools/build/build_lock.sh. The
 settings it writes and reads are the dev config ([dev_config.md](dev_config.md)).
 
-    python3 tools/bootstrap.py               # the pinned bazelisk and `bazel` (install_bazelisk), before any target
+    python3 bazel/bazel --bootstrap          # the pinned bazelisk and `bazel` (fsla-devtools' bootstrap), before any target
     bazel run //:init [-- --force]
     bazel run //:check
     bazel run //:show
@@ -25,20 +25,21 @@ graph's environment interpreter, its arguments after `--`.
   assembler check outside the graph's own rules reads through `dev_config.cuda_home()`; init fetches none and `check` holds
   the graph's nvcc to the pin.
 - The pinned devbox tools (`DEV_TOOLS`: Nsight Compute and Systems), each where it is missing or
-  does not report its pin's version; the measurement tools find the pinned Nsight Compute by its pin
+  does not report its pin's version (fsla-devtools' `fsla_devtools.pinned.ensure`); the measurement tools find the pinned Nsight Compute by its pin
   (`dev_config.ncu()`).
 - The Windows System32 mount under WSL.
 - The action-hook dispatcher, on a machine that has `~/.claude` ([below](#action-hooks)).
 
 A key already in a file is kept unless `--force`. A pinned tool that is missing, or does not report its pin's
-version, is downloaded from the pin's release URL (the devbox tools' pins by init, fsla-devtools' `pins/bazelisk_pin.json` by
-`install_bazelisk`, the bootstrap's), asked again after a server error or a dropped connection, and
-then from its `mirror_urls` (the same asset through GitHub's API: github.com's release downloads returned gateway
-timeouts from its own edge for hours on 2026-11-08 while the API served the same assets). Its release sha256 is
-verified, which fixes every byte the release unpacks, its binary's among them. The whole release -- a tarball or a bare binary under its release's name -- lands under `host.tools_dir`, because the layout
-is part of the tool. A pinned tool is found by its pin
-(`dev_config.pinned`: under `host.tools_dir`, in its pin's folder, by its release's name), never recorded in the
-machine's files -- every checkout loads them, and an older loader refuses a key it does not declare. `install_bazelisk` links `toolchain.bazel` (`~/.local/bin/bazel`) to the pinned bazelisk -- a link it made to another pinned release is replaced, anything else at the path refused. `init` wires this checkout's commit gate (the git-config keys `core.hooksPath` per worktree, whose pre-commit hook runs `bazel test //:gate`, and fsla.venv naming the checkout's own `bazel run //:dev_env` venv, which the post-commit review runs from; a checkout with no venv of its own is named and left as it is) in every worktree of the repository that carries the tracked hook, turns the repository's shared hook into a refusal (a checkout reaches it only unwired), and runs `check`. The
+version, is installed by fsla-devtools (`fsla_devtools.pinned`, its README's "The bootstrap"; the devbox tools' pins by
+init, `pins/bazelisk_pin.json` by the bootstrap): downloaded from the pin's release URL or its `mirror_urls`, asked
+again after a server error or a dropped connection (github.com's release downloads returned gateway timeouts from its
+own edge for hours on 2026-11-08 while the API served the same assets), its release sha256 verified, which fixes every
+byte the release unpacks, and the whole release landed under `host.tools_dir` in its pin's folder, because the layout
+is part of the tool. A pinned tool is found by its pin (`pinned.installed`), never recorded in the machine's files --
+every checkout loads them, and an older loader refuses a key it does not declare. The bootstrap links `host.bazel`
+(`~/.local/bin/bazel`) to the pinned bazelisk -- a link it made to another pinned release is replaced, anything else at
+the path refused. `init` wires this checkout's commit gate (the git-config keys `core.hooksPath` per worktree, whose pre-commit hook runs `bazel test //:gate`, and fsla.venv naming the checkout's own `bazel run //:dev_env` venv, which the post-commit review runs from; a checkout with no venv of its own is named and left as it is) in every worktree of the repository that carries the tracked hook, turns the repository's shared hook into a refusal (a checkout reaches it only unwired), and runs `check`. The
 clock is not set by `init`, because locking it asks for administrator consent once.
 
 **`check`** prints one row per dependency and exits 1 on any red:

@@ -9,8 +9,8 @@ runs:
     - name: fsla-devtools beside the checkout, at the commit the tree pins
       shell: bash
       run: |
-        read -r url commit < <(python3 tools/bootstrap.py --devtools-pin)
-        git clone -q "$url" ../fsla-devtools
+        commit="$(sed -n '/module_name = "fsla_devtools"/,/)/s/^ *commit = "\([0-9a-f]\{40\}\)",$/\1/p' MODULE.bazel)"
+        git clone -q https://github.com/Blakexx/fsla-devtools.git ../fsla-devtools
         git -C ../fsla-devtools checkout -q "$commit"
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
     - name: room for the graph's environment
@@ -24,5 +24,5 @@ runs:
     - name: the pinned bazelisk, on PATH
       shell: bash
       run: |
-        python3 tools/bootstrap.py
-        python3 tools/bootstrap.py --bin-dir >> "$GITHUB_PATH"
+        python3 bazel/bazel --bootstrap
+        python3 bazel/bazel --bootstrap --bin-dir >> "$GITHUB_PATH"

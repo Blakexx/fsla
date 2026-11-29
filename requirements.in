@@ -7,7 +7,7 @@
 # `tools/`, `measure/` for top-level imports); a line without `==` floats to the newest release at the next compile.
 
 # --- pyproject.toml's runtime dependencies ---
-# torch for the cu13 toolchain's CUDA major, from its `torch_index` (tools/toolchains/cu13.json).
+# torch for the cu13 toolchain's CUDA major, from its `torch_index` (fsla-devtools' pins/cuda_toolkit_pin.json).
 torch==2.14.0+cu130
 einops==0.8.2
 

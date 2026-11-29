@@ -18,7 +18,7 @@
 set -euo pipefail
 
 if ! command -v bazel >/dev/null 2>&1; then
-  echo "pre-commit hook: refusing -- no \`bazel\` on PATH: \`python3 tools/bootstrap.py\` links the pinned bazelisk" >&2
+  echo "pre-commit hook: refusing -- no \`bazel\` on PATH: \`python3 bazel/bazel --bootstrap\` links the pinned bazelisk" >&2
   exit 1
 fi
 

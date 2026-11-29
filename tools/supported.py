@@ -13,11 +13,12 @@ docs/build-graph.md#committed-files):
 * THE CONTRACT (docs/support.md's block): each kernel's contexts (``hardware/kernels/<kernel>/descriptors``, ``hardware.registry.contexts``), one table a kernel that has a built contract: each descriptor's architecture, the GPUs it covers and, for every fact the kernel's
   call supplies, the values the contract admits.
 * the BUILT architectures (``hardware.registry.built``: the architectures a device part states) and the toolchain that builds them
-  (``tools/toolchains.py``). A contract architecture the build does not build is refused here: the contract is what is built.
+  (``tools/toolchains.py``: fsla-devtools' toolkit pin, the graph's action's declared input ``--pin``, else the machine's
+  fsla-devtools checkout's). A contract architecture the build does not build is refused here: the contract is what is built.
 
     bazel run //tools:supported              # print the tables
     bazel run //:readme_update               # write README.md's block (the graph's action runs
-                                             # `supported.py --readme README.md --out <file>`)
+                                             # `supported.py --pin <pin> --readme README.md --out <file>`)
     bazel run //:support_update              # write docs/support.md's block, the same way
 """
 from __future__ import annotations
@@ -61,10 +62,13 @@ def block(text: str, marker: str) -> str | None:
     return text.split(begin, 1)[1].split(end, 1)[0].strip("\n")
 
 
+#: the toolchain that builds every built architecture (`main` sets it from the pin)
+TOOLCHAIN: list[toolchains.Toolchain] = []
+
+
 def built() -> dict[str, list[dict]]:
     """`sm_XX -> [{toolchain, ptxas}]`: each built architecture, with the toolchain that builds it."""
-    return {arch: [{"toolchain": t.name, "ptxas": t.ptxas} for t in toolchains.records().values()]
-            for arch in registry.built()}
+    return {arch: [{"toolchain": t.name, "ptxas": t.ptxas} for t in TOOLCHAIN] for arch in registry.built()}
 
 
 def _ptxas_short(version: str) -> str:
@@ -193,7 +197,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--readme", type=Path, help="the file (the README, docs/support.md) to write its generated blocks into")
     ap.add_argument("--out", type=Path, help="where to write the file's text with its generated blocks")
+    ap.add_argument("--pin", type=Path, help="fsla-devtools' CUDA toolkit pin (the graph's action's input); by default "
+                    "the machine's fsla-devtools checkout's")
     a = ap.parse_args()
+    TOOLCHAIN[:] = [toolchains.load(a.pin) if a.pin else toolchains.pinned()]
 
     if bool(a.readme) != bool(a.out):
         raise SystemExit("--readme and --out go together")

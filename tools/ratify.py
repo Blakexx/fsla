@@ -59,6 +59,7 @@ def use_graph(census: Path, runfiles: Path) -> None:
 
     _GRAPH.update(tools={name: where(path) for name, path in blob["tools"].items()},
                   manifests={arch: where(path) for arch, path in blob["manifests"].items()},
+                  toolkit_pin=where(blob["toolkit_pin"]),
                   parameters=blob["parameters"])
     os.environ["FSLA_WARPLINE_PYTHON"] = str(where(blob["warpline"]))
     cuda_bin = _graph_bin
@@ -175,7 +176,7 @@ def census_report(entries: dict, unhonored: list[str]) -> None:
 def _census(a: argparse.Namespace) -> int:
     """The census: each instantiation's figures off its manifest, and the launch bounds the assembler discarded."""
     #: the manifests were written by the record's readers, or they are not the toolchain's: checked before the first read
-    toolchains.check_readers(toolchains.for_ptxas(ptxas_version()),
+    toolchains.check_readers(toolchains.load(_GRAPH["toolkit_pin"]),
                              {tool: toolchains.version_text(cuda_bin(tool)) for tool in toolchains.READERS})
     entries, unhonored = measure_built()
     census_report(entries, unhonored)

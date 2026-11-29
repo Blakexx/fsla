@@ -94,17 +94,17 @@ change.
 
 1. **Pin the toolkit**: fsla-devtools' `pins/cuda_toolkit_pin.json` names NVIDIA's redistributable manifest by its digest, the
    components and the folder; the graph fetches it (`@cuda_tools`) and compiles with it, the one toolkit
-   (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest to the pin's version and its compiler to a declared toolchain), and
+   (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest to the pin's version and its toolchain to the binary plugin's name), and
    `bazel run //:check` holds its nvcc to the pin. The archives place
    libraries in `lib/`, where `nvcc` and torch look in `lib64/`, so the pin's `links` add `lib64 -> lib`.
-2. **Write the record**, `tools/toolchains/<name>.json`: the whole `ptxas --version` output, the whole
-   `--version` output of the readers (`cuobjdump`, `nvdisasm`: the disassemblers the gates read with), the whole
-   `--version` output of compute-sanitizer (`sanitizer`: the sanitizer lane's), the CUDA major, the PyTorch wheel
-   index for that major. A torch of another major is refused.
+2. **Name its tools in the pin** (`version_texts`, [`internals/tools/toolchains.md`](internals/tools/toolchains.md)): the
+   whole `ptxas --version` output, the whole `--version` output of the readers (`cuobjdump`, `nvdisasm`: the
+   disassemblers the gates read with) and of compute-sanitizer (the sanitizer lane's), the CUDA major (`cuda_major`),
+   the PyTorch wheel index for that major (`torch_index`). A torch of another major is refused.
 3. **Census before writing.** `bazel run //:ratify -- --census --json <file>` under the new toolkit
    against the current toolchain's census: every entry's spill, registers and in-loop locals. A
    worse entry is a kernel finding, not a verdict on the toolkit.
 4. **Build** under the new toolchain, and run the
    suite's timing A/B against the current toolchain's build of the same source in one interleaved
    session, repeated; isolate any regression (compiler against library) before choosing.
-5. **Retire the old toolchain** in a deletion-only commit: its record.
+5. **Retire the old toolchain**: the pin names one toolkit, so moving it retires the old one.

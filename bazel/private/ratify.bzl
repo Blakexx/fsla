@@ -35,10 +35,11 @@ def _census_impl(ctx):
     ctx.actions.write(record, json.encode_indent({
         "manifests": {arch: f.short_path for arch, f in manifests.items()},
         "tools": {name: f.short_path for name, f in tools.items()},
+        "toolkit_pin": ctx.file._toolkit_pin.short_path,
         "warpline": package.short_path.rsplit("/", 2)[0],
         "parameters": {"archs": ",".join(setting_value(ctx, "_archs")), "contract": setting_value(ctx, "_contract")},
     }) + "\n")
-    files = [record] + tools.values() + manifests.values() + warpline
+    files = [record, ctx.file._toolkit_pin] + tools.values() + manifests.values() + warpline
     return [DefaultInfo(files = depset([record]), runfiles = ctx.runfiles(files = files))]
 
 ratify_census = rule(
@@ -48,10 +49,11 @@ ratify_census = rule(
         "_ptxas": attr.label(default = "@cuda_tools//:bin/ptxas", allow_single_file = True),
         "_cuobjdump": attr.label(default = "@cuda_tools//:bin/cuobjdump", allow_single_file = True),
         "_nvdisasm": attr.label(default = "@cuda_tools//:bin/nvdisasm", allow_single_file = True),
+        "_toolkit_pin": attr.label(default = "@fsla_devtools//pins:cuda_toolkit_pin.json", allow_single_file = True),
         "_warpline": attr.label(default = "@warpline//:checker"),
     },
     doc = "The census record (tools/ratify.py's `--graph`): the static manifest of each architecture the library's SASS gate " +
-          "wrote (warpline's), the graph's assembler and readers, the directory of warpline's package (whose reader of the " +
+          "wrote (warpline's), the graph's assembler and readers, fsla-devtools' toolkit pin that names them, the directory of warpline's package (whose reader of the " +
           "manifest the census uses) and the build's parameters; every path relative to the runfiles' root, which holds them all.",
 )
 

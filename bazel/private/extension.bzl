@@ -193,7 +193,7 @@ def _extension_impl(ctx):
     args = ctx.actions.args()
     args.add(ctx.file._record)
     args.add("--out", record)
-    args.add("--toolchain", ctx.attr.toolchain)
+    args.add("--pin", ctx.file._toolkit_pin)
     args.add("--ptxas", ptxas)
     args.add("--cuobjdump", ctx.file._cuobjdump)
     args.add("--nvdisasm", ctx.file._nvdisasm)
@@ -206,7 +206,7 @@ def _extension_impl(ctx):
     ctx.actions.run(
         executable = ctx.file._python,
         arguments = [args],
-        inputs = python_inputs(ctx.attr._python, ctx.files._record_sources + ctx.files._sources + tables.values() + [ctx.file._record, ptxas, ctx.file._cuobjdump, ctx.file._nvdisasm]),
+        inputs = python_inputs(ctx.attr._python, ctx.files._record_sources + ctx.files._sources + tables.values() + [ctx.file._record, ctx.file._toolkit_pin, ptxas, ctx.file._cuobjdump, ctx.file._nvdisasm]),
         outputs = [record],
         mnemonic = "FslaRecord",
         progress_message = "Gating the build (rules 1, 3, 5) and writing its record",
@@ -272,13 +272,14 @@ fsla_extension = rule(
         "shared_libraries": attr.label_list(allow_files = [".so"], doc = "torch's libraries the extension links"),
         "torch": attr.string(mandatory = True, doc = "the lock's torch version (the committed bazel/flags.bzl's TORCH)"),
         "torch_cuda": attr.string(mandatory = True, doc = "the CUDA release the environment's torch was built for"),
-        "toolchain": attr.string(mandatory = True, doc = "the toolchain's name (its record)"),
         "cxx11_abi": attr.bool(mandatory = True, doc = "the environment's torch ABI flag"),
         "_linker": attr.label(default = "@mold//:linker"),
         "_ptxas": attr.label(default = "@cuda_tools//:bin/ptxas", allow_single_file = True),
         "_runtime_libs": attr.label(default = "@cuda_tools//:runtime_libs"),
         "_record": attr.label(default = "//bazel:record.py", allow_single_file = True),
         "_record_sources": attr.label(default = "//bazel:record_sources"),
+        #: THE TOOLCHAIN: fsla-devtools' CUDA toolkit pin, whose version texts rule 1 holds the graph's tools to
+        "_toolkit_pin": attr.label(default = "@fsla_devtools//pins:cuda_toolkit_pin.json", allow_single_file = True),
         "_sources": attr.label(default = "//bazel:generator_sources"),
         "_arm_gate": attr.label(default = "//bazel:gates.py", allow_single_file = True),
         "_clock_gate": attr.label(default = "//bazel:clock_gate.py", allow_single_file = True),

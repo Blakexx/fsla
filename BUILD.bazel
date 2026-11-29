@@ -9,7 +9,7 @@
 
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "string_list_flag")
 load("@fsla_env//:flags.bzl", "VENV")
-load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TOOLCHAIN", "TORCH", "TORCH_CUDA")
+load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TORCH", "TORCH_CUDA")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test")
@@ -62,7 +62,6 @@ config_setting(
 fsla_extension(
     name = "library",
     cxx11_abi = CXX11_ABI,
-    toolchain = TOOLCHAIN,
     torch = TORCH,
     torch_cuda = TORCH_CUDA,
     shared_libraries = ["//bazel:torch_libraries"],
@@ -167,11 +166,12 @@ genrule(
     srcs = [
         "README.md",
         "//hardware:registry",
-        "//tools:toolchain_records",
         "//tools:toolchains.py",
+        "@fsla_devtools//pins:cuda_toolkit_pin.json",
     ],
     outs = ["readme/README.md"],
-    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --readme $(execpath README.md) --out $@",
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --pin $(execpath @fsla_devtools//pins:cuda_toolkit_pin.json) " +
+          "--readme $(execpath README.md) --out $@",
     tools = [
         "//tools:supported.py",
         VENV,
@@ -187,11 +187,9 @@ genrule(
         "//bazel:flags.py",
         "//hardware:registry",
         "//tools:build_flags.py",
-        "//tools:toolchains/cu13.json",
     ],
     outs = ["flags/flags.bzl"],
-    cmd = "$(execpath @fsla_env//:venv) $(execpath //bazel:flags.py) " +
-          "$(execpath //tools:toolchains/cu13.json) > $@",
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //bazel:flags.py) > $@",
     tools = [
         VENV,
     ],
@@ -215,11 +213,12 @@ genrule(
     srcs = [
         "docs/support.md",
         "//hardware:registry",
-        "//tools:toolchain_records",
         "//tools:toolchains.py",
+        "@fsla_devtools//pins:cuda_toolkit_pin.json",
     ],
     outs = ["support/support.md"],
-    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --readme $(execpath docs/support.md) --out $@",
+    cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --pin $(execpath @fsla_devtools//pins:cuda_toolkit_pin.json) " +
+          "--readme $(execpath docs/support.md) --out $@",
     tools = [
         "//tools:supported.py",
         VENV,
@@ -317,7 +316,7 @@ oci_image(
     env = {
         #: under WSL the driver's Linux libraries are mounted at /usr/lib/wsl/lib, which the loader must search first
         "LD_LIBRARY_PATH": "/usr/lib/wsl/lib",
-        #: the bootstrap links `bazel` in ~/.local/bin (`toolchain.bazel`), first on PATH as on a host
+        #: the bootstrap links `bazel` in ~/.local/bin (`host.bazel`), first on PATH as on a host
         "PATH": "/root/.local/bin:${PATH}",
     },
     tars = [

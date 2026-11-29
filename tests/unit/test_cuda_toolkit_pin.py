@@ -24,5 +24,11 @@ def test_the_manifest_is_the_pins():
     assert p["manifest_url"].endswith(f"/redistrib_{p['version']}.json")
 
 
-def test_the_pinned_compiler_is_a_declared_toolchain():
-    assert any(pin()["version_string"] in toolchain.ptxas for toolchain in toolchains.records().values())
+def test_the_pinned_toolkit_is_the_toolchain_the_binary_plugin_is_named_for():
+    """The extension's package (`fsla_cu13`, fsla/ops/_ext.py's PLUGIN) is the pin's toolchain's, and its assembler the
+    pin's release."""
+    from fsla.ops._ext import PLUGIN
+
+    toolchain = toolchains.of_pin(pin())
+    assert f"fsla_{toolchain.name}" == PLUGIN
+    assert pin()["version_string"] in toolchain.ptxas

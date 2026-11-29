@@ -25,7 +25,7 @@ makes it a number to read, and a change that moves one is read in the census bef
 It exits 1 on one thing, a launch bound the assembler discarded: `ptxas` reported *"Value of threads per SM … is out of
 range"* (the checker counts it under `launch_bound_discarded`, which the SASS gate refuses too), so that entry compiled
 with no launch bound at all and the assembler was free to spend registers as it liked, whatever its spill count. The
-manifests' readers are the toolchain record's, checked before the first read.
+manifests' readers are the toolkit pin's, checked before the first read.
 
 <a id="arm-switch"></a>
 ## `arm_switch`, and what the arm gate proves about it
@@ -78,7 +78,7 @@ question: whether the loaded binary's struct sizes are the ones this source decl
 
 | Rule | Refused | Enforced by |
 |---|---|---|
-| **R1** | building under an assembler, disassemblers or torch the toolchain record does not name | `tools/toolchains.py::rule1` (the graph's record action) |
+| **R1** | building under an assembler, disassemblers or torch fsla-devtools' toolkit pin does not name | `tools/toolchains.py::rule1` (the graph's record action) |
 | **R2** | emitting `code=compute_XX` — any PTX a driver could JIT | the library's architecture spec (`compute_XX:sm_XX`, `bazel/private/extension.bzl`'s `archs_transition`), asserted on the linked library by the SASS gate (`cuobjdump --list-ptx` lists **0 PTX images**) |
 | **R3** | an architecture in the fatbin that is not built | `tools/build_record.py::rule3` (the graph's record action, whose refusal hands over no library): a device part of `hardware/parts/device` must state the architecture ([`internals/common/hardware.md`](internals/common/hardware.md#builds)) |
 | **R4** | launching on a device the kernel's arch table does not describe | `common/arch_runtime.cu`'s `check_arch_table()` at run time (first statement of every family's launching entry), `static_assert` at compile time |

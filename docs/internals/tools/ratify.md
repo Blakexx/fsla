@@ -27,7 +27,7 @@ a discarded launch bound is the checker's `launch_bound_discarded` at the kernel
 tool's arithmetic over the registers (`_regs_ctas`, at 256 threads). An instantiation two units emit is the gate's
 refusal (warpline's listing reader refuses a function named twice). The census record (`bazel/defs.bzl`'s
 `ratify_census`, every path relative to `DIR`) names each architecture's manifest, the graph's ptxas and readers (whose
-versions are checked against the toolchain record before the first read), the directory of warpline's package, and the
+versions are checked against fsla-devtools' toolkit pin, `toolkit_pin`, before the first read), the directory of warpline's package, and the
 build's parameters.
 
 - THE SCOPE IS THE BUILD'S PARAMETERS (`--//:archs` and `--//:contract`): an iteration build's

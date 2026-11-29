@@ -29,9 +29,7 @@ def _once(flags: list[str]) -> list[str]:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("toolchain", type=Path, help="the toolchain record (tools/toolchains/<name>.json)")
-    a = ap.parse_args()
+    argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
     import torch
 
     archs = [arch.removeprefix("sm_") for arch in registry.built()]
@@ -42,7 +40,6 @@ def main() -> int:
            f"NVCC_FLAGS = {json.dumps(nvcc)}",
            f"HOST_CXX_FLAGS = {json.dumps(cxx)}",
            f"BUILT_ARCHS = {json.dumps(archs)}",
-           f"TOOLCHAIN = {json.dumps(a.toolchain.stem)}",
            f"TORCH = {json.dumps(torch.__version__)}",
            f"CXX11_ABI = {bool(torch._C._GLIBCXX_USE_CXX11_ABI)}",
            f"TORCH_CUDA = {json.dumps(torch.version.cuda)}", ""]

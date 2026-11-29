@@ -12,12 +12,12 @@ bazel_dep(name = "rules_distroless", version = "0.9.4")
 bazel_dep(name = "tar.bzl", version = "0.7.0")
 
 #: THE GRAPH'S SHARED MACHINERY, fsla-devtools' module: its environment extension and generic rules, at the public
-#: commit this tree is tested with -- the one pin of fsla-devtools (tools/bootstrap.py reads it for a machine with no
-#: checkout). A machine with the checkout builds against it instead: the front door overrides this pin with it.
+#: commit this tree is tested with -- the one pin of fsla-devtools (a machine with no checkout clones it at this commit,
+#: as CI's `.github/actions/graph` does). A machine with the checkout builds against it instead: the front door overrides this pin with it.
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "130cb197f0f728055dea80b034dab4f9c7988dcb",
+    commit = "acc0aaf96243609098a87670d09f4eed1d4d12b5",
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
@@ -108,7 +108,7 @@ use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
 
 #: THE LOCK'S WHEELS (docs/build-graph.md#environment): one repository a wheel, fetched by Bazel's downloader against the
 #: lock's hashes and held once in the shared repository cache; torch and its CUDA wheels from the toolkit pin's index
-#: (tools/toolchains/cu13.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
+#: (fsla-devtools' pins/cuda_toolkit_pin.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
 #: fetch on their hashes); namespace packages as their wheels ship them (`nvidia/`), every wheel's files merged by the
 #: environment (fsla-devtools' `py_environment`); the indexes searched one at a time, in their order
 #: (`parallel_download = False`, docs/build-graph.md#rules item 1); the hub by the FSLA workspaces' shared name

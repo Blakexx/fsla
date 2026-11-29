@@ -8,13 +8,7 @@ package(default_visibility = ["//visibility:public"])
 exports_files(glob([
     "*.py",
     "*.json",
-    "toolchains/*.json",
 ]))
-
-filegroup(
-    name = "toolchain_records",
-    srcs = glob(["toolchains/*.json"]),
-)
 
 #: the tools' Python and the lints', which the gates import
 filegroup(

@@ -21,8 +21,9 @@ directory of JSON files, the dev config (`~/.config/fsla/`,
 `docs/internals/tools/dev_config.md`, KERNEL_STANDARDS §23). One command sets a
 machine up and checks it (`docs/internals/tools/dev.md`):
 
-Every setup command is a `bazel run` target but one: `python3 tools/bootstrap.py`, by the machine's own python3,
-installs the pinned bazelisk and links `bazel` to it, since nothing can `bazel run` before `bazel` exists. The bootstrap and the
+Every setup command is a `bazel run` target but one: `python3 bazel/bazel --bootstrap`, by the machine's own python3,
+installs the pinned bazelisk and links `bazel` to it, since nothing can `bazel run` before `bazel` exists (fsla-devtools'
+bootstrap, run by this tree's front door stub). The bootstrap and the
 graph's front door import the dev config's reader (`fsla_devtools.config`, which also holds the machine's locks) from
 the fsla-devtools checkout beside this tree, where `workspace.devtools` points by default: clone it there first. The
 targets run on the graph environment's interpreter, which carries fsla-devtools from its module (`MODULE.bazel`'s pin, or
@@ -30,7 +31,7 @@ the checkout the front door overrides it with). A
 fresh machine runs on the reader's defaults until `init` writes its config.
 
 ```bash
-python3 tools/bootstrap.py              # the one step outside the graph: the pinned bazelisk, `bazel` linked to it
+python3 bazel/bazel --bootstrap         # the one step outside the graph: the pinned bazelisk, `bazel` linked to it
 bazel run //:init                       # detect, install pinned tools, wire the commit gate, check
 bazel run //:clock -- --mhz 1665        # once per host: lock the SM clock (one administrator prompt under WSL)
 bazel run //:check                      # every dependency, one row each; exit 1 on a red
@@ -46,8 +47,8 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
 
 ## 1. Host prerequisites
 
-* **An NVIDIA driver for the toolchain's CUDA major.** The declared toolchain is `cu13` (CUDA 13.5,
-  `tools/toolchains/cu13.json`), so any driver >= 580 works. This repo's own dev box runs driver `595.95` against an
+* **An NVIDIA driver for the toolchain's CUDA major.** The toolchain is `cu13` (CUDA 13.5,
+  fsla-devtools' `pins/cuda_toolkit_pin.json`), so any driver >= 580 works. This repo's own dev box runs driver `595.95` against an
   RTX 3080 Ti, which builds, lints and checks SASS but runs no GPU test: master is hopper only, and every GPU test
   runs on a rented H100.
 * **Docker**, with the NVIDIA container runtime wired in:
@@ -150,7 +151,7 @@ bazel run //:container_check
 is the clean room: the host's own loop, step by step, in the image on fresh volumes of its own, each step timed. The
 container clones the checkouts from their git directories, mounted read-only: fsla-devtools, fsla-results and
 fsla-bench at their commits, and this checkout at its commit with its staged change applied, so its tree is the commit
-as git will write it. Inside it then runs `python3 tools/bootstrap.py`, `bazel run //:init`, `bazel run //:dev_env`,
+as git will write it. Inside it then runs `python3 bazel/bazel --bootstrap`, `bazel run //:init`, `bazel run //:dev_env`,
 `bazel run //:check` (init's own check runs before the checkout's venv exists, so its gate row is red by design; this
 one is the verdict) and the commit gate; then the GPU and a call through torch's flash backend, a lock the HOST holds
 seen as held inside (so one lock governs host and container, KERNEL_STANDARDS §14 addendum), and an iteration build of
@@ -216,7 +217,7 @@ bazel run //:library         # every built architecture, every arm: the shipped 
 bazel run //:ratify -- --census    # its registers and spills, read from the build's own compiles
 ```
 
-The library's gates run on every build (`docs/build-graph.md#gates`): the toolchain the record's (rule 1), every
+The library's gates run on every build (`docs/build-graph.md#gates`): the toolkit's tools the pin's (rule 1), every
 architecture a built one (rule 3), the vendored CUTLASS its pin's (rule 5), the SASS gate
 and the arm gate. The census is a report on demand (`docs/build-graph.md#census`); it reads the build's own compiles, so
 it needs the toolchain and no GPU.

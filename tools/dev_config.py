@@ -22,7 +22,6 @@ docs/internals/tools/dev_config.md.
 from __future__ import annotations
 
 import hashlib
-import json
 import os
 from functools import cache
 from pathlib import Path
@@ -37,13 +36,15 @@ try:
         read,
     )
     from fsla_devtools.config import reload as reload_machine
+    from fsla_devtools.pinned import installed
 except ImportError as missing:
     raise SystemExit("tools/dev_config.py: fsla_devtools is not importable -- run from the checkout's venv "
                      "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/setup.md)") from missing
 
-from bootstrap import DEVTOOLS, SIBLINGS  # noqa: E402 -- the defaults a pre-reader tool shares
-
 ROOT = Path(__file__).resolve().parents[1]
+#: THE DIRECTORY THE CHECKOUTS SHARE: a worktree's checkout sits in the worktrees folder, beside the others' parent (the
+#: front door's stub, bazel/front_door.py, finds fsla-devtools beside it the same way)
+SIBLINGS = (ROOT.parent if ROOT.parent.name == "worktrees" else ROOT).parent
 
 SCHEMA: dict[str, dict[str, Key]] = {
     "toolchain": {
@@ -62,16 +63,13 @@ SCHEMA: dict[str, dict[str, Key]] = {
         "clang_tidy": Key("path?", None, "a clang-tidy the machine's toolchain file may name, for the checkouts on this "
                           "machine whose commit hooks run it; this tree's unit lints run the graph's (@clang_tidy). A "
                           "loader refuses a key it does not declare, so it stays declared while machine files carry it"),
-        "bazel": Key("path", "~/.local/bin/bazel", "where the bootstrap links `bazel`, the command the docs name, to the pinned "
-                     "bazelisk (under host.tools_dir by its pin, never a machine key: every checkout loads this "
-                     "machine's files, and an older loader refuses a key it does not declare): a path on PATH"),
     },
     **MACHINE,
     "workspace": {
         "suite": Key("path", str(SIBLINGS / "fsla-bench"),
                      "the fsla-bench checkout that measures this tree across commits (its measure/ sessions over "
                      "this tree's bundles)"),
-        "devtools": Key("path", str(DEVTOOLS),
+        "devtools": Key("path", str(SIBLINGS / "fsla-devtools"),
                         "the fsla-devtools checkout (the content checks, the build graph's shared machinery), linked into "
                         "every venv that runs here"),
         "worktrees": Key("path", str(ROOT.parent / "worktrees") if ROOT.parent.name != "worktrees" else str(ROOT.parent),
@@ -188,23 +186,9 @@ def scratch(name: str) -> Path:
     return path
 
 
-def read_pin(name: str) -> dict:
-    """A tool's pin, from fsla-devtools' `pins/<name>_pin.json` (`@fsla_devtools//pins:<name>_pin.json`) in the checkout
-    `workspace.devtools` names, the very checkout the front door hands the graph as `@fsla_devtools`
-    (`docs/build-graph.md#front-door`), so the tools and the graph read one file."""
-    return json.loads((Path(get("workspace.devtools")) / "pins" / f"{name}_pin.json").read_text())
-
-
-def pinned(name: str) -> Path:
-    """Where a pin's binary is installed (`read_pin(name)`): its folder under `host.tools_dir` (`archive_root`,
-    which carries the version), the binary in it (`binary_path`)."""
-    pin = read_pin(name)
-    return Path(get("host.tools_dir")) / pin["archive_root"] / pin["binary_path"]
-
-
 def ncu() -> str:
     """The Nsight Compute CLI the measurement tools run: the pinned one, refused until init installed it."""
-    path = pinned("nsight_compute")
+    path = installed("nsight_compute")
     if not path.is_file():
         raise SystemExit(f"the pinned Nsight Compute is not installed at {path}: bazel run //:init")
     return str(path)

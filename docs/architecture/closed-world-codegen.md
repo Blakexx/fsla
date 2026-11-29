@@ -44,7 +44,7 @@ R2 is the no-fallbacks rule applied to the compiler: an unknown architecture mus
 **fail to load**, not silently JIT unmeasured code. R3 and R4 are what make
 "supported regime" a fact by construction rather than a claim in a README — the
 supported set *is* the built set. Bringing up new hardware or a new compiler
-therefore requires a bring-up (a row's window, a toolchain record, the census and
+therefore requires a bring-up (a row's window, the toolkit pin's tools, the census and
 the gates) before anything executes.
 
 There is no environment variable that disables any of them.
@@ -101,7 +101,7 @@ central claims are numeric buys the second with the first.
 - **A toolchain bump is a re-measurement of every architecture**, in both
   directions. The numbers are a property of the assembler as much as of the
   source, so they say nothing about a different assembler even if they got
-  *better*; the toolchain record names exactly one.
+  *better*; the toolkit pin names exactly one.
 - **The census is a measurement, not an edit.** Its numbers are read from the
   build's own compiles, never typed; a change that moves one is read in the census
   before and after.
