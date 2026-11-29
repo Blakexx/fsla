@@ -57,3 +57,17 @@ def test_torch_of_another_cuda_major_is_refused_naming_the_index():
 def test_a_pin_is_read_from_its_file(tmp_path):
     (tmp_path / "cuda_toolkit_pin.json").write_text(json.dumps(_pin(B, 12)))
     assert toolchains.load(tmp_path / "cuda_toolkit_pin.json") == toolchains.of_pin(_pin(B, 12))
+
+
+def test_the_sass_helper_runs_cuobjdump_with_the_given_nvdisasm_first_on_its_path(tmp_path):
+    """The listing is read with the disassembler handed in: a stand-in cuobjdump prints the `nvdisasm` the search path finds."""
+    graph = tmp_path / "graph"
+    graph.mkdir()
+    (graph / "nvdisasm").write_text("#!/bin/sh\n")
+    (graph / "nvdisasm").chmod(0o755)
+    cuobjdump = tmp_path / "cuobjdump"
+    cuobjdump.write_text("#!/bin/sh\necho \"$1 $2 $(command -v nvdisasm)\"\n")
+    cuobjdump.chmod(0o755)
+    assert toolchains.sass(cuobjdump, graph / "nvdisasm", "obj.o") == f"-sass obj.o {graph}/nvdisasm\n"
+    streamed = toolchains.sass(cuobjdump, graph / "nvdisasm", "obj.o", stream=True)
+    assert streamed.stdout.read() == f"-sass obj.o {graph}/nvdisasm\n" and streamed.wait() == 0

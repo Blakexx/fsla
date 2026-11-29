@@ -78,6 +78,20 @@ def version_text(binary: str) -> str:
     return subprocess.run([binary, "--version"], capture_output=True, text=True, check=True).stdout
 
 
+def sass(cuobjdump: str | Path, nvdisasm: str | Path, obj: str | Path, *, stream: bool = False):
+    """`cuobjdump -sass obj` with the graph's `nvdisasm` first on the search path: cuobjdump runs the disassembler it finds
+    there, so the listing is the pinned toolkit's, never the machine's. The listing's text; with `stream`, the running
+    `Popen` (its `stdout` a text pipe the caller reads and waits on)."""
+    import os
+    import subprocess
+
+    env = {**os.environ, "PATH": f"{Path(nvdisasm).absolute().parent}{os.pathsep}{os.environ.get('PATH', '')}"}
+    argv = [str(cuobjdump), "-sass", str(obj)]
+    if stream:
+        return subprocess.Popen(argv, stdout=subprocess.PIPE, text=True, env=env)
+    return subprocess.run(argv, capture_output=True, text=True, check=True, env=env).stdout
+
+
 def check_readers(toolchain: Toolchain, readers: dict[str, str]) -> None:
     """Each disassembler a gate reads with (name -> its `--version` text) is the pin's byte for byte, every one the
     pin names: a binary is read with the toolkit that built it."""
@@ -112,3 +126,12 @@ def torch_pairing(toolchain: Toolchain, torch_cuda: str | None) -> None:
         raise ToolchainError(
             f"toolchain {toolchain.name} is CUDA {toolchain.cuda_major}, but torch was built for CUDA {torch_cuda}; "
             f"install torch from {toolchain.torch_index}")
+
+
+if __name__ == "__main__":
+    #: `toolchains.py sass CUOBJDUMP NVDISASM OBJECT OUT`: the graph's SASS-text action (bazel/cuda.bzl's `CudaSass`)
+    import sys
+
+    if len(sys.argv) != 6 or sys.argv[1] != "sass":
+        raise SystemExit("usage: toolchains.py sass CUOBJDUMP NVDISASM OBJECT OUT")
+    Path(sys.argv[5]).write_text(sass(*sys.argv[2:5]))

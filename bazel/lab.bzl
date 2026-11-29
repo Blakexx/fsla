@@ -93,7 +93,7 @@ def _lab_experiment_impl(ctx):
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [args],
-            inputs = python_inputs(ctx.attr._python, [objects[0], parts["ptxas"], ctx.file._facts, ctx.file._checked] + tools + warpline),
+            inputs = python_inputs(ctx.attr._python, [objects[0], parts["ptxas"], ctx.file._facts, ctx.file._checked, ctx.file._toolchains] + tools + warpline),
             outputs = [parts[part] for part in _FACTS],
             env = env,
             mnemonic = "LabFacts",
@@ -156,6 +156,7 @@ _lab_experiment = rule(
         "source": attr.label(mandatory = True, allow_single_file = [".cu"], doc = "the experiment's source, which its checks read (its header, its comments)"),
         "_facts": attr.label(default = "//tools:lab_facts.py", allow_single_file = True),
         "_checked": attr.label(default = "//tools:checked.py", allow_single_file = True),
+        "_toolchains": attr.label(default = "//tools:toolchains.py", allow_single_file = True),
         "_check": attr.label(default = "//tools:lab_check.py", allow_single_file = True),
         "_lab_sources": attr.label(default = "//tools:lab_sources"),
         "_rules": attr.label(default = "//:docs/rules.json", allow_single_file = True),

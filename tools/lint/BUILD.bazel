@@ -195,6 +195,7 @@ tool_test(
     ],
     data = [
         ":primitives_census_probe",
+        "//tools:toolchains.py",
         "@cuda_tools//:bin/cuobjdump",
         "@cuda_tools//:bin/nvdisasm",
     ],

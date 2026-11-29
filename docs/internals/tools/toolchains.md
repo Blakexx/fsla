@@ -36,4 +36,8 @@ per (toolchain, built architecture).
 plugin the toolchain's build ships as ([`../../build.md#wheels`](../../build.md#wheels)). It refuses a checkout with none
 or with more than one toolchain's, and the tools that fingerprint or disassemble the binary take it from here.
 
+`sass(cuobjdump, nvdisasm, object)` is the one way a tool reads an object's SASS text: `cuobjdump -sass` with the graph's `nvdisasm` first
+on the search path (cuobjdump runs the disassembler it finds there), so the listing is the pin's, never the machine's; the clock gate,
+the primitives census, the lab's facts and the unit `_sass` targets all read through it.
+
 Changing the toolchain is [`../../bringup.md`](../../bringup.md#changing-the-toolchain).

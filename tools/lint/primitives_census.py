@@ -34,10 +34,12 @@ Usage (no GPU required):
 from __future__ import annotations
 
 import argparse
-import os
 import re
-import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).absolute().parents[1]))
+import toolchains  # noqa: E402 -- path insert must precede this import
 
 #: THE CENSUS TABLE.  Each row: (primitive, function symbol, family -> exact
 #: count).  A family absent from a row's dict is NOT asserted (e.g. `mul_bf16x2`
@@ -93,8 +95,7 @@ def opcode_families(sass_text: str) -> dict[str, int]:
 def disassemble(obj: Path, cuobjdump: Path, nvdisasm: Path) -> dict[str, dict[str, dict[str, int]]]:
     """The object's SASS by architecture and function, each as its opcode families: a count never leaks across probe
     kernels sharing one object. cuobjdump runs nvdisasm, found on the search path: the graph's, put first."""
-    env = {**os.environ, "PATH": f"{nvdisasm.absolute().parent}{os.pathsep}{os.environ.get('PATH', '')}"}
-    sass = subprocess.run([str(cuobjdump), "-sass", str(obj)], capture_output=True, text=True, check=True, env=env).stdout
+    sass = toolchains.sass(cuobjdump, nvdisasm, obj)
     per_function: dict[str, dict[str, list[str]]] = {}
     arch = function = None
     for line in sass.splitlines():

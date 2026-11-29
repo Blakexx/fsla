@@ -152,6 +152,11 @@ def _gencode(archs):
             flags += ["-gencode", "arch=%s,code=%s" % (virtual, code)]
     return flags
 
+def _prunable(header):
+    """A header's path where the compile may prune it, or None: the pinned dependencies' headers (`external/`, a source or a
+    generated file of another repository) are never pruned."""
+    return None if header.path.startswith("external/") or "/external/" in header.path else header.path
+
 def _cuda_unit_impl(ctx):
     cc_toolchain = find_cc_toolchain(ctx)
     archs = ctx.attr.archs or [ctx.attr._default_archs[BuildSettingInfo].value]
@@ -179,12 +184,13 @@ def _cuda_unit_impl(ctx):
     compile_size(parses_torch, len(arch_flags) // 2)
     resource_set = _RESOURCE_SETS[(parses_torch, len(arch_flags) // 2)]
 
-    #: the prunable inputs: the declared headers, never a tool (nvcc's files, the pinned C++ toolchain's, which key every
-    #: compile whole)
+    #: the prunable inputs: the declared headers of this repository, never a tool (nvcc's files, the pinned C++ toolchain's, which key
+    #: every compile whole) and never a pinned dependency's header (the toolkit's, torch's, Python's, warpline's: `external/`): a pin
+    #: moves them all at once, so pruning one buys nothing, and listing the ~12,000 of them made each compile's unused-inputs list 1.7 MB
     candidates = ctx.actions.declare_file("_objs/%s/headers.txt" % ctx.label.name)
     listed = ctx.actions.args()
     listed.set_param_file_format("multiline")
-    listed.add_all(headers)
+    listed.add_all(headers, map_each = _prunable)
     ctx.actions.write(candidates, listed)
 
     objects, reports, listings, units, names = [], [], [], [], {}
@@ -239,14 +245,13 @@ def _cuda_unit_impl(ctx):
             exec_group = _group(parses_torch, len(arch_flags) // 2),
         )
         #: the unit's SASS, one text a unit by the graph's own disassembler: read where a SASS diff is wanted (`bazel build :<name>_sass`);
-        #: cuobjdump runs the pinned toolkit's nvdisasm, found on the search path, so the action hands it in and puts its directory first
+        #: `toolchains.sass` runs the graph's cuobjdump with the graph's nvdisasm first on its search path
         listing = ctx.actions.declare_file("_objs/%s/%s.sass" % (ctx.label.name, stem))
-        ctx.actions.run_shell(
-            inputs = [obj],
-            tools = [ctx.file._cuobjdump, ctx.file._nvdisasm],
+        ctx.actions.run(
+            executable = ctx.file._python,
+            arguments = [ctx.file._toolchains.path, "sass", ctx.file._cuobjdump.path, ctx.file._nvdisasm.path, obj.path, listing.path],
+            inputs = python_inputs(ctx.attr._python, [obj, ctx.file._toolchains, ctx.file._cuobjdump, ctx.file._nvdisasm]),
             outputs = [listing],
-            command = "PATH=\"$(cd \"$(dirname \"$4\")\" && pwd):$PATH\" \"$1\" -sass \"$2\" > \"$3\"",
-            arguments = [ctx.file._cuobjdump.path, obj.path, listing.path, ctx.file._nvdisasm.path],
             mnemonic = "CudaSass",
             progress_message = "The SASS of %s" % src.path,
         )
@@ -291,6 +296,7 @@ _cuda_unit = rule(
         "_nvcc_files": attr.label(default = "@cuda_tools//:nvcc_files", cfg = "exec"),
         "_cc_toolchain": attr.label(default = "@rules_cc//cc:current_cc_toolchain"),
         "_script": attr.label(default = "//bazel:cuda_compile.py", allow_single_file = True),
+        "_toolchains": attr.label(default = "//tools:toolchains.py", allow_single_file = True),
         "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, cfg = "exec"),
         "_cuobjdump": attr.label(default = "@cuda_tools//:bin/cuobjdump", allow_single_file = True, cfg = "exec"),
         "_nvdisasm": attr.label(default = "@cuda_tools//:bin/nvdisasm", allow_single_file = True, cfg = "exec"),

@@ -57,6 +57,7 @@ filegroup(
     srcs = [
         "//csrc/fsla:sources",
         "//tools:kernels.py",
+        "//tools:toolchains.py",
     ],
 )
 

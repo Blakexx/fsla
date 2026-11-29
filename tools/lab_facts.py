@@ -21,6 +21,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).absolute().parent))
 import checked  # noqa: E402 -- path insert must precede this import
+import toolchains  # noqa: E402
 
 #: a mangled symbol, as the toolkit's notices name a function by it
 _MANGLED = re.compile(r"_Z[0-9A-Za-z_]+")
@@ -41,7 +42,7 @@ def main() -> int:
     a = ap.parse_args()
     #: by absolute path: the extraction runs in a directory of its own
     a.cuobjdump, a.nvdisasm, a.cuxxfilt, a.nvcc = (str(Path(t).absolute()) for t in (a.cuobjdump, a.nvdisasm, a.cuxxfilt, a.nvcc))
-    listing = run(a.cuobjdump, "-sass", str(a.object))
+    listing = toolchains.sass(a.cuobjdump, a.nvdisasm, a.object)
     a.sass.write_text(listing)
     a.usage.write_text(run(a.cuobjdump, "-res-usage", str(a.object)))
     with tempfile.TemporaryDirectory(prefix="fsla_lab_cubins_") as scratch:

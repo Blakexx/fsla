@@ -125,8 +125,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   header the unit did not read becomes the action's `unused_inputs_list`, so the unit's cache key holds what it read:
   a header edit recompiles the units that include it and no other. The file
   lists what every pass read, the host's and each architecture's device pass (nvcc 13.5.37: a header included only
-  under `__CUDA_ARCH__ == 900` is listed when sm_90a compiles). Only declared headers are
-  prunable: the toolkit and the pinned C++ toolchain (rule 4) key every compile whole. The action keeps nvcc's
+  under `__CUDA_ARCH__ == 900` is listed when sm_90a compiles). Only this repository's declared headers are
+  prunable: the toolkit, torch's and Python's headers (every `external/` header, a pin moves them all at once: listing them made each unit's list 1.7 MB, now 54 kB) and the pinned C++ toolchain (rule 4) key every compile whole. The action keeps nvcc's
   diagnostics, ptxas's `-v` report among them but its `Compile time =` lines (milliseconds that differ run to run), as
   `<unit>.ptxas.txt` (the `ptxas_reports` output group); the console shows them without the report's lines. The
   compile's `PWD` is `/proc/self/cwd`, so nvcc's line table names one directory in every sandbox and executor; cudafe++

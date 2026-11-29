@@ -19,7 +19,6 @@ Docs: docs/internals/common/trace.md#the-clock-gate.
 from __future__ import annotations
 
 import argparse
-import os
 import re
 import subprocess
 import sys
@@ -27,6 +26,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).absolute().parents[1] / "tools"))
 import kernels  # noqa: E402 -- path insert must precede this import
+import toolchains  # noqa: E402
 
 #: the functions of the shipped build that read a clock, by their demangled names' kernel: the SM clock's measurement
 #: (csrc/fsla/src/common/sm_clock.cu), which `sm_clock_ghz` serves
@@ -104,8 +104,7 @@ def main() -> int:
     ap.add_argument("--stamped", required=True, choices=("True", "False"))
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args()
-    env = {**os.environ, "PATH": f"{Path(a.nvdisasm).absolute().parent}{os.pathsep}{os.environ.get('PATH', '')}"}
-    proc = subprocess.Popen([a.cuobjdump, "-sass", str(a.so)], stdout=subprocess.PIPE, text=True, env=env)
+    proc = toolchains.sass(a.cuobjdump, a.nvdisasm, a.so, stream=True)
     found = reads(proc.stdout)
     if proc.wait() != 0 or not found:
         raise SystemExit(f"clock gate: cuobjdump -sass read no function of {a.so}")
