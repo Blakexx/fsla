@@ -19,7 +19,7 @@ its CTAs. The plan's visible cost is the pair's span less the carry's alone. Che
 header's), every range word against the host's OR of the masks at the record's tiles, the flag words cleared, every carry thread's read of the box.
 
 PREDICTED, before the run (the search's cycles are the H100 run of the lab's form of 2026-11-29, not stored; the card's clock 1.98 GHz; the launch gaps
-[`launch_gap`](launch_gap.md)'s H100 run of 2026-11-29, not stored):
+[`launch_gap`](launch_gap.md)'s H100 record, sample `20261129T160255Z-875986-2955c04e`):
 
 | row | predicted |
 |---|---|

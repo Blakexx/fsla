@@ -52,7 +52,7 @@ range words are the OR of each range's `t_l` digits on each of its 32 rows, a th
 <a id="wait"></a>WHY A WRITER WAITS ON CTA 0 (CONSTITUTION R22: a CTA waiting on another's progress states its reason with its numbers): the ruling
 is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- 4 to 8 us between dependent
 kernels on one stream in [`facts_two`](../../lab/facts_two.md)'s stored record, the desk model's `LAUNCH_US` estimate (what a graph or a programmatic
-launch leaves of it is [`launch_gap`](../../lab/launch_gap.md)'s question, its record owed) -- and loses the masks' reads under the search, against the
+launch leaves of it is [`launch_gap`](../../lab/launch_gap.md)'s question, its record sample `20261129T160255Z-875986-2955c04e`) -- and loses the masks' reads under the search, against the
 flag's one acquire and the writers' SMs held through the search ([`carry_plan.md`](carry_plan.md#writers)). Safe only because the grid is cooperative (CTA 0 is resident whatever
 the writers do).
 

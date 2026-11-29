@@ -149,8 +149,8 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into tokens and async loads for the other
   warpgroups to consume (readout is the only that needs acutal tokens, the rest just read the operands from smem)"): THERE IS NO PASS KEYED BY
   THE TILE and no line a tile, and the leaf-group pass the code builds ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is
-  not the form. THE PRICE (DESK MODEL, `desk.py`'s `mask_forms`, the launch repriced with [`launch_gap`](../lab/launch_gap.md)'s H100 run of
-  2026-11-29, not stored: a programmatic consumer's first read of the plan 0.5 to 1.3 us after the producer ends, 0.8 us in a graph, 1.5 to 1.8 us
+  not the form. THE PRICE (DESK MODEL, `desk.py`'s `mask_forms`, the launch repriced with [`launch_gap`](../lab/launch_gap.md)'s H100 record
+  (sample `20261129T160255Z-875986-2955c04e`): a programmatic consumer's first read of the plan 0.5 to 1.3 us after the producer ends, 0.8 us in a graph, 1.5 to 1.8 us
   eager): with the search hidden behind the carry's prologue, the carry, the range words' pass and about 1.3 us -- the lowest of the three forms on
   11 of the 12 desk cells and within 0.9% on the twelfth (the design at 256K: 582.7 against no pass's 577.7 us); the design cell 146.6 against no
   pass's 146.2. IF THE SEARCH DOES NOT HIDE (the carry's prologue shorter than the search), the search adds back: the design +2.0% over no pass at
