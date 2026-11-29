@@ -9,8 +9,8 @@ tiles, the least binding floor taken ([the carve](../architecture/hopper-carry.m
 the workspace").
 
 THE FORM. The planning launch's search itself -- `search_cta` of [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#search), the
-production body, no lab copy -- in a lab kernel that times it as its one CTA's span (512 threads, the table in shared memory: an entry a side's code, 64
-bytes: the five streams, the tile's share, a key's binomial). The ruled form (the refined supply, the square mapping) with the per-level range words
+production body -- in a lab kernel that times it as its one CTA's span (512 threads, the table in shared memory: an entry a side's code, its rows -- the
+five streams, the tile's share, a key's binomial -- laid out a row at a time over every item). The ruled form (the refined supply, the square mapping) with the per-level range words
 compiled into the entries (the mask's form is the planning launch, RULED 2026-11-29: [the mask choice](../architecture/hopper-carry.md#mask-pass)), the
 kernel compiled for the call's levels (2, 3 or 4), the launch's facts from the cell's shape alone (`args_of`). THE CELL first: the density's bytes, a lane a
 byte. Then eight phases behind barriers: THE FACTORS, a thread a side's extent, its levels' live shares by squaring

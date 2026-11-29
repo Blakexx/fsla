@@ -2,9 +2,8 @@
 
 The device half of [the planning launch](carry_plan.md), in a header of its own so that the library's unit (`carry_plan.cu`) and the lab's
 (`measure/lab/experiments/carry_carve.cu`, which times `search_cta` alone, and `carry_plan.cu`, which runs the whole launch) compile ONE TEXT. The search
-is the work function's ([`../common/plan/carry_work.md`](../common/plan/carry_work.md)) as the lab's carve experiment had it, moved here whole: there is
-no lab copy. `carry_plan_launch.cuh` holds the launch on the host (the shared bytes, the cooperative launch), apart so that a unit that runs the search
-alone instantiates no launch's kernel.
+is the work function's ([`../common/plan/carry_work.md`](../common/plan/carry_work.md)). `carry_plan_launch.cuh` holds the launch on the host
+([`carry_plan_launch.md`](carry_plan_launch.md)).
 
 Symbols as [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md); `W` the writers.
 
@@ -34,9 +33,9 @@ over its lattices), the least; then THE RECORD, written by one thread (the winne
 and output line, the levels and the read heads), and THE FLAG released (`flag_release`, [`barrier.md`](../common/atoms/barrier.md#grid-flag)) where the
 launch has writers.
 
-<a id="smem"></a>THE SHARED PART (`Sizes`, `sizes_of`): every array exactly its count -- a word a thread (where a store no thread owns goes), the factor
-tables, the table's rows (an entry a side's code, 64 bytes), the items' and the keys' words, the boxes' cycles, piece counts, tiles, streams and output
-lines, a warp's lattice words -- then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last. The chunks' count is the
+<a id="smem"></a>THE SHARED PART (`Sizes`, `sizes_of`): every array exactly its count -- the spare line (32 doubles, where a lane's store that is not
+real goes), the factor tables, the table (a row at a time over every item, `carry_table_at`), the items' and the keys' words (a key's binomial at its
+slot), the boxes' cycles, piece counts, tiles, streams and output lines, a warp's lattice words -- then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last. The chunks' count is the
 density's (a key's binomial span), so the host cannot size them: THE KEYS ARE JOINED IN BATCHES, each the most keys from the first not yet joined whose
 chunks fit the room (a search over the slots' first chunks, the same steps in every thread), a key's chunks never split (the room holds at least 64, more
 than a key's most, 47 at eight read heads). At every desk cell the chunks fit in one batch (the most, 1,041, at (64,64,16) sparse, against a room of
@@ -61,26 +60,24 @@ the writers do).
 
 | instruction | lanes | address (words) | banks |
 |---|---|---|---|
-| STS.32, a row's stage | 32 consecutive digits of a row (below 32 digits a row, a row's digits then the next's) | `row (w_l + 1) + digit` | 32 banks at `w_l` of 32 or more; below, the rows' one-word gaps wrap the lanes past 32 words, up to 2-way |
-| LDS.32, a range's OR | the 32 rows, at one digit of the range | `lane (w_l + 1) + r t_l + j` | `w_l + 1` is odd, so `lane (w_l + 1)` mod 32 is a bijection: 32 banks |
-| STS.32, a trip past a narrower item's words | every lane | the word past the rows, one address | one wavefront (one address) |
+| STS.32, a row's stage at `w_l` of 32 or more | 32 consecutive digits of one row | `row (w_l + 1) + digit` | consecutive words: 32 banks |
+| STS.32, a row's stage below 32 digits | one digit of the 32 rows | `lane (w_l + 1) + digit` | `w_l + 1` odd: a bijection, 32 banks |
+| LDS.32, a range's OR | the 32 rows, at one digit of the range | `lane (w_l + 1) + r t_l + j` | `w_l + 1` odd: 32 banks |
 | STG.32, a range's words | the 32 token words of one range | `region + (head ranges + r) words + word` | one 128-byte line |
 
-THE SEARCH'S PART (the lab's layout, [`../../lab/carry_carve.md`](../../lab/carry_carve.md)), by the kind of address a warp's 32 lanes give:
+A stage's trip past a narrower item's words stores nothing (a predicated store).
+
+THE SEARCH'S PART, by the kind of address a warp's 32 lanes give. EVERY STORE IS CONFLICT-FREE BY CONSTRUCTION; the reads the data addresses are
+gathers (section 30.2), their spread the codes':
 
 | instructions | lanes | address | banks |
 |---|---|---|---|
-| the items' ratios, spans and chunks counts, the factors, the chunks' sums (STS.32 / STS.64) | 32 consecutive threads, items or chunks, those whose store is real | the lane's own index | consecutive: conflict-free (a 64-bit store two wavefronts) |
-| EVERY PREDICATED STORE'S other lanes (`or_own`: a store no thread owns; the rows above and below, the entries' stores and the claims included) | the lanes whose predicate is false | the thread's own double, `own + tid`, an 8-byte stride | a 64-bit store's fallback consecutive doubles; a 32-bit store's at every second word, so lanes 16 apart share a bank: up to 2-way, beside the real lanes' wavefronts |
-| the table's entries, stored: an item's share and binomial (keys, joins at their key), an entry's five streams (entries) | 32 consecutive codes | `entry(code) + k`, an entry 64 bytes | 64-BYTE STRIDE: two lanes a 128-byte line, 16 wavefronts a store (16-way) |
-| the table's entries, read (LDS.128 x 2, LDS.64): an item's key's share, a node's tile | 32 items or lattice nodes | the entry of the lane's key or node | DATA-DEPENDENT: the codes' spread |
-| the slots' and boxes' claims, stored | the claiming lanes | the lane's place in the scan's count | distinct, increasing: at most the gaps' spread |
-| the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 chunks, keys or nodes | the lane's probe, key or node | DATA-DEPENDENT |
-| a warp's lattice words, stored | 32 nodes of a slot | `slot x 32 + lane` | consecutive: conflict-free |
-
-THE TABLE'S STRIDED STORES AND EVERY DATA-DEPENDENT ACCESS ARE A DEPARTURE from section 30's conflict-free by construction, declared here: the
-search runs once a call, and their cost is inside the lab's measured span. The entries' stores are 16-way by the entry's 64-byte stride: a priced line
-the SASS-priced prediction did not hold (it took a store as a wavefront), a candidate for its miss, not yet attributed.
+| the items' words (ratio, span, chunks, first chunk, slot), the table's share and binomial at an item, an entry's five streams, the chunks' sums, a key's binomial at its slot (STS.32 / STS.64) | 32 consecutive items, codes, chunks or slots | the lane's index in its array (the table a row at a time over every item, so an instruction's items are consecutive doubles) | consecutive: conflict-free (a 64-bit store two wavefronts) |
+| the same instructions' lanes whose store is not real (`or_spare`) | the others | the spare line's word in the real address's bank | the real lanes' banks: conflict-free |
+| the factors (STS.64) | 18 lanes: a side's 9 extents at a level | `side x 41 + level x 9 + extent` | each half-warp's 16 lanes on 16 double-banks (the second side 9 past a line) |
+| the claims (a slot's item and first chunk, a box's code) and one lane's records (a box's cycles, tiles, stream; the scan's warp sum) | the claiming lanes, or lane 0 / 31 | the lane's place in the scan's count | predicated: the others store nothing; the claims' places consecutive |
+| a warp's lattice words (STS) | 32 nodes of a slot | `slot x 32 + lane` | consecutive: conflict-free |
+| GATHERS: an item's key's share and binomial, a node's tile's streams, the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 items, chunks, keys or nodes | the lane's key, probe, chunk or node | DATA-DEPENDENT (the codes' spread), as the lab measured them |
 
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
@@ -103,7 +100,7 @@ launch's own cost unmeasured.
 ## <a id="sass"></a>As compiled (sm_90a)
 
 No local memory; 83 registers live at the search's hot loop (the gate's `loop_held`). The SASS gate's findings this kernel keeps, DECLARED beside its
-unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: two at two levels, six at three, seven at four -- `carry_product`'s
+unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: two at two levels, seven at three and four -- `carry_product`'s
 leaves and the binomial's trials, the one text with the host's search, a few a box) and the writers' spin on the flag (`load_in_trip` 1: the load is the
 wait). The form keeps the gate's other rules by construction: the device divides by nothing at run time (the leaf budget is the host's, a writer's item
 walk adds and wraps, `carry_scales`' reciprocals are `carry_rcp`'s), the writers' offsets are 32-bit (the op checks a mask holds fewer than 2^31 words), and

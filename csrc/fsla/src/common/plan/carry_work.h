@@ -842,12 +842,13 @@ struct CarryDirect {
   }
 };
 
-//: THE TABLE: an entry a side's code, eight doubles -- the five streams, the tile's share, at a key's code its binomial, and a pad (64 bytes, so an
-//: entry's streams are two 16-byte loads and one 8-byte from one address)
+//: THE TABLE: an entry a side's code, eight rows -- the five streams, the tile's share, at a key's code its binomial, and a pad -- laid out a row at a time
+//: over every item (both sides' codes, the fold's first), so the items a warp stores at once are consecutive doubles -- see
+//: docs/internals/common/plan/carry_work.md#tile-rule
 enum CarryRow : int { kCarryRowP = kCarryStreams, kCarryRowE = kCarryStreams + 1, kCarryEntry = 8 };
 
 FSLA_CARRY_FN inline int carry_table_at(int codes, int side, int code, int row) {
-  return (side * codes + code) * kCarryEntry + row;
+  return row * 2 * codes + side * codes + code;
 }
 
 //: THE PRICER of a device search: the table a call's threads fill (shared memory on the device), read by code

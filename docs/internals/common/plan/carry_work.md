@@ -132,7 +132,8 @@ OF THE SEARCH and takes the least binding cycles, the first in code order on a t
 shape -- an extent's bits a level, level 0 the most significant, the order `itertools.product` walks -- whose extents fill the
 box's leaves and which holds the storage-innermost level at 16 digits or its whole width (R20; the state's hard rule). Every one of
 them takes a PRICER, a tile's work by side and code: `CarryDirect` calls the work function (the host); `CarryTable` reads THE TABLE
-the device's threads fill, an entry a side's code (`carry_table_at`: 64 bytes, the five streams, the tile's share and, at a key's
+the device's threads fill, an entry a side's code (`carry_table_at`: eight rows, laid out a row at a time over every item so a warp's stores are
+consecutive -- the five streams, the tile's share and, at a key's
 code, its binomial; `CarryItem`, `CarryKeySum` and `carry_entry` are its items; `kMask` compiles one mask form's entry in, the
 device's). On the host the two give the same search on every cell, bit for bit (`plan_tool`'s `tables_agree`).
 
@@ -173,9 +174,8 @@ keys with a sum and the boxes claimed in thread order by one 64-bit scan of the 
 search of the keys' first chunks), the joins (a thread a key with a sum, four chunks a trip), the entries (a thread a side's code,
 the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
-search. ITS COST IS PREDICTED, NOT MEASURED, from this build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about 5,000
-cycles a call at the design cell (1.6% of its desk floor), 3,600 to 15,200 over the desk's cells --
-within 3% of the floor at 8 of the 12 and 4.0 to 6.5% at the other four (the design at 16K tokens, the three sparse cells). What is
-left: at two levels the boxes (a grow about 430 cycles, a box's free tiles, lattices and end about 560), at three and four levels the
-keys and the entries a side's code each, at the sparse cells the chunks. OPEN, the next cuts: the boxes' prologue (a lattice's
-fields from the host, the ranks once a call), the keys and the entries fused or enumerated from the keys alone.
+search. ITS COST: the SASS-priced prediction ([the page](../../../lab/carry_carve.md#prediction)) was about 5,000 cycles a call at the
+design cell, 3,600 to 15,200 over the desk's cells; an H100 run of the lab's form (2026-11-29, not stored) took 2.2 to 2.9 times that on
+every cell, the missed price not yet named ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next
+cuts, once the miss is attributed: the boxes' prologue (a lattice's fields from the host, the ranks once a call), the keys and the
+entries fused or enumerated from the keys alone.

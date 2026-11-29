@@ -318,8 +318,8 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
    [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
-   floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT, predicted within 3% of the floor at
-   6 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
+   floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its SASS-priced prediction missed 2.2 to 2.9
+   times on an H100 run not stored, [the carve](#carve)), its record owed ([`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
 2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows owed to an H100; then the supply's reading of its range
    words, and the carry's prologue measured against the search.

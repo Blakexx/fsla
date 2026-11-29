@@ -30,25 +30,27 @@ constexpr unsigned kFull = 0xffffffffu;
 constexpr int kSlots = (kCarryNodes + 31) / 32;
 //: FIXED by the tile rule (carry_solver_grown): a solve's grows in pairs, a readout's and a fold's, six grows at most
 constexpr int kPairs = 3;
-//: the factor tables: a side's, an extent a level
+//: the factor tables: a side's, an extent a level; the second side's starts 41 doubles on (9 past a 16-double line), so a level's 18 stores of both sides
+//: by one warp's first 18 lanes fall on distinct banks in each half-warp
 constexpr int kSideFactors = kCarryMaxLevels * kCarryFactors;
+constexpr int kFactorSide = kSideFactors + 5;
 //: THE MASK'S FORM, RULED (the planning launch): the per-level range words, compiled into the table's entries
 constexpr int kMask = static_cast<int>(CarryMask::kLevelPass);
 //: FIXED by the binomial's span (carry_e_ceil_span) at 8 read heads of a 1,024-token window: a key's chunks are fewer than 64, so a batch holds a key
 constexpr int kKeyChunksMost = 64;
 //: FIXED by the writers' item: 32 token words of a level-side's batch-head, a row of the masks' a word
 constexpr int kItemWords = 32;
+//: FIXED by the banks: the spare line is 32 doubles, two 128-byte lines, so every bank has a double of it
+constexpr int kSpareWords = 32;
 
-//: THE SHARED PART'S LAYOUT, every array exactly its count: a word a thread (where a store no thread owns goes: its address a select, never a branch, so no
-//: word is written by two threads), the factor tables, the table's rows, the items' ratios (a key's at its item, an item a side's code), the boxes' cycles and
-//: piece counts, a warp's lattice bindings; the items', the keys' with a sum (a slot's item and first chunk), the boxes' words (a box's tiles, stream and
-//: output line) and a warp's lattice next nodes; then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last -- see
+//: THE SHARED PART'S LAYOUT -- the spare line, the factors, the table, the items', keys', boxes' and lattices' arrays, then the chunks' room -- see
 //: docs/internals/carry_plan/carry_plan_kernel.md#smem
 enum Array : int {
-  kOwn,
+  kSpare,
   kFactors,
   kRows,
   kKeyRatio,
+  kKeyE,
   kBoxCycles,
   kBoxKmax,
   kNodeB,
@@ -56,6 +58,7 @@ enum Array : int {
   kKeyBase,
   kKeyChunks,
   kKeyFirst,
+  kKeySlot,
   kKeyItem,
   kSlotFirst,
   kBoxCode,
@@ -83,10 +86,11 @@ inline Sizes sizes_of(int codes, int boxes, int bytes) {
       codes, (2 * codes + kThreads - 1) / kThreads, (codes + kThreads - 1) / kThreads, boxes, 0, {},
       0};
   const int items = 2 * codes, nodes = kWarps * kSlots * 32;
-  const int doubles[] = {kThreads, 2 * kSideFactors, 2 * kCarryEntry * codes, items, boxes, boxes,
-                         nodes};
-  const int ints[] = {items, items, items, items, items, items, boxes, 2 * kCarryMaxLevels * boxes,
-                      boxes, boxes, nodes};
+  const int doubles[] = {
+      kSpareWords, 2 * kFactorSide, 2 * kCarryEntry * codes, items, items, boxes, boxes, nodes};
+  const int ints[] = {
+      items, items, items, items, items, items, items, boxes, 2 * kCarryMaxLevels * boxes,
+      boxes, boxes, nodes};
   int at = 0, a = 0;
   for (int n : doubles) z.at[a++] = at, at += n * static_cast<int>(sizeof(double));
   for (int n : ints) z.at[a++] = at, at += n * static_cast<int>(sizeof(int));
@@ -99,10 +103,11 @@ inline Sizes sizes_of(int codes, int boxes, int bytes) {
 }
 
 struct Layout {
-  double* own;
+  double* spare;
   double* factors;
   double* rows;
   double* key_ratio;
+  double* key_e;
   double* box_cycles;
   double* box_kmax;
   double* node_b;
@@ -110,6 +115,7 @@ struct Layout {
   int* key_base;
   int* key_chunks;
   int* key_first;
+  int* key_slot;
   int* key_item;
   int* slot_first;
   int* box_code;
@@ -122,31 +128,66 @@ struct Layout {
   double* chunk_c;
 };
 
-//: the first three arrays' offsets are constants, so the table's 64-byte entries are known 16-byte aligned (two 16-byte loads and one 8-byte an entry)
+//: the first three arrays' offsets are constants
 __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
   const auto d = [&](int a) { return reinterpret_cast<double*>(base + z.at[a]); };
   const auto i = [&](int a) { return reinterpret_cast<int*>(base + z.at[a]); };
-  auto* own = reinterpret_cast<double*>(base);
-  return Layout{own,           own + kThreads, own + kThreads + 2 * kSideFactors,
-                d(kKeyRatio),  d(kBoxCycles),  d(kBoxKmax),
-                d(kNodeB),     i(kKeyHi),      i(kKeyBase),
-                i(kKeyChunks), i(kKeyFirst),   i(kKeyItem),
-                i(kSlotFirst), i(kBoxCode),    i(kBoxTiles),
-                i(kBoxStream), i(kBoxF16),     i(kNodeNext),
-                d(kChunkW),    d(kChunkR),     d(kChunkC)};
+  auto* spare = reinterpret_cast<double*>(base);
+  return Layout{spare,
+                spare + kSpareWords,
+                spare + kSpareWords + 2 * kFactorSide,
+                d(kKeyRatio),
+                d(kKeyE),
+                d(kBoxCycles),
+                d(kBoxKmax),
+                d(kNodeB),
+                i(kKeyHi),
+                i(kKeyBase),
+                i(kKeyChunks),
+                i(kKeyFirst),
+                i(kKeySlot),
+                i(kKeyItem),
+                i(kSlotFirst),
+                i(kBoxCode),
+                i(kBoxTiles),
+                i(kBoxStream),
+                i(kBoxF16),
+                i(kNodeNext),
+                d(kChunkW),
+                d(kChunkR),
+                d(kChunkC)};
 }
 
-//: a store's address: `real` where `p` holds, else the thread's own word
+//: A STORE'S ADDRESS where its lane's store is not real: the spare line's word in the real address's bank, so a store whose real lanes are conflict-free
+//: stays so with its other lanes (no reader) -- see docs/internals/carry_plan/carry_plan_kernel.md#access
 template <class T>
-__device__ inline T* or_own(bool p, T* real, const Layout& s, int tid) {
-  return p ? real : reinterpret_cast<T*>(s.own + tid);
+__device__ inline T* or_spare(bool p, T* real, const Layout& s) {
+  auto* const line = reinterpret_cast<unsigned char*>(s.spare);
+  const auto at = reinterpret_cast<unsigned char*>(real) - line;
+  return p ? real : reinterpret_cast<T*>(line + (at & (kSpareWords * sizeof(double) - 1)));
+}
+
+//: A STORE ONE LANE OR A CLAIM'S LANES MAKE, predicated: the other lanes store nothing
+__device__ inline void store_if(double* p, double v, bool live) {
+  const unsigned long long bits = __double_as_longlong(v);
+  ops::store_shared_u64_if(ops::smem_addr(p), static_cast<std::uint32_t>(bits),
+                           static_cast<std::uint32_t>(bits >> 32), live);
+}
+
+__device__ inline void store_if(unsigned long long* p, unsigned long long v, bool live) {
+  ops::store_shared_u64_if(ops::smem_addr(p), static_cast<std::uint32_t>(v),
+                           static_cast<std::uint32_t>(v >> 32), live);
+}
+
+__device__ inline void store_if(int* p, int v, bool live) {
+  ops::store_shared_u32_if(ops::smem_addr(p), static_cast<std::uint32_t>(v), live);
 }
 
 using Claim = unsigned long long;
 
 //: THE CTA'S EXCLUSIVE PREFIX of `v` in thread order and its total: a warp's inclusive scan by shuffles, each warp's last lane's sum into `sums` (a word a
 //: warp; the other lanes' stores go to their own words), every warp's scan of the warps' sums by shuffles, two barriers -- a claim no thread branches around
-__device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, const Layout& s, int tid) {
+__device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, int tid) {
   const int lane = tid & 31, warp = tid >> 5;
   Claim x = v;
 #pragma unroll
@@ -154,7 +195,7 @@ __device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, const Layou
     const Claim y = __shfl_up_sync(kFull, x, d);
     x += lane >= d ? y : 0ull;
   }
-  *or_own(lane == 31, &sums[warp], s, tid) = x;
+  store_if(&sums[warp], x, lane == 31);
   __syncthreads();
   const Claim mine = lane < kWarps ? sums[lane & (kWarps - 1)] : 0ull;
   Claim w = mine;
@@ -190,14 +231,13 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
     bool sum = false, boxed = false;
     if (__any_sync(kFull, in)) {
       const CarryItem it =
-          carry_item(cell, form, codes, s.factors + side * kSideFactors, side, code);
+          carry_item(cell, form, codes, s.factors + side * kFactorSide, side, code);
       const std::int64_t n = carry_side_n(cell, rates, side);
       k = carry_key_sum(n, it.p);
       const bool key = in & it.priced & (it.key == code);
       sum = key & (k.chunks > 0);
-      *or_own(in & it.priced, &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)], s, tid) =
-          it.p;
-      *or_own(key, &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)], s, tid) =
+      *or_spare(in & it.priced, &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)], s) = it.p;
+      *or_spare(key, &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)], s) =
           carry_e_ceil_whole(n, carry_side_k_bits(side));
       int box[kCarryMaxLevels];
       boxed = in & (side == kCarryFold) & carry_box_at(cell, codes, code, box);
@@ -205,17 +245,19 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
     const Claim mine = (sum ? static_cast<Claim>(k.chunks) | 1ull << kKeyShift : 0ull)
                        | (boxed ? 1ull << kBoxShift : 0ull);
     Claim total = 0;
-    const Claim before = scan_cta(mine, sums, &total, s, tid);
+    const Claim before = scan_cta(mine, sums, &total, tid);
     const int first = static_cast<int>(chunks + (before & kCount));
-    *or_own(sum, &s.key_ratio[at], s, tid) = k.ratio;
-    *or_own(sum, &s.key_hi[at], s, tid) = static_cast<int>(k.hi);
-    *or_own(sum, &s.key_base[at], s, tid) = static_cast<int>(k.lo / kCarryChunk);
-    *or_own(in, &s.key_chunks[at], s, tid) = sum ? k.chunks : 0;
-    *or_own(sum, &s.key_first[at], s, tid) = first;
     const int slot = static_cast<int>(keys + (before >> kKeyShift & kCount));
-    *or_own(sum, &s.key_item[slot], s, tid) = at;
-    *or_own(sum, &s.slot_first[slot], s, tid) = first;
-    *or_own(boxed, &s.box_code[boxes + (before >> kBoxShift)], s, tid) = code;
+    *or_spare(sum, &s.key_ratio[at], s) = k.ratio;
+    *or_spare(sum, &s.key_hi[at], s) = static_cast<int>(k.hi);
+    *or_spare(sum, &s.key_base[at], s) = static_cast<int>(k.lo / kCarryChunk);
+    *or_spare(in, &s.key_chunks[at], s) = sum ? k.chunks : 0;
+    *or_spare(sum, &s.key_first[at], s) = first;
+    *or_spare(in, &s.key_slot[at], s) = sum ? slot : -1;
+    //: THE CLAIMS, predicated: the claiming lanes' places are consecutive, the others store nothing
+    store_if(&s.key_item[slot], at, sum);
+    store_if(&s.slot_first[slot], first, sum);
+    store_if(&s.box_code[boxes + (before >> kBoxShift)], code, boxed);
     chunks += total & kCount;
     keys += total >> kKeyShift & kCount;
     boxes += total >> kBoxShift;
@@ -254,9 +296,9 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, 
     const std::int64_t x0 = std::int64_t{kCarryChunk} * (s.key_base[q] + c - s.key_first[q]);
     const CarryChunkSum sum = carry_chunk(n, s.key_ratio[q], s.key_hi[q], x0);
     const int kbits = q >= z.codes ? carry_side_k_bits(kCarryRead) : carry_side_k_bits(kCarryFold);
-    *or_own(in, &s.chunk_w[c - c0], s, tid) = sum.w;
-    *or_own(in, &s.chunk_r[c - c0], s, tid) = sum.r;
-    *or_own(in, &s.chunk_c[c - c0], s, tid) = carry_chunk_value(sum, x0, kbits);
+    *or_spare(in, &s.chunk_w[c - c0], s) = sum.w;
+    *or_spare(in, &s.chunk_r[c - c0], s) = sum.r;
+    *or_spare(in, &s.chunk_c[c - c0], s) = carry_chunk_value(sum, x0, kbits);
   }
   __syncthreads();
 
@@ -281,10 +323,8 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, 
 #pragma unroll
       for (int u = 0; u < 4; ++u) carry_join(&join, CarryChunkSum{w[u], r[u]}, v[u]);
     }
-    const double e = join.c * carry_rcp(m > 0 ? join.w : 1.0);
-    const int side = q >= z.codes ? kCarryRead : kCarryFold;
-    *or_own(m > 0, &s.rows[carry_table_at(z.codes, side, q - side * z.codes, kCarryRowE)], s, tid) =
-        e;
+    //: a key's binomial at its slot: the joining lanes' slots are consecutive
+    *or_spare(m > 0, &s.key_e[j], s) = join.c * carry_rcp(m > 0 ? join.w : 1.0);
   }
   __syncthreads();
 }
@@ -300,16 +340,20 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     const bool in = at < z.codes;
     const int code = in ? at : 0;
     if (!__any_sync(kFull, in)) continue;
-    const CarryItem it = carry_item(cell, form, codes, s.factors + SIDE * kSideFactors, SIDE, code);
+    const CarryItem it = carry_item(cell, form, codes, s.factors + SIDE * kFactorSide, SIDE, code);
     const double P = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowP)];
-    const double E = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
+    //: a key with a sum has its binomial at its slot, a whole key in its entry
+    const int slot = s.key_slot[SIDE * z.codes + it.key];
+    const double joined = s.key_e[slot >= 0 ? slot : 0];
+    const double whole = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
+    const double E = slot >= 0 ? joined : whole;
     const CarryWork w = SIDE == kCarryFold
                             ? carry_fold_at<true, kMask>(cell, rates, form, it.t, P, E)
                             : carry_read_at<true, kMask>(cell, rates, form, it.t, P, E);
     const bool priced = in & it.priced;
 #pragma unroll
     for (int k = 0; k < kCarryStreams; ++k) {
-      *or_own(priced, &s.rows[carry_table_at(z.codes, SIDE, code, k)], s, tid) = w.cost[k];
+      *or_spare(priced, &s.rows[carry_table_at(z.codes, SIDE, code, k)], s) = w.cost[k];
     }
   }
 }
@@ -371,11 +415,7 @@ using Smem =
     SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
                Fixed<Bytes, std::uint8_t, kPlanSides * kCarryMaxLevels>, Rest<Part, unsigned char>>;
 
-//: THE LAUNCH'S FACTS: each level-side's mask (`side * 4 + level`, the read side first; null where it has none), each side's masked levels (a bit a level)
-//: and batch-heads, the levels' widths as log2, the state's storage-innermost level, the read heads a write head, the call's tokens a head and its masks'
-//: token words; the arm's channel share; the workspace's layout; the search's form, codes and shared part; the writers, each level-side's first item (its
-//: items' count the next one's less; `first[8]` every item's), a batch-head's blocks of 32 token words and its range words a range -- see
-//: docs/internals/carry_plan/carry_plan_kernel.md#args
+//: THE LAUNCH'S FACTS, the call's shape's alone -- see docs/internals/carry_plan/carry_plan_kernel.md#args
 struct Args {
   const std::uint32_t* mask[kPlanLevelSides];
   int masked[kPlanSides];
@@ -427,7 +467,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     const int side = tid / kCarryFactors & 1, b = tid % kCarryFactors;
 #pragma unroll
     for (int l = 0; l < kCarryMaxLevels; ++l) {
-      *or_own(in, &s.factors[side * kSideFactors + l * kCarryFactors + b], s, tid) =
+      *or_spare(in, &s.factors[side * kFactorSide + l * kCarryFactors + b], s) =
           carry_side_factor(cell, side, l, b);
     }
   }
@@ -496,14 +536,14 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     }
     const CarrySolve got = carry_solver_end(sv, cell, rates, codes, table);
     const bool first = in & (lane == 0);
-    *or_own(first, &s.box_cycles[x], s, tid) = got.cycles;
-    *or_own(first, &s.box_kmax[x], s, tid) = got.read.kmax;
-    *or_own(first, &s.box_stream[x], s, tid) = got.stream;
-    *or_own(first, &s.box_f16[x], s, tid) = got.read.f16 ? 1 : 0;
+    store_if(&s.box_cycles[x], got.cycles, first);
+    store_if(&s.box_kmax[x], got.read.kmax, first);
+    store_if(&s.box_stream[x], got.stream, first);
+    store_if(&s.box_f16[x], got.read.f16 ? 1 : 0, first);
 #pragma unroll
     for (int l = 0; l < kCarryMaxLevels; ++l) {
-      *or_own(first, &s.box_tiles[(2 * x) * kCarryMaxLevels + l], s, tid) = got.fold_tile[l];
-      *or_own(first, &s.box_tiles[(2 * x + 1) * kCarryMaxLevels + l], s, tid) = got.read_tile[l];
+      store_if(&s.box_tiles[(2 * x) * kCarryMaxLevels + l], got.fold_tile[l], first);
+      store_if(&s.box_tiles[(2 * x + 1) * kCarryMaxLevels + l], got.read_tile[l], first);
     }
   }
   __syncthreads();
@@ -560,9 +600,9 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 }
 
-//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's, and a word past them a store no thread owns goes to
+//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's
 constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
-constexpr int kRowsBytes = (kRowWords + 1) * 4;
+constexpr int kRowsBytes = kRowWords * 4;
 //: FIXED by the widest level: an item's 32 rows are 8,192 words, 16 a thread
 constexpr int kStageTrips = kItemWords * (1 << kCarryMaxWidthBits) / kThreads;
 
@@ -614,18 +654,24 @@ __device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, i
   return a.mask[k.slot] + ((k.head * a.mask_words + k.block * kItemWords) << bits);
 }
 
-//: AN ITEM'S ROWS STAGED, in two halves so the next item's loads are in flight under this item's ORs: the loads, a word a thread a trip into registers, 16
-//: trips at the widest level (a trip past a narrower item's words predicated off, a row past the masks' token words zero); then the stores, at row stride
-//: `width + 1` words (conflict-free for the ORs' lanes over the rows), a store no thread owns to the word past the rows
+//: AN ITEM'S ROWS STAGED in two halves (the next item's loads in flight under this item's ORs), a trip's lanes on 32 banks -- see
+//: docs/internals/carry_plan/carry_plan_kernel.md#access
+__device__ inline void item_word(int i, int bits, int* row, int* digit) {
+  const bool wide = bits >= 5;
+  *row = wide ? i >> bits : i & (kItemWords - 1);
+  *digit = wide ? i & ((1 << bits) - 1) : i >> 5;
+}
+
 __device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v, int tid) {
   const int bits = a.width_bits[k.slot % kCarryMaxLevels];
   const std::uint32_t* const from = item_rows(a, k, bits);
   const int words = kItemWords << bits, first = k.block * kItemWords;
 #pragma unroll
   for (int t = 0; t < kStageTrips; ++t) {
-    const int i = t * kThreads + tid;
-    const bool live = (i < words) & (first + (i >> bits) < a.mask_words);
-    v[t] = ops::load_global_u32_if(from + (live ? i : 0), live, 0u);
+    int row = 0, digit = 0;
+    item_word(t * kThreads + tid, bits, &row, &digit);
+    const bool live = (t * kThreads + tid < words) & (first + row < a.mask_words);
+    v[t] = ops::load_global_u32_if(from + (live ? (row << bits) + digit : 0), live, 0u);
   }
 }
 
@@ -635,8 +681,10 @@ __device__ inline void store_item(const Args& a, const Walk& k, const std::uint3
             words = kItemWords << bits;
 #pragma unroll
   for (int t = 0; t < kStageTrips; ++t) {
-    const int i = t * kThreads + tid;
-    rows[i < words ? (i >> bits) * (width + 1) + (i & (width - 1)) : kRowWords] = v[t];
+    int row = 0, digit = 0;
+    item_word(t * kThreads + tid, bits, &row, &digit);
+    ops::store_shared_u32_if(ops::smem_addr(rows + row * (width + 1) + digit), v[t],
+                             t * kThreads + tid < words);
   }
 }
 
