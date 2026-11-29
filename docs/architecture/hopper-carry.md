@@ -143,21 +143,20 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
 - <a id="mask-pass"></a>THE MASK FORM IS THE PLANNING LAUNCH (RULED 2026-11-29, Blake's conditional pick fired by the repriced rows: "if
   it turns out the best mask form is the one i am biased towards, just pick it"): ONE LAUNCH A CALL, between the producer and the carry, runs the
   carve's search, writes the plan (the box, each side's tile) and the per-level range words for exactly the plan's ranges; THE CARRY LAUNCHES
-  DEPENDENT ON IT (programmatic dependent launch) so the search hides behind the carry's prologue; the supply consumes the plan, ANDing one range
+  DEPENDENT ON IT (programmatic dependent launch) so that the search would hide behind the carry's prologue (measured, it does not: below); the supply consumes the plan, ANDing one range
   word a masked level a (tile, window) into the tile's list words, and the carry runs no search. It replaced the open choice between no mask pass
   (the supply reading the producer's masks itself) and a per-level mask pass (RULED 2026-11-29; Blake: "for mask, i recall saying we are either
   choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into tokens and async loads for the other
   warpgroups to consume (readout is the only that needs acutal tokens, the rest just read the operands from smem)"): THERE IS NO PASS KEYED BY
   THE TILE and no line a tile, and the leaf-group pass the code builds ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is
-  not the form. THE PRICE (DESK MODEL, `refine.py`'s `mask_rows` over `desk.py`'s `mask_forms`; the launch at
+  not the form. THE PRICE (DESK MODEL, `refine.py`'s `mask_rows`, its `plan_over_no_pass_us`; the launch at
   [`launch_gap`](../lab/launch_gap.md)'s H100 record, sample `20261129T160255Z-875986-2955c04e`: a programmatic consumer's first read of the plan
-  0.77 us after the producer ends eager, 0.51 in a graph, its prologue hidden behind the search; the search at
-  [`carry_carve`](../lab/carry_carve.md)'s H100 medians of 2026-11-29, 5.4 to 18.2 us): THE SEARCH DOES NOT HIDE (the carry's prologue is 0.42 us,
-  measured below), so the plan form's call is its search, its range words at the pass's floor, 0.77 us and the per-level carry, against no pass's
-  search and carry -- the lower on five of the 12 desk cells, the four sparse ones and the design at 16K (-0.3% to -41.6%: (256,256) sparse at 8 read heads
-  175.2 against 299.9 us), above no pass by 0.05% to 2.5% on the seven others, the design +1.5% (158.0 against
-  155.6 us). The writers measured above their pass floor (below), which adds their tail past it to the plan form's call. The ruling owed this
-  check; the search not hiding, its cost is the owner's to re-examine.
+  0.77 us after the producer ends eager, 0.51 in a graph, its prologue hidden behind the search): THE SEARCH DOES NOT HIDE (the pair's rows below,
+  whose checks passed: the carry's prologue 0.42 us), so it is on the plan form's path and on no pass's alike, and the plan form's call is no pass's
+  less the no-pass carry and plus the per-level carry, its pass's floor and 0.77 us -- lower on five of the 12 desk cells, the four sparse ones and
+  the design at 16K (-0.14 to -124.7 us: (256,256) sparse at 8 read heads), higher by 0.77 to 8.4 us on the seven others, the design +2.4 us. The
+  writers measured above their pass floor (below), which adds their tail past it to the plan form's call. The ruling owed this check; the search
+  not hiding, its cost is the owner's to re-examine.
   BUILT AND RUN on an H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
   range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
   ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only

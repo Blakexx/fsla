@@ -96,7 +96,7 @@ gathers (section 30.2), their spread the codes':
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
 THE SEARCH: the lab's measured medians on an H100 (the production body, the run of 2026-11-29 at the table's row-major form, not stored: its check
-failed on the record's output line alone, which the device's search now takes from its read tile as the host's does), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
+failed on the record's output line alone; the device's search takes the line from its read tile, as the host's does), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
 cycles, 14,373 at the design (the lab's own form had 13,737); its SASS-priced prediction (about 5,000 at the
 design, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.2 TO 2.9 TIMES on every cell, the missed price not yet named
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the

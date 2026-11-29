@@ -187,7 +187,8 @@ def mask_rows(cell):
     pass it needs (desk.mask_forms); `no_pass_over_per_level` the no-pass carry's floor over the per-level one's, and
     `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced). THE PLAN
     (`plan`): the per-level form's box, tiles and floor, its search moved into a launch of its own (desk.mask_forms; the
-    search's microseconds are the device's, docs/lab/carry_carve.md, not this model's)."""
+    search's microseconds are the device's, docs/lab/carry_carve.md, not this model's); `plan_over_no_pass_us` its call over no pass's with the
+    search on both paths."""
     out = {}
     for mask in desk.MASK_FORMS:
         s = desk.best_box(cell, coef="staged", mask=mask)
@@ -199,6 +200,9 @@ def mask_rows(cell):
                      "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | forms[mask]
         if mask == "per_level":
             out["plan"] = {k: out[mask][k] for k in ("box", "fold_tile", "read_tile", "us", "binding")} | forms["plan"]
+    #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, docs/lab/carry_plan.md): the search is on both paths, so the
+    #: per-level carry, its pass's floor and the launch's gap against the no-pass carry
+    out["plan_over_no_pass_us"] = out["plan"]["us"] + out["plan"]["pass_us"] + desk.PLAN_LAUNCH_US - out["no_pass"]["us"]
     out["no_pass_over_per_level"] = out["no_pass"]["us"] / out["per_level"]["us"]
     out["no_pass_over_per_level_and_pass"] = out["no_pass"]["us"] / (out["per_level"]["us"] + out["per_level"]["pass_us"])
     return out
