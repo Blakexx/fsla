@@ -130,7 +130,7 @@ def not_built(*kernels: str):
     """Raise :class:`KernelNotBuilt` naming each of ``kernels``."""
     names = " and ".join(kernels)
     raise KernelNotBuilt(
-        f"the {names} {'kernel is' if len(kernels) == 1 else 'kernels are'} not built on this line: no hopper or blackwell schedule of "
+        f"the {names} {'kernel is' if len(kernels) == 1 else 'kernels are'} not built on this line: no hopper schedule of "
         f"{'it is' if len(kernels) == 1 else 'them is'} written yet, and the ampere family's is the branch `ampere`'s. The op's fp64 definition is "
         "fsla.ops.naive.naive_fsla.")
 
