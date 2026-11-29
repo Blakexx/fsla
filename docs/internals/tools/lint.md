@@ -56,7 +56,8 @@ rule of [`CONSTITUTION.md`](../../CONSTITUTION.md) and [`KERNEL_STANDARDS.md`](.
 order: its `site`, an `id`, a `statement` (25 words at most) and a `mechanism` -- `gate` (a check of `bazel test //:gate`),
 `tool` (a tool refuses when run), `hook` (a git hook tracked in `tools/git-hooks/`, or an action hook: a file under `.claude/hooks/` listed in
 [`.claude/action-hooks.json`](../../../.claude/action-hooks.json), [below](#action-hooks)), `review` (the LLM review, whose `block`
-refuses the next commit, [`review_gate.md`](review_gate.md#blocking)), `owed` (no mechanism yet) or `none` (a definition, a
+refuses the next commit of its author's line of work and a push to the default branch, and on a commit the default
+branch holds only warns, [`review_gate.md`](review_gate.md#blocking)), `owed` (no mechanism yet) or `none` (a definition, a
 history note, a section that states no rule). Each carries what that mechanism needs: `enforcer` (a list of paths,
 `path::symbol` and Bazel labels) and `coverage` (`full`, or `partial: <what is not checked>`); `why_not_mechanical` for a
 `review` row; `would_be` for an `owed` row (the forcing point it will take and how); `why` for a `none` row. A `review` row's

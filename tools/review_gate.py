@@ -279,9 +279,15 @@ def unanswered(message: str) -> tuple[list[tuple[str, int, dict]], list[tuple[st
 def push_refusals(remote: str, remote_ref: str, local_sha: str, remote_sha: str) -> list[str]:
     """Why a push may not update the remote's default branch, one line each (none for another branch): a pushed
     commit with a change and no landed review (its own or its patch id's), or a pushed commit's block that no pushed
-    message answers."""
+    message answers. A branch pushed to a remote with no fetched default branch is refused: which branch it is cannot
+    be told."""
     ref = default_ref(remote)
-    if not ref or remote_ref != f"refs/heads/{ref.split('/', 1)[1]}" or set(local_sha) == {"0"}:
+    if set(local_sha) == {"0"} or not remote_ref.startswith("refs/heads/"):
+        return []
+    if not ref:
+        return [f"NO DEFAULT BRANCH: {remote} has no fetched HEAD, master or main -- `git fetch {remote}` "
+                f"(or `git remote set-head {remote} --auto`), then push again"]
+    if remote_ref != f"refs/heads/{ref.split('/', 1)[1]}":
         return []
     commits = log(local_sha, *(["--not", f"--remotes={remote}"] if set(remote_sha) == {"0"} else [f"^{remote_sha}"]))
     landed = reports([sha for sha, _ in commits])
