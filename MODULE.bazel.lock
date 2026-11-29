@@ -252,7 +252,7 @@
   "moduleExtensions": {
     "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
-        "bzlTransitiveDigest": "ylxZ8ZtSOH8YZ7nniJSOA+/xxrbcKwfuz4bgs6bq1LM=",
+        "bzlTransitiveDigest": "m/gqzutsRdHUgWmZ7gCcmSPd/xBswG+WLuggQYnNlQY=",
         "usagesDigest": "zkx5M6HlsCdp0zhWJxvwxXL4Nln2CYrN9pmg6VUH1vM=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",
@@ -266,6 +266,7 @@
             "attributes": {
               "lock": "@@//:requirements.lock",
               "requirements": "@@rules_python++pip+fsla_pypi//:requirements.bzl",
+              "own_hub": false,
               "interpreter": "@@rules_python++python+python_3_11_x86_64-unknown-linux-gnu//:python",
               "devtools": true,
               "packages": [],

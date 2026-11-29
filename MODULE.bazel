@@ -17,7 +17,7 @@ bazel_dep(name = "tar.bzl", version = "0.7.0")
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "237dea5883810f9e504f4f6de80b437636c94f39",
+    commit = "130cb197f0f728055dea80b034dab4f9c7988dcb",
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
@@ -111,7 +111,9 @@ use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
 #: (tools/toolchains/cu13.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
 #: fetch on their hashes); namespace packages as their wheels ship them (`nvidia/`), every wheel's files merged by the
 #: environment (fsla-devtools' `py_environment`); the indexes searched one at a time, in their order
-#: (`parallel_download = False`, docs/build-graph.md#rules item 1)
+#: (`parallel_download = False`, docs/build-graph.md#rules item 1); the hub by the FSLA workspaces' shared name
+#: (fsla-devtools' `SHARED_HUB`, which its `python` tag holds a workspace's own lock to), so a wheel the bench's and
+#: fsla-devtools' locks also hold is one extracted repository on the machine
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
 pip.parse(
     enable_implicit_namespace_pkgs = True,
