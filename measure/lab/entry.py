@@ -4,15 +4,16 @@
 so a launch's time is read by the timing session alone -- interleaved, behind its barrier, past its warm-up floor, on its one
 stopwatch -- and never by the lab's own loop.
 
-`timed(cell, params)` is an entry's executor (`bazel/lab.bzl`'s `lab_session`: one entry a timed row, `params` the experiment
-and the row's ordinal). It starts the experiment's binary, which its bundle carries beside this file, as a SERVER
-(`<name>.sm_90a --serve`, `lab.cuh`'s `Bench::serve`) -- one a worker, shared by every row of the experiment the worker sets up,
-so the experiment's buffers are held once -- and reads what it says as it runs its rows once (`--reps 1`): each row's checks
-and each timed row's declaration, then `serving`. A row is refused, a member's failure, where the binary reaches no row of
-that ordinal, where a check of the row failed, or where no check (nor a stated reason for none) covers it (KERNEL_STANDARDS
-section 29). Its `call()` asks the server for one call of the row's launch and returns the milliseconds its events read (the
-stopwatch `cuda_events`, taken inside the server, so the pipe is never in a sample); its `reset()`, where the row states one,
-asks for the row's reset, untimed. The server ends when its stdin does: when the worker exits.
+`timed(cell, params)` is an entry's executor (`bazel/lab.bzl`'s `lab_session`: one entry a timed row, `params` the experiment,
+the row's ordinal and the count of timed rows its BUILD declares). It starts the experiment's binary, which its bundle carries
+beside this file, as a SERVER (`<name>.sm_90a --serve`, `lab.cuh`'s `Bench::serve`) -- one a worker, shared by every row of the
+experiment the worker sets up, so the experiment's buffers are held once -- and reads what it says as it runs its rows once
+(`--reps 1`): each row's checks and each timed row's declaration, then `serving`. A row is refused, a member's failure, where
+the binary reaches another count of timed rows than its BUILD declares, or where the plain run would refuse it
+(KERNEL_STANDARDS section 29, `tools/lab_verified.py`: a check that failed, or no check nor stated reason covering the row).
+Its `call()` asks the server for one call of the row's launch and returns the milliseconds its events read (the stopwatch
+`cuda_events`, taken inside the server, so the pipe is never in a sample); its `reset()`, where the row states one, asks for
+the row's reset, untimed. The server ends when its stdin does: when the worker exits.
 
 `fixture(name, **params)` is the lab's CELL (`//measure/lab:fixture`): an experiment draws its own inputs in its binary, so the
 cell is the record that says so, its name the one every lab entry's member carries.
@@ -25,12 +26,12 @@ import threading
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools import lab_verified
+
 #: the lab's architecture: an experiment's binary is `<name>.<ARCH>` beside this file (`bazel/lab.bzl`)
 ARCH = "sm_90a"
 #: the stopwatch every timed row is read by (docs/measurement.md#the-stopwatch)
 INSTRUMENT = "cuda_events"
-#: the experiments whose rows predate KERNEL_STANDARDS section 29's output checks (`tools/lab.py`'s `_PRE_29`)
-PRE_29 = frozenset({"collective_branch", "mma_k8"})
 
 
 @dataclass(frozen=True)
@@ -95,13 +96,9 @@ class Server:
         return item
 
     def unverified(self, name: str) -> list[str]:
-        """KERNEL_STANDARDS section 29, of one row (`tools/lab.py`'s `unverified`): a covering check that failed, or (past the
-        debts) no check nor stated reason covering it -- a row belongs to the variant its name starts with."""
-        covering = [c for c in self.checks if name.startswith(c["variant"])]
-        bad = [f"{c['variant']}: {c['detail']}" for c in covering if c["lab"] == "check" and not c["ok"]]
-        if not covering and self.experiment not in PRE_29:
-            bad.append(f"{name}: no output check")
-        return bad
+        """KERNEL_STANDARDS section 29 for one timed row, as the plain run holds it (`tools/lab_verified.py`): a check of the
+        experiment that failed, or no check nor stated reason covering the row."""
+        return lab_verified.unverified(self.experiment, self.checks, [name])
 
 
 #: this worker's servers, an experiment each: every row of one experiment a worker sets up is served by one binary; and
@@ -130,9 +127,9 @@ def timed(cell, params):
 
     experiment, k = params["experiment"], int(params["row"])
     s = server(experiment)
-    if not 0 <= k < len(s.rows):
-        raise Refused(f"{experiment}: its binary reaches {len(s.rows)} timed rows, no row {k}: the BUILD's TIMED_ROWS "
-                      "count is not the experiment's")
+    if len(s.rows) != params["rows"]:
+        raise Refused(f"{experiment}: its binary reaches {len(s.rows)} timed rows and its BUILD declares {params['rows']} "
+                      "(measure/lab/BUILD.bazel's TIMED_ROWS): its session's entries are one a row, so the two agree")
     row = s.rows[k]
     wrong = s.unverified(row["name"])
     if wrong:

@@ -367,14 +367,17 @@ lab_cell = rule(
 
 def lab_session(name, timed_rows):
     """THE EXPERIMENT'S TIMED ROWS AS TIMING ENTRIES (docs/internals/tools/lab.md#timed), every target `manual`: `<name>.bundle`, the
-    experiment's binary and the lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
+    experiment's binary, its verdict (`<name>.verdict`: the checks' validation output, so nothing times a binary they refuse) and the
+    lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
     (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; `<name>.session` and `<name>.null`, the session over
     them and its null gate (`unlocked`: the card's own clocks); and `<name>.session.store` and `<name>.null.store`, each a DEVICE
     ACTION on the timing needs (`_TIMED_NEEDS`) that measures it where the platform holds the device and stores its sample at the
     session's own label (`@fsla//measure/lab:<name>.session`). Never a `bazel run` session."""
+    #: the experiment's verdict (its checks' validation output): the bundle carries it, so nothing times a binary its checks refuse
+    native.filegroup(name = name + ".verdict", srcs = [":" + name], output_group = "_validation", tags = ["manual"])
     timing_bundle(
         name = name + ".bundle",
-        data = [":%s.%s" % (name, _ARCH), "//measure/lab:entry_code"],
+        data = [":%s.%s" % (name, _ARCH), ":%s.verdict" % name, "//measure/lab:entry_code"],
         binds = ["measure.lab.entry"],
         venv = VENV,
         python = Label("@fsla_env//:python"),
@@ -386,7 +389,7 @@ def lab_session(name, timed_rows):
             name = "%s.row%d" % (name, k),
             bundle = ":%s.bundle" % name,
             executor = "measure.lab.entry:timed",
-            params = {"experiment": name, "row": k},
+            params = {"experiment": name, "row": k, "rows": timed_rows},
             cells = ["//measure/lab:fixture"],
             tags = ["manual"],
         )

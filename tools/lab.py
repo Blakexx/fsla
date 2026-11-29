@@ -51,6 +51,7 @@ from collections import Counter
 from pathlib import Path
 
 import checked
+import lab_verified
 import perf_run
 import pipe_counters
 import region_ledger
@@ -553,9 +554,8 @@ def count(ops: dict[str, int], prefixes: str) -> int:
     return sum(n for op, n in ops.items() if any(op.startswith(p) for p in prefixes.split("|")))
 
 
-#: KERNEL_STANDARDS section 29's debts: the experiments recorded before a lab had to budget its MMA kernels and check
-#: its outputs; each is held to both when it is next changed, and the list only shrinks
-_PRE_29 = {"collective_branch", "mma_k8"}
+#: KERNEL_STANDARDS section 29's debts (`lab_verified.py`, the one statement the timing session's entry holds too)
+_PRE_29 = lab_verified.PRE_29
 
 
 #: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
@@ -1100,17 +1100,10 @@ def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
 
 
 def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
-    """KERNEL_STANDARDS section 29: the variants whose outputs failed their check, and (past the debts) the recorded
-    variants -- a result, or a timed row the session will time -- with neither a check nor a stated reason for none: a
-    row belongs to the variant whose label it starts with."""
-    checks = device.get("_checks", [])
-    bad = [f"{c['variant']}: {c['detail']}" for c in checks if c["lab"] == "check" and not c["ok"]]
-    if name in _PRE_29:
-        return bad
-    covered = [c["variant"] for c in checks]
+    """KERNEL_STANDARDS section 29 over the run's results and its timed rows (`lab_verified.unverified`, the rule the timing
+    session's entry holds a timed row to)."""
     rows = [*results, *device.get("_timed", [])]
-    bad += [f"{r['name']}: no output check" for r in rows if not any(r["name"].startswith(v) for v in covered)]
-    return bad
+    return lab_verified.unverified(name, device.get("_checks", []), [r["name"] for r in rows])
 
 
 #: the library's sources and the kernels' budget files (KERNEL_STANDARDS #stepped)

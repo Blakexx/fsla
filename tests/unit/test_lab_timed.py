@@ -26,12 +26,11 @@ import json, sys
 out = lambda **item: print(json.dumps({"lab": item.pop("kind"), **item}), flush=True)
 out(kind="device", name="NVIDIA H100 80GB HBM3", cc=90, sms=132)
 out(kind="check", variant="a row", ok=True, detail="exact")
-out(kind="check", variant="a broken row", ok=False, detail="3 of 4 differ")
-for k, (name, reset) in enumerate([("a row: its launch", True), ("a row: another", False), ("a broken row", False),
-                                   ("an unchecked row", False)]):
+out(kind="check", variant="a broken row", ok=BROKEN_OK, detail="3 of 4 differ")
+for k, (name, reset) in enumerate([("a row: its launch", True), ("a row: another", False), ("an unchecked row", False)]):
     out(kind="timed", row=k, name=name, unit="microseconds a launch", per=1, scale=1000, bytes=0, reset=reset)
 print("a line of the experiment's own, not the protocol's", flush=True)
-out(kind="serving", rows=4)
+out(kind="serving", rows=3)
 calls = 0
 for line in sys.stdin:
     op, k = line.split()
@@ -43,32 +42,49 @@ for line in sys.stdin:
 """
 
 
-@pytest.fixture
-def served(tmp_path, monkeypatch):
+def serving(tmp_path, monkeypatch, broken_ok=True):
     binary = tmp_path / f"exp.{entry.ARCH}"
-    binary.write_text(f"#!{sys.executable}\n" + SERVER)
+    binary.write_text(f"#!{sys.executable}\nBROKEN_OK = {broken_ok}\n" + SERVER)
     binary.chmod(0o755)
     monkeypatch.setattr(entry, "_SERVERS", {"exp": entry.Server("exp", binary)})
-    yield entry._SERVERS["exp"]
-    entry._SERVERS["exp"].proc.stdin.close()
-    entry._SERVERS["exp"].proc.wait()
+    return entry._SERVERS["exp"]
+
+
+@pytest.fixture
+def served(tmp_path, monkeypatch):
+    server = serving(tmp_path, monkeypatch)
+    yield server
+    server.proc.stdin.close()
+    server.proc.wait()
+
+
+ROW = {"experiment": "exp", "rows": 3}
 
 
 def test_a_timed_row_is_one_call_of_its_launch_on_the_servers_stopwatch(served):
-    timed = entry.timed(entry.fixture("lab-fixture"), {"experiment": "exp", "row": 0})
+    timed = entry.timed(entry.fixture("lab-fixture"), ROW | {"row": 0})
     assert timed.instrument == "cuda_events"
     assert timed.built["name"] == "a row: its launch" and timed.built["sms"] == 132
     timed.reset()
     assert timed.call() == pytest.approx(0.251)
     assert timed.call() == pytest.approx(0.252)
-    other = entry.timed(entry.fixture("lab-fixture"), {"experiment": "exp", "row": 1})
+    other = entry.timed(entry.fixture("lab-fixture"), ROW | {"row": 1})
     assert other.reset is None and other.call() == pytest.approx(0.503)
 
 
-@pytest.mark.parametrize("row, why", [(2, "3 of 4 differ"), (3, "no output check"), (4, "no row 4")])
-def test_a_row_the_server_does_not_reach_or_does_not_check_is_refused(served, row, why):
-    with pytest.raises(entry.Refused, match=why):
-        entry.timed(entry.fixture("lab-fixture"), {"experiment": "exp", "row": row})
+def test_an_unchecked_row_and_a_count_the_build_does_not_declare_are_refused(served):
+    with pytest.raises(entry.Refused, match="no output check"):
+        entry.timed(entry.fixture("lab-fixture"), ROW | {"row": 2})
+    with pytest.raises(entry.Refused, match="its BUILD declares 4"):
+        entry.timed(entry.fixture("lab-fixture"), ROW | {"row": 0, "rows": 4})
+
+
+def test_a_failed_check_refuses_every_row_as_the_plain_run_does(tmp_path, monkeypatch):
+    server = serving(tmp_path, monkeypatch, broken_ok=False)
+    with pytest.raises(entry.Refused, match="3 of 4 differ"):
+        entry.timed(entry.fixture("lab-fixture"), ROW | {"row": 0})
+    server.proc.stdin.close()
+    server.proc.wait()
 
 
 def test_a_server_that_ends_before_serving_is_refused(tmp_path):

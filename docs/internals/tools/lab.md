@@ -349,8 +349,10 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   `lab_cell`: its data the experiment's own inputs, drawn by its binary; its description's draw digest the pinned
   fsla_devtools'), in the experiment's bundle (`<name>.bundle`: its binary and the entry). Its set-up starts the experiment's
   server once a worker -- every row of the experiment shares its buffers, so a decode ring's plane is held once -- and refuses
-  the row (the member's failure) where the binary reaches no such row or the row's check failed or is missing; its `call()` is
-  one call of the row's launch, its `reset()` the row's where it states one.
+  the row (the member's failure) where the binary reaches another count of timed rows than its BUILD declares, or where the
+  plain run would refuse it (KERNEL_STANDARDS 29's rule, one statement for both: `tools/lab_verified.py`); its `call()` is one
+  call of the row's launch, its `reset()` the row's where it states one. The bundle carries the experiment's VERDICT (its
+  checks' validation output, `<name>.verdict`), so no session times a binary its checks refuse.
 - THE SESSION (`<name>.session`, its null gate `<name>.null`): every timed row of the experiment, `unlocked` -- the card's own
   clocks (Blake, 2026-11-27) -- measured only as a DEVICE ACTION (`<name>.session.store`, `<name>.null.store`: fsla-devtools'
   `device_session` on `sm_90a` and `gpu_exclusive`, 1800 s), never a `bazel run`, and stored at its own label,

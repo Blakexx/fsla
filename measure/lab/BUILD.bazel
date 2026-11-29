@@ -116,12 +116,13 @@ TIMED_ROWS = {
 #: THE LAB'S CELL, every timed row's: the experiment's own inputs, which its binary draws (`measure/lab/entry.py`'s `fixture`)
 lab_cell(name = "fixture")
 
-#: what a timed row's bundle runs: the lab's entry executor and the package it is in
+#: what a timed row's bundle runs: the lab's entry executor, the package it is in and the output-check rule it holds a row to
 filegroup(
     name = "entry_code",
     srcs = [
         "entry.py",
         "//measure:lab_data",
+        "//tools:lab_verified.py",
     ],
 )
 
