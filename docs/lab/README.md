@@ -66,6 +66,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`gather_group`](gather_group.md) | experiment |
 | [`step_rolled`](step_rolled.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
+| [`launch_gap`](launch_gap.md) | experiment |
 
 ## The carry's experiments
 
