@@ -69,7 +69,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "work function written; run manifests owed: measure/floors/factor_backward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:factor_backward_floor` manual in measure/floors/BUILD.bazel, the runs it names (factor_backward.run.manifest.json, factor_backward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   },
   "factor_forward_kernel": {
@@ -82,7 +82,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "work function written; run manifests owed: measure/floors/factor_forward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:factor_forward_floor` manual in measure/floors/BUILD.bazel, the runs it names (factor_forward.run.manifest.json, factor_forward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   },
   "mask_prepare_kernel": {
@@ -97,7 +97,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "work function written; run manifests owed: measure/floors/mask_prepare_work.py on its perf cell carry-alt-k4-256x256-T65536, its gate `//measure/floors:mask_prepare_floor` manual in measure/floors/BUILD.bazel, the runs it names (mask_prepare.run.manifest.json, mask_prepare.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   },
   "sm_clock_kernel": {
@@ -131,7 +131,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "work function written; run manifests owed: measure/floors/softmax_backward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:softmax_backward_floor` manual in measure/floors/BUILD.bazel, the runs it names (softmax_backward.run.manifest.json, softmax_backward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   },
   "softmax_forward_kernel": {
@@ -148,7 +148,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "work function written; run manifests owed: measure/floors/softmax_forward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:softmax_forward_floor` manual in measure/floors/BUILD.bazel, the runs it names (softmax_forward.run.manifest.json, softmax_forward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   }
  }
