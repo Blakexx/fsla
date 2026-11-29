@@ -46,15 +46,24 @@ several thousand).
 THE RANGE WORDS NEED THE PLAN'S TILES, the masks' rows do not: so a writer does everything that reads no plan while the search runs -- its items' rows
 prefetched into L2 by one bulk instruction an item ([`prefetch_l2`](../common/atoms/copy.md#prefetch-l2)), its first item staged in shared memory -- and
 waits on the flag only for the OR. Writer `w` of `W` takes the items `w, w + W, ...` in slot order (`Walk`: no division). After the flag, an item's
-range words are the OR of each range's `t_l` digits on each of its 32 rows, a thread a (range, token word) so a warp's 32 words of a range are one
-128-byte store; the next item's loads are in flight under them. The last writer to finish clears the flag words.
+range words are the OR of each range's `t_l` digits on each of its 32 rows, a lane a token word (its row) so a warp's 32 words of a range are one
+128-byte store. THE ITEM'S DIGITS ARE SPLIT EVENLY OVER THE 16 WARPS (`Ranges`, `ranges_of`): a warp's share is `w_l / 16` digits (one below 16
+digits, the warps past the width idle), so every warp ORs the same digits whatever the tile. A range within a share is ORed and stored by its warp
+(`or_item`, four digits a trip from one base); a range wider than a share is ORed by the warps it spans, a share each, into their partials (a word a
+lane after the rows), which the range's warp ORs after the barrier the item ends with (`combine_item`). No range is one warp's serial walk: at a tile
+of the whole level (`t_l = w_l`, one range) a single warp walked all 256 digits, about 19,000 cycles an item on the H100 (2026-11-29), where every
+other tile took about 4,000. The next item's loads are in flight under the ORs. The last writer to finish clears the flag words.
 
 <a id="wait"></a>WHY A WRITER WAITS ON CTA 0 (CONSTITUTION R22: a CTA waiting on another's progress states its reason with its numbers): the ruling
-is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- 4 to 8 us between dependent
-kernels on one stream in [`facts_two`](../../lab/facts_two.md)'s stored record, the desk model's `LAUNCH_US` estimate (what a graph or a programmatic
-launch leaves of it is [`launch_gap`](../../lab/launch_gap.md)'s question, its record sample `20261129T160255Z-875986-2955c04e`) -- and loses the masks' reads under the search, against the
-flag's one acquire and the writers' SMs held through the search ([`carry_plan.md`](carry_plan.md#writers)). Safe only because the grid is cooperative (CTA 0 is resident whatever
-the writers do).
+is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- under a programmatic launch the
+dependent kernel's first read 0.77 us after the first's last CTA exits eager and 0.51 in a graph, its prologue hidden behind a search of 6.4 us; a
+plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it ([`launch_gap`](../../lab/launch_gap.md)'s stored record,
+sample `20261129T160255Z-875986-2955c04e`, H100; the desk model's `LAUNCH_US`) -- and
+loses the masks' prefetch and first item staged under the search, against the flag's one acquire and the writers' SMs held through the search
+([`carry_plan.md`](carry_plan.md#writers)). Measured beside it (the planning launch's rows of 2026-11-29, not stored,
+[`../../lab/carry_plan.md`](../../lab/carry_plan.md#attribution)): the writers' tail past the search has a fixed part of about 1.0 us -- the flag's
+hand-off, the first item's ORs and the exit -- the same order as the gap the one launch saves. Safe only because the grid is cooperative (CTA 0 is
+resident whatever the writers do).
 
 <a id="access"></a>THE WRITERS' ACCESSES (KERNEL_STANDARDS sections 20 and 30). An item's rows are loaded as a warp's contiguous words (a load a
 lane, 32 consecutive words of the mask: one 128-byte line). They are staged (`staged_at`) at row stride `w_l + 1` at 32 digits or more; below, at stride
@@ -65,10 +74,12 @@ lane, 32 consecutive words of the mask: one 128-byte line). They are staged (`st
 | LDG.32, a stage's load | 32 consecutive words of the item's rows | `row w_l + digit` | one 128-byte line |
 | STS.32, a stage's store, `w_l` 32 or more | 32 consecutive digits of one row | `row (w_l + 1) + digit` | consecutive: 32 banks |
 | STS.32, a stage's store, below 32 digits | the `32 / w_l` rows a warp's words span, each its `w_l` digits | `row w_l + (digit + row >> (5 - log2 w_l)) mod w_l`, the rotation one value in the warp | each row its own `w_l` banks: 32 banks |
-| LDS.32, a range's OR | the 32 rows, at one digit of the range | `staged_at(lane, digit)` | stride `w_l + 1` odd, or below 32 digits a bank class's `w_l` rows each rotated apart: 32 banks |
+| LDS.32, a run's OR (four a trip from one base) | the 32 rows, at one digit of the warp's share | `staged_at(lane, digit)` | stride `w_l + 1` odd, or below 32 digits a bank class's `w_l` rows each rotated apart: 32 banks |
+| STS.32 / LDS.32, a wide range's partials | a warp's 32 lanes | `rows + warp x 32 + lane` | consecutive: 32 banks |
 | STG.32, a range's words | the 32 token words of one range | `region + (head ranges + r) words + word` | one 128-byte line |
 
-A stage's trip past a narrower item's words stores nothing (a predicated store).
+A stage's trip is the thread's word `kThreads` on: its load the item's base and an immediate, its staged place the thread's first and a stride (whole
+rows a trip, so the digit and the rotation are the first trip's); a trip past a narrower item's words loads and stores nothing (predicated).
 
 THE SEARCH'S PART, by the kind of address a warp's 32 lanes give. EVERY STORE IS CONFLICT-FREE BY CONSTRUCTION; the reads the data addresses are
 gathers (section 30.2), their spread the codes':
@@ -84,21 +95,30 @@ gathers (section 30.2), their spread the codes':
 
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
-THE SEARCH: the lab's measured medians on an H100 (the run of the lab's form of 2026-11-29, not stored: its counted row failed on the profiler's
-export), 10,595 (the dense cell) to 34,579 (four sparse levels of 16) cycles, 13,737 at the design; its SASS-priced prediction (about 5,000 at the
+THE SEARCH: the lab's measured medians on an H100 (the production body, the run of 2026-11-29 at the table's row-major form, not stored: its check
+failed on the record's output line alone, a table's solve leaving it unset, since fixed), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
+cycles, 14,373 at the design (the lab's own form had 13,737); its SASS-priced prediction (about 5,000 at the
 design, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.2 TO 2.9 TIMES on every cell, the missed price not yet named
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the
 cell's byte loads (one global load's latency, about 600 cycles exposed) and the record's write and release (about 700 cycles to visibility), and its
 batches' search over the slots (once at every desk cell).
 
-THE WRITERS, an item a (level-side, batch-head, 32 words) at `w_l` 256: L2 to the SM 32 KB at about 64 bytes a cycle, 512 cycles; the shared port 256
-store and 256 load wavefronts, 512 cycles; about 700 warp instructions over four schedulers, 180 cycles: about 512 cycles an item, L2 and the shared port
-tied. At the design cell (128 items: two masked level-sides of 2,048 words), the tail after the flag is about 2,300 cycles (1.2 us) at the default 33
-writers (4 items each, the first staged under the search) and about 700 cycles (0.35 us) at 131 (one item each); the masks' 4 MB are read from HBM
-under the search by the prefetch.
+THE WRITERS, an item a (level-side, batch-head, 32 words). THE FLOORS at `w_l` 256: L2 to the SM 32 KB at about 64 bytes a cycle, 512 cycles; the
+shared port 256 store and 256 load wavefronts, 512 cycles. THE ISSUE, from the SASS (sm_90a, 2026-11-29): a warp's item is about 480 instructions at the
+design's tiles -- the walk and the item's setup about 200, the next item's loads 2 a trip (16 trips, the widest level's: a compare and the load at an
+immediate) and their setup, the stores 3 a trip, the ORs 26 instructions four digits and an outer trip of 43 a range -- so 16 warps over four
+schedulers issue about 1,900 cycles: ISSUE BINDS, at about 3.8 times the L2 and shared floors. The form it replaced priced a memory operation as one
+instruction (180 cycles an item) and missed: its loads and stores took 12 to 13 instructions each (a guarded 64-bit address a trip, the staging's
+select as a branch a trip), about 710 a warp, 2,840 issue cycles, and the H100 measured 2.0 to 2.4 us an item at the design's tiles (1.4 times its
+issue price) and 1.6 us at 16 digits, where its 16 trips ran predicated off; a tile of a whole level (one range) took about 9.5 us, a warp's serial walk
+(KERNEL_STANDARDS section 32.2: the missed price, named). Predicted now: 1.0 to 1.4 us an item at 256 digits (the issue price and the measured ratio
+1.4), 0.7 to 1.0 at 16, any tile.
 
-THE LAUNCH'S SPAN, PREDICTED: the search (5.4 to 17.5 us at the card's 1.98 GHz) and the writers' tail (0.35 to 1.2 us at the design), the cooperative
-launch's own cost unmeasured.
+THE LAUNCH'S SPAN, measured on the H100 (2026-11-29, 33 writers at the design): about 5.8 us before the kernel's work -- the dense cell, which has no
+writers, spans 11.2 us around a search of 5.4 -- the cooperative launch's own cost from an idle card, which a chain's launch does not pay in full (a
+pair's span is the carry's, the plan's work and the launch gap); the search, 14,373 cycles (7.26 us at 1.98 GHz); the writers' tail, about 1.0 us and
+2.0 an item a writer (9.0 us at four items). Predicted now: a tail of about 1.0 us and 1.0 to 1.4 an item, so the plan's work 12.1 to 13.7 us at the
+design's 33 writers ([`../../lab/carry_plan.md`](../../lab/carry_plan.md#prediction)).
 
 ## <a id="sass"></a>As compiled (sm_90a)
 

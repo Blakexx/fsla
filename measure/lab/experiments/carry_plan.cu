@@ -2,13 +2,14 @@
 // writers, one cooperative grid -- alone, and how much of it does the carry see when the carry is launched dependent on it (programmatic dependent
 // launch: its CTAs enter and run their prologue before the plan's grid ends, each thread's wait holding its first read of the plan), eager and in a CUDA
 // graph, against the same pair launched plainly? METHOD: the production launch (csrc/fsla/src/carry_plan/carry_plan_launch.cuh) on the desk's cells, its
-// masks random at the cells' densities: alone, its device span by events, at the default writers (a quarter of the SMs) and at every SM but the search's;
-// then a chain of eight (plan, carry) pairs on one stream, the carry the carry's entry (csrc/fsla/src/carry/carry_entry.cuh: the carry's arguments, its
-// prologue as designed, the roles' registers, the wait, the plan's read) with a stub body, at the carry's grid, four ways (eager or a graph; the carry's
-// programmatic attribute off or on), and the carry's chain alone. Read: a pair's device span by events over the chain, the chain of carries alone, their
-// difference (the plan's visible cost), and from the carry's stamps (%globaltimer at its entry, its prologue's end and its wait's return) its prologue and
-// its wait beyond the prologue, each the median over the chain's last seven pairs of the median over its CTAs. Checked: the record against the host's search
-// (the same header's), every range word against the host's OR of the masks at the record's tiles, every carry thread's read of the box.
+// masks random at the cells' densities: alone, its device span by events, at the default writers (a quarter of the SMs) and at every SM but the search's,
+// each beside the same grid launched the same way doing nothing (the launch's own cost from an idle card); then a chain of eight (plan, carry) pairs on
+// one stream, the carry the carry's entry (csrc/fsla/src/carry/carry_entry.cuh: the carry's arguments, its prologue as designed, the roles' registers,
+// the wait, the plan's read) with a stub body, at the carry's grid, four ways (eager or a graph; the carry's programmatic attribute off or on), and the
+// carry's chain alone. Read: a pair's device span by events over the chain, the chain of carries alone, their difference (the plan's visible cost), and
+// from the carry's stamps (%globaltimer at its entry, its prologue's end and its wait's return) its prologue and its wait beyond the prologue, each the
+// median over the chain's last seven pairs of the median over its CTAs. Checked: the record against the host's search (the same header's), every range
+// word against the host's OR of the masks at the record's tiles, every carry thread's read of the box.
 // TIMELINE: the plan: CTA 0 the search (the carve's phases, the record, the flag); a writer its items' L2 prefetch and first item staged, the flag, its
 // items (the next one's loads issued, this one's ORs and stores). The carry: its entry's stamp, the prologue (the slots' barriers, a fence, a barrier), its
 // stamp, each role's registers and wait, the wait's stamp, the plan's read and its check.
@@ -73,6 +74,27 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry(const __grid_constant__
     }
   };
   ce::roles(a, body);
+}
+
+//: THE LAUNCH'S OWN COST: a kernel of the planning launch's grid, threads and shared bytes that does nothing, launched as the planning launch is (its
+//: attribute set, cooperative)
+__global__ __launch_bounds__(cp::kThreads, 1) void idle() {}
+
+cudaError_t launch_idle(int ctas, cudaStream_t stream) {
+  const int bytes = static_cast<int>(cp::Smem<Bt>::bytes);
+  const cudaError_t set = cudaFuncSetAttribute(idle, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes);
+  if (set != cudaSuccess) return set;
+  cudaLaunchAttribute attribute{};
+  attribute.id = cudaLaunchAttributeCooperative;
+  attribute.val.cooperative = 1;
+  cudaLaunchConfig_t config{};
+  config.gridDim = dim3(static_cast<unsigned>(ctas));
+  config.blockDim = dim3(cp::kThreads);
+  config.dynamicSmemBytes = static_cast<std::size_t>(bytes);
+  config.stream = stream;
+  config.attrs = &attribute;
+  config.numAttrs = 1;
+  return cudaLaunchKernelEx(&config, idle);
 }
 
 //: a cell of the desk model's (as carry_carve's): a sparse level-side a mask with 4 live digits of its width a token on average (the density byte
@@ -220,6 +242,7 @@ int main(int argc, char** argv) {
   b.expect(stub, "HGMMA", "==", 0);
   b.exempt(plan, "the planning launch: a search and the range words, no step");
   b.exempt(stub, "the carry's entry with a stub body: no step yet");
+  b.exempt("carry_plan_lab::idle\\(", "the launch's own cost: a kernel that does nothing");
   if (b.expect_only) return 0;
   const int smem = cp::part_bytes<Bt>();
   cudaStream_t stream;
@@ -274,6 +297,20 @@ int main(int argc, char** argv) {
               "the record the host's search's (its cycles within 1e-9), " + std::to_string(misses)
                   + " range words not the host's OR of the masks at its tiles, the flag words cleared");
       b.record(name + ": its device span", "microseconds", s);
+      //: the same grid doing nothing: the launch's own share of the span
+      const lab::Samples idle_span = b.variant(
+          [&] {
+            LAB_CHECK(cudaEventRecord(e0, stream));
+            LAB_CHECK(launch_idle(1 + a.writers, stream));
+            LAB_CHECK(cudaEventRecord(e1, stream));
+          },
+          [&] {
+            float ms = 0;
+            LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
+            return 1e3 * static_cast<double>(ms);
+          });
+      b.record(std::string(n.name) + ", the planning launch's grid idle, " + std::to_string(a.writers) + " writers: its device span",
+               "microseconds", idle_span);
     }
     //: THE PAIR, at the default writers, at the design cell and the longest search's (four levels of 16, sparse)
     if (c != 0 && c != 8) {

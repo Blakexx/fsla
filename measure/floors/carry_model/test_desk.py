@@ -63,7 +63,9 @@ def test_the_plan_is_the_per_level_pass_with_the_search_moved_into_its_launch():
     plan, lv = m["plan"], m["per_level"]
     assert plan["launches"] == 1 and plan["carry_search_us"] == 0.0 and lv["carry_search_us"] == 2.0
     assert plan["supply"] == lv["supply"] and plan["workspace_MB"] == lv["workspace_MB"]
-    assert plan["plan_us"] == desk.LAUNCH_US + 2.0 + lv["pass_us"]
+    assert plan["plan_us"] == desk.PLAN_LAUNCH_US + 2.0 + lv["pass_us"]
+    # the launch is launch_gap's measured gap of a programmatic launch, not an estimate
+    assert desk.PLAN_LAUNCH_US == desk.LAUNCH_US["eager_programmatic"] == 0.77
 
 
 def test_no_pass_reads_a_masked_level_by_hand():

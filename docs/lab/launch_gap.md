@@ -5,8 +5,8 @@ Mirrors `measure/lab/experiments/launch_gap.cu`, an experiment of the lab
 
 The mask's third form is a planning launch: the carve search once a call, in a kernel of its own that writes the plan
 and each range's per-level words, the carry reading them and running no search. Its price beside the per-level form is
-one launch more a call, and the desk model priced that launch's gap at an ESTIMATE, 4 us, from the 4 to 8 us gaps
-between [`facts_two`](facts_two.md)'s dependent kernels. What gap does the device leave between a planning launch and
+one launch more a call, a gap the desk model could only estimate (4 us, from the 4 to 8 us gaps between
+[`facts_two`](facts_two.md)'s dependent kernels) before this experiment; it prices it now at this record's. What gap does the device leave between a planning launch and
 the carry-shaped kernel after it, launched one after the other on a stream, captured in a CUDA graph, and with
 programmatic dependent launch -- the consumer launched before the producer ends, its prologue overlapping it,
 `griddepcontrol.wait` holding its first read of the plan until the producer's grid has ended?

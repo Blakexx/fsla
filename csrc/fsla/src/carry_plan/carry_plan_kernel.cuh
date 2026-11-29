@@ -600,9 +600,13 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 }
 
-//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`)
+//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`); then a warp's partial ORs, a word a lane
 constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
-constexpr int kRowsBytes = kRowWords * 4;
+constexpr int kPartialWords = kWarps * 32;
+constexpr int kRowsBytes = (kRowWords + kPartialWords) * 4;
+//: FIXED by the CTA's warps: an item's digits split over 16 warps, a warp `width / 16` of them (one below 16 digits)
+constexpr int kWarpBits = 4;
+static_assert((1 << kWarpBits) == kWarps, "a warp's share of a level's digits is a shift");
 //: FIXED by the widest level: an item's 32 rows are 8,192 words, 16 a thread
 constexpr int kStageTrips = kItemWords * (1 << kCarryMaxWidthBits) / kThreads;
 
@@ -664,49 +668,111 @@ __device__ inline int staged_at(int row, int digit, int bits) {
                    : row * width + ((digit + (row >> (5 - bits))) & (width - 1));
 }
 
+//: a trip's words are the thread's word `kThreads` on, so its load is the item's base plus an immediate; the words the mask holds are its rows up to its last
+//: (a predicated-off load reads nothing)
 __device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v, int tid) {
   const int bits = a.width_bits[k.slot % kCarryMaxLevels];
-  const std::uint32_t* const from = item_rows(a, k, bits);
-  const int words = kItemWords << bits, first = k.block * kItemWords;
+  const std::uint32_t* const from = item_rows(a, k, bits) + tid;
+  const int left = a.mask_words - k.block * kItemWords;
+  const int held = (left < 0 ? 0 : left < kItemWords ? left : kItemWords) << bits;
 #pragma unroll
-  for (int t = 0; t < kStageTrips; ++t) {
-    const int i = t * kThreads + tid;
-    const bool live = (i < words) & (first + (i >> bits) < a.mask_words);
-    v[t] = ops::load_global_u32_if(from + (live ? i : 0), live, 0u);
-  }
+  for (int t = 0; t < kStageTrips; ++t)
+    v[t] = ops::load_global_u32_if(from + t * kThreads, t * kThreads + tid < held, 0u);
 }
 
+//: a trip's staged place is the thread's first plus a stride: a trip is whole rows, so its digit and rotation are the first trip's, and at 32 digits or
+//: more it passes a pad word a row (`staged_at`)
 __device__ inline void store_item(const Args& a, const Walk& k, const std::uint32_t* v,
                                   std::uint32_t* rows, int tid) {
   const int bits = a.width_bits[k.slot % kCarryMaxLevels], words = kItemWords << bits;
+  const int first = staged_at(tid >> bits, tid & ((1 << bits) - 1), bits);
+  const int stride = bits >= 5 ? kThreads + (kThreads >> bits) : kThreads;
 #pragma unroll
   for (int t = 0; t < kStageTrips; ++t) {
-    const int i = t * kThreads + tid;
-    ops::store_shared_u32_if(
-        ops::smem_addr(rows + staged_at(i >> bits, i & ((1 << bits) - 1), bits)), v[t], i < words);
+    ops::store_shared_u32_if(ops::smem_addr(rows + first + t * stride), v[t],
+                             t * kThreads + tid < words);
   }
 }
 
-//: AN ITEM'S RANGE WORDS: a thread a (range, token word) -- its lane the word, so a warp's 32 words of a range are one 128-byte store -- the OR of the range's
-//: `extent` digits on the word's row; a warp takes a range a trip
-__device__ inline void write_item(const Args& a, const Walk& k, const std::uint32_t* rows,
-                                  int extent, std::uint8_t* workspace, int tid) {
-  const int level = k.slot % kCarryMaxLevels, bits = a.width_bits[level], width = 1 << bits;
-  const int ranges = width >> carry_bits(extent), lane = tid & 31;
-  auto* const out = reinterpret_cast<std::uint32_t*>(workspace + a.layout.region[k.slot]);
-  const int words = a.region_words;
+//: THE OR OF `run` DIGITS of the lane's row from digit `d` (`run` a power of two), four a trip from one base: a trip's other three are past the run only where
+//: the run is under four, and there predicated off
+__device__ inline std::uint32_t or_run(const std::uint32_t* row, int d, int run, int rot,
+                                       int mask) {
+  std::uint32_t w = 0;
+#pragma unroll 1
+  for (int j = 0; __any_sync(kFull, j < run); j += 4) {
+    const ops::SmemAddr at = ops::smem_addr(row + ((d + j + rot) & mask));
+#pragma unroll
+    for (int u = 0; u < 4; ++u) w |= ops::load_shared_u32_if(at + 4 * u, j + u < run);
+  }
+  return w;
+}
+
+//: AN ITEM'S RANGES, once an item: a lane a token word (its row), so a warp's 32 words of a range are one 128-byte store; the item's digits split evenly over
+//: the warps, `share` a warp from digit `from`. A range within a share (`direct`) is ORed and stored by its warp in runs of its extent; a wider range is ORed by
+//: the warps it spans, a share each, into their partials, which the range's warp ORs after the CTA's barrier -- every warp the same digits whatever the
+//: extent -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+struct Ranges {
+  std::uint32_t* out;
+  int ranges, extent_bits, share_bits, run, from, at;
+  bool busy, direct;
+};
+
+__device__ inline Ranges ranges_of(const Args& a, const Walk& k, int extent,
+                                   std::uint8_t* workspace, int tid) {
+  Ranges g;
+  const int bits = a.width_bits[k.slot % kCarryMaxLevels];
+  g.extent_bits = carry_bits(extent);
+  g.ranges = (1 << bits) >> g.extent_bits;
+  g.share_bits = bits > kWarpBits ? bits - kWarpBits : 0;
+  g.direct = g.extent_bits <= g.share_bits;
+  g.run = 1 << (g.direct ? g.extent_bits : g.share_bits);
+  g.from = (tid >> 5) << g.share_bits;
+  g.busy = g.from < (1 << bits);
+  g.out = reinterpret_cast<std::uint32_t*>(workspace + a.layout.region[k.slot])
+          + k.head * g.ranges * a.region_words + k.block * kItemWords + (tid & 31);
+  g.at = a.region_words;
+  return g;
+}
+
+//: THE ORS OF A WARP'S SHARE: each run's OR stored where it is a range, else the share's partial
+__device__ inline void or_item(const Args& a, const Walk& k, const Ranges& g,
+                               const std::uint32_t* rows, std::uint32_t* partial, int tid) {
+  const int bits = a.width_bits[k.slot % kCarryMaxLevels], width = 1 << bits, lane = tid & 31;
   //: the lane's row, once an item: its base, its rotation and the digits' mask (no rotation and every digit at 32 digits or more), as `staged_at`
   const bool narrow = bits < 5;
   const std::uint32_t* const row = rows + lane * (narrow ? width : width + 1);
   const int rot = narrow ? lane >> (5 - bits) : 0, mask = narrow ? width - 1 : -1;
+  //: a direct run is a range, the next run the next range: its words `at` on
+  std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
 #pragma unroll 1
-  for (int r = tid >> 5; __any_sync(kFull, r < ranges); r += kWarps) {
-    std::uint32_t w = 0;
-    const int first = r * extent + rot;
-#pragma unroll 1
-    for (int j = 0; __any_sync(kFull, j < extent); ++j) w |= row[(first + j) & mask];
-    out[(k.head * ranges + r) * words + k.block * kItemWords + lane] = w;
+  for (int d = 0; __any_sync(kFull, g.busy & (d < (1 << g.share_bits))); d += g.run) {
+    const std::uint32_t w = or_run(row, g.from + d, g.run, rot, mask);
+    if (g.direct) {
+      *out = w;
+    } else {
+      partial[tid] = w;
+    }
+    out += g.at;
   }
+}
+
+//: THE PARTIALS OF A WIDE RANGE ORed by its warp, `extent / share` of them (every warp runs the loop, a warp with no range no trip, so its votes stay
+//: convergent); nothing where every range is within a share
+__device__ inline void combine_item(const Ranges& g, const std::uint32_t* partial, int tid) {
+  const int warp = tid >> 5, parts_bits = g.extent_bits - g.share_bits;
+  const bool combines = !g.direct & (warp < g.ranges);
+  const int parts = combines ? 1 << parts_bits : 0;
+  const std::uint32_t* const mine =
+      partial + ((combines ? warp : 0) << (combines ? parts_bits : 0)) * 32 + (tid & 31);
+  std::uint32_t o = 0;
+#pragma unroll 1
+  for (int p = 0; __any_sync(kFull, p < parts); p += 4) {
+#pragma unroll
+    for (int u = 0; u < 4; ++u)
+      o |= ops::load_shared_u32_if(ops::smem_addr(mine + (p + u) * 32), p + u < parts);
+  }
+  if (combines) g.out[warp * g.at] = o;
 }
 
 //: A WRITER, CTA `1 + w`: its items' rows prefetched into L2 (one thread walks them, a bulk run an item) and its first item staged while the search runs, then
@@ -759,8 +825,10 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
 #pragma unroll
     for (int s = 0; s < kPlanLevelSides; ++s)
       extent = k.slot == s ? tile[s / kCarryMaxLevels][s % kCarryMaxLevels] : extent;
-    write_item(a, k, rows, extent, workspace, tid);
+    const Ranges g = ranges_of(a, k, extent, workspace, tid);
+    or_item(a, k, g, rows, rows + kRowWords, tid);
     __syncthreads();
+    combine_item(g, rows + kRowWords, tid);
     if (n.live) {
       store_item(a, n, v, rows, tid);
       __syncthreads();

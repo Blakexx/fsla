@@ -16,10 +16,10 @@ NOT BUILT against this one.
   group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
   ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers hold the values on M and every operand in shared memory;
   [the fold's operands](#fold-operands) are the design's.
-- BUILT, NOT YET RUN ON A CARD: THE PLANNING LAUNCH ([the mask form](#mask-pass)) -- the carve's search in a kernel of its own
-  once a call, writing the plan's record and the per-level range words into the workspace
-  ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments, its
-  prologue as designed, each role's wait and plan read, a stub body ([`carry_entry.md`](../internals/carry/carry_entry.md)).
+- BUILT AND RUN ON AN H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
+  form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
+  the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
+  its prologue as designed, each role's wait and plan read, a stub body ([`carry_entry.md`](../internals/carry/carry_entry.md)).
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the carry's launch in the library and the
   CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS, WHICH IS WHY THE SUPPLY IS A WARPGROUP
@@ -155,11 +155,13 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   11 of the 12 desk cells and within 0.9% on the twelfth (the design at 256K: 582.7 against no pass's 577.7 us); the design cell 146.6 against no
   pass's 146.2. IF THE SEARCH DOES NOT HIDE (the carry's prologue shorter than the search), the search adds back: the design +2.0% over no pass at
   the predicted search. OWED by the ruling: the built carry's prologue measured against the search, and the cost re-examined if it does not hide.
-  BUILT, NOT YET RUN: the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
+  BUILT AND RUN on an H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
   range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
   ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only
   in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
-  nanoseconds, against the search's 5.4 to 17.5 us on the H100 run above ([`lab/carry_plan.md`](../lab/carry_plan.md), owed). NOT BUILT: the
+  nanoseconds, against the search's 5.4 to 17.5 us on the H100 run above -- MEASURED: the prologue 416 ns, the carry's wait past it 15.5 to 16.1 us at
+  the design under the programmatic launch, the plan's work about 16 us there (the search 7.26, its writers' tail 9.0, since cut: predicted 12.1 to 13.7
+  in all). NOT BUILT: the
   supply's reading of the range words.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping

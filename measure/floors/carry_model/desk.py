@@ -46,9 +46,12 @@ DRAIN = 19.2 / 256             # drain_rate: a 256-byte fp32 line of adds 19.2 c
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
 HBM_WRITE = (12.4698, 1.9782)
 L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
-#: A LAUNCH'S OWN OVERHEAD in us: ESTIMATED, not measured for any launch this model prices -- the lower end of the 4 to 8 us gaps
-#: measured between dependent launches on one stream (docs/lab/facts_two.md, H100); the plan form's (mask_forms) launch is priced at it
-LAUNCH_US = 4.0
+#: THE PLAN'S LAUNCH in us, MEASURED (docs/lab/launch_gap.md, its stored record, sample 20261129T160255Z-875986-2955c04e, H100): programmatic, the
+#: dependent kernel's first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us -- 0.77 eager, 0.51 in a
+#: graph; plain, the dependent kernel's first entry after that exit -- 1.54 eager, 0.77 in a graph -- its prologue after it. The plan form's
+#: (mask_forms) launch is priced at the eager programmatic launch's
+LAUNCH_US = {"eager_programmatic": 0.77, "graph_programmatic": 0.51, "eager_plain": 1.54, "graph_plain": 0.77}
+PLAN_LAUNCH_US = LAUNCH_US["eager_programmatic"]
 PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512
@@ -465,7 +468,9 @@ def mask_forms(cell, s, search_us=None):
     device search's predicted microseconds, docs/lab/carry_carve.md: one CTA, its boxes a warp each) and writes the plan
     (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
     search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
-    overhead (LAUNCH_US, ESTIMATED), the search and the pass's HBM floor, serial (the range words need the plan), against
+    gap to the carry's first read (PLAN_LAUNCH_US, launch_gap's record), the search and the pass's HBM floor, serial (the range words need the
+    plan) -- the planning launch measured on the H100 (docs/lab/carry_plan.md#attribution, not stored) as its search and its writers' tail past it,
+    the pass's HBM floor below the writers' issue -- against
     which the per-level and no-pass carries each run the search themselves (`carry_search_us`) and the per-level pass's
     own launch overhead is not priced."""
     f, r = s["fold_tile"], s["read_tile"]
@@ -492,10 +497,10 @@ def mask_forms(cell, s, search_us=None):
     #: the plan: the per-level pass's range words and supply, the search moved from the carry into the plan's launch
     out["per_level"]["carry_search_us"] = out["no_pass"]["carry_search_us"] = search_us
     lv = out["per_level"]
-    out["plan"] = {"launches": 1, "launch_us": LAUNCH_US, "search_us": search_us, "carry_search_us": 0.0,
+    out["plan"] = {"launches": 1, "launch_us": PLAN_LAUNCH_US, "search_us": search_us, "carry_search_us": 0.0,
                    "workspace_bytes_a_token": lv["workspace_bytes_a_token"], "workspace_MB": lv["workspace_MB"],
                    "pass_us": lv["pass_us"], "supply": lv["supply"],
-                   "plan_us": None if search_us is None else LAUNCH_US + search_us + lv["pass_us"]}
+                   "plan_us": None if search_us is None else PLAN_LAUNCH_US + search_us + lv["pass_us"]}
     return out
 
 
