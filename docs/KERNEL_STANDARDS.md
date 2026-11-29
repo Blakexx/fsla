@@ -9,7 +9,7 @@ contradicts the constitution; where a law is an inference from one moment of dev
 re-examined at the next milestone.
 
 <a id="cards"></a>**THE CARDS.** MASTER IS HOPPER ONLY (`docs/CONSTITUTION.md#r8`; Blake, 2026-11-20). This line's kernels are written
-for `hopper` (sm_90a), built, and `blackwell` (sm_100), tabulated and not built. The `ampere` family is the branch
+for `hopper` (sm_90a), built. The `ampere` family is the branch
 `ampere`, the frozen reference: nothing of it is on master -- no card row, no sm_80 or sm_86 build, no atom, schedule,
 tool, tolerance or rule. The development box builds for sm_90a and runs host tests, lints and the SASS and checker
 gates; every GPU test and every measurement runs on a rented H100.
@@ -166,8 +166,7 @@ once per stage, after the last source edit. Each arm has a COMPILE BUDGET (wall 
 
 ## <a id="s8"></a>8. Arch mapping at the atom, closed-world at the arm
 Feature selection lives where the primitive is defined (`kernel_traits.h:40-44`'s `DefaultCopy` fallback),
-never as `#if` at call sites. FSLA adds: every structural decision states its hopper and blackwell mapping on the
-card (§4 of the architecture); only measured binaries run (the declared targets, the built architectures, the pinned toolchain, the device stamp).
+never as `#if` at call sites. FSLA adds: a design names, in a line, each architecture-specific feature or limit it rests on (`docs/CONSTITUTION.md#r8`); only measured binaries run (the declared targets, the built architectures, the pinned toolchain, the device stamp).
 
 TWO LEVELS, ONE HOME EACH (2026-11-07, the family foundation; constitution R8). An INSTRUCTION difference is an atom:
 one name, its body selected per family where it is defined, in `common/atoms/`. A STRUCTURE difference is a schedule in
@@ -847,7 +846,7 @@ method is a procedure with a gate, not a memory.
    CTA forms it where it stages its step's operands (Blake, 2026-11-15: "the expansion is unique to each final cta,
    not something shared. each final cta should own it"). Where the factor products
    and the tile unions then come from is OPEN. RULED AND NOT BUILT: the pass this tree builds emits the heading's
-   form (`docs/open-work.md`, row A-e); blackwell's form is NOT STATED, no blackwell pass being designed.
+   form (`docs/open-work.md`, row A-e).
 6. `[MACHINE]` CONVERSIONS RUN ON THE FMA PIPE: an fp32 to integer conversion is one FFMA adding 1.5 x 2^23 (the
    rounded integer in the low bits), a pair packed by one PRMT; the conversion unit (F2I/I2F/F2F/MUFU) never in a step. ON HOPPER (amended 2026-11-13) a step's trip keeps a conversion instruction
    where a lab row on the card measures it against the float-pipe form, and declares it: an integer under 2^24 made
@@ -1045,7 +1044,7 @@ without a reason. A value is staged in shared memory only when:
 1. other warps read it (a value shared across warps: a stream's stage, the panel);
 2. it must be rearranged on the way (a transpose or relayout an MMA operand needs);
 3. it must be buffered beyond what the warp's registers hold (a ring deep enough to cover a stream's latency); or
-4. the MMA reads it from shared memory (`wgmma`'s B operand by descriptor; sm_100's `tcgen05` operands).
+4. the MMA reads it from shared memory (`wgmma`'s B operand by descriptor).
 Otherwise it stays in the registers that produce and consume it (`wgmma`'s A operand, where it is the warp's own
 accumulators: §2). Staging is not a pipe saving to be had by skipping it: a load from L2 into registers is written into
 the banks and read out as a staged copy and its read are, and it holds registers for the loads in flight -- so CONTIGUOUS
@@ -1054,4 +1053,4 @@ bulk copy on hopper), never loaded to registers direct. SCATTERED rows, each its
 list's tokens lie anywhere in the table), are loaded by warps and stored (amended 2026-11-12, Blake's "The
 amendment makes sense"): a copy engine takes scattered requests one after another, and warps' own loads overlap
 (`[MACHINE]` sm_90, a scattered 128-byte row: the bulk copy 32.8 cycles, [`state_move`](lab/state_move.md); one
-warp's loads 33.0 and four warps' 8.5, [`load_rate`](lab/load_rate.md), [`value_gather`](lab/value_gather.md)). sm_90: item 4 stages B; sm_100: accumulators in tensor memory, operands as item 4.
+warp's loads 33.0 and four warps' 8.5, [`load_rate`](lab/load_rate.md), [`value_gather`](lab/value_gather.md)). sm_90: item 4 stages B.

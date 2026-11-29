@@ -357,8 +357,3 @@ Gone with the 2026-11-29 form, each still in the code where [today](#today) says
   IN THE REPO), and the eight-warp fold-supply forms of the lab.
 - THE DEN AS THE RECURRENCE ON ONES, a value tile of ones as A; and the TODAY / TARGET register split (176, 104 and 56;
   160, 104 and 88) of the three roles with drain warps.
-
-## Blackwell
-
-NOT STATED. No blackwell carry is designed and no blackwell card measured. The 2026-11-29 form's one blackwell line:
-the leaf budget there is tensor memory over `d_v`, and whether the supply is the light supply there is NOT STATED.

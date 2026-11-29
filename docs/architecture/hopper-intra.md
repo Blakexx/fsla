@@ -249,12 +249,6 @@ scaled operands; a grouped intra; depth 3 and 4 or widths other than 64 and 256;
 intra's bulk copies (the labs used a loader warp's tensor copies); the adds into a plane the carry adds into at the
 same time.
 
-### Blackwell
-
-NOT DESIGNED, no card measured. B200 keeps the integer form at its full INT8 rate (RULED, above); the form of a card
-whose INT8 rate is cut is decided when such a card is a target, widening on chip inside the Gram step only
-([`precision.md`](precision.md#mma-form)).
-
 ## <a id="build"></a>The order of the build
 
 After the carry ([`hopper-carry.md`](hopper-carry.md#the-order-of-the-build) step 4). Each step names its PREDICTION

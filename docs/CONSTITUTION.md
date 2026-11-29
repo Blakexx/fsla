@@ -64,23 +64,25 @@ once, with every amendment folded in; the numbers are permanent, so a citation n
   are recorded in `docs/internals/DELETIONS.md` and git, and nowhere else.
 
 <a id="r8"></a>
-## R8. Design mechanisms that expand to all architectures
+## R8. Name the architecture a design rests on; choices stay at the primitive
 
-Every mechanism states its hopper (sm_90) and blackwell (sm_100) form at design time (wgmma and tcgen05 shared- and
-tensor-memory operands, TMA box loads, clusters and distributed shared memory, vector RED); a mechanism that exists on
-one architecture only is a workaround, not a design.
+No mechanism states a form per architecture (Blake, 2026-11-29: the earlier rule, a hopper and a blackwell form for
+every mechanism, "degrade[d] into agents inventing things"). A design names, in a line, each architecture-specific
+feature or limit it rests on -- the register budget beside the accumulators, `setmaxnreg`, wgmma shapes, TMA, the
+shared-memory pipe rate -- and, where the next generation changes that dependency, cites a documented fact (the
+specification, a vendor document, a measurement), never an invented design. Architecture choices stay where each
+primitive is defined, so porting swaps primitives and the designs above them do not move. A line that only fills an
+architecture slot ("the blackwell form is not stated") is not written.
 
-THIS LINE IS HOPPER'S AND BLACKWELL'S; MASTER IS HOPPER ONLY (Blake, 2026-11-09 and 2026-11-20). The ampere family is
+MASTER IS HOPPER ONLY (Blake, 2026-11-09 and 2026-11-20). The ampere family is
 the branch `ampere`, the frozen reference, and nothing of it is on master: no ampere card row, no sm_80 or sm_86 build,
 no ampere atom, schedule, tool, tolerance or standard ("it may be more simple to just completely delete all ampere and
 move to fully hopper, since it seems very cheap adn easy to use an h100 at this point"). Its design is no input to a
 hopper design. The development box builds for sm_90a and runs host tests, lints and the SASS and checker gates; every
 GPU test runs on a rented H100. Ampere may be finished later, from its branch.
 
-THE FORM IS NAMED PER FAMILY. The architectures fall into families -- `hopper` (sm_90), built, and `blackwell` (sm_100),
-tabulated and not built -- and a mechanism's form is named per family: an ATOM where only the instruction differs, the
-family's SCHEDULE where the structure does (which warps do what, the pipeline's stages and barriers, the tiling). The
-semantics, what the oracle defines, are one: every family's schedule shares them and is gated against the same
+THE SEMANTICS ARE ONE. What the oracle defines is the same on every architecture; a primitive's body may differ by
+instruction (an ATOM, where it is defined) or by structure (a family's SCHEDULE), and each is gated against the same
 reference.
 
 EVERY KERNEL ADAPTS TO ITS CARD. Every kernel is selected per product, compile-time specialized to it, and takes every
@@ -430,6 +432,4 @@ expected union growth of the tile's token list. Skipping happens only in the maj
 desk model ([`measure/floors/carry_model/desk.py`](../measure/floors/carry_model/desk.py)). NOT BUILT.
 A TENSOR STEP IS NEVER WIDER THAN 64 COLUMNS. MEASURED: a step's own time is 32, 64 and 128 cycles at 64, 128 and 256
 columns ([`lab/wgmma_width.md`](lab/wgmma_width.md)): past 64 a wider step buys no tensor time.
-ON BLACKWELL (R8; Blake, 2026-11-22) the step-shape half as written is hopper's: a wgmma step's shape pins its
-accumulator's registers, and the 64-column price is an H100 record. Blackwell's widest step and where its shape is
-chosen are owed with its bring-up ([`open-work.md`](open-work.md)).
+THE DEPENDENCY: a wgmma step's shape pins its accumulator's registers, and the 64-column price is an H100 record.

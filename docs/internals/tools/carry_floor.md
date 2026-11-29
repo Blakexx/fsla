@@ -15,8 +15,7 @@ one calculation. Its inputs are the declaration's structure alone (the levels'
 widths and which side is sparse on which), so a result holds for any draw of that structure, as an expectation.
 
 WHAT IT LEAVES OUT: the hand-over between producer and consumer warps, the den, the divergent carve's register swap,
-paging, and every other kernel. Its rates are the H100's; no blackwell card is priced (none has been measured), and
-a form that names an sm_90 instruction states no sm_100 form here -- owed with that family's first lab.
+paging, and every other kernel. Its rates are the H100's.
 
 THE FOLD'S OPERANDS are one of two forms, the cheaper at its low end, and each row says which. LISTED: a (token, list, box) entry's
 value and coefficients are fetched from scattered rows into the list's tiles by producer warps, MEASURED whole, the

@@ -75,7 +75,3 @@ index and loads its own coefficients, on both sides ([`hopper-carry.md`](hopper-
 of the value lines is measured alone in [`lab/value_fetch.md`](../lab/value_fetch.md). The lab pages that measured the
 gather's forms are the record of why: [`lab/gather_pass.md`](../lab/gather_pass.md),
 [`lab/gather_group.md`](../lab/gather_group.md) and [`lab/carry_window.md`](../lab/carry_window.md).
-
-## Blackwell
-
-NOT STATED, for the mask-preparation pass: it has no blackwell design and no blackwell card is measured.
