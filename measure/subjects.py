@@ -175,8 +175,6 @@ def decode_step(fx) -> Launch:
     from fsla.ops.produce import produce_decode
 
     spec = fx["cell"]
-    if spec.decode_steps == 0:
-        raise ValueError(f"{spec.name} is a prefill-only cell; it has no decode subject")
     #: The seed is a constructed state, its plane zeroed -- a decode step's cost is a function of the routing, not of
     #: the numbers stored, so nothing has to have computed them.
     layer = fx["layer"]
