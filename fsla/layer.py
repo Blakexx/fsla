@@ -290,16 +290,22 @@ class FSLA(nn.Module):
         return self._project(out.reshape(B, L, H * self.head_v_dim), x.dtype), LayerContinuation(state=state)
 
     def _step(self, x: torch.Tensor, state) -> torch.Tensor:
-        """ONE DECODED TOKEN WITH NO HOST READ INSIDE: the producer's launch, the decode step and the output
-        projection, ``x [B, 1, hidden]`` to the projected ``[B, 1, hidden]`` -- CUDA-graph capturable: the step builds its
+        """ONE DECODED TOKEN WITH NO HOST READ INSIDE: the decoded token (`_decode`) and the output projection,
+        ``x [B, 1, hidden]`` to the projected ``[B, 1, hidden]`` -- CUDA-graph capturable: the step builds its
         descriptor on every call (memoized process-wide: no device read after the first).
         """
+        out = self._decode(x, state)
+        return self._project(out.reshape(x.shape[0], 1, self.query_heads * self.head_v_dim), x.dtype)
+
+    def _decode(self, x: torch.Tensor, state) -> torch.Tensor:
+        """The decoded token before the output projection: the producer's launch and the decode step, the state
+        advanced in place; the op's ``y [B, 1, H, d_v]``."""
         decay = None if self.decay is None else self.decay()
         routes, values = produce_decode(x, self.routing, self._weights(x))
         #: decode's envelope is its own -- general in the topology -- so it is never asked the PREFILL matrix's questions.
         self.validate_decode_envelope(values, *routes.tensors(), *(() if decay is None else decay.dials))
         out, _state = decode_step(routes, values, state, decay=decay)
-        return self._project(out.reshape(x.shape[0], 1, self.query_heads * self.head_v_dim), x.dtype)
+        return out
 
     def _project(self, out: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
         """The output projection, bf16 operands, in the caller's dtype."""

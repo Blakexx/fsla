@@ -141,11 +141,12 @@ def _kernel_carried(subject: str, spec) -> bool:
     """Whether this binary carries the kernel `subject` launches at the cell's shape (the cell's own facts are
     `measure.subjects.applicable`'s)."""
     from fsla.ops import decode
+    from measure.subjects import SUBJECTS
 
     #: the carry is not built on this line (`fsla.ops.carry`): no arm of it is carried, so the op's prefill is never offered
     if subject == "prefill":
         return False
-    if subject in ("decode_step", "layer_decode"):
+    if SUBJECTS[subject].stamp == "fsla_decode_build_stamp":
         rows = decode.arms()
         padded = [dv for dv, _d, _g in rows if dv >= spec.dv]
         return bool(padded) and (min(padded), spec.routing.D, spec.group) in rows

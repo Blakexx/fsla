@@ -30,8 +30,8 @@ def evaluate() -> tuple[dict, list[dict], list[dict]]:
 
 def test_the_subjects_table_is_the_roster():
     namespace, _entries, _sides = evaluate()
-    assert {name: kind for name, (kind, _decodes) in namespace["SUBJECTS"].items()} == \
-        {name: s.kind for name, s in SUBJECTS.items()}
+    assert {name: (kind, decodes) for name, (kind, decodes) in namespace["SUBJECTS"].items()} == \
+        {name: (s.kind, s.decodes) for name, s in SUBJECTS.items()}
 
 
 def test_every_subject_is_one_entry_on_every_cell_of_its_kind_it_takes():
@@ -39,7 +39,7 @@ def test_every_subject_is_one_entry_on_every_cell_of_its_kind_it_takes():
     declared = {(e["params"]["arm"], e["cells"][0].removeprefix("@fsla_cells//:")) for e in entries}
     for name, subject in SUBJECTS.items():
         wanted = {c for c, f in facts().items() if f["kind"] == subject.kind
-                  and (name not in ("decode_step", "layer_decode") or f["decode_steps"] > 0)}
+                  and (not subject.decodes or f["decode_steps"] > 0)}
         assert {c for arm, c in declared if arm == name} == wanted, name
     assert all(e["name"] == f"{e['params']['arm']}_{e['cells'][0].removeprefix('@fsla_cells//:')}" for e in entries)
     assert all(e["executor"] == "measure.provider:timed" for e in entries)
