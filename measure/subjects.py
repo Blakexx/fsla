@@ -117,7 +117,7 @@ def entmax_solve(fx) -> Launch:
     from fsla.routing.entmax.production import production_routing_levels
 
     spec, layer = fx["cell"], fx["layer"]
-    layout = layer.routing.layout(layer.group)
+    layout = layer.routing.layout()
     gen = torch.Generator(device="cuda").manual_seed(spec.seed + 900)
     shape = (spec.B * spec.H, spec.tokens, layout.packed_router_width)
     logits = torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=gen)
@@ -180,7 +180,7 @@ def decode_step(fx) -> Launch:
     layer = fx["layer"]
     token = fx["x"][:, spec.tokens:spec.tokens + 1]
     with torch.no_grad():
-        step_routes, _v = produce_decode(token, layer.routing, layer._weights(token), group=layer.group)
+        step_routes, _v = produce_decode(token, layer.routing, layer._weights(token))
         values = fx["v"][:, spec.tokens:spec.tokens + 1].to(torch.bfloat16).contiguous()
     seeded: dict = {}
 

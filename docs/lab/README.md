@@ -118,9 +118,9 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
   record until then): `wgmma_regs` sm_90a (§2's 110-cycle narrowed step); `reg_trade` sm_90a (§5's trade of about 200 cycles a
   warp); `state_move`, `load_rate` and `value_gather` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row: the bulk
   copy 32.8 cycles, one warp's loads 33.0, four warps' 8.5); `intra_chain` sm_90a (§29 item 6's 985 cycles against 1,336);
-  `smem_rates` sm_90a, with its sm_86 record (the shared-memory rates §29's price list is checked against); `facts_block` sm_90a,
-  its record sm_86 (§26.3 `ee`: the floor counts the writes); `collective_branch` sm_90a, its record sm_86 (§26.3 `b`: what the
+  `smem_rates` sm_90a, with its sm_86 record, history (Ampere is deleted; the shared-memory rates §29's price list is checked against); `facts_block` sm_90a,
+  its record sm_86, history (§26.3 `ee`: the floor counts the writes); `collective_branch` sm_90a, its record sm_86, history (§26.3 `b`: what the
   inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
-- OWED, NOT RE-READABLE HERE: `drain` (sm_86; §26.3 `q`'s re-check on sm_90a is owed, and its experiment lives on the branch
+- OWED, NOT RE-READABLE HERE: `drain` (sm_86, history; §26.3 `q`'s re-check on sm_90a is owed, and its experiment lives on the branch
   `ampere`, no source in this tree); `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
   sources not kept: their 13.5 compile is owed with the next `reg_trade` run).

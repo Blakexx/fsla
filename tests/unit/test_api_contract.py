@@ -30,13 +30,13 @@ from fsla.routing.factors import RouteFactors
 from fsla.routing.quant import ScaledBlock
 
 
-def _routes(*, widths=(4, 4), hidden=32, heads=2, group=1, read=None, **kwargs):
+def _routes(*, widths=(4, 4), hidden=32, heads=2, read=None, **kwargs):
     """A layer over a declared routing, softmax on the write side and by default on the read: the producer is the
     layer's."""
     D = len(widths)
     read = ((fsla.softmax(),) * D,) if read is None else read
     routing = fsla.Routing(topology=tuple(widths), write=(fsla.softmax(),) * D, read=read, **kwargs)
-    return fsla.FSLA(routing, hidden_size=hidden, num_heads=heads, group=group, d_v=32)
+    return fsla.FSLA(routing, hidden_size=hidden, num_heads=heads, d_v=32)
 
 
 def _values(v):
@@ -174,10 +174,10 @@ def test_a_grouped_bundle_names_its_query_heads_write_heads_and_group():
 
 
 def test_a_grouped_layer_produces_its_read_heads_each_by_its_own_tuple():
-    """THE ROUTING'S G READ HEADS (docs/api.md section 2.3): the layer's ``group`` query heads read each write head,
+    """THE ROUTING'S G READ HEADS (docs/api.md section 2.3): the topology's ``G`` query heads read each write head,
     head ``g`` by the routing's ``g``-th read tuple -- a tied entry its write head's rows on that level -- and the
     producer's bundle is the grouped one the prefill admits."""
-    layer = _routes(group=2, read=((fsla.softmax(), fsla.softmax()), (fsla.tied(), fsla.softmax()))).double()
+    layer = _routes(read=((fsla.softmax(), fsla.softmax()), (fsla.tied(), fsla.softmax()))).double()
     assert layer.query_heads == 4 and layer.o_proj.in_features == 4 * 32
     routes, values, masks, density = layer._produce(_x(layer))
     assert (routes.heads, routes.write_heads, routes.group) == (4, 2, 2)
@@ -191,13 +191,10 @@ def test_a_grouped_layer_produces_its_read_heads_each_by_its_own_tuple():
     assert tuple(density.shape) == (2, 2)
 
 
-def test_a_read_count_that_is_not_the_layers_group_is_refused_naming_both():
+def test_the_layers_group_is_the_count_of_the_routings_read_tuples():
     two = ((fsla.softmax(), fsla.softmax()), (fsla.tied(), fsla.tied()))
-    with pytest.raises(ValueError, match="2 read heads' tuples .* G=3"):
-        _routes(group=3, read=two)
-    with pytest.raises(ValueError, match="2 read heads' tuples .* G=1"):
-        _routes(group=1, read=two)
-    assert _routes(group=3).query_heads == 6, "one tuple reads every head of any group"
+    assert _routes(read=two).group == 2 and _routes(read=two).query_heads == 4
+    assert _routes(read=((fsla.softmax(), fsla.softmax()),) * 3).query_heads == 6, "(row,) * G reads every head alike"
 
 
 def test_the_write_heads_must_divide_the_query_heads():
@@ -458,9 +455,9 @@ def test_the_layer_takes_the_declaration_and_its_widths_and_nothing_spelled_out(
 
     signature = inspect.signature(fsla.FSLA.__init__)
     assert list(signature.parameters) == [
-        "self", "routing", "hidden_size", "num_heads", "group",
+        "self", "routing", "hidden_size", "num_heads",
         "d_v", "decay", "layer_idx", "segments"]
-    for name in ("hidden_size", "num_heads", "group", "d_v", "decay", "layer_idx", "segments"):
+    for name in ("hidden_size", "num_heads", "d_v", "decay", "layer_idx", "segments"):
         assert signature.parameters[name].kind is inspect.Parameter.KEYWORD_ONLY
 
 

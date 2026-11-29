@@ -48,7 +48,7 @@ def _topology(mixed: bool = False, tied: bool = False) -> Topology:
 def _params(topology: Topology, *, B, L, H, dm, dtype, seed=0, gain_sides=2):
     torch.manual_seed(seed)
     x = torch.randn(B, L, dm, dtype=dtype, requires_grad=True)
-    route_W = torch.randn(H, dm, layout_of(topology).packed_router_width, dtype=dtype, requires_grad=True)
+    route_W = torch.randn(H, layout_of(topology).packed_router_width, dm, dtype=dtype, requires_grad=True)
     gain_W = torch.randn(H, gain_sides, dm, dtype=dtype, requires_grad=True)
     gain_bias = torch.zeros(H, gain_sides, dtype=dtype, requires_grad=True)
     v = torch.randn(B, L, H, _D_V, dtype=dtype)

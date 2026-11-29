@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A parameter's copy in the dtype and layout a step with no gradient reads, made once and reused while the parameter
+"""A parameter's copy in the dtype a step with no gradient reads, made once and reused while the parameter
 is unchanged (docs/api.md section 2.3, projection-weight).
 
 Casting a weight on every call is a whole pass over it, and at one token a step that pass costs more than the work
@@ -11,24 +11,19 @@ through never reads it: its cast is part of the graph.
 """
 from __future__ import annotations
 
-from collections.abc import Callable
-
 import torch
 
 
 class InferenceCopy:
-    """One parameter's no-grad copy: ``copy(W, dtype)`` is ``lay(W.to(dtype))`` (``lay=None``: as stored), rebuilt only
-    when ``W`` moved. Every copy states its layout."""
+    """One parameter's no-grad copy: ``copy(W, dtype)`` is ``W.to(dtype)``, rebuilt only when ``W`` moved."""
 
-    def __init__(self, *, lay: Callable[[torch.Tensor], torch.Tensor] | None) -> None:
-        self._lay = lay
+    def __init__(self) -> None:
         self._entry: tuple[tuple, torch.Tensor] | None = None
 
     def __call__(self, W: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
         key = (W._version, W.data_ptr(), W.device, dtype)
         if self._entry is None or self._entry[0] != key:
-            copy = W.detach().to(dtype)
-            self._entry = (key, copy if self._lay is None else self._lay(copy))
+            self._entry = (key, W.detach().to(dtype))
         return self._entry[1]
 
 

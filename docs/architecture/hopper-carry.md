@@ -117,8 +117,9 @@ density tensor alone:
 - SKIPPING HAPPENS ONLY IN THE MAJOR LOOP: a tile with no live token in a window is not visited; inside a tile every
   listed token is stepped.
 - DESK MODEL (`refine.py`): at the design cell (two levels of 256, write sparse on one level and the read side on the
-  other) the box is 32 x 16, the fold tile 4 x 16 and the read tile 32 x 4; the fold tile is capped at 64 leaves (one `m64` block) by
-  [the CTA's](#the-cta) register pool, which costs where the fold wants big tiles (the dense cell, below).
+  other) the box is 32 x 16, the fold tile 4 x 16 and the read tile 32 x 4; the fold tile is not capped by [the CTA's](#the-cta) register pool: the A
+  ring is one three-buffer ring (12 registers) over every step's M blocks whatever the tile, and the cost model picks the
+  tile (up to one fold warpgroup's 256 leaves, the dense cell's, below).
 
 ## What a CTA makes
 
@@ -198,7 +199,7 @@ both mappings; 168 a fold thread spills, and a ones-column den would need 184 (M
 [`lab/carry_roles.md`](../lab/carry_roles.md)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
 the mapping of a fold warp's rows -- SQUARE (a 4 x 4 piece of the tile) or LINE (along the tile's inner level) -- is an
 issue trade at equal registers: equal floors where the adds or the shared-memory port bind, the line mapping faster where issue binds
-(524 against 642 us at the four-level alternating cell). THE FOLD SUPPLYING ITSELF fits no 512-thread CTA in any cell (`layouts.py`, 192 to 240 a
+(524 against 642 us at the four-level alternating cell). THE FOLD SUPPLYING ITSELF fits no 512-thread CTA in any cell (`layouts.py`, 192 to 200 a
 fold thread). A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. The
 next step's register A is written after the wait that retires the step two back, never between a step's commit and
 its wait: inside the open stage ptxas serializes every step ([`lab/carry_roles.md`](../lab/carry_roles.md), C7513).

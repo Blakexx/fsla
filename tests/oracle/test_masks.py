@@ -85,7 +85,7 @@ def test_the_producers_read_their_geometry_off_the_arguments_and_refuse_by_name(
         produce_prefill(x[..., :16], layer.routing, weights)
     with pytest.raises(ValueError, match=r"v_W must be \[H \* d_v, hidden\]"):
         produce_prefill(x, layer.routing, type(weights)(weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W[:3]))
-    with pytest.raises(ValueError, match=r"route_W must be \[H, hidden, columns\]"):
+    with pytest.raises(ValueError, match=r"route_W must be \[H, columns, hidden\]"):
         produce_decode(x[:, :1], layer.routing, type(weights)(weights.route_W[0], weights.route_bias, weights.gain_bias, weights.v_W))
 
 

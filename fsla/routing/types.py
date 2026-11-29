@@ -160,8 +160,8 @@ class Topology:
     """THE ROUTING, DECLARED ONCE: the level widths, a flat activation a write level, and the read heads' tuples.
 
     ``widths``: one width a level, outermost first, ``D = len(widths)`` in ``[1, 4]`` and each in ``[1, 256]``
-    (``validate_routing_shape``). ``write``: one activation a level. ``read``: one tuple a read head of the group, or
-    ONE tuple that every head reads by -- each tuple one entry a level, an activation or :func:`tied`. Every read head
+    (``validate_routing_shape``). ``write``: one activation a level. ``read``: one tuple a read head, ``G`` of them (a
+    caller whose heads read alike writes ``(row,) * G``) -- each tuple one entry a level, an activation or :func:`tied`. Every read head
     has the write side's widths: the read side states none. Every activation is a registry row, and the row
     nonnegative.
 
@@ -188,7 +188,7 @@ class Topology:
         for level, activation in enumerate(write):
             _checked_activation(activation, owner=f"Topology.write[{level}]")
         if not isinstance(self.read, (tuple, list)) or not self.read:
-            raise ValueError(f"Topology.read is one tuple a read head (or one tuple for every head), got {self.read!r}")
+            raise ValueError(f"Topology.read is one tuple a read head, got {self.read!r}")
         read = []
         for head, entries in enumerate(self.read):
             if not isinstance(entries, (tuple, list)) or len(entries) != D:
@@ -252,18 +252,10 @@ class Topology:
         widths = self.widths
         return tuple(prod(widths[index + 1:]) for index in range(len(widths)))
 
-    def read_heads(self, group: int) -> tuple[tuple[ReadEntry, ...], ...]:
-        """The ``group`` read heads' tuples: the declared ones, or the one tuple every head reads by. Refuses a count
-        that is neither ``group`` nor one, naming both."""
-        if type(group) is not int or group < 1:
-            raise ValueError(f"a group is a positive exact int of read heads a write head, got {group!r}")
-        if len(self.read) == group:
-            return self.read
-        if len(self.read) == 1:
-            return self.read * group
-        raise ValueError(f"the routing declares {len(self.read)} read heads' tuples and the layer reads each write head "
-                         f"by G={group} query heads: declare G tuples, one a read head of the group, or one tuple for "
-                         "every head")
+    @property
+    def G(self) -> int:
+        """The query heads reading each write head: one per declared read tuple."""
+        return len(self.read)
 
     def read_activation(self, head: int, level: int):
         """Read head ``head``'s activation on ``level``, a tied entry the write side's (``head`` indexes :attr:`read`)."""

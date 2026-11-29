@@ -20,7 +20,7 @@ topology once, a flat nonnegative activation a write level, and the read heads' 
 caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and ``ScaledBlock.quantize``:
 
     routing = Routing(topology=(64, 64), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
-    layer = FSLA(routing, hidden_size=1024, num_heads=8, group=1, d_v=64,
+    layer = FSLA(routing, hidden_size=1024, num_heads=8, d_v=64,
                  decay=LearnedDecay(widths=routing.widths, num_heads=8))
 
 **No public name says `v3`.** This repository IS that generation; encoding it in the

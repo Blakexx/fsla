@@ -2,7 +2,8 @@
 (A) each fold warpgroup supplies itself: its lists, value-line copies, and its coefficient bytes loaded from global
 into registers by each of its 4 warps; (B) a light 4-warp supply: the lists (range words ANDed a tile, compacted) and the
 copies (value lines, and the routing bytes into shared memory), no coefficients; the folds and the readout expand from
-the staged bytes. Registers are COUNTED from the form (the compiled counts: docs/lab/carry_roles.md), setmaxnreg rounding to 8.
+the staged bytes. Registers are COUNTED from the form (the compiled counts: docs/lab/carry_roles.md), setmaxnreg rounding to 8; the fold's A is
+one three-buffer ring (12 registers) whatever the tile, as desk.py's registers() counts it.
 Run: python3 layouts.py   (prints every cell's row as JSON)"""
 import json
 import math
@@ -15,9 +16,8 @@ def r8(x):
 
 
 def regs(layout, cell, s):
-    mb = max(1, math.prod(s["fold_tile"]) // 64)
     addr = 32 if layout == "A" else 16
-    fold = r8(128 + 3 * 4 * mb + 4 * cell.D + 12 + addr)
+    fold = r8(128 + 3 * 4 + 4 * cell.D + 12 + addr)
     read = r8(64 + 12 + 2 * cell.D + 8 + addr)
     supply = 48 if layout == "B" else 0
     pool = 128 * (2 * fold + read + supply)

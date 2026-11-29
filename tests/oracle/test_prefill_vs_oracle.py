@@ -46,9 +46,9 @@ def call(operands_, state=None):
 
 
 def state_of(routes, values):
-    """A zeroed state the bundle's shape: its sequences, write heads, group and value width, on its device."""
+    """A zeroed state the bundle's shape: its sequences, write heads and value width, on its device."""
     return fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.width,
-                            device=routes.device, group=routes.group)
+                            device=routes.device)
 
 
 def oracle(routes, values, entry=None):

@@ -11,7 +11,7 @@ Symbols used below: `B` batch, `H` query heads, `H_w` write heads, `G = H / H_w`
 ## <a id="the-state"></a>1. The step is ONE function over the constructed state
 
 `fsla.decode_step(routes, values, state, *, decay=None)` reads and updates the state's plane in place and returns `(y, state)`. The state is
-CONSTRUCTED for the call's routing, batch, write heads and value width (`fsla.dense_state(routing, batch=, write_heads=, d_v=, device=, group=)`, or a layer's
+CONSTRUCTED for the call's routing, batch, write heads and value width (`fsla.dense_state(routing, batch=, write_heads=, d_v=, device=)`, or a layer's
 `new_state`), the one dense implementation of the interface ([`state.md#interface`](../state.md#interface)); the step reaches its plane only through the
 interface's one seam, `state._entry`, which checks the call against the state's format. There is no host-visible verdict to read: nothing in the step is
 conditional on a fact the host holds, which is what makes a CUDA graph captured over it valid for the sequence's life.

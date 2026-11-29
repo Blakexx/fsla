@@ -75,7 +75,7 @@ def descriptor_of(ctx: PrefillContext):
     from fsla.ops.produce import _prefill_descriptor
 
     routes = ctx.routes
-    order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology, routes.group)
+    order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology)
     return _prefill_descriptor(routes.topology, ctx.values.width, ctx.decay is not None, routes.tokens, routes.batch * routes.heads,
                                ctx.state is not None, order, device_index(routes.device))
 

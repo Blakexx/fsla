@@ -4,7 +4,7 @@
 words, and that it changes no defined result. No device.
 
 Symbols: ``B`` batch, ``T`` tokens, ``H`` heads, ``D`` levels, ``w`` a level's width; the density is a uint8 ``[2, D]``, row 0 the read side and row 1 the
-write side; a byte ``b`` is the share ``b / 255``; with ``live`` a level's live (token, digit) pairs and ``total`` all of them, ``b = (2 * 255 * live + total) // (2 * total)``.
+write side; a byte ``b`` is the share ``(b + 1) / 256``; with ``live`` a level's live (token, digit) pairs and ``total`` all of them, ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``.
 """
 from __future__ import annotations
 
@@ -55,7 +55,7 @@ def _bundle(widths, B, T, H, H_w, keep, seed=5, topology=None):
 
 
 def _byte(live, total):
-    return (2 * 255 * live + total) // (2 * total)
+    return min(max((2 * 256 * live + total) // (2 * total), 1), 256) - 1
 
 
 def _brute_density(routes):
@@ -103,7 +103,7 @@ def test_the_helpers_equal_a_brute_force_count_and_the_masks_are_the_rows_nonzer
                 assert bit == int(rows[b, t, h, d] != 0), "a bit is 1 exactly where the row is not zero"
 
 
-def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_exactly_0():
+def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_is_one_in_256_the_byte_0():
     routes, _ = _bundle((4, 8), 2, 45, 2, 2, keep=1.0)
     _, density = masks_and_density(routes)
     assert torch.equal(density, torch.full((2, 2), 255, dtype=torch.uint8))
@@ -117,15 +117,15 @@ def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_exactly_0():
 
 
 def test_a_half_rounds_up_and_just_below_a_half_rounds_down():
-    """total 6, live 1: 255 / 6 = 42.5, a half, to 43 (round-half-even would give 42; ``2 * 255 * live`` is congruent to ``total`` modulo ``2 * total``).
-    total 103, live 1: 255 / 103 = 2.476, just below a half, to 2; total 101, live 1: 2.525, just above, to 3."""
-    for tokens, live, want in ((6, 1, 43), (103, 1, 2), (101, 1, 3), (170, 1, 2)):
+    """total 512, live 5: 256 * 5 / 512 = 2.5, a half, to 3 256ths (round-half-even would give 2; ``2 * 256 * live`` is congruent to ``total``
+    modulo ``2 * total``), the byte 2. total 103, live 1: 2.485, just below a half, to 2, the byte 1; total 101, live 1: 2.535, to 3, the byte 2."""
+    for tokens, live, want in ((512, 5, 2), (103, 1, 1), (101, 1, 2), (170, 1, 1)):
         assert _byte(live, tokens) == want
         routes, _ = _bundle((1,), 1, tokens, 1, 1, keep=1.0)
         bits = _one_of(tokens, live)
         masks = _masks_of(routes, [bits], [bits])
         assert torch.equal(density_of_masks(routes, masks), torch.full((2, 1), want, dtype=torch.uint8))
-    assert (2 * 255 * 1) % (2 * 6) == 6
+    assert (2 * 256 * 5) % (2 * 512) == 512
 
 
 def test_the_density_of_masks_a_caller_has_is_the_set_bits_not_the_rows():
@@ -300,7 +300,7 @@ def test_a_grouped_read_level_has_its_mask_where_any_read_head_can_make_zeros():
 
     routing = Routing(topology=(16, 16), write=(softmax(), entmax(1.5)),
                       read=((entmax(1.5), softmax()), (softmax(), tied())))
-    layer = FSLA(routing, hidden_size=32, num_heads=2, group=2, d_v=32).double()
+    layer = FSLA(routing, hidden_size=32, num_heads=2, d_v=32).double()
     routes, _values, masks, density = layer._produce(torch.randn(2, 40, 32, dtype=torch.float64))
     masks.check(routes)
     assert masks.read[0] is not None and masks.write[0] is None

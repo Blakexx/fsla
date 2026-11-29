@@ -73,7 +73,7 @@ and its device ([`../api.md`](../api.md#the-state)): `[B, H, N, cols]` and the f
 allocated and zeroed there, and nothing about the format is learned from a call. `cols` needs `d_v`, which is NOT on
 the routing -- the value width is the value stream's own fact -- so it is the constructor's argument, and the layer's
 `layer.new_state(batch, device)` supplies its own. A layer or op whose routing or shape differs from the state's
-refuses it. The plane's contents advance in place each call; the format never changes. The constructor is `fsla.dense_state(routing, *, batch, write_heads, d_v, device, group=1)`.
+refuses it. The plane's contents advance in place each call; the format never changes. The constructor is `fsla.dense_state(routing, *, batch, write_heads, d_v, device)`.
 
 <a id="format"></a>**THE STATE OWNS ITS FORMAT**. What its construction fixes is a FORMAT DESCRIPTOR (`state.format`, a
 frozen `StateFormat`), and it is what every kernel derives its addressing from:
@@ -97,7 +97,7 @@ doubling on a level saves a fetch for each side whose size there still exceeds i
 dense draws the carve's doublings and the 16-digit floor on it rarely binds; and a token's live leaves lie in long
 contiguous runs. The order is recorded in the format. THE ORACLE AND `materialize()`
 REPORT LEAVES IN THE DECLARED LEVEL ORDER: the permutation the storage order applies is undone in those two places
-only, and nowhere else. The order is built: `fsla/_state.py`'s `level_order(topology, group)` computes it from the routing's declaration and the group, `format_of` records it in the
+only, and nowhere else. The order is built: `fsla/_state.py`'s `level_order(topology)` computes it from the routing's declaration (its `G` read heads), `format_of` records it in the
 format, and a call states it as the `stored_level_k` facts of its descriptor (the prefill's and the decode step's), which the launch reads as `stored`.
 
 <a id="stored-width"></a>**THE STORED WIDTH IS DECOUPLED FROM EXECUTION.** The state stores `d_v` rounded up to the

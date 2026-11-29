@@ -45,7 +45,7 @@ BH, T = 2, 64
 
 def _routing(width: int, alpha: float) -> RouterLayout:
     """One tied entmax level: its one solve reads the write logits, the whole routing plane."""
-    return RouterLayout(Topology(widths=(width,), write=(entmax(alpha),), read=((tied(),),)), 1)
+    return RouterLayout(Topology(widths=(width,), write=(entmax(alpha),), read=((tied(),),)))
 
 
 def _rows(kind: str, width: int, seed: int) -> torch.Tensor:

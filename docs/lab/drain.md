@@ -1,5 +1,7 @@
 # `drain`
 
+**HISTORY: the sm_86 records on this page are of Ampere (RTX 3080 Ti), whose build is deleted; they are kept as the record of what was measured then, and no rule of the current design rests on them.**
+
 The record of `drain`, an experiment of the lab ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)) run on
 sm_86. Its source is the branch `ampere`'s -- it drained that family's readout panel beside its stream's copies -- and
 its record stays here because the rates table's `red_request` cites it

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The FSLA layer: the declared routing, its weights, the producer and the op.
 
-    FSLA(Routing(topology=(...), write=(...), read=(...)), hidden_size=..., num_heads=..., group=..., d_v=..., decay=..., layer_idx=...)
+    FSLA(Routing(topology=(...), write=(...), read=(...)), hidden_size=..., num_heads=..., d_v=..., decay=..., layer_idx=...)
 
 The routing is DECLARED (:class:`~fsla.routing.producer.Routing`): data the producer reads. The layer owns every weight the declaration implies -- the packed routing projection, its bias, the write
 gain's bias, ``v_proj`` and ``o_proj`` -- and one producer call (:func:`fsla.ops.produce.produce_prefill`) turns a stretch
@@ -57,7 +57,6 @@ from fsla.interface import (
 )
 from fsla.ops.produce import (
     ProducerWeights,
-    hidden_contiguous,
     produce_decode,
     produce_prefill,
     projection_dtype,
@@ -111,7 +110,7 @@ def _unpack_continuation(continuation):
         raise TypeError(
             "FSLA.forward's `continuation` is a LayerContinuation -- the container a "
             f"previous forward returned -- got {type(continuation).__name__}. A bare "
-            "fsla.dense_state() is the OP's half: pass LayerContinuation(state=fsla.dense_state()) "
+            "fsla.dense_state() is the OP's half: pass LayerContinuation(state=layer.new_state(batch, device)) "
             "for a fresh sequence, and hand back what forward returned for a "
             "continuation. The old (state, conv_rings) tuple is retired "
             "(docs/internals/DELETIONS.md).")
@@ -127,8 +126,6 @@ class FSLA(nn.Module):
             into its producer; the weights it implies are the layer's.
         hidden_size / num_heads: the source stream's width and the write heads (the state's, the values' and the
             decay's heads).
-        group: ``G``, the query heads reading each write head (1: ungrouped). The routing declares ``G`` read tuples or
-            one for every head; any other count is refused here, naming both.
         d_v: per-head value width -- the width of the state each leaf holds. It sizes
             ``v_proj`` and ``o_proj``; the default is the width the chunk matrix is
             built at.
@@ -149,7 +146,6 @@ class FSLA(nn.Module):
         *,
         hidden_size: int,
         num_heads: int,
-        group: int = 1,
         d_v: int = 64,
         decay=None,
         layer_idx: int | None = None,
@@ -166,16 +162,16 @@ class FSLA(nn.Module):
         if segments is not None and type(segments) is not SegmentPolicy and not callable(segments):
             raise TypeError(f"segments is a fsla.SegmentPolicy, a segment handle (fsla.max_memory, a function of the call's context "
                             f"returning a policy or None), or None; got {type(segments).__name__}")
-        for name, value in (("hidden_size", hidden_size), ("num_heads", num_heads), ("group", group)):
+        for name, value in (("hidden_size", hidden_size), ("num_heads", num_heads)):
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be a positive exact int, got {value!r}")
-        columns = routing.columns(group)
+        columns = routing.columns()
         if decay is not None:
             validate_decay_source(decay, routing.topology, num_heads)
 
         self.hidden_size = hidden_size
         self.num_heads = num_heads
-        self.group = group
+        self.group = routing.topology.G
         self.d_v = d_v
         self.routing = routing
         self.decay = decay
@@ -184,7 +180,7 @@ class FSLA(nn.Module):
 
         #: ONE ROUTING PARAMETER a write head, and the write gain's columns are its trailing span: the gain is a function
         #: of the same stream as the routing logits, so its column is one more column of the same GEMM.
-        self.route_W = nn.Parameter(torch.empty(num_heads, hidden_size, columns))
+        self.route_W = nn.Parameter(torch.empty(num_heads, columns, hidden_size))
         _init_packed_router(self.route_W)
         if routing.bias:
             self.route_bias = nn.Parameter(torch.zeros(num_heads, columns))
@@ -196,9 +192,9 @@ class FSLA(nn.Module):
         self.v_proj = nn.Linear(hidden_size, self.value_dim, bias=False)
         self.o_proj = nn.Linear(self.query_heads * d_v, hidden_size, bias=False)
         #: the weights' copies for a step no gradient flows through (fsla/_inference_copy.py).
-        self._route_copy = InferenceCopy(lay=hidden_contiguous)
-        self._v_copy = InferenceCopy(lay=None)
-        self._o_copy = InferenceCopy(lay=None)
+        self._route_copy = InferenceCopy()
+        self._v_copy = InferenceCopy()
+        self._o_copy = InferenceCopy()
 
         #: Which kernel the last forward took. A plain attribute, not a buffer:
         #: diagnostic state must not enter a state_dict and must not be cast by
@@ -224,10 +220,9 @@ class FSLA(nn.Module):
         return self.num_heads * self.group
 
     def new_state(self, batch: int, device) -> DenseState:
-        """A zeroed state for ``batch`` sequences of this layer (:func:`fsla.dense_state` over its routing, write heads,
-        group and value width): only a convenience over the constructor."""
-        return dense_state(self.routing, batch=batch, write_heads=self.num_heads, d_v=self.head_v_dim, device=device,
-                           group=self.group)
+        """A zeroed state for ``batch`` sequences of this layer (:func:`fsla.dense_state` over its routing, write heads
+        and value width): only a convenience over the constructor."""
+        return dense_state(self.routing, batch=batch, write_heads=self.num_heads, d_v=self.head_v_dim, device=device)
 
     def validate_decode_envelope(self, *operation_inputs) -> None:
         """THE DECODE ARM'S OWN CLAUSE: it is forward-only and has no node.
@@ -300,7 +295,7 @@ class FSLA(nn.Module):
         descriptor on every call (memoized process-wide: no device read after the first).
         """
         decay = None if self.decay is None else self.decay()
-        routes, values = produce_decode(x, self.routing, self._weights(x), group=self.group)
+        routes, values = produce_decode(x, self.routing, self._weights(x))
         #: decode's envelope is its own -- general in the topology -- so it is never asked the PREFILL matrix's questions.
         self.validate_decode_envelope(values, *routes.tensors(), *(() if decay is None else decay.dials))
         out, _state = decode_step(routes, values, state, decay=decay)
@@ -314,7 +309,7 @@ class FSLA(nn.Module):
         """One stretch of tokens into the format: ``(routes, values, masks, density)``, from one producer call over the heads
         ``weights`` hold (every head's, the layer's own, where left out), the masks in the prefill's layout and their density.
         The forward's one producer path: each step calls it with its head block's weights."""
-        return produce_prefill(x, self.routing, self._weights(x) if weights is None else weights, group=self.group)
+        return produce_prefill(x, self.routing, self._weights(x) if weights is None else weights)
 
     def _weights(self, x: torch.Tensor) -> ProducerWeights:
         """The layer's weights as the producer reads them: the reused copies when no gradient flows."""
@@ -349,8 +344,7 @@ class FSLA(nn.Module):
             carried = state if len(blocks) == 1 or state is None else state._view(block.batch, block.heads)
             if carried is None and plan.steps > 1:
                 carried = dense_state(self.routing, batch=block.batch[1] - block.batch[0],
-                                      write_heads=block.heads[1] - block.heads[0], d_v=self.head_v_dim, device=x.device,
-                                      group=self.group)
+                                      write_heads=block.heads[1] - block.heads[0], d_v=self.head_v_dim, device=x.device)
             block_weights, block_decay = self._block_weights(weights, block), self._block_decay(decay, block)
             for start, end in plan.bounds():
                 y, carried = self._prefill_step(x[sequences, start:end], block_weights, carried, block_decay)

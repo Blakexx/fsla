@@ -54,7 +54,7 @@ reaches it. The producer implements a set of them and a layer's configuration se
 envelope is refused by name rather than routed to a slower path: there is no fallback.
 
 The routing is declared once: the topology (the level widths), one flat nonnegative activation a write level, and the
-read side's activations, one tuple a read head of the group (or one tuple for every head), an entry `fsla.tied()` where a
+read side's activations, one tuple a read head (`(row,) * G` where `G` heads read alike), an entry `fsla.tied()` where a
 read head uses the write side's routing on that level. The first-class configuration is the alternating scheme: at
 each level one side is entmax and the other softmax, alternating by level.
 
@@ -66,7 +66,7 @@ routing = fsla.Routing(topology=(256, 256), write=(fsla.entmax(1.5), fsla.softma
                        read=((fsla.softmax(), fsla.entmax(1.5)),))
 layer = fsla.FSLA(routing, hidden_size=1024, num_heads=8, d_v=64, layer_idx=0).cuda().eval()
 
-cont = fsla.LayerContinuation(state=fsla.dense_state())
+cont = fsla.LayerContinuation(state=layer.new_state(batch=B, device="cuda"))
 y, cont = layer(prompt, continuation=cont)   # prompt: [B, T, 1024]; the prefill (refused by name until the carry is built)
 y, cont = layer(token, continuation=cont)    # token:  [B, 1, 1024]; one decode step against the fixed-size state
 ```
@@ -82,18 +82,18 @@ from fsla.ops.produce import ProducerWeights, produce_prefill, produce_decode, p
 H, hidden, d_v = 8, 1024, 64
 x = ...                                        # [B, T, hidden], CUDA
 weights = ProducerWeights(
-    route_W=torch.randn(H, hidden, routing.columns(1), device="cuda", dtype=projection_dtype(x)) * hidden ** -0.5,
+    route_W=torch.randn(H, routing.columns(), hidden, device="cuda", dtype=projection_dtype(x)) * hidden ** -0.5,
     route_bias=None,                           # Routing(bias=False)
     gain_bias=torch.zeros(H, routing.gain_columns, device="cuda", dtype=projection_dtype(x)),
     v_W=torch.randn(H * d_v, hidden, device="cuda", dtype=torch.bfloat16))
 
 # prefill: the masks come in the prefill layout (refused by name until the carry is built, as in the layer)
 routes, values, masks, density = produce_prefill(x, routing, weights)  # H, hidden and d_v are read off the weights and x
-state = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda", group=G)
+state = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda")
 y, state = fsla.prefill(routes, values, masks, density, state=state)
 
 # decode: the decode producer's bundle and raw bf16 values, no masks
-routes, values = produce_decode(x_token, routing, weights, group=G)  # x_token: [B, 1, hidden]
+routes, values = produce_decode(x_token, routing, weights)  # x_token: [B, 1, hidden]
 y, state = fsla.decode_step(routes, values, state)
 ```
 

@@ -1,6 +1,6 @@
 """THE ROUTING PROJECTION: the packed router layout of a topology at a group, and the one GEMM that projects it.
 
-``route_W`` is ``[H_w, hidden, columns]``, one slice a WRITE head: its write levels' columns first, in level order, then
+``route_W`` is ``[H_w, columns, hidden]`` (a linear's own layout, hidden contiguous), one slice a WRITE head: its write levels' columns first, in level order, then
 each of its ``G`` read heads' untied levels' columns (head 0's levels in order, then head 1's, ...), then the gain's
 span. A tied read entry has no columns: that head's level is the write side's rows. Every column is consumed, so the
 projection is ONE GEMM over the whole parameter and a side's logits are column spans of its output, never a gather.
@@ -27,19 +27,19 @@ def _offsets(widths) -> tuple[int, ...]:
 
 @dataclass(frozen=True)
 class RouterLayout:
-    """The packed layout of ``topology`` read by ``group`` read heads a write head: the projection's columns, a side's
-    level offsets in its solve plane, and the solve's support-word columns. Every number is derived from the two."""
+    """The packed layout of ``topology``, read by its ``G`` read heads a write head: the projection's columns, a side's
+    level offsets in its solve plane, and the solve's support-word columns. Every number is derived from it."""
 
     topology: Topology
-    group: int
 
-    def __post_init__(self) -> None:
-        self.topology.read_heads(self.group)
+    @property
+    def group(self) -> int:
+        return self.topology.G
 
-    @cached_property
+    @property
     def heads(self) -> tuple[tuple, ...]:
-        """The ``group`` read heads' tuples."""
-        return self.topology.read_heads(self.group)
+        """The read heads' tuples."""
+        return self.topology.read
 
     @property
     def D(self) -> int:
@@ -145,16 +145,16 @@ def router_logits(
     if type(gain_columns) is not int or gain_columns < 0:
         raise ValueError(f"gain_columns must be a nonnegative exact int, got {gain_columns!r}")
     if not isinstance(route_W, torch.Tensor) or route_W.ndim != 3:
-        raise ValueError(f"route_W must be [H_w, hidden_size, columns], got {getattr(route_W, 'shape', route_W)!r}")
+        raise ValueError(f"route_W must be [H_w, columns, hidden_size], got {getattr(route_W, 'shape', route_W)!r}")
     routed = layout.packed_router_width
     heads = route_W.shape[0]
-    if heads < 1 or route_W.shape[2] != routed + gain_columns:
-        raise ValueError(f"route_W must be [H_w >= 1, hidden_size, {routed} routing + {gain_columns} gain columns], "
+    if heads < 1 or route_W.shape[1] != routed + gain_columns:
+        raise ValueError(f"route_W must be [H_w >= 1, {routed} routing + {gain_columns} gain columns, hidden_size], "
                          f"got {tuple(route_W.shape)}")
     if route_bias is not None and tuple(route_bias.shape) != (heads, routed + gain_columns):
         raise ValueError(f"route_bias must have shape {(heads, routed + gain_columns)}, got {tuple(route_bias.shape)}")
-    if not isinstance(h, torch.Tensor) or h.ndim not in (3, 4) or h.shape[-1] != route_W.shape[1]:
-        raise ValueError(f"h must be [B, T, hidden] or [B, T, H_w, hidden] with hidden = route_W's {route_W.shape[1]}, "
+    if not isinstance(h, torch.Tensor) or h.ndim not in (3, 4) or h.shape[-1] != route_W.shape[2]:
+        raise ValueError(f"h must be [B, T, hidden] or [B, T, H_w, hidden] with hidden = route_W's {route_W.shape[2]}, "
                          f"got {getattr(h, 'shape', None)}")
     if h.ndim == 4 and h.shape[2] != heads:
         raise ValueError(f"h's rank-4 head count must match route_W's {heads} write heads, got {h.shape[2]}")
@@ -162,7 +162,7 @@ def router_logits(
     #: `blhc` is the sgemm's OWN output order, so the einsum returns a view of it and the head axis costs nothing;
     #: `bhlc` is that plus a full-plane transpose, which exists only to let `(B, H_w)` flatten into one stream axis.
     order = "blhc" if token_major else "bhlc"
-    equation = f"bld,hdc->{order}" if h.ndim == 3 else f"blhd,hdc->{order}"
+    equation = f"bld,hcd->{order}" if h.ndim == 3 else f"blhd,hcd->{order}"
     out = torch.einsum(equation, h.to(projection_dtype), route_W.to(projection_dtype))
     if route_bias is not None:
         bias = route_bias.to(projection_dtype)

@@ -20,7 +20,6 @@ from __future__ import annotations
 from dataclasses import InitVar, dataclass
 from functools import cache
 
-import torch
 import torch.nn as nn
 
 from fsla.routing.projection import RouterLayout
@@ -96,10 +95,9 @@ class Routing:
         """One branch width per level, in level order."""
         return self.topology.widths
 
-    def layout(self, group: int) -> RouterLayout:
-        """The packed projection layout at ``group`` read heads a write head, the layer's ``G``. Refuses a read count
-        that is neither ``G`` nor one, naming both."""
-        return _layout(self.topology, group)
+    def layout(self) -> RouterLayout:
+        """The packed projection layout of the topology, its ``G`` read heads a write head."""
+        return _layout(self.topology)
 
     @property
     def gain_layout(self) -> GainConfig:
@@ -110,14 +108,14 @@ class Routing:
         """The projection columns the write gain takes, per write head: its trailing span of ``route_W``."""
         return len(self.gain_layout.layout)
 
-    def columns(self, group: int) -> int:
-        """``route_W``'s columns a write head at ``group`` read heads: every level's slots, then the gain's."""
-        return self.layout(group).packed_router_width + self.gain_columns
+    def columns(self) -> int:
+        """``route_W``'s columns a write head: every level's slots, then the gain's."""
+        return self.layout().packed_router_width + self.gain_columns
 
 
 @cache
-def _layout(topology: Topology, group: int) -> RouterLayout:
-    return RouterLayout(topology=topology, group=group)
+def _layout(topology: Topology) -> RouterLayout:
+    return RouterLayout(topology=topology)
 
 
 def _solved(activation, owner: str) -> None:
@@ -127,16 +125,12 @@ def _solved(activation, owner: str) -> None:
 
 
 def _init_packed_router(W: nn.Parameter) -> None:
-    """Init ``[H, hidden, packed_router_width]`` like an ``nn.Linear(hidden, cols)``.
+    """Init ``[H, packed_router_width, hidden]`` like an ``nn.Linear(hidden, cols)``'s weight, a head's slice its own.
 
-    The routing logit is ``h @ W[head]``, so the init must be a TRANSPOSED linear
-    weight with ``fan_in == hidden``. ``kaiming_uniform_(a=sqrt(5))`` on ``[out,
-    hidden]`` draws ``U(-1/sqrt(hidden), +1/sqrt(hidden))`` per element -- the bound
+    ``kaiming_uniform_(a=sqrt(5))`` on ``[out, hidden]`` draws ``U(-1/sqrt(hidden), +1/sqrt(hidden))`` per element -- the bound
     does not depend on ``out`` -- so every level gets exactly the per-level fan-in
     semantics the projection GEMM has, one dot product over the full hidden dim per
     column.
     """
-    H, hidden, cols = W.shape
-    wt = torch.empty(H * cols, hidden, dtype=W.dtype, device=W.device)
-    nn.init.kaiming_uniform_(wt, a=5 ** 0.5)
-    W.data.copy_(wt.view(H, cols, hidden).transpose(-1, -2))
+    H, cols, hidden = W.shape
+    nn.init.kaiming_uniform_(W.data.view(H * cols, hidden), a=5 ** 0.5)

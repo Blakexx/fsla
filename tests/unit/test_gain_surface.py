@@ -50,7 +50,7 @@ def _gain(layer: FSLA, x: torch.Tensor):
     gain into that scale and nowhere else (docs/CONSTITUTION.md#r23)."""
     twin = _layer(gain=False)
     with torch.no_grad():
-        twin.route_W.copy_(layer.route_W[..., :twin.route_W.shape[-1]])
+        twin.route_W.copy_(layer.route_W[:, :twin.route_W.shape[1]])
     with_gain, without = _factors(layer, x), _factors(twin, x)
     return with_gain.write[0].scale / without.write[0].scale, with_gain, without
 
@@ -108,9 +108,9 @@ def test_the_gain_is_write_level_0s_scale_and_there_is_never_a_read_gain():
 def test_the_disabled_gain_removes_the_column_rather_than_pinning_it():
     """`gain=False` REMOVES the projection column: a parameter whose value is fixed is
     a parameter whose gradient is wasted, and a missing column is a constant."""
-    routed = _layer(gain=False).routing.layout(1).packed_router_width
-    assert _layer(gain=False).route_W.shape[-1] == routed
-    assert _layer(gain=True).route_W.shape[-1] == routed + 1
+    routed = _layer(gain=False).routing.layout().packed_router_width
+    assert _layer(gain=False).route_W.shape[1] == routed
+    assert _layer(gain=True).route_W.shape[1] == routed + 1
     assert _layer(gain=False).gain_bias.shape[-1] == 0
     assert _layer(gain=True).gain_bias.shape[-1] == 1
 
@@ -127,7 +127,7 @@ def test_the_gain_rides_the_router_gemm_and_is_not_a_second_projection():
     x = torch.randn(2, 6, _HIDDEN, dtype=torch.float64)
     before = _factors(layer, x)
     with torch.no_grad():
-        layer.route_W[:, :, -1] += 1.0
+        layer.route_W[:, -1, :] += 1.0
     after = _factors(layer, x)
     assert not torch.allclose(before.write[0].scale, after.write[0].scale), (
         "the trailing column does not reach the gain")

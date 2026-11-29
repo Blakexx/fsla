@@ -40,7 +40,7 @@ def _carrying() -> fsla.FSLAState:
 def test_construction_holds_a_zeroed_plane_of_the_whole_call():
     state = _constructed()
     assert state.shape == (B, H, N, DV + 1)
-    assert state.format == format_of(TOPOLOGY, group=1, batch_heads=B * H, d_v=DV)
+    assert state.format == format_of(TOPOLOGY, batch_heads=B * H, d_v=DV)
     assert int(state._plane.count_nonzero()) == 0 and tuple(state._plane.shape)[0] == B * H
 
 
@@ -52,7 +52,7 @@ def test_a_view_is_its_rows_of_the_plane_with_its_shape_and_format_restated(batc
     (b0, b1), (h0, h1) = batch, heads
     rows = (b1 - b0) * (h1 - h0)
     assert view.shape == (b1 - b0, h1 - h0, N, DV + 1) and view.device == state.device
-    assert view.format == format_of(TOPOLOGY, group=1, batch_heads=rows, d_v=DV)
+    assert view.format == format_of(TOPOLOGY, batch_heads=rows, d_v=DV)
     torch.testing.assert_close(view.materialize(), state.materialize()[b0:b1, h0:h1], rtol=0, atol=0)
     first = b0 * H + h0
     assert view._plane.data_ptr() == state._plane[first].data_ptr() and view._plane.shape[0] == rows

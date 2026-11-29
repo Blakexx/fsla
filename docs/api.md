@@ -123,8 +123,8 @@ is refused naming the facts. A call that carries a gradient is refused by name b
 **A walk is no fact of a call.** Neither call states how a side is walked: the decode step ballots its own digits, and the prefill's per-level densities are the call's own input (§2.6). The prefill's call states no density fact: each side's per-level densities are the call's own input (§2.6), and the prefill's kernels derive their groups and the CTA's carve from them ([`internals/common/plan/prefill_launch.md`](internals/common/plan/prefill_launch.md)).
 
 **There is no plan object.** Everything a launch derives from the facts -- the carve, the window, the grid, the workspace's layout --
-is computed by a family's ONE launch function in `common/plan/`, right before the launch, and never stored; the segment plan is the
-planner's too, made once a call for the layer that supplies each segment to the op (§4.2); only `common/plan/` reads
+is computed by a family's ONE launch function in `common/plan/`, right before the launch, and never stored; the segment plan is
+made from the same descriptor's facts, once a call for the layer that supplies each segment to the op (§4.2); only `common/plan/` reads
 hardware facts. Inside, one launch bundle per kernel family (`DecodeLaunch`, `PrefillLaunch`) carries three named parts -- the
 `descriptor`, the `operands` (the data, masks included) and the `workspace` -- built by a call's launch step and never public. The `Descriptor`
 and the workspace's builder (`fsla.ops.prefill`'s private builder) belong to the library's own code and tests, and are not on the top level. The
@@ -229,7 +229,7 @@ grouped run is the ungrouped run with each write head's side repeated for its qu
 write head `w`, produced by the routing's `g`-th read tuple (§2.3): the layer's producer makes grouped bundles, and its read
 heads' activations and listed levels may differ. A carry reads them a CTA a write head, its query heads' rows with it, as does the intra, so the prefill reads them. The decode step reads them
 a write head a visit, its `G` query heads with it (`G` in `{1, 2, 4, 8}`, a compiled axis of its arm), and the state is constructed
-with its group ([`internals/state.md`](internals/state.md)).
+over the same routing ([`internals/state.md`](internals/state.md)).
 `RouteFactors.rows(level, side)` is a level's rows, and its scale the row's max: the level as its producer handed it
 over, whatever its sum ([§2.2](#22-the-scaled-block-and-the-gain)). This is what
 the consumers read, and it is written by the framework's producer
@@ -331,7 +331,7 @@ rides: 3.085 ms vs 2.732 ms at `L = 4096` and 0.942 ms vs
 ```python
 Routing(topology=(w0, w1, ...), write=(a0, a1, ...), read=((r0, r1, ...), ...), *,
         gain=True, gain_bias_init=None, gain_config=None, bias=False)
-FSLA(routing, *, hidden_size, num_heads, group=1, d_v=64, decay=None, layer_idx=None, ...)
+FSLA(routing, *, hidden_size, num_heads, d_v=64, decay=None, layer_idx=None, ...)
 ```
 
 RULED 2026-09-29: the producer is a DECLARED CONFIGURATION. A `Routing` is data -- the topology, its activations, the
@@ -362,8 +362,8 @@ widths in range, a buildable topology, a gain layout -- so a model the declarati
 
 <a id="the-routing"></a>**The routing is declared ONCE: one topology, flat activations, `G` read heads** (the owner, 2026-11-27: "its
 not worth it. just have a flat activation for each pattern"). `topology` is the level widths, outermost first. `write` is one flat
-activation a level -- `softmax()` or `entmax(alpha)`, a registry row; none is chained. `read` is one tuple a READ HEAD of the group --
-`G` of them, `G` the layer's query heads a write head (`FSLA(group=G)`) -- or ONE tuple that every head reads by; each tuple is one entry
+activation a level -- `softmax()` or `entmax(alpha)`, a registry row; none is chained. `read` is one tuple a READ HEAD --
+`G` of them, `G = len(read)` the layer's query heads a write head (heads that read alike are written `(row,) * G`); each tuple is one entry
 a level, an activation or `tied()`. The read side states no widths: they are the topology's.
 
 ```python
@@ -386,11 +386,11 @@ row beside whether it makes exact zeros, and the read side refuses a non-simplex
 is a weighted average of state entries. A write level may be non-simplex. Construction refuses, naming the reason: an activation with no
 registry row, one whose row is not nonnegative, a read entry whose activation is not a simplex, one the producer does not solve, a read tuple
 whose length is not the topology's depth, and a width below 2. NOT BUILT: the registry's simplex column and the read side's refusal. A level whose untied read entry and write side both make exact zeros is allowed: two solves, two supports, and nothing makes them overlap, where a tied entry is one solve and one support. One accepted declaration is refused later, at the solve: a level SEVERAL read heads tie has no gradient built, so a call on the kernels that requires one is refused by name ([`internals/entmax/factor.md`](internals/entmax/factor.md#read-heads)); its forward without a gradient runs.
-The layer refuses a read count that is neither its `G` nor one, naming both (`Routing.layout`).
+The routing has one form: `G` is the count of its read tuples (`Topology.G`), and no constructor takes a group beside it.
 
 Depth, leaf count `N`, the packed router width and the per-level logit offsets are all DERIVED from the declaration
-(`fsla.routing.projection.RouterLayout` at the layer's `G`). None of them is a second input, so none of them
-can disagree with it. `route_W` is `[H_w, hidden, columns]`, a write head's slice holding its write levels' columns in level order, then each
+(`fsla.routing.projection.RouterLayout` of the topology). None of them is a second input, so none of them
+can disagree with it. `route_W` is `[H_w, columns, hidden]` (a linear's own layout and init, hidden contiguous; no relayout pass), a write head's slice holding its write levels' columns in level order, then each
 of its read heads' untied levels' columns (head 0's, then head 1's, ...), then the gain's span: every column is consumed and the projection is
 one GEMM over the whole parameter, a side's logits column spans of its output.
 
@@ -399,9 +399,9 @@ topology, whatever its levels' operators, alphas and widths. The one launch is t
 several ([above](#training)). That kernel is not built on this line: the no-grad CUDA call raises `fsla.ops._ext.KernelNotBuilt`, and
 the torch composition behind the same call serves fp64, the host and, until the fused forward lands, a gradient.
 
-<a id="projection-weight"></a>**The projection reads a laid-out copy of `route_W` when no gradient flows.** The GEMM's
-operands are bf16 and the kernel reads each column's hidden run contiguous (`hidden_contiguous`), so an inference
-step would otherwise cast the whole fp32 parameter and re-lay it out on every call -- measured at
+<a id="projection-weight"></a>**The projection reads a cast copy of `route_W` when no gradient flows.** The GEMM's
+operands are bf16 and the parameter is stored with each column's hidden run contiguous, so an inference
+step would otherwise cast the whole fp32 parameter on every call -- measured at
 ~55 us of GPU a decode step at `H = 16`, `(256, 256)`, more than the decode kernel. The copy
 is made once and reused while the parameter's version counter, storage, device and the
 projection dtype are unchanged; an in-place update (an optimizer step, `load_state_dict`)
@@ -507,9 +507,9 @@ density = fsla.density_of_masks(routes, masks)      # the density of PREFILL mas
 `masks_and_density` returns the PREFILL-layout `Masks` and the `[1 + G, D]` uint8 density; `density_of_masks` returns the same density of the set bits, over all
 `(token, digit)` pairs of each (head, level) (over the batch and the write heads). It takes the bundle rather than a token count: the bundle carries the
 token count and the shapes the masks are checked against, so a count that disagrees with the masks cannot be handed over. The helpers round
-to the nearest byte, a half up, in integer arithmetic (the library's rule): with `live` the set bits and `total` the level's (token, digit) pairs over
-the batch and the side's heads, `b = (2 * 255 * live + total) // (2 * total)`, no float entering: the share times 255, so a level all live
-gives exactly 255 and a level all dead 0. NOT YET SO: the helpers' rounding to the byte's own `(b + 1) / 256`. The prefill's kernels read a
+to the nearest 256th, a half up, in integer arithmetic (the library's rule): with `live` the set bits and `total` the level's (token, digit) pairs over
+the batch and the side's heads, `b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1`, no float entering, so a level all live
+gives exactly 255 and a level with one in 256 or fewer live 0 (zero density is unreachable: every token is live on a digit of every level). The prefill's kernels read a
 byte `b` as the integer `b + 1` in 256ths of the level (so every byte is a valid
 density, and the kernels need no clamp, no rounding and no NaN case): the carve clamps an integer outside 1..256 into the range
 ([`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md)). The producer's `produce_prefill` returns the density beside its masks, from `density_of_masks` after the
@@ -518,7 +518,7 @@ quantized digit in the same epilogue that writes it, so a 0 is written exactly w
 work there really is; the solve's support, a looser superset, is not the mask. A 1 over a zero stays legal, as every mask's is (wasted work,
 never a wrong answer), and the backward reads no bit. NOT BUILT: the per-(head, level) masks and the `[1 + G, D]` density -- the helpers
 and `fsla.Masks` still hold one read mask a level over every query head, and a `[2, D]` density. A prefill level-side whose activation cannot make exact zeros has no mask (its entry is absent, dense) and the byte 255, which the
-helpers write from the declaration without reading any data; `density_of_masks` gives 255 for an absent entry and counts the set bits of a present one. A level-side that can make zeros always has its mask, and the decode's masks are always made, for every activation.
+helpers write from the declaration without reading any data; `density_of_masks` gives 255 for an absent entry and counts the set bits of a present one. A level-side that can make zeros always has its mask; decode takes none.
 
 ## 3. The decay-source slot
 
@@ -554,7 +554,7 @@ rest on that property.
 ## 4. The layer
 
 ```python
-FSLA(routing, *, hidden_size, num_heads, group=1, d_v=64, decay=None, layer_idx=None, segments=SegmentPolicy(max_tokens=65_536))
+FSLA(routing, *, hidden_size, num_heads, d_v=64, decay=None, layer_idx=None, segments=SegmentPolicy(max_tokens=65_536))
 
 y, continuation = layer(hidden_states, continuation=LayerContinuation(state=layer.new_state(B, device)))
 y, continuation = layer(next_tokens, continuation=continuation)
@@ -565,10 +565,9 @@ y, _ = layer(hidden_states)                            # stateless -> (y, LayerC
 the container (§1.2).
 
 `routing` is the declared `Routing` (§2.3), and the layer owns every weight it implies.
-`num_heads` are the WRITE heads `H_w` -- the state's, the values' and the decay's heads, `route_W`'s and `v_proj`'s -- and `group` is
-`G`, the query heads reading each ([grouped queries](#grouped-queries)): `num_heads * group` query heads in all, query head `w * G + g`
-read head `g` of write head `w`, and `o_proj` takes their `num_heads * group * d_v` outputs. The routing declares `G` read tuples or one for
-every head; any other count is refused at construction. `group = 1` is the ungrouped layer.
+`num_heads` are the WRITE heads `H_w` -- the state's, the values' and the decay's heads, `route_W`'s and `v_proj`'s -- and `G = len(routing.read)` is
+the query heads reading each ([grouped queries](#grouped-queries)): `num_heads * G` query heads in all, query head `w * G + g`
+read head `g` of write head `w`, and `o_proj` takes their `num_heads * G * d_v` outputs. `G = 1` is the ungrouped layer.
 `d_v` is the per-head value width — the layer's, because it sizes `v_proj`/`o_proj`; the
 default, 64, is the intra's value width.
 
@@ -622,7 +621,7 @@ function from its input. segmnetation is a layer concern"). R24 governs the op a
 whole call, and its launch function derives everything for that call. The layer is handed a SEGMENT POLICY (`segments=`), the most tokens and the
 most WRITE heads a step may hold, `None` on an axis meaning no limit there (the owner, 2026-11-26: "i think its reasonable to support a
 segmentationpolicy primtive that has like max_tokens, max_heads, null meaning no limit"), or a SEGMENT HANDLE, a function of the call's context
-returning one, or `None`, one prefill one op call. The plan of a call is made once, by the planner, which reads the card's window
+returning one, or `None`, one prefill one op call. The plan of a call is made once, by `segment_plan` over the call's descriptor, which reads the card's window
 ([`internals/common/plan/segments.md`](internals/common/plan/segments.md); the owner, 2026-11-26: "i was thinking we could just call it once and it
 yields the whole exceution plan"):
 
@@ -654,13 +653,13 @@ fsla.segment_plan(length, policy, batch=B, heads=H) # the plan: its head blocks,
   included (the kernels run a partial last window). The last step of a longer one holds what is left.
 - **A token maximum below one window is refused where the sequence must be split.** Tokens of one window interact, so a split sits on a
   window boundary and the least step of a split sequence is one window: 10,000 tokens under a maximum of 500, or 800 under 500, has no
-  plan, and the planner refuses it, naming the window (the owner, 2026-11-26: "sure we can not allow such a case").
+  plan, and `segment_plan` refuses it, naming the window (the owner, 2026-11-26: "sure we can not allow such a case").
 - **`max_memory` bounds what a step holds beside the state**: the op's workspace at its WORST CASE and the step's projected inputs
   (the owner, 2026-11-26: "why wouldnt it? thats also part of the memory usage"). Both are functions of the call's shape alone (its
   levels' digits, which levels each side can hold a mask on, its batch-heads, its value width), so the bound holds whatever the data
   and no density is read: the workspace is the prepared masks of the most leaf groups the shape allows, a sixteenth of its leaves a
   side ([`internals/common/plan/leaf_groups.md`](internals/common/plan/leaf_groups.md#most)), and the inputs are each side's rows and
-  scales, the masks and the values. One planner function sums them, each part from the function that sizes it
+  scales, the masks and the values. One function of the descriptor's facts sums them, each part from the function that sizes it
   ([`internals/common/plan/segments.md`](internals/common/plan/segments.md#step)). TOKENS FIRST: the handle's policy is the most whole windows
   whose step of every head fits; only where one window of every head does not fit, one window and the most write heads whose one-window step
   fits ([`internals/common/plan/segments.md`](internals/common/plan/segments.md#policy)). Where one window of one write head does not fit the

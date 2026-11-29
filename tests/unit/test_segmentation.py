@@ -283,7 +283,7 @@ def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_i
         routing = _routing(("write", "read"), (16, 32), bias=True) if group == 1 else fsla.Routing(
             topology=(16, 32), write=(fsla.entmax(1.5), fsla.softmax()),
             read=((fsla.softmax(), fsla.entmax(1.5)), (fsla.tied(), fsla.softmax())), bias=True)
-        layer = fsla.FSLA(routing, hidden_size=32, num_heads=4, group=group, d_v=64).double().eval()
+        layer = fsla.FSLA(routing, hidden_size=32, num_heads=4, d_v=64).double().eval()
         with torch.no_grad():
             layer.route_bias.normal_()
             layer.gain_bias.normal_()

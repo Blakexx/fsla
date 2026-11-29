@@ -3,7 +3,7 @@
 """THE STATE IS AN INTERFACE WITH ONE IMPLEMENTATION, the dense state, pinned without a kernel or a device.
 
 `fsla.FSLAState` is the interface a caller and the ops hold; `fsla.dense_state(routing, batch=, write_heads=, d_v=,
-device=, group=)` constructs the one implementation, `fsla._state.DenseState`, its format fixed and its plane zeroed there
+device=)` constructs the one implementation, `fsla._state.DenseState`, its format fixed and its plane zeroed there
 (docs/internals/state.md#interface).
 """
 from __future__ import annotations
@@ -44,14 +44,13 @@ def test_the_dense_state_satisfies_the_interface():
 
 
 def test_the_public_constructor_takes_the_routing_and_the_calls_shape():
-    assert list(inspect.signature(fsla.dense_state).parameters) == ["routing", "batch", "write_heads", "d_v", "device",
-                                                                    "group"]
+    assert list(inspect.signature(fsla.dense_state).parameters) == ["routing", "batch", "write_heads", "d_v", "device"]
     assert "dense_state" in fsla.__all__ and "FSLAState" in fsla.__all__
 
 
-@pytest.mark.parametrize("name,value", [("batch", 0), ("write_heads", -1), ("group", 1.0)])
+@pytest.mark.parametrize("name,value", [("batch", 0), ("write_heads", -1), ("d_v", 0.5)])
 def test_a_shape_that_is_no_positive_int_is_refused(name, value):
-    args = dict(batch=1, write_heads=1, d_v=64, device="cpu", group=1)
+    args = dict(batch=1, write_heads=1, d_v=64, device="cpu")
     args[name] = value
     with pytest.raises(ValueError, match=name):
         fsla.dense_state(TOPOLOGY, **args)

@@ -53,7 +53,7 @@ def _layer(fx):
 
     cell = fx["cell"]
     torch.manual_seed(cell.seed)
-    layer = FSLA(routing(cell), hidden_size=cell.hidden_size, num_heads=cell.H, group=cell.group, d_v=cell.dv,
+    layer = FSLA(routing(cell), hidden_size=cell.hidden_size, num_heads=cell.H, d_v=cell.dv,
                  decay=None, layer_idx=0).to("cuda", cell.torch_dtype).eval()
     if cell.gain != 1.0:
         with torch.no_grad():

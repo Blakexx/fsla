@@ -14,10 +14,10 @@ from fsla.ops.descriptor import Descriptor
 from fsla.ops.produce import _prefill_descriptor
 
 
-def prefill_descriptor(topology, *, d_v: int, decay: bool, tokens: int, batch_heads: int, stateful: bool, group: int = 1,
+def prefill_descriptor(topology, *, d_v: int, decay: bool, tokens: int, batch_heads: int, stateful: bool,
                        device=None) -> Descriptor:
     """The prefill's validated descriptor on ``device`` (the current device for ``None``): the padded widths are the declaration's
-    and the state's level order the one a state of ``group`` read heads a write head is constructed with (`fsla._state.level_order`);
+    and the state's level order the one a state over the topology is constructed with (`fsla._state.level_order`);
     ``tokens`` is the call's length, ``batch_heads`` B times H, ``stateful`` whether a state is handed in or out."""
     return _prefill_descriptor(topology, int(d_v), bool(decay), int(tokens), int(batch_heads), bool(stateful),
-                               level_order(topology, group), device_index(device))
+                               level_order(topology), device_index(device))

@@ -2,7 +2,7 @@
 
 `fsla/_state.py::StateFormat` is what every kernel derives its addressing from and what every call is checked against
 (`docs/internals/state.md#format`). It is FIXED AT CONSTRUCTION (`fsla.dense_state(routing, batch=, write_heads=, d_v=,
-device=, group=)`, docs/CONSTITUTION.md#r13): the per-level widths `B_l` in the declared order, the STORAGE level order
+device=)`, docs/CONSTITUTION.md#r13): the per-level widths `B_l` in the declared order, the STORAGE level order
 (`order`, the declared levels outermost first, set from the routing: the fewest parties reading a level dense outermost,
 ties in the declared order), the page rectangle, the stored width `DV` (`d_v` at the 32-channel group), the dtype and the
 page ids. No CUDA extension and no GPU: the plane is made on the CPU.
@@ -41,6 +41,7 @@ def _format(**over):
 
 #: the alternating split: the write side sparse on level 0 and dense on 1, the read side the other way round
 ALTERNATING = Topology(widths=(16, 16), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
+ALTERNATING_G4 = Topology(widths=(16, 16), write=ALTERNATING.write, read=ALTERNATING.read * 4)
 
 
 def test_the_descriptor_is_exactly_these_seven_fields():
@@ -74,24 +75,24 @@ def test_dv_is_whole_channel_groups_and_the_stored_width_rounds_up_to_one():
 
 def test_the_level_order_puts_the_fewest_dense_readers_outermost_ties_declared():
     #: G = 1: level 0 is dense for the read head, level 1 for the write side -- a tie, so the declared order
-    assert level_order(ALTERNATING, 1) == (0, 1)
+    assert level_order(ALTERNATING) == (0, 1)
     #: G = 4 read heads dense on level 0 outnumber the write side on level 1: level 0 goes innermost
-    assert level_order(ALTERNATING, 4) == (1, 0)
+    assert level_order(ALTERNATING_G4) == (1, 0)
     #: a tied read entry reads as the write side's activation
     tied_read = Topology(widths=(16, 16), write=(softmax(), entmax(1.5)), read=((entmax(1.5), tied()),))
-    assert level_order(tied_read, 1) == (1, 0)
+    assert level_order(tied_read) == (1, 0)
 
 
 def test_construction_fixes_the_format_and_a_zeroed_plane():
-    s = fsla.dense_state(ALTERNATING, batch=2, write_heads=3, d_v=40, device="cpu", group=4)
+    s = fsla.dense_state(ALTERNATING_G4, batch=2, write_heads=3, d_v=40, device="cpu")
     assert isinstance(s, DenseState)
-    assert s.format == format_of(ALTERNATING, group=4, batch_heads=6, d_v=40)
+    assert s.format == format_of(ALTERNATING_G4, batch_heads=6, d_v=40)
     assert s.format.DV == 64 and s.format.order == (1, 0) and s.shape == (2, 3, 256, 41)
     assert s._plane.shape == (6, 16, s.format.page_bytes) and not s._plane.any()
 
 
 def test_materialize_undoes_the_storage_order_alone():
-    s = fsla.dense_state(ALTERNATING, batch=1, write_heads=1, d_v=32, device="cpu", group=4)
+    s = fsla.dense_state(ALTERNATING_G4, batch=1, write_heads=1, d_v=32, device="cpu")
     from fsla.ops.paging import encode_pages
 
     #: a leaf's value is its storage index; the declared view reads it back at (d0, d1) = storage (d1, d0)

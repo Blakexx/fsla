@@ -9,8 +9,8 @@ from fsla.routing.projection import RouterLayout
 from fsla.routing.types import Topology, entmax, softmax, tied
 
 
-def _layout(widths, write, read, group=1):
-    return RouterLayout(Topology(widths=tuple(widths), write=tuple(write), read=tuple(read)), group)
+def _layout(widths, write, read):
+    return RouterLayout(Topology(widths=tuple(widths), write=tuple(write), read=tuple(read)))
 
 
 def test_production_routing_width_limit_rejects_at_the_level():

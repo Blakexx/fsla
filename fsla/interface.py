@@ -10,7 +10,7 @@ feature map named: ``routes`` is the ``(q, k)`` pair AFTER the map -- a
 the internal format -- a :class:`~fsla.routing.quant.ScaledBlock` in the ``VALUES`` form -- ``masks`` is the DATA beside the rows, like attention's
 mask (:class:`~fsla.routing.masks.Masks`: a bit a side, level, digit and token; a bit of 0 is the caller's guarantee that the row is zero;
 a level-side's mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every digit of every token live),
-``density`` is how full each level is (a uint8 ``[2, D]``, 255 for every digit live), the
+``density`` is how full each level is (a uint8 ``[2, D]``, a byte ``b`` the share ``(b + 1) / 256``, 255 for every digit live), the
 ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial: the data changes the mathematics.
 The call carries only its inputs: it builds its own validated descriptor from the bundles, the dial, the state and the operands' device,
 and the workspace it passes around inside (docs/api.md section 1).

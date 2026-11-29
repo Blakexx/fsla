@@ -76,8 +76,8 @@ from tests.oracle.tolerances import (
 _CUDA = pytest.mark.skipif(not torch.cuda.is_available(), reason="fused production solve needs CUDA")
 
 
-def _layout(widths, write, read, group=1) -> RouterLayout:
-    return RouterLayout(Topology(widths=tuple(widths), write=tuple(write), read=tuple(read)), group)
+def _layout(widths, write, read) -> RouterLayout:
+    return RouterLayout(Topology(widths=tuple(widths), write=tuple(write), read=tuple(read)))
 
 
 #: the shapes every solve gate sweeps
@@ -97,7 +97,7 @@ def _routings(alpha: float) -> dict[str, RouterLayout]:
         # (the write solve's second output), softmax on head 1 and its own entmax on head 2; level 1 entmax on head 0
         # (the read support words), softmax on head 1 and tied on head 2
         "grouped": _layout((4, 5), (entmax(alpha), softmax()),
-                           ((tied(), entmax(alpha)), (softmax(), softmax()), (entmax(alpha), tied())), group=3),
+                           ((tied(), entmax(alpha)), (softmax(), softmax()), (entmax(alpha), tied()))),
     }
 
 
@@ -482,7 +482,7 @@ def _producer_params(topology: Topology, *, dtype, device, sides, B=2, L=48, H=2
 
     return {
         "x": _randn(B, L, dm),
-        "route_W": _randn(H, dm, layout.packed_router_width),
+        "route_W": _randn(H, layout.packed_router_width, dm),
         "gain_W": _randn(H, sides, dm),
         "gain_bias": torch.zeros(H, sides, device=device, dtype=dtype),
         "v": _randn(B, L, H, _D_V),
@@ -568,7 +568,7 @@ def _logit_floor(params, logits64) -> float:
     """The declared class's bound on the logit error: operand term + output term."""
     x = params["x"].double().abs()
     weight = fuse_gain_columns(params["route_W"], params["gain_W"]).double().abs()
-    operands = float(torch.einsum("bld,hdc->blhc", x, weight).max())
+    operands = float(torch.einsum("bld,hcd->blhc", x, weight).max())
     scale = float(logits64.abs().max())
     return 2.0 * 2.0 ** -8 * operands + 2.0 ** -8 * scale
 
@@ -819,8 +819,7 @@ def test_a_level_several_read_heads_tie_runs_forward_and_refuses_its_gradient():
     """Heads 0 and 2 tie level 0: the forward gives each its write head's rows (the solve's second output, and a copy);
     a call that requires the gradient is refused by name, because the backward adds two cotangents and this level has
     three (docs/open-work.md row A-m)."""
-    layout = _layout((4, 5), (entmax(1.5), softmax()), ((tied(), softmax()), (softmax(), softmax()), (tied(), softmax())),
-                     group=3)
+    layout = _layout((4, 5), (entmax(1.5), softmax()), ((tied(), softmax()), (softmax(), softmax()), (tied(), softmax())))
     torch.manual_seed(0)
     logits = torch.randn(2, 40, layout.packed_router_width, device="cuda").to(torch.bfloat16)
     reads, writes, _support = production_routing_levels(logits, layout)

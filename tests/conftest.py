@@ -73,7 +73,7 @@ def reference_produce(layer, x):
     from fsla.ops.produce import _composition, _masks
     from fsla.routing import quant
 
-    layout = layer.routing.layout(layer.group)
+    layout = layer.routing.layout()
     routes, v, read_levels, write_levels, support = _composition(x, layer.routing, layout, layer._weights(x))
     masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
     return routes, quant.ScaledBlock.quantize(v, quant.VALUES), masks
@@ -387,12 +387,12 @@ def build_layer(*, hidden_size=64, num_heads=4, d_v=32, widths=(16,), routing=No
 # numerics are the REAL producer's, not a second derivation of them.
 
 
-def layout_of(topology, group=1):
-    """The `RouterLayout` of a `Topology` at ``group`` -- exactly what a declared `Routing` lays out
+def layout_of(topology):
+    """The `RouterLayout` of a `Topology` -- exactly what a declared `Routing` lays out
     (`Routing.layout`)."""
     from fsla.routing.projection import RouterLayout
 
-    return RouterLayout(topology=topology, group=group)
+    return RouterLayout(topology=topology)
 
 
 def fuse_gain_columns(route_W, gain_W):
@@ -402,7 +402,7 @@ def fuse_gain_columns(route_W, gain_W):
     `[H, sides, hidden]` layout because that is what these gates hold; defined once here
     so a gate that needs the pre-fold gain builds the same tensor the producer runs on.
     """
-    return torch.cat([route_W, gain_W.transpose(-1, -2)], dim=-1)
+    return torch.cat([route_W, gain_W], dim=-2)
 
 
 def raw_side_gain(x, route_W, gain_W, gain_bias, layout):
@@ -437,17 +437,16 @@ def produce_routing(x, v, route_W, route_bias, gain_W, gain_bias, topology):
     from types import SimpleNamespace
 
     from fsla import Routing
-    from fsla.ops.produce import ProducerWeights, hidden_contiguous, produce_prefill, projection_dtype
+    from fsla.ops.produce import ProducerWeights, produce_prefill, projection_dtype
 
-    H, hidden_size, _ = route_W.shape
+    H, _, hidden_size = route_W.shape
     d_v = v.shape[-1]
     routing = Routing(topology=topology.widths, write=topology.write, read=topology.read,
                       bias=route_bias is not None, gain=bool(gain_W.shape[1]))
     bias = None if route_bias is None else torch.cat([route_bias, route_bias.new_zeros(H, gain_W.shape[1])], dim=-1)
-    #: THE WEIGHTS IN THE PRODUCER'S CONTRACT FORM: the projection's dtype, and on the kernel's path (CUDA, no fp64)
-    #: the hidden axis contiguous
+    #: THE WEIGHTS IN THE PRODUCER'S CONTRACT FORM: the projection's dtype
     fused = fuse_gain_columns(route_W, gain_W).to(projection_dtype(x))
-    weights = ProducerWeights(route_W=hidden_contiguous(fused) if fused.dtype is torch.bfloat16 else fused,
+    weights = ProducerWeights(route_W=fused,
                               route_bias=bias, gain_bias=gain_bias,
                               v_W=torch.zeros(H * d_v, hidden_size, dtype=torch.bfloat16, device=x.device))
     routes, _values, _masks, _density = produce_prefill(x, routing, weights)

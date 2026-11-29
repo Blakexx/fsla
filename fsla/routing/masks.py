@@ -138,9 +138,10 @@ class Masks:
 
 def _live_byte(live: torch.Tensor) -> torch.Tensor:
     """The share of a level's ``(token, digit)`` pairs that are live as a byte: bool ``[B, T, H, width]`` -> int64 scalar
-    ``(2 * 255 * live + total) // (2 * total)``, the share times 255 rounded to the nearest, a half up, in integers."""
+    ``b = n - 1`` with ``n = (2 * 256 * live + total) // (2 * total)`` the share in 256ths, rounded to the nearest, a half up,
+    in integers, and held to ``1..256`` (a level is never wholly dead: every token is live on a digit of every level)."""
     total = live.numel()
-    return (2 * 255 * live.sum(dtype=torch.int64) + total) // (2 * total)
+    return ((2 * 256 * live.sum(dtype=torch.int64) + total) // (2 * total)).clamp(1, 256) - 1
 
 
 def _density(read_live, write_live, device: torch.device) -> torch.Tensor:
@@ -154,9 +155,9 @@ def _density(read_live, write_live, device: torch.device) -> torch.Tensor:
 def masks_and_density(routes: RouteFactors) -> tuple[Masks, torch.Tensor]:
     """THE PREFILL'S MASKS AND DENSITY from a bundle's rows: a digit is live where its row is not zero. Returns the
     :data:`PREFILL`-layout :class:`Masks` and ``density`` ``[2, D]`` uint8 on the rows' device -- row 0 the read side, row 1 the
-    write side, an entry a level: a byte ``b`` for the share ``b / 255`` of the level's ``(token, digit)`` pairs, over the batch and
-    the side's heads, that are live (255 where every digit is, 0 where none is). With ``live`` those pairs and ``total`` all of
-    them, ``b = (2 * 255 * live + total) // (2 * total)``: the nearest byte, a half up, in integer arithmetic. The masks built this way keep the guarantee a mask of the
+    write side, an entry a level: a byte ``b`` for the share ``(b + 1) / 256`` of the level's ``(token, digit)`` pairs, over the batch and
+    the side's heads, that are live (255 where every digit is, 0 where one in 256 or fewer is). With ``live`` those pairs and ``total`` all of
+    them, ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``: the nearest 256th, a half up, in integer arithmetic. The masks built this way keep the guarantee a mask of the
     prefill gives (docs/api.md section 2.6). A level-side whose declared activation cannot make exact zeros (softmax) gets NO mask
     (its entry is ``None``: dense) and the byte 255, decided from the declaration with no read of the rows; every other level-side
     gets its mask, however dense its rows are. Torch operations on the rows' device; no host read."""
@@ -169,9 +170,9 @@ def masks_and_density(routes: RouteFactors) -> tuple[Masks, torch.Tensor]:
 
 def density_of_masks(routes: RouteFactors, masks: Masks) -> torch.Tensor:
     """THE DENSITY of :data:`PREFILL` masks a caller already has: ``[2, D]`` uint8 on the masks' device, row 0 the read side, row 1
-    the write side, an entry a level -- a byte ``b`` for the share ``b / 255`` of the level's ``(token, digit)`` pairs, over the batch
-    and the side's heads, whose bit is set (255 where every bit is, 0 where none is), rounded as :func:`masks_and_density` rounds it:
-    ``b = (2 * 255 * live + total) // (2 * total)``. An absent entry (dense) is 255, with no bits to count. It takes the BUNDLE, not a token count: the bundle carries the
+    the write side, an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's ``(token, digit)`` pairs, over the batch
+    and the side's heads, whose bit is set (255 where every bit is, 0 where one in 256 or fewer is), rounded as :func:`masks_and_density` rounds it:
+    ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``. An absent entry (dense) is 255, with no bits to count. It takes the BUNDLE, not a token count: the bundle carries the
     token count and the shapes the masks are checked against (:meth:`Masks.check` runs first), so a count that disagrees with
     the masks cannot be handed over. Torch operations on the masks' device; no host read."""
     if masks.consumer != PREFILL:

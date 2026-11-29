@@ -1,5 +1,7 @@
 # `row_span`
 
+**HISTORY: the sm_86 records on this page are of Ampere (RTX 3080 Ti), whose build is deleted; they are kept as the record of what was measured then, and no rule of the current design rests on them.**
+
 Mirrors `measure/lab/experiments/row_span.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 

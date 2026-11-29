@@ -37,18 +37,17 @@ from fsla.routing.quant import ScaledBlock
 from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
 from fsla.routing.types import Tied, activation_walks
 
-__all__ = ["ProducerWeights", "hidden_contiguous", "level_facts",
+__all__ = ["ProducerWeights", "level_facts",
            "produce_decode", "produce_prefill", "projection_dtype", "route_logits"]
 
 
 @dataclass(frozen=True)
 class ProducerWeights:
-    """The tensors a producer call reads, as the call reads them, a slice a WRITE head: ``route_W [H_w, hidden,
-    columns]`` in the projection's dtype (``projection_dtype``; its columns the routing's at the call's group,
+    """The tensors a producer call reads, as the call reads them, a slice a WRITE head: ``route_W [H_w, columns,
+    hidden]`` in the projection's dtype (``projection_dtype``; its columns the routing's,
     :meth:`~fsla.routing.producer.Routing.columns`), ``route_bias [H_w, columns]`` or ``None``, ``gain_bias [H_w, gain
-    columns]``, and ``v_W [H_w * d_v, hidden]`` (a linear's weight) in bf16. The kernel reads both weights along the
-    hidden axis, so it takes them with that axis contiguous (:func:`hidden_contiguous`; a linear's weight already
-    is)."""
+    columns]``, and ``v_W [H_w * d_v, hidden]`` (a linear's weight) in bf16. Both weights are a linear's own layout, hidden
+    contiguous: the axis the kernel reads them along."""
 
     route_W: torch.Tensor
     route_bias: torch.Tensor | None
@@ -64,39 +63,32 @@ def projection_dtype(x: torch.Tensor) -> torch.dtype:
     return torch.bfloat16 if x.is_cuda else torch.float32
 
 
-def hidden_contiguous(route_W: torch.Tensor) -> torch.Tensor:
-    """``route_W [H, hidden, columns]`` stored with its hidden axis contiguous and viewed back: the kernel loads a
-    column's whole hidden run in 16-byte chunks, straight into its MMA fragments."""
-    return route_W.transpose(1, 2).contiguous().transpose(1, 2)
-
-
-def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *,
-                    group: int = 1) -> tuple[RouteFactors, ScaledBlock, Masks, torch.Tensor]:
+def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
+                    ) -> tuple[RouteFactors, ScaledBlock, Masks, torch.Tensor]:
     """``x [B, T, hidden]`` -> ``(RouteFactors, values, Masks, density)``, the operands the prefill takes, the values a
     :class:`~fsla.routing.quant.ScaledBlock` in the ``VALUES`` form, the masks token-packed (:data:`fsla.routing.masks.PREFILL`)
     and the density ``[2, D]`` of those masks (:func:`fsla.routing.masks.density_of_masks`, after the solve; a level-side whose activation
     cannot make exact zeros is 255): the fused kernel's on CUDA with no gradient -- not built on this line
     (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
-    layout = _admitted(x, routing, weights, group)
+    layout = _admitted(x, routing, weights)
     routes, v, read_levels, write_levels, support = _composition(x, routing, layout, weights)
     masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
     return routes, ScaledBlock.quantize(v, quant.VALUES), masks, density_of_masks(routes, masks)
 
 
-def produce_decode(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *,
-                   group: int = 1) -> tuple[RouteFactors, torch.Tensor]:
+def produce_decode(x: torch.Tensor, routing: Routing, weights: ProducerWeights) -> tuple[RouteFactors, torch.Tensor]:
     """``x [B, 1, hidden]`` -> ``(RouteFactors, v)``, the operands the decode step takes: the bundle and the values RAW,
     ``v_proj``'s output as it is (bf16 ``[B, 1, H_w, d_v]``; fp64 on the fp64 reference), no scale and no mask
-    (docs/CONSTITUTION.md#r17; the step ballots its own digits); ``group`` as :func:`produce_prefill` takes it: the fused
+    (docs/CONSTITUTION.md#r17; the step ballots its own digits); the fused
     kernel's on CUDA with no gradient -- not built on this line (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
-    layout = _admitted(x, routing, weights, group)
+    layout = _admitted(x, routing, weights)
     routes, v, _read, _write, _support = _composition(x, routing, layout, weights)
     return routes, v
 
 
-def _admitted(x: torch.Tensor, routing: Routing, weights: ProducerWeights, group: int) -> RouterLayout:
+def _admitted(x: torch.Tensor, routing: Routing, weights: ProducerWeights) -> RouterLayout:
     """The call's layout, after the shapes are checked and the unbuilt fused kernel is refused by name."""
-    layout = routing.layout(group)
+    layout = routing.layout()
     _geometry(x, weights)
     operands = (x, weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W)
     if x.is_cuda and x.dtype != torch.float64 and not requires_backward(*(t for t in operands if t is not None)):
@@ -109,8 +101,8 @@ def _geometry(x: torch.Tensor, weights: ProducerWeights) -> tuple[int, int]:
     ``route_W``'s middle), ``d_v`` is ``v_W``'s rows over the heads. A shape that does not state them is refused naming the shapes."""
     route_W, v_W = weights.route_W, weights.v_W
     if route_W.ndim != 3:
-        raise ValueError(f"route_W must be [H, hidden, columns], got {tuple(route_W.shape)}")
-    num_heads, hidden = route_W.shape[0], route_W.shape[1]
+        raise ValueError(f"route_W must be [H, columns, hidden], got {tuple(route_W.shape)}")
+    num_heads, hidden = route_W.shape[0], route_W.shape[2]
     if x.ndim != 3 or x.shape[-1] != hidden or hidden < 1:
         raise ValueError(f"x must be [B, T, hidden] with hidden = route_W's {hidden} (route_W {tuple(route_W.shape)}), got {tuple(x.shape)}")
     if v_W.ndim != 2 or num_heads < 1 or v_W.shape[0] < num_heads or v_W.shape[0] % num_heads:
@@ -124,7 +116,7 @@ def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weight
     levels, support)``: the bundle, the raw values ``[B, T, H_w, d_v]``, the public levels and the solve's support words."""
     B, T, _ = x.shape
     H_w, d_v = _geometry(x, weights)
-    logits, gain_logits = route_logits(x, routing, weights, group=layout.group)
+    logits, gain_logits = route_logits(x, routing, weights)
     read_bh, write_bh, support = production_routing_levels(logits, layout)
 
     #: THE LEVELS AS THEY ARE: no level need sum to 1 (docs/CONSTITUTION.md#r23). The producer's write gain is its
@@ -141,9 +133,9 @@ def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weight
     return routes, rearrange(v, "b l (h d) -> b l h d", d=d_v), read_levels, write_levels, support
 
 
-def route_logits(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, group: int = 1):
+def route_logits(x: torch.Tensor, routing: Routing, weights: ProducerWeights):
     """The projection step alone: ``(logits, gain_logits)`` as the solve reads them
-    (:func:`fsla.routing.projection.router_logits`), at ``group`` read heads a write head.
+    (:func:`fsla.routing.projection.router_logits`).
 
     TOKEN-MAJOR ``[B, T, H_w, W]`` on the bf16 (CUDA) path -- the GEMM's own output order, so the head axis is free
     (docs/internals/entmax/entmax.md#stream-split); the fp64 and host paths read the flat plane. Named so a gate that
@@ -151,7 +143,7 @@ def route_logits(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *,
     """
     dtype = projection_dtype(x)
     return router_logits(
-        x, weights.route_W, routing.layout(group), route_bias=weights.route_bias, projection_dtype=dtype,
+        x, weights.route_W, routing.layout(), route_bias=weights.route_bias, projection_dtype=dtype,
         token_major=dtype is torch.bfloat16, gain_columns=routing.gain_columns)
 
 
