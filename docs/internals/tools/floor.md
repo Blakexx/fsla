@@ -57,9 +57,15 @@ that is also profiled is timed under the profiler's conditions, so the two are s
 Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
 stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
-A library kernel's runs on a perf cell are one `bazel run //tools:perf_run -- run <arm> <cell> -o DIR`
-([`tools/perf_run.py`](../../../tools/perf_run.py)), in one session on the card. The arm is built on the central cell as a
-timing entry builds it (`measure.provider.timed`). The command makes three things, in order:
+A library kernel's runs on a perf cell are one PERF-CELL ROW, a build of a device action (`bazel/floor.bzl`'s `perf_run`:
+`bazel build //measure/floors:<name>.perf_run.store`, declared in `measure/floors/BUILD.bazel`). Its needs are sm_90a with the
+device and its counters (`sm_90a`, `gpu_exclusive`, `gpu_counters`: the measurements' rule), so Bazel routes it to a platform
+that serves them and the router places it on a provider; a machine that serves none refuses it by name. The action lays out the
+files it is handed as a tree (the library, its stamped variant, the tree's Python) and runs `tools/perf_run.py run <arm> <cell>
+-o DIR` ([`tools/perf_run.py`](../../../tools/perf_run.py)) there with the graph's Nsight Compute, in one session on the card,
+under the device (the platform's, or this machine's GPU lock); its output is the runs as a SAMPLE DIRECTORY at
+`<name>.perf_run`'s label, which the store step stores (`<name>.perf_run.store`). The arm is built on the central cell as a
+timing entry builds it (`measure.provider.timed`). The run makes three things, in order:
 - THE PROFILED RUN, of the shipped build, in `DIR/profiled`. The arm's first launch runs outside the region and one launch inside
   it (`cudaProfilerStart` and `cudaProfilerStop` through torch), under `warpline run --profile`. The metrics are those the
   kernel's floor on the cell expects: `warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or

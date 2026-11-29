@@ -29,6 +29,16 @@ load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
 package(default_visibility = ["//:__pkg__"])
 
+#: what a lab row's actions read of this package: the lab's records' key (`measure/data.py`'s `lab_semantics`)
+filegroup(
+    name = "lab_data",
+    srcs = [
+        "__init__.py",
+        "data.py",
+    ],
+    visibility = ["//tools:__pkg__"],
+)
+
 #: the Python a timing entry's executor imports, beside the library its bundle carries: this package, the `fsla` package,
 #: the contract registry `hardware` and the arm families' one reader with the registry it reads
 filegroup(
@@ -41,6 +51,10 @@ filegroup(
         "//bazel:arms.bzl",
         "//hardware:registry",
         "//tools:arm_families.py",
+    ],
+    visibility = [
+        "//:__pkg__",
+        "//measure/floors:__pkg__",
     ],
 )
 

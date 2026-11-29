@@ -253,7 +253,7 @@
     "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
         "bzlTransitiveDigest": "dvFPU58oQxCyPYGmD1A8KDFGsQSqTXlMPTCzVTDue5o=",
-        "usagesDigest": "zkx5M6HlsCdp0zhWJxvwxXL4Nln2CYrN9pmg6VUH1vM=",
+        "usagesDigest": "/u6p6r9rjqwfoB0X4+Dp8yQADqfTpQt1fNN652w8wa0=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",
           "REPO_MAPPING:,fsla_pypi rules_python++pip+fsla_pypi",
@@ -297,9 +297,13 @@
               "build_file": "@@//bazel:clang_tidy.BUILD"
             }
           },
-          "host_gpu": {
-            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:host_gpu.bzl%host_gpu_repo",
-            "attributes": {}
+          "nsight_compute": {
+            "repoRuleId": "@@fsla_devtools+//bazel/private/repo:pinned.bzl%pinned_repo",
+            "attributes": {
+              "pin": "@@fsla_devtools+//pins:nsight_compute_pin.json",
+              "build": "",
+              "build_file": "@@//bazel:nsight_compute.BUILD"
+            }
           },
           "cuda_tools": {
             "repoRuleId": "@@fsla_devtools+//bazel/private/repo:cuda_toolkit.bzl%cuda_toolkit_repo",

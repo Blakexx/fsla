@@ -3,11 +3,15 @@ the graph's own CUDA rule (`bazel/cuda.bzl`'s `cuda_unit`, the rule that builds 
 parts out and its host's (`kernel_units`, docs/internals/tools/lab.md#units) -- and linked into its binary; the graph's disassemblers read
 each unit's object once (`tools/lab_facts.py`); and the checks -- the SASS checker, the notices' ledger, the declarations'
 (`tools/lab_check.py`) -- are validation actions over those files, a unit's over its own kernels and the experiment's over every unit's
-verdict, so a refusal fails the build. Each experiment's RUN TARGET, `<name>.run`, is the lab (`tools/lab.py`) with that build in its
-runfiles: it runs and stores the experiment, or reads its build, and runs no compiler, no disassembler and no nested build."""
+verdict, so a refusal fails the build. Each experiment's ROWS (`lab_row`, docs/internals/tools/lab.md#rows) are device actions routed by
+their needs, whose outputs are its measurements and its record a sample directory, and the store step that stores it; its RUN TARGET,
+`<name>.lab`, is the lab (`tools/lab.py`) with that build in its runfiles, which reads it. None runs a compiler, a disassembler or a nested
+build."""
 
+load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@rules_cc//cc:defs.bzl", "cc_binary")
-load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "python_inputs", "store_samples")
+load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
 
@@ -171,6 +175,155 @@ _lab_experiment = rule(
           "cubin, the listings, the demangled names, the toolkit's version) and the compile's diagnostics; its checks are the target's validation.",
 )
 
+#: A LAB ROW (docs/internals/tools/lab.md#rows): a build of device actions routed by their needs (fsla-devtools' README.md#gpu-routing;
+#: the measurements' rule, Blake 2026-11-29): the timed repetitions and the traced rows' stamps need the lab's architecture with the
+#: device to itself, the profiler's counts add its counters. No row locks the clock (only the sampled layer and isolation sessions
+#: do) and none needs a quiet host: a row's figures are the device's own clocks and counters
+_TIMED_NEEDS = [_ARCH, "gpu_exclusive"]
+_COUNTED_NEEDS = [_ARCH, "gpu_exclusive", "gpu_counters"]
+
+#: each action's stated timeout, seconds (the router places a step on a provider whose box outlives it): the timed run's kill
+#: timeout (`--timeout`, 900) and a margin; a profiled run replays every kernel once a counter group
+_TIMED_TIMEOUT_S = 1200
+_COUNTED_TIMEOUT_S = 1800
+
+#: the row's settings, build flags of `//measure/lab` (measure/lab/BUILD.bazel): each is in the actions' keys, so a row held
+#: to another grid or condition is another row and a new take is a new sample
+_ROW_SETTINGS = {
+    "_reps": "//measure/lab:reps",
+    "_blocks": "//measure/lab:blocks",
+    "_force": "//measure/lab:force",
+    "_variant": "//measure/lab:variant",
+    "_no_counters": "//measure/lab:no_counters",
+    "_metrics": "//measure/lab:metrics",
+    "_take": "//measure/lab:take",
+}
+
+def _setting(ctx, name):
+    return getattr(ctx.attr, name)[BuildSettingInfo].value
+
+def _row_attrs():
+    return {name: attr.label(default = label) for name, label in _ROW_SETTINGS.items()} | {
+        "experiment": attr.label(mandatory = True, providers = [OutputGroupInfo], doc = "the experiment's target (`lab_experiment`)"),
+        "source": attr.label(mandatory = True, allow_single_file = [".cu"], doc = "its source: its QUESTION, read into the record"),
+        "stamp": attr.label(mandatory = True, allow_single_file = True, doc = "the workspace's stamp, the commit the record names"),
+        "record": attr.string(mandatory = True, doc = "the label the record is stored at: `@<workspace>//<package>:<name>.run`"),
+        "_lab": attr.label(default = "//tools:lab.py", allow_single_file = True),
+        "_sources": attr.label(default = "//tools:lab_row_sources", doc = "what the lab's driver imports in a row's action"),
+        "_warpline": attr.label(default = "@warpline//:warpline"),
+        "_venv": attr.label(default = VENV),
+    }
+
+def _row_action(ctx, command, out, extra, inputs, device = None):
+    """`tools/lab.py <command>` over the experiment's build, into `out`: on the environment's interpreter, handed the build,
+    the stamp and the record's label as a run target is; a device action where `device` is its platform's backend."""
+    name = ctx.attr.experiment.label.name
+    binary = [f for f in ctx.files.experiment if f.basename == "%s.%s" % (name, _ARCH)]
+    if len(binary) != 1:
+        fail("%s: %s builds no %s.%s" % (ctx.label, ctx.attr.experiment.label, name, _ARCH))
+    package, warpline = warpline_root(ctx, ctx.attr._warpline)
+    env = environment(ctx, ctx.attr._venv)
+    args = ctx.actions.args()
+    args.add(ctx.file._lab)
+    args.add_all(["--built", binary[0].dirname, "--stamp", ctx.file.stamp, "--label", ctx.attr.record, name, command])
+    args.add("--out", out.path)
+    args.add_all(extra)
+    ctx.actions.run(
+        #: the environment's interpreter (its launcher, with its runfiles): torch, fsla-devtools' store contract and locks
+        executable = env.tool,
+        arguments = [args],
+        inputs = depset([ctx.file._lab, ctx.file.source, ctx.file.stamp, env.key] + warpline + inputs + (device.inputs if device else []),
+                        transitive = [ctx.attr.experiment[DefaultInfo].files, ctx.attr._sources[DefaultInfo].files]),
+        outputs = [out],
+        env = (device.env if device else {}) | {"FSLA_WARPLINE_PYTHON": package.dirname.removesuffix("/warpline")},
+        exec_group = DEVICE if device else None,
+        mnemonic = "LabRow" + command.capitalize(),
+        progress_message = "%s: %s" % ("Measuring %{label} on its platform" if device else "Writing %{label}'s record", command),
+    )
+
+def _lab_device_impl(ctx):
+    out = ctx.actions.declare_directory(ctx.label.name)
+    extra, inputs = ["--take", _setting(ctx, "_take") or "0"], []
+    if ctx.attr.command in ("timed", "counted"):
+        extra += ["--blocks", str(_setting(ctx, "_blocks"))]
+    if ctx.attr.command == "timed":
+        extra += ["--reps", str(_setting(ctx, "_reps"))] + (["--force"] if _setting(ctx, "_force") else [])
+    if ctx.attr.command == "counters":
+        extra += ["--metric=" + m for m in _setting(ctx, "_metrics")]
+    if ctx.attr.command in ("counted", "counters"):
+        extra += ["--ncu", ctx.file._ncu.path]
+        inputs += ctx.files._ncu_files
+    #: the experiment's checks must have passed: its verdict (the validation output) is an input of every device action
+    inputs += ctx.attr.experiment[OutputGroupInfo]._validation.to_list()
+    _row_action(ctx, ctx.attr.command, out, extra, inputs, device = device_backend(ctx))
+    return [DefaultInfo(files = depset([out]))]
+
+_lab_device = rule(
+    implementation = _lab_device_impl,
+    exec_groups = DEVICE_EXEC_GROUPS,
+    attrs = _row_attrs() | {
+        "command": attr.string(mandatory = True, values = ["timed", "counted", "counters"], doc = "the lab's row command the action runs"),
+        "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = config.exec(DEVICE)),
+        "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = config.exec(DEVICE)),
+    },
+    doc = "A lab row's device action (`lab.py timed|counted|counters`): its measurement a directory, an ordinary build output, " +
+          "cached and keyed on the platform it ran on; a counters row's a sample directory.",
+)
+
+def _lab_sample_impl(ctx):
+    out = ctx.actions.declare_directory(ctx.label.name)
+    timed = ctx.attr.timed[DefaultInfo].files.to_list()
+    extra, inputs = ["--timed", timed[0].path], timed
+    if ctx.attr.counted:
+        counted = ctx.attr.counted[DefaultInfo].files.to_list()
+        extra += ["--counted", counted[0].path]
+        inputs += counted
+    else:
+        extra += ["--no-counters", _setting(ctx, "_no_counters")]
+    extra += ["--blocks", str(_setting(ctx, "_blocks"))] + (["--force"] if _setting(ctx, "_force") else [])
+    if _setting(ctx, "_variant"):
+        extra += ["--variant", _setting(ctx, "_variant")]
+    _row_action(ctx, "sample", out, extra, inputs)
+    return [DefaultInfo(files = depset([out]))]
+
+_lab_sample = rule(
+    implementation = _lab_sample_impl,
+    attrs = _row_attrs() | {
+        "timed": attr.label(mandatory = True, doc = "the row's timed action (`<name>.timed`)"),
+        "counted": attr.label(doc = "the row's counted action (`<name>.counted`); none where the row declares a host that grants no counters"),
+    },
+    doc = "A lab row's record (`lab.py sample`): the checks again, the budgets over the counted action's counters, and the record " +
+          "as a SAMPLE DIRECTORY (fsla-devtools' store_step), at the label `record` names, which the store step stores.",
+)
+
+def lab_row(name, experiment, src, timeout_s = _TIMED_TIMEOUT_S, counted_timeout_s = _COUNTED_TIMEOUT_S):
+    """THE EXPERIMENT'S ROWS (docs/internals/tools/lab.md#rows), every one `manual`: `<name>.timed` and `<name>.counted`, its device
+    actions (`_TIMED_NEEDS`, `_COUNTED_NEEDS`); `<name>.run`, the record they make, a sample directory at the label
+    `@<workspace>//<package>:<name>.run`; `<name>.counters`, a counters row's device action, its own sample directory; and
+    `<name>.store` and `<name>.counters.store`, the store step over each (fsla-devtools' `store_samples`). A machine that serves no
+    platform for a row's needs refuses it by name (`no_platform_serves_<needs>`); one that mounts no store refuses its store."""
+    common = {
+        "experiment": experiment,
+        "source": src,
+        "stamp": ":stamp",
+        "record": "@%s//%s:%s.run" % (native.module_name(), native.package_name(), name),
+        "tags": ["manual"],
+    }
+    _lab_device(name = name + ".timed", command = "timed", **(common | device_routing(name + ".timed", _TIMED_NEEDS, timeout_s)))
+    _lab_device(name = name + ".counted", command = "counted", **(common | device_routing(name + ".counted", _COUNTED_NEEDS, counted_timeout_s)))
+    _lab_device(name = name + ".counters", command = "counters", **(common | device_routing(name + ".counters", _COUNTED_NEEDS, counted_timeout_s)))
+    _lab_sample(
+        name = name + ".run",
+        timed = ":%s.timed" % name,
+        counted = select({
+            "//measure/lab:counted_rows": ":%s.counted" % name,
+            "//conditions:default": None,
+        }),
+        **common
+    )
+    store_samples(name = name + ".store", samples = [":%s.run" % name], venv = VENV)
+    store_samples(name = name + ".counters.store", samples = [":%s.counters" % name], venv = VENV)
+
 def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
     """The lab experiment `name` (`src`, its source): its units, its binary, the outputs the lab reads and its run target
     `<name>.run` (the package's `:stamp`, `workspace_stamp`, the commit its records name). `includes`: the sources of
@@ -228,10 +381,14 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
             },
         )
 
-    #: THE EXPERIMENT'S RUN TARGET: `bazel run //measure/lab:<name>.run` measures and stores it (`lab run`), and
-    #: `-- <command> ...` is any other lab command that reads its build (`sass`, `ncu`, `ledger`, `waits`, `steps`)
+    #: THE EXPERIMENT'S ROWS: `bazel build //measure/lab:<name>.store` measures it on a platform its needs route it to and stores
+    #: its record (`lab_row`)
+    lab_row(name = name, experiment = ":" + name, src = src)
+
+    #: THE EXPERIMENT'S RUN TARGET: `bazel run //measure/lab:<name>.lab -- <command> ...`, a lab command that reads its build
+    #: (`sass`, `ledger`, `waits`, `steps`)
     lab_run(
-        name = name + ".run",
+        name = name + ".lab",
         experiment = ":" + name,
         library = "@warpline//:warpline",
         stamp = ":stamp",

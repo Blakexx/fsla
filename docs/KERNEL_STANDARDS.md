@@ -262,9 +262,11 @@ The commit gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same t
 allowlist is one entry a call site, each citing a graph rule whose action runs the step or one of the clauses below.
 WHAT STAYS OUTSIDE THE GRAPH, and why (the only clauses; a step outside the graph that none of them names moves into a
 graph rule):
-- (a) THE PROFILER, on the host that grants its counters: `ncu` runs from the tool that reads its counters (`tools/lab.py`)
-  on the host whose driver grants them, which a sandboxed action
-  does not choose and a rented host may refuse (Blake, 2026-11-07: "can we not start with vast, and then when we actually need to
+- (a) THE PROFILER OF A READING COMMAND, on the host that grants its counters: the lab's `ledger` (`bazel run
+  //measure/lab:<name>.lab -- ledger`) runs `ncu` on the host it is run on, whose driver must grant them. A lab row's and a
+  perf-cell row's profiled runs are no such step: they are device actions that declare `gpu_counters`, routed to a platform that
+  grants them (Blake, 2026-11-29: "Measurements declare their needs like tests"; docs/internals/tools/lab.md#rows). The reading
+  command stays outside because a rented host may refuse it (Blake, 2026-11-07: "can we not start with vast, and then when we actually need to
   profile etc, we can find the best path forward"; §16 addendum 4 above: a gate that reads profiler counters runs on a host that grants them).
 - (b) MEASUREMENT'S OWN WORKERS AND LOCKS: a measurement session runs its workers and takes the GPU and the clock as
   machine-wide locks, which Bazel cannot give an action: the timing session's program (fsla-devtools'
@@ -885,12 +887,12 @@ method is a procedure with a gate, not a memory.
    kernel's phases (its `//:` headings) against the line items. A restated budget names the price that was wrong and
    corrects the list in the same commit; the stated-against-measured record is
    docs/internals/tools/budgets.md#ledger. Convergence regions inside a budgeted kernel's loops (`BSSY`/`BSYNC`,
-   `BRA.DIV`) are removed by item 9's source patterns or declared (`LOOP_CONVERGENCE`); `tools/lab.py run` refuses an
+   `BRA.DIV`) are removed by item 9's source patterns or declared (`LOOP_CONVERGENCE`); a lab row's record (`tools/lab.py sample`) refuses an
    undeclared one.
 14. EVERY RUN PRINTS THE STANDARD COUNTERS (amended 2026-11-23, Blake's approval of this wording; the priced report it
    replaces could price no built architecture): for every kernel, instructions by pipe, shared-memory traffic by
    kind, L2 sectors, each pipe's measured busy share and the stall reasons
-   ([`tools/pipe_counters.py`](internals/tools/pipe_counters.md), printed by `tools/lab.py run`). A count times a
+   ([`tools/pipe_counters.py`](internals/tools/pipe_counters.md), printed by a lab row's record, `tools/lab.py sample`). A count times a
    rate gives the floor of perfect overlap and full use (§28): a bound to measure a kernel against. It is never by
    itself a prediction for a composed kernel, which comes from its timeline ([the stepped-kernel rule](#stepped)). A hand-off
    measured only inside the composed window hid a binding integer pipe that no gate printed: the measured busy
@@ -911,15 +913,15 @@ method is a procedure with a gate, not a memory.
    `UBLKCP`, `UTMA*`) or a barrier arrival (`SYNCS.ARRIVE`, `BAR.ARV`); register moves, address and predicate
    arithmetic, `LDC` and `WARPGROUP.ARRIVE` are not -- counts one. `tools/lab.py waits` prints, beside it and
    never as a refusal, each wait's candidates to precede it.
-ENFORCED: `tools/lab.py run` reads each budgeted kernel's executed instructions by class (ncu's per-opcode counts),
-prints them against the budget, and refuses to record a variant over it (`--force` to record a known-over variant on
-purpose). The SASS gate (§20) refuses, on every function of every build, conversion-unit instructions and global
+ENFORCED: a lab row's record (`tools/lab.py sample`) reads each budgeted kernel's executed instructions by class (ncu's per-opcode counts,
+its counted action's), prints them against the budget, and refuses to record a variant over it (`--//measure/lab:force` to record a
+known-over variant on purpose). The SASS gate (§20) refuses, on every function of every build, conversion-unit instructions and global
 accesses other than the family's staged copy inside an innermost MMA loop; a kernel built before the rule whose steps
 still read global memory is a named debt with what replaces it, and the list only shrinks; no kernel keeps the
 conversion unit in a step but a hopper one under item 6's amendment, so it names no such debt. A
 lab variant that keeps one on purpose declares STEP_XU or STEP_GLOBAL, and an instrument's probe declares it beside its
 source (§20).
-`tools/lab.py run` also records no variant whose output check failed, and (past the experiments recorded before the
+A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and (past the experiments recorded before the
 rule, its named debts) none without a check or a stated reason, and builds no MMA kernel without a budget or exemption.
 Measured: `read_image` (sm_86, the branch's).
 

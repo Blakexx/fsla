@@ -807,7 +807,7 @@ class Bench {
 
   //: THE INSTRUCTION BUDGET (KERNEL_STANDARDS section 29): a kernel whose demangled name matches `kernel` executes at
   //: most `max` instructions of opcode class `cls` (warpline's `instruction_class` classes: `tensor`, `shared load`, `global`, ...) per tensor-pipe instruction,
-  //: stated from the design's operation count before its code; `tools/lab.py run` reads the executed counts (ncu) and
+  //: stated from the design's operation count before its code; a lab row (`tools/lab.py sample`) reads the executed counts (ncu) and
   //: refuses to record a variant over it
   void budget(const std::string& kernel, const char* cls, double max) const {
     if (!expect_only) return;
@@ -825,7 +825,7 @@ class Bench {
     std::printf("{\"lab\": \"exempt\", \"kernel\": \"%s\", \"reason\": \"%s\"}\n", escaped.c_str(), reason);
   }
 
-  //: A VARIANT'S OUTPUTS CHECKED against a host reference (KERNEL_STANDARDS section 29): `tools/lab.py run` records no
+  //: A VARIANT'S OUTPUTS CHECKED against a host reference (KERNEL_STANDARDS section 29): a lab row (`tools/lab.py timed`) records no
   //: variant whose check failed, nor one with neither a check nor `unchecked`; `detail` says what was compared
   void check(const std::string& variant, bool ok, const std::string& detail) const {
     std::printf("{\"lab\": \"check\", \"variant\": \"%s\", \"ok\": %s, \"detail\": \"%s\"}\n", variant.c_str(),
@@ -838,7 +838,7 @@ class Bench {
   }
 
   //: THE UNIT a kernel without MMAs is budgeted per: its first launch does `n` of them (a box-window colored, say), so
-  //: `tools/lab.py run` divides its executed counts by `n` where an MMA kernel's divide by its MMAs
+  //: a lab row (`tools/lab.py sample`) divides its executed counts by `n` where an MMA kernel's divide by its MMAs
   void units(const std::string& kernel, const char* unit, long long n) const {
     if (!expect_only) return;
     std::string escaped;

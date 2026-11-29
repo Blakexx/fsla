@@ -64,10 +64,10 @@ AR = "program dependence on compiler-inserted WG.AR in divergent path"
 
 
 def binary_with(tmp_path, *lines, declared=()):
-    """A built experiment whose binary's `--expect` prints the declarations, with the notices of its build beside it."""
+    """A built experiment whose graph-written `--expect` lines are the declarations, with the notices of its build beside it."""
     built = lab.Built(tmp_path, "x", "sm_90a")
-    built.binary.write_text("#!/bin/sh\n" + "".join(f"echo '{d}'\n" for d in declared))
-    built.binary.chmod(0o755)
+    built.binary.write_text("")
+    built.binary.with_name(f"{built.binary.name}.expect").write_text("".join(f"{d}\n" for d in declared))
     lab.notices(built).write_text("\n".join(lines) + "\n")
     built.part("units").write_text("1\n")
     return built

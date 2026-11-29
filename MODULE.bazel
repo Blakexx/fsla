@@ -60,7 +60,13 @@ environment.pinned(
     build_file = "//bazel:clang_tidy.BUILD",
     pin = "@fsla_devtools//pins:clang_tidy_pin.json",
 )
-environment.host_gpu(name = "host_gpu")
+#: THE KERNEL PROFILER, the pinned Nsight Compute: the CLI of its target directory and the files it runs with, an input of
+#: the lab's counted rows (bazel/lab.bzl), so a box profiles with the graph's own and never a machine's install
+environment.pinned(
+    name = "nsight_compute",
+    build_file = "//bazel:nsight_compute.BUILD",
+    pin = "@fsla_devtools//pins:nsight_compute_pin.json",
+)
 environment.tree(name = "fsla_tree")
 environment.cuda_toolkit(
     name = "cuda_tools",
@@ -99,7 +105,7 @@ environment.host_toolchain(
     pin = "@fsla_devtools//pins:host_toolchain_pin.json",
     python = "@python_3_14_host//:python",
 )
-use_repo(environment, "clang_tidy", "cuda_tools", "docrefs", "fsla_cells", "fsla_data", "host_toolchain", "host_gpu", "mold", "fsla_env", "fsla_tree", "uv")
+use_repo(environment, "clang_tidy", "cuda_tools", "docrefs", "fsla_cells", "fsla_data", "host_toolchain", "mold", "nsight_compute", "fsla_env", "fsla_tree", "uv")
 
 python = use_extension("@rules_python//python/extensions:python.bzl", "python")
 python.toolchain(python_version = "3.14", is_default = True)

@@ -10,7 +10,7 @@ reading. The module imports nothing outside the standard library, because the la
 `pipe_counters.py` holds the ONE list of the profiler's counters, each metric once: `METRICS` (a short name for each of
 the instructions by pipe, the shared-memory pipe's traffic by kind, L2 sectors, elapsed cycles and the profiler's own
 busy shares of issue, the integer and the FMA pipes) and `STALLS` (the stall reasons, `stall_metric`); `metric_names()`
-is the whole set, which `tools/lab.py run` asks `ncu` for on every experiment kernel (its first launch). `short` turns
+is the whole set, which a lab row's counted action (`tools/lab.py counted`) asks `ncu` for on every experiment kernel (its first launch). `short` turns
 `ncu`'s values by metric name into a launch's counters by short name, an absent one 0, with `stalls` by reason; a metric
 the card or the profiler does not collect reads 0 and is named in the launch's `uncollected`, in the report and in the
 record. `sms` is the launch's SM count (elapsed cycles summed over their average).

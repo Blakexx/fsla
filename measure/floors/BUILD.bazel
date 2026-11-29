@@ -10,7 +10,7 @@ floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "pytest_tier", "tree_part")
-load("//bazel:floor.bzl", "kernel_floor")
+load("//bazel:floor.bzl", "kernel_floor", "perf_run")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()
@@ -66,7 +66,7 @@ kernel_floor(
 
 #: THE LIBRARY'S KERNELS' GATES, each on its perf cell at the H100's shipped rates, over its STAMPED run's manifest (the stamped
 #: variant, `//:library_stamped`: `<name>.stamped.run.manifest.json`, the time) and its PROFILED run's (the shipped build:
-#: `<name>.profiled.run.manifest.json`, the counters), both made by one `bazel run //tools:perf_run -- run` on the card. They are
+#: `<name>.profiled.run.manifest.json`, the counters), both made by one perf-cell row on the card (`perf_run`, below). They are
 #: OWED (one H100 hold): the labels are named here and the files do not exist yet, so each gate is `manual` -- out of `:floor`
 #: and `//:gate` until its runs are stored (tools/coverage.json's `floor` rows). Its bound builds now:
 #: `bazel build //measure/floors:<name>_bound`.
@@ -89,6 +89,16 @@ H100 = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
     "softmax_forward",
     "softmax_backward",
 ]]
+
+#: THE ENTMAX FAMILY'S PERF-CELL ROW: the solve's launches on the timing session's cell, its metrics those the forward factor's floor
+#: expects -- `bazel build //measure/floors:entmax_solve.perf_run.store` runs it on a platform its needs route it to and stores its
+#: runs (docs/internals/tools/floor.md#the-runs), which the four gates above name once stored
+perf_run(
+    name = "entmax_solve",
+    arm = "entmax_solve",
+    cell = "layer-alt-entmax1.5-64x64-T2048",
+    work = "factor_forward",
+)
 
 #: the mask-preparation pass on the long alternating carry cell (each side one level of 256 digits at 4 live a token)
 kernel_floor(

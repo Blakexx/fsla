@@ -84,7 +84,7 @@ Not a checklist: the session program and the runner's setup do each of these, an
 | clock lock | the machine's clock lock (`fsla_devtools.locks.clock`, the dev config's `clock.json`), engaged by its first holder and released by its last, so another process finishing never unlocks it mid-session; proven by the clock reader (`//measure:clock`, this binary's read of the SM clock) before the members set up and after the last call, and a read off the lock fails the session. A host whose dev config declares no lock is refused unless the session's `claim` is `unlocked`, and a host that declares one refuses a session that names no clock reader. Every session target in fsla and fsla-bench claims `unlocked`, so a host that declares a lock locks and proves it and a host that declares none (the rented card's container) is measured unlocked; the semantics say which (`clock`: `locked` or `unlocked`), so a locked and an unlocked session are never one record. |
 | binary identity | building an arm refuses a binary whose build record marks it an iteration build or that lacks an arm its tree declares, and asks the device for the subject's family stamp, refusing the arm without it: a path or a hash passes against a stale extension, a device-side fact does not. |
 | extension identity | each worker reports the file every module the entry `binds` (`fsla` and the extension) was loaded from, and a file outside the entry's bundle refuses the member: an import path that names another tree (a checkout's venv, another output base) otherwise answers with that tree's kernel while the record carries this tree's commit. |
-| tree identity | every bundle carries its workspace's stamp -- the commit and the sha256 of its uncommitted tracked diff -- and every stored session names each bundle's; a stored number names a commit, so the store refuses a sample whose checkouts carry uncommitted changes (a measured variant is a commit; `--no-store` keeps the run unrecorded, the lab's in its scratch store), a workspace that stamps no commit is refused, and a status command that fails fails the build. |
+| tree identity | every bundle carries its workspace's stamp -- the commit and the sha256 of its uncommitted tracked diff -- and every stored session names each bundle's; a stored number names a commit, so the store refuses a sample whose checkouts carry uncommitted changes (a measured variant is a commit; `--no-store` keeps the run unrecorded, a lab row's unstored sample is its build output), a workspace that stamps no commit is refused, and a status command that fails fails the build. |
 
 ## The host a measurement runs on
 
@@ -372,8 +372,10 @@ lab's pages and its `trace`/`path`, the floor model (`tools/carry_floor.py`), th
 read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A LAB RECORD is read through one function,
 `lab_record(experiment, arch)` (with `blocks` or `variant` where the question is another's): the newest sample of the
 run's record its question keys (`lab_semantics`: the experiment, the architecture, the kind -- `run` or `counters` --
-the grid it was held to and a named condition), its traced rows the sample's parts. `bazel run //measure/lab:NAME.run`
-stores a new sample into the store's checkout (at its own label), never this tree, and it becomes citable when a commit
+the grid it was held to and a named condition), its traced rows the sample's parts. A LAB ROW is a build of device actions
+routed by their needs, whose output is the sample ([`internals/tools/lab.md`](internals/tools/lab.md#rows)): `bazel build
+//measure/lab:NAME.store` measures on a platform that serves them and the store step stores the sample into the store's
+checkout (at `NAME.run`'s label), never this tree, and it becomes citable when a commit
 of the data repository holding it is pushed and the pin moves to it. A sample marked `backfilled` holds a file the data
 repository kept as written, its bytes the output unchanged, with the file's path in its mark.
 
@@ -404,7 +406,7 @@ and a timing only compares within the session that interleaved it.
 | `@fsla//:container_check` | `bazel run //:container_check` | the devbox image's digest | the steps, each timed, and the cold start |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
-| `@fsla//measure/lab:<experiment>.run` | `bazel run //measure/lab:<experiment>.run` (`run`, and `-- ncu`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, the kernels, the counters) and its traced rows as parts |
+| `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, the kernels, the counters) and its traced rows as parts |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and

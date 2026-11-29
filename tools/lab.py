@@ -3,33 +3,36 @@
 """THE LAB: small CUDA experiments whose measurements become kernel rules (docs/internals/tools/lab.md).
 
 An experiment is one `measure/lab/experiments/<name>.cu` built on `measure/lab/lab.cuh`, and one target of the graph
-(`//measure/lab:<name>`, bazel/lab.bzl): the graph's CUDA rule compiles it for sm_90a, its disassemblers read its code, and
-its run target (`//measure/lab:<name>.run`) hands this driver what the target built -- it runs no compiler, no disassembler
-and no build. It reads the SASS and refuses to measure unless every expectation the experiment declares holds (an
-instruction the experiment means to time is really there -- ptxas deletes work whose result is dead) and every notice the
-toolkit printed is allowed by the ledger (a kernel that touches local memory is the toolkit's own warning); then it checks
-the GPU is quiet, runs the repetitions, flags a result whose samples spread, and stores the record through the results
-store (`fsla_devtools.results`) at its run target's label: a sample of the record its question keys (`measure/data.py`'s
-`lab_semantics`), its traced rows the sample's parts.
+(`//measure/lab:<name>`, bazel/lab.bzl): the graph's CUDA rule compiles it for sm_90a and its disassemblers read its code;
+this driver runs no compiler, no disassembler and no build. A LAB ROW IS A BUILD (docs/internals/tools/lab.md#rows): its
+device actions, routed by their needs to a platform that serves them (`timed` on sm_90a with the device to itself, `counted`
+and `counters` with its counters too), each take the GPU and write their measurement as an action output; `sample` reads
+the SASS again and refuses unless every expectation the experiment declares holds (an instruction the experiment means to
+time is really there -- ptxas deletes work whose result is dead) and every notice the toolkit printed is allowed by the
+ledger, and writes the record as a SAMPLE DIRECTORY (fsla-devtools' `store_step`) at the run target's label: a sample of the
+record its question keys (`measure/data.py`'s `lab_semantics`), its traced rows and profiled launches the sample's parts,
+which the store step stores.
 
-    bazel run //measure/lab:smem_rates.run [-- run [--reps 7] [--force] [--blocks N] [--no-store]]
-    bazel run //measure/lab:smem_rates.run -- sass [KERNEL_REGEX] [--full]
-    bazel run //measure/lab:smem_rates.run -- ncu --metric lts__t_sectors_srcunit_tex_op_read.sum [--no-store]
+    bazel build //measure/lab:smem_rates.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
+    bazel build //measure/lab:smem_rates.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
+    bazel run //measure/lab:smem_rates.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
-    bazel run //tools:lab -- trace carry_window [--blocks N] [--row REGEX]
+    bazel run //tools:lab -- trace carry_window [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- page carry_window --instance LABEL
 
-A record is stored in the store's checkout (the dev config's `store.root`), cited once a pushed commit of it is the
-pin; `--no-store` keeps it in a store under the scratch space, which `trace` and `path` read with `--data`. Every
-command that reads the experiment's build runs from its run target; the build's validation is its checks (a refusal
-fails the build), and `run` and `ncu` check again what they read. `ncu` reads hardware counters per kernel (the
-median over its launches) where a question is about traffic rather than time. An experiment that reads data (a cell's
-routing, say) has a `<name>.inputs.py` beside it whose `write(directory)` writes the files; the driver runs it first,
-passes `--inputs <directory>`, and records each file's digest.
+A record is stored in the store's checkout (the dev config's `store.root`, the store step's results mount), cited once a
+pushed commit of it is the pin; `bazel build //measure/lab:<name>.run` alone keeps the sample directory a build output,
+which `trace` and `path` read with `--sample`. The commands that read the experiment's build run from its run target
+(`//measure/lab:<name>.lab`); the build's validation is its checks (a refusal fails the build), and `sample` and `counters`
+check again what they read. `counters` reads hardware counters per kernel (the median over its launches) where a question
+is about traffic rather than time. An experiment that reads data (a cell's routing, say) has a `<name>.inputs.py` beside it
+whose `write(directory)` writes the files; the device action runs it first, passes `--inputs <directory>`, and records each
+file's digest.
 """
 from __future__ import annotations
 
 import argparse
+import ctypes
 import datetime
 import functools
 import hashlib
@@ -80,10 +83,32 @@ def _pinned():
     return data
 
 
-#: WHAT AN EXPERIMENT'S RUN TARGET HANDS THE DRIVER (`--built`, `--stamp`, `--label`; bazel/defs.bzl's `lab_run`): the
-#: directory its build lies in, the workspace's stamp and its own label, which its records are stored at; empty where the
-#: driver runs from `//tools:lab`, which hands no build
+#: WHAT AN EXPERIMENT'S TARGETS HAND THE DRIVER (`--built`, `--stamp`, `--label`: bazel/defs.bzl's `lab_run`, and a lab
+#: row's actions, bazel/lab.bzl): the directory its build lies in, the workspace's stamp and the label its records are
+#: stored at; in a row's action also `scratch` (the action's own temporary directory) and `ncu` (the graph's profiler,
+#: `@nsight_compute`); empty where the driver runs from `//tools:lab`, which hands no build
 HANDED: dict[str, object] = {}
+
+#: THE MARK of a platform that holds the device for its action (fsla-devtools' `device.bzl` `HELD`): an executor's,
+#: whose resources admit one exclusive step at a time; on this machine's own platform a row's action takes the GPU lock
+HELD = "FSLA_GPU_LOCK_HELD"
+
+
+def scratch(name: str) -> Path:
+    """A scratch directory `name`: the row's action's own (`HANDED["scratch"]`), else the dev config's."""
+    if "scratch" in HANDED:
+        path = HANDED["scratch"] / name
+        path.mkdir(parents=True, exist_ok=True)
+        return path
+    return _dev_config().scratch(name)
+
+
+def ncu() -> str:
+    """The Nsight Compute CLI a profiled run takes: the graph's (`@nsight_compute`), which a row's action hands in (`--ncu`)."""
+    if "ncu" not in HANDED:
+        raise SystemExit("lab: a profiled run takes the graph's Nsight Compute, which a row's action and the run target hand it "
+                         "(`bazel build //measure/lab:<name>.run`, `bazel run //measure/lab:<name>.lab -- ledger`)")
+    return str(HANDED["ncu"])
 
 
 def workspace_stamp() -> dict:
@@ -98,11 +123,6 @@ def stamped_git() -> dict:
     return {"sha": found["git_sha"], "dirty": found["diff_sha256"] is not None}
 
 
-def scratch_store() -> Path:
-    """`--no-store`'s store: a data repository's layout under the scratch space (`records/`), read by `--data`."""
-    return _dev_config().scratch("lab") / "store"
-
-
 def experiments() -> dict[str, Path]:
     return {p.stem: p for p in sorted(EXPERIMENTS.glob("*.cu"))}
 
@@ -114,10 +134,39 @@ def question(path: Path) -> str:
     return found.group(1) if found else "(no QUESTION in the header)"
 
 
-def smi(*query: str) -> list[str]:
-    out = subprocess.run(["nvidia-smi", f"--query-gpu={','.join(query)}", "--format=csv,noheader,nounits"],
-                         capture_output=True, text=True, check=True).stdout
-    return [field.strip() for field in out.splitlines()[0].split(",")]
+@functools.cache
+def _nvml() -> ctypes.CDLL:
+    """THE DRIVER'S MANAGEMENT LIBRARY (`libnvidia-ml`), initialized: what `nvidia-smi` reads, loaded from the driver's
+    libraries a device action's platform hands it (the sandbox mounts them, `LD_LIBRARY_PATH`; no `nvidia-smi` is there)."""
+    try:
+        lib = ctypes.CDLL("libnvidia-ml.so.1")
+    except OSError as e:
+        raise SystemExit(f"lab: the driver's libnvidia-ml.so.1 is not loadable here ({e}): a row runs where its platform "
+                         "hands it the driver") from None
+    if lib.nvmlInit_v2():
+        raise SystemExit("lab: the driver's management library did not initialize (nvmlInit_v2)")
+    return lib
+
+
+class _Utilization(ctypes.Structure):
+    _fields_ = [("gpu", ctypes.c_uint), ("memory", ctypes.c_uint)]
+
+
+def driver_version() -> str:
+    """The driver's version (`nvidia-smi --query-gpu=driver_version`'s)."""
+    buf = ctypes.create_string_buffer(80)
+    if _nvml().nvmlSystemGetDriverVersion(buf, len(buf)):
+        raise SystemExit("lab: the driver's management library names no driver version")
+    return buf.value.decode()
+
+
+def utilization() -> int:
+    """The first device's GPU utilization now, percent (`nvidia-smi --query-gpu=utilization.gpu`'s)."""
+    handle, found = ctypes.c_void_p(), _Utilization()
+    if _nvml().nvmlDeviceGetHandleByIndex_v2(0, ctypes.byref(handle)) or \
+            _nvml().nvmlDeviceGetUtilizationRates(handle, ctypes.byref(found)):
+        raise SystemExit("lab: the driver's management library reads no utilization of device 0")
+    return int(found.gpu)
 
 
 #: THE LAB'S ARCHITECTURE: the graph's targets are built for it alone (bazel/lab.bzl; Hopper is the one architecture of this tree)
@@ -186,16 +235,16 @@ class Built:
 
 
 def build(name: str, arch: str, command: str) -> Built:
-    """THE EXPERIMENT'S BUILD, as its run target hands it (`//measure/lab:<name>.run`: the graph's CUDA rule, its
-    disassemblers, its checks as the build's validation), cached and shared as any target is; `command` is refused where
-    the driver was handed no build (`//tools:lab`)."""
+    """THE EXPERIMENT'S BUILD, as its targets hand it (`//measure/lab:<name>.lab` and a row's actions: the graph's CUDA
+    rule, its disassemblers, its checks as the build's validation), cached and shared as any target is; `command` is
+    refused where the driver was handed no build (`//tools:lab`), and a device of another architecture by name."""
     if "built" not in HANDED:
-        raise SystemExit(f"lab: `{command}` reads the experiment's build: `bazel run //measure/lab:{name}.run -- {command} ...`")
+        raise SystemExit(f"lab: `{command}` reads the experiment's build: `bazel run //measure/lab:{name}.lab -- {command} ...`")
     if arch != ARCH:
         raise SystemExit(f"lab: the graph builds the lab's experiments for {ARCH} alone, not {arch}")
     exp = Built(HANDED["built"], name, arch)
     if not exp.binary.exists():
-        raise SystemExit(f"lab: the run target handed no {exp.binary.name} in {HANDED['built']}")
+        raise SystemExit(f"lab: its target handed no {exp.binary.name} in {HANDED['built']}")
     return exp
 
 
@@ -252,9 +301,13 @@ STATED: dict[Path, list[dict]] = {}
 
 
 def stated(binary: Path) -> list[dict]:
-    """Every line the experiment's binary states (`--expect`)."""
+    """Every line the experiment's binary states (`--expect`), as the graph wrote them beside it (`<binary>.expect`,
+    bazel/lab.bzl's `LabExpect`)."""
     if binary not in STATED:
-        lines = subprocess.run([str(binary), "--expect"], capture_output=True, text=True, check=True).stdout
+        graph = binary.with_name(f"{binary.name}.expect")
+        if not graph.is_file():
+            raise SystemExit(f"lab: {graph} does not exist: an experiment's target writes what its binary states beside it")
+        lines = graph.read_text()
         STATED[binary] = [json.loads(line) for line in lines.splitlines()]
     return STATED[binary]
 
@@ -880,7 +933,7 @@ def quiet() -> int:
     """The lowest GPU utilization over three looks: another consumer time-slices every kernel and inflates cycles."""
     looks = []
     for _ in range(3):
-        looks.append(int(smi("utilization.gpu")[0]))
+        looks.append(utilization())
         time.sleep(0.2)
     return min(looks)
 
@@ -897,7 +950,7 @@ def inputs(name: str) -> tuple[list[str], dict[str, str]]:
     script = EXPERIMENTS / f"{name}.inputs.py"
     if not script.exists():
         return [], {}
-    directory = _dev_config().scratch("lab") / "inputs" / name
+    directory = scratch("lab") / "inputs" / name
     directory.mkdir(parents=True, exist_ok=True)
     spec = importlib.util.spec_from_file_location(f"{name}_inputs", script)
     module = importlib.util.module_from_spec(spec)
@@ -948,13 +1001,13 @@ def warpline_run(instruments: list[str], binary: Path, args: list[str], timeout:
     target hands in (`FSLA_WARPLINE_PYTHON`); the profiler is the pinned Nsight Compute, which warpline finds by `CUDA_HOME`."""
     package = _dev_config().warpline_python()
     if package is None:
-        raise SystemExit("lab: a device run is `warpline run`'s, and warpline's package is not here: run the experiment's run "
-                         "target (`bazel run //measure/lab:<name>.run`)")
+        raise SystemExit("lab: a device run is `warpline run`'s, and warpline's package is not here: build the experiment's row "
+                         "(`bazel build //measure/lab:<name>.run`)")
     #: a directory of this run's own, which the runner makes (it refuses one that holds anything)
-    out = _dev_config().scratch("lab") / "runs" / f"{binary.name}.{os.getpid()}.{time.time_ns()}"
+    out = scratch("lab") / "runs" / f"{binary.name}.{os.getpid()}.{time.time_ns()}"
     env = {**os.environ, "PYTHONPATH": package}
     if "--profile" in instruments:
-        env["CUDA_HOME"] = str(Path(_dev_config().ncu()).parent)
+        env["CUDA_HOME"] = str(Path(ncu()).parent)
     stdout = _task([sys.executable, "-m", "warpline", "run", *instruments, "-o", str(out), "--", str(binary), *args],
                    timeout, f"{binary.name} under `warpline run`", env)
     return out, stdout
@@ -1039,16 +1092,15 @@ def report(name: str, arch: str, device: dict, results: list[dict], reps: int) -
 
 
 def body_of(name: str, arch: str, device: dict, results: list[dict], table: dict, reps: int, utilization: int,
-            digests: dict[str, str], counters: dict[str, dict], refused: dict | None, built: dict, blocks: int) -> dict:
+            digests: dict[str, str], counters: dict[str, dict], refused: dict | None, built: dict, blocks: int, *,
+            driver: str, date: str) -> dict:
     """THE RUN'S RECORD BODY: what ran (the experiment, its question, the device, driver, toolkit and commit -- `built`, the
-    graph's toolkit and the stamp), how (repetitions, the utilization before, the inputs' digests, the grid
-    held to `blocks`), the results with their samples and checks, each kernel's registers and leading opcodes, and the
-    counters -- or `refused`, the written exception of a host that grants none, in their place."""
-    driver, = smi("driver_version")
+    graph's toolkit and the stamp), when (`date`, the timed action's), how (repetitions, the utilization before, the
+    inputs' digests, the grid held to `blocks`), the results with their samples and checks, each kernel's registers and
+    leading opcodes, and the counters -- or `refused`, the written exception of a host that grants none, in their place."""
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "device": device.get("name"),
             "checks": device.get("_checks", []),
-            "driver": driver, "toolkit": built["toolkit"], "git": built["git"], "reps": reps,
-            "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
+            "driver": driver, "toolkit": built["toolkit"], "git": built["git"], "reps": reps, "date": date,
             "utilization_before": utilization, "inputs": digests, "results": results,
             "kernels": {k: {"regs": v.get("regs"), "ops": dict(Counter(v["ops"]).most_common(12))}
                         for k, v in table.items()},
@@ -1066,57 +1118,87 @@ def traces_of(device: dict) -> list[str]:
     return [json.dumps(item["record"], separators=(",", ":")) + "\n" for item in device.get("_traces", [])]
 
 
-def store_record(name: str, arch: str, body: dict, *, kind: str, provenance: dict, blocks: int = 0, traces: list[str] = (),
-          profiles: list[str] = (), no_store: bool = False, store_root: Path | None = None, variant: str | None = None) -> str:
-    """THE RECORD STORED (`fsla_devtools.results`): a sample at the run target's own label, its semantics `lab_semantics`,
-    its body the output, each traced row a part (`trace/row<i>.json`) and each profiled launch's run manifest a part
-    (`profile/launch<i>.run.manifest.json`, warpline's, in the order the launches ran); in the store's checkout (`store.root`),
-    `store_root`, or under `--no-store` the scratch store. Returns the sample's output as a doc cites it once a pushed
-    commit holds it."""
-    from fsla_devtools.results import Store, run_id
-
-    data = _pinned()
-    run = run_id()
-    staged = _dev_config().scratch("lab") / "staged" / run
-    staged.mkdir(parents=True)
-    output = staged / f"{arch}.json"
-    output.write_text(json.dumps(body, indent=1) + "\n")
-    parts = {}
-    for i, text in enumerate(traces):
-        parts[f"trace/row{i}.json"] = staged / f"row{i}.json"
-        parts[f"trace/row{i}.json"].write_text(text)
-    for i, text in enumerate(profiles):
-        parts[f"profile/launch{i}.run.manifest.json"] = staged / f"launch{i}.run.manifest.json"
-        parts[f"profile/launch{i}.run.manifest.json"].write_text(text)
-    root = scratch_store() / "records" if no_store else store_root or _dev_config().stored_root()
-    lab = Store(HANDED["label"], root, scratch=no_store)
-    sample = lab.put(data.lab_semantics(name, arch, kind=kind, blocks=blocks, variant=variant), output_file=output,
-                     parts=parts or None,
-                     provenance={"run": run, **provenance}, run=run)
-    shutil.rmtree(staged, ignore_errors=True)
-    print(f"lab: stored {lab.label} sample {sample['run']}: {lab.output(sample)}"
-          + (f" (the scratch store: `--data {scratch_store()}`)" if no_store else ""))
-    return data.LabSample(lab, sample).cited
+#: A ROW'S DEVICE ACTIONS' OUTPUTS (docs/internals/tools/lab.md#rows), each a directory: the timed action's measurement
+#: (`TIMED`, its traced rows `trace/row<i>.json` beside it) and the counted action's (`COUNTED`, its profiled launches'
+#: run manifests `profile/launch<i>.run.manifest.json`), which `sample` reads
+TIMED = "timed.json"
+COUNTED = "counted.json"
 
 
-def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: str) -> int:
-    """THE DEVICE'S HALF OF A RUN: the inputs, a quiet GPU, the timed
-    repetitions under the kill timeout, the checks, then the counters -- the profiler's, gated against the budgets, or,
-    where the caller DECLARES a host that grants none (`--no-counters HOST`, KERNEL_STANDARDS section 16 addendum 4),
-    the written exception naming that host. A profiler that fails undeclared fails the run. A run's record is stored
-    (`store_record`), its provenance the stamp, the binary's digest and the machine's facts."""
-    extra, digests = inputs(name)
-    #: `--blocks N`: the experiment's grid held to N CTAs (a lighter load on the card), its record its own
-    if opts.blocks:
-        extra = [*extra, "--blocks", str(opts.blocks)]
-    utilization = quiet()
-    if utilization > QUIET_PERCENT and not opts.force:
-        print(f"lab: the GPU is {utilization}% busy before the run; another consumer would inflate every cycle "
-              "(--force to measure anyway)")
-        return 1
+def _written(directory: Path, prefix: str, texts: list[str], suffix: str) -> list[str]:
+    """`texts` written into `directory` as `<prefix><i><suffix>`, in order: their names."""
+    names = []
+    for i, text in enumerate(texts):
+        names.append(f"{prefix}{i}{suffix}")
+        (directory / names[-1]).parent.mkdir(parents=True, exist_ok=True)
+        (directory / names[-1]).write_text(text)
+    return names
 
-    device, results = execute(binary, opts.reps, extra, opts.timeout,
-                              traces=any(e["lab"] == "traces" for e in stated(binary)))
+
+def _read_all(directory: Path, prefix: str, suffix: str) -> list[str]:
+    """The texts `_written` wrote, in their order."""
+    found, i = [], 0
+    while (directory / f"{prefix}{i}{suffix}").is_file():
+        found.append((directory / f"{prefix}{i}{suffix}").read_text())
+        i += 1
+    return found
+
+
+def write_row(out: Path, name: str, arch: str, body: dict, *, kind: str, run: str, provenance: dict, blocks: int = 0,
+              traces: list[str] = (), profiles: list[str] = (), variant: str | None = None) -> str:
+    """THE RECORD AS A SAMPLE DIRECTORY (fsla-devtools' `store_step`, which stores it): `out`, at the label its targets
+    hand (`@fsla//measure/lab:<name>.run`), its semantics `lab_semantics`, its body the output (`<arch>.json`), each
+    traced row a part (`trace/row<i>.json`) and each profiled launch's run manifest a part
+    (`profile/launch<i>.run.manifest.json`, warpline's, in the order the launches ran), its run the measuring action's.
+    Returns the sample's output as a doc cites it once the store holds it and a pushed commit pins it."""
+    from fsla_devtools.results import label_path
+    from fsla_devtools.results.store_step import write_sample
+
+    out.mkdir(parents=True, exist_ok=True)
+    (out / f"{arch}.json").write_text(json.dumps(body, indent=1) + "\n")
+    parts = _written(out, "trace/row", list(traces), ".json") + \
+        _written(out, "profile/launch", list(profiles), ".run.manifest.json")
+    semantics = _pinned().lab_semantics(name, arch, kind=kind, blocks=blocks, variant=variant)
+    write_sample(out, label=HANDED["label"], semantics=semantics, provenance={"run": run, **provenance}, run=run,
+                 output=f"{arch}.json", parts=parts)
+    cited = f"{_pinned().PREFIX}records/{label_path(HANDED['label']).as_posix()}/{run}/output.json"
+    print(f"lab: {HANDED['label']} sample {run}, once stored: {cited}")
+    return cited
+
+
+def _device_of(name: str, command: str) -> tuple[str, Built]:
+    """The device's architecture and the experiment's build for it: a device of another architecture is refused by
+    name (`build`), so a row the router placed on a card it was not built for says so."""
+    arch = checked.device_arch()
+    return arch, build(name, arch, command)
+
+
+def _grid(extra: list[str], blocks: int) -> list[str]:
+    """`--blocks N`: the experiment's grid held to N CTAs (a lighter load on the card), its record its own."""
+    return [*extra, "--blocks", str(blocks)] if blocks else extra
+
+
+def timed(name: str, opts) -> int:
+    """A ROW'S TIMED ACTION (`<name>.timed`, sm_90a with the device to itself): the inputs, a quiet GPU, the timed
+    repetitions under the kill timeout, the outputs' checks and the traced rows' soundness, written into `opts.out`
+    (`TIMED`, `trace/row<i>.json`) under the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`,
+    a no-op where the platform holds it). A refusal writes nothing and fails the action."""
+    from fsla_devtools.locks.gpu import gpu_lock
+    from fsla_devtools.results import run_id
+
+    arch, exp = _device_of(name, "timed")
+    with gpu_lock(mode="exclusive"):
+        extra, digests = inputs(name)
+        extra = _grid(extra, opts.blocks)
+        level = quiet()
+        if level > QUIET_PERCENT and not opts.force:
+            print(f"lab: the GPU is {level}% busy before the run; another consumer would inflate every cycle "
+                  "(--//measure/lab:force to measure anyway)")
+            return 1
+        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        device, results = execute(exp.binary, opts.reps, extra, opts.timeout,
+                                  traces=any(e["lab"] == "traces" for e in stated(exp.binary)))
+        driver = driver_version()
     report(name, arch, device, results, opts.reps)
     for c in device.get("_checks", []):
         print(f"  {'checked' if c['lab'] == 'check' else 'unchecked'} {c['variant']}: "
@@ -1135,47 +1217,76 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
         if unsound:
             print(f"lab: {name}'s traced rows are not sound records, not recorded:", *unsound, sep="\n  ")
             return 1
+    opts.out.mkdir(parents=True, exist_ok=True)
+    _written(opts.out, "trace/row", traces_of(device), ".json")
+    kept = {k: v for k, v in device.items() if k != "_traces"}
+    (opts.out / TIMED).write_text(json.dumps({"run": run, "date": date, "arch": arch, "device": kept, "results": results,
+                                              "utilization": level, "driver": driver, "inputs": digests,
+                                              "reps": opts.reps, "blocks": opts.blocks}, indent=1) + "\n")
+    return 0
+
+
+def counted(name: str, opts) -> int:
+    """A ROW'S COUNTED ACTION (`<name>.counted`, sm_90a with the device and its counters): the standard counters' profiled
+    run (`counters_of`) under the device, written into `opts.out` (`COUNTED`, `profile/launch<i>.run.manifest.json`)."""
+    from fsla_devtools.locks.gpu import gpu_lock
+
+    arch, exp = _device_of(name, "counted")
+    with gpu_lock(mode="exclusive"):
+        extra, digests = inputs(name)
+        raw, profiles = counters_of(exp.binary, _grid(extra, opts.blocks))
+    opts.out.mkdir(parents=True, exist_ok=True)
+    _written(opts.out, "profile/launch", profiles, ".run.manifest.json")
+    (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "inputs": digests}, indent=1) + "\n")
+    return 0
+
+
+def sample(name: str, opts) -> int:
+    """A ROW'S RECORD (`<name>.run`, no device): the experiment's SASS checked again, the timed action's measurement and
+    the counted action's counters -- gated against the budgets -- or, where the row DECLARES a host that grants none
+    (`--//measure/lab:no_counters=HOST`, KERNEL_STANDARDS section 16 addendum 4), the written exception naming that host;
+    written as the sample directory `opts.out` (`write_row`), its provenance the stamp, the binary's digest and the
+    machine's facts as the timed action read them."""
+    measured = json.loads((opts.timed / TIMED).read_text())
+    arch = measured["arch"]
+    exp = build(name, arch, "sample")
+    table = kernels(exp)
+    failures = check(exp, table)
+    if failures:
+        print(f"lab: {name} REFUSED -- its SASS is not what it measures:", *failures, sep="\n  ")
+        return 1
+    noticed = notice_report(exp)
+    if noticed:
+        print("lab: toolkit notices the ledger reports (not blocking):", *noticed, sep="\n")
 
     raw, refused, profiles = {}, None, []
     if opts.no_counters:
-        if budgets(binary):
+        if budgets(exp.binary):
             print(f"lab: {name} has budgeted kernels, whose gate reads executed counts: not recorded on a host "
                   "that grants no counters (KERNEL_STANDARDS section 16 addendum 4)")
             return 1
         refused = {"host": opts.no_counters, "instead": "the kernels' own clocks and the SASS's static counts"}
         print(f"lab: no counters on {opts.no_counters}: recorded with the exception, no counters report")
     else:
-        raw, profiles = counters_of(binary, extra)
-        units = declared(binary, table)
+        raw = json.loads((opts.counted / COUNTED).read_text())["counters"]
+        profiles = _read_all(opts.counted, "profile/launch", ".run.manifest.json")
+        units = declared(exp.binary, table)
         counters_report(raw, units)
-        over = over_budget(binary, table, raw, units)
+        over = over_budget(exp.binary, table, raw, units)
         if over and not opts.force:
-            print(f"lab: {name} OVER ITS INSTRUCTION BUDGET, not recorded (--force to record anyway):", *over,
+            print(f"lab: {name} OVER ITS INSTRUCTION BUDGET, not recorded (--//measure/lab:force to record anyway):", *over,
                   sep="\n  ")
             return 1
-    body = body_of(name, arch, device, results, table, opts.reps, utilization, digests, raw, refused,
-                   {"toolkit": toolkit, "git": stamped_git()}, opts.blocks)
-    store_record(name, arch, body, kind="run", blocks=opts.blocks, traces=traces_of(device), profiles=profiles,
-                 no_store=opts.no_store,
-                 store_root=opts.store_root, variant=opts.variant,
-                 provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
-                             "toolkit": body["toolkit"], "binary": hashlib.sha256(binary.read_bytes()).hexdigest(),
-                             "inputs": digests})
+
+    body = body_of(name, arch, measured["device"], measured["results"], table, measured["reps"], measured["utilization"],
+                   measured["inputs"], raw, refused, {"toolkit": exp.toolkit(), "git": stamped_git()},
+                   measured["blocks"], driver=measured["driver"], date=measured["date"])
+    write_row(opts.out, name, arch, body, kind="run", run=measured["run"], blocks=measured["blocks"],
+              traces=_read_all(opts.timed, "trace/row", ".json"), profiles=profiles, variant=opts.variant,
+              provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
+                          "toolkit": body["toolkit"], "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(),
+                          "inputs": measured["inputs"]})
     return 0
-
-
-def run(name: str, opts) -> int:
-    arch = checked.device_arch()
-    exp = build(name, arch, "run")
-    table = kernels(exp)
-    failures = check(exp, table)
-    if failures:
-        print(f"lab: {name} REFUSED -- its SASS is not what it measures:", *failures, sep="\n  ")
-        return 1
-    report = notice_report(exp)
-    if report:
-        print("lab: toolkit notices the ledger reports (not blocking):", *report, sep="\n")
-    return measure(name, arch, exp.binary, table, opts, toolkit=exp.toolkit())
 
 
 def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[dict[str, dict[str, float]], list[str]]:
@@ -1190,25 +1301,33 @@ def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[di
     return {k: {m: statistics.median(v) for m, v in ms.items()} for k, ms in seen.items()}, [t for _, _, t in launches]
 
 
-def counters(name: str, metrics: list[str], no_store: bool, store_root: Path | None) -> int:
-    """THE PROFILER'S COUNTERS per kernel (`ncu_counters`), stored as a record of their own (kind `counters`)."""
-    arch = checked.device_arch()
-    exp = build(name, arch, "ncu")
+def counters(name: str, opts) -> int:
+    """A COUNTERS ROW (`<name>.counters`, sm_90a with the device and its counters): the profiler's counters per kernel
+    (`ncu_counters`) of the metrics the row names (`--//measure/lab:metrics`), under the device, written as a sample
+    directory of a record of their own (kind `counters`)."""
+    from fsla_devtools.locks.gpu import gpu_lock
+    from fsla_devtools.results import run_id
+
+    if not opts.metric:
+        print(f"lab: {name}'s counters row names no metric: --//measure/lab:metrics=M[,M...]")
+        return 1
+    arch, exp = _device_of(name, "counters")
     failures = check(exp, kernels(exp))
     if failures:
         print(f"lab: {name} REFUSED -- its SASS is not what it measures:", *failures, sep="\n  ")
         return 1
-    extra, digests = inputs(name)
-    found, profiles = ncu_counters(exp.binary, metrics, extra)
+    with gpu_lock(mode="exclusive"):
+        extra, digests = inputs(name)
+        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        found, profiles = ncu_counters(exp.binary, opts.metric, extra)
     width = max(len(k) for k in found)
     for k, ms in found.items():
         print(f"  {k:<{width}}  " + "  ".join(f"{m} {v:,.0f}" for m, v in ms.items()))
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "git": stamped_git(),
-            "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"), "metrics": metrics,
-            "inputs": digests, "kernels": found}
-    store_record(name, arch, body, kind="counters", profiles=profiles, no_store=no_store, store_root=store_root,
-                 provenance={"checkouts": {"fsla": workspace_stamp()},
-                             "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(), "inputs": digests})
+            "date": date, "metrics": opts.metric, "inputs": digests, "kernels": found}
+    write_row(opts.out, name, arch, body, kind="counters", run=run, profiles=profiles,
+              provenance={"checkouts": {"fsla": workspace_stamp()},
+                          "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(), "inputs": digests})
     return 0
 
 
@@ -1249,7 +1368,7 @@ def ledger(name: str, pattern: str | None, arch: str | None = None, per: float |
         if pattern and not re.search(pattern, k):
             continue
         core = k.split("(")[0].split("::")[-1] if "<" not in k else k[:k.index(">") + 1].split("::")[-1]
-        out = subprocess.run([_dev_config().ncu(), "--kernel-name-base", "demangled", "--kernel-name",
+        out = subprocess.run([ncu(), "--kernel-name-base", "demangled", "--kernel-name",
                               f"regex:{re.escape(core)}", "--launch-count", "1", "--section", "SourceCounters",
                               "--page", "source", "--print-source", "sass", "--csv", str(binary), "--reps", "1",
                               *extra], capture_output=True, text=True, check=True).stdout
@@ -1319,10 +1438,35 @@ def is_wait(site: str) -> bool:
     return " waits on " in site or "rendezvous" in site or "fence" in site
 
 
+class Unstored:
+    """AN UNSTORED SAMPLE, a row's sample directory (`bazel build //measure/lab:<name>.run`'s output), read as a stored
+    one is: its body and its parts."""
+
+    def __init__(self, directory: Path):
+        from fsla_devtools.results.store_step import read
+
+        self.directory, self.sample = directory, read(directory)
+        self.cited = str(directory / self.sample["output"])
+
+    def body(self) -> dict:
+        return json.loads((self.directory / self.sample["output"]).read_text())
+
+    def part(self, name: str) -> Path:
+        return self.directory / name
+
+
+def record_of(name: str, selected: dict):
+    """The record `selected` names: an unstored sample directory (`--sample`), else the newest stored sample of the
+    record (`lab_record`, the grid and the variant `selected` names, in the pinned data or `--data`'s)."""
+    if selected.get("sample"):
+        return Unstored(selected["sample"])
+    return _pinned().lab_record(name, ARCH, blocks=selected["blocks"], variant=selected["variant"], data=selected["data"])
+
+
 def timelines(name: str, pattern: str | None, selected: dict, skip: int, out: Path | None) -> int:
     """A RECORD'S TRACED ROWS read by `lab_trace`: the newest sample's (`lab_record`, the record `selected` names), its
     traces its parts, its windows' cycles from its body."""
-    sample = _pinned().lab_record(name, ARCH, blocks=selected["blocks"], variant=selected["variant"], data=selected["data"])
+    sample = record_of(name, selected)
     traces = sample.part("trace")
     if not traces.is_dir():
         print(f"lab: {sample.cited} holds no traced rows (a run's traced rows are its sample's parts, `trace/row<i>.json`)")
@@ -1340,7 +1484,7 @@ def critical_path(name: str, pattern: str | None, selected: dict) -> int:
     cycles (the window less those waits) and its phases -- a phase that holds a wait marked so; the role whose waits
     are least is the window's path, and only its phases can shorten the window. A row whose two least-waiting roles
     are within `PATH_MARGIN` of the window of each other names no path."""
-    sample = _pinned().lab_record(name, ARCH, blocks=selected["blocks"], variant=selected["variant"], data=selected["data"])
+    sample = record_of(name, selected)
     rows = {r["name"]: r for r in sample.body()["results"]}
     windows = {n for n, r in rows.items() if r.get("unit") == "cycles a window a CTA"}
     sites: dict[str, list[tuple[str, str, float]]] = {}
@@ -1482,24 +1626,45 @@ def show_sass(name: str, pattern: str | None, full: bool, arch: str | None) -> i
     return 0
 
 
-#: the commands that read an experiment's build, run from its run target (`//measure/lab:<name>.run -- <command>`, `run`
-#: when none is given); the others read records, from `//tools:lab`
-BUILT_COMMANDS = ("run", "sass", "ncu", "ledger", "waits", "steps")
+#: the commands an experiment's run target runs (`//measure/lab:<name>.lab -- <command>`), which read its build; the others
+#: read records, from `//tools:lab`
+BUILT_COMMANDS = ("sass", "ledger", "waits", "steps")
+#: A LAB ROW'S ACTIONS' COMMANDS (bazel/lab.bzl's rows), each handed the build, the stamp and the label as a run target's,
+#: and `--out`, the action's output directory
+ROW_COMMANDS = ("timed", "counted", "sample", "counters")
+#: the commands a row's targets replaced, and the build that runs each now
+ROWS = {"run": "{name}.store", "ncu": "{name}.counters.store --//measure/lab:metrics=M[,M...]"}
 
 
 def handed(argv: list[str]) -> list[str]:
-    """An experiment's run target's command line (`--built DIR --stamp FILE --label LABEL NAME [COMMAND ARGS...]`,
-    bazel/defs.bzl's `lab_run`) as the driver's own (`COMMAND NAME ARGS...`), its build, stamp and label kept in
-    `HANDED`."""
+    """An experiment's target's command line (`--built DIR --stamp FILE --label LABEL [--ncu CLI] NAME COMMAND ARGS...`,
+    bazel/defs.bzl's `lab_run`, which hands the graph's Nsight Compute, and bazel/lab.bzl's row actions) as the driver's own
+    (`COMMAND NAME ARGS...`), its build, stamp, label and profiler kept in `HANDED`. A measurement is a row's build: `run`
+    and `ncu` are refused naming it."""
     if argv[:1] != ["--built"]:
+        if argv[:1] and argv[0] in ROWS:
+            raise SystemExit(row_refusal(argv[0], argv[1] if len(argv) > 1 else "<name>"))
         return argv
-    _, built, _, stamped, _, label, name, *rest = argv
+    _, built, _, stamped, _, label, *rest = argv
+    if rest[:1] == ["--ncu"]:
+        HANDED["ncu"] = Path(rest[1])
+        rest = rest[2:]
+    name, *rest = rest
     HANDED.update(built=Path(built), stamp=Path(stamped), label=label)
-    command, *rest = rest or ["run"]
-    if command not in BUILT_COMMANDS:
+    command, *rest = rest or [""]
+    if command in ROWS:
+        raise SystemExit(row_refusal(command, name))
+    if command not in BUILT_COMMANDS + ROW_COMMANDS:
         raise SystemExit(f"lab: an experiment's run target runs {', '.join(BUILT_COMMANDS)}; "
                          f"`bazel run //tools:lab -- {command} {name} ...` runs `{command}`")
     return [command, name, *rest]
+
+
+def row_refusal(command: str, name: str) -> str:
+    """`command`'s refusal: a lab row is a build of its device actions, routed by their needs (docs/internals/tools/lab.md#rows)."""
+    return (f"lab: `{command}` is a lab row, a build of its device actions routed by their needs: "
+            f"`bazel build //measure/lab:{ROWS[command].format(name=name)}` measures and stores it "
+            f"(`//measure/lab:{name}.{'run' if command == 'run' else 'counters'}` alone measures, its sample directory a build output)")
 
 
 def main() -> int:
@@ -1511,8 +1676,6 @@ def main() -> int:
     s.add_argument("kernel", nargs="?")
     s.add_argument("--full", action="store_true")
     s.add_argument("--arch", help="the build's architecture (the graph builds the lab's for sm_90a alone)")
-    r = sub.add_parser("run")
-    r.add_argument("experiment")
     w = sub.add_parser("waits", help="each tensor wait's candidates to precede it (KERNEL_STANDARDS 29.16), advisory")
     w.add_argument("experiment")
     w.add_argument("--arch", required=True)
@@ -1520,26 +1683,32 @@ def main() -> int:
                                       "the STEP_PORT and STEP_WORK bounds")
     ts.add_argument("experiment")
     ts.add_argument("--arch", required=True)
-    n = sub.add_parser("ncu")
-    n.add_argument("experiment")
-    n.add_argument("--metric", action="append", required=True, help="an ncu metric; repeat for several")
-    r.add_argument("--variant", help="a named condition the run is held to (`unlocked`: the clock not locked), a "
-                                     "record of its own; the lab does not read the condition, the person running it "
-                                     "names it")
-    for stored in (r, n):
-        stored.add_argument("--no-store", action="store_true",
-                            help="keep the record in a store under the scratch space, not the data repository's")
-        stored.add_argument("--store-root", type=Path, help="the records directory to store into (default: records/ "
-                                                            "of the dev config's store.root)")
-    for timed in (r,):
-        timed.add_argument("--reps", type=int, default=7)
-        timed.add_argument("--force", action="store_true", help="measure on a busy GPU")
-        timed.add_argument("--timeout", type=int, default=900, help="seconds before the experiment is killed")
-        timed.add_argument("--blocks", type=int, default=0,
-                           help="the grid held to N CTAs, a lighter load: a record of its own")
-        timed.add_argument("--no-counters", metavar="HOST",
-                           help="this host grants no profiler counters: name it, and the record carries the "
-                                "exception in their place (a box that holds the pinned profiler reads them)")
+    #: A ROW'S ACTIONS (bazel/lab.bzl): each writes into `--out`, the action's output directory, and its settings are the
+    #: row's build flags (`//measure/lab:reps`, `blocks`, `force`, `variant`, `no_counters`, `metrics`)
+    tm = sub.add_parser("timed", help="a row's timed action: the timed repetitions and traced rows, on the device")
+    cd = sub.add_parser("counted", help="a row's counted action: the standard counters' profiled run, on the device")
+    sm = sub.add_parser("sample", help="a row's record: the checks again, the budgets, the sample directory")
+    cn = sub.add_parser("counters", help="a counters row: the named metrics per kernel, on the device, a sample directory")
+    for row in (tm, cd, sm, cn):
+        row.add_argument("experiment")
+        row.add_argument("--out", type=Path, required=True, help="the action's output directory")
+        row.add_argument("--ncu", type=Path, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
+    for row in (tm, cd, cn):
+        row.add_argument("--take", help="the row's take (`//measure/lab:take`): it keys the action, nothing reads it")
+    for row in (tm, cd, sm):
+        row.add_argument("--blocks", type=int, default=0, help="the grid held to N CTAs, a lighter load: a record of its own")
+    tm.add_argument("--reps", type=int, default=7)
+    tm.add_argument("--timeout", type=int, default=900, help="seconds before the experiment is killed")
+    for row in (tm, sm):
+        row.add_argument("--force", action="store_true", help="measure on a busy GPU; record past the budget")
+    sm.add_argument("--timed", type=Path, required=True, help="the timed action's directory")
+    sm.add_argument("--counted", type=Path, help="the counted action's directory")
+    sm.add_argument("--no-counters", metavar="HOST",
+                    help="this host grants no profiler counters: name it, and the record carries the exception in their "
+                         "place")
+    sm.add_argument("--variant", help="a named condition the run is held to (`unlocked`: the clock not locked), a record "
+                                      "of its own; the lab does not read the condition, the person running it names it")
+    cn.add_argument("--metric", action="append", default=[], help="an ncu metric; repeat for several")
     g = sub.add_parser("ledger", help="a kernel's executed instructions by phase (KERNEL_STANDARDS 29.13)")
     g.add_argument("experiment")
     g.add_argument("--kernel", help="a regex over the demangled kernel names")
@@ -1559,7 +1728,9 @@ def main() -> int:
         read.add_argument("--blocks", type=int, default=0, help="the record of the grid held to N CTAs")
         read.add_argument("--variant", help="the record of a named condition (`unlocked`)")
         read.add_argument("--data", type=Path, help="a data repository's root to read in place of the pinned data (the "
-                                                    "store's checkout, or `--no-store`'s scratch store)")
+                                                    "store's checkout)")
+        read.add_argument("--sample", type=Path, help="an unstored sample directory to read in place of a stored record "
+                                                      "(`bazel build //measure/lab:<name>.run`'s output)")
     t.add_argument("--skip", type=int, default=3, help="the first windows left out of the steady span")
     t.add_argument("--html", type=Path, help="write three windows of each row's first CTA here, a lane a warp")
     pg = sub.add_parser("page", help="regenerate an experiment's page's measured section from its record")
@@ -1582,10 +1753,20 @@ def main() -> int:
         return 0
     if args.cmd == "sass":
         return show_sass(args.experiment, args.kernel, args.full, args.arch)
-    if args.cmd == "ncu":
-        return counters(args.experiment, args.metric, args.no_store, args.store_root)
+    if args.cmd in ROW_COMMANDS:
+        import tempfile
+
+        if args.ncu:
+            HANDED["ncu"] = args.ncu.absolute()
+        with tempfile.TemporaryDirectory(prefix=f"lab-{args.cmd}-") as own:
+            HANDED["scratch"] = Path(own)
+            #: a build action has no HOME (a test has its own), and the dev config's reader expands `~` in its defaults: the
+            #: action's own directory, in no key
+            os.environ.setdefault("HOME", str(Path(own) / "home"))
+            return {"timed": timed, "counted": counted, "sample": sample, "counters": counters}[args.cmd](
+                args.experiment, args)
     if args.cmd in ("path", "trace"):
-        selected = {"blocks": args.blocks, "variant": args.variant, "data": args.data}
+        selected = {"blocks": args.blocks, "variant": args.variant, "data": args.data, "sample": args.sample}
         if args.cmd == "path":
             return critical_path(args.experiment, args.row, selected)
         return timelines(args.experiment, args.row, selected, args.skip, args.html)
@@ -1595,7 +1776,7 @@ def main() -> int:
         if args.static:
             return static_ledger(args.experiment, args.kernel, args.arch)
         return ledger(args.experiment, args.kernel, args.arch, args.per, args.top)
-    return run(args.experiment, args)
+    raise SystemExit(f"lab: no command {args.cmd}")
 
 
 if __name__ == "__main__":

@@ -7,9 +7,13 @@ profiled, kept with the runs' records). `kernel_floor` is the whole gate of one 
 `tools/coverage.json`'s `floor` obligation points at the test, or says why a kernel has none."""
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "store_samples")
+load("@fsla_env//:flags.bzl", "VENV")
 load("@fsla_cells//:cells.bzl", "CELLS")
 load("@warpline//:defs.bzl", "warpline_compare_test")
 load("@warpline//:defs.bzl", "warpline_floor_bound")
+load("//bazel:arms.bzl", "ARM_FAMILIES")
+load("//bazel:defs.bzl", "warpline_root")
 
 #: THE LINE (KERNEL_STANDARDS section 28): a kernel's time at most 1.15x the largest of its floors
 FACTOR = "1.15"
@@ -66,3 +70,105 @@ def kernel_floor(name, cell, rates, runs, **kwargs):
         declare = [":" + name + "_bound", COVERAGE],
         **kwargs
     )
+
+#: A PERF-CELL RUN'S NEEDS (the measurements' rule, Blake 2026-11-29): the stamped run's launch edges and the twin's times need the
+#: lab's architecture with the device to itself, its profiled run the counters too -- one session on one card, so one need set
+_PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters"]
+
+def _tree_entry(f):
+    """A file at its path in the row's tree (fsla-devtools' instrument list): the main repository's files alone."""
+    return [f.short_path, f.path]
+
+def _perf_run_impl(ctx):
+    out = ctx.actions.declare_directory(ctx.label.name)
+    own = device_backend(ctx)
+    env = environment(ctx, ctx.attr._venv)
+    files = depset(transitive = [t[DefaultInfo].files for t in ctx.attr._tree] + [ctx.attr._stamped[DefaultInfo].files])
+    listing = ctx.actions.args()
+    listing.set_param_file_format("multiline")
+    listing.add_all(files, map_each = _tree_entry)
+    tables = []
+    for target, path in ctx.attr._tables.items():
+        found = target[DefaultInfo].files.to_list()
+        if len(found) != 1:
+            fail("%s: %s names %d files, not one" % (ctx.label, target.label, len(found)))
+        listing.add_all([path, found[0]])
+        tables += found
+    files_list = ctx.actions.declare_file(ctx.label.name + ".files")
+    ctx.actions.write(files_list, listing)
+    stamped = [f for f in ctx.files._stamped if f.basename == "_C.abi3.so"]
+    if len(stamped) != 1:
+        fail("%s: the stamped variant holds %d `_C.abi3.so`, not one" % (ctx.label, len(stamped)))
+    package, warpline = warpline_root(ctx, ctx.attr._warpline)
+    args = ctx.actions.args()
+    args.add(ctx.file._tool)
+    args.add_all(["sample", ctx.attr.arm, ctx.attr.cell, "--out", out.path, "--files", files_list])
+    args.add("--stamped", stamped[0].short_path.rsplit("/fsla_cu13/", 1)[0])
+    args.add_all(["--label", "@%s//%s:%s" % (ctx.attr.workspace, ctx.label.package, ctx.label.name), "--stamp", ctx.file.stamp])
+    args.add("--ncu", ctx.file._ncu)
+    args.add("--reps", str(ctx.attr.reps))
+    if ctx.attr.work:
+        args.add("--work", ctx.attr.work)
+    if ctx.attr.metrics:
+        args.add("--metrics", ",".join(ctx.attr.metrics))
+    ctx.actions.run(
+        executable = env.tool,
+        arguments = [args],
+        inputs = depset([ctx.file._tool, files_list, ctx.file.stamp, ctx.file._ncu, env.key] + warpline + ctx.files._ncu_files +
+                        ctx.files._facts + own.inputs + tables, transitive = [files]),
+        outputs = [out],
+        env = own.env | {"FSLA_WARPLINE_PYTHON": package.dirname.removesuffix("/warpline")},
+        exec_group = DEVICE,
+        mnemonic = "PerfRun",
+        progress_message = "Running %{label}'s perf-cell runs on its platform",
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+_perf_run = rule(
+    implementation = _perf_run_impl,
+    exec_groups = DEVICE_EXEC_GROUPS,
+    attrs = {
+        "arm": attr.string(mandatory = True, doc = "the arm launched on the cell (`measure.provider.timed`)"),
+        "cell": attr.string(mandatory = True, doc = "the central cell"),
+        "work": attr.string(doc = "the work function's stem whose floor names the metrics (default: the arm's)"),
+        "metrics": attr.string_list(doc = "the metrics in place of the floor's (a cell its work function does not price)"),
+        "reps": attr.int(default = 20, doc = "the calls each twin's time is the median of (`tools/perf_run.py`'s `REPS`)"),
+        "stamp": attr.label(mandatory = True, allow_single_file = True, doc = "the workspace's stamp, the commit the sample names"),
+        "workspace": attr.string(mandatory = True, doc = "the module's name: the sample is stored at `@<workspace>//<package>:<name>`"),
+        "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
+        #: what the runs import, laid out as the tree they run in: the library and its package, the tree's Python the arm is built
+        #: by, the work functions, and the tools the runs read
+        "_tree": attr.label_list(default = ["//:library", "//:package", "//measure:bundle_code", "//measure/floors:works",
+                                            "//tools:perf_run_sources"]),
+        "_stamped": attr.label(default = "//:library_stamped"),
+        #: the arm tables, where `measure/provider.py` reads a tree's (as a timing bundle lays them out)
+        "_tables": attr.label_keyed_string_dict(
+            default = {"//csrc/fsla:%s_table" % family: "build/generated/%s_arms.py" % family for family in ARM_FAMILIES},
+            allow_files = True,
+        ),
+        "_warpline": attr.label(default = "@warpline//:warpline"),
+        "_facts": attr.label(default = "@warpline//:facts_files"),
+        "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = config.exec(DEVICE)),
+        "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = config.exec(DEVICE)),
+        "_venv": attr.label(default = VENV),
+    },
+    doc = "A library kernel's perf-cell runs as a device action (`tools/perf_run.py sample`): the profiled run, the twin's times " +
+          "and the stamped run in one session on the card its needs route it to, written as a sample directory.",
+)
+
+def perf_run(name, arm, cell, work = None, metrics = [], timeout_s = 1800):
+    """A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
+    whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
+    `store_samples`). A machine that serves no platform for the needs refuses it by name."""
+    _perf_run(
+        name = name + ".perf_run",
+        arm = arm,
+        cell = cell,
+        work = work,
+        metrics = metrics,
+        stamp = "//measure/lab:stamp",
+        workspace = native.module_name(),
+        tags = ["manual"],
+        **device_routing(name + ".perf_run", _PERF_RUN_NEEDS, timeout_s)
+    )
+    store_samples(name = name + ".perf_run.store", samples = [":%s.perf_run" % name], venv = VENV)

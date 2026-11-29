@@ -27,14 +27,15 @@ lab_run(
     library = "@warpline//:warpline",
 )
 
-#: A LIBRARY KERNEL'S PERF-CELL RUN THROUGH WARPLINE (`tools/perf_run.py`): an arm's launch on a central cell under
-#: `warpline run --profile` (the shipped build) and `warpline run --stamps` (its stamped variant, `//:library_stamped`, timed beside
-#: the shipped build), written as run manifests a launch, the floor gate's runs (docs/internals/tools/floor.md#the-runs)
-lab_run(
-    name = "perf_run",
-    library = "@warpline//:warpline",
-    stamped = "//:library_stamped",
-    tool = "tools/perf_run.py",
+#: what a perf-cell row's runs read of the tools, in the tree its action lays out (bazel/floor.bzl's `perf_run`): the runner, the
+#: functions' names it places launches by and the dev config's reader
+filegroup(
+    name = "perf_run_sources",
+    srcs = [
+        "dev_config.py",
+        "kernels.py",
+        "perf_run.py",
+    ],
 )
 
 #: THE CARRY'S FLOOR MODEL, handed the pinned data, whose H100 lab records its measured rates are read from
@@ -52,6 +53,21 @@ filegroup(
         "perf_run.py",
         "pipe_counters.py",
         "region_ledger.py",
+    ],
+)
+
+#: what the lab's driver imports and reads in a lab row's actions (bazel/lab.bzl's rows): its modules, the traced rows' reader,
+#: the dev config's reader (the handoffs), the registry the device's architecture is read by, the records' key and the
+#: rules' notes a refusal prints
+filegroup(
+    name = "lab_row_sources",
+    srcs = [
+        "dev_config.py",
+        "lab_trace.py",
+        ":lab_sources",
+        "//:docs/rules.json",
+        "//hardware:registry",
+        "//measure:lab_data",
     ],
 )
 

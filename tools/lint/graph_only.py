@@ -421,6 +421,8 @@ ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("measure/oracle_tier.py", "tier", "pytest"): _ORACLE_TIER,
     ("measure/oracle_tier.py", "tier", "temporary directory"): _ORACLE_TIER,
     ("tools/lab.py", "ledger", "ncu"): _PROFILER,
+    ("tools/lab.py", "main", "temporary directory"): rule("bazel/lab.bzl `lab_row`, whose row actions run these commands, each its own temporary directory",
+                                                         "A LAB ROW (docs/internals/tools/lab.md#rows): a build of device actions routed by their needs"),
     ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
     ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
 }

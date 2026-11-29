@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE STANDARD COUNTERS (KERNEL_STANDARDS §22, §29 item 14): the ONE list of the profiler's counters the lab reads for
-every experiment kernel (`tools/lab.py run`), each metric once, and their reading by short name. Standard library only:
+every experiment kernel (a lab row's counted action, `tools/lab.py counted`), each metric once, and their reading by short name. Standard library only:
 the lab's graph checks import it. Docs: docs/internals/tools/pipe_counters.md.
 """
 from __future__ import annotations

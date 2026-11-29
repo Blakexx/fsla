@@ -111,7 +111,7 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
 
 What every device tier, lane and device instrument run on this machine is keyed on (its execution platform's
 `gpu_devices`) is `host.devices` in the dev config's `host.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
-never runs nvidia-smi (fsla-devtools' `host_gpu` repository writes the identity from the config alone); `bazel run
+never runs nvidia-smi (the front door writes the identity into this machine's platform from the config alone); `bazel run
 //:check` holds the config to the driver and, on a mismatch, prints the exact `"devices": [...]` line to set. A desk
 sets it once and again when its driver moves; a rented box's image or provisioning writes it from the
 instance's GPU. A machine with no GPU leaves it unset, and a device tier there is skipped (refused, asked for by name).
@@ -267,7 +267,8 @@ on a host they are the host OS's own, which init does not install.
 |---|---|---|
 | the CUDA toolkit: `nvcc`, `ptxas`, `cuobjdump`, `nvdisasm`, `cu++filt`, `compute-sanitizer` | fsla-devtools' `pins/cuda_toolkit_pin.json` (NVIDIA's redistributable components, by the manifest's digest), fetched by the graph as `@cuda_tools` and read through `dev_config.cuda_home()`; on no PATH (torch takes its toolkit from the nvcc on PATH without following links) | the ratified toolchain (`docs/build.md` rule 1, `cu13`: CUDA 13.5, V13.5.37) for every tool outside the graph's own rules; the same copy is the test tiers' and the binary gates' |
 | `mold` 2.42.0 | fsla-devtools' `pins/mold_pin.json`, the graph's `@mold` | the extension's only linker |
-| Nsight Compute 2026.4, Nsight Systems 2026.5 | fsla-devtools' `pins/nsight_compute_pin.json` and `pins/nsight_systems_pin.json` (NVIDIA's redistributable components at the toolkit's manifest, by digest), init | PM sampling (pipe timeline) and the measurement tools' Nsight Compute, found by its pin; timelines |
+| Nsight Compute 2026.4 | fsla-devtools' `pins/nsight_compute_pin.json` (NVIDIA's redistributable component at the toolkit's manifest, by digest), the graph's `@nsight_compute` | the profiler every profiled run takes: the lab's rows and its `ledger`, a perf-cell row |
+| Nsight Systems 2026.5 | fsla-devtools' `pins/nsight_systems_pin.json` (NVIDIA's redistributable component at the toolkit's manifest, by digest), init | timelines |
 | `ast-grep`, `py-spy`, `clangd` 22, `clang-format` 19.1.7 | `requirements.lock` (the environment) | structural code search; live Python profiling; the editor's language server, at the pinned clang-tidy's LLVM major; the formatter `.clang-format` names |
 | `graphviz`, `sqlite3` | the image's package layer; a host's own | dependency rendering, the store's record index inspection |
 | `universal-ctags` | the image's package layer; a host's own | cross-referencing the `csrc/` tree |

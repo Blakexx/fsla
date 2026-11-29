@@ -69,6 +69,7 @@ fsla_extension(
     visibility = [
         "//csrc/fsla:__pkg__",
         "//measure:__pkg__",
+        "//measure/floors:__pkg__",
         "//tests:__pkg__",
     ],
     deps = [
@@ -83,11 +84,11 @@ fsla_extension(
 )
 
 #: THE STAMPED VARIANT beside the shipped build (`bazel build //:library_stamped`): `//:library` under `--//:stamped`, laid out as the
-#: plugin's package, the binary of a perf-cell run's stamped task (`//tools:perf_run`, docs/internals/tools/floor.md#the-runs)
+#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/floor.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs)
 stamped_library(
     name = "library_stamped",
     library = ":library",
-    visibility = ["//tools:__pkg__"],
+    visibility = ["//measure/floors:__pkg__"],
 )
 
 #: the `fsla` package and the plugin package's source half (`fsla_cu13/__init__.py`; the library is its built half), as
@@ -98,7 +99,10 @@ filegroup(
         ["fsla/**"],
         exclude = ["**/.gitkeep"],
     ) + ["fsla_cu13/__init__.py"],
-    visibility = ["//measure:__pkg__"],
+    visibility = [
+        "//measure:__pkg__",
+        "//measure/floors:__pkg__",
+    ],
 )
 
 #: THE STATIC MANIFEST of the library, one file a built architecture (`fsla_cu13/sass_gate.<arch>.manifest.json`): warpline's, the build output

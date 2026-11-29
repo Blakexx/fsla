@@ -26,8 +26,8 @@ load("@fsla_env//:flags.bzl", "VENV")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 
 #: THE GENERIC RULES are fsla-devtools' (`@fsla_devtools//bazel:defs.bzl`), each handed this workspace's environment:
-#: its environment by label (VENV), its interpreter, the tracked tree (TRACKED), the pinned toolkit and, for an instrument
-#: on the device, the devices' identity
+#: its environment by label (VENV), its interpreter, the tracked tree (TRACKED) and the pinned toolkit; a device step is keyed
+#: on its execution platform, never on a devices' identity input
 
 def tree_test(**kwargs):
     """A check over the tree's tracked files, the environment's tools on PATH: one test, cached on what it reads."""

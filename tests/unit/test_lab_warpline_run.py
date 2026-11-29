@@ -148,18 +148,20 @@ def test_the_profilers_counters_are_each_kernels_median_over_its_launches(profil
     assert len(manifests) == 3
 
 
-def test_the_profiled_launches_are_stored_as_the_records_parts(config, monkeypatch):
+def test_the_profiled_launches_are_the_samples_parts(config, monkeypatch):
+    from fsla_devtools.results import store_step
+
     from measure.data import lab_record
 
     (config / "stamp.json").write_text(json.dumps({"checkout": "fsla", "branch": "master", "git_sha": "a" * 40,
                                                    "diff_sha256": None}))
     monkeypatch.setattr(lab, "HANDED", {"built": config / "built", "stamp": config / "stamp.json",
                                         "label": "@fsla//measure/lab:add_rate.run"})
-    data = config / "data"
     body = {"experiment": "add_rate", "arch": "sm_90a", "git": lab.stamped_git(), "results": [], "checks": []}
-    lab.store_record("add_rate", "sm_90a", body, kind="run", provenance={}, profiles=['{"a": 1}\n', '{"b": 2}\n'],
-                     store_root=data / "records")
-    stored = lab_record("add_rate", "sm_90a", data=data)
+    lab.write_row(config / "sample", "add_rate", "sm_90a", body, kind="run", run="20261129T000000Z-r1", provenance={},
+                  profiles=['{"a": 1}\n', '{"b": 2}\n'])
+    store_step.store(config / "sample", config / "data" / "records", "20261129T000000Z-r1")
+    stored = lab_record("add_rate", "sm_90a", data=config / "data")
     assert (stored.part("profile") / "launch1.run.manifest.json").read_text() == '{"b": 2}\n'
 
 

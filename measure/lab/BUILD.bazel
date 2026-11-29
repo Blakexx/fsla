@@ -1,8 +1,10 @@
 """THE LAB'S EXPERIMENTS: one target each (bazel/lab.bzl, docs/internals/tools/lab.md#graph), built by the graph's CUDA rule for sm_90a,
-read by the graph's disassemblers, checked by the lab's checks as the target's validation, and run by its run target:
-`bazel build //measure/lab:<name>`; `bazel run //measure/lab:<name>.run`, which measures it and stores its record in the data
-repository (at its run target's label)."""
+read by the graph's disassemblers and checked by the lab's checks as the target's validation (`bazel build //measure/lab:<name>`);
+its ROWS are builds of device actions routed by their needs (`bazel build //measure/lab:<name>.store` measures it on a platform that
+serves them and stores its record in the data repository at `<name>.run`'s label: docs/internals/tools/lab.md#rows), and its run
+target reads its build (`bazel run //measure/lab:<name>.lab -- sass`)."""
 
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag", "string_flag", "string_list_flag")
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "include_root", "tree_part", "workspace_stamp")
 load("//bazel:lab.bzl", "lab_checked_test", "lab_experiment")
@@ -14,6 +16,52 @@ tree_part()
 
 #: the workspace's stamp: the commit every experiment's run stores its record against
 workspace_stamp(name = "stamp")
+
+#: A ROW'S SETTINGS (bazel/lab.bzl's rows), each in its actions' keys: the timed repetitions; the grid held to N CTAs (0: the
+#: experiment's own), a record of its own; measuring on a busy GPU and recording past an instruction budget; a named condition
+#: the person running it states (`unlocked`: the clock not locked), a record of its own; a host that grants no profiler counters,
+#: named, whose record carries the written exception in their place (KERNEL_STANDARDS section 16 addendum 4); a counters row's
+#: metrics; and a new take of the same row, any word, a new sample where the cache would hold the last
+int_flag(
+    name = "reps",
+    build_setting_default = 7,
+)
+
+int_flag(
+    name = "blocks",
+    build_setting_default = 0,
+)
+
+bool_flag(
+    name = "force",
+    build_setting_default = False,
+)
+
+string_flag(
+    name = "variant",
+    build_setting_default = "",
+)
+
+string_flag(
+    name = "no_counters",
+    build_setting_default = "",
+)
+
+string_list_flag(
+    name = "metrics",
+    build_setting_default = [],
+)
+
+string_flag(
+    name = "take",
+    build_setting_default = "",
+)
+
+#: a row's record reads its counted action's counters unless the row names a host that grants none
+config_setting(
+    name = "counted_rows",
+    flag_values = {":no_counters": ""},
+)
 
 #: `carry_select.cuh`, the select two experiments measure, and `lab.cuh`, which every experiment includes (with the harness's own kernel headers, `//csrc/fsla:harness_headers`, and warpline's `@warpline//:stamp`)
 include_root(

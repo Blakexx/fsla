@@ -69,4 +69,4 @@ the design's 5,000 cycles: four grows of about 430 and a box's free tiles, latti
 the keys and the entries (a side's code each), at the sparse cells the chunks; the next cuts are OPEN
 ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 
-NOT MEASURED: the experiment has not run (it runs on the next H100 hold: `bazel run //measure/lab:carry_carve.run`).
+NOT MEASURED: the experiment has not run (its row runs where its needs are served: `bazel build //measure/lab:carry_carve.store`).

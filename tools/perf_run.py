@@ -5,10 +5,16 @@ cell, run by `warpline run` profiled (the shipped build) and stamped (its stampe
 same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s `runs`)
 judges.
 
-    bazel run //tools:perf_run -- run decode_step <cell> -o DIR [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
+    bazel build //measure/floors:<name>.perf_run.store                      # the row: a device action, its sample stored
+    python tools/perf_run.py run decode_step <cell> -o DIR [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
     python tools/perf_run.py launch decode_step <cell>                       # the profiled task
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
+
+A PERF-CELL RUN IS A ROW (bazel/floor.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): `sample`, the device action routed by
+its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
+the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the runs as a SAMPLE DIRECTORY
+(fsla-devtools' `store_step`), which the store step stores.
 
 `run`, in one session on the machine's device, in this order:
 1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the shipped
@@ -41,6 +47,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import datetime
 import json
 import os
 import statistics
@@ -70,11 +77,22 @@ def _dev_config():
     return dev_config
 
 
+#: the Nsight Compute CLI `run` is handed (`--ncu`): the graph's `@nsight_compute`, which a perf-cell row's action hands in
+NCU: list[str] = []
+
+
+def _ncu() -> str:
+    if not NCU:
+        raise SystemExit("perf_run: a profiled run takes the graph's Nsight Compute (`--ncu`), which its row hands it: "
+                         "`bazel build //measure/floors:<name>.perf_run`")
+    return NCU[0]
+
+
 def _warpline() -> str:
     """The directory that holds warpline's package: the pinned module's, which the run target hands in (`dev_config.warpline_python`)."""
     found = _dev_config().warpline_python()
     if not found:
-        raise SystemExit("perf_run: warpline's package is not here: run it as `bazel run //tools:perf_run`")
+        raise SystemExit("perf_run: warpline's package is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")
     return found
 
 
@@ -82,7 +100,7 @@ def _stamped_library() -> str:
     """The directory that holds the stamped variant as the plugin's package, which the run target hands in."""
     found = _dev_config().stamped_library()
     if not found:
-        raise SystemExit("perf_run: the stamped variant is not here: run it as `bazel run //tools:perf_run`")
+        raise SystemExit("perf_run: the stamped variant is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")
     return found
 
 
@@ -110,7 +128,7 @@ def _env(profiled: bool, stamped: bool) -> dict:
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(path)}
     if profiled:
         #: the pinned Nsight Compute, which warpline's runner finds by `CUDA_HOME` (`ncu` at its root)
-        env["CUDA_HOME"] = str(Path(_dev_config().ncu()).parent)
+        env["CUDA_HOME"] = str(Path(_ncu()).parent)
     return env
 
 
@@ -303,6 +321,55 @@ def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path) ->
     return 0
 
 
+#: a perf-cell run's sample directory's output: what ran and the runs' files, by their names among the sample's parts
+RUNS = "runs.json"
+
+
+def sample(arm: str, cell: str, out: Path, a) -> int:
+    """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
+    the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`, a no-op where the platform holds it) -- and the
+    runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs' files."""
+    import shutil
+    import tempfile
+
+    from fsla_devtools.instrument import lay_out, read_files
+    from fsla_devtools.locks.gpu import gpu_lock
+    from fsla_devtools.results import run_id
+    from fsla_devtools.results.store_step import write_sample
+
+    with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
+        tree, runs = Path(scratch) / "tree", Path(scratch) / "runs"
+        #: a build action has no HOME, and the dev config's reader expands `~` in its defaults: the action's own, in no key
+        os.environ.setdefault("HOME", str(Path(scratch) / "home"))
+        lay_out(read_files(a.files), tree)
+        #: the runs start in the tree, so every path handed in by the action (relative to its working directory) is made absolute
+        env = {**os.environ, "FSLA_STAMPED_LIBRARY": str(tree / a.stamped),
+               "FSLA_WARPLINE_PYTHON": str(Path(os.environ.get("FSLA_WARPLINE_PYTHON", "")).absolute())}
+        command = [sys.executable, str(tree / "tools" / "perf_run.py"), "run", arm, cell, "-o", str(runs), "--rates", a.rates,
+                   "--reps", str(a.reps), "--ncu", str(Path(a.ncu).absolute())] + (["--work", a.work] if a.work else []) + \
+                  (["--metrics", ",".join(a.metrics)] if a.metrics else [])
+        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+        with gpu_lock(mode="exclusive"):
+            done = subprocess.run(command, env=env, cwd=tree)
+        if done.returncode:
+            return done.returncode
+        out.mkdir(parents=True, exist_ok=True)
+        parts = []
+        for f in sorted(p for p in runs.rglob("*") if p.is_file()):
+            name = f.relative_to(runs).as_posix()
+            (out / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(f, out / name)
+            parts.append(name)
+    (out / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": a.work or arm, "rates": a.rates, "metrics": a.metrics,
+                                        "reps": a.reps, "date": date, "files": parts}, indent=1) + "\n")
+    write_sample(out, label=a.label, run=run, output=RUNS, parts=parts,
+                 semantics={"kind": "perf_run", "arm": arm, "cell": cell, "work": a.work or arm, "rates": a.rates,
+                            "metrics": a.metrics or None, "reps": a.reps},
+                 provenance={"run": run, "checkouts": {"fsla": json.loads(Path(a.stamp).read_text())}})
+    print(f"perf_run: {a.label} sample {run}: {len(parts)} files")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -315,6 +382,22 @@ def main() -> int:
     r.add_argument("--metrics", type=lambda text: text.split(","),
                    help="the metrics to collect, a comma list, in place of the floor's (a cell its work function does not price)")
     r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
+    r.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
+
+    w = sub.add_parser("sample", help="a perf-cell row's device action: `run` in the handed tree, its runs a sample directory")
+    w.add_argument("arm")
+    w.add_argument("cell")
+    w.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
+    w.add_argument("--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)")
+    w.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
+    w.add_argument("--label", required=True, help="the label the sample is stored at")
+    w.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
+    w.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI")
+    w.add_argument("--work")
+    w.add_argument("--rates", default=RATES)
+    w.add_argument("--metrics", type=lambda text: text.split(","))
+    w.add_argument("--reps", type=int, default=REPS)
+
     t = sub.add_parser("launch", help="the profiled task the runner starts")
     t.add_argument("arm")
     t.add_argument("cell")
@@ -330,7 +413,10 @@ def main() -> int:
     s.add_argument("--reps", type=int, default=REPS)
     s.add_argument("--launches", required=True, type=Path, help="where the launches it recorded are written")
     a = parser.parse_args()
+    if a.cmd == "sample":
+        return sample(a.arm, a.cell, a.out, a)
     if a.cmd == "run":
+        NCU.append(a.ncu)
         return run(a.arm, a.cell, a.out, a.rates, a.metrics, a.work, a.reps)
     if a.cmd == "launch":
         return launch(a.arm, a.cell)

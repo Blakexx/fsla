@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE LAB'S CHECKS AS GRAPH ACTIONS (bazel/lab.bzl's `lab_experiment`, docs/internals/tools/lab.md#graph): the SASS checker, the
-toolkit notices' ledger and the experiment's declarations, over the files the experiment's target built -- what `lab run` holds an
-experiment to before it measures. A unit's check (`--unit K`) reads that unit's files alone, so each kernel an experiment parts out
+toolkit notices' ledger and the experiment's declarations, over the files the experiment's target built -- what a lab row holds an
+experiment to before it measures (every row action takes the verdict as an input). A unit's check (`--unit K`) reads that unit's files alone, so each kernel an experiment parts out
 (`kernel_units`) is checked by an action of its own, and writes the unit's kernels; the experiment's check reads those and checks what
 is of the experiment whole (`lab.experiment_check`). A refusal fails the build, in the lab's own words; a pass writes the verdict.
 

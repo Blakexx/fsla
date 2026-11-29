@@ -25,7 +25,7 @@ A COMPONENT is a definition the region ledger's function map finds (`tools/regio
 
 ## Checking it
 
-`tools/lab.py run <experiment>` gates the executed counts by class (ncu's per-opcode counts of the first launch). When
+A lab row's record (`tools/lab.py sample`, `bazel build //measure/lab:<experiment>.store`) gates the executed counts by class (ncu's per-opcode counts of the first launch, its counted action's). When
 a kernel is over, `tools/lab.py ledger <experiment> [--kernel REGEX]` attributes the executed instructions to its
 phases, so the miss is a phase and a price rather than a total. The attribution is ncu's SourceCounters of one launch
 mapped to source lines (the lab builds carry `-lineinfo`); an inlined helper's instructions land on the helper's own

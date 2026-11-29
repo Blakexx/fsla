@@ -33,8 +33,8 @@ device action, each stored by `bazel build` through the store step (docs/measure
 
 **`measure/lab/` — THE LAB.** Small CUDA experiments on the machine itself (what a pipe costs beside the tensor pipe,
 what ptxas does to a pattern), each a `experiments/<name>.cu` on the kit `lab.cuh`, compiled, SASS-gated, timed and
-stored by `tools/lab.py` (each experiment's run target, `//measure/lab:<name>.run`) through the results store into the
-data repository's checkout (at the run target's label, a sample of the record its question keys); a KERNEL_STANDARDS rule about the
+stored by each experiment's row (its device actions, `tools/lab.py`'s row commands, and the store step: `//measure/lab:<name>.store`, at `<name>.run`'s label) into the
+data repository's checkout (a sample of the record its question keys); a KERNEL_STANDARDS rule about the
 machine cites a sample's output by its path in that repository (docs/internals/tools/lab.md). `measure/data.py`'s
 `lab_record` is the one reader of a lab record: the newest sample. `measure/data.py` finds the pinned data
 repository every reader takes the records from, its root handed in by the graph (`FSLA_DATA`).

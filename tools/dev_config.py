@@ -36,7 +36,6 @@ try:
         read,
     )
     from fsla_devtools.config import reload as reload_machine
-    from fsla_devtools.pinned import installed
 except ImportError as missing:
     raise SystemExit("tools/dev_config.py: fsla_devtools is not importable -- run from the checkout's venv "
                      "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/setup.md)") from missing
@@ -110,7 +109,7 @@ HANDOFFS = {
                             "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `lab_run` and gate action, "
                             "bazel/lab.bzl's validation action)",
     "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package (`//:library_stamped`), "
-                            "which `bazel run //tools:perf_run` hands in (bazel/defs.bzl's `lab_run`) and its stamped task imports",
+                            "which a perf-cell row's action hands its runs (bazel/floor.bzl's `perf_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
             "`bazel` past it)",
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
@@ -193,7 +192,7 @@ def host_toolchain() -> str | None:
 
 def stamped_library() -> str | None:
     """The directory that holds the library's stamped variant laid out as the plugin's package (`<dir>/fsla_cu13/_C.abi3.so`,
-    `//:library_stamped`), which `bazel run //tools:perf_run` hands in (`FSLA_STAMPED_LIBRARY`); None outside that run."""
+    `//:library_stamped`), which a perf-cell row's action hands in (`FSLA_STAMPED_LIBRARY`); None outside that run."""
     return os.environ.get("FSLA_STAMPED_LIBRARY")
 
 
@@ -207,14 +206,6 @@ def scratch(name: str) -> Path:
     path = Path(get("host.scratch")) / hashlib.sha256(str(ROOT).encode()).hexdigest()[:12] / name
     path.mkdir(parents=True, exist_ok=True)
     return path
-
-
-def ncu() -> str:
-    """The Nsight Compute CLI the measurement tools run: the pinned one, refused until init installed it."""
-    path = installed("nsight_compute")
-    if not path.is_file():
-        raise SystemExit(f"the pinned Nsight Compute is not installed at {path}: bazel run //:init")
-    return str(path)
 
 
 def windows_tool(rel: str) -> Path | None:

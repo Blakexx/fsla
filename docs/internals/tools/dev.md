@@ -24,9 +24,9 @@ graph's environment interpreter, its arguments after `--`.
 - No CUDA toolkit: it is the graph's (`@cuda_tools`, fsla-devtools' `pins/cuda_toolkit_pin.json`), which every compile, disassembly and
   assembler check outside the graph's own rules reads through `dev_config.cuda_home()`; init fetches none and `check` holds
   the graph's nvcc to the pin.
-- The pinned devbox tools (`DEV_TOOLS`: Nsight Compute and Systems), each where it is missing or
-  does not report its pin's version (fsla-devtools' `fsla_devtools.pinned.ensure`); the measurement tools find the pinned Nsight Compute by its pin
-  (`dev_config.ncu()`).
+- The pinned devbox tools (`DEV_TOOLS`: Nsight Systems), each where it is missing or does not report its pin's version
+  (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which the lab's rows and its
+  `ledger` are handed.
 - The Windows System32 mount under WSL.
 - The action-hook dispatcher, on a machine that has `~/.claude` ([below](#action-hooks)).
 
