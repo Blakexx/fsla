@@ -80,7 +80,7 @@ wider than the warpgroup's threads is walked in a lane loop.
 ## The solve
 
 A row's entmax or softmax threshold, solved on its job's accumulators, is a FREE AXIS (the owner's ruling of
-2026-11-28, superseding the design's fixed Newton from the left): any method -- Newton, Halley, bisection, a sorted or
+2026-11-28): any method -- Newton, Halley, bisection, a sorted or
 bracketed hybrid, packed half precision -- chosen by measured speed and held to the producer's accuracy class against
 the fp64 oracle. It has its own floor, its design's instructions over the issue rate: an exact start and one verifying
 pass, about 980 cycles a 64-token block whatever the tokens ([`entmax_solve`](../../lab/entmax_solve.md#the-climb)).
