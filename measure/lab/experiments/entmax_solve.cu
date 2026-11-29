@@ -1,7 +1,10 @@
 // measure/lab/experiments/entmax_solve.cu -- QUESTION: which method solves the producer's entmax-1.5 threshold fastest
 // on a `wgmma` m64n256 accumulator's rows, held to fp64's outputs: today's Newton from the left, Newton with a one-pass
 // support test, Halley, Newton from a better start, or the SUPPORT-FIRST solve (each lane's top candidates, the
-// threshold exact on them in closed form, the support verified, a bracketed fallback where it is larger)? THE
+// threshold exact on them in closed form, the support verified, a bracketed fallback where it is larger), or the hill
+// climb's from start 8 (Halley; THE JUMP, a pass's next bound the closed form from the left and the larger lower bound
+// from the right, each pass testing its side; the threshold of each lane's BINS' maxima as the start; one
+// half-precision steering pass before the first)? THE
 // MATHEMATICS: a row shifted by its max (`x = z - max`) has the level `((x - tau) / 2)_+^2`, and `f(tau)
 // = sum level - 1` is convex, decreasing and piecewise quadratic with root `tau*` in `[-2, 0)`. At a bound `lo`, with `n`,
 // `P`, `Q` the count, sum and sum of squares of `{x > lo}`, `F = Q - 2 P lo + n lo^2 - 4` is `4 f(lo)`, `G = P - n lo` is
@@ -21,12 +24,15 @@
 // < 0}` from the prefix sums (no root a candidate), its threshold one closed form. Every row's levels, threshold and
 // passes are written and checked as the producer writes them: its outputs against fp64's.
 // TIMELINE: no load in the clock: the block is in registers before it. A trip is one solve: the max (or the candidates'
-// network, the quad's merge and the candidate threshold) and the shift, then the passes -- each a pass over the 128
+// network or bins, the quad's merge and the candidate threshold) and the shift, the steer where the arm has it, then
+// the passes -- each a pass over the 128
 // values a thread, its sums' shuffles, the closed form, the warp's vote -- none where the free test holds for the
 // warp's 16 rows. Live: the 128 accumulators, the two rows' bounds and sums, a row's `2 m` candidates.
 // see docs/internals/tools/lab.md#entmax-solve
 #include <algorithm>
 #include <cmath>
+
+#include <cuda_fp16.h>
 
 #include "common/atoms/math.cuh"
 #include "lab.cuh"
@@ -39,7 +45,14 @@ const char* kKindName[kKinds] = {"random", "near the boundary", "a collapsed sup
 //: THE ARMS: today's Newton (the producer's interleaved form: from -2, the settled count a second pass); Newton with the
 //: least test (one pass a step); Halley, bracketed, with the least test; Newton from the threshold of each lane's top 1 or
 //: top 2 (4 or 8 candidates a row); the support-first solve on each lane's top 4 or top 8 (16 or 32 candidates a row)
-enum Arm : int { kNewton = 0, kLeast, kHalley, kStart4, kStart8, kSupport16, kSupport32, kArms };
+//: THE CLIMB'S ARMS (from start 8, the first run's fastest): Halley from the 8 candidates; THE JUMP from the 8
+//: candidates (a pass's next bound the closed form from the left, the larger lower bound from the right, each pass
+//: testing its side); the jump from the threshold of each lane's 4 or 8 BINS' maxima (16 or 32 candidates a row, the
+//: max's own one FMNMX a value, no top-2 network); and the 16 bins' jump steered first by one HALF-PRECISION pass
+enum Arm : int {
+  kNewton = 0, kLeast, kHalley, kStart4, kStart8, kSupport16, kSupport32,
+  kStart8Halley, kStart8Jump, kBins16Jump, kBins32Jump, kBins16Half, kArms
+};
 const char* kArmName[kArms] = {
     "Newton from -2, a second pass counts the support",
     "Newton from -2, the least member tests the support",
@@ -48,16 +61,35 @@ const char* kArmName[kArms] = {
     "Newton from the threshold of 8 candidates",
     "support-first on 16 candidates",
     "support-first on 32 candidates",
+    "Halley from the threshold of 8 candidates",
+    "the jump from the threshold of 8 candidates",
+    "the jump from the threshold of 16 bins' maxima",
+    "the jump from the threshold of 32 bins' maxima",
+    "the jump from 16 bins' maxima, steered by a half-precision pass",
 };
-//: a lane's candidates a row (0: none, the max pass alone), and whether the free test may skip the passes
-constexpr int kLaneTop[kArms] = {0, 0, 0, 1, 2, 4, 8};
-constexpr bool kFree[kArms] = {false, false, false, false, false, true, true};
+//: a lane's candidates a row (0: none, the max pass alone): its top `M` values, or the maxima of its `M` BINS (`64 / M`
+//: consecutive values each); whether the free test may skip the passes
+constexpr int kLaneTop[kArms] = {0, 0, 0, 1, 2, 4, 8, 2, 2, 4, 8, 4};
+constexpr bool kBins[kArms] = {false, false, false, false, false, false, false, false, false, true, true, true};
+constexpr bool kFree[kArms] = {false, false, false, false, false, true, true, false, false, false, false, false};
+//: THE STEP: Newton (today's and the one-pass arms), Halley bracketed, or THE JUMP with the side's test; and the
+//: half-precision steering pass before the first
+enum Step : int { kStepNewton = 0, kStepHalley, kStepJump };
+constexpr int kStep[kArms] = {0, 0, 1, 0, 0, 0, 0, 1, 2, 2, 2, 2};
+constexpr bool kHalf[kArms] = {false, false, false, false, false, false, false, false, false, false, false, true};
 //: A ROW SETTLES where the least member is past the closed form, or where the bound's `4 f` is not above 0: fp32's
 //: resolution, a bound within rounding of `tau*` that Newton's step no longer moves (a value within a few units of the
 //: last place of `tau*` is then a member whose level is ~0 on either side). HALLEY SETTLES only at a bound whose `4 f`
 //: is at least this: a bound past `tau*` by `delta` drops members whose level is below `(delta / 2)^2`, and `delta <=
 //: 1e-3 / (2 G)` with `G >= 2` (the max alone) keeps that under 1e-7
 constexpr float kHalleySettle = -1e-3f;
+//: THE JUMP SETTLES where its side's test holds, or where `|4 f|` at the bound is at most this: the bound is then within
+//: `1e-4 / (2 G) <= 2.5e-5` of `tau*` (`G >= 2`), so a value it misplaces has a level under 2e-10 and the closed form moves
+//: by less than that over `G`
+constexpr float kJumpSettle = 1e-4f;
+//: the half-precision steer's bound is kept inside `[lo, -1/16]`: `tau*` is at most -1/8 (256 values at most), so the
+//: max stays a member and `n >= 1`
+constexpr float kSteerCeiling = -0.0625f;
 
 //: ACCUMULATED PAST `lo` (today's form): where `x > lo`, one more member, its value and its square
 __device__ __forceinline__ void accumulate_past(float x, float lo, float& n, float& P, float& Q) {
@@ -73,6 +105,24 @@ __device__ __forceinline__ void accumulate_least(float x, float lo, float& n, fl
   asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
       " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @in min.f32 %3, %3, %4;\n}"
       : "+f"(n), "+f"(P), "+f"(Q), "+f"(l)
+      : "f"(x), "f"(lo));
+}
+
+//: ACCUMULATED PAST `lo` WITH THE GREATEST NON-MEMBER (the jump's pass from the right): the same compare and three adds,
+//: and the maximum of the values NOT past `lo` under the complement, five instructions a value
+__device__ __forceinline__ void accumulate_greatest(float x, float lo, float& n, float& P, float& Q, float& u) {
+  asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+      " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @!in max.f32 %3, %3, %4;\n}"
+      : "+f"(n), "+f"(P), "+f"(Q), "+f"(u)
+      : "f"(x), "f"(lo));
+}
+
+//: ACCUMULATED PAST `lo` WITH BOTH NEIGHBOURS (the half-steered arm's first pass, its bound on either side): six a value
+__device__ __forceinline__ void accumulate_both(float x, float lo, float& n, float& P, float& Q, float& l, float& u) {
+  asm("{\n .reg .pred in;\n setp.gt.f32 in, %5, %6;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+      " @in add.rn.f32 %1, %1, %5;\n @in fma.rn.f32 %2, %5, %5, %2;\n @in min.f32 %3, %3, %5;\n"
+      " @!in max.f32 %4, %4, %5;\n}"
+      : "+f"(n), "+f"(P), "+f"(Q), "+f"(l), "+f"(u)
       : "f"(x), "f"(lo));
 }
 
@@ -149,6 +199,25 @@ __device__ __forceinline__ void lane_top(const float (&d)[kValues], int j, float
   }
 }
 
+//: A LANE'S `M` BINS' MAXIMA of row `j`, descending: bin `b` the `64 / M` consecutive values `v` from `b 64 / M` -- each
+//: value through one FMNMX (the max's own price), then the `M` maxima sorted. Any subset's threshold is a safe start
+template <int M>
+__device__ __forceinline__ void lane_bins(const float (&d)[kValues], int j, float (&A)[M]) {
+  constexpr int kSpan = 64 / M;
+#pragma unroll
+  for (int b = 0; b < M; ++b) {
+    //: two chains a bin, so the maxima's dependences are half its span
+    float h0 = d[at(j, b * kSpan)], h1 = d[at(j, b * kSpan + 1)];
+#pragma unroll
+    for (int v = 2; v < kSpan; v += 2) {
+      h0 = fmaxf(h0, d[at(j, b * kSpan + v)]);
+      h1 = fmaxf(h1, d[at(j, b * kSpan + v + 1)]);
+    }
+    A[b] = fmaxf(h0, h1);
+  }
+  sort_desc(A);
+}
+
 //: the larger of `a` and `b` where `hi`, else the smaller
 __device__ __forceinline__ float keep(bool hi, float a, float b) { return hi ? fmaxf(a, b) : fminf(a, b); }
 
@@ -214,6 +283,92 @@ __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
   return closed_form(n, Pk, Qk);
 }
 
+//: THE JUMP PASS'S SIDE: the least member (a bound left of `tau*`), the greatest non-member (right of it), or both
+enum Side : int { kLeft = 0, kRight, kBoth };
+
+//: THE JUMP'S PASS: both rows' sums past their bounds and the side's neighbours, two chains each, the shuffles together:
+//: `r[5 j]` to `r[5 j + 4]` the row's count, sum, sum of squares, least member and greatest non-member (the side's alone
+//: meaningful). The least starts at 0, the row's max, a member of every support; the greatest at -3e38, below every value
+template <int SIDE>
+__device__ __forceinline__ void jump_sums(const float (&d)[kValues], const float (&lo)[2], float (&r)[10]) {
+  float n[2][2] = {}, P[2][2] = {}, Q[2][2] = {}, l[2][2] = {}, u[2][2];
+#pragma unroll
+  for (int j = 0; j < 2; ++j) u[j][0] = u[j][1] = -3.0e38f;
+#pragma unroll
+  for (int v = 0; v < 64; ++v)
+#pragma unroll
+    for (int j = 0; j < 2; ++j) {
+      const int c = v & 1;
+      if constexpr (SIDE == kLeft)
+        accumulate_least(d[at(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], l[j][c]);
+      else if constexpr (SIDE == kRight)
+        accumulate_greatest(d[at(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], u[j][c]);
+      else
+        accumulate_both(d[at(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], l[j][c], u[j][c]);
+    }
+#pragma unroll
+  for (int j = 0; j < 2; ++j) {
+    r[5 * j] = n[j][0] + n[j][1];
+    r[5 * j + 1] = P[j][0] + P[j][1];
+    r[5 * j + 2] = Q[j][0] + Q[j][1];
+    r[5 * j + 3] = fminf(l[j][0], l[j][1]);
+    r[5 * j + 4] = fmaxf(u[j][0], u[j][1]);
+  }
+#pragma unroll
+  for (int s = 1; s <= 2; s <<= 1) {
+#pragma unroll
+    for (int j = 0; j < 2; ++j) {
+      r[5 * j] += __shfl_xor_sync(0xffffffffu, r[5 * j], s);
+      r[5 * j + 1] += __shfl_xor_sync(0xffffffffu, r[5 * j + 1], s);
+      r[5 * j + 2] += __shfl_xor_sync(0xffffffffu, r[5 * j + 2], s);
+      if constexpr (SIDE != kRight) r[5 * j + 3] = fminf(r[5 * j + 3], __shfl_xor_sync(0xffffffffu, r[5 * j + 3], s));
+      if constexpr (SIDE != kLeft) r[5 * j + 4] = fmaxf(r[5 * j + 4], __shfl_xor_sync(0xffffffffu, r[5 * j + 4], s));
+    }
+  }
+}
+
+//: THE HALF-PRECISION STEER (one pass before the first): a pair of values packed to f16x2, `y = relu(x - lo)` (one
+//: HFMA2.RELU), `Q += y y`, `P += y`, `n += (y > 0)` in f16x2, two chains, summed in fp32 over the halves, the chains and
+//: the quad; the next bound `lo` plus the piece's root in `y` where `4 f >= 0` and the root is real, else Newton's step --
+//: kept in `[lo, kSteerCeiling]`. Only a start: the fp32 passes after it test either side and step from it
+__device__ __forceinline__ void steer(const float (&d)[kValues], float (&lo)[2]) {
+  const __half2 one = __float2half2_rn(1.0f), zero = __float2half2_rn(0.0f);
+  float r[6];
+#pragma unroll
+  for (int j = 0; j < 2; ++j) {
+    const __half2 neg = __float2half2_rn(-lo[j]);
+    __half2 hn[2] = {zero, zero}, hp[2] = {zero, zero}, hq[2] = {zero, zero};
+#pragma unroll
+    for (int q = 0; q < 32; ++q) {
+      const __half2 y = __hfma2_relu(__floats2half2_rn(d[4 * q + 2 * j], d[4 * q + 2 * j + 1]), one, neg);
+      hq[q & 1] = __hfma2(y, y, hq[q & 1]);
+      hp[q & 1] = __hadd2(hp[q & 1], y);
+      hn[q & 1] = __hadd2(hn[q & 1], __hgt2(y, zero));
+    }
+    const float2 n0 = __half22float2(hn[0]), n1 = __half22float2(hn[1]), p0 = __half22float2(hp[0]),
+                 p1 = __half22float2(hp[1]), q0 = __half22float2(hq[0]), q1 = __half22float2(hq[1]);
+    r[3 * j] = (n0.x + n0.y) + (n1.x + n1.y);
+    r[3 * j + 1] = (p0.x + p0.y) + (p1.x + p1.y);
+    r[3 * j + 2] = (q0.x + q0.y) + (q1.x + q1.y);
+  }
+#pragma unroll
+  for (int s = 1; s <= 2; s <<= 1)
+#pragma unroll
+    for (int k = 0; k < 6; ++k) r[k] += __shfl_xor_sync(0xffffffffu, r[k], s);
+#pragma unroll
+  for (int j = 0; j < 2; ++j) {
+    const float nn = r[3 * j], PP = r[3 * j + 1], QQ = r[3 * j + 2], F = QQ - 4.0f;
+    const bool root = (F >= 0.0f) & (PP * PP - nn * F >= 0.0f);
+    //: both steps formed and one kept by a select: a ternary lets ptxas branch around the root, a join in the trip loop
+    const float cf = closed_form(nn, PP, QQ), nt = __fdividef(F, 2.0f * PP);
+    float step;
+    asm("{\n .reg .pred r;\n setp.ne.u32 r, %3, 0;\n selp.f32 %0, %1, %2, r;\n}"
+        : "=f"(step)
+        : "f"(cf), "f"(nt), "r"(static_cast<unsigned>(root)));
+    lo[j] = fminf(fmaxf(lo[j] + step, lo[j]), kSteerCeiling);
+  }
+}
+
 template <int ARM>
 __global__ void __launch_bounds__(128 * kWG, 1)
     solve(long long* times, const float* logits, float* taus, int* steps, float* levels, int trips) {
@@ -257,7 +412,10 @@ __global__ void __launch_bounds__(128 * kWG, 1)
 #pragma unroll
       for (int j = 0; j < 2; ++j) {
         float A[M];
-        lane_top<M>(d, j, A);
+        if constexpr (kBins[ARM])
+          lane_bins<M>(d, j, A);
+        else
+          lane_top<M>(d, j, A);
         const float m = row_max(A[0]);
         const float own_last = A[M - 1] - m;
 #pragma unroll
@@ -278,6 +436,8 @@ __global__ void __launch_bounds__(128 * kWG, 1)
       tau[0] = lo[0];
       tau[1] = lo[1];
     }
+    if constexpr (kHalf[ARM]) steer(d, lo);
+    bool fixed[2] = {false, false};
 #pragma unroll
     for (int j = 0; j < 2; ++j) first[j] = 0;
 #pragma unroll 1
@@ -318,6 +478,40 @@ __global__ void __launch_bounds__(128 * kWG, 1)
           first[j] = (first[j] == 0 && done) ? step + 1 : first[j];
           lo[j] = lo[j] + __fdividef(QQ - 2.0f * PP * lo[j] + nn * lo[j] * lo[j] - 4.0f, 2.0f * (PP - nn * lo[j]));
         }
+      } else if constexpr (kStep[ARM] == kStepJump) {
+        //: THE JUMP'S PASS, its side by the pass's parity: the least member on even passes (the bound left of `tau*`),
+        //: the greatest non-member on odd ones (right of it); the half-steered arm's first, its bound on either side, both
+        const int side = (kHalf[ARM] && step == 0) ? kBoth : ((step & 1) ? kRight : kLeft);
+        float r[10];
+        if (side == kBoth)
+          jump_sums<kBoth>(d, lo, r);
+        else if (side == kLeft)
+          jump_sums<kLeft>(d, lo, r);
+        else
+          jump_sums<kRight>(d, lo, r);
+#pragma unroll
+        for (int j = 0; j < 2; ++j) {
+          const float nn = r[5 * j], PP = r[5 * j + 1], QQ = r[5 * j + 2], least = r[5 * j + 3], great = r[5 * j + 4];
+          const float t = closed_form(nn, PP, QQ);
+          const float F = QQ - 2.0f * PP * lo[j] + nn * lo[j] * lo[j] - 4.0f, G = PP - nn * lo[j];
+          const float newton = lo[j] + __fdividef(F, 2.0f * G);
+          //: THE SIDE'S TEST, valid only where the bound is on that side (`4 f >= 0` left, `< 0` right): the closed form
+          //: is `tau*` when no value lies between the bound and it; a token off its pass's side steps once more
+          const bool left = F >= 0.0f;
+          bool ok = side == kLeft ? (left & (t <= least))
+                    : side == kRight ? (!left & (great <= t))
+                                     : ((t <= least) & (great <= t));
+          ok = ok | (fabsf(F) <= kJumpSettle);
+          //: THE JUMP: from the left the closed form (an upper bound) where its root is real, else Newton; from the
+          //: right the larger of Newton's step and the subset's closed form (both lower bounds)
+          const bool real = PP * PP - nn * (QQ - 4.0f) >= 0.0f;
+          const float next = left ? (real ? t : newton) : fmaxf(newton, t);
+          tau[j] = fixed[j] ? tau[j] : t;
+          lo[j] = (fixed[j] | ok) ? lo[j] : next;
+          first[j] = (!fixed[j] && ok) ? step + 1 : first[j];
+          fixed[j] = fixed[j] | ok;
+          settled = settled & fixed[j];
+        }
       } else {
         //: THE ONE-PASS STEP: both rows' sums and least members in one pass, two chains each, the eight values' shuffles
         //: together (the least by its minimum), the closed form, and the least test
@@ -356,7 +550,7 @@ __global__ void __launch_bounds__(128 * kWG, 1)
           const float F = QQ - 2.0f * PP * lo[j] + nn * lo[j] * lo[j] - 4.0f, G = PP - nn * lo[j];
           const float newton = lo[j] + __fdividef(F, 2.0f * G);
           bool done = (tau[j] <= least) | (F <= 0.0f);
-          if constexpr (ARM == kHalley) {
+          if constexpr (kStep[ARM] == kStepHalley) {
             done = done & (F >= kHalleySettle);
             //: HALLEY where the bound is left of the root, no further than the piece's upper bound; Newton where it is
             //: right (a bound past the root has `F < 0`, and Newton's step from it lands left)
@@ -553,6 +747,8 @@ int main(int argc, char** argv) {
     b.expect(k, "VOTE", ">=", 1);
     //: the candidates' network: a lane's 64 values a row through it, two rows
     if (kLaneTop[arm] >= 2) b.expect(k, "FMNMX", ">=", 256);
+    //: the steer's pairs: each through one packed fma with the relu
+    if (kHalf[arm]) b.expect(k, "HFMA2", ">=", 64);
   }
   if (b.expect_only) return 0;
   float *logits = nullptr, *taus = nullptr;
@@ -571,6 +767,11 @@ int main(int argc, char** argv) {
     run<kStart8>(b, kind, logits, taus, steps, levels);
     run<kSupport16>(b, kind, logits, taus, steps, levels);
     run<kSupport32>(b, kind, logits, taus, steps, levels);
+    run<kStart8Halley>(b, kind, logits, taus, steps, levels);
+    run<kStart8Jump>(b, kind, logits, taus, steps, levels);
+    run<kBins16Jump>(b, kind, logits, taus, steps, levels);
+    run<kBins32Jump>(b, kind, logits, taus, steps, levels);
+    run<kBins16Half>(b, kind, logits, taus, steps, levels);
   }
   return 0;
 }

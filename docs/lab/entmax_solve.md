@@ -6,8 +6,10 @@ Mirrors `measure/lab/experiments/entmax_solve.cu`, an experiment of the lab
 Which method solves the producer's entmax-1.5 threshold fastest on a `wgmma` m64n256 accumulator, held to fp64's
 outputs? The solve's method is a free axis (Blake, 2026-11-28: any method, chosen by measured speed, held to the
 producer's accuracy class against the fp64 oracle). Today's is Newton from the left (the producer's interleaved form: from -2, the settled count a second pass); it is this
-experiment's own `today` arm, the baseline every other arm's cycles are read against. The experiment times it beside five other arms on
-the same tokens: a one-pass support test, Halley, two better starts, and the SUPPORT-FIRST solve.
+experiment's own `today` arm, the baseline every other arm's cycles are read against. The experiment times it beside the other arms on
+the same tokens: a one-pass support test, Halley, two better starts, the SUPPORT-FIRST solve, and the hill climb's five
+from start 8, the first run's fastest ([the climb](#the-climb)): Halley from it, THE JUMP from it, the jump from the
+threshold of 16 or 32 BINS' maxima, and the 16 bins' jump steered by a HALF-PRECISION pass.
 
 SYMBOLS. A TOKEN here is one level-side's 256 logits of one token, a row of the m64n256 accumulator, held by the four
 lanes of a quad (64 values a lane; a thread holds two tokens). `x = z - max` the shifted logits; the level is
@@ -30,6 +32,21 @@ THREE FACTS carry every arm:
    `f`). So the exact threshold of a few candidates is a safe start for Newton, and when every lane's `m`-th candidate
    is at or below it, no other value can be in the support and it is `tau*` itself (the FREE TEST: no pass at all).
 
+THREE MORE carry the climb's arms:
+4. FROM THE RIGHT (`lo > tau*`, `F < 0`) the closed form on `{x > lo}` is a LOWER bound (that set is a subset of the
+   support, its threshold below `lo`), and so is Newton's step (the tangent of a convex function from its right lands
+   left of the root). The closed form IS `tau*` when no value NOT past `lo` lies above it: the GREATEST NON-MEMBER, a
+   predicated maximum under the complement, tests it as the least member does from the left. Either test passes for
+   any bound in the gap between the values on each side of `tau*`, not only its left half.
+5. THE JUMP: from the left the next bound is the closed form (an upper bound, where its root is real; Newton's step
+   where it is not), from the right the larger of Newton's step and the closed form (both lower bounds). Its bounds
+   alternate sides, so a pass tests ONE side by its parity -- the least member on even passes, the greatest non-member
+   on odd ones, each valid only where `F` has that side's sign; a token off its pass's side steps once more -- and a pass
+   stays five instructions a value. A token also settles where `|F| <= 1e-4`: the bound is then within `2.5e-5` of
+   `tau*` (`G >= 2`), so a value it misplaces has a level under `2e-10`. A settled token's bound and threshold are kept.
+6. BINS: the maxima of a lane's `m` bins (`64 / m` consecutive values each) are a subset of the token, so their exact
+   threshold is a safe start (fact 3), at the max's own price -- one FMNMX a value -- where a lane's true top `m` costs a
+   network (three a value for the top 2). No free test: a bin's other values are unknown.
 THE ARMS (alpha 1.5, two warpgroups a CTA, a CTA an SM, the experiment's fixtures and fp64 oracle, which its desk, [`measure/lab/desks/entmax_solve.py`](../../measure/lab/desks/entmax_solve.py), holds too):
 
 | arm | start | step | support test |
@@ -41,6 +58,17 @@ THE ARMS (alpha 1.5, two warpgroups a CTA, a CTA an SM, the experiment's fixture
 | start 8 | the exact threshold of the 4 lanes' top 2 | Newton | least |
 | support-first 16 | the exact threshold of the 4 lanes' top 4 | none where the free test holds for the warp's 16 tokens, else Newton (bracketed) | free, then least |
 | support-first 32 | the exact threshold of the 4 lanes' top 8 | the same | free, then least |
+| start 8 Halley | start 8's | Halley, bracketed | least, and `F >= -1e-3` |
+| start 8 jump | start 8's | the jump (fact 5) | the pass's side, or `|F| <= 1e-4` |
+| bins 16 jump | the exact threshold of the 4 lanes' 4 bins' maxima | the jump | the same |
+| bins 32 jump | the exact threshold of the 4 lanes' 8 bins' maxima | the jump | the same |
+| bins 16 half | the 16 bins' threshold, then ONE f16x2 pass's closed form | the jump | both sides on the first fp32 pass, then by parity |
+
+THE HALF-PRECISION STEER (bins 16 half): one pass before the first, each pair of values packed to f16x2, `y = relu(x -
+lo)` by one `HFMA2.RELU`, `Q += y y`, `P += y`, `n += (y > 0)` in f16x2 (two chains), summed in fp32; the next bound
+`lo` plus the piece's root in `y` (Newton's step where the root is not real), kept in `[lo, -1/16]`. It only places the
+bound: fp16's sums land it within about `1e-3` of `tau*`, either side, so the first fp32 pass tests both sides and the
+fp32 passes decide every threshold.
 
 THE SUPPORT-FIRST SOLVE. (1) A lane's top `m` of its 64 values a token by a bitonic network: groups of `m` sorted, each
 merged into the running top `m` (the larger of `A_i` and `B_(m-1-i)` is the union's top `m` as a bitonic sequence;
@@ -74,6 +102,17 @@ block's cycles at the issue floor being a warp's instructions (four warps on fou
 | start 8 | 696 / 211 / 436 / 34 / 4 | 761 / 436 / 296 / 16 / 6 |
 | support-first 16 | 1,182 / 259 / 858 / 46 / 4 | 761 / 436 / 296 / 16 / 6 |
 | support-first 32 | 1,889 / 351 / 1,450 / 70 / 4 | 761 / 436 / 296 / 16 / 6 |
+| start 8 Halley | 695 / 215 / 438 / 34 / 4 | 791 / 452 / 306 / 16 / 8 |
+| start 8 jump | 698 / 211 / 438 / 34 / 4 | 796 / 437 / 331 / 16 / 6 (a side's) |
+| bins 16 jump | 574 / 261 / 256 / 46 / 4 | 796 / 437 / 331 / 16 / 6 |
+| bins 32 jump | 874 / 353 / 440 / 70 / 4 | 796 / 437 / 331 / 16 / 6 |
+| bins 16 half | 1,076 / 598 / 336 / 58 / 10 (the steer 502 of it) | 796 / 437 / 331 / 16 / 6; the first, both sides, 949 / 437 / 477 / 20 / 6 |
+
+The climb's rows are this tree's SASS split at its blocks (a pass is its loop's common blocks and one side's body; the
+static ledger's region holds both sides' bodies), the FMA pipe here counting `HFMA2` and `HADD2`, the ALU pipe `FMNMX`,
+`FSETP`, `FSEL`, `ISETP`, `LOP3` and `SEL`. The jump's pass is the least pass and 35 more (the kept bound and threshold,
+the jump's selects); the steer's 502 are its 64 packs (`F2FP`), 320 packed operations a pair at five, and its sums' halves,
+shuffles and step.
 
 The support-first 32's fixed part is 1,414 `FMNMX` (the lane's network ~1,216, the quad's merge 144): two and a half
 passes of work before the first pass, which it saves only where Newton needs more than ~3. THE ALU'S RATE IS THE
@@ -90,11 +129,12 @@ IEEE arithmetic where the device's are approximate), 16,896 tokens a kind, again
 (`fsla.routing.entmax.reference.entmax`, the entmax package's `entmax15`) under `tests/oracle/tolerances.py`'s
 ENTMAX_VALUES clauses: 0 levels off for every arm and kind; the u8 digits (`rint(255 p / max)`) differ from fp64's at 0
 places (1 on `near the boundary`, one off, inside its allowance); 0 mask bits differ. The threshold is within 1.8e-6
-of fp64's. On the device the experiment's own check holds every variant to the same clauses (the check of the experiment's host).
+of fp64's. The climb's five arms the same: 0 levels off, 0 digits past their allowance, 0 mask bits, 0 tokens capped.
+On the device the experiment's own check holds every variant to the same clauses (the check of the experiment's host).
 
 ## The prediction
 
-Written before any run. PASSES (`measure/lab/desks/entmax_solve.py passes`, the desk's float32 iteration on the experiment's own tokens; the device's approximate
+Written before the first run (the seven arms before the climb's). PASSES (`measure/lab/desks/entmax_solve.py passes`, the desk's float32 iteration on the experiment's own tokens; the device's approximate
 root and divide may move a token by a pass): a block's mean, its 4 warps' most, within 0.15 of the table. CYCLES a
 block: `1.08 x (max(issued, 2 x ALU) outside the passes + S x max(issued, 2 x ALU) a pass)`, `S` the block's passes,
 1.08 the issue efficiency, an UNMEASURED ASSUMPTION (the `today` arm's first run measures it); within 10%,
@@ -144,4 +184,112 @@ unmeasured): the cycles of start 8, support-first 16 and support-first 32, the a
 passes put more than half on the ALU pipe; today, least, Halley and start 4 rest on (a) and (b) alone, so a miss of (c)
 leaves them standing. The check's rows rest on none of these.
 
-NOT MEASURED: the experiment has not run (it runs on the next hold).
+## Measured
+
+MEASURED (H100 80GB HBM3, a Nebius box, driver 580.196.07, the experiment at `1bf0fc81`; 2026-11-29, 7 repetitions,
+every one of the 28 checks ok; sample `20261129T151346Z-340550-237468a2`, cycles a block the median; the passes the
+device's, a block's mean of its 4 warps' most):
+
+| tokens | arm | passes a block | cycles a block | of today | of the prediction |
+|---|---|---|---|---|---|
+| random | today | 6.01 | 5,896 | 1.00 | 0.99 |
+| random | least | 6.01 | 5,520 | 0.94 | 1.06 |
+| random | Halley | 4.48 | 4,354 | 0.74 | 1.05 |
+| random | start 4 | 4.14 | 4,063 | 0.69 | 1.06 |
+| random | start 8 | 3.17 | 3,859 | 0.65 | 1.09 |
+| random | support-first 16 | 2.28 | 3,936 | 0.67 | 1.06 |
+| random | support-first 32 | 1.10 | 4,465 | 0.76 | 1.11 |
+| near the boundary | today | 6.59 | 6,235 | 1.00 | 0.96 |
+| near the boundary | least | 6.59 | 5,806 | 0.93 | 1.02 |
+| near the boundary | Halley | 4.99 | 4,801 | 0.77 | 1.05 |
+| near the boundary | start 4 | 4.86 | 4,469 | 0.72 | 1.01 |
+| near the boundary | start 8 | 3.89 | 4,258 | 0.68 | 1.03 |
+| near the boundary | support-first 16 | 2.37 | 3,909 | 0.63 | 1.03 |
+| near the boundary | support-first 32 | 1.00 | 4,174 | 0.67 | 1.06 |
+| a collapsed support | today | 1.00 | 1,359 | 1.00 | 1.11 |
+| a collapsed support | least | 1.00 | 1,302 | 0.96 | 1.16 |
+| a collapsed support | Halley | 1.00 | 1,344 | 0.99 | 1.17 |
+| a collapsed support | start 4 | 1.00 | 1,436 | 1.06 | 1.15 |
+| a collapsed support | start 8 | 1.00 | 2,012 | 1.48 | 1.14 |
+| a collapsed support | support-first 16 | 0.00 | 2,050 | 1.51 | 1.11 |
+| a collapsed support | support-first 32 | 0.00 | 3,257 | 2.40 | 1.04 |
+| five times the scale | today | 3.39 | 3,440 | 1.00 | 0.99 |
+| five times the scale | least | 3.39 | 3,236 | 0.94 | 1.05 |
+| five times the scale | Halley | 3.16 | 3,145 | 0.91 | 1.05 |
+| five times the scale | start 4 | 2.49 | 2,559 | 0.74 | 1.04 |
+| five times the scale | start 8 | 1.30 | 2,290 | 0.67 | 1.14 |
+| five times the scale | support-first 16 | 0.59 | 2,466 | 0.72 | 1.05 |
+| five times the scale | support-first 32 | 0.00 | 3,260 | 0.95 | 1.04 |
+
+Against the prediction. (a) THE DESK'S PASSES HOLD: every row's equal the desk's to 0.02. (c) THE ALU AT HALF RATE
+HOLDS: support-first 32 on the collapsed tokens (no pass, 1,889 instructions, 1,450 on the ALU) takes 3,257, 1.12 x its
+half-rate floor 2,900 and 1.72 x its issue floor. (b) THE ISSUE EFFICIENCY MISSES outside the passes: 25 of 28 rows within
+their allowance (random support-first 32 at 1.11, five times start 8 at 1.14), every miss over, where a fixed part is
+large or the passes few. The price that was wrong is the fixed part's: it carries a LATENCY TAIL, two warps a scheduler
+waiting on its shuffles and roots, not 8% of its issue. From the rows: a least pass is 842 cycles a block (least's
+random against collapsed, `(5,520 - 1,302) / (6.01 - 1)`), 81 over its 761; Halley's 865; and the part outside the
+passes is `max(issued, 2 x ALU) + L`, `L` about 200 with no merge across the quad (least 460, start 4 594), 304 for the
+merge of 2 a lane (start 8, its four kinds' 1,170-1,195 but near's 983), 313 for 4 (support-first 16) and 353 for 8
+(support-first 32). Start 8 is the fastest on three kinds, support-first 16 on the near tokens (8% under it).
+
+The record is that sample of `entmax_solve.run` in the data repository's commit 9acf58e, past the data this tree pins, so
+this page names it by its sample.
+
+## <a id="the-climb"></a>The climb
+
+THE SOLVE'S FLOOR, by its design's operations (one warp's instructions a block at one a cycle a scheduler, the ALU at
+half rate, two warpgroups a CTA): an exact start and ONE verifying pass, the least any method of this family can do --
+a thread's 128 values through the max (128 FMNMX), the shift (128 FADD) and one pass of five a value with its sums,
+shuffles and roots (about 720) -- is about 980 cycles a block for every kind (issue-bound: 976 instructions, 808 cycles
+of ALU).
+
+START 8 AGAINST IT, by kind (cycles a block, random / near / collapsed / five): its design (its network three FMNMX a
+value, its quad merge and candidates' threshold: 664 instructions, 424 ALU, so 848 cycles; a pass 717) at the desk's
+passes, 3,121 / 3,637 / 1,565 / 1,780; its SASS (698 and 438 outside, 761 a pass), 3,288 / 3,836 / 1,637 / 1,865; measured
+3,859 / 4,258 / 2,012 / 2,290 -- 1.24 / 1.17 / 1.29 / 1.29 x its design's, 1.17 / 1.11 / 1.23 / 1.23 x its SASS's (the
+latency tails), and 3.9 / 4.3 / 2.1 / 2.3 x the solve's floor. The SASS is within 5% of the design; what start 8 pays past
+the solve's floor is its passes (3.17 a block on random tokens where every token settles in 1.76) and its network.
+
+THE BLOCK PAYS ITS SLOWEST TOKEN: a warp's pass loop runs until its 16 tokens settle and the block is its four warps'
+most, so a start that settles most tokens at the first pass still pays the second wherever one of 64 does not. The
+climb therefore aims at fewer passes a block, at the start's price. Each candidate, its SASS above, its desk passes and
+its prediction (the corrected model: `max(issued, 2 x ALU) + L` outside, `S` passes at `max(issued, 2 x ALU) + 81`, the
+jump's side pass 877, its both-sided pass 1,035, Halley's 865; start 8's outside part its measured 1,185):
+
+| tokens | arm | passes a block (desk) | cycles a block, predicted | of start 8 measured |
+|---|---|---|---|---|
+| random | start 8 Halley | 2.96 | 3,744 | 0.97 |
+| random | start 8 jump | 2.64 | 3,504 | 0.91 |
+| random | bins 16 jump | 2.48 | 3,063 | 0.79 |
+| random | bins 32 jump | 2.16 | 3,123 | 0.81 |
+| random | bins 16 half | 1.62 | 3,046 | 0.79 |
+| near the boundary | start 8 Halley | 3.07 | 3,839 | 0.90 |
+| near the boundary | start 8 jump | 2.12 | 3,042 | 0.71 |
+| near the boundary | bins 16 jump | 2.13 | 2,758 | 0.65 |
+| near the boundary | bins 32 jump | 2.02 | 3,000 | 0.70 |
+| near the boundary | bins 16 half | 1.88 | 3,272 | 0.77 |
+| a collapsed support | start 8 Halley | 1 | 2,050 | 1.02 |
+| a collapsed support | start 8 jump | 1 | 2,062 | 1.02 |
+| a collapsed support | bins 16 jump | 1 | 1,764 | 0.88 |
+| a collapsed support | bins 32 jump | 1 | 2,110 | 1.05 |
+| a collapsed support | bins 16 half | 1 | 2,505 | 1.25 |
+| five times the scale | start 8 Halley | 1.35 | 2,354 | 1.03 |
+| five times the scale | start 8 jump | 1.29 | 2,315 | 1.01 |
+| five times the scale | bins 16 jump | 1.65 | 2,336 | 1.02 |
+| five times the scale | bins 32 jump | 1.42 | 2,478 | 1.08 |
+| five times the scale | bins 16 half | 1.03 | 2,529 | 1.10 |
+
+So the prediction's pick is BINS 16 JUMP: 0.79 / 0.65 / 0.88 / 1.02 of start 8, the lab's form until its row says
+otherwise. Halley from start 8 saves a pass's tenth for a dearer pass. The jump is the climb's step: its both-sided
+tests take near tokens from 3.89 passes to 2.12. The bins buy start 8's start at start 4's price. The half-precision steer
+brings the passes to 1.62 but pays 502 instructions and a dearer first pass for them: even on random tokens it only ties.
+Within 10% a row, the collapsed tokens within 20%; the near rows ran 4% under the model in the first run (a block's most
+overstates them).
+
+THE PRICES THE CLIMB'S ROWS REST ON (KERNEL_STANDARDS 32 item 2): (a) the desk's passes, every row; (d) the latency tails
+`L` and 81 measured by the first run, every row; (e) the jump's pass at the least pass's tail (unmeasured: its 35 more
+instructions are selects beside the same shuffles and roots), the jump rows; (f) the f16x2 operations at one issue each
+on the FMA pipe and `F2FP` on the ALU (unmeasured), bins 16 half alone, which no other row rests on.
+
+THE ROW: `bazel build //measure/lab:entmax_solve.store` (the timed and counted actions on an sm_90a box, 48 variants);
+OWED, it runs on the next hold.

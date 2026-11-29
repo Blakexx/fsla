@@ -5,7 +5,11 @@ numpy float32, as the device runs them, on the experiment's own tokens (`gen` is
 `desk_arms_<rows>.json`; `... accuracy [rows]` grades each arm's float32 levels against the tree's fp64 entmax
 (`fsla.routing.entmax.reference.entmax`) under `tests/oracle/tolerances.py`'s ENTMAX_VALUES clauses and the u8 digits
 `rint(255 p / max)` against fp64's. Halley as the device: settled at F4 >= -1e-3, its step min(max(halley, newton), tau) where
-F4 >= 0, else Newton."""
+F4 >= 0, else Newton. THE JUMP as the device: a pass tests its side by its parity (the least member where even, the greatest
+non-member where odd, each only where F4 has that side's sign; the half-steered arm's first pass both), settles also where
+|F4| <= 1e-4, and steps to the closed form from the left (Newton where its root is not real), to max(Newton, the closed form)
+from the right; a settled token's bound and threshold are kept. THE BINS start: each lane's b bins' maxima (64 / b consecutive
+values). THE STEER: one pass of f16x2 sums (numpy float16, each operation rounded once as the device's) before the first."""
 import json
 import pathlib
 import re
@@ -28,13 +32,18 @@ def _arm_names():
 
 
 def arm_parameters(name):
-    """(candidates a lane, Halley, the free test skips a warp's passes): the N of `startN` and `supportN` is the candidates a token, a lane's share a quarter"""
+    """(candidates a lane, the step, the free test skips a warp's passes, the candidates are bins' maxima, the half-precision
+    steer): the N of `startN`, `supportN` and `binsN` is the candidates a token, a lane's share a quarter; a name ending
+    `halley` steps by Halley, `jump` or `half` by the jump"""
     digits = int("".join(ch for ch in name if ch.isdigit()) or 0)
+    step = "halley" if name.endswith("halley") else "jump" if name.endswith(("jump", "half")) else "newton"
     if name.startswith("start"):
-        return digits // 4, False, False
+        return digits // 4, step, False, False, False
     if name.startswith("support"):
-        return digits // 4, False, True
-    return 0, name == "halley", False
+        return digits // 4, step, True, False, False
+    if name.startswith("bins"):
+        return digits // 4, step, False, True, name.endswith("half")
+    return 0, step, False, False, False
 
 
 def gen(kind, rows):
@@ -93,6 +102,45 @@ def lane_topm(x, m):
     return np.concatenate(out, -1)
 
 
+def lane_bins(x, b):
+    """each of the 4 lanes' b bins' maxima, a bin the 64 / b consecutive values v of the lane (column 8 (v >> 1) + 2 t + (v & 1)),
+    lane-major"""
+    v = np.arange(64)
+    out = []
+    for t in range(4):
+        out.append(x[:, 8 * (v >> 1) + 2 * t + (v & 1)].reshape(len(x), b, 64 // b).max(-1))
+    return np.concatenate(out, -1)
+
+
+def steer(x, lo):
+    """THE HALF-PRECISION STEER as the device: pairs (v, v + 1) packed to float16, y = relu(x - lo) (one rounding), Q += y y,
+    P += y, n += (y > 0) in float16 two chains a lane-token, summed in float32 over the halves, chains and quad; lo plus the
+    piece's root in y where F4 >= 0 and the root is real, else Newton's step, kept in [lo, -1/16]"""
+    rows = len(x)
+    v = np.arange(64)
+    neg = (-lo).astype(np.float16).astype(np.float64)
+    lanes = []
+    for t in range(4):
+        h = x[:, 8 * (v >> 1) + 2 * t + (v & 1)].astype(np.float16).astype(np.float64)
+        acc = np.zeros((3, 2, rows, 2))  # n, P, Q; chain; token; half
+        for q in range(32):
+            y = np.maximum((h[:, 2 * q:2 * q + 2] + neg[:, None]).astype(np.float16).astype(np.float64), 0)
+            c = q & 1
+            acc[2, c] = (y * y + acc[2, c]).astype(np.float16)
+            acc[1, c] = (acc[1, c] + y).astype(np.float16)
+            acc[0, c] = (acc[0, c] + (y > 0)).astype(np.float16)
+        a = acc.astype(f32)
+        lanes.append((a[:, 0, :, 0] + a[:, 0, :, 1]) + (a[:, 1, :, 0] + a[:, 1, :, 1]))
+    r = (lanes[0] + lanes[1]) + (lanes[2] + lanes[3])
+    n, P, Q = r[0], r[1], r[2]
+    F = (Q - 4).astype(f32)
+    with np.errstate(all="ignore"):
+        root = (F >= 0) & (P * P - n * F >= 0)
+        cf = ((P - np.sqrt(np.maximum(P * P - n * F, 0))) / n).astype(f32)
+        nt = (F / (2 * P)).astype(f32)
+    return np.minimum(np.maximum(lo + np.where(root, cf, nt), lo), f32(-0.0625)).astype(f32)
+
+
 def candidate_tau(c):
     """the exact threshold of the candidates c [tokens, K]: the support is {s_j : f_C(s_j) < 0} from the prefix sums (no root
     a candidate), its threshold one closed form"""
@@ -108,9 +156,10 @@ def candidate_tau(c):
     return ((Pk - np.sqrt(np.maximum(Pk * Pk - k * (Qk - 4), 0))) / k).astype(f32)
 
 
-def passes(x, lo0, halley=False):
-    """from the bound lo0: each pass the support {x > lo}'s n, P, Q and least member, the closed form t; a token settles at
-    the pass where t <= its least member or F <= 0; returns the pass each settled at (0: not by the cap) and its threshold"""
+def passes(x, lo0, halley=False, jump=False, both_first=False):
+    """from the bound lo0: each pass the support {x > lo}'s n, P, Q, least member and greatest non-member, the closed form t;
+    a token settles at the pass where t <= its least member or F <= 0 (the jump: its side's test, or |F| <= 1e-4); returns the
+    pass each settled at (0: not by the cap) and its threshold"""
     rows = len(x)
     lo = lo0.astype(f32).copy()
     first = np.zeros(rows, int)
@@ -121,12 +170,25 @@ def passes(x, lo0, halley=False):
         P = np.where(m, x, 0).sum(-1, dtype=f32)
         Q = np.where(m, x * x, 0).sum(-1, dtype=f32)
         least = np.where(m, x, 0).min(-1)
+        great = np.where(m, f32(-3e38), x).max(-1)
         t = ((P - np.sqrt(np.maximum(P * P - n * (Q - 4), 0))) / n).astype(f32)
         F4 = (Q - 2 * P * lo + n * lo * lo - 4).astype(f32)
         G = (P - n * lo).astype(f32)
         newton = (lo + F4 / (2 * G)).astype(f32)
         ok = (t <= least) | (F4 <= 0)
-        if halley:
+
+        if jump:
+            left = F4 >= 0
+            if both_first and step == 0:
+                ok = (t <= least) & (great <= t)
+            elif step % 2 == 0:
+                ok = left & (t <= least)
+            else:
+                ok = ~left & (great <= t)
+            ok = ok | (np.abs(F4) <= 1e-4)
+            real = P * P - n * (Q - 4) >= 0
+            nxt = np.where(left, np.where(real, t, newton), np.maximum(newton, t))
+        elif halley:
             ok = ok & (F4 >= -1e-3)
             with np.errstate(all="ignore"):
                 hal = (lo + 2 * F4 * G / (4 * G * G - F4 * n)).astype(f32)
@@ -143,15 +205,16 @@ def passes(x, lo0, halley=False):
     return first, tau
 
 
-def arm_run(x, m, halley, free, rows):
+def arm_run(x, m, step, free, rows, bins=False, half=False):
     """one arm on the shifted tokens x: its start, the warps the free test skips, its passes and threshold"""
+    halley, jump = step == "halley", step == "jump"
     if m == 0:
         return (*passes(x, np.full(rows, -2, f32), halley), np.zeros(rows, bool), np.full(rows, -2, f32))
-    c = lane_topm(x, m)
+    c = lane_bins(x, m) if bins else lane_topm(x, m)
     lo = candidate_tau(c)
     fr = (c.reshape(-1, 4, m)[:, :, m - 1] <= lo[:, None]).all(-1)
     skipw = fr.reshape(-1, 16).all(-1) if free else np.zeros(rows // 16, bool)
-    first, tau = passes(x, lo, halley)
+    first, tau = passes(x, steer(x, lo) if half else lo, halley, jump, half)
     skip = np.repeat(skipw, 16)
     return first, tau, skip, lo
 
@@ -163,8 +226,8 @@ def passes_table(rows):
         x = (z - z.max(-1, keepdims=True)).astype(f32)
         t64, _ = oracle(x)
         for name in _arm_names():
-            m, hal, free = arm_parameters(name)
-            first, tau, skip, lo = arm_run(x, m, hal, free, rows)
+            m, step, free, bins, half = arm_parameters(name)
+            first, tau, skip, lo = arm_run(x, m, step, free, rows, bins, half)
             first = np.where(skip, 0, first)
             tau = np.where(skip, lo, tau)
             warp = first.reshape(-1, 16).max(-1)
@@ -195,8 +258,8 @@ def accuracy_table(rows):
         allowance = np.min([np.maximum(r * np.abs(p64), a) for r, a in ENTMAX_VALUES.clauses], axis=0)
         x = (z - z.max(-1, keepdims=True)).astype(f32)
         for name in _arm_names():
-            m, hal, free = arm_parameters(name)
-            _, tau, skip, lo = arm_run(x, m, hal, free, rows)
+            m, step, free, bins, half = arm_parameters(name)
+            _, tau, skip, lo = arm_run(x, m, step, free, rows, bins, half)
             tau = np.where(skip, lo, tau)
             base = np.maximum(np.float32(0.5) * x - np.float32(0.5) * tau[:, None], 0).astype(f32)
             lev = (base * base).astype(np.float64)

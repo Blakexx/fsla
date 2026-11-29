@@ -2249,6 +2249,7 @@
   {"doc": "docs/lab/drain_role.md", "pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "docs/lab/drain_rate.md"},
   {"doc": "docs/lab/drain_role.md", "pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/drain_role.cu"},
   {"doc": "docs/lab/entmax_solve.md", "pinned_at": "b53676095c58", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"},
+  {"doc": "docs/lab/entmax_solve.md", "pinned_at": "1e98b89291bf", "reviewed": true, "sha256": "e5434bf0af2ebfbd", "target": "docs/lab/entmax_solve.md#the-climb"},
   {"doc": "docs/lab/entmax_solve.md", "pinned_at": "b53676095c58", "reviewed": true, "sha256": "12d45f0ae2f0eaf3", "target": "fsla/routing/entmax/reference.py::entmax"},
   {"doc": "docs/lab/entmax_solve.md", "pinned_at": "0e3788052302", "reviewed": true, "sha256": "", "target": "measure/lab/desks/entmax_solve.py"},
   {"doc": "docs/lab/entmax_solve.md", "pinned_at": "b53676095c58", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/entmax_solve.cu"},
