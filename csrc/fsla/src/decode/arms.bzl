@@ -13,6 +13,9 @@ DECODE_KEY = ("d_v", "levels", "decay", "group")
 #: (every arm carried once) and every declaration below is stated over
 DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)@cc@}>, (int)@d_v@, (int)@levels@, (bool)@decay@, (int)@group@>"
 
+#: the expansion rule's findings, declared at today's count (every arm shares it) when the rule landed (2026-11-28)
+_EXPANSION_REASON = "found when the expansion rule landed (2026-11-28); owed to the expansion sweep, fixed or justified site by site"
+
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why): THE SKELETON'S VISIT LOOP
 #: (docs/internals/decode/decode.md#build-order). A visit's first thread claims the next write head from the queue's
 #: cursor, its join in the loop (BSSY/BSYNC); and the finish reads its query heads' sums once a visit and writes their
@@ -20,4 +23,6 @@ DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildT
 DECODE_DECLARATIONS = [
     arm_declaration("loop_convergence", 6, "the skeleton's visit loop: one thread claims the next write head from the queue's cursor"),
     arm_declaration("load_in_trip", 2, "the skeleton's visit loop: the finish reads its query heads' sums once a visit"),
+    arm_declaration("expansion_integer_division", 2, _EXPANSION_REASON, arch = "sm_90a"),
+    arm_declaration("expansion_float_division", 1, _EXPANSION_REASON, arch = "sm_90a"),
 ]

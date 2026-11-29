@@ -3,8 +3,8 @@
 KERNEL_STANDARDS [§28](../../KERNEL_STANDARDS.md#s28) prices a kernel at the largest of its floors and reds a time above 1.15x
 of it, and a phase that idles the binding stream; the CONSTITUTION's performance targets price every kernel against floors.
 The floor is a lower bound and predicts nothing (Blake, 2026-11-28: "warpline.floor seems fine as the first step of our simple
-lower bound, and then we can build the predictive timeline model as its own thing later"). This tree's part is the wiring:
-which cell, which card, which run, and the line. The implementation is warpline's module warpline.floor (its file
+lower bound, and then we can build the predictive timeline model as its own thing later"). This tree's part is each kernel's
+work function and the wiring: which cell, which card, which runs, and the line. The implementation is warpline's module warpline.floor (its file
 warpline/floor.py, at the commit MODULE.bazel pins).
 
 ## How work over rates becomes a floor
@@ -24,22 +24,38 @@ warpline/floor.py, at the commit MODULE.bazel pins).
 ## A kernel's gate
 
     load("//bazel:floor.bzl", "kernel_floor")
-    kernel_floor(name = "decode_step", work = "decode_step.work.json", cell = "<a central cell>",
-                 rates = "<the H100's rates table>", runs = ["decode_step.run.manifest.json"])
+    kernel_floor(name = "decode_step", cell = "<a central cell>", rates = "@warpline//:warpline/rates/h100-80gb-hbm3.json",
+                 runs = ["<the stamped run's run.manifest.json>", "<the profiled run's run.manifest.json>"])
 
-`kernel_floor` makes two targets in `measure/floors/` (every kernel's gate lives there):
+A kernel's WORK is a FUNCTION of its cell (Blake, 2026-11-28: "so we convert to real function"): `measure/floors/<name>_work.py`'s
+`work(cell)`, from the central cell's facts (`@fsla_cells//:cells.bzl`'s `CELLS`: its sizes, its routing, its names) to the
+kernel's `warpline-work/1` object, its amounts computed. A cell the function cannot price (a routing or a size no measured price
+covers) is refused by the function in words, never priced at a guess. `kernel_floor` makes three targets in `measure/floors/`
+(every kernel's gate lives there):
 
-- `<name>_bound`: warpline's `warpline_floor_bound`, the build action that runs the floor on the work declaration
-  (`warpline-work/1`) at the card's rates (`warpline-rates/1`) with the PARAMETERS of the cell (`cell_parameters`: the
-  central cell's numeric fields, `tokens`, `B`, `H`, `dv`, ..., from `@fsla_cells//:cells.bzl`'s `CELLS`; a cell no central
-  registry has fails the load), and writes the bound declarations: at most `FACTOR` (1.15) x the launch floor and at least
-  the floor, both on `FIGURE` (`launch/grid_ns`, the span of every CTA's launch at once, since the work declared is the
-  launch's), the kernel present, and the idle check. Its output group `floor` is the floor's text.
-- `<name>_floor`: warpline's `warpline_compare_test`, the bound over the kernel's stamped run manifests on that cell. A
-  refusal names the figure, the floor and the binding stream.
+- `<name>_cell`: the cell's facts as JSON (`<name>.cell.json`), the object the work function is called with.
+- `<name>_bound`: warpline's `warpline_floor_bound`, the build action that calls the work function (`<name>_work:work`, from
+  `//measure/floors:works`) with the cell and prices the work at the card's rates (`warpline-rates/1`) into the FLOOR and into
+  the expected BAND of each profiled counter (warpline's floor, `floor.COUNTERS`), and writes the bound declarations: at most
+  `FACTOR` (1.15) x the launch floor and at least the floor, both on `FIGURE` (`launch/grid_ns`, the span of every CTA's
+  launch at once, since the work declared is the launch's), the kernel present, the idle check, and each counter within its
+  band. Its output group `floor` is the floor's text.
+- `<name>_floor`: warpline's `warpline_compare_test`, the bound over the kernel's run manifests on that cell, judged as one. A
+  refusal names the figure, the floor and the binding stream, or the counter, the work's count and UNDER-DECLARED (the kernel
+  does work the function does not declare) or OVER-DECLARED.
 
-`//measure/floors:floor` is every test of the package, and a member of `//:gate`, so a kernel's gate runs in every gate
-without a line of its own there.
+fsla writes no comparison: the work function and this wiring are its part, and the pricing and the judging are warpline's
+(the rulings `2026-11-28-p93-warpline-s-floor-loop-a-kernel-s-work-is-a-real` and
+`2026-11-28-p93-the-floor-loop-is-not-done-when-a-kernel-declare`).
+
+## <a id="the-runs"></a>The runs
+
+A gate's runs are `warpline run`'s run manifests (warpline's form, kept as it writes them): a STAMPED run's (`warpline run
+--stamps`: the launch, the window, the roles' phases), which the time and the idle check read, and a PROFILED run's (`warpline
+run --profile` with the metrics the floor prints, `warpline.floor.metrics`: the counters), which the bands read. A stamped run
+that is also profiled is timed under the profiler's conditions, so the two are separate runs of the same build on the same cell.
+Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
+stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
 ## <a id="the-idle-check"></a>The idle check
 
@@ -52,18 +68,21 @@ once. A run manifest's phases carry their cycles, share, jitter and hold, each i
 frame; a phase's start on the scope's one window (`roles/<role>/phases/<phase>/start`, the roles' windows aligned on one
 anchor) is what the run manifest would need for the check to refuse a declared overlap that did not happen.
 
-## The obligation
+## <a id="the-obligation"></a>The obligation
 
 `tools/coverage.json`'s `floor` obligation ([`coverage.md`](coverage.md)): a kernel points at its gate's test,
 `//measure/floors:<name>_floor`, which `tools/lint/coverage.py` resolves to a `kernel_floor(name = "<name>"` call in
-`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Today every kernel owes it: one declares its work and has no gate (decode's step, [`measure/floors/decode_step.work.json`](../../../measure/floors/decode_step.work.json), read in [`decode_floor.md`](../decode/decode_floor.md)), the others none,
-the H100's rates table is not recorded (warpline's probes, `probes/rates.cu`, on the card), and no kernel's stamped run
-manifest on a perf cell is kept. The three stamp and clock kernels are exempt: one tiny launch, no stream to bound.
+`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Today every kernel owes it. Decode's step has its
+work function ([`measure/floors/decode_step_work.py`](../../../measure/floors/decode_step_work.py), read in
+[`decode_floor.md`](../decode/decode_floor.md)) and no stored run manifests on a perf cell; the others have neither. The three
+stamp and clock kernels are exempt: one tiny launch, no stream to bound.
 
 ## <a id="its-own-test"></a>Its own test
 
-`measure/floors/`'s `wiring` is the gate on a kernel of the test's (`wiring.work.json`: 1 MiB from HBM a token of its cell, on
+`measure/floors/`'s `wiring` is the gate on a kernel of the test's (`wiring_work.py`: 1 MiB from HBM a token of its cell, on
 `carry-alt-k4-16x16-T64`'s 64 tokens) at a test card's rates (`wiring.rates.json`: one SM, 10 bytes a nanosecond), judged over
-a run inside the line (`wiring.run.manifest.json`); `tests/unit/test_floor_gate.py` evaluates the macro file as Bazel does and
-holds its arguments (the cell's fields, the factor, the figure, the test's manifests), and, through warpline's floor and
-checkers, that a run over the line (`wiring.over.run.manifest.json`) and a run under the floor are refused.
+a stamped run inside the line (`wiring.run.manifest.json`) and a profiled run whose counters are the work's
+(`wiring.profiled.run.manifest.json`); `tests/unit/test_floor_gate.py` evaluates the macro file as Bazel does and holds its
+arguments (the cell's facts, the work function, the factor, the figure, the test's manifests), decode's work function on its
+cells (`decode_floor.md`'s table), and, through warpline's floor and checkers, that a run over the line
+(`wiring.over.run.manifest.json`), a run under the floor and a run that counts twice the bytes the work declares are refused.

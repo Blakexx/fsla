@@ -91,7 +91,9 @@ def test_a_rule_whose_entry_has_no_triggers_names_no_source_text_for_it_and_is_n
     #: the checker's own rules a source text never shows, and the notice rules (the toolkit's messages, which no source line triggers)
     assert quiet == {"step_density", "step_gap", "profiler_verdicts", "function_size", "loop_held", "load_behind_load", "build_info", "launch_bound_discarded",
                      "local_memory_used", "register_spill",
-                     "setmaxnreg_ignored", "unreachable_loop", "unused_variable", "variable_unset", "wgmma_arrive_injected"}
+                     "setmaxnreg_ignored", "unreachable_loop", "unused_variable", "variable_unset", "wgmma_arrive_injected",
+                     "expansion_float_division", "expansion_float_reciprocal", "expansion_float_sqrt", "expansion_integer_division", "expansion_slow_call",
+                     "expansion_transcendental", "expansion_wide_integer"}
     assert not quiet & set(SAMPLES)
 
 
@@ -108,5 +110,5 @@ def test_the_lab_prints_the_checkers_fix_then_the_fsla_note_after_a_refusal():
 @needs_checker
 def test_the_checkers_own_refusal_carries_the_note_the_lab_passes():
     c = checked.checker()
-    refusal = c.declare.judge("k", "step_rolled", [SimpleNamespace(where="0x57d0", count=4, what="x")], "m", "the fix", [], lab.guidance())
+    refusal, = c.declare.judge("k", "step_rolled", [SimpleNamespace(where="0x57d0", count=4, what="x")], "m", "the fix", [], lab.guidance())
     assert refusal.note == lab.guidance()["step_rolled"] and refusal.lines()[-1] == f"  note: {refusal.note}"

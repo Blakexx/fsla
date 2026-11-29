@@ -174,4 +174,5 @@ def profile_refusal(dump: str, kernel: str, declarations: list, notes: dict[str,
     rule = c.rules.profile_registry()["shared_wavefronts_excess"]
     scaled = [dataclasses.replace(d, allow=int(d.allow * windows + 1e-6)) if d.rule == rule.name else d
               for d in declarations if windows is not None or d.rule != rule.name]
-    return c.declare.judge(kernel, rule.name, rule.check(profile), rule.refusal, rule.fix, scaled, notes)
+    refusals = c.declare.judge(kernel, rule.name, rule.check(profile), rule.refusal, rule.fix, scaled, notes)
+    return refusals[0] if refusals else None

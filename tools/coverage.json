@@ -5,7 +5,7 @@
   "sanitizer": "a row of tools/sanitize_oracle.py's family table whose cell launches the kernel",
   "budget": "a budget line under tools/budgets/ (KERNEL_STANDARDS \u00a719)",
   "phases": "a phase ledger the kernel books and a test or tool that reads it (KERNEL_STANDARDS \u00a722)",
-  "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work declaration priced by warpline's floor at the card's probed rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream) and judged over the kernel's stamped run manifest; a pointer is the gate's test, `//measure/floors:<name>_floor`"
+  "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the kernel's stamped and profiled run manifests; a pointer is the gate's test, `//measure/floors:<name>_floor`"
  },
  "kernels": {
   "csrc_stamp_kernel": {
@@ -54,7 +54,7 @@
     "owed": "books no phase ledger: the lattice's ledger and its test went; the walk's phases are booked when it lands"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at the alternating routing, d_v 64); owed: its run manifests on a perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   },
   "factor_backward_kernel": {
@@ -69,7 +69,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   },
   "factor_forward_kernel": {
@@ -82,7 +82,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   },
   "mask_prepare_kernel": {
@@ -97,7 +97,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   },
   "sm_clock_kernel": {
@@ -131,7 +131,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   },
   "softmax_forward_kernel": {
@@ -148,7 +148,7 @@
     "owed": "books no phase ledger"
    },
    "floor": {
-    "owed": "no work declared yet: the kernel's `warpline-work/1` declaration on its perf cell, the H100's rates table (warpline's probes, recorded on the card), the kernel's stamped run manifest on the cell (`warpline run --stamps`, the launch's tied edges in every CTA), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "no work function yet: the kernel's `work(cell)` (measure/floors/<name>_work.py, its `warpline-work/1` work on a cell's facts), the card's rates (warpline's shipped `h100-80gb-hbm3`), the kernel's run manifests on its perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
    }
   }
  }
