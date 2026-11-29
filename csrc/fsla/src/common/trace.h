@@ -19,9 +19,6 @@
 namespace fsla {
 namespace trace {
 
-//: THE BUILD'S SWITCH: the stamped variant (`--//:stamped`) or the shipped build -- see docs/internals/common/trace.md#switch
-inline constexpr bool kStamped = FSLA_STAMPED != 0;
-
 //: A WARP'S ROW: the launch's two edges, each a mark (a stamp and its tie), at fixed slots -- see docs/internals/common/trace.md#rows
 inline constexpr uint32_t kCap = 4;
 
@@ -62,8 +59,6 @@ inline warpline::Entry* take(const char* kernel, int64_t blocks, int64_t warps) 
 
 //: THE RUN'S ROWS: `capacity` rows of `kCap` entries on the device, zeroed by the caller; the launches before are forgotten
 inline void bind_rows(warpline::Entry* rows, int64_t capacity) {
-  if (!kStamped)
-    throw std::runtime_error("fsla_trace_bind is the stamped variant's (--//:stamped)");
   Bound& b = bound();
   b.rows = rows;
   b.capacity = capacity;

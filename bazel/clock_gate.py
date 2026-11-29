@@ -6,7 +6,7 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
 `SR_CLOCKLO`, `SR_CLOCKHI`, `SR_GLOBALTIMERLO` or `SR_GLOBALTIMERHI`).
 
 - THE SHIPPED BUILD reads no clock but the clock instrument's (`CLOCK_KERNELS`: the SM clock's measurement, an op the library
-  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (warpline's guide, section 2), so a clock
+  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/internals/common/trace.md#switch), so a clock
   read anywhere else is a stamp that leaked into the production build, or an instrument nobody declared.
 - THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`, csrc/fsla/src/common/trace.cuh):
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary

@@ -118,9 +118,8 @@ def _sass_gate(ctx, so, stem):
     """THE SASS GATE (KERNEL_STANDARDS section 20) on the linked library `so`: warpline's check (`warpline_check_actions`, its manifest
     and its comparison) once a built architecture, on the graph's disassemblers, with the units' ptxas reports as the build's notices,
     and the architecture's declarations file (`_gated`: fsla's declarations, its arms and source kernels as
-    presences, its notes, strict); and closed-world rule 2 (`_PTX_GATE`). A refusal fails its action, so the library's build. Returns
-    the verdicts (each check's comparison text and rule 2's, `<stem>.<arch>.check.txt` and `<stem>.ptx.txt`) and the static manifests
-    (`<stem>.<arch>.manifest.json`)."""
+    presences, its notes, strict). A refusal fails its action, so the library's build. Returns the verdicts (each check's comparison
+    text, `<stem>.<arch>.check.txt`) and the static manifests (`<stem>.<arch>.manifest.json`)."""
     declared, reports = _gated(ctx)
     toolkit = [ctx.file._cuobjdump, ctx.file._nvdisasm, ctx.file._cuxxfilt]
     checks = [warpline_check_actions(
@@ -132,6 +131,10 @@ def _sass_gate(ctx, so, stem):
         toolkit = toolkit,
         notices = reports,
     ) for arch in sorted(declared)]
+    return [c.report for c in checks], [c.manifest for c in checks]
+
+def _ptx_gate(ctx, so, stem):
+    """CLOSED-WORLD RULE 2 (`_PTX_GATE`) on the linked library `so`, on every build of it, either variant: its verdict, `<stem>.ptx.txt`."""
     ptx = ctx.actions.declare_file(stem + ".ptx.txt")
     ctx.actions.run_shell(
         inputs = [so, ctx.file._cuobjdump],
@@ -141,7 +144,7 @@ def _sass_gate(ctx, so, stem):
         mnemonic = "FslaPtxGate",
         progress_message = "Closed-world rule 2 on %{label}'s library: no PTX image",
     )
-    return [c.report for c in checks] + [ptx], [c.manifest for c in checks]
+    return ptx
 
 def _clock_gate(ctx, so, stem):
     """THE CLOCK GATE on the linked library `so` (`bazel/clock_gate.py`, docs/internals/common/trace.md#the-clock-gate): the shipped
@@ -211,10 +214,10 @@ def _extension_impl(ctx):
 
     #: THE BINARY GATES, on the linked library: the SASS gate (with rule 2), and the arm table with its coverage sweep (the binary
     #: asked what it carries)
-    #: the stamped variant (`--//:stamped`) is a measurement's binary, not the shipped one: the SASS gate's declarations are the shipped
-    #: kernels' and its manifests the shipped build's, so it is not run there; the stamps' cost is its twin's to judge
-    #: (docs/internals/common/trace.md#the-stamped-variant)
-    sass_verdicts, manifests = ([], []) if setting_value(ctx, "_stamped") else _sass_gate(ctx, so, "fsla_cu13/sass_gate")
+    #: warpline's check holds both variants, each to its own declarations: the stamped variant's (`--//:stamped`) are the arm families'
+    #: `stamped_declarations` in place of the shipped counts its fence moves (docs/internals/common/trace.md#the-sass-gate)
+    sass_verdicts, manifests = _sass_gate(ctx, so, "fsla_cu13/sass_gate")
+    ptx_verdict = _ptx_gate(ctx, so, "fsla_cu13/sass_gate")
     clock_verdict = _clock_gate(ctx, so, "fsla_cu13/clock_gate")
     arm_verdict = ctx.actions.declare_file("fsla_cu13/arm_gate.txt")
     headers = {family: [f for f in ctx.files._headers if f.basename == "%s_selection.inc" % family][0] for family in ARM_FAMILIES}
@@ -240,7 +243,7 @@ def _extension_impl(ctx):
         progress_message = "The arm table and its coverage sweep on %{label}'s library",
     )
 
-    verdicts = sass_verdicts + [clock_verdict, arm_verdict]
+    verdicts = sass_verdicts + [ptx_verdict, clock_verdict, arm_verdict]
     install = ctx.actions.declare_file(ctx.label.name + "_install.sh")
     installed = [f for f in ctx.files._headers if f.extension in ("inc", "py")]
     ctx.actions.write(install, _INSTALL.format(headers = " ".join([f.short_path for f in installed])), is_executable = True)

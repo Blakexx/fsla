@@ -106,11 +106,25 @@ def arm_declaration(rule, allow, reason, where = {}, arch = None):
     declaration("^", rule, allow, reason, arch)
     return struct(rule = rule, allow = allow, reason = reason, where = where, arch = arch)
 
+def _key(d):
+    found = json.decode(d)
+    return (found["rule"], json.encode(found["where"]), found["arch"])
+
+def _declared(ctx):
+    """The family's declarations for this build: the stamped variant's (`--//:stamped`, `stamped_declarations`) first, each in place of the
+    shipped declaration of the same rule, arms and architecture (an `allow` of 0: the stamped variant has none, so neither is declared);
+    the shipped build's alone otherwise."""
+    if not ctx.attr.stamped_flag[BuildSettingInfo].value:
+        return ctx.attr.declarations
+    stamped = {_key(d): True for d in ctx.attr.stamped_declarations}
+    kept = [d for d in ctx.attr.stamped_declarations if json.decode(d)["allow"] > 0]
+    return kept + [d for d in ctx.attr.declarations if _key(d) not in stamped]
+
 def _arm_declarations_impl(ctx):
     out = ctx.actions.declare_file(ctx.label.name + ".json")
     args = ["--kernel", ctx.attr.kernel,
             "--archs", ",".join(ctx.attr.archs_flag[BuildSettingInfo].value)]
-    for d in ctx.attr.declarations:
+    for d in _declared(ctx):
         args += ["--declared", d]
     if ctx.attr.spellings:
         args += ["--spellings", ctx.attr.spellings]
@@ -127,6 +141,8 @@ arm_declarations = rule(
         "rows": attr.label(mandatory = True, allow_single_file = True, doc = "the family's rows file"),
         "kernel": attr.string(mandatory = True, doc = "the arm's kernel pattern (`cuda.bzl`'s `kernel_pattern`), `@field@` standing for a template argument the emitter fills"),
         "declarations": attr.string_list(doc = "the family's declarations (`arm_declaration`), each as JSON"),
+        "stamped_declarations": attr.string_list(doc = "the stamped variant's declarations in place of the shipped ones of the same rule, arms and architecture (docs/internals/common/trace.md#the-sass-gate), each as JSON"),
+        "stamped_flag": attr.label(default = "//:stamped", providers = [BuildSettingInfo]),
         "spellings": attr.string(doc = "the spelling of each key field whose template argument is a type, JSON: `{field: [the type's name for value 0, for value 1, ...]}`"),
         "archs_flag": attr.label(default = "//:archs", providers = [BuildSettingInfo]),
     },
@@ -201,7 +217,7 @@ def _arm_source(name, i, row, arm_header, define, selection_header):
         ),
     )
 
-def arm_family(name, key, includer, built_archs, arms = None, domains = None, arms_file = None, unit = None, kernel = None, declarations = [], spellings = {}):
+def arm_family(name, key, includer, built_archs, arms = None, domains = None, arms_file = None, unit = None, kernel = None, declarations = [], stamped_declarations = [], spellings = {}):
     """One kernel's arm family: its selection header, its Python table and, when `unit` is given, one translation unit
     per arm and built architecture.
 
@@ -220,6 +236,7 @@ def arm_family(name, key, includer, built_archs, arms = None, domains = None, ar
         and `@cc@` for the architecture (`bazel/cuda.bzl`'s `kernel_pattern`): `<name>_declarations` then holds each arm's exact pattern, which the SASS gate
         holds the binary to (every arm carried once), and the `declarations`.
       declarations: the family's declarations (`arm_declaration`), over the arms they select; they need `kernel`.
+      stamped_declarations: the stamped variant's (`--//:stamped`), each in place of the shipped declaration of the same rule, arms and architecture.
       spellings: `{field: [spelling of value 0, of value 1, ...]}` for each key field whose template argument is a type (`float`, `__nv_bfloat16`), a code in
         the key: the arm's pattern spells that argument as the type its value indexes, and the host maps the code back to the type in the arm's body.
     """
@@ -229,7 +246,7 @@ def arm_family(name, key, includer, built_archs, arms = None, domains = None, ar
         fail("%s: per-arm units need the rows at load time; a rows file a tool writes has none" % name)
     if declarations and not kernel:
         fail("%s: declarations need the arm's `kernel`, which generates the pattern each is stated over" % name)
-    for d in declarations:
+    for d in declarations + stamped_declarations:
         for field, values in d.where.items():
             if field not in key:
                 fail("%s: a declaration of %s selects on %r, which is not a field of the key %s" % (name, d.rule, field, list(key)))
@@ -252,6 +269,7 @@ def arm_family(name, key, includer, built_archs, arms = None, domains = None, ar
             rows = rows,
             kernel = kernel_pattern(kernel),
             declarations = [json.encode(d) for d in declarations],
+            stamped_declarations = [json.encode(d) for d in stamped_declarations],
             spellings = json.encode(spellings) if spellings else "",
         )
     if unit == None:

@@ -250,3 +250,48 @@ def _expansions(kernel):
     ]
 
 ENTMAX_DECLARATIONS = {kernel: _declarations(kernel) + _expansions(kernel) for kernel in ENTMAX_FAMILIES}
+
+#: THE STAMPED VARIANT'S COUNTS (`--//:stamped`), each row `[rule, allow, <the key's fields>]` in place of the shipped count of that arm (0: none): the
+#: launch edges' asm is a compiler fence, and the kernel's own 64-bit address multiplies are not shared across it (Blake, 2026-11-29: the
+#: stamped build gets its own SASS declarations; docs/internals/common/trace.md#the-sass-gate)
+_STAMPED_REASON = "the stamped variant: the launch edges' asm is a compiler fence the kernel's own 64-bit address multiplies are not shared across"
+_STAMPED_EXPANSIONS = {
+    "factor_backward": [
+        ["expansion_float_sqrt", 0, 2, 1, 0, 1, 1],
+        ["expansion_wide_integer", 24, 2, 1, 1, 1, 1],
+        ["expansion_wide_integer", 24, 4, 1, 1, 1, 1],
+        ["expansion_wide_integer", 17, 8, 1, 0, 1, 1],
+        ["expansion_wide_integer", 22, 8, 1, 1, 1, 1],
+        ["expansion_wide_integer", 18, 16, 1, 0, 1, 1],
+        ["expansion_wide_integer", 17, 32, 1, 0, 1, 1],
+    ],
+    "factor_forward": [
+        ["expansion_wide_integer", 17, 8, 1, 0, 1, 1],
+        ["expansion_wide_integer", 17, 8, 1, 1, 1, 1],
+        ["expansion_wide_integer", 17, 16, 1, 0, 1, 1],
+        ["expansion_wide_integer", 17, 16, 1, 1, 1, 1],
+        ["expansion_wide_integer", 17, 32, 1, 0, 1, 1],
+        ["expansion_wide_integer", 17, 32, 1, 1, 1, 1],
+        ["expansion_wide_integer", 34, 32, 2, 0, 1, 1],
+        ["expansion_wide_integer", 34, 32, 2, 1, 1, 1],
+        ["expansion_wide_integer", 60, 32, 4, 0, 1, 1],
+        ["expansion_wide_integer", 60, 32, 4, 1, 1, 1],
+    ],
+    "softmax_backward": [
+        ["expansion_wide_integer", 22, 2, 1, 1, 1],
+        ["expansion_wide_integer", 22, 4, 1, 1, 1],
+        ["expansion_wide_integer", 19, 8, 1, 1, 1],
+        ["expansion_wide_integer", 22, 16, 1, 1, 1],
+        ["expansion_wide_integer", 22, 32, 1, 1, 1],
+        ["expansion_wide_integer", 24, 32, 2, 1, 1],
+    ],
+    "softmax_forward": [],
+}
+
+ENTMAX_STAMPED_DECLARATIONS = {
+    kernel: [
+        arm_declaration(row[0], row[1], _STAMPED_REASON, where = {field: [row[2 + j]] for j, field in enumerate(ENTMAX_KEYS[kernel][:len(row) - 2])}, arch = "sm_90a")
+        for row in _STAMPED_EXPANSIONS[kernel]
+    ]
+    for kernel in ENTMAX_FAMILIES
+}
