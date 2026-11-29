@@ -234,8 +234,7 @@ passes is `max(issued, 2 x ALU) + L`, `L` about 200 with no merge across the qua
 merge of 2 a lane (start 8, its four kinds' 1,170-1,195 but near's 983), 313 for 4 (support-first 16) and 353 for 8
 (support-first 32). Start 8 is the fastest on three kinds, support-first 16 on the near tokens (8% under it).
 
-The record is that sample of `entmax_solve.run` in the data repository's commit 9acf58e, past the data this tree pins, so
-this page names it by its sample.
+Record: `data:records/fsla/measure/lab/entmax_solve.run/20261129T151346Z-340550-237468a2/output.json`.
 
 ## <a id="the-climb"></a>The climb
 
@@ -327,5 +326,5 @@ start 8 -- the fastest arm on three kinds, start 8 still 3% faster on five times
 against start 8's 122 (predicted 97). Halley from start 8 held its prediction; start 8 jump ran 1-6% over its own and bins 32
 jump 3-10%. BINS 16 HALF MISSED: 15% over on random tokens, 9% on near; the one price it rests on alone is (f), the
 f16x2 operations' issue, unmeasured, and no other row waits on it (the arm is not the pick). Accuracy: every arm 0 mask bits off fp64's, and the one differing digit on the near tokens
-every arm shares (the desk's, as before). The record is that sample of `entmax_solve.run` in the data repository's
-commit 643cf4d, past the data this tree pins, so this page names it by its sample.
+every arm shares (the desk's, as before). Record:
+`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`.

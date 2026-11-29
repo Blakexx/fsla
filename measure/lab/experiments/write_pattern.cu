@@ -8,14 +8,16 @@
 // B 1, T 65,536, H_w 4, G 1, d_v 64): four level-sides' 16 KB row tiles, two masked rows' 2 KB of words, four
 // level-sides' 64 scales of 4 bytes, and 64 tokens' 128 bytes of values. ROWS: THE SLICE, a share's bytes one
 // contiguous run (the floor's form at the producer's grid); WHOLE SECTORS, the producer's regions with each scale plane
-// head-major (a share's 64 scales one 256-byte run, every 32-byte sector whole); THE PRODUCER'S OWN, its rows as
-// `docs/api.md#tile-major` lays them out and its scales token-major over the heads (a share's scale a 4-byte word every
-// 16 bytes, each 32-byte sector shared by the four heads' CTAs). THE SIDE WORK, two rows more of the producer's own: the
-// library's stores alone (`produce_skeleton`) took 17 us more than its address pattern, so these add what that CTA does
-// beside its stores -- each share's growth part (d_v atomic adds into its write head's sums) and the CTA's tickets (the
-// masked rows' counts, its write head's sequence ticket, the launch's ticket and the density) -- once in THE LIBRARY'S
-// FORM (thread 0 alone: the sequence's last CTA copies the d_v sums one dependent atomic exchange after another), once
-// SPREAD (the last CTA's warpgroup a thread a channel). THE CHECK: every byte of every output and a guard past each
+// head-major (a share's 64 scales one 256-byte run, every 32-byte sector whole: the form the producer writes,
+// `docs/api.md#head-major-scales`); THE TOKEN-MAJOR SCALES, its rows as `docs/api.md#tile-major` lays them out and its
+// scales token-major over the heads (a share's scale a 4-byte word every 16 bytes, each 32-byte sector shared by the four
+// heads' CTAs; the producer's form when these rows ran, their names' "as the producer lays them out"). THE SIDE WORK,
+// two rows more of the token-major map: the library's stores alone (`produce_skeleton`) took 17 us more than its address
+// pattern, so these add what that CTA does beside its stores -- each share's growth part (d_v atomic adds into its write
+// head's sums) and the CTA's tickets (the masked rows' counts, its write head's sequence ticket, the launch's ticket and
+// the density) -- once SERIAL (thread 0 alone: the sequence's last CTA copies the d_v sums one dependent atomic exchange
+// after another, the library's form when these rows ran, their names' "in the library's form"), once SPREAD (the last
+// CTA's warpgroup a thread a channel: the library's form now). THE CHECK: every byte of every output and a guard past each
 // filled with a sentinel, then the launch: every output byte zero, every guard byte the sentinel; where the side work
 // runs, the growth zero, the density its masked rows' 0 and the others' 255, and the sums and tickets back to zero.
 // TIMELINE: a warpgroup's runs back to back (a level-side's row tile, its scales, its mask where masked; then the
