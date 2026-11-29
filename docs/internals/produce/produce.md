@@ -1,11 +1,12 @@
-# The producer's fused forward: its skeleton
+# The producer's fused forward: its skeleton and its solve
 
 `csrc/fsla/src/produce/produce.cuh` is the producer's one launch from the hidden states to the op's operands (the owner's
 ruling of 2026-11-27: one fused forward for inference and training). It is built as KERNEL_STANDARDS
 [§19](../../KERNEL_STANDARDS.md#s19) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). The stubs write every output's zeros, so the skeleton fixes the final output
-forms and phase structure before any real component lands. Its gate is the lab's
+forms and phase structure before any real component lands. Built so far: the STORES and the SOLVE
+([`solve.md`](solve.md)), which runs on the projection's stub and writes the level-sides' real scales. Its gate is the lab's
 [`produce_skeleton`](../../lab/produce_skeleton.md): every element of every output written for every routing of the test
 matrix, under the card's kill timeout, and the empty pipeline read by its timeline. Nothing in the library launches it
 yet: the CUDA call raises `not_built("produce")` until the components land.
@@ -47,10 +48,14 @@ word, so every word has one writer and no CTA waits on another (R22). A share pa
 <a id="roles"></a>
 ## The roles
 
-Two MATH warpgroups, 64 tokens each, then one LOADER warp: the warpgroups issue the projection's steps on one tensor pipe
-and run their epilogues on their own registers, the loader keeps the ring full. The loader is one warp, not a warpgroup,
-so no register moves with its role today (`setmaxnreg` works on whole warpgroups): the register trade is the solve
-component's decision, priced by its registers line.
+Two MATH warpgroups, 64 tokens each, then one LOADER warpgroup: the math warpgroups issue the projection's steps on
+one tensor pipe and run their epilogues on their own registers; the loader's thread 0 keeps the ring full. The loader is
+a warpgroup so that its registers can move: `setmaxnreg` trades whole warpgroups. The SOLVE needs them. A job's 128
+accumulators at the 256-wide class, plus the solve's working set, take ~200 registers a thread, and ptxas sizes a
+CTA's entry count by whole warpgroups (65,536 over 384 threads: 168). So the loader lowers itself to 40 and each math
+warpgroup raises itself to 232 (`kEntryRegisters`, `kLoaderRegisters`, `kMathRegisters`), each role's whole body
+inside its own branch ([reg_trade](../../lab/reg_trade.md): the form ptxas honours, ~200 cycles a warp once). One CTA
+an SM: at two, 65,536 registers over 768 threads cannot hold the accumulators (R22: that shape leaves the set).
 
 <a id="ring"></a>
 ## The ring
@@ -58,15 +63,16 @@ component's decision, priced by its registers line.
 Stages of a tile's `x` `[128 x 64]` and a job's weights `[256 x 64]` in bf16, each with a FULL barrier (the loader's
 arrival; the projection's form states its bytes) and an EMPTY barrier (a math warp's arrival each). The stages are the
 `Ring` tile of the CTA's one `SmemLayout`: it takes what the card leaves, so the depth follows the card's budget (four
-stages at one CTA an SM on the H100, two at two) and degrades smoothly where shared memory is short (R12, R22). The
+stages at the one CTA an SM the solve's registers allow on the H100) and degrades smoothly where shared memory is short (R12, R22). The
 skeleton stages no bytes. <a id="math"></a>A math warpgroup passes each K-step's two edges, then runs the job's epilogue.
 
 <a id="epilogue"></a>
 ## The epilogue
 
 A write job writes its write row and copies the rows (never the mask) to each tied read head; a read job writes its read
-head's row; the value job writes the values and adds the growth's part. <a id="format"></a>`store_level` is the format's
-and mask's place, <a id="values"></a>`store_values` the values', and <a id="stores"></a>The stores are the STORE COMPONENT. Its shape
+head's row; the value job writes the values and adds the growth's part. <a id="format"></a>`store_level` writes the
+scales the solve made (a quad's lane 0 its two tokens': a warp's 8 consecutive tokens one 32-byte sector, head-major)
+and is the format's and mask's place, <a id="values"></a>`store_values` the values', and <a id="stores"></a>The stores are the STORE COMPONENT. Its shape
 answers what the skeleton's runs measured: a stub that divided a chunk's index by its run's chunks spent 29 of its ~46
 instructions a 16-byte store on the division, and once that was gone the CTA was still latency-bound -- about two warps
 a scheduler, each store's address reused by the next trip of a rolled loop -- with DRAM at half its peak. So a thread
@@ -84,12 +90,19 @@ A row's entmax or softmax threshold, solved on its job's accumulators, is a FREE
 bracketed hybrid, packed half precision -- chosen by measured speed and held to the producer's accuracy class against
 the fp64 oracle. It has its own floor, its design's instructions over the issue rate: an exact start and one verifying
 pass, about 980 cycles a 64-token block whatever the tokens ([`entmax_solve`](../../lab/entmax_solve.md#the-climb)).
-Its hill climb follows the store component. The climb's pick is BINS 16 JUMP, the jump from the threshold of 16 bins'
+The climb's pick is BINS 16 JUMP, the jump from the threshold of 16 bins'
 maxima, confirmed on an H100: 3,187 / 2,827 / 1,756 / 2,357 cycles a block on random, near-the-boundary, collapsed and
 five-times-the-scale tokens, within 5% of its prediction and 0.83 / 0.66 / 0.87 / 1.03 of start 8, the first run's
-fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#climb-measured)). NOT BUILT: the solve is
-no component of the skeleton yet (`store_level` writes the format's zeros); it lands in that form, against its budget
-line.
+fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#climb-measured)).
+
+BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA and the lab's
+[`entmax_solve`](../../lab/entmax_solve.md#the-producer) both call. It covers the 16 bins' jump at entmax 1.5 and 2,
+and the softmax, at the width classes 16 to 256. A math warpgroup's level job runs `solve_job` (the `solve` phase of
+the tracer) between the job's ring edges and its epilogue: it picks the job's width class and activation with
+`uniform_switch` and solves the projection's accumulators, pads included. Until the projection lands, `project` (its
+stub) makes them zero. Each accumulator is its own value to the compiler, so the solve compiles as it will on real
+accumulators. Every row of width `w` then solves to the scale `1 / w`, which is what the skeleton's check reads. The
+rows, the lo plane and the masks are the format's (a stub: zeros).
 
 <a id="density"></a>
 ## The tickets
@@ -130,7 +143,8 @@ step.
 [`measure/floors/produce.work.json`](../../../measure/floors/produce.work.json) declares the skeleton's work at the cell
 `layer-alt-entmax1.5-256x256-T65536-h4`, its outputs' 323.0 MB written to HBM, and
 [`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's stream rates from the lab's `stream_rate`:
-warpline's floor is 101.9 us, `hbm.write` binding. Its `kernel_floor` waits on the kernel's stamped run manifest
+warpline's floor is 101.9 us, `hbm.write` binding. The
+solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
 (the lab kernel's run).
 
 <a id="budget"></a>

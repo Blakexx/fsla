@@ -8,13 +8,14 @@ from __future__ import annotations
 
 import pathlib
 
-from _banded import Claim, write_banded
+from _banded import PENDING, Claim, write_banded
 
 CELL = "the empty pipeline at the cell"
 NO_STAGES = CELL + ", hidden 0"
 TWO = CELL + ", two CTAs an SM"
 LO = CELL + ", the lo plane"
 STORES = CELL + ", the stores alone, three CTAs an SM"
+STORES_TWO = CELL + ", the stores alone, two CTAs an SM"
 
 #: THE FLOOR (measure/floors/produce.work.json at measure/floors/h100.rates.json, warpline's floor): the cell's
 #: outputs at HBM's write rate, without and with the lo plane
@@ -136,6 +137,44 @@ RUNS = (
             Claim(TWO, lambda R: R[TWO], 107.0, 122.0, "us"),
             Claim(LO, lambda R: R[LO], 200.0, 225.0, "us"),
             Claim(STORES, lambda R: R[STORES], 107.0, 120.0, "us"),
+        ),
+    ),
+    (
+        "20261129T193447Z-849893-3357ae70",
+        "2026-11-28",
+        "a re-take of the previous run's form, at the producer branch's rebased commit (302d1956): the previous run's "
+        "bands, its rows measured at ebe508bd (plain 122.98 us, hidden 0 119.49, two CTAs an SM 114.50, the lo plane "
+        "201.22, the stores alone 114.30)",
+        (
+            Claim(CELL, lambda R: R[CELL], 110.0, 125.0, "us"),
+            Claim(NO_STAGES, lambda R: R[NO_STAGES], 114.0, 130.0, "us"),
+            Claim(TWO, lambda R: R[TWO], 107.0, 122.0, "us"),
+            Claim(LO, lambda R: R[LO], 200.0, 225.0, "us"),
+            Claim(STORES, lambda R: R[STORES], 107.0, 120.0, "us"),
+        ),
+    ),
+    (
+        PENDING,
+        "2026-11-29",
+        "the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone 113.38). THIS "
+        "FORM: the SOLVE built (docs/internals/produce/solve.md, the body entmax_solve's producer arms run) on the "
+        "projection's stub, whose zero rows every activation solves in its fixed part and at most one pass: a 64-token "
+        "block of entmax 1.5 ~1,756 cycles (the collapsed tokens' one-pass row of the climb, the same SASS: 575 "
+        "instructions outside the passes, 792 a pass), of softmax ~1,250 (its 128 exponents a thread at 16 a clock an "
+        "SM, the CUDA guide's rate, UNMEASURED: 1,024, and a tail of ~200), and the stub's 128 moves a job: a CTA's 4 "
+        "level jobs x 2 blocks, ~13K cycles of the math warps' issue, beside its 157.7 KB at HBM's write share (13.12 "
+        "bytes a cycle an SM: 12.0K). The stores of a job drain while the next job solves, so the solve hides under them "
+        "but for the first job's solve, the last job's stores, the register trade (~200 cycles a warp) and the setup and "
+        "tickets: ~16-18K a CTA over 15.5 waves at 1.852 GHz, ~134-150 us; at hidden 0 the same less the ring's edges; "
+        "the lo plane's stores (~24K a CTA) hold the solve under them, its row near the re-take's; the stores alone (no "
+        "solve) at two CTAs an SM, the skeleton's two-CTA row's 114.5 (the loader a warpgroup moves no store). One CTA an "
+        "SM alone: the solve's registers do not fit two (docs/internals/produce/produce.md#roles), so the two-CTA rows "
+        "leave",
+        (
+            Claim(CELL, lambda R: R[CELL], 128.0, 155.0, "us"),
+            Claim(NO_STAGES, lambda R: R[NO_STAGES], 125.0, 152.0, "us"),
+            Claim(LO, lambda R: R[LO], 198.0, 220.0, "us"),
+            Claim(STORES_TWO, lambda R: R[STORES_TWO], 108.0, 122.0, "us"),
         ),
     ),
 )

@@ -1,5 +1,6 @@
 // csrc/fsla/src/produce/produce.cuh -- THE PRODUCER'S FUSED FORWARD, one launch from the hidden states to the op's
-// operands: its SKELETON, each component a stub writing its outputs' zeros. see docs/internals/produce/produce.md
+// operands: its SKELETON, the solve and the stores built, every other component a stub. see
+// docs/internals/produce/produce.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -8,13 +9,14 @@
 #include <cstdint>
 
 #include "common/atoms/barrier.cuh"
+#include "common/atoms/tensor.cuh"
 #include "common/smem_layout.cuh"
+#include "common/structure_switch.cuh"
+#include "produce/solve.cuh"
 
 namespace fsla {
 namespace produce {
 namespace detail {
-
-namespace ops = ::denseref::ops;
 
 //: FIXED by the roles: a CTA's token tile, two warpgroups' m64 steps
 constexpr int kTileTokens = 128;
@@ -30,7 +32,13 @@ constexpr int kBlockDigits = 16;
 constexpr int kGroupThreads = 128;
 constexpr int kMathThreads = 2 * kGroupThreads;
 constexpr int kMathWarps = kMathThreads / 32;
-constexpr int kThreads = kMathThreads + 32;
+//: the loader is a warpgroup, so its registers move to the math warpgroups (`setmaxnreg` trades whole warpgroups)
+constexpr int kThreads = kMathThreads + kGroupThreads;
+//: FIXED by the register file: a thread's registers at entry (64K over the CTA's 384 threads, as ptxas rounds them),
+//: the loader's after the trade and each math thread's -- see docs/internals/produce/produce.md#roles
+constexpr int kEntryRegisters = 168, kLoaderRegisters = 40, kMathRegisters = 232;
+static_assert(2 * kMathRegisters + kLoaderRegisters == 3 * kEntryRegisters,
+              "the trade gives what it takes");
 //: FIXED by the plan's parameter: the levels a plan holds (its `__grid_constant__` arrays)
 constexpr int kMaxLevels = 4;
 //: FIXED by the plan's parameter: the read heads a write head a plan holds
@@ -42,8 +50,6 @@ constexpr int kMaxStages = 8;
 
 //: a level's two sides, each one tensor over its heads (the read side's query head `w G + g`)
 enum Side : int { kRead = 0, kWrite, kSides };
-
-enum Activation : uint8_t { kSoftmax = 0, kEntmax15, kEntmax2 };
 
 enum JobKind : uint8_t { kWriteJob = 0, kReadJob, kValueJob };
 
@@ -111,7 +117,15 @@ struct NoTrace {
 };
 
 //: a CTA's phases, as its tracer names them
-enum Site : int { kSiteEntry = 0, kSiteSetup, kSiteWindow, kSiteEpilogue, kSiteTicket, kSiteExit };
+enum Site : int {
+  kSiteEntry = 0,
+  kSiteSetup,
+  kSiteWindow,
+  kSiteSolve,
+  kSiteEpilogue,
+  kSiteTicket,
+  kSiteExit
+};
 
 //: a ring barrier's number, as its tracer names it: a stage's FULL `slot`, its EMPTY `kMaxStages + slot`
 constexpr int kEmptyId = kMaxStages;
@@ -198,11 +212,12 @@ __device__ __forceinline__ long long tile_bytes(int width) {
          * kBlockDigits;
 }
 
-//: A LEVEL ROW'S OUTPUTS FOR ONE SHARE (the format's and mask's stubs) -- see
+//: A LEVEL ROW'S OUTPUTS FOR ONE SHARE: the scales the solve made (`scale` a thread's two tokens', lane 0 of a quad
+//: storing its tokens'), the rows, lo plane and mask the format's and mask's stubs -- see
 //: docs/internals/produce/produce.md#format
 template <bool LO>
 __device__ __forceinline__ void store_level(const Plan& p, const Share& s, int row, int level,
-                                            bool own_mask, int mine) {
+                                            bool own_mask, int mine, const float (&scale)[2]) {
   const int width = p.widths[level], tiles = (p.tokens + kGroupTokens - 1) / kGroupTokens;
   const int side = row == p.group ? kWrite : kRead;
   const int heads = side == kWrite ? p.write_heads : p.write_heads * p.group;
@@ -212,8 +227,15 @@ __device__ __forceinline__ void store_level(const Plan& p, const Share& s, int r
       ((static_cast<long long>(s.b) * heads + head) * tiles + s.tile) * tile_bytes(width);
   zero_run(p.rows[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
   if constexpr (LO) zero_run(p.lo[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
-  const long long first = (static_cast<long long>(s.b) * heads + head) * p.tokens + s.t0;
-  zero_run(reinterpret_cast<uint8_t*>(p.scales[side][level] + first), (s.t1 - s.t0) * 4, mine);
+  if ((mine & 3) == 0) {
+    float* const scales =
+        p.scales[side][level] + (static_cast<long long>(s.b) * heads + head) * p.tokens;
+#pragma unroll
+    for (int j = 0; j < 2; ++j) {
+      const int token = s.t0 + 16 * (mine >> 5) + ((mine & 31) >> 2) + 8 * j;
+      if (token < s.t1) scales[token] = scale[j];
+    }
+  }
   if (own_mask && p.masked[row][level]) {
     const int words = (p.tokens + kWordTokens - 1) / kWordTokens, w0 = s.t0 / kWordTokens;
     const int w1 = (s.t1 + kWordTokens - 1) / kWordTokens;
@@ -233,27 +255,62 @@ __device__ __forceinline__ void store_values(const Plan& p, const Share& s, int 
   for (int ch = mine; ch < p.d_v; ch += kGroupThreads) atomicAdd(sums + ch, 0.0f);
 }
 
-//: A JOB'S EPILOGUE on a warpgroup's share -- see docs/internals/produce/produce.md#epilogue
+//: A JOB'S EPILOGUE on a warpgroup's share, a level job's `scale` its solve's -- see
+//: docs/internals/produce/produce.md#epilogue
 template <bool LO>
-__device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Share& s, int mine) {
+__device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Share& s, int mine,
+                                         const float (&scale)[2]) {
   if (s.t1 <= s.t0) return;
   if (job.kind == kWriteJob) {
-    store_level<LO>(p, s, p.group, job.level, true, mine);
+    store_level<LO>(p, s, p.group, job.level, true, mine, scale);
 #pragma unroll 1
     for (int g = 0; g < p.group; ++g)
-      if ((job.tied >> g) & 1u) store_level<LO>(p, s, g, job.level, false, mine);
+      if ((job.tied >> g) & 1u) store_level<LO>(p, s, g, job.level, false, mine, scale);
   } else if (job.kind == kReadJob) {
-    store_level<LO>(p, s, job.head, job.level, true, mine);
+    store_level<LO>(p, s, job.head, job.level, true, mine, scale);
   } else {
     store_values(p, s, mine);
   }
+}
+
+//: THE PROJECTION'S STUB: a job's accumulators zero, each its own value to the compiler (`zero` a word the CTA zeroed),
+//: so the solve on them is compiled as on the projection's -- see docs/internals/produce/produce.md#solve
+template <int V>
+__device__ __forceinline__ void project(float (&d)[2 * V], unsigned zero) {
+  constexpr int kValues = 2 * V;
+#pragma unroll
+  for (int i = 0; i < kValues; ++i) asm volatile("mov.b32 %0, %1;" : "=f"(d[i]) : "r"(zero));
+}
+
+//: A LEVEL JOB'S SOLVE on a math thread's two tokens (`mine` its thread in the warpgroup): its width class's
+//: accumulators (the projection's stub), the pads, the job's activation; each token's scale -- see
+//: docs/internals/produce/produce.md#solve
+__device__ __forceinline__ void solve_job(const Plan& p, const Job& job, int mine, unsigned zero,
+                                          float (&scale)[2]) {
+  const int width = p.widths[job.level], t = mine & 3;
+  uniform_switch<kClasses>(class_of(width), [&](auto c) __attribute__((always_inline)) {
+    constexpr int V = class_width(decltype(c)::value) / 4;
+    float d[2 * V];
+    project<V>(d, zero);
+    pad<V>(d, width, t);
+    uniform_switch<kActivations>(job.activation, [&](auto a) __attribute__((always_inline)) {
+      constexpr int A = decltype(a)::value;
+      if constexpr (A == kSoftmax) {
+        softmax<V>(d, scale);
+      } else {
+        float tau[2];
+        int first[2];
+        entmax<V, A>(d, t, tau, scale, first);
+      }
+    });
+  });
 }
 
 //: THE STUB'S STAGES A JOB: one, where the job has a hidden axis to step (the stub stages no bytes; the projection's
 //: component stages a K-step) -- see docs/internals/produce/produce.md#ring
 __device__ __forceinline__ int stub_steps(const Plan& p) { return p.hidden > 0 ? 1 : 0; }
 
-//: THE LOADER: a stage a K-step of each job (the stub stages no bytes) -- see
+//: THE LOADER: a stage a K-step of each job (the stub stages no bytes), by its warpgroup's thread 0 -- see
 //: docs/internals/produce/produce.md#ring
 template <int STAGES, class Tr>
 __device__ __forceinline__ void load_role(const Plan& p, ops::SmemAddr full, ops::SmemAddr empty,
@@ -277,8 +334,13 @@ __device__ __forceinline__ void load_role(const Plan& p, ops::SmemAddr full, ops
 //: docs/internals/produce/produce.md#math
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::SmemAddr full,
-                                          ops::SmemAddr empty, int mine, Tr& tr) {
+                                          ops::SmemAddr empty, int mine, const unsigned* live,
+                                          Tr& tr) {
   const int steps = stub_steps(p);
+  unsigned zero;
+  asm volatile("ld.volatile.shared.u32 %0, [%1];"
+               : "=r"(zero)
+               : "r"(ops::smem_addr(live + kLastSlot)));
 #pragma unroll 1
   for (int j = 0; j < p.jobs; ++j) {
     tr.phase(kSiteWindow);
@@ -294,8 +356,14 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
         ops::mbar_arrive(empty + 8 * slot);
       }
     }
+    const Job& job = p.job[j];
+    float scale[2] = {0.0f, 0.0f};
+    if (job.kind != kValueJob && s.t1 > s.t0) {
+      tr.phase(kSiteSolve);
+      solve_job(p, job, mine, zero, scale);
+    }
     tr.phase(kSiteEpilogue);
-    epilogue<LO>(p, p.job[j], s, mine);
+    epilogue<LO>(p, job, s, mine, scale);
   }
 }
 
@@ -364,9 +432,11 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
     }
   __syncthreads();
   if (tid < kMathThreads) {
-    math_role<kDepth, LO>(p, share_of(p, it, tid), full, empty, tid % kGroupThreads, tr);
+    ops::registers_up<kMathRegisters>();
+    math_role<kDepth, LO>(p, share_of(p, it, tid), full, empty, tid % kGroupThreads, live, tr);
   } else {
-    load_role<kDepth>(p, full, empty, tid & 31, tr);
+    ops::registers_down<kLoaderRegisters>();
+    load_role<kDepth>(p, full, empty, tid - kMathThreads, tr);
   }
   tr.phase(kSiteTicket);
   __syncthreads();

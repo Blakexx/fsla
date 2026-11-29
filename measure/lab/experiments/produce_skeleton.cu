@@ -2,22 +2,27 @@
 // math warpgroups and loader warp, its ring's two edges, its job table and its tickets -- write every element of every
 // output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`) into one kernel a (lo plane, CTAs an SM,
-// trace) variant: the library holds the CTA, the lab its launch. THE CHECK: every output and a guard past each filled with a sentinel, then the launch, twice (the
-// tickets and their sums must leave themselves zero): every output byte zero, every guard byte the sentinel, each
+// trace) variant: the library holds the CTA, the lab its launch. The CTA's solve is built (`produce/solve.cuh`) on the
+// projection's stub, whose accumulators are zero: every level row of width `w` solves to the scale 1 / w at every
+// activation. THE CHECK: every output and a guard past each filled with a sentinel, then the launch, twice (the
+// tickets and their sums must leave themselves zero): every scale 1 / its level's width (within 1e-5 of it, the solve's
+// approximate root and divide), every other output byte zero, every guard byte the sentinel, each
 // density byte 0 where its level row is masked and 255 where not, the growth's sums and the tickets zero -- for the five
 // routings of `tests/integration/test_production_levels.py` at both alphas, at two shapes (3 sequences of 40 tokens, 2
 // write heads, hidden 96; 2 of 300, 3 write heads, hidden 64), and at the cell. ROWS at the cell
 // (`layer-alt-entmax1.5-256x256-T65536-h4`: B 1, T 65,536, H_w 4, G 1, hidden 256, d_v 64): the launch; the launch at
-// hidden 0 (no ring stage); the launch at two CTAs an SM (the ring two stages); each beside its twin with every warp's
-// phases stamped (two CTAs' timelines); the launch with the lo plane; and THE STORES ALONE (`stores_only`: the library's
-// epilogues and tickets over the same items, no ring and no reserved shared memory) at three CTAs an SM.
+// hidden 0 (no ring stage); each beside its twin with every warp's phases stamped (two CTAs' timelines); the launch
+// with the lo plane; and THE STORES ALONE (`stores_only`: the library's epilogues and tickets over the same items, the
+// scales the solve's, no ring, no solve and no reserved shared memory) at three CTAs an SM. One CTA an SM alone: the
+// solve's 128 accumulators at the 256-wide class need more registers than two CTAs' 288 threads leave a thread.
 // TIMELINE: no MMA and no staged bytes. The loader's trip a stage: its slot's EMPTY edge, a FULL arrival; a math warp's
-// trip a stage: the FULL edge, lane 0's EMPTY arrival; a job's end its epilogue's zero stores, 16 bytes a store where
-// whole; the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.
-// Live: the ring's parities, a share's addresses.
+// trip a stage: the FULL edge, lane 0's EMPTY arrival; a level job's solve on the stub's accumulators; a job's end its
+// epilogue's stores (the scales, every other output's zeros, 16 bytes a store where whole); the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.
+// Live: the ring's parities, a share's addresses, the solve's accumulators and its working set.
 // see docs/internals/tools/lab.md#produce-skeleton
 #include <cuda_bf16.h>
 
+#include <cmath>
 #include <cstring>
 #include <vector>
 
@@ -36,20 +41,34 @@ constexpr uint32_t kPhases = 0xc000u;
 template <bool ON>
 struct Stamps {
   lab::Trace<ON> row;
-  __device__ __forceinline__ void wait_begin(int id) { row.stamp(warpline::kWaitBegin, static_cast<uint32_t>(id)); }
-  __device__ __forceinline__ void wait_end(int id) { row.stamp(warpline::kWaitEnd, static_cast<uint32_t>(id)); }
-  __device__ __forceinline__ void arrive(int id) { row.stamp(warpline::kArrive, static_cast<uint32_t>(id)); }
-  __device__ __forceinline__ void phase(int site) { row.mark(warpline::kPhaseBegin, kPhases + static_cast<uint32_t>(site)); }
+
+  __device__ __forceinline__ void wait_begin(int id) {
+    row.stamp(warpline::kWaitBegin, static_cast<uint32_t>(id));
+  }
+
+  __device__ __forceinline__ void wait_end(int id) {
+    row.stamp(warpline::kWaitEnd, static_cast<uint32_t>(id));
+  }
+
+  __device__ __forceinline__ void arrive(int id) {
+    row.stamp(warpline::kArrive, static_cast<uint32_t>(id));
+  }
+
+  __device__ __forceinline__ void phase(int site) {
+    row.mark(warpline::kPhaseBegin, kPhases + static_cast<uint32_t>(site));
+  }
 };
 
 //: the bytes a launch reserves: the ring's stages on the card
 template <int CTAS>
-constexpr int kReserved = static_cast<int>(pk::Smem<Bt, CTAS>::template reserved_to<pk::Ring>(pk::kStages<Bt, CTAS>));
+constexpr int kReserved =
+    static_cast<int>(pk::Smem<Bt, CTAS>::template reserved_to<pk::Ring>(pk::kStages<Bt, CTAS>));
 
 //: THE KERNEL: the library's CTA, `CTAS` an SM, through warpline's stamps where `TRACE` (the library holds the CTA, the
 //: lab its launch, until the op launches it)
 template <int LO, int CTAS, int TRACE>
-__global__ void __launch_bounds__(pk::kThreads, CTAS) skeleton(const __grid_constant__ pk::Plan p, unsigned long long* rows) {
+__global__ void __launch_bounds__(pk::kThreads, CTAS) skeleton(const __grid_constant__ pk::Plan p,
+                                                               unsigned long long* rows) {
   Stamps<TRACE != 0> tr;
   tr.row.bind(rows);
   pk::produce_cta<Bt, CTAS, LO != 0>(p, tr);
@@ -59,7 +78,8 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) skeleton(const __grid_cons
 //: THE STORES ALONE, `CTAS` an SM: the library's epilogues and tickets over a CTA's shares with no ring and no reserved
 //: shared memory, so the SM holds as many CTAs as their registers allow -- occupancy's own row
 template <int CTAS>
-__global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(const __grid_constant__ pk::Plan p) {
+__global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(
+    const __grid_constant__ pk::Plan p) {
   __shared__ unsigned live[pk::kLiveWords];
   const int tid = static_cast<int>(threadIdx.x);
   if (tid < pk::kLiveWords) live[tid] = 0u;
@@ -68,7 +88,11 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(const __grid_c
   if (tid < pk::kMathThreads) {
     const pk::Share s = pk::share_of(p, it, tid);
 #pragma unroll 1
-    for (int j = 0; j < p.jobs; ++j) pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads);
+    for (int j = 0; j < p.jobs; ++j) {
+      //: the scale the solve makes of the stub's zero row
+      const float w = 1.0f / static_cast<float>(p.widths[p.job[j].level]), scale[2] = {w, w};
+      pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads, scale);
+    }
   }
   __syncthreads();
   pk::tickets(p, live, it.b, it.w, it.tiles, tid);
@@ -102,7 +126,8 @@ struct Shape {
 };
 
 //: THE CELL: `layer-alt-entmax1.5-256x256-T65536-h4` (@fsla_cells), d_v its hidden over its heads
-const Routing kCell{"the cell", {256, 256}, {pk::kEntmax15, pk::kSoftmax}, {{pk::kSoftmax, pk::kEntmax15}}};
+const Routing kCell{
+    "the cell", {256, 256}, {pk::kEntmax15, pk::kSoftmax}, {{pk::kSoftmax, pk::kEntmax15}}};
 constexpr Shape kCellShape{1, 65536, 4, 256, 64};
 
 constexpr uint8_t kSentinel = 0xA5;
@@ -117,6 +142,8 @@ struct Buffer {
 //: THE OUTPUTS of a plan and their checks: the outputs filled with the sentinel before every launch, the workspace zero
 struct Outputs {
   std::vector<Buffer> planes, workspace;
+  //: a plane's expected value: 0, every byte zero; else every fp32 element that scale
+  std::vector<float> expect;
   Buffer density;
   pk::Plan plan{};
 
@@ -127,8 +154,9 @@ struct Outputs {
     return b;
   }
 
-  uint8_t* output(size_t bytes) {
+  uint8_t* output(size_t bytes, float scale = 0.0f) {
     planes.push_back(make(bytes));
+    expect.push_back(scale);
     return planes.back().at;
   }
 
@@ -143,15 +171,25 @@ struct Outputs {
     LAB_CHECK(cudaMemset(density.at, kSentinel, density.bytes + kGuard));
   }
 
-  //: the bytes that are wrong: an output byte not zero, a guard byte not the sentinel, a density byte not its row's, a
-  //: workspace byte not zero
+  //: the bytes that are wrong: a scale's 4 bytes where it is not 1 / its width, another output byte not zero, a guard
+  //: byte not the sentinel, a density byte not its row's, a workspace byte not zero
   long long wrong() const {
     long long n = 0;
     std::vector<uint8_t> h;
-    for (const Buffer& b : planes) {
+    for (size_t k = 0; k < planes.size(); ++k) {
+      const Buffer& b = planes[k];
       h.resize(b.bytes + kGuard);
       LAB_CHECK(cudaMemcpy(h.data(), b.at, h.size(), cudaMemcpyDeviceToHost));
-      for (size_t i = 0; i < h.size(); ++i) n += h[i] != (i < b.bytes ? 0 : kSentinel);
+      for (size_t i = b.bytes; i < h.size(); ++i) n += h[i] != kSentinel;
+      if (expect[k] == 0.0f) {
+        for (size_t i = 0; i < b.bytes; ++i) n += h[i] != 0;
+        continue;
+      }
+      for (size_t i = 0; i < b.bytes; i += 4) {
+        float f;
+        std::memcpy(&f, h.data() + i, 4);
+        n += std::fabs(f - expect[k]) > 1e-5f * expect[k] ? 4 : 0;
+      }
     }
     for (const Buffer& b : workspace) {
       h.resize(b.bytes);
@@ -197,9 +235,12 @@ void refuse_unsized(const Outputs& o, bool lo) {
   want.push_back(streams * p.d_v * 4);
   //: the token runs' stores are 4-byte words at least: d_v even
   bool same = want.size() == o.planes.size() && p.d_v % 2 == 0;
-  for (size_t i = 0; same && i < want.size(); ++i) same = want[i] == o.planes[i].bytes && want[i] > 0;
+  for (size_t i = 0; same && i < want.size(); ++i)
+    same = want[i] == o.planes[i].bytes && want[i] > 0;
   if (!same) {
-    std::fprintf(stderr, "produce_skeleton: the plan's extents (the kernel's view) are not its outputs' allocations, or its d_v is odd\n");
+    std::fprintf(
+        stderr,
+        "produce_skeleton: the plan's extents (the kernel's view) are not its outputs' allocations, or its d_v is odd\n");
     std::exit(2);
   }
 }
@@ -217,7 +258,8 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   p.hidden = sh.hidden;
   p.d_v = sh.d_v;
   const auto zeros = [&](int a) { return a != pk::kSoftmax; };
-  const size_t streams = static_cast<size_t>(sh.batch) * sh.write_heads, tokens = streams * sh.tokens;
+  const size_t streams = static_cast<size_t>(sh.batch) * sh.write_heads,
+               tokens = streams * sh.tokens;
   const size_t row_tiles = (sh.tokens + 63) / 64, words = (sh.tokens + 31) / 32;
   int jobs = 0;
   for (int l = 0; l < levels; ++l) {
@@ -228,7 +270,8 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
     for (int side = 0; side < pk::kSides; ++side) {
       const size_t heads = side == pk::kWrite ? 1 : group;
       p.rows[side][l] = o.output(heads * streams * row_tiles * blocks * 1024);
-      p.scales[side][l] = reinterpret_cast<float*>(o.output(heads * tokens * 4));
+      p.scales[side][l] =
+          reinterpret_cast<float*>(o.output(heads * tokens * 4, 1.0f / static_cast<float>(width)));
       p.lo[side][l] = lo ? o.output(heads * streams * row_tiles * blocks * 1024) : nullptr;
     }
     uint16_t tied = 0;
@@ -240,21 +283,26 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
         continue;
       }
       if (row < group) p.masked[row][l] = zeros(r.read[row][l]);
-      p.masks[row][l] = p.masked[row][l] ? reinterpret_cast<uint32_t*>(o.output(streams * words * width * 4)) : nullptr;
+      p.masks[row][l] = p.masked[row][l]
+                            ? reinterpret_cast<uint32_t*>(o.output(streams * words * width * 4))
+                            : nullptr;
     }
-    p.job[jobs++] = {pk::kWriteJob, static_cast<uint8_t>(l), 0, static_cast<uint8_t>(r.write[l]), tied};
+    p.job[jobs++] = {pk::kWriteJob, static_cast<uint8_t>(l), 0, static_cast<uint8_t>(r.write[l]),
+                     tied};
   }
   for (int g = 0; g < group; ++g)
     for (int l = 0; l < levels; ++l)
       if (r.read[g][l] != kTied)
-        p.job[jobs++] = {pk::kReadJob, static_cast<uint8_t>(l), static_cast<uint8_t>(g), static_cast<uint8_t>(r.read[g][l]), 0};
+        p.job[jobs++] = {pk::kReadJob, static_cast<uint8_t>(l), static_cast<uint8_t>(g),
+                         static_cast<uint8_t>(r.read[g][l]), 0};
   p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0};
   p.jobs = jobs;
   p.values = reinterpret_cast<__nv_bfloat16*>(o.output(tokens * sh.d_v * 2));
   p.growth = reinterpret_cast<float*>(o.output(streams * sh.d_v * 4));
   p.growth_sums = reinterpret_cast<float*>(o.zeroed(streams * sh.d_v * 4));
   p.sequence_tickets = reinterpret_cast<uint32_t*>(o.zeroed(streams * 4));
-  p.counts = reinterpret_cast<unsigned long long*>(o.zeroed(sizeof(unsigned long long) * pk::kMaxRows * pk::kMaxLevels));
+  p.counts = reinterpret_cast<unsigned long long*>(
+      o.zeroed(sizeof(unsigned long long) * pk::kMaxRows * pk::kMaxLevels));
   p.ticket = reinterpret_cast<uint32_t*>(o.zeroed(4));
   o.density = Outputs::make(static_cast<size_t>(group + 1) * levels);
   p.density = o.density.at;
@@ -262,7 +310,9 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
 }
 
 //: the grid: a CTA a sequence's 128-token tile and a write head
-int grid_of(const pk::Plan& p) { return p.batch * ((p.tokens + pk::kTileTokens - 1) / pk::kTileTokens) * p.write_heads; }
+int grid_of(const pk::Plan& p) {
+  return p.batch * ((p.tokens + pk::kTileTokens - 1) / pk::kTileTokens) * p.write_heads;
+}
 
 template <int LO, int CTAS, int TRACE>
 void launch(const pk::Plan& p, unsigned long long* rows) {
@@ -303,8 +353,10 @@ template <int LO, int CTAS, int TRACE>
 void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long* rows) {
   using namespace produce_skeleton;
   if constexpr (TRACE != 0)
-    LAB_CHECK(cudaFuncSetAttribute(skeleton<LO, CTAS, 1>, cudaFuncAttributeMaxDynamicSharedMemorySize, kReserved<CTAS>));
-  LAB_CHECK(cudaFuncSetAttribute(skeleton<LO, CTAS, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize, kReserved<CTAS>));
+    LAB_CHECK(cudaFuncSetAttribute(skeleton<LO, CTAS, 1>,
+                                   cudaFuncAttributeMaxDynamicSharedMemorySize, kReserved<CTAS>));
+  LAB_CHECK(cudaFuncSetAttribute(skeleton<LO, CTAS, 0>, cudaFuncAttributeMaxDynamicSharedMemorySize,
+                                 kReserved<CTAS>));
   long long wrong = 0, plans = 0;
   std::string first;
   for (int e : {static_cast<int>(pk::kEntmax15), static_cast<int>(pk::kEntmax2)})
@@ -314,16 +366,21 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
         plan_of(r, sh, LO != 0, o);
         const long long n = covered<LO, CTAS>(o);
         ++plans;
-        if (n && first.empty()) first = std::string(r.name) + " at " + std::to_string(sh.tokens) + " tokens";
+        if (n && first.empty())
+          first = std::string(r.name) + " at " + std::to_string(sh.tokens) + " tokens";
         wrong += n;
       }
   Outputs o;
-  plan_of(kCell, Shape{kCellShape.batch, kCellShape.tokens, kCellShape.write_heads, hidden, kCellShape.d_v}, LO != 0, o);
+  plan_of(
+      kCell,
+      Shape{kCellShape.batch, kCellShape.tokens, kCellShape.write_heads, hidden, kCellShape.d_v},
+      LO != 0, o);
   const long long n = covered<LO, CTAS>(o);
   wrong += n;
   if (n && first.empty()) first = "the cell";
-  b.check(name, wrong == 0, std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans" +
-                                (first.empty() ? "" : ", the first at " + first));
+  b.check(name, wrong == 0,
+          std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans"
+              + (first.empty() ? "" : ", the first at " + first));
   cudaEvent_t e0, e1;
   LAB_CHECK(cudaEventCreate(&e0));
   LAB_CHECK(cudaEventCreate(&e1));
@@ -343,15 +400,21 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
     const std::string traced = name + ", every warp's phases stamped";
     b.record(traced, "microseconds a launch", timed([&] { launch<LO, CTAS, 1>(o.plan, rows); }));
     std::vector<std::string> roles;
-    for (int w = 0; w < kWarps; ++w) roles.push_back(w < pk::kMathWarps ? "math " + std::to_string(w / 4) : "loader");
+    for (int w = 0; w < kWarps; ++w)
+      roles.push_back(w < pk::kMathWarps ? "math " + std::to_string(w / 4) : "loader");
     std::vector<std::pair<uint32_t, std::string>> legend;
     for (int s = 0; s < pk::kStages<Bt, CTAS>; ++s) {
       legend.push_back({static_cast<uint32_t>(s), "stage " + std::to_string(s) + " loaded"});
-      legend.push_back({static_cast<uint32_t>(pk::kEmptyId + s), "stage " + std::to_string(s) + " released"});
+      legend.push_back(
+          {static_cast<uint32_t>(pk::kEmptyId + s), "stage " + std::to_string(s) + " released"});
     }
-    legend.insert(legend.end(), {{kPhases + pk::kSiteEntry, "entry"}, {kPhases + pk::kSiteSetup, "setup"},
-                                 {kPhases + pk::kSiteWindow, "window"}, {kPhases + pk::kSiteEpilogue, "epilogue"},
-                                 {kPhases + pk::kSiteTicket, "ticket"}, {kPhases + pk::kSiteExit, "exit"}});
+    legend.insert(legend.end(), {{kPhases + pk::kSiteEntry, "entry"},
+                                 {kPhases + pk::kSiteSetup, "setup"},
+                                 {kPhases + pk::kSiteWindow, "window"},
+                                 {kPhases + pk::kSiteSolve, "solve"},
+                                 {kPhases + pk::kSiteEpilogue, "epilogue"},
+                                 {kPhases + pk::kSiteTicket, "ticket"},
+                                 {kPhases + pk::kSiteExit, "exit"}});
     b.trace(traced, rows, kWarps, {0, grid_of(o.plan) / 2}, roles, legend);
   }
   LAB_CHECK(cudaEventDestroy(e0));
@@ -374,20 +437,21 @@ void run_stores(lab::Bench& b, const std::string& name) {
   Outputs o;
   plan_of(kCell, kCellShape, false, o);
   wrong += covered_stores<CTAS>(o);
-  b.check(name, wrong == 0, std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans");
+  b.check(name, wrong == 0,
+          std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans");
   cudaEvent_t e0, e1;
   LAB_CHECK(cudaEventCreate(&e0));
   LAB_CHECK(cudaEventCreate(&e1));
   const auto go = [&] { stores_only<CTAS><<<grid_of(o.plan), pk::kThreads>>>(o.plan); };
   b.record(name, "microseconds a launch", b.variant(go, [&] {
-             LAB_CHECK(cudaEventRecord(e0));
-             go();
-             LAB_CHECK(cudaEventRecord(e1));
-             LAB_CHECK(cudaEventSynchronize(e1));
-             float ms = 0;
-             LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
-             return 1000.0 * ms;
-           }));
+    LAB_CHECK(cudaEventRecord(e0));
+    go();
+    LAB_CHECK(cudaEventRecord(e1));
+    LAB_CHECK(cudaEventSynchronize(e1));
+    float ms = 0;
+    LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
+    return 1000.0 * ms;
+  }));
   LAB_CHECK(cudaEventDestroy(e0));
   LAB_CHECK(cudaEventDestroy(e1));
 }
@@ -398,15 +462,18 @@ int main(int argc, char** argv) {
   //: its rows are traced (`run`'s twins): the lab runs it under `warpline run --stamps`
   b.traces();
   std::vector<std::string> names;
-  for (const auto& v : std::vector<std::vector<long long>>{{0, 1, 0}, {0, 1, 1}, {1, 1, 0}, {0, 2, 0}, {0, 2, 1}})
+  for (const auto& v : std::vector<std::vector<long long>>{{0, 1, 0}, {0, 1, 1}, {1, 1, 0}})
     names.push_back(lab::kernel("skeleton", {v[0], v[1], v[2]}));
-  names.push_back(lab::kernel("stores_only", {3}));
+  names.push_back(lab::kernel("stores_only", {2}));
   for (const std::string& k : names) {
     b.expect(k, "HGMMA", "==", 0);
     //: the stubs' zero stores are loops of lane-dependent trips (a share's chunks over its 128 threads, a ragged chunk's
-    //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site
-    b.expect(k, "LOOP_CONVERGENCE", "<=", 220);
-    b.exempt(k, "a skeleton: its components are stubs that write zeros; each lands against tools/budgets/produce.json");
+    //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site; and the job loop's
+    //: uniform branches around the solve (a job's kind, its share's tokens, its width class and activation): ~15 joins
+    b.expect(k, "LOOP_CONVERGENCE", "<=", 240);
+    b.exempt(
+        k,
+        "a skeleton: its solve built, its other components stubs that write zeros; each lands against tools/budgets/produce.json");
   }
   if (b.expect_only) return 0;
   unsigned long long* rows = nullptr;
@@ -416,14 +483,14 @@ int main(int argc, char** argv) {
                          p.tokens = kCellShape.tokens;
                          p.write_heads = kCellShape.write_heads;
                          return p;
-                       }())) * kWarps * lab::Trace<true>::kRow;
+                       }()))
+                       * kWarps * lab::Trace<true>::kRow;
   LAB_CHECK(cudaMalloc(&rows, words * 8));
   LAB_CHECK(cudaMemset(rows, 0, words * 8));
   const std::string cell = "the empty pipeline at the cell";
   run<0, 1, 1>(b, cell, kCellShape.hidden, rows);
   run<0, 1, 1>(b, cell + ", hidden 0", 0, rows);
-  run<0, 2, 1>(b, cell + ", two CTAs an SM", kCellShape.hidden, rows);
   run<1, 1, 0>(b, cell + ", the lo plane", kCellShape.hidden, rows);
-  run_stores<3>(b, cell + ", the stores alone, three CTAs an SM");
+  run_stores<2>(b, cell + ", the stores alone, two CTAs an SM");
   return 0;
 }

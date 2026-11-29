@@ -11,7 +11,9 @@ count a second pass, both of a thread's tokens in one interleaved pass -- the ba
 read against. The experiment times it beside the other arms on
 the same tokens: a one-pass support test, Halley, two better starts, the SUPPORT-FIRST solve, and the hill climb's five
 from start 8, the first run's fastest ([the climb](#the-climb)): Halley from it, THE JUMP from it, the jump from the
-threshold of 16 or 32 BINS' maxima, and the 16 bins' jump steered by a HALF-PRECISION pass.
+threshold of 16 or 32 BINS' maxima, and the 16 bins' jump steered by a HALF-PRECISION pass. Since the climb picked the 16
+bins' jump, that arm is THE PRODUCER'S SOLVE, the library's one body (`csrc/fsla/src/produce/solve.cuh`), beside its entmax 2
+and its softmax, at the width classes 256, 64 and 16 ([the producer's solve](#the-producer)).
 
 SYMBOLS. A TOKEN here is one level-side's 256 logits of one token, a row of the m64n256 accumulator, held by the four
 lanes of a quad (64 values a lane; a thread holds two tokens). `x = z - max` the shifted logits; the level is
@@ -328,3 +330,58 @@ jump 3-10%. BINS 16 HALF MISSED: 15% over on random tokens, 9% on near; the one 
 f16x2 operations' issue, unmeasured, and no other row waits on it (the arm is not the pick). Accuracy: every arm 0 mask bits off fp64's, and the one differing digit on the near tokens
 every arm shares (the desk's, as before). Record:
 `data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`.
+
+<a id="the-producer"></a>
+## The producer's solve
+
+THE FORM. The climb's pick, the 16 bins' jump, is the library's `entmax` in `csrc/fsla/src/produce/solve.cuh`
+([`solve.md`](../internals/produce/solve.md)). The producer's CTA and this experiment's `produce<ARM, N>` kernel call the
+same functions, and the lab's other arms use its helpers (the bins, the quad's merge, the candidates' threshold, the
+jump's pass). Three of the experiment's arms run the library body: the 16 bins' jump at entmax 1.5 (the climb's row
+names, unchanged at 256 columns), the same jump at entmax 2 (no squares; the closed form `(P - 1) / n` is Newton's step
+on the linear piece), and the softmax (the exponent and its sum). Each runs at three widths: 256 (its class whole), 64
+(the class of 64 whole) and 13 (the class of 16, three columns pads). The kinds are the four above plus, for the entmax
+arms, THE TIE: a random row whose greatest non-member is moved to the fp32 value nearest its fp64 threshold. The check
+holds each variant's levels, digits and mask bits as above, every row's scale (the level's max, the producer's
+output) within the levels' clause, and no row capped.
+
+THE SASS (the library body in the clock, by its blocks; outside the passes / a pass, one side / the pad loop):
+
+| activation | 256 columns (V 64) | 64 (V 16) | 16 (V 4) |
+|---|---|---|---|
+| entmax 1.5 | 575 / 792 / 200 | 385 / 312 / 56 | 337 / 192 / 15 |
+| entmax 2 | 504 / 610 / 199 | 312 / 226 / -- | 265 / 130 / 12 |
+| softmax | 531 (128 MUFU), with the pad 723 | 147 (32), 195 | 51 (8), 59 |
+
+At 256 columns the library's entmax 1.5 is the climb's arm to 1% (574 / 796): the same body. A pass at entmax 2 is 610
+against 792: no FFMA a value, one shuffle pair fewer.
+
+THE DESK (`measure/lab/desks/entmax_solve.py producer`, 16,896 tokens a kind, the library's form in numpy, against the
+tree's fp64 entmax and softmax under ENTMAX_VALUES). Every activation, width and kind: 0 levels off, 0 scales off, 0
+digits more than one off, 0 tokens capped. Digits differing at a half-point, one off and inside their allowance: entmax
+1.5 near 1 / 1 / 2 (256 / 64 / 13); softmax 0 to 22. One mask bit differs: entmax 1.5 at 64 columns, near. THE TIE IS
+THE FIXTURE THAT STALLS WITHOUT THE FP32-RESOLUTION STOP ([`solve.md#stop`](../internals/produce/solve.md#stop)): with
+the stop removed, 879 / 767 / 954 of its tokens reach the cap at entmax 1.5 and 81 / 735 / 813 at entmax 2; with it,
+none. Passes a block (a block's most, the cost): entmax 1.5 at 256 columns 2.48 / 2.13 / 1 / 1.65 / 3.01 (random /
+near / collapsed / five / tie), at 64 2.18 / 2.01 / 1 / 1.43 / 2.88, at 13 one on every kind (its 16 candidates are the
+whole row); entmax 2 at 256 3.00 / 2.95 / 1 / 1.63 / 2.79, at 64 2.96 / 2.82 / 1 / 1.37 / 2.54, at 13 one.
+
+THE PREDICTION (written 2026-11-29, before the row; the climb's model: outside the passes `max(I, 2 A) + L`, `L` 313 for
+the quad's merge of 4 a lane, a pass `max(I, 2 A) + 81`, at the desk's passes a block; the softmax at its exponent's
+rate, 16 a clock an SM, a 256-column block 1,024 cycles of MUFU, and a tail of 200). Cycles a block, random / near /
+collapsed / five / tie:
+
+| arm | 256 columns | 64 | 13 |
+|---|---|---|---|
+| entmax 1.5 (bins 16 jump) | 3,063 / 2,758 / 1,764 / 2,336 / 3,516 | 1,555 / 1,488 / 1,091 / 1,260 / 1,830 | 923 every kind |
+| entmax 2 | 2,932 / 2,897 / 1,522 / 1,966 / 2,784 | 1,575 / 1,530 / 946 / 1,065 / 1,440 | 803 every kind |
+| softmax | 1,224 every kind | 456 | 264 |
+
+Bands: within 10% a row; the collapsed and 13-column rows within 20%; the softmax within 25%. Entmax 1.5 at 256 columns
+repeats the climb's measured 3,187 / 2,827 / 1,756 / 2,357 within 5%. THE PRICES THE ROWS REST ON: (a) the desk's
+passes; (d) the latency tails `L` and 81 (the first run's); (g) the MUFU's exponent rate, 16 a clock an SM (the CUDA
+guide's, UNMEASURED), the softmax rows alone. A miss of (g) stops no entmax row.
+
+THE ROW (written, not run): `bazel build //measure/lab:entmax_solve.store`, the timed and counted actions on an sm_90a
+box, 89 variants: the lab's 11 other arms on the four kinds (44), and the producer's three arms at three widths on
+their kinds (45). About 17 device minutes (timed ~6, counted ~11), plus the box's start.

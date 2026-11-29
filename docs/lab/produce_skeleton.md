@@ -3,9 +3,11 @@
 Mirrors `measure/lab/experiments/produce_skeleton.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-Does the library's producer skeleton ([`produce.md`](../internals/produce/produce.md)) -- its grid, its two math warpgroups and loader warp, its ring's two edges, its job table and its tickets -- write every element of every output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
+Does the library's producer skeleton ([`produce.md`](../internals/produce/produce.md)) -- its grid, its two math warpgroups and loader warpgroup, its ring's two edges, its job table, its solve ([`solve.md`](../internals/produce/solve.md), on the projection's stub) and its tickets -- write every element of every output for every routing of the test matrix, and where does the pipeline's time go at the design's cell?
 
-THE FORM. The rows launch the library's CTA (`produce_cta`; the library holds the CTA and the lab its launch until the op launches it; a CTA an SM, the ring four stages, or two CTAs an SM and two stages); each traced twin launches the same CTA through warpline's stamps -- every phase (entry, setup, a job's window and epilogue, the tickets, exit) and each ring barrier's wait and arrival -- and records two CTAs' timelines (`lab trace produce_skeleton`). THE CHECK, every row: every output (the tile-major rows, scales, masks a (row, level), values, growth, density) and a guard of 256 bytes past each filled with a sentinel; the launch, twice, so the tickets and their sums must leave themselves zero; then every output byte zero, every guard byte the sentinel, each density byte 0 where its level row is masked and 255 where not -- over the five routings of `tests/integration/test_production_levels.py` (`tied`, `mixed_per_level`, `dense_only`, `both_sparse`, `grouped`) at alpha 1.5 and 2, at two shapes (3 sequences of 40 tokens, 2 write heads, hidden 96, 16 value channels; 2 of 300, 3 write heads, hidden 64, 24 channels: a tile past a sequence's end, a ragged mask word, a K tail), and at the cell. THE ROWS, at the cell `layer-alt-entmax1.5-256x256-T65536-h4` (B 1, T 65,536, H_w 4, G 1, hidden 256, widths 256 and 256, d_v 64): the launch; at hidden 0 (no ring stage); at two CTAs an SM; with the lo plane; and the stores alone -- the library's epilogues and tickets with no ring and no reserved shared memory -- at three CTAs an SM, occupancy's own row. The floor is warpline's over the kernel's declared work ([`produce.md#floor`](../internals/produce/produce.md#floor)).
+THE FORM. The rows launch the library's CTA (`produce_cta`; the library holds the CTA and the lab its launch until the op launches it; one CTA an SM, the ring four stages: the solve's registers fit no second CTA, [`produce.md#roles`](../internals/produce/produce.md#roles)); each traced twin launches the same CTA through warpline's stamps -- every phase (entry, setup, a job's window, solve and epilogue, the tickets, exit) and each ring barrier's wait and arrival -- and records two CTAs' timelines (`lab trace produce_skeleton`). The CTA's solve runs on the projection's stub, whose accumulators are zero, so a level row of width `w` solves to the scale `1 / w` at every activation. THE CHECK, every row: every output (the tile-major rows, scales, masks a (row, level), values, growth, density) and a guard of 256 bytes past each filled with a sentinel; the launch, twice, so the tickets and their sums must leave themselves zero; then every scale `1 / w` within 1e-5 of it, every other output byte zero, every guard byte the sentinel, each density byte 0 where its level row is masked and 255 where not -- over the five routings of `tests/integration/test_production_levels.py` (`tied`, `mixed_per_level`, `dense_only`, `both_sparse`, `grouped`) at alpha 1.5 and 2, at two shapes (3 sequences of 40 tokens, 2 write heads, hidden 96, 16 value channels; 2 of 300, 3 write heads, hidden 64, 24 channels: a tile past a sequence's end, a ragged mask word, a K tail), and at the cell. THE ROWS, at the cell `layer-alt-entmax1.5-256x256-T65536-h4` (B 1, T 65,536, H_w 4, G 1, hidden 256, widths 256 and 256, d_v 64): the launch; at hidden 0 (no ring stage); with the lo plane; and the stores alone -- the library's epilogues and tickets, the scales the solve would make, with no ring, no solve and no reserved shared memory -- at two CTAs an SM, occupancy's own row. The floor is warpline's over the kernel's declared work ([`produce.md#floor`](../internals/produce/produce.md#floor)).
+
+<a id="forward"></a>THE WHOLE FORWARD, PREDICTED (2026-11-29, before any of its components beyond the solve is built; a model, not a row): at the cell a CTA's work is the projection's five jobs, about 23.8K cycles at the measured L2-bound job ([`projection_tile`](projection_tile.md): 5,595 cycles a 256-column job at hidden 256, the value job a quarter of one); the solve on real logits, about 18.7K cycles of the math warps' issue (entmax 1.5's climb-measured 3,187 cycles a block on random tokens, two level-sides; softmax ~1,250, two; two blocks a job; the stub's moves gone); its 157.7 KB of stores at HBM's write share, 12.0K; and ~2.5K of setup, the register trade and the tickets. The design overlaps them ([`produce.md`](../internals/produce/produce.md): a math warpgroup's epilogue under the other's steps on the one tensor pipe, the stores draining under the next job): then a CTA is its projection plus what does not hide -- the first job's steps before any solve, the last job's solve and stores after the last step, ~3K -- and the tail: ~26-31K cycles a CTA, 15.5 waves at 1.852 GHz, **220-260 us**, the projection binding, the solve within 25% of it. Serial (no overlap at all) it is ~45K a CTA, ~377 us. So the solve as built is not the forward's binding price once the projection lands; what decides the forward is the overlap, which the projection's component must show on its row.
 
 PREDICTION, run 20261128T081918Z-081208-723dc457 (written 2026-11-28, before it ran; its basis: warpline's floor at the cell is 101.9 us, its 323.0 MB at HBM's write rate (measure/floors/produce.work.json). THE HYPOTHESIS, NOT A FINDING until these rows name the price: at one CTA an SM a CTA's non-store time (launch, setup, its 20 ring stages' edges, the tickets, its exit) runs in series with its own writes, ~10K cycles a CTA (the CTA's ~25K warp instructions of tools/budgets/produce.json at ~2.5 a cycle) over 2,048 CTAs on 132 SMs, 15.5 waves at ~1.8 GHz: ~85 us past the floor, ~187 us; at hidden 0 the 20 stages' edges go (~100 cycles each, ~17 us a launch); at two CTAs an SM one CTA's serial time runs under the other's writes, back near the floor. The rival (the stub stores' instruction issue, their runtime division 29 of a trip's ~46 instructions) would leave hidden 0 and two CTAs an SM where the plain row is, its time inside the traced rows' epilogue phases; the traced twins' timelines (lab trace: each role's phases, the path) say which. The lo plane adds its 268.4 MB at the write rate):
 
@@ -48,26 +50,41 @@ PREDICTION, run 20261129T004300Z-430704-7a1c9527 (written 2026-11-28, before it 
 - the empty pipeline at the cell, the lo plane: 200.00-225.00 us.
 - the empty pipeline at the cell, the stores alone, three CTAs an SM: 107.00-120.00 us.
 
-MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00f60dm9trb16v2d1, driver 580.196.07; 2026-11-29, the experiment at
-ebe508bd, run 20261129T004300Z-430704-7a1c9527; 7 repetitions, the 5 checked variants exact; the median, the widest
-spread of a row 8.9%; the clock as the card left it):
+PREDICTION, run 20261129T193447Z-849893-3357ae70 (written 2026-11-28, before it ran; its basis: a re-take of the previous run's form, at the producer branch's rebased commit (302d1956): the previous run's bands, its rows measured at ebe508bd (plain 122.98 us, hidden 0 119.49, two CTAs an SM 114.50, the lo plane 201.22, the stores alone 114.30)):
+
+- the empty pipeline at the cell: 110.00-125.00 us.
+- the empty pipeline at the cell, hidden 0: 114.00-130.00 us.
+- the empty pipeline at the cell, two CTAs an SM: 107.00-122.00 us.
+- the empty pipeline at the cell, the lo plane: 200.00-225.00 us.
+- the empty pipeline at the cell, the stores alone, three CTAs an SM: 107.00-120.00 us.
+
+PREDICTION, the run to come (written 2026-11-29, before it ran; its basis: the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone 113.38). THIS FORM: the SOLVE built (docs/internals/produce/solve.md, the body entmax_solve's producer arms run) on the projection's stub, whose zero rows every activation solves in its fixed part and at most one pass: a 64-token block of entmax 1.5 ~1,756 cycles (the collapsed tokens' one-pass row of the climb, the same SASS: 575 instructions outside the passes, 792 a pass), of softmax ~1,250 (its 128 exponents a thread at 16 a clock an SM, the CUDA guide's rate, UNMEASURED: 1,024, and a tail of ~200), and the stub's 128 moves a job: a CTA's 4 level jobs x 2 blocks, ~13K cycles of the math warps' issue, beside its 157.7 KB at HBM's write share (13.12 bytes a cycle an SM: 12.0K). The stores of a job drain while the next job solves, so the solve hides under them but for the first job's solve, the last job's stores, the register trade (~200 cycles a warp) and the setup and tickets: ~16-18K a CTA over 15.5 waves at 1.852 GHz, ~134-150 us; at hidden 0 the same less the ring's edges; the lo plane's stores (~24K a CTA) hold the solve under them, its row near the re-take's; the stores alone (no solve) at two CTAs an SM, the skeleton's two-CTA row's 114.5 (the loader a warpgroup moves no store). One CTA an SM alone: the solve's registers do not fit two (docs/internals/produce/produce.md#roles), so the two-CTA rows leave):
+
+- the empty pipeline at the cell: 128.00-155.00 us.
+- the empty pipeline at the cell, hidden 0: 125.00-152.00 us.
+- the empty pipeline at the cell, the lo plane: 198.00-220.00 us.
+- the empty pipeline at the cell, the stores alone, two CTAs an SM: 108.00-122.00 us.
+
+MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00bahpjzd7hcepgfm, driver 580.196.07; 2026-11-29, the experiment at
+302d1956, run 20261129T193447Z-849893-3357ae70; 7 repetitions, the 5 checked variants exact; the median, the widest
+spread of a row 7.3%; the clock as the card left it):
 
 | the figure | measured | the prediction | held |
 |---|---:|---|---|
-| the empty pipeline at the cell | 122.98 us | 110.00-125.00 us | held |
-| the empty pipeline at the cell, hidden 0 | 119.49 us | 114.00-130.00 us | held |
-| the empty pipeline at the cell, two CTAs an SM | 114.50 us | 107.00-122.00 us | held |
-| the empty pipeline at the cell, the lo plane | 201.22 us | 200.00-225.00 us | held |
-| the empty pipeline at the cell, the stores alone, three CTAs an SM | 114.30 us | 107.00-120.00 us | held |
+| the empty pipeline at the cell | 123.55 us | 110.00-125.00 us | held |
+| the empty pipeline at the cell, hidden 0 | 120.64 us | 114.00-130.00 us | held |
+| the empty pipeline at the cell, two CTAs an SM | 114.53 us | 107.00-122.00 us | held |
+| the empty pipeline at the cell, the lo plane | 200.96 us | 200.00-225.00 us | held |
+| the empty pipeline at the cell, the stores alone, three CTAs an SM | 113.38 us | 107.00-120.00 us | held |
 
 The record's rows:
-- the empty pipeline at the cell: 122.98 microseconds a launch.
-- the empty pipeline at the cell, every warp's phases stamped: 144.83 microseconds a launch.
-- the empty pipeline at the cell, hidden 0: 119.49 microseconds a launch.
-- the empty pipeline at the cell, hidden 0, every warp's phases stamped: 137.02 microseconds a launch.
-- the empty pipeline at the cell, two CTAs an SM: 114.50 microseconds a launch.
-- the empty pipeline at the cell, two CTAs an SM, every warp's phases stamped: 137.25 microseconds a launch.
-- the empty pipeline at the cell, the lo plane: 201.22 microseconds a launch.
-- the empty pipeline at the cell, the stores alone, three CTAs an SM: 114.30 microseconds a launch.
+- the empty pipeline at the cell: 123.55 microseconds a launch.
+- the empty pipeline at the cell, every warp's phases stamped: 143.04 microseconds a launch.
+- the empty pipeline at the cell, hidden 0: 120.64 microseconds a launch.
+- the empty pipeline at the cell, hidden 0, every warp's phases stamped: 137.15 microseconds a launch.
+- the empty pipeline at the cell, two CTAs an SM: 114.53 microseconds a launch.
+- the empty pipeline at the cell, two CTAs an SM, every warp's phases stamped: 137.09 microseconds a launch.
+- the empty pipeline at the cell, the lo plane: 200.96 microseconds a launch.
+- the empty pipeline at the cell, the stores alone, three CTAs an SM: 113.38 microseconds a launch.
 
-Record: `data:records/fsla/measure/lab/produce_skeleton.run/20261129T004300Z-430704-7a1c9527/output.json`.
+Record: `data:records/fsla/measure/lab/produce_skeleton.run/20261129T193447Z-849893-3357ae70/output.json`.
