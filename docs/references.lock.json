@@ -424,7 +424,7 @@
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/desk.py"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "9b9187089dc45141", "target": "measure/floors/carry_model/desk.py::PREDICTED_LONE_STEP"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f26e87dda958", "reviewed": true, "sha256": "df795c184cd6a989", "target": "measure/floors/carry_model/desk.py::best_box"},
-  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "bc1c8f7275cf", "reviewed": true, "sha256": "a469594f67b9cb2c", "target": "measure/floors/carry_model/refine.py::mask_rows"},
+  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "c88ee0e44c9c", "reviewed": true, "sha256": "bf432f340c741ba4", "target": "measure/floors/carry_model/refine.py::mask_rows"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "1f1ccb18a4c8", "reviewed": true, "sha256": "", "target": "tests/oracle/test_prefill_vs_oracle.py"},
   {"doc": "docs/architecture/hopper-intra.md", "pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "csrc/fsla/src"},
   {"doc": "docs/architecture/hopper-intra.md", "pinned_at": "b711fc6111c0", "reviewed": true, "sha256": "8e89074b32cb4494", "target": "docs/ARCHITECTURE.md#64-the-intra--the-within-window-term"},

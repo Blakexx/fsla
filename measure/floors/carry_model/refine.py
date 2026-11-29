@@ -200,9 +200,10 @@ def mask_rows(cell):
                      "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | forms[mask]
         if mask == "per_level":
             out["plan"] = {k: out[mask][k] for k in ("box", "fold_tile", "read_tile", "us", "binding")} | forms["plan"]
-    #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, docs/lab/carry_plan.md): the search is on both paths, so the
-    #: per-level carry, its pass's floor and the launch's gap against the no-pass carry
-    out["plan_over_no_pass_us"] = out["plan"]["us"] + out["plan"]["pass_us"] + desk.PLAN_LAUNCH_US - out["no_pass"]["us"]
+    #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, docs/lab/carry_plan.md): the search on both paths (mask_forms'
+    #: `search_us` and `carry_search_us`), so the per-level carry and mask_forms' plan launch and pass against the no-pass carry
+    plan = out["plan"]
+    out["plan_over_no_pass_us"] = plan["us"] + plan["launch_us"] + plan["pass_us"] - out["no_pass"]["us"]
     out["no_pass_over_per_level"] = out["no_pass"]["us"] / out["per_level"]["us"]
     out["no_pass_over_per_level_and_pass"] = out["no_pass"]["us"] / (out["per_level"]["us"] + out["per_level"]["pass_us"])
     return out
