@@ -350,8 +350,9 @@ names one).
    reason: the CUDA toolkit, the C++ toolchain (compiler, binutils and sysroot, nvcc's host compiler too), the linker,
    the analyzer, the Python and its packages are each a release by its digest, and no action, script or output names a
    machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
-   and the stamp, the devices and their driver for a device test (mounted into its sandbox on this machine, each mount a
-   `host:` entry of fsla-devtools' allowlist with why, with the lock directory it takes the GPU lock in), and the dev
+   and the stamp, the devices and their driver for a device test and the lock directory a test tier takes the machine's locks in
+   (the quiet lock a CPU tier's shards take, the GPU lock a device tier takes), mounted into the sandbox on this machine,
+   each mount a `host:` entry of fsla-devtools' allowlist with why, and the dev
    config a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
    environment; a test tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
    the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are THE SHELL

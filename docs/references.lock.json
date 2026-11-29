@@ -130,7 +130,7 @@
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"},
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"},
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"},
-  {"doc": "docs/CONSTITUTION.md", "pinned_at": "9001788869ef", "reviewed": true, "sha256": "2f1c99b7f3942579", "target": "docs/build-graph.md#hermetic"},
+  {"doc": "docs/CONSTITUTION.md", "pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "27911833925f368a", "target": "docs/build-graph.md#hermetic"},
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/internals"},
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "c5a1a00b59fb", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/cta_carve.md"},
   {"doc": "docs/CONSTITUTION.md", "pinned_at": "a3bc7fc4d3fe", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"},
