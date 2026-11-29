@@ -147,8 +147,9 @@ performance-only under drifting realized routing.
    kernel's own output that must fail (`fixtures.assert_planted_errors_fail`), and `tests/unit/test_oracle_rule.py`
    holds the rule itself. `tests/oracle/tolerances.py` records the measured margins.
 3. **A kernel whose arithmetic is declared is graded against a reference that mirrors it** (the decode
-   state's declared store, rounded once a leaf-channel), so the tolerance
-   charges only accumulation order, never a rounding the reference skipped. Where a third party's arithmetic is opaque
+   state's declared store, rounded once a leaf-channel at its group's quantum: `tests.oracle.fixtures.stored_step`,
+   which derives each write's allowance, two quanta and the fp32 deposit's rounding, and adds nothing to a leaf no
+   step wrote), so the tolerance charges only accumulation order, never a rounding the reference skipped. Where a third party's arithmetic is opaque
    (a cuBLAS reduction order), the gate sits at the seam: the production intermediate is fed to the reference. A fused
    kernel is gated through a shipped probe composed of its own device components, so the agreement is a fact of the
    call graph and the gate runs the shipped binary.

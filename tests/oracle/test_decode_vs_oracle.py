@@ -6,7 +6,10 @@ empty supports, one to four levels, both stored widths and a padded `d_v`, the s
 a permuted one; the state byte-for-byte the same under every forced CTA count; the head's published positions
 the touched set's, as the host enumerates it; and 64 chained steps against one oracle run. The read-only leaves
 are read from the hi plane and the written ones from the stored value, which the declared bands hold
-(`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE)."""
+(`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE). The state is graded against the oracle's through the declared
+store, each leaf a step writes allowed the store's derived rounding and an unwritten one the clauses alone
+(`fixtures.stored_step`, docs/testing.md#tolerance-discipline); an unwritten leaf's bytes are held exact by
+`test_a_leaf_not_written_keeps_its_bytes`."""
 from __future__ import annotations
 
 import pytest
@@ -18,7 +21,7 @@ from fsla.ops import decode as bodies
 from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
 from fsla.routing.factors import RouteFactors
 from fsla.routing.types import Topology, entmax, softmax
-from tests.oracle.fixtures import assert_slots_close, oracle_run, simplex
+from tests.oracle.fixtures import assert_slots_close, oracle_run, simplex, stored_step
 from tests.oracle.tolerances import DECODE_STATE, DECODE_Y
 
 pytestmark = [
@@ -76,10 +79,13 @@ def _cell(widths, write_live, read_live, *, d_v=64, B=2, H_w=2, flipped=False, s
     return topology, routes, values, state
 
 
-def _oracle(topology, routes, values, state):
+def _oracle(topology, routes, values, entry, allowance=None):
+    """One step's oracle from `entry` (a state's materialized plane, or the previous step's run) through the declared
+    store, and each slot's derived allowance (`fixtures.stored_step`)."""
     read, write = routes.dequantized()
-    return oracle_run(values.double(), tuple(r.double() for r in read), tuple(w.double() for w in write), topology,
-                      None, state.materialize().double())
+    run = oracle_run(values.double(), tuple(r.double() for r in read), tuple(w.double() for w in write), topology,
+                     None, entry)
+    return stored_step(run, entry, len(topology.widths), allowance)
 
 
 def _launch(routes, values, state):
@@ -111,23 +117,23 @@ CELLS = {
 def test_a_step_is_the_oracles_step(name, d_v):
     widths, write_live, read_live = CELLS[name]
     topology, routes, values, state = _cell(widths, write_live, read_live, d_v=d_v)
-    run = _oracle(topology, routes, values, state)
+    run, allowance = _oracle(topology, routes, values, state.materialize().double())
     y, out = fsla.decode_step(routes, values, state)
     assert out is state
     assert_slots_close(y.float(), run.y.float(), output=DECODE_Y, what=f"decode y, {name}, d_v {d_v}",
                        envelope=run.y_envelope)
     assert_slots_close(state.materialize(), run.state, output=DECODE_STATE, what=f"decode state, {name}, d_v {d_v}",
-                       envelope=run.state_envelope)
+                       envelope=run.state_envelope, derived_atol=allowance)
 
 
 def test_a_step_reads_the_states_permuted_level_order():
     topology, routes, values, state = _cell((16, 64), (3, None), (None, 5), flipped=True)
     assert state.format.order == (1, 0)
-    run = _oracle(topology, routes, values, state)
+    run, allowance = _oracle(topology, routes, values, state.materialize().double())
     y, _ = fsla.decode_step(routes, values, state)
     assert_slots_close(y.float(), run.y.float(), output=DECODE_Y, what="decode y, permuted order", envelope=run.y_envelope)
     assert_slots_close(state.materialize(), run.state, output=DECODE_STATE, what="decode state, permuted order",
-                       envelope=run.state_envelope)
+                       envelope=run.state_envelope, derived_atol=allowance)
 
 
 def test_a_leaf_not_written_keeps_its_bytes():
@@ -200,23 +206,22 @@ def test_the_heads_positions_are_the_touched_sets(name):
 
 
 def test_sixty_four_chained_steps_are_the_oracles_chain():
-    """The state carried through 64 steps, each its own token, against one oracle chain."""
+    """The state carried through 64 steps, each its own token, against one oracle chain through the declared store, the
+    derived allowance summed over each leaf's writes."""
     widths = (64, 64)
     topology, routes, values, state = _cell(widths, (4, None), (None, 4), seed=9)
-    run = None
+    run, allowance = state.materialize().double(), None
     gen = torch.Generator(device=DEVICE).manual_seed(11)
     for t in range(64):
         if t:
             routes = RouteFactors.from_levels(topology, _levels((2, 1, 2), widths, (None, 4), gen),
                                               _levels((2, 1, 2), widths, (4, None), gen))
             values = torch.randn((2, 1, 2, 64), generator=gen, device=DEVICE).to(torch.bfloat16)
-        read, write = routes.dequantized()
-        run = oracle_run(values.double(), tuple(r.double() for r in read), tuple(w.double() for w in write), topology,
-                         None, run if run is not None else state.materialize().double())
+        run, allowance = _oracle(topology, routes, values, run, allowance)
         y, _ = fsla.decode_step(routes, values, state)
         assert_slots_close(y.float(), run.y.float(), output=DECODE_Y, what=f"decode y, step {t}", envelope=run.y_envelope)
     assert_slots_close(state.materialize(), run.state, output=DECODE_STATE, what="decode state after 64 steps",
-                       envelope=run.state_envelope)
+                       envelope=run.state_envelope, derived_atol=allowance)
 
 
 def test_a_grouped_step_is_refused_by_name_until_its_walk_lands():

@@ -3,15 +3,25 @@
 """THE ORACLE RULE ITSELF, on planted numbers rather than a kernel: a slot passes within every clause of its output kind
 and, where the kind is multilinear, within its envelope; the failure names the term that bound; a derived absolute term
 the caller states moves every clause's atol; and every declared output kind carries clauses with a measurement behind
-them, none of them tighter than the budget the kind itself declares. No CUDA: nothing here launches anything.
+them, none of them tighter than the budget the kind itself declares; and the decode state's declared store, mirrored
+(`fixtures.state_rounded`, the codec in fp64) with its derived allowance (`fixtures.stored_step`) holding a host model
+of the kernel's fp32 deposit, one step and a chain. No CUDA: nothing here launches anything.
 """
 from __future__ import annotations
 
 import pytest
 import torch
 
-from tests.oracle.fixtures import allowances, assert_slots_close
-from tests.oracle.tolerances import DECODE_Y, OUTPUTS, Output
+from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
+from tests.oracle.fixtures import (
+    OracleRun,
+    allowances,
+    assert_planted_errors_fail,
+    assert_slots_close,
+    state_rounded,
+    stored_step,
+)
+from tests.oracle.tolerances import DECODE_STATE, DECODE_Y, OUTPUTS, Output
 
 ONE_CLAUSE = Output("one clause", clauses=((1e-2, 1e-3),))
 TWO_CLAUSES = Output("two clauses", clauses=((0.0, 1e-1), (1.0, 1e-3)))
@@ -72,3 +82,83 @@ def test_every_output_kind_declares_measured_clauses_no_tighter_than_its_own_bud
             #: a clause below the kind's own declared relative budget would fail a draw that reached the budget
             assert rtol == 0.0 or output.rtol is None or rtol >= output.rtol, (
                 f"{output.name}: clause ({rtol}, {atol}) is tighter than its declared budget {output.rtol}")
+
+
+def _stored(logical):
+    """A logical ``[pages * 16, d_v + 1]`` fp32 state through the codec, the channels past ``d_v`` padded to the group."""
+    d_v = logical.shape[-1] - 1
+    DV = -(-d_v // 32) * 32
+    padded = torch.cat([logical[:, :d_v], torch.zeros(logical.shape[0], DV - d_v), logical[:, d_v:]], -1)
+    out = decode_pages(encode_pages(padded.reshape(-1, 16, DV + 1)), DV).reshape(-1, DV + 1)
+    return torch.cat([out[:, :d_v], out[:, DV:]], -1)
+
+
+def _deposit(stored, w, v):
+    """THE KERNEL'S WRITE, modelled on the host: ``S + w v`` in fp32 (`w v` an fp32 product, the sum rounded once)
+    through the codec, its group's exponent from the fp32 maximum; the mass ``m + w``."""
+    wv = (w[:, None] * v[None, :]).float()
+    out = stored.clone()
+    out[:, :-1] = (stored[:, :-1].double() + wv.double()).float()
+    out[:, -1] = stored[:, -1] + w
+    return _stored(out)
+
+
+def _entry(gen, leaves, d_v):
+    logical = torch.randn(leaves, d_v + 1, generator=gen) * 0.5
+    logical[:, d_v] = 0.25 + torch.rand(leaves, generator=gen)
+    return _stored(logical)
+
+
+@pytest.mark.parametrize("d_v", [64, 48])
+def test_the_declared_store_is_the_codec_in_fp64_and_the_identity_on_a_stored_state(d_v):
+    gen = torch.Generator().manual_seed(0)
+    logical = torch.randn(64, d_v + 1, generator=gen) * torch.logspace(-9, 1, 64)[:, None]
+    logical[::7, :5] = 0.0
+    logical[3, :] = 0.0
+    #: values, not bytes: a channel the mirror rounds to zero from below is -0 there and +0 out of the codec
+    mirrored, codec = state_rounded(logical).float(), _stored(logical)
+    assert torch.equal(mirrored, codec)
+    assert bytes_equal(state_rounded(codec), codec.double())
+
+
+def _gate(gen, steps, leaves=256, d_v=64):
+    """``steps`` writes, each of about a quarter of the leaves, the model and the fp64 oracle from one entry; the last
+    step's entry planted with slots about ``-w v`` of their write, so they land near zero by cancellation. Returns the
+    model's state, the mirrored oracle's run and allowance (`stored_step`), and the oracle unrounded."""
+    kernel = _entry(gen, leaves, d_v)
+    state, envelope, raw, allowance = kernel.double(), kernel.double().abs(), kernel.double(), None
+    for t in range(steps):
+        w = (torch.rand(leaves, generator=gen) < 0.25).float() * torch.rand(leaves, generator=gen) * 0.3
+        v = torch.randn(d_v, generator=gen).to(torch.bfloat16).float()
+        if t == steps - 1:
+            near = (w > 0).nonzero().flatten()[:16]
+            noise = 1e-7 * torch.randn(near.numel(), generator=gen, dtype=torch.float64)
+            kernel[near, 0] = (-(w[near] * v[0]).double() + noise).float()
+            kernel = state_rounded(kernel).float()
+            state[near, 0] = raw[near, 0] = kernel[near, 0].double()
+        wv = w.double()[:, None] * v.double()[None, :]
+        add = torch.cat([wv, w.double()[:, None]], -1)
+        size = torch.cat([wv.abs(), w.double()[:, None]], -1)
+        before = OracleRun(None, state, None, envelope)
+        run, allowance = stored_step(OracleRun(None, state + add, None, envelope + size), before, 1, allowance)
+        state, envelope, raw = run.state, run.state_envelope, raw + add
+        kernel = _deposit(kernel, w, v)
+    return kernel, run, allowance, raw
+
+
+@pytest.mark.parametrize("steps", [1, 64])
+def test_a_written_leaf_is_inside_the_derived_allowance_and_an_unwritten_one_exact(steps):
+    """The model of the kernel's fp32 deposit lands within its derived allowance of the mirrored oracle on every slot,
+    over one step and a chain, while against the UNROUNDED oracle the store's half quantum alone outgrows the clauses'
+    absolute floor on a near-zero slot."""
+    gen = torch.Generator().manual_seed(steps)
+    kernel, run, allowance, raw = _gate(gen, steps)
+    err = (kernel.double() - run.state).abs()[:, :-1]
+    held = allowance[:, :-1]
+    assert bool((err <= held).all()), float((err - held).max())
+    assert bool((err[held == 0] == 0).all()), "a leaf no step wrote keeps its stored value exactly"
+    assert_planted_errors_fail(kernel, run.state, output=DECODE_STATE, envelope=run.state_envelope,
+                               derived_atol=allowance, what="the deposit model, mirrored")
+    floor = min(atol for _rtol, atol in DECODE_STATE.clauses if atol > 0)
+    tiny = raw.abs() < 1e-6
+    assert bool(((kernel.double() - raw).abs()[tiny] > floor).any()), "the draw reaches the near-zero class"

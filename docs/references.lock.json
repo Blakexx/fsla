@@ -2574,6 +2574,7 @@
   {"doc": "docs/testing.md", "pinned_at": "21adb696165f", "reviewed": true, "sha256": "", "target": "tests/integration/stream_discipline.py"},
   {"doc": "docs/testing.md", "pinned_at": "21adb696165f", "reviewed": true, "sha256": "", "target": "tests/oracle"},
   {"doc": "docs/testing.md", "pinned_at": "21adb696165f", "reviewed": true, "sha256": "7c9ee2a4f5fe0c28", "target": "tests/oracle/fixtures.py::assert_slots_close"},
+  {"doc": "docs/testing.md", "pinned_at": "848479eb7931", "reviewed": true, "sha256": "2ea8882f01c2503b", "target": "tests/oracle/fixtures.py::stored_step"},
   {"doc": "docs/testing.md", "pinned_at": "df0f6c138caf", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"},
   {"doc": "docs/testing.md", "pinned_at": "b8efd4e3a49c", "reviewed": true, "sha256": "", "target": "tests/oracle/stored_vjp.py"},
   {"doc": "docs/testing.md", "pinned_at": "7609ab9d41f8", "reviewed": true, "sha256": "", "target": "tests/oracle/test_carry_vs_oracle.py"},

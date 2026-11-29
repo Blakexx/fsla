@@ -134,6 +134,8 @@ PREFILL_STATE = Owed("prefill state", kernel="prefill")
 DECODE_Y = Output("decode y", rtol=BF16_RTOL, clauses=((0.0, 3.52e-3), (1.0, 1.25e-3), (1e2, 3.35e-4)))
 #: The int8 state's error grows as one rounding per write (sqrt of the writes per leaf; decay adds roundings): re-measured
 #: 2026-10-10 over the decode battery and g6 at widths (64, 64), seeds 64-79, with and without decay: 2 x 1.013e-6.
+#: The gates grade against the mirrored store, whose derived allowance already charges that rounding
+#: (`fixtures.stored_step`), so these clauses charge it a second time: their re-measurement under it is owed.
 DECODE_STATE = Output("decode state", rtol=BF16_RTOL, clauses=((0.0, 2.027e-6), (1e-2, 7.80e-9), (1e-1, 0.0)))
 PROJECTION_LOGITS = Output("projection logits", rtol=U_BF16, clauses=((0.0, 1.32e-1), (1.0, 6.42e-2), (1e1, 0.0)))
 ENTMAX_VALUES = Output("entmax values", clauses=((0.0, 8.34e-2), (ENTMAX_RTOL, ENTMAX_ATOL)))

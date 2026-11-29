@@ -17,6 +17,7 @@ import torch
 
 from fsla.ops import carry as carry_ops
 from fsla.ops.naive import naive_fsla
+from fsla.ops.paging import _EXP_MIN, _MANTISSA_MAX
 from tests.oracle import tolerances
 
 
@@ -126,6 +127,64 @@ def oracle_run(v, read_levels, write_levels, topology, decay=None, entry=None) -
     y_magnitudes, out_envelope = naive_fsla(v.abs(), read_levels, write_levels, topology, decay,
                                             initial_state=envelope, output_final_state=True)
     return OracleRun(y, out, y_magnitudes + y.abs(), out_envelope)
+
+
+#: One fp32 rounding's largest relative error, the unit the deposit's ``w v`` is charged in (`deposit_rounding`).
+U_FP32 = 2.0 ** -24
+
+
+def deposit_rounding(levels):
+    """The fp32 deposit's ``w v`` against the oracle's, relative to ``|w v|``: a level's amplitude is two products on
+    the device and one on the host (3 units a level), ``w`` is ``D - 1`` products and ``w v`` one: ``4 D`` units."""
+    return 4 * levels * U_FP32
+
+
+def state_quantum(state):
+    """Each slot's storage quantum in the int8 state format, ``2^e`` with ``e = max(k - 23, -126)`` from its (leaf,
+    32-channel group)'s largest magnitude ``f * 2^k``, the channels past ``d_v`` zero; zero on the mass column and on an
+    all-zero group (`fsla.ops.paging.encode_pages`)."""
+    d_v = state.shape[-1] - 1
+    DV = -(-d_v // 32) * 32
+    values = torch.nn.functional.pad(state[..., :d_v].double(), (0, DV - d_v))
+    groups = values.reshape(*state.shape[:-1], DV // 32, 32)
+    amax = groups.abs().amax(-1, keepdim=True)
+    _, k = torch.frexp(amax)
+    quantum = torch.ldexp(torch.ones_like(groups), (k - 23).clamp_min(_EXP_MIN).expand_as(groups))
+    quantum = torch.where(amax == 0, torch.zeros_like(quantum), quantum).reshape(*state.shape[:-1], DV)[..., :d_v]
+    return torch.cat([quantum, torch.zeros_like(state[..., d_v:]).double()], -1)
+
+
+def state_rounded(state):
+    """THE DECLARED STORE in fp64 (docs/testing.md#tolerance-discipline, rule 3): every leaf-channel rounded once to its
+    group's s24 quantum (`state_quantum`) and held inside the mantissa's bound, the mass untouched. It is the identity
+    on a stored state, so it rounds exactly the leaves a step wrote."""
+    quantum = state_quantum(state)
+    d_v = state.shape[-1] - 1
+    out = state.double().clone()
+    q = quantum[..., :d_v]
+    m = torch.round(out[..., :d_v] / q.clamp_min(2.0 ** -149)).clamp(-_MANTISSA_MAX, _MANTISSA_MAX)
+    out[..., :d_v] = torch.where(q == 0, out[..., :d_v], m * q)
+    return out
+
+
+def stored_step(run, before, levels, allowance=None):
+    """One decode step's oracle with its state through the declared store (`state_rounded`), and each slot's DERIVED
+    allowance, carried along a chain. A step that writes a leaf moves the kernel's stored value from the mirror's by at
+    most ``2 q + deposit_rounding(D) |w v|``: the kernel rounds its fp32 deposit (one `fmaf`, within ``q / 4`` at the top
+    of its group) at its own group's exponent (``q / 2``, and a quantum at most ``2 q`` where the fp32 group maximum
+    crosses a power of two), the mirror rounds the fp64 deposit (``q / 2``), and ``w v`` is fp32. ``q`` is the mirror's
+    quantum (`state_quantum`) and ``|w v|`` the step's envelope increment. A leaf the step did not write (its mass
+    unchanged) adds nothing, so the clauses alone hold it, and the mass (``m + w`` in fp32) likewise. ``before`` is the
+    step's entry: a state, or the previous `OracleRun`;
+    ``levels`` the routing's ``D``. Returns ``(run, allowance)``."""
+    prior = before.state if isinstance(before, OracleRun) else before.double()
+    prior_envelope = before.state_envelope if isinstance(before, OracleRun) else prior.abs()
+    state = state_rounded(run.state)
+    written = (run.state[..., -1] != prior[..., -1]).unsqueeze(-1)
+    step = 2.0 * state_quantum(state) + deposit_rounding(levels) * (run.state_envelope - prior_envelope)
+    step = torch.where(written, step, torch.zeros_like(step))
+    step[..., -1] = 0.0
+    return run._replace(state=state), step if allowance is None else allowance + step
 
 
 def assert_planted_errors_fail(actual, reference, *, output, what, envelope=None, derived_atol=0.0):
