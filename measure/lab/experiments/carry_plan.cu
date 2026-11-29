@@ -309,8 +309,9 @@ int main(int argc, char** argv) {
             LAB_CHECK(cudaEventElapsedTime(&ms, e0, e1));
             return 1e3 * static_cast<double>(ms);
           });
-      b.record(std::string(n.name) + ", the planning launch's grid idle, " + std::to_string(a.writers) + " writers: its device span",
-               "microseconds", idle_span);
+      const std::string idle = std::string(n.name) + ", the planning launch's grid idle, " + std::to_string(a.writers) + " writers";
+      b.unchecked(idle, "the launch's own cost: its kernel does nothing, so there is nothing to check");
+      b.record(idle + ": its device span", "microseconds", idle_span);
     }
     //: THE PAIR, at the default writers, at the design cell and the longest search's (four levels of 16, sparse)
     if (c != 0 && c != 8) {
