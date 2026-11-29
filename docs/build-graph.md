@@ -377,7 +377,7 @@ names one).
    static and a local action runs on one shell and one glibc (2.35) on any host OS (Ubuntu 26.04's coreutils broke the
    machine's mounts); an action that runs anything else declares it. The mount set is in every action's cache key (the
    front door's `--remote_default_exec_properties=fsla-sandbox=<digest>`), so a change to it misses every old result.
-   The named opt-outs -- the test tiers and device lanes, the checks of the commit, the doc references, the editor's
+   The named opt-outs -- the checks of the commit, the doc references, the editor's
    compile database (`tools/hermetic.json`'s `file:bazel/private/lints.bzl`, whose why holds the finding that no hermetic
    `compile_commands.json` resolves in clangd: [`internals/tools/lint.md`](internals/tools/lint.md#compile-commands)) -- and a `bazel
    run` keep the machine's own `/bin` and `/usr`: their one host dependency.
