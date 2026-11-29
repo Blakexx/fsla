@@ -153,16 +153,18 @@ is the clean room: the host's own loop, step by step, in the image on fresh volu
 container clones this checkout from its git directory, mounted read-only, at its commit with its staged change applied, so its tree is the commit
 as git will write it. Inside it then runs `python3 bazel/bazel --bootstrap`, `bazel run //:init`, `bazel run //:dev_env`,
 `bazel run //:check` (init's own check runs before the checkout's venv exists, so its gate row is red by design; this
-one is the verdict) and the commit gate; then the GPU and a call through torch's flash backend, a lock the HOST holds
-seen as held inside (so one lock governs host and container, KERNEL_STANDARDS §14 addendum), and an iteration build of
+one is the verdict) and the commit gate; then the GPU and a call through torch's flash backend, the host's agent
+answering through its mounted socket (so one agent holds the locks of host and container, KERNEL_STANDARDS §14 addendum), and an iteration build of
 the library for the device's architecture, imported. The result, each step's time and the cold start (the clone, the
 bootstrap, init and the venv: what a fresh machine pays before it can work) are stored through `fsla_devtools.results` at
 `environment` under the image's digest. A green
 run's volumes go with it; a red run's stay for a look until the next run.
 
-**What a container shares with the host:** the host's lock directory (`host.lock_dir`, the GPU lock inside it), at
-the one lock path every machine's config defaults to (`/tmp/fsla-locks`), so the container's own default config names
-the host's locks with nothing to detect, and under
+**What a container shares with the host:** the host agent's directory (`host.agent_dir`, its socket inside), read-only,
+at the one path every machine's config defaults to (`/var/tmp/fsla-agent`), so the container's own default config
+reaches the host's one agent, which holds every lock of both, with nothing to detect (the container check starts the
+host's agent first; a long-lived container's command finds none where the host's agent idled out between its own
+commands: `bazel --agent start` on the host), and under
 WSL the directory above `host.wsl_lib` (`/usr/lib/wsl`) read-only: the image's loader path starts at
 `/usr/lib/wsl/lib`, and without the Windows driver's libraries there CUDA fails to initialize inside the container with
 error 500 even though `nvidia-smi` works (measured 2026-09-12, Docker Desktop 20.10.17, driver 595.95). The whole

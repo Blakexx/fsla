@@ -48,7 +48,8 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - Each devbox tool reports its pin's version (Nsight Compute among them).
 - The commit gate is wired.
 - The action-hook dispatcher is installed and current, wired into the user's settings and a listed root holds this checkout (green where there is no `~/.claude`).
-- The lock directory, scratch directory and GPU lock directory are writable.
+- The lock directory (the machine's tools' file locks) and the scratch directory are writable.
+- The host agent answers (started where none does), with what it offers and whether its installed root copy is current (fsla-devtools' `agent` rows): every lock is its.
 - This checkout's own scratch directory (`host.scratch`, one folder a checkout) is printed, green by itself.
 - The build's limit holds (fsla-devtools' `build_limit` rows).
 - `host.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../../setup.md#the-devices)); red prints the line to set.
@@ -106,8 +107,8 @@ Docker loads it (`//:image_tarball`), tagged `fsla-devbox:<digest[:12]>`.
   a green check removes its volumes (it needs `store.root`'s checkout to store into, and refuses at its start without one); the digest the tree names is the graph's (`bazel run //:devbox_image_update` writes
   `tools/devbox_image.json`, `//:devbox_image` holds it).
 - `compose` (`bazel run //:container_compose`) writes `.devcontainer/compose.local.yaml`: the image's tag, the
-  devbox's own volumes and the host's mounts (`_mounts`: the lock directory at the one lock path, the WSL
-  driver's libraries).
+  devbox's own volumes and the host's mounts (`_mounts`: the host agent's directory, read-only, at its one path, the
+  WSL driver's libraries).
 - `gate` is the commit gate's check: a commit changing the name `tools/devbox_image.json` holds has a passing record for the new
   digest (that the name is the image the graph builds is `//:devbox_image`'s). A commit that leaves the image alone needs no
   Docker.

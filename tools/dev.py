@@ -314,7 +314,12 @@ def cmd_check(a) -> int:
         path.mkdir(parents=True, exist_ok=True)
         row(os.access(path, os.W_OK), f"{key} writable: {path}")
     row(True, f"this checkout's scratch: {dev_config.scratch('lab').parent}")
-    row(os.access(Path(dev_config.get("host.gpu_lock")).parent, os.W_OK), f"host.gpu_lock: {dev_config.get('host.gpu_lock')}")
+    #: the host agent (fsla-devtools' `agent`, `host.agent_dir`): the machine's locks are its; it answers (started where
+    #: none does), what it offers, its installed root copy (fsla-devtools' README.md#the-host-agent)
+    from fsla_devtools import agent
+
+    for ok, what, fix in agent.checks():
+        row(ok, what, fix)
     #: the build's limit (fsla-devtools' `build_limit`, `host.build_limit`): under "machine" systemd, the user manager, the
     #: delegated controllers, the slice and every live server inside it (docs/setup.md#the-build-limit)
     from fsla_devtools.graph import build_limit
@@ -532,9 +537,8 @@ def _load(tarball: str, tag: str) -> None:
     subprocess.run(["docker", "tag", f"{DEVBOX_REPO}:latest", tag], check=True)
 
 
-#: THE ONE LOCK PATH: a container's lock directory and GPU lock, the dev config's defaults, where the host's are mounted
-LOCK_PATH = Path(dev_config.SCHEMA["host"]["lock_dir"].default)
-LOCK_GPU = Path(dev_config.SCHEMA["host"]["gpu_lock"].default)
+#: THE HOST AGENT'S ONE PATH: a container's agent directory, the dev config's default, where the host's is mounted
+AGENT_DIR = Path(dev_config.SCHEMA["host"]["agent_dir"].default)
 
 
 def _limits() -> list[str]:
@@ -548,16 +552,16 @@ def _limits() -> list[str]:
 
 
 def _mounts() -> list[str]:
-    """What a container started here shares with the host, as `source:target[:ro]`: the host's lock directory at the
-    one lock path (`host.lock_dir`'s default, which a container's own config keeps), so one lock governs the GPU both
-    use; and under WSL the driver's libraries at their own path. Nothing else: its checkouts and installs are its own."""
-    locks, gpu = Path(dev_config.get("host.lock_dir")), Path(dev_config.get("host.gpu_lock"))
-    if gpu != locks / LOCK_GPU.name:
-        raise SystemExit(f"host.gpu_lock {gpu} must be {locks / LOCK_GPU.name} for a container to share it: the "
-                         "container's locks are one directory")
-    #: a missing source would be made by the daemon, as root
-    locks.mkdir(parents=True, exist_ok=True)
-    mounts = [f"{locks}:{LOCK_PATH}"]
+    """What a container started here shares with the host, as `source:target[:ro]`: the host agent's directory,
+    read-only, at its one path (`host.agent_dir`'s default, which a container's own config keeps), so the host's one
+    agent holds every lock of both (a read-only mount still connects to its socket); and under WSL the driver's
+    libraries at their own path. No lock directory: the locks are the agent's. Nothing else: its checkouts and installs
+    are its own."""
+    from fsla_devtools import agent
+
+    #: the host's agent running, so its directory (the mount's source, else made by the daemon as root) is its own
+    agent.ensure().close()
+    mounts = [f"{agent.directory()}:{AGENT_DIR}:ro"]
     wsl_lib = dev_config.get("host.wsl_lib")
     #: the whole WSL directory, not only lib/: its libcuda is a loader that opens the host's driver store beside it
     return mounts + ([f"{Path(wsl_lib).parent}:{Path(wsl_lib).parent}:ro"] if wsl_lib else [])
@@ -598,16 +602,16 @@ with sdpa_kernel(SDPBackend.FLASH_ATTENTION):
     F.scaled_dot_product_attention(q, q, q, is_causal=True)
 print(torch.cuda.get_device_name(0), torch.__version__)
 PY""",
-    "a host-held lock is held here": f"""{CONTAINER_PYTHON} - {LOCK_PATH}/fsla_container_probe.lock <<'PY'
-import fcntl, sys
-f = open(sys.argv[1], "w")
-try:
-    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    print("held by the host: one lock governs both")
-    sys.exit(0)
-print("acquired: the container does not see the host's lock")
-sys.exit(1)
+    "the host's agent answers here": f"""{CONTAINER_PYTHON} - {AGENT_DIR}/agent.sock <<'PY'
+import json, os, socket, sys
+s = socket.socket(socket.AF_UNIX)
+s.connect(sys.argv[1])
+s.sendall(b'{{"op": "hello"}}\\n')
+pid = json.loads(s.makefile("r").readline())["pid"]
+if str(pid) != os.environ["FSLA_HOST_AGENT_PID"]:
+    print(f"agent {{pid}} answers, not the host's {{os.environ['FSLA_HOST_AGENT_PID']}}")
+    sys.exit(1)
+print(f"the host's agent (pid {{pid}}) answers: one agent holds the locks of both")
 PY""",
     "the library builds and imports": f"""set -e
 arch=$({CONTAINER_PYTHON} -c 'import torch; from hardware import registry; print(registry.device_arch(*torch.cuda.get_device_capability()).removeprefix("sm_"))')
@@ -645,11 +649,10 @@ def _container_check(digest: str, tag: str) -> int:
     volumes = {f"{CHECK_VOLUMES}-home": "/root", f"{CHECK_VOLUMES}-work": str(CONTAINER_CHECKOUT.parent)}
     for volume in volumes:
         subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
-    lock = Path(dev_config.get("host.lock_dir")) / "fsla_container_probe.lock"
-    holder = subprocess.Popen([sys.executable, "-c", "import fcntl, sys; f = open(sys.argv[1], 'w'); "
-                               "fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); sys.stdin.read()", str(lock)],
-                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    holder.stdout.readline()
+    from fsla_devtools import agent
+
+    #: the host's agent, whose pid the container's probe step reads through the mounted socket
+    host_agent = agent.ensure()
     rows = []
     with tempfile.TemporaryDirectory(prefix="fsla_check_") as staging:
         args = [x for mount in [*_git_mounts(Path(staging)), *_mounts()] for x in ("-v", mount)]
@@ -662,6 +665,7 @@ def _container_check(digest: str, tag: str) -> int:
             for what, script in CONTAINER_LOOP.items():
                 start = time.monotonic()
                 done = subprocess.run(["docker", "exec", "-w", "/" if what == "clone the checkout" else str(CONTAINER_CHECKOUT),
+                                       "-e", f"FSLA_HOST_AGENT_PID={host_agent.hello['pid']}",
                                        CHECK_VOLUMES, "bash", "-c", script], capture_output=True, text=True)
                 seconds = round(time.monotonic() - start, 1)
                 tail = [portable(line, ROOT) for line in (done.stdout + done.stderr).strip().splitlines()[-3:]]
@@ -672,8 +676,7 @@ def _container_check(digest: str, tag: str) -> int:
                     break
         finally:
             subprocess.run(["docker", "rm", "-f", CHECK_VOLUMES], capture_output=True)
-            holder.stdin.close()
-            holder.wait()
+            host_agent.close()
     ok = len(rows) == len(CONTAINER_LOOP) and all(r["ok"] for r in rows)
     cold = round(sum(r["seconds"] for r in rows if r["step"] in COLD_START), 1)
     result = {"image": tag, "steps": rows, "cold_start_seconds": cold}
