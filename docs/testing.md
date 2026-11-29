@@ -303,8 +303,10 @@ quiet lock shared, as an xdist worker does, so none runs beside a measurement.
 architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,
 `integration`, the sanitizer lane and the lab's sanitizer lanes. Each runs on the first of the machine's execution
 platforms that has it: this machine's own device (`host.devices`) first, then a remote GPU pool the dev config declares
-(`host.gpu_platforms`, while `host.remote_executor` is set). On a machine with none (the desk's sm_86, CI's no device)
-the tier fails its analysis naming its need and the machine's platforms; the CPU tiers run anywhere.
+(`host.gpu_platforms`, while an executor is set), and its pass is keyed on that platform (its exec properties: this
+machine's devices, a pool's pool), never replayed for another. On a machine with none (the desk's sm_86, CI's no
+device) `//:lane` skips the tier (`SKIPPED`) and runs the CPU tiers, and `bazel test //tests:unit_cuda` is refused as
+incompatible, naming the need (`no_platform_serves_sm_90a`).
 
 **THE `cuda` MARKER IS NOT THE LOCK'S QUESTION.** The marker's job is *collection-time deselection* — it lets the first
 tier avoid initializing a CUDA context at all. It is **not** a device partition: `tests/integration` carries rows that

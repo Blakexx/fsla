@@ -26,7 +26,8 @@ load("@fsla_env//:flags.bzl", "VENV")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 
 #: THE GENERIC RULES are fsla-devtools' (`@fsla_devtools//bazel:defs.bzl`), each handed this workspace's environment:
-#: its environment by label (VENV), its interpreter, the tracked tree (TRACKED), the pinned toolkit and the devices' identity
+#: its environment by label (VENV), its interpreter, the tracked tree (TRACKED), the pinned toolkit and, for an instrument
+#: on the device, the devices' identity
 
 def tree_test(**kwargs):
     """A check over the tree's tracked files, the environment's tools on PATH: one test, cached on what it reads."""
@@ -111,18 +112,14 @@ _TIER_TOOLKIT = {
     "toolkit": Label("@cuda_tools//:toolkit"),
 }
 
-def pytest_tier(name, device = False, needs = [], **kwargs):
-    """A test tier as one target, outside the sandbox: it takes the machine's locks itself (tests/conftest.py); a device
-    tier is keyed on the devices' identity, takes the server's GPU (`resources:gpu:1`) and declares what it needs of its
-    execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the machine's
-    platforms that has it."""
-    if device and not needs:
-        fail("%s: a device tier declares its needs (`needs = [\"sm_90a\"]`)" % name)
-    _pytest_tier(name = name, venv = VENV, devices = Label("@host_gpu//:identity.txt") if device else None,
-                 needs = needs, **(_TIER_TOOLKIT | kwargs))
+def pytest_tier(name, needs = [], **kwargs):
+    """A test tier as one target: it takes the machine's locks itself (tests/conftest.py). A device tier declares what it
+    needs of its execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the
+    machine's platforms that has it and keys its pass on that platform; it takes the server's GPU (`resources:gpu:1`),
+    and a machine none of whose platforms has it skips it."""
+    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | kwargs))
 
 def device_lane(name, cmd, needs, **kwargs):
-    """A device lane: a command over the tree and the library on the machine's device, as a device tier runs (routed by
-    its `needs`), never part of a suite a commit runs (`manual`)."""
-    _device_lane(name = name, cmd = cmd, venv = VENV, devices = Label("@host_gpu//:identity.txt"), needs = needs,
-                 **(_TIER_TOOLKIT | kwargs))
+    """A device lane: a command over the tree and the library on a device, as a device tier runs (routed by its `needs`,
+    keyed on its platform), never part of a suite a commit runs (`manual`)."""
+    _device_lane(name = name, cmd = cmd, venv = VENV, needs = needs, **(_TIER_TOOLKIT | kwargs))

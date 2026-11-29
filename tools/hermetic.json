@@ -14,5 +14,8 @@
   },
   "repositories": {},
   "environment": {},
-  "tools": {}
+  "tools": {},
+  "opt_outs": {
+    "file:bazel/private/lints.bzl": "the editor's compile database (`compile_database`, `//:compile_commands`) runs outside the sandbox, never remotely and never cached: it reads the generated headers and the CUDA root where the build left them, so the paths it writes are the editor's (`.bazel/bin/compile_commands.json`, which `.clangd` names)"
+  }
 }

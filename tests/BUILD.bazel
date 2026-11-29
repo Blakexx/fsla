@@ -36,8 +36,8 @@ _PROBE_ARCHS = ["compute_%s:sm_%s" % (arch, arch) for arch in BUILT_ARCHS]
 _PROBE_COPTS = ["-O3", "--expt-relaxed-constexpr"]
 
 #: WHAT A DEVICE TIER NEEDS of its execution platform (fsla-devtools' README.md#gpu-routing): the build's architecture
-#: (`BUILT_ARCHS`, the hopper's `sm_90a` alone), so each runs on the first of the machine's platforms that has one and
-#: fails its analysis, naming the need, on a machine that has none
+#: (`BUILT_ARCHS`, the hopper's `sm_90a` alone), so each runs on the first of the machine's platforms that has one, keyed
+#: on that platform; a machine that has none skips it in `:lane` and refuses it asked for by name, naming the need
 _DEVICE_NEEDS = ["sm_%s" % arch for arch in BUILT_ARCHS]
 
 #: the two SASS probes are read, never run, and built for the build's architectures as the others are
@@ -262,7 +262,6 @@ pytest_tier(
         "@warpline//:recorder",
         ":structure_switch_probe",
     ],
-    device = True,
     marks = "cuda",
     needs = _DEVICE_NEEDS,
     tests = ["tests/unit"],
@@ -277,7 +276,6 @@ pytest_tier(
         #: the registry reads the device parts' architecture facts from warpline's (`hardware/registry.py`'s `warpline_facts_dir`)
         "@warpline//:facts_files",
     ],
-    device = True,
     needs = _DEVICE_NEEDS,
     tests = ["tests/oracle"],
 )
@@ -291,7 +289,6 @@ pytest_tier(
         #: the registry reads the device parts' architecture facts from warpline's (`hardware/registry.py`'s `warpline_facts_dir`)
         "@warpline//:facts_files",
     ],
-    device = True,
     needs = _DEVICE_NEEDS,
     tests = ["tests/integration"],
 )

@@ -35,7 +35,7 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 | the lints' analyzer | clang-tidy at fsla-devtools' `pins/clang_tidy_pin.json`'s wheel, by the wheel's digest (`@clang_tidy`) | the shared repository cache |
 | the pinned toolkit, the one CUDA toolkit (the graph's compile takes nvcc, its headers and the runtime from it) | fsla-devtools' `pins/cuda_toolkit_pin.json`: NVIDIA's redistributable manifest by its digest, every component it names unpacked into one tree, `@cuda_tools` -- what the compile reads and every tool too, through `dev_config.cuda_home()` (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest and the declared toolchain to the pin): the disassemblers the SASS gate reads with (cuobjdump, nvdisasm), compute-sanitizer (the sanitizer lane's) and the whole toolkit the test tiers hand their tests (`FSLA_CUDA_HOME`); beside it cuRAND's headers, the graph's alone (clang's CUDA front end includes one) | the shared repository cache |
 | the host C++ toolchain, the one C++ toolchain (every rules_cc action's, and nvcc's host compiler, `-ccbin`) | PyTorch's own: the gcc-toolset of its CUDA 13 manylinux_2_28 builder (GCC 13.3.1 and binutils 2.40) on that builder's AlmaLinux 8 sysroot (glibc 2.28, the floor torch's wheels are built to; the toolset's libstdc++ links the system's GCC 8 `libstdc++.so.6` and the newer symbols statically), fsla-devtools' `host_toolchain` tag over `pins/host_toolchain_pin.json`'s RPMs by digest (`MODULE.bazel`), registered as the C++ toolchain; rules_cc never detects the machine's compiler (`.bazelrc`'s `BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1`); its files key every compile whole; `//tests:host_abi` reads its version and sysroot through a probe it compiled and holds every symbol version `_C.abi3.so` needs to its floor (torch's `manylinux_2_28`: glibc 2.28, `GLIBCXX_3.4.25`) | the shared repository cache |
-| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (`@host_gpu`, written from the front door's `--repo_env=FSLA_HOST_DEVICES`, never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of every device test tier | the output base |
+| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (`@host_gpu`, written from the front door's `--repo_env=FSLA_HOST_DEVICES`, never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of every instrument on the device (`measure:oracle_tier`); a device tier is keyed on its execution platform instead, this machine's carrying the same devices | the output base | the output base |
 
 ## <a id="front-door"></a>The front door
 
@@ -269,8 +269,8 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
   built library copied into a real tree, outside the sandbox (the machine's locks live in `/tmp`). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
-  device tier takes the server's GPU (`resources:gpu:1`), takes the machine's GPU lock itself, and has the devices' identity among its inputs (`@host_gpu`);
-  it declares its needs (`sm_90a`), which route it to an execution platform that has them ([`testing.md`](testing.md#running-it)).
+  device tier takes the server's GPU (`resources:gpu:1`) and the machine's GPU lock itself; it declares its needs (`sm_90a`),
+  which route it to an execution platform that has them and key its pass on that platform ([`testing.md`](testing.md#running-it)).
   `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. Every tier reads the machine's dev config
   (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment, and hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,
@@ -372,10 +372,12 @@ names one).
    static and a local action runs on one shell and one glibc (2.35) on any host OS (Ubuntu 26.04's coreutils broke the
    machine's mounts); an action that runs anything else declares it. The mount set is in every action's cache key (the
    front door's `--remote_default_exec_properties=fsla-sandbox=<digest>`), so a change to it misses every old result.
-   The named opt-outs -- the test tiers and device lanes, the checks of the commit, the doc references -- and a `bazel
+   The named opt-outs -- the test tiers and device lanes, the checks of the commit, the doc references, the editor's
+   compile database (`tools/hermetic.json`'s `file:bazel/private/lints.bzl`) -- and a `bazel
    run` keep the machine's own `/bin` and `/usr`: their one host dependency.
-5. A GPU TEST'S RESULT IS THE MACHINE'S: its key carries the devices' identity (`@host_gpu`: each one's name, UUID,
-   driver and compute capability, the dev config's `host.devices`), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
+5. A GPU TEST'S RESULT IS ITS PLATFORM'S: its key carries the exec properties of the execution platform it ran on (its
+   architecture and grants; this machine's also its devices, each one's name, UUID, driver and compute capability, the
+   dev config's `host.devices`; a remote pool's its pool), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
    every worktree runs its own server.
 6. NO VOLATILE STAMP IN A COMPILE: the commit and other status reach only the final records (the build record, the
    wheels' metadata), never an action whose output is reused.

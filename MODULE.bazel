@@ -17,7 +17,7 @@ bazel_dep(name = "tar.bzl", version = "0.7.0")
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "e67a62f825bed51e1b1572426904399a6b602213",
+    commit = "1f257801f93918e10ec3ce3a2c997da340621d80",
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
