@@ -57,7 +57,7 @@ struct CarryRates {
   double l2_clock_ghz[kCarryL2Rows];
 };
 
-//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/internals/common/plan/carry_work.md#rates
+//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's but two sm_86 prices not yet re-priced -- see docs/internals/common/plan/carry_work.md#rates
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
   return CarryRates{2.04,
                     132,

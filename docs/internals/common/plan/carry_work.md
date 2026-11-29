@@ -22,7 +22,7 @@ level `l`, a share of its digits; `P(t) = prod_l (1 - (1 - p[l])^t[l])` the shar
 changes in one function. Its source is RULED (2026-11-29, Blake: "if we want warpline to expose shared, standard hardware facts other can
 use, thats fine, it should be done in a correct, generic way that is decoupled from its existing moduels that they, and generic consumers
 just use. then its fine for us to use those in our descriptor system"): warpline's public facts module, which fsla's hardware descriptor
-reads. NOT BUILT: the descriptor carries no rates yet, so the accessor returns the desk's numbers as literals, the H100 80GB HBM3's --
+reads. NOT BUILT: the descriptor carries no rates yet, so the accessor returns the desk's numbers as literals, the H100 80GB HBM3's but the two NOT RE-PRICED below --
 the window from `window_of_cc` (no copy of its own); from warpline's card rows the SM count, the clock (2.04 GHz), the issue rate (3.18056 warp instructions a cycle), the HBM read row and
 the four `l2.shared` rows; from the lab's records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
 32.009 cycles, [`wgmma_rate`](../../../lab/wgmma_rate.md), [`wgmma_width`](../../../lab/wgmma_width.md)), the shared-memory port's 128
