@@ -49,6 +49,7 @@ exports_files([
     "gates.py",
     "headers.py",
     "record.py",
+    "stored_runs.py",
 ])
 
 #: what the SASS gate's declarations are written from (`gate_declarations.py`): the kernel list and every kernel the source defines (each

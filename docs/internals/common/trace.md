@@ -49,6 +49,10 @@ store, no branch. The stamped kernels are:
   `softmax_backward_kernel`);
 - the carry's planning launch (`carry_plan_kernel`).
 
+Every library kernel lands with them or an exemption with its reason: `tools/coverage.json`'s `stamps` obligation, never owed,
+whose checker reads each kernel's two edges and its bind in its source and its place in the clock gate's `STAMPED_KERNELS`
+([coverage.md](../tools/coverage.md#warpline-setup)).
+
 The two backward solves first return the warps their word has no tokens for (`if (logical >= WORD_TOKENS) return;`). In
 those two kernels the begin stamp comes after that return, so a warp that leaves at its entry stamps nothing and is no lane
 of the record. An end stamp on that exit path made the assembler spill 12 to 148 bytes in three backward arms; with the begin
@@ -73,4 +77,6 @@ linked library's SASS for any instruction that names the cycle counter or the gl
   present, and nothing else reads them but the instrument. A stamped kernel the switch did not reach is refused.
 
 `tests/unit/test_lab_stamped_variant.py` holds the verdicts on listings it writes, and that the gate's list is the source's
-kernels that stamp their edges and bind their rows.
+kernels that stamp their edges and bind their rows. A stamped run's records are a perf-cell row's sample's parts
+(`stamped/records/launch<i>.record.json`), read by `bazel run //tools:lab -- trace <row>.perf_run`
+([floor.md](../tools/floor.md#the-runs)).

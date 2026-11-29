@@ -4,9 +4,12 @@ bound written by a build action and judged by warpline's checkers over the kerne
 profiled, kept with the runs' records). `kernel_floor` is the whole gate of one kernel on one cell: the cell's facts
 (`<name>_cell`), the bound (`<name>_bound`, warpline's `warpline_floor_bound`) and the test (`<name>_floor`, warpline's
 `warpline_compare_test`). fsla writes no comparison: the work function is its part, the judging is warpline's.
-`tools/coverage.json`'s `floor` obligation points at the test, or says why a kernel has none."""
+`tools/coverage.json`'s `floor` obligation points at the test, or says why a kernel has none. A library kernel's run manifests are
+the NEWEST STORED SAMPLE of its perf-cell row's record (bazel/perf_run.bzl's `perf_run`), read from the pinned data by
+`stored_runs`: the gate judges what the store holds and never reruns the GPU."""
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
+load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 load("@fsla_cells//:cells.bzl", "CELLS")
 load("@warpline//:defs.bzl", "warpline_compare_test")
 load("@warpline//:defs.bzl", "warpline_floor_bound")
@@ -24,6 +27,57 @@ WORKS = "//measure/floors:works"
 #: (warpline's coverage check), read with the bound as one
 COVERAGE = "//measure/floors:coverage.json"
 
+#: THE PINNED DATA'S RECORDS (fsla-results at MODULE.bazel's `environment.data`): where a perf-cell row's samples are read
+RECORDS = "@fsla_data//:records"
+
+def _label_path(label):
+    """`@ws//pkg:name` -> `ws/pkg/name`, where the store keeps a label's samples (`fsla_devtools.results.label_path`)."""
+    workspace, _, rest = label.removeprefix("@").partition("//")
+    package, _, name = rest.partition(":")
+    return "/".join([p for p in (workspace, package, name) if p])
+
+def _stored_runs_impl(ctx):
+    #: the record's files alone, by its label's path in the store, so the action's inputs are one row's samples
+    tail = "/records/%s/" % _label_path(ctx.attr.record)
+    files = [f for f in ctx.files._records if tail in "/" + f.short_path]
+    listing = ctx.actions.args()
+    listing.set_param_file_format("multiline")
+    listing.add_all(files)
+    listed = ctx.actions.declare_file(ctx.label.name + ".files")
+    ctx.actions.write(listed, listing)
+    args = ctx.actions.args()
+    args.add(ctx.file._tool)
+    args.add_all(["--record", ctx.attr.record, "--kernel", ctx.attr.kernel, "--ordinal", str(ctx.attr.ordinal), "--files", listed])
+    args.add("--stamped", ctx.outputs.stamped)
+    args.add("--profiled", ctx.outputs.profiled)
+    ctx.actions.run(
+        executable = ctx.file._python,
+        arguments = [args],
+        inputs = python_inputs(ctx.attr._python, [ctx.file._tool, ctx.file._kernels, listed] + files),
+        outputs = [ctx.outputs.stamped, ctx.outputs.profiled],
+        mnemonic = "FslaStoredRuns",
+        progress_message = "Reading %{label}'s newest stored runs",
+    )
+    return [DefaultInfo(files = depset([ctx.outputs.stamped, ctx.outputs.profiled]))]
+
+stored_runs = rule(
+    implementation = _stored_runs_impl,
+    attrs = {
+        "record": attr.string(mandatory = True, doc = "the record's label: the perf-cell row's own, `@fsla//measure/floors:<row>.perf_run`"),
+        "kernel": attr.string(mandatory = True, doc = "the kernel's function (`tools/kernels.py`'s name)"),
+        "ordinal": attr.int(default = 0, doc = "the kernel's launch among its launches in a call"),
+        "stamped": attr.output(mandatory = True, doc = "the stamped run's manifest of the launch"),
+        "profiled": attr.output(mandatory = True, doc = "the profiled run's manifest of the launch"),
+        "_records": attr.label(default = RECORDS),
+        "_tool": attr.label(default = "//bazel:stored_runs.py", allow_single_file = True),
+        "_kernels": attr.label(default = "//tools:kernels.py", allow_single_file = True),
+        "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, cfg = "exec"),
+    },
+    doc = "A kernel's run manifests from the newest stored sample of its perf-cell row's record in the pinned data " +
+          "(`bazel/stored_runs.py`): the launch of the kernel in its stamped run and in its profiled run. A record the data does " +
+          "not hold is refused by name.",
+)
+
 def cell_facts(cell):
     """A central cell's facts (`@fsla_cells//:cells.bzl`'s `CELLS`: its sizes, routing and names), the object a work function
     is called with; a cell no central registry has fails."""
@@ -31,7 +85,7 @@ def cell_facts(cell):
         fail("kernel_floor: no central cell %r (@fsla_cells//:cells.bzl)" % cell)
     return CELLS[cell]
 
-def kernel_floor(name, cell, rates, runs, **kwargs):
+def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordinal = 0, **kwargs):
     """One kernel's floor gate on one perf cell.
 
     Args:
@@ -42,9 +96,28 @@ def kernel_floor(name, cell, rates, runs, **kwargs):
       rates: a label of the card's rates table (`warpline-rates/1`: warpline's probes on the card, or a descriptor warpline
         ships, `@warpline//:warpline/facts/cards/h100-80gb-hbm3.json`).
       runs: labels of the kernel's run manifests on that cell (`warpline run`'s `run.manifest.json`: a stamped run's for the
-        time and the phases, a profiled run's for the counters), judged as one.
+        time and the phases, a profiled run's for the counters), judged as one: a test's own files (`wiring`).
+      row: in place of `runs`, the kernel's perf-cell row in this package (`perf_run(name = row)`, on `cell`): its runs are the
+        newest stored sample of the row's record (`@<module>//<package>:<row>.perf_run`), read from the pinned data
+        (`stored_runs`, `<name>_runs`: `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json`).
+      kernel: with `row`, the kernel's function (`tools/kernels.py`'s name) whose launch is read; `ordinal` its launch in a call.
       **kwargs: passed to the test (`size`, `tags`).
     """
+    if (runs == None) == (row == None):
+        fail("kernel_floor %s: give exactly one of runs (a test's own files) and row (a perf-cell row's stored record)" % name)
+    if row != None:
+        if kernel == None:
+            fail("kernel_floor %s: a row's record holds every launch of its arm, so `kernel` names the one judged" % name)
+        stored_runs(
+            name = name + "_runs",
+            record = "@%s//%s:%s.perf_run" % (native.module_name(), native.package_name(), row),
+            kernel = kernel,
+            ordinal = ordinal,
+            stamped = name + ".stamped.run.manifest.json",
+            profiled = name + ".profiled.run.manifest.json",
+            tags = kwargs.get("tags", []),
+        )
+        runs = [name + ".stamped.run.manifest.json", name + ".profiled.run.manifest.json"]
     write_file(
         name = name + "_cell",
         out = name + ".cell.json",

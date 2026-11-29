@@ -6,7 +6,7 @@ same session), each written as warpline's run manifests, a launch each -- what t
 judges.
 
     bazel build //measure/floors:<name>.perf_run.store                      # the row: a device action, its sample stored
-    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
+    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,... | --standard] [--reps N]
     python tools/perf_run.py launch decode_step <cell>                       # the profiled task
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
@@ -14,14 +14,17 @@ judges.
 A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): `sample`, the device action routed by
 its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
 the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the runs as a SAMPLE DIRECTORY
-(fsla-devtools' `store_step`), which the store step stores.
+(fsla-devtools' `store_step`), which the store step stores: its parts the runs' files and THE STATIC MANIFESTS of both builds
+(`--static VARIANT=FILE`, the shipped build's and the stamped variant's, each its SASS gate's: `static/<variant>/<file>`), so a stored
+record holds the kernel's static manifest beside its run manifests.
 
 `run`, in one session on the machine's device, in this order:
 1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the shipped
    build, the metrics those the kernel's floor on the cell expects (`warpline.floor.metrics` of its work function,
    `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several:
    `entmax_solve`'s `factor_forward`, on the cell's facts at the card's rates; a cell the work function does not price is refused in
-   its words, and `--metrics` names the metrics instead); then each launch the region captured is written as its run manifest,
+   its words, and `--metrics` names the metrics instead, or `--standard` warpline's standard counters, `warpline.floor.metrics()`, for a
+   kernel with no work function yet); then each launch the region captured is written as its run manifest,
    `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by
    warpline's run-manifest code as its kernel's only launch, named by the kernel as the profiler printed it and its ordinal
    among that kernel's launches).
@@ -119,6 +122,15 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
         return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell]))
     except (ValueError, floor.FloorError) as e:
         raise SystemExit(f"perf_run: {work}'s floor does not price {cell}: {e} (`--metrics` names a run's metrics)") from None
+
+
+def standard_metrics() -> list[str]:
+    """WARPLINE'S STANDARD COUNTERS (`warpline.floor.metrics()` with no floor: every stream's counter a profiled run carries
+    everywhere), the metrics of a kernel's run before its work function exists."""
+    sys.path[:0] = [_warpline()]
+    from warpline import floor
+
+    return floor.metrics()
 
 
 def _env(profiled: bool, stamped: bool) -> dict:
@@ -237,7 +249,8 @@ def run(arm: str, cell: str, out: Path, rates: str, given: list[str] | None, wor
     me = str(Path(__file__).absolute())
     env = _env(profiled=True, stamped=False)
     profiled = out / "profiled"
-    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join(given or metrics(work or arm, cell, rates)),
+    chosen = given or (standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates))
+    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join(chosen),
                "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell]
     if subprocess.run(command, env=env).returncode:
         return 1
@@ -355,6 +368,27 @@ def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path) ->
 
 #: a perf-cell run's sample directory's output: what ran and the runs' files, by their names among the sample's parts
 RUNS = "runs.json"
+#: the work a run names where it takes warpline's standard counters (`--standard`): no work function prices its cell
+STANDARD = "standard"
+#: the sample's directory of the static manifests, a variant each (`--static VARIANT=FILE`)
+STATIC = "static"
+#: the variants a row stores the static manifests of
+VARIANTS = ("shipped", "stamped")
+
+
+def static_parts(given: list[str]) -> list[tuple[str, Path]]:
+    """`[(part name, file)]` of the handed static manifests (`VARIANT=FILE` each, a built architecture a file), refused where a
+    variant is not one of `VARIANTS` or a build's manifests are missing: a sample holds both builds' or none is written."""
+    out = []
+    for item in given:
+        variant, _, path = item.partition("=")
+        if variant not in VARIANTS or not path:
+            raise SystemExit(f"perf_run: a static manifest is VARIANT=FILE, VARIANT one of {VARIANTS}; got {item!r}")
+        out.append((f"{STATIC}/{variant}/{Path(path).name}", Path(path)))
+    missing = [v for v in VARIANTS if not any(name.startswith(f"{STATIC}/{v}/") for name, _ in out)]
+    if missing:
+        raise SystemExit(f"perf_run: no static manifest of the {', '.join(missing)} build handed in: a sample keeps both builds'")
+    return out
 
 
 def sample(arm: str, cell: str, out: Path, a) -> int:
@@ -375,9 +409,10 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
         #: the runs start in the tree, so every path handed in by the action (relative to its working directory) is made absolute
         env = {**os.environ, "FSLA_STAMPED_LIBRARY": str(tree / a.stamped),
                "FSLA_WARPLINE_PYTHON": str(Path(os.environ.get("FSLA_WARPLINE_PYTHON", "")).absolute())}
+        static = static_parts(a.static)
         command = [sys.executable, str(tree / "tools" / "perf_run.py"), "run", arm, cell, "-o", str(runs), "--rates", a.rates,
                    "--reps", str(a.reps), "--ncu", str(Path(a.ncu).absolute())] + (["--work", a.work] if a.work else []) + \
-                  (["--metrics", ",".join(a.metrics)] if a.metrics else [])
+                  (["--metrics", ",".join(a.metrics)] if a.metrics else []) + (["--standard"] if a.standard else [])
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
         with gpu_lock(mode="exclusive"):
             done = subprocess.run(command, env=env, cwd=tree)
@@ -390,10 +425,15 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
             (out / name).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(f, out / name)
             parts.append(name)
-    (out / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": a.work or arm, "rates": a.rates, "metrics": a.metrics,
+    for name, f in static:
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(f, out / name)
+        parts.append(name)
+    work = STANDARD if a.standard else a.work or arm
+    (out / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": work, "rates": a.rates, "metrics": a.metrics,
                                         "reps": a.reps, "date": date, "files": parts}, indent=1) + "\n")
     write_sample(out, label=a.label, run=run, output=RUNS, parts=parts,
-                 semantics={"kind": "perf_run", "arm": arm, "cell": cell, "work": a.work or arm, "rates": a.rates,
+                 semantics={"kind": "perf_run", "arm": arm, "cell": cell, "work": work, "rates": a.rates,
                             "metrics": a.metrics or None, "reps": a.reps},
                  provenance={"run": run, "checkouts": {"fsla": json.loads(Path(a.stamp).read_text())}})
     print(f"perf_run: {a.label} sample {run}: {len(parts)} files")
@@ -411,6 +451,8 @@ def main() -> int:
     r.add_argument("--rates", default=RATES, help=f"the card's rates the floor's metrics are read at (default {RATES})")
     r.add_argument("--metrics", type=lambda text: text.split(","),
                    help="the metrics to collect, a comma list, in place of the floor's (a cell its work function does not price)")
+    r.add_argument("--standard", action="store_true",
+                   help="warpline's standard counters in place of the floor's (a kernel with no work function yet)")
     r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
     r.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
 
@@ -426,6 +468,8 @@ def main() -> int:
     w.add_argument("--work")
     w.add_argument("--rates", default=RATES)
     w.add_argument("--metrics", type=lambda text: text.split(","))
+    w.add_argument("--standard", action="store_true")
+    w.add_argument("--static", action="append", default=[], help="VARIANT=FILE: a build's static manifest, stored as a part")
     w.add_argument("--reps", type=int, default=REPS)
 
     t = sub.add_parser("launch", help="the profiled task the runner starts")
@@ -447,7 +491,7 @@ def main() -> int:
         return sample(a.arm, a.cell, a.out, a)
     if a.cmd == "run":
         NCU.append(a.ncu)
-        return run(a.arm, a.cell, a.out, a.rates, a.metrics, a.work, a.reps)
+        return run(a.arm, a.cell, a.out, a.rates, a.metrics, STANDARD if a.standard else a.work, a.reps)
     if a.cmd == "launch":
         return launch(a.arm, a.cell)
     if a.cmd == "time":

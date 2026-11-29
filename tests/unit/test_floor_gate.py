@@ -41,25 +41,37 @@ class Failed(Exception):
     """Starlark's `fail`."""
 
 
+class _Attr:
+    """Starlark's `attr` module as the macro file's rule declarations call it: each attribute a record of its arguments."""
+
+    def __getattr__(self, kind):
+        return lambda **kw: {"attr": kind, **kw}
+
+
 def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     """The macro file's namespace and what every `kernel_floor` of `measure/floors/BUILD.bazel` declares: each call of
-    warpline's bound and test, and of the cell's facts file, with its arguments, in the file's order."""
-    bounds, tests, cells = [], [], []
+    warpline's bound and test, of the cell's facts file and of `stored_runs` (in the namespace's `RUNS`), with its arguments,
+    in the file's order; and the package's perf-cell rows (its `ROWS`)."""
+    bounds, tests, cells, runs, rows = [], [], [], [], []
 
     def fail(message):
         raise Failed(message)
 
-    #: Starlark's `type` names a value's type as a string
+    #: Starlark's `type` names a value's type as a string; a rule, called, declares a target (here: records its arguments)
+    native = type("native", (), {"module_name": staticmethod(lambda: "fsla"),
+                                 "package_name": staticmethod(lambda: "measure/floors")})
     namespace = {"CELLS": facts(), "fail": fail, "json": type("json", (), {"encode": staticmethod(json.dumps)}),
-                 "write_file": lambda **kw: cells.append(kw),
+                 "write_file": lambda **kw: cells.append(kw), "attr": _Attr(), "native": native,
+                 "rule": lambda **kw: (lambda **call: runs.append(call)),
                  "warpline_floor_bound": lambda **kw: bounds.append(kw), "warpline_compare_test": lambda **kw: tests.append(kw)}
     source = "\n".join(line for line in MACROS.read_text().splitlines() if not line.startswith("load("))
     exec(compile(source, str(MACROS), "exec"), namespace)  # noqa: S102 -- the tree's own macro file
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
     exec(compile(build, str(WIRING / "BUILD.bazel"), "exec"),  # noqa: S102 -- the tree's own BUILD file
          {"kernel_floor": namespace["kernel_floor"], "test_suite": lambda **_: None, "tree_part": lambda **_: None,
-          "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "perf_run": lambda **_: None,
+          "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "perf_run": lambda **kw: rows.append(kw),
           "glob": lambda _, **__: []})
+    namespace["RUNS"], namespace["ROWS"] = runs, rows
     return namespace, bounds, tests, cells
 
 
@@ -87,9 +99,18 @@ def named(calls: list[dict], name: str) -> dict:
     return call
 
 
-#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell; their runs are owed, so each is manual
-GATES = {"factor_forward": "layer-alt-entmax1.5-64x64-T2048", "factor_backward": "layer-alt-entmax1.5-64x64-T2048",
-         "softmax_forward": "layer-alt-entmax1.5-64x64-T2048", "softmax_backward": "layer-alt-entmax1.5-64x64-T2048"}
+#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell and the perf-cell row its runs are stored by;
+#: their runs are owed, so each is manual
+GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
+         "factor_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward"),
+         "softmax_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
+         "softmax_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward")}
+#: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (`standard`: warpline's
+#: standard counters, a kernel no work function prices yet)
+ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "factor_forward"),
+        "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
+        "decode_step": ("decode_step", "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32", "standard"),
+        "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard")}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -177,14 +198,37 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
 
 
 def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_runs_owed_and_manual():
-    _namespace, bounds, tests, cells = evaluate()
-    for name, cell in GATES.items():
+    namespace, bounds, tests, cells = evaluate()
+    for name, (cell, row) in GATES.items():
         bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
         assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
         assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
         assert test["manifests"] == [f"{name}.stamped.run.manifest.json", f"{name}.profiled.run.manifest.json"]
         assert test["tags"] == ["manual"]
         assert not (WIRING / test["manifests"][0]).exists()
+        #: a row's gate reads its kernel's launch of the row's newest stored sample, on the row's own cell
+        runs = named(namespace["RUNS"], name + "_runs")
+        assert (runs["record"], runs["kernel"], runs["ordinal"]) == (f"@fsla//measure/floors:{row}.perf_run", name + "_kernel", 0)
+        assert (runs["stamped"], runs["profiled"]) == tuple(test["manifests"]) and runs["tags"] == ["manual"]
+        assert named(namespace["ROWS"], row)["cell"] == cell
+
+
+def test_each_perf_cell_row_is_its_arm_on_its_cell_at_its_metrics():
+    namespace, *_ = evaluate()
+    found = {r["name"]: (r["arm"], r["cell"], "standard" if r.get("standard") else r.get("work")) for r in namespace["ROWS"]}
+    assert found == ROWS
+    assert all(cell in facts() for _arm, cell, _work in ROWS.values())
+
+
+def test_a_gate_takes_a_tests_files_or_a_rows_record_and_a_row_names_its_kernel():
+    namespace, *_ = evaluate()
+    with pytest.raises(Failed, match="exactly one of runs"):
+        namespace["kernel_floor"](name="k", cell="carry-alt-k4-16x16-T64", rates="r")
+    with pytest.raises(Failed, match="exactly one of runs"):
+        namespace["kernel_floor"](name="k", cell="carry-alt-k4-16x16-T64", rates="r", runs=["a"], row="x")
+    with pytest.raises(Failed, match="`kernel` names the one judged"):
+        namespace["kernel_floor"](name="k", cell="carry-alt-k4-16x16-T64", rates="r", row="x")
+    assert namespace["_label_path"]("@fsla//measure/floors:x.perf_run") == "fsla/measure/floors/x.perf_run"
 
 
 #: THE PERF CELL BY HAND (layer-alt-entmax1.5-64x64-T2048): B 2, H 8 -> 16 streams; T 2048 -> 64 support words; one level of
@@ -235,3 +279,71 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
     for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
         result = floor.floor(floor.load_work(module.work(cell)), rates, cell)
         assert result.ns == pytest.approx(_issue(module.work(cell)) / (3.18056 * 132 * 2.04), rel=1e-4)   # issue binds each
+
+
+def _manifest(kernel: str) -> dict:
+    """A run manifest of one launch of `kernel` (warpline's form, its kernel place alone)."""
+    return {"format": "warpline-run-manifest/1", "said": [],
+            "places": [{"place": f"void fsla::detail::{kernel}<(int)32>(Args)", "kernel": True, "figures": {}}]}
+
+
+def _store(root: Path, label: str, run: str, launches: list[str], ok: bool = True) -> list[Path]:
+    """A sample of a perf-cell row's record as the store keeps it: its index and both runs' launch manifests, in order."""
+    from fsla_devtools.results import label_path
+
+    at = root / "records" / label_path(label)
+    for run_dir in ("stamped", "profiled"):
+        (at / run / run_dir).mkdir(parents=True, exist_ok=True)
+        for i, kernel in enumerate(launches):
+            (at / run / run_dir / f"launch{i}.run.manifest.json").write_text(json.dumps(_manifest(kernel)))
+    (at / f"{run}.json").write_text(json.dumps({"label": label, "run": run, "ok": ok, "output": f"{run}/runs.json"}))
+    return sorted(p for p in at.rglob("*") if p.is_file())
+
+
+def _stored_runs(tmp_path, files, *extra):
+    import subprocess
+
+    listed = tmp_path / "files"
+    listed.write_text("\n".join(str(f) for f in files) + "\n")
+    out = [tmp_path / "s.json", tmp_path / "p.json"]
+    done = subprocess.run([sys.executable, str(ROOT / "bazel" / "stored_runs.py"), "--record", LABEL, "--files", str(listed),
+                           "--stamped", str(out[0]), "--profiled", str(out[1]), *extra], capture_output=True, text=True)
+    return done, out
+
+
+LABEL = "@fsla//measure/floors:entmax_backward.perf_run"
+
+
+def test_a_gate_reads_its_kernels_launch_of_the_newest_ok_sample(tmp_path):
+    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["factor_forward_kernel", "factor_backward_kernel"])
+    files += _store(tmp_path, LABEL, "20261202T000000Z-2-bb", ["factor_forward_kernel", "softmax_backward_kernel",
+                                                              "factor_backward_kernel", "factor_backward_kernel"])
+    files += _store(tmp_path, LABEL, "20261203T000000Z-3-cc", ["factor_backward_kernel"], ok=False)
+    done, (stamped, profiled) = _stored_runs(tmp_path, files, "--kernel", "factor_backward_kernel", "--ordinal", "1")
+    assert done.returncode == 0, done.stderr
+    assert "20261202T000000Z-2-bb" in done.stdout
+    newest = tmp_path / "records" / "fsla/measure/floors/entmax_backward.perf_run" / "20261202T000000Z-2-bb"
+    assert stamped.read_text() == (newest / "stamped" / "launch3.run.manifest.json").read_text()
+    assert profiled.read_text() == (newest / "profiled" / "launch3.run.manifest.json").read_text()
+
+
+def test_a_record_the_data_does_not_hold_or_a_kernel_its_arm_does_not_launch_is_refused(tmp_path):
+    done, _ = _stored_runs(tmp_path, [], "--kernel", "factor_backward_kernel")
+    assert done.returncode and "holds no sample of " + LABEL in done.stderr
+    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["factor_forward_kernel"])
+    done, _ = _stored_runs(tmp_path, files, "--kernel", "factor_backward_kernel")
+    assert done.returncode and "0 launch(es) of factor_backward_kernel" in done.stderr
+
+
+def test_a_perf_rows_sample_keeps_both_builds_static_manifests():
+    sys.path.insert(0, str(ROOT / "tools"))
+    import perf_run
+
+    parts = perf_run.static_parts(["shipped=/x/fsla_cu13/sass_gate.sm_90a.manifest.json",
+                                   "stamped=/y/fsla_cu13/sass_gate.sm_90a.manifest.json"])
+    assert [name for name, _ in parts] == ["static/shipped/sass_gate.sm_90a.manifest.json",
+                                           "static/stamped/sass_gate.sm_90a.manifest.json"]
+    with pytest.raises(SystemExit, match="no static manifest of the stamped build"):
+        perf_run.static_parts(["shipped=/x/a.json"])
+    with pytest.raises(SystemExit, match="VARIANT=FILE"):
+        perf_run.static_parts(["profiled=/x/a.json"])

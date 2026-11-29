@@ -40,8 +40,8 @@ on. `fsla` and the extension must load from inside the bundle (its `binds`), whi
 
 A session is a run target (`interleaved_timing`): `bazel run //measure:session_entmax` builds every bundle and starts the
 session program (`fsla_devtools.timing.session`), which measures and stores, and nothing outlives the run. Its entries --
-a tree's arm on a central cell, one of fsla's subjects (`prefill`, `entmax_solve`, `layer_prefill`, `layer_op`,
-`decode_step`) or fsla-bench's `flash` -- are set up in worker processes, one a bundle, each on the bundle's interpreter
+a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `entmax_solve`, `entmax_backward`,
+`layer_prefill`, `layer_op`, `decode_step`, `layer_decode`) or fsla-bench's `flash` -- are set up in worker processes, one a bundle, each on the bundle's interpreter
 with the bundle as its whole import path, behind a barrier: nothing is timed until every entry has set up. A worker that
 draws a cell with other code than the cell's description names, or loads a bound module from outside its bundle, fails
 that member. Each member is warmed (`warmup`, 10 calls, the program's floor), and then every rep of every round calls
@@ -122,7 +122,9 @@ kernels; a KERNEL runs its own launches and nothing around them. Every subject s
 A comparison between this library and another is therefore a LAYER comparison: FSLA's
 own layer against attention's, because FSLA's number includes the state its capacity buys.
 
-What this line declares (`measure/subjects.py`): the KERNEL level (`entmax_solve`), the OP level (`prefill`, `layer_op`,
+What this line declares (`measure/subjects.py`): the KERNEL level (`entmax_solve`; `entmax_backward`, the solve and its
+backward, the Jacobian action a level-side; `carry_plan`, the carry's planning launch on a carry cell's bundle: the arms the
+library kernels' perf-cell rows run, [`internals/tools/floor.md`](internals/tools/floor.md#the-runs)), the OP level (`prefill`, `layer_op`,
 and `decode_step` through the engine's decode step) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
 comparison pairs with FlashAttention's decode of one token over its cache). No prefill kernel is built

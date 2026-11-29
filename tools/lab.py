@@ -18,6 +18,7 @@ which the store step stores.
     bazel run //measure/lab:smem_rates.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
     bazel run //tools:lab -- trace carry_window [--blocks N] [--row REGEX] [--sample DIR]
+    bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
     bazel run //tools:lab -- page carry_window --instance LABEL
 
 A record is stored in the store's checkout (the dev config's `store.root`, the store step's results mount), cited once a
@@ -1536,6 +1537,50 @@ def timelines(name: str, pattern: str | None, selected: dict, skip: int, out: Pa
     return lab_trace.report(lab_trace.load(traces), pattern, skip, windows, out)
 
 
+#: A LIBRARY KERNEL'S TRACE: a perf-cell row of the floor gates' package (bazel/perf_run.bzl's `perf_run`, named `<row>.perf_run`),
+#: whose stamped run's records are its sample's parts `stamped/records/launch<i>.record.json`, a stamped launch each
+PERF_ROW = re.compile(r"^([\w-]+)\.perf_run$")
+PERF_RECORDS = "stamped/records"
+
+
+def perf_row_sample(row: str, selected: dict):
+    """A perf-cell row's sample: an unstored one by its directory (`--sample`, `bazel build //measure/floors:<row>.perf_run`'s
+    output), else the newest stored sample at the row's label in the pinned data or `--data`'s, refused by name where none is."""
+    if selected.get("sample"):
+        return Unstored(selected["sample"])
+    from fsla_devtools.results import Store
+
+    data = _pinned()
+    store = Store(f"@fsla//measure/floors:{row}.perf_run", (selected["data"] or data.root()) / "records")
+    ok = [s for s in store.samples() if s["ok"]]
+    if not ok:
+        print(f"lab: no stored sample of {store.label} -- the row has not been run and stored "
+              f"(`bazel build //measure/floors:{row}.perf_run.store`)")
+        return None
+    return data.LabSample(store, ok[0])
+
+
+def perf_timelines(row: str, pattern: str | None, selected: dict, skip: int, out: Path | None) -> int:
+    """A PERF-CELL ROW'S STAMPED LAUNCHES read by `lab_trace`: each launch's record (`launch<i>`, its kernel's name), its CTAs'
+    launch edges -- the first warp's entry to the last's exit -- and, where a kernel stamps more than its edges, its windows."""
+    sample = perf_row_sample(row, selected)
+    if sample is None:
+        return 1
+    folder = sample.part(PERF_RECORDS)
+    files = sorted(folder.glob("launch*.record.json"), key=lambda p: int(p.name.removeprefix("launch").split(".")[0])) \
+        if folder.is_dir() else []
+    if not files:
+        print(f"lab: {sample.cited} holds no stamped records (a perf-cell row's are its sample's parts, `{PERF_RECORDS}/`)")
+        return 1
+    import lab_trace
+
+    rows = []
+    for f in files:
+        rec = lab_trace.wl_record.load(f)
+        rows.append((f"{f.name.split('.')[0]}: {(rec.source or {}).get('kernel', '?')}", rec))
+    return lab_trace.report(rows, pattern, skip, {}, out)
+
+
 def critical_path(name: str, pattern: str | None, selected: dict) -> int:
     """THE WINDOW'S PATH (KERNEL_STANDARDS 22): for each clocked row of a record -- a row in cycles a window a CTA whose
     sites, `<row>: a <role> warp ...` in cycles a window a warp, its roles' warps clocked -- each role's waits (its
@@ -1781,8 +1826,8 @@ def main() -> int:
     c2.add_argument("--row", help="a regex over the rows' names")
     t = sub.add_parser("trace", help="a traced row's timelines: each role's time by state, who released its waits, "
                                      "and the window's path walked back through those releases")
-    t.add_argument("experiment")
-    t.add_argument("--row", help="a regex over the traced rows' names")
+    t.add_argument("experiment", help="an experiment, or a perf-cell row of a library kernel (`<row>.perf_run`)")
+    t.add_argument("--row", help="a regex over the traced rows' names (a perf-cell row's: `launch<i>: <kernel>`)")
     for read in (c2, t):
         read.add_argument("--blocks", type=int, default=0, help="the record of the grid held to N CTAs")
         read.add_argument("--variant", help="the record of a named condition (`unlocked`)")
@@ -1801,8 +1846,11 @@ def main() -> int:
         for name, path in experiments().items():
             print(f"{name}: {question(path)}")
         return 0
+    if args.cmd == "trace" and (row := PERF_ROW.match(args.experiment)):
+        selected = {"data": args.data, "sample": args.sample}
+        return perf_timelines(row.group(1), args.row, selected, args.skip, args.html)
     if args.experiment not in experiments():
-        print(f"lab: no experiment {args.experiment!r}; `list` names them")
+        print(f"lab: no experiment {args.experiment!r}; `list` names them (a perf-cell row's trace: `trace <row>.perf_run`)")
         return 1
     if args.cmd == "waits":
         print(*waits_report(build(args.experiment, args.arch, "waits")), sep="\n")

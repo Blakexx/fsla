@@ -112,6 +112,15 @@ filegroup(
     visibility = ["//measure:__subpackages__"],
 )
 
+#: the stamped variant's static manifests (`--//:stamped`'s, judged by its own declarations: docs/internals/common/trace.md#the-sass-gate),
+#: which a perf-cell row stores beside the shipped build's (bazel/perf_run.bzl)
+filegroup(
+    name = "static_manifest_stamped",
+    srcs = [":library_stamped"],
+    output_group = "manifest",
+    visibility = ["//measure:__subpackages__"],
+)
+
 #: THE MACHINE'S SETUP AS RUN TARGETS: each a tools/dev.py command, its arguments after `--` (docs/build-graph.md#use)
 [dev_run(
     name = name,

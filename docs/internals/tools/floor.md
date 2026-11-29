@@ -54,8 +54,8 @@ A gate's runs are `warpline run`'s run manifests (warpline's form, kept as it wr
 --stamps`: the launch, the window, the roles' phases), which the time and the idle check read, and a PROFILED run's (`warpline
 run --profile` with the metrics the floor prints, `warpline.floor.metrics`: the counters), which the bands read. A stamped run
 that is also profiled is timed under the profiler's conditions, so the two are separate runs of the same build on the same cell.
-Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
-stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
+Each is stored with its run's record and read by the gate from the pinned data ([the stored record](#the-stored-record)). No
+kernel's run manifests on a perf cell are stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
 A library kernel's runs on a perf cell are one PERF-CELL ROW, a build of a device action (`bazel/perf_run.bzl`'s `perf_run`:
 `bazel build //measure/floors:<name>.perf_run.store`, declared in `measure/floors/BUILD.bazel`). Its needs are sm_90a with the
@@ -65,11 +65,15 @@ files it is handed as a tree (the library, its stamped variant, the tree's Pytho
 -o DIR` ([`tools/perf_run.py`](../../../tools/perf_run.py)) there with the graph's Nsight Compute, in one session on the card,
 under the device (the platform's, or this machine's GPU lock); its output is the runs as a SAMPLE DIRECTORY at
 `<name>.perf_run`'s label, which the store step stores (`<name>.perf_run.store`). The arm is built on the central cell as a
-timing entry builds it (`measure.provider.timed`). The run makes three things, in order:
+timing entry builds it (`measure.provider.timed`). The row's inputs hold THE STATIC MANIFESTS of both builds (`//:static_manifest`,
+the shipped build's, and `//:static_manifest_stamped`, the stamped variant's, each its SASS gate's), so the row runs only on builds
+whose checkers passed, and its sample keeps them as parts, `static/shipped/` and `static/stamped/`, beside the runs (Blake,
+2026-11-26: the static manifest is what a store keeps beside a run's). The run makes three things, in order:
 - THE PROFILED RUN, of the shipped build, in `DIR/profiled`. The arm's first launch runs outside the region and one launch inside
   it (`cudaProfilerStart` and `cudaProfilerStop` through torch), under `warpline run --profile`. The metrics are those the
   kernel's floor on the cell expects: `warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or
-  `--work`'s (`entmax_solve`'s `factor_forward`). Each launch the region captured is written as its run manifest,
+  `--work`'s (`entmax_solve`'s `factor_forward`); for a kernel no work function prices yet, warpline's standard counters
+  (`perf_run(standard = True)`, `warpline.floor.metrics()`), the counts its work function is then written against. Each launch the region captured is written as its run manifest,
   `DIR/profiled/launch<i>.run.manifest.json` (`tools/perf_run.py`'s `write_manifests`: each launch's rows read as its kernel's only launch).
 - THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`. Each kernel's median device time over `--reps` calls of the shipped build,
   read from torch's profiler.
@@ -84,6 +88,13 @@ timing entry builds it (`measure.provider.timed`). The run makes three things, i
   (`run-manifest --record R --place K`), is placed at the profiled launch of the same function and ordinal, so the gate judges
   the two runs as one kernel. That manifest's `launch/grid_ns` is the figure the bound is on.
 
+THE ROWS (`measure/floors/BUILD.bazel`): `entmax_solve` (the solve's launches, the two forward solves' gates), `entmax_backward`
+(the solve and its backward, `measure/subjects.py`'s `entmax_backward`: the two backward solves' gates), `decode_step` (decode's
+step on the one layer cell with decode steps at this pin, `layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32`, standard counters) and
+`carry_plan` (the planning launch on `carry-alt-k4-256x256-T65536`, standard counters). A row's stamped records are its
+kernel's trace: `bazel run //tools:lab -- trace <row>.perf_run [--sample DIR | --data DIR]` reads each stamped launch's record
+of the newest stored sample (or an unstored one), its CTAs' launch edges ([lab.md](lab.md#trace)).
+
 A gate's `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json` are its kernel's launch's two manifests.
 warpline judges the twin, and fsla compares nothing. One gap is warpline's at the pinned commit: a twin is read by `merge`
 (which flags it) and by `summary` over several records, but not by `run-manifest`, so a kernel's floor gate does not see its
@@ -94,6 +105,18 @@ names, the twin is in the stored record and nothing judges it.
 Decode's step has a further gap: its work function prices a routing of fixed live
 digits (`k<N>`), and the central cells the step runs on (a layer cell with decode steps) are entmax and softmax routings,
 which it refuses, so its profiled run there takes `--metrics` and no bound judges it until a cell both hold exists.
+
+## <a id="the-stored-record"></a>The stored record
+
+A library kernel's gate names its ROW, not files (`kernel_floor(row = "<row>", kernel = "<function>")`): its runs are the newest
+stored sample of the row's record, `@fsla//measure/floors:<row>.perf_run` (the producing target's label, Blake 2026-11-27: "a
+record's key is the label"), in the pinned data (MODULE.bazel's `environment.data`, `@fsla_data//:records`). `stored_runs`
+(bazel/floor.bzl, `bazel/stored_runs.py`) is the build action that reads it: the record's files alone (by the label's path in
+the store) are its inputs; the newest sample is the greatest run id whose index says `ok`; in it the kernel's launch (its
+`ordinal`th, by the function its manifest's kernel place names) is copied from the stamped run and from the profiled run to
+`<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json`, which the test judges. The gate never reruns the
+GPU: a new sample is judged once it is stored and the data pin moves to the commit that holds it. A record the pinned data
+does not hold, or a sample with no launch of the kernel, is refused by name; while that holds the gate is `manual`.
 
 ## <a id="the-idle-check"></a>The idle check
 
@@ -110,7 +133,12 @@ anchor) is what the run manifest would need for the check to refuse a declared o
 
 `tools/coverage.json`'s `floor` obligation ([`coverage.md`](coverage.md)): a kernel points at its gate's test,
 `//measure/floors:<name>_floor`, which `tools/lint/coverage.py` resolves to a `kernel_floor(name = "<name>"` call in
-`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Today every kernel owes it. Decode's step has its
+`measure/floors/BUILD.bazel`, or it is `owed` or `exempt` with its reason. Beside it are the rest of a kernel's warpline setup
+([coverage.md](coverage.md#warpline-setup)): `manifest` and `stamps`, which every library kernel meets at the build, `runs`
+(its row) and `stored` (its row's sample at the pin). Today every kernel owes the floor, and every row's sample is owed.
+The carry's planning launch has its row and no work function: its search's work is its data's (its cycles measured, its
+SASS-priced prediction missed 2.3 to 3.0 times, [`../carry_plan/carry_plan_kernel.md`](../carry_plan/carry_plan_kernel.md#budget)),
+so its row takes the standard counters, which its work function is then written against. Decode's step has its
 work function ([`measure/floors/decode_step_work.py`](../../../measure/floors/decode_step_work.py), read in
 [`decode_floor.md`](../decode/decode_floor.md)) and no stored run manifests on a perf cell. The entmax family's four solves
 (`factor_forward_work.py`, `factor_backward_work.py`, `softmax_forward_work.py`, `softmax_backward_work.py`, their launches on a

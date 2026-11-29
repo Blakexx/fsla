@@ -5,7 +5,11 @@
   "sanitizer": "a row of tools/sanitize_oracle.py's family table whose cell launches the kernel",
   "budget": "a budget line under tools/budgets/ (KERNEL_STANDARDS \u00a719)",
   "phases": "a phase ledger the kernel books and a test or tool that reads it (KERNEL_STANDARDS \u00a722)",
-  "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the kernel's stamped and profiled run manifests; a pointer is the gate's test, `//measure/floors:<name>_floor`"
+  "manifest": "the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation (bazel/private/extension.bzl's `_sass_gate`: warpline's check a built architecture, the kernel a presence of fsla's declarations, its rules' findings, the toolkit's notices and its convergence calls compared with them, so a refusal fails `//:library`); every perf-cell row takes the manifests as an input and stores them beside its run manifests (bazel/perf_run.bzl). A pointer is `//:static_manifest`. Never owed: a kernel lands with it (or exempt with its reason)",
+  "stamps": "the kernel's coarse marks behind the compile-time switch (docs/internals/common/trace.md): its launch edges (`trace::edge`) and its rows' bind (`trace::bind`) under `FSLA_STAMPED`, compiled in by the stamped variant alone (`--//:stamped`, `//:library_stamped`, whose clock gate requires both clocks in it: bazel/clock_gate.py's `STAMPED_KERNELS`), none in the shipped build (its clock gate refuses any clock read but the instrument's). A pointer is `//:library_stamped`. Never owed: a kernel lands with it (or exempt with its reason)",
+  "runs": "the kernel's PERF-CELL ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): on a central cell, its stamped run (`warpline run --stamps`, the stamped variant, timed beside its plain twin in the same session) and its profiled run (`warpline run --profile`), a run manifest a launch, the static manifests of both variants beside them, its stamped records read by `bazel run //tools:lab -- trace <row>.perf_run`. A pointer is the row, `//measure/floors:<row>.perf_run`",
+  "stored": "the perf-cell row's sample STORED in fsla-results at its producing target's label and held by the pinned data (MODULE.bazel's `environment.data`), the newest of which the kernel's floor gate reads without a device (bazel/floor.bzl's `stored_runs`). A pointer is the record's label, `@fsla//measure/floors:<row>.perf_run`",
+  "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`"
  },
  "kernels": {
   "carry_plan_kernel": {
@@ -19,8 +23,14 @@
    "phases": {
     "owed": "books no phase ledger"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:carry_plan.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry_plan.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
    "floor": {
-    "owed": "no work function for the floor gate: the search's cycles and the writers' bytes (docs/internals/carry_plan/carry_plan_kernel.md#budget) wait for a perf cell"
+    "owed": "no work function: its search's work is its data's (its cycles measured, its SASS-priced prediction missed 2.3 to 3.0 times: docs/internals/carry_plan/carry_plan_kernel.md#budget); its row `//measure/floors:carry_plan.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536, the counts its work function is written against once the row's sample is stored, then its `kernel_floor` (row carry_plan)"
    }
   },
   "csrc_stamp_kernel": {
@@ -33,6 +43,16 @@
    },
    "phases": {
     "exempt": "a freshness stamp, not a workload"
+   },
+   "manifest": "//:static_manifest",
+   "stamps": {
+    "exempt": "a freshness or footprint stamp: one thread writes one constant, no time to mark"
+   },
+   "runs": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "stored": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
@@ -51,6 +71,16 @@
    "phases": {
     "exempt": "a footprint stamp, not a workload"
    },
+   "manifest": "//:static_manifest",
+   "stamps": {
+    "exempt": "a freshness or footprint stamp: one thread writes one constant, no time to mark"
+   },
+   "runs": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "stored": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    }
@@ -66,8 +96,14 @@
    "phases": {
     "owed": "books no library phase ledger: the lab's decode_step stamps each visit's prologue, walk and finish (docs/lab/decode_step.md), owed to its first device run"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:decode_step.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:decode_step.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
    "floor": {
-    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at the alternating routing, d_v 64); owed: its run manifests on a perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"
+    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and the only layer cell with decode steps at this pin (layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
    }
   },
   "factor_backward_kernel": {
@@ -81,8 +117,14 @@
    "phases": {
     "owed": "books no phase ledger"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:entmax_backward.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_backward.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
    "floor": {
-    "owed": "work function written; run manifests owed: measure/floors/factor_backward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:factor_backward_floor` manual in measure/floors/BUILD.bazel, the runs it names (factor_backward.run.manifest.json, factor_backward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/factor_backward_work.py), its gate `//measure/floors:factor_backward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_backward.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "factor_forward_kernel": {
@@ -94,8 +136,16 @@
    "phases": {
     "owed": "books no phase ledger"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": {
+    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+   },
+   "stored": {
+    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+   },
    "floor": {
-    "owed": "work function written; run manifests owed: measure/floors/factor_forward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:factor_forward_floor` manual in measure/floors/BUILD.bazel, the runs it names (factor_forward.run.manifest.json, factor_forward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/factor_forward_work.py), its gate `//measure/floors:factor_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "sm_clock_kernel": {
@@ -110,6 +160,16 @@
    },
    "phases": {
     "exempt": "an instrument, not a workload"
+   },
+   "manifest": "//:static_manifest",
+   "stamps": {
+    "exempt": "the clock instrument: it reads the clock in the shipped build itself (bazel/clock_gate.py's CLOCK_KERNELS)"
+   },
+   "runs": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "stored": {
+    "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
@@ -128,8 +188,14 @@
    "phases": {
     "owed": "books no phase ledger"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:entmax_backward.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_backward.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
    "floor": {
-    "owed": "work function written; run manifests owed: measure/floors/softmax_backward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:softmax_backward_floor` manual in measure/floors/BUILD.bazel, the runs it names (softmax_backward.run.manifest.json, softmax_backward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/softmax_backward_work.py), its gate `//measure/floors:softmax_backward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_backward.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "softmax_forward_kernel": {
@@ -145,8 +211,16 @@
    "phases": {
     "owed": "books no phase ledger"
    },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": {
+    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+   },
+   "stored": {
+    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+   },
    "floor": {
-    "owed": "work function written; run manifests owed: measure/floors/softmax_forward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:softmax_forward_floor` manual in measure/floors/BUILD.bazel, the runs it names (softmax_forward.run.manifest.json, softmax_forward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/softmax_forward_work.py), its gate `//measure/floors:softmax_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   }
  }

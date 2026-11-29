@@ -108,6 +108,37 @@ def bundle_of(spec, drawn, tokens: slice = slice(None)):
     return routes, values, masks, density
 
 
+def carry_plan(fx) -> Launch:
+    """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/internals/carry_plan/carry_plan.md):
+    the search over the cell's density and the writers' range words over its masks, one cooperative launch, as the carry's call
+    shape hands it -- the batch-heads of each side, the tokens, the state's storage-innermost level (its level order's last) and
+    the arm's channel share (the widest of 64 to 8 dividing d_v, `prefill_channel_share`). The workspace is made zeroed and
+    first written here (`plan_carry`, the launch's first call): the launch leaves its flag words zero, so every call does the
+    same work on it. A shape outside the launch's contract is refused by the launch, by name."""
+    from fsla._state import level_order
+    from fsla.ops import carry_plan as plan_ops
+    from fsla.ops._ext import extension
+    from measure.cells import realize
+
+    spec = fx["cell"]
+    routes, values, masks, density = bundle_of(spec, realize(spec))
+    heads = (routes.batch * routes.heads, routes.batch * routes.write_heads)
+    share = max((n for n in (8, 16, 32, 64) if values.width % n == 0), default=0)
+    inner = level_order(routes.topology)[-1]
+    widths = list(spec.routing.topology)
+    workspace = plan_ops.plan_carry(masks, density, widths, heads, routes.tokens, inner, share)
+    present = [(side * 4 + level, mask) for side, name in enumerate(("read", "write"))
+               for level, mask in enumerate(getattr(masks, name)) if mask is not None]
+    ext = extension()
+
+    def run():
+        ext.carry_plan([m for _, m in present], [s for s, _ in present], widths, list(heads), routes.tokens, inner, share, -1,
+                       density, workspace)
+        return workspace
+
+    return Launch(call=run)
+
+
 # ------------------------------------------------------------------ layer cells
 
 def entmax_solve(fx) -> Launch:
@@ -126,6 +157,32 @@ def entmax_solve(fx) -> Launch:
 
     def run():
         return production_routing_levels(logits, layout)
+
+    return Launch(call=run)
+
+
+def entmax_backward(fx) -> Launch:
+    """THE PRODUCER'S SOLVE AND ITS BACKWARD, on this cell's own routing: the solve's launches, then the Jacobian action's
+    (`factor_backward_kernel` a level-side an entmax level, `softmax_backward_kernel` a softmax one,
+    fsla/routing/entmax/production.py's `backward`) on a cotangent drawn once from the cell's seed. The logits are drawn once
+    and held, as `entmax_solve`'s are; the backward needs the forward's saved support, so a call is both, and a kernel's run
+    is read by its own launches (bazel/floor.bzl's `stored_runs`)."""
+    from fsla.routing.entmax.production import production_routing_levels
+
+    spec, layer = fx["cell"], fx["layer"]
+    layout = layer.routing.layout()
+    gen = torch.Generator(device="cuda").manual_seed(spec.seed + 900)
+    shape = (spec.B * spec.H, spec.tokens, layout.packed_router_width)
+    logits = torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=gen).requires_grad_(True)
+    with torch.no_grad():
+        read, write, _words = production_routing_levels(logits.detach(), layout)
+    cotangents = [torch.randn(t.shape, device="cuda", dtype=t.dtype, generator=gen) for t in (*read, *write)]
+
+    def run():
+        logits.grad = None
+        read, write, _words = production_routing_levels(logits, layout)
+        torch.autograd.backward([*read, *write], cotangents)
+        return logits.grad
 
     return Launch(call=run)
 
@@ -236,8 +293,12 @@ def layer_decode(fx) -> Launch:
 SUBJECTS = {
     #: the stateless prefill as `prefill` runs it: carry, intra, glue and readout
     "prefill": Subject("prefill", "carry", prefill_op, level="op", stamp="csrc_build_stamp"),
+    #: the carry's planning launch: the search and the writers' range words, one cooperative launch
+    "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's batched multi-level solve
     "entmax_solve": Subject("entmax_solve", "layer", entmax_solve, level="kernel", stamp="csrc_build_stamp"),
+    #: the producer's solve and its backward, the Jacobian action a level-side
+    "entmax_backward": Subject("entmax_backward", "layer", entmax_backward, level="kernel", stamp="csrc_build_stamp"),
     #: the layer's stateless prefill, one segment: the producer and the op, the output projection outside it as it is
     #: outside attention's
     "layer_prefill": Subject("layer_prefill", "layer", layer_prefill, level="layer", stamp="csrc_build_stamp"),

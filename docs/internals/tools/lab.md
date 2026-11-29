@@ -118,6 +118,11 @@ shared wavefronts. Each phase reports its executed instructions, its shared-memo
 conflicts), its share of the stall samples and, for the phases holding the most, their three largest stall reasons;
 then the source lines issuing the shared wavefronts. The profiled launch is each kernel's first, the experiment's checked launch.
 
+A LIBRARY KERNEL'S TRACE is read the same way: `bazel run //tools:lab -- trace <row>.perf_run [--row REGEX] [--data DIR | --sample DIR]`
+names a perf-cell row of `measure/floors` ([floor.md](floor.md#the-runs)) in place of an experiment, and reads its stamped run's
+records (the sample's parts `stamped/records/launch<i>.record.json`, a stamped launch each, named `launch<i>: <kernel>`) of the
+newest stored sample at the row's label, or of an unstored one: each CTA's launch line from the kernel's two edges.
+
 <a id="profile-checked"></a>A record's PROFILE IS CHECKED (KERNEL_STANDARDS 30): `ledger` runs the checker's profile rule `shared_wavefronts_excess` on each kernel's dump
 and REFUSES, exit 1, where a kernel's shared wavefronts in excess of the conflict-free count are over what the experiment declares -- zero undeclared. The refusal names the
 kernel, then each source line that issues the excess with its count a CTA-window (`--per`) and in the launch, the checker's fix and fsla's note. Declare it as

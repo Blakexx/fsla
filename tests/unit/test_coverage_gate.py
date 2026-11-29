@@ -48,3 +48,45 @@ def test_every_sanitizer_row_the_declaration_names_launches_a_real_test():
 def test_an_owed_obligation_is_backlog_and_not_a_finding():
     assert not any("owes" in f for f in coverage.findings())
     assert any("budget" in line for line in coverage.owed())
+
+
+def test_the_static_manifest_and_the_stamps_are_never_owed():
+    """A kernel lands with its static manifest and its stamps: an `owed` entry of either is a finding, an exemption is not."""
+    for obligation in coverage.NEVER_OWED:
+        assert coverage._check("k", obligation, {"owed": "later"}, "at", {}) != []
+        assert coverage._check("k", obligation, {"exempt": "a stamp kernel"}, "at", {}) == []
+    assert coverage._check("k", "runs", {"owed": "one H100 hold"}, "at", {}) == []
+    assert coverage._check("k", "manifest", "//:static_manifest", "at", {}) == []
+    assert coverage._check("k", "manifest", "//:library", "at", {}) != []
+
+
+def test_a_kernels_stamps_are_its_edges_its_bind_and_its_place_in_the_clock_gate(monkeypatch):
+    source = {k.name: k for k in kernels.kernels()}
+    rows = {"source": source}
+    assert coverage._check("decode_step_kernel", "stamps", "//:library_stamped", "at", rows) == []
+    #: the clock instrument stamps nothing: no edge, no bind, no place in the gate's list
+    found = coverage.stamps_found(source["sm_clock_kernel"])
+    assert len(found) == 4 and any("STAMPED_KERNELS" in f for f in found)
+    #: a stamped kernel the clock gate does not list is refused, so is a listed kernel the declaration does not point at
+    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel",))
+    assert any("STAMPED_KERNELS" in f for f in coverage.stamps_found(source["carry_plan_kernel"]))
+    assert any("`carry_plan_kernel`'s stamps are not whole" in f for f in coverage.findings())
+    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel", "sm_clock_kernel"))
+    assert any("`sm_clock_kernel` is a stamped kernel of the clock gate" in f for f in coverage.findings())
+
+
+def test_the_clock_gates_stamped_kernels_are_the_declarations_stamped_kernels():
+    import json
+
+    declared = json.loads(coverage.DECLARATION.read_text())["kernels"]
+    pointed = {name for name, entry in declared.items() if entry["stamps"] == coverage.STAMPED_VARIANT}
+    assert pointed == set(coverage.stamped_kernels())
+
+
+def test_a_runs_pointer_is_a_perf_cell_row_and_a_stored_pointer_its_records_label():
+    assert coverage.perf_row_exists("entmax_solve") and not coverage.perf_row_exists("renamed")
+    assert coverage._check("k", "runs", "//measure/floors:entmax_solve.perf_run", "at", {}) == []
+    assert coverage._check("k", "runs", "//measure/floors:renamed.perf_run", "at", {}) != []
+    assert coverage._check("k", "runs", "//measure/floors:entmax_solve", "at", {}) != []
+    assert coverage._check("k", "stored", "@fsla//measure/floors:entmax_solve.perf_run", "at", {}) == []
+    assert coverage._check("k", "stored", "//measure/floors:entmax_solve.perf_run", "at", {}) != []

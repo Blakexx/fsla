@@ -109,3 +109,39 @@ def test_a_row_with_no_exit_is_closed_at_its_last_stamp_and_that_is_no_finding()
     open_row = record(COARSE, [(None, None, windows)])
     assert lab_trace.check.all_findings(open_row) == []
     assert lab_trace.findings(open_row) == []
+
+
+def test_a_perf_cell_rows_stamped_launches_are_read_as_a_library_kernels_trace(tmp_path, capsys):
+    """`lab trace <row>.perf_run --sample DIR`: a perf-cell row's sample (bazel/perf_run.bzl), its stamped run's records each a
+    launch's (`stamped/records/launch<i>.record.json`, named by its kernel), read for each CTA's launch edges."""
+    import json
+
+    import lab
+    from fsla_devtools.results.store_step import write_sample
+
+    rec = record("decode_step_kernel", [((0, 0), (1000, 600), []), ((10, 32), (1030, 640), [])])
+    records = tmp_path / "stamped" / "records"
+    records.mkdir(parents=True)
+    lab_trace.wl_record.dump(rec, records / "launch0.record.json")
+    doc = json.loads((records / "launch0.record.json").read_text())
+    doc["source"] = {"kernel": "void fsla::decode::detail::decode_step_kernel<64>(Params)"}
+    (records / "launch0.record.json").write_text(json.dumps(doc))
+    (tmp_path / "runs.json").write_text("{}\n")
+    write_sample(tmp_path, label="@fsla//measure/floors:decode_step.perf_run", semantics={"kind": "perf_run"}, provenance={},
+                 run="r", output="runs.json", parts=["stamped/records/launch0.record.json"])
+    assert lab.perf_timelines("decode_step", None, {"sample": tmp_path, "data": None}, 3, None) == 0
+    out = capsys.readouterr().out
+    assert "launch0: void fsla::decode::detail::decode_step_kernel<64>(Params)" in out
+    assert "launch 1,030 cycles, 640 ns" in out and "an edges row" in out
+    assert lab.PERF_ROW.match("decode_step.perf_run").group(1) == "decode_step" and not lab.PERF_ROW.match("decode_step")
+
+
+def test_a_perf_cell_row_with_no_stamped_records_is_refused(tmp_path, capsys):
+    import lab
+    from fsla_devtools.results.store_step import write_sample
+
+    (tmp_path / "runs.json").write_text("{}\n")
+    write_sample(tmp_path, label="@fsla//measure/floors:x.perf_run", semantics={"kind": "perf_run"}, provenance={}, run="r",
+                 output="runs.json")
+    assert lab.perf_timelines("x", None, {"sample": tmp_path, "data": None}, 3, None) == 1
+    assert "holds no stamped records" in capsys.readouterr().out

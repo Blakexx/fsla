@@ -1,6 +1,6 @@
 """A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs): a library kernel's perf-cell runs as one device action, routed by its
-needs, its runs a sample directory the store step stores -- the runs a kernel's floor gate (`bazel/floor.bzl`'s `kernel_floor`)
-names once they are stored."""
+needs, its runs a sample directory the store step stores, the static manifests of both builds beside them -- the record a kernel's
+floor gate (`bazel/floor.bzl`'s `kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
 
 load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "store_samples")
 load("@fsla_env//:flags.bzl", "VENV")
@@ -47,11 +47,21 @@ def _perf_run_impl(ctx):
         args.add("--work", ctx.attr.work)
     if ctx.attr.metrics:
         args.add("--metrics", ",".join(ctx.attr.metrics))
+    if ctx.attr.standard:
+        args.add("--standard")
+
+    #: THE STATIC MANIFESTS, the shipped build's and the stamped variant's (each its SASS gate's, a built architecture each): inputs
+    #: of the row, so it runs only on builds their checkers passed, and parts of its sample, kept beside its run manifests
+    static = []
+    for target, variant in ctx.attr._static.items():
+        for f in target[DefaultInfo].files.to_list():
+            args.add("--static", "%s=%s" % (variant, f.path))
+            static.append(f)
     ctx.actions.run(
         executable = env.tool,
         arguments = [args],
         inputs = depset([ctx.file._tool, files_list, ctx.file.stamp, ctx.file._ncu, env.key] + warpline + ctx.files._ncu_files +
-                        ctx.files._facts + own.inputs + tables, transitive = [files]),
+                        ctx.files._facts + own.inputs + tables + static, transitive = [files]),
         outputs = [out],
         env = own.env | {"FSLA_WARPLINE_PYTHON": package.dirname.removesuffix("/warpline")},
         exec_group = DEVICE,
@@ -68,6 +78,7 @@ _perf_run = rule(
         "cell": attr.string(mandatory = True, doc = "the central cell"),
         "work": attr.string(doc = "the work function's stem whose floor names the metrics (default: the arm's)"),
         "metrics": attr.string_list(doc = "the metrics in place of the floor's (a cell its work function does not price)"),
+        "standard": attr.bool(doc = "warpline's standard counters in place of a floor's (`warpline.floor.metrics()`: a kernel with no work function yet)"),
         "reps": attr.int(default = 20, doc = "the calls each twin's time is the median of (`tools/perf_run.py`'s `REPS`)"),
         "stamp": attr.label(mandatory = True, allow_single_file = True, doc = "the workspace's stamp, the commit the sample names"),
         "workspace": attr.string(mandatory = True, doc = "the module's name: the sample is stored at `@<workspace>//<package>:<name>`"),
@@ -77,6 +88,8 @@ _perf_run = rule(
         "_tree": attr.label_list(default = ["//:library", "//:package", "//measure:bundle_code", "//measure/floors:works",
                                             "//tools:perf_run_sources"]),
         "_stamped": attr.label(default = "//:library_stamped"),
+        #: the two builds' static manifests, by the variant each is stored as (`static/<variant>/` of the sample)
+        "_static": attr.label_keyed_string_dict(default = {"//:static_manifest": "shipped", "//:static_manifest_stamped": "stamped"}),
         #: the arm tables, where `measure/provider.py` reads a tree's (as a timing bundle lays them out)
         "_tables": attr.label_keyed_string_dict(
             default = {"//csrc/fsla:%s_table" % family: "build/generated/%s_arms.py" % family for family in ARM_FAMILIES},
@@ -92,16 +105,20 @@ _perf_run = rule(
           "and the stamped run in one session on the card its needs route it to, written as a sample directory.",
 )
 
-def perf_run(name, arm, cell, work = None, metrics = [], timeout_s = 1800):
+def perf_run(name, arm, cell, work = None, metrics = [], standard = False, timeout_s = 1800):
     """A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
     whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
-    `store_samples`). A machine that serves no platform for the needs refuses it by name."""
+    `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
+    of the work function `work` (default: the arm's), or `metrics`, or warpline's standard counters (`standard`)."""
+    if standard and (work or metrics):
+        fail("perf_run %s: the standard counters stand in place of a work function's and of named metrics" % name)
     _perf_run(
         name = name + ".perf_run",
         arm = arm,
         cell = cell,
         work = work,
         metrics = metrics,
+        standard = standard,
         stamp = "//measure/lab:stamp",
         workspace = native.module_name(),
         tags = ["manual"],
