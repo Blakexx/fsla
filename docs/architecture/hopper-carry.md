@@ -149,12 +149,15 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into tokens and async loads for the other
   warpgroups to consume (readout is the only that needs acutal tokens, the rest just read the operands from smem)"): THERE IS NO PASS KEYED BY
   THE TILE and no line a tile, and the leaf-group pass the code builds ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is
-  not the form. THE PRICE (DESK MODEL, `desk.py`'s `mask_forms`, the launch repriced with [`launch_gap`](../lab/launch_gap.md)'s H100 record
-  (sample `20261129T160255Z-875986-2955c04e`): a programmatic consumer's first read of the plan 0.5 to 1.3 us after the producer ends, 0.8 us in a graph, 1.5 to 1.8 us
-  eager): with the search hidden behind the carry's prologue, the carry, the range words' pass and about 1.3 us -- the lowest of the three forms on
-  11 of the 12 desk cells and within 0.9% on the twelfth (the design at 256K: 582.7 against no pass's 577.7 us); the design cell 146.6 against no
-  pass's 146.2. IF THE SEARCH DOES NOT HIDE (the carry's prologue shorter than the search), the search adds back: the design +2.0% over no pass at
-  the predicted search. OWED by the ruling: the built carry's prologue measured against the search, and the cost re-examined if it does not hide.
+  not the form. THE PRICE (DESK MODEL, `refine.py`'s `mask_rows` over `desk.py`'s `mask_forms`; the launch at
+  [`launch_gap`](../lab/launch_gap.md)'s H100 record, sample `20261129T160255Z-875986-2955c04e`: a programmatic consumer's first read of the plan
+  0.77 us after the producer ends eager, 0.51 in a graph, its prologue hidden behind the search; the search at
+  [`carry_carve`](../lab/carry_carve.md)'s H100 medians of 2026-11-29, 5.4 to 18.2 us): THE SEARCH DOES NOT HIDE (the carry's prologue is 0.42 us,
+  measured below), so the plan form's call is its search, its range words at the pass's floor, 0.77 us and the per-level carry, against no pass's
+  search and carry -- the lower on five of the 12 desk cells, the four sparse ones and the design at 16K (-0.3% to -41.6%: (256,256) sparse at 8 read heads
+  175.2 against 299.9 us), above no pass by 0.05% to 2.5% on the seven others, the design +1.5% (158.0 against
+  155.6 us). The writers measured above their pass floor (below), which adds their tail past it to the plan form's call. The ruling owed this
+  check; the search not hiding, its cost is the owner's to re-examine.
   BUILT AND RUN on an H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
   range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
   ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only

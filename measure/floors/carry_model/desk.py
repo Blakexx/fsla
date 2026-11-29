@@ -46,12 +46,10 @@ DRAIN = 19.2 / 256             # drain_rate: a 256-byte fp32 line of adds 19.2 c
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
 HBM_WRITE = (12.4698, 1.9782)
 L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
-#: THE PLAN'S LAUNCH in us, MEASURED (docs/lab/launch_gap.md, its stored record, sample 20261129T160255Z-875986-2955c04e, H100): programmatic, the
-#: dependent kernel's first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us -- 0.77 eager, 0.51 in a
-#: graph; plain, the dependent kernel's first entry after that exit -- 1.54 eager, 0.77 in a graph -- its prologue after it. The plan form's
-#: (mask_forms) launch is priced at the eager programmatic launch's
-LAUNCH_US = {"eager_programmatic": 0.77, "graph_programmatic": 0.51, "eager_plain": 1.54, "graph_plain": 0.77}
-PLAN_LAUNCH_US = LAUNCH_US["eager_programmatic"]
+#: THE PLAN'S LAUNCH in us, MEASURED (docs/lab/launch_gap.md, its stored record, sample 20261129T160255Z-875986-2955c04e, H100): the carry launched
+#: programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
+#: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
+PLAN_LAUNCH_US = 0.77
 PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512

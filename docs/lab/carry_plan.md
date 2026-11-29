@@ -19,8 +19,8 @@ its prologue's end and its wait's return) its prologue and its wait past the pro
 its CTAs. The plan's visible cost is the pair's span less the carry's alone. Checked: the record against the host's search of the same cell (the same
 header's), every range word against the host's OR of the masks at the record's tiles, the flag words cleared, every carry thread's read of the box.
 
-MEASURED, the run of 2026-11-29 on an H100 at fsla 181d5a77 (not stored: six of its 36 plan-alone checks failed on the record's output line alone,
-a table's solve leaving it unset, since fixed -- the record's every other field, the range words and the flags were the host's), the medians of 7:
+MEASURED, the run of 2026-11-29 on an H100 at fsla 181d5a77, the medians of 7 -- not stored: six of its 36 plan-alone checks failed on the record's
+output line alone (every other field, the range words and the flags the host's), so the lab stored no record; the record is owed:
 
 | cell | plan alone, 33 writers | plan alone, 128 or 131 | the search alone ([`carry_carve`](carry_carve.md), cycles) |
 |---|---|---|---|

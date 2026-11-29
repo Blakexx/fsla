@@ -708,10 +708,8 @@ __device__ inline std::uint32_t or_run(const std::uint32_t* row, int d, int run,
   return w;
 }
 
-//: AN ITEM'S RANGES, once an item: a lane a token word (its row), so a warp's 32 words of a range are one 128-byte store; the item's digits split evenly over
-//: the warps, `share` a warp from digit `from`. A range within a share (`direct`) is ORed and stored by its warp in runs of its extent; a wider range is ORed by
-//: the warps it spans, a share each, into their partials, which the range's warp ORs after the CTA's barrier -- every warp the same digits whatever the
-//: extent -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: AN ITEM'S RANGES, once an item: a lane a token word, the item's digits `share` a warp from `from`; a range within a share (`direct`) stored by its
+//: warp, a wider one ORed into its warps' partials -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
 struct Ranges {
   std::uint32_t* out;
   int ranges, extent_bits, share_bits, run, from, at;

@@ -58,7 +58,7 @@ other tile took about 4,000. The next item's loads are in flight under the ORs. 
 is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- under a programmatic launch the
 dependent kernel's first read 0.77 us after the first's last CTA exits eager and 0.51 in a graph, its prologue hidden behind a search of 6.4 us; a
 plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it ([`launch_gap`](../../lab/launch_gap.md)'s stored record,
-sample `20261129T160255Z-875986-2955c04e`, H100; the desk model's `LAUNCH_US`) -- and
+sample `20261129T160255Z-875986-2955c04e`, H100; the desk model's `PLAN_LAUNCH_US`) -- and
 loses the masks' prefetch and first item staged under the search, against the flag's one acquire and the writers' SMs held through the search
 ([`carry_plan.md`](carry_plan.md#writers)). Measured beside it (the planning launch's rows of 2026-11-29, not stored,
 [`../../lab/carry_plan.md`](../../lab/carry_plan.md#attribution)): the writers' tail past the search has a fixed part of about 1.0 us -- the flag's
@@ -96,7 +96,7 @@ gathers (section 30.2), their spread the codes':
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
 THE SEARCH: the lab's measured medians on an H100 (the production body, the run of 2026-11-29 at the table's row-major form, not stored: its check
-failed on the record's output line alone, a table's solve leaving it unset, since fixed), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
+failed on the record's output line alone, which the device's search now takes from its read tile as the host's does), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
 cycles, 14,373 at the design (the lab's own form had 13,737); its SASS-priced prediction (about 5,000 at the
 design, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.2 TO 2.9 TIMES on every cell, the missed price not yet named
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the

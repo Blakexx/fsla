@@ -70,4 +70,6 @@ the design's 5,000 cycles: four grows of about 430 and a box's free tiles, latti
 the keys and the entries (a side's code each), at the sparse cells the chunks; the next cuts are OPEN
 ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 
-NOT MEASURED: the experiment has not run (its row runs where its needs are served: `bazel build //measure/lab:carry_carve.store`).
+RUN on an H100 on 2026-11-29, not stored (its row's checks failed at three cells on the record's output line, a table's solve's, which the device's
+search now takes from its read tile as the host's does): the medians in [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget). Its
+record is owed: `bazel build //measure/lab:carry_carve.store`.
