@@ -10,7 +10,7 @@ NOT BUILT against this one.
 
 - BUILT: THE SKELETON ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)) -- [the CTA](#the-cta)'s four roles at their
   registers through the carry's entry, the fold's accumulators set aside first, the tenants at their sizes (the two fold rings, the
-  readout's ring, the image and its den plane: 218 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
+  readout's ring, the image and its den plane, the supply's level tables: 225 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
   [the folds' share of the tiles](#fold-share) -- so that each component is built into the shape it will live in
   ([`carry_kernel.md`](../internals/carry/carry_kernel.md)). The folds step and publish nothing and the readout steps and adds nothing (stubs).
 - BUILT, NOT RUN: THE LIGHT SUPPLY ([`carry_supply.md`](../internals/carry/carry_supply.md)) -- a (tile, window)'s list from the range words,

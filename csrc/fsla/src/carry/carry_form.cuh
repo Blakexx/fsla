@@ -40,7 +40,10 @@ constexpr int kDenColumns = 8, kDenAccumulators = kStepM * kDenColumns / kGroup;
 //: A TOKEN'S STAGED ROW: its bytes on a tile's digits a level (the widest level whole, each other at least a 4-byte word), its levels' scales, in whole 16 bytes
 constexpr int kWidestLevel = 1 << plan::kCarryMaxWidthBits;
 constexpr int kStagedScales = 4 * kLevels;
-constexpr int kStagedRow = (kWidestLevel + 4 * (kLevels - 1) + kStagedScales + 15) / 16 * 16;
+constexpr int kStagedBytes = (kWidestLevel + 4 * (kLevels - 1) + kStagedScales + 15) / 16 * 16;
+//: the pitch a 16-byte multiple whose words are 12 past a multiple of the banks: a slot's 32 rows' 16-byte copies fill the banks in 4 wavefronts
+constexpr int kStagedRow = kStagedBytes + 16;
+static_assert(kStagedRow / 4 % 32 == 12, "a staged row's pitch turns the banks by 12 words");
 constexpr int kStagedScalesAt = kStagedRow - kStagedScales;
 //: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tenant
 constexpr int kAlign = 1024;

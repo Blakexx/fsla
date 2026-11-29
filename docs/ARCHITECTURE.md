@@ -203,7 +203,7 @@ plane IS its entry plane.
 ## 4. The carve, and the grains
 
 **The carry's work is partitioned by ONE descriptor, the carve**
-([`internals/engine/rules.md#carve`](internals/engine/rules.md#carve); the CTA's carve is the kernels' own, one function of the level widths and the call's densities: [`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md), `open-work.md` row A-f):
+([`internals/engine/rules.md#carve`](internals/engine/rules.md#carve); the CTA's carve is the carry's one cost model's search, once a call on the device by the planning launch: [`internals/common/plan/carry_work.md`](internals/common/plan/carry_work.md), `open-work.md` row A-f):
 a CARVE — an extent a level and a channel extent — and each side's OPERATION PLAN. A side's sparse levels are its LISTS
 (their live digits a window, read from the planning launch's range words -- section 6.2) and its dense levels are its OPERAND (their slices form the MMA
 operand, in level order); every side has a dense level, so every side has an operand. The dense level is SUPPORT

@@ -119,6 +119,8 @@ template <bool kFold>
 __device__ __forceinline__ void level_table(const ce::CarryArgs& a, const Feed& f,
                                             std::uint32_t first, ops::SmemAddr table) {
   const int l = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
+  //: the last tile's copies read the table: every lane's reads before any lane's rewrite
+  __syncwarp();
   if (l < a.levels) {
     const int bits = byte_of(f.bits, l), digit = byte_of(first, l);
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);

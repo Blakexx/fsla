@@ -160,9 +160,9 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
 namespace carry_proof {
 static_assert(kBoxLeaves == 512 && kFoldBlocks == 4,
               "at 64 channels the box is 512 leaves, four blocks a fold");
-static_assert(kStagedRow == 288,
+static_assert(kStagedBytes == 288 && kStagedRow == 304,
               "a staged row: the widest level's 256 bytes, three words, the scales, to 16 bytes");
-static_assert(kFoldSlot == 27 * 1024 && kReadSlot == 19 * 1024, "the slots' sizes");
+static_assert(kFoldSlot == 28 * 1024 && kReadSlot == 20 * 1024, "the slots' sizes");
 }  // namespace carry_proof
 
 }  // namespace detail
