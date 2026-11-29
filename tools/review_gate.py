@@ -3,20 +3,24 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE REVIEW GATE: a commit, a branch's range or the staged diff reviewed by an LLM against the repository's standards
 -- docs/CONSTITUTION.md and docs/KERNEL_STANDARDS.md -- every finding citing the rule it breaks and the changed line it
-breaks it at. A review runs after its commit and never slows one; a landed review's `block` finding refuses the NEXT
-commit until its message answers it (`--unanswered`, run by tools/git-hooks/commit-msg; Blake, 2026-11-17).
+breaks it at. A review runs after its commit and never slows one; a landed review's `block` finding on one of the
+branch's own commits refuses the NEXT commit until its message answers it, and one on a commit the default branch holds
+is an open item that refuses nothing (`--unanswered`, run by tools/git-hooks/commit-msg; Blake, 2026-11-17 and
+2026-11-29); a push to the default branch takes every pushed commit's review landed and its blocks answered (`--push`,
+run by tools/git-hooks/pre-push).
 
     bazel run //tools:review_gate                                    # HEAD
     bazel run //tools:review_gate -- 4d9a3210                        # one commit
     bazel run //tools:review_gate -- --range origin/carry-k5..HEAD   # a branch: the local review in place of a PR
     bazel run //tools:review_gate -- --staged                        # what is staged
     bazel run //tools:review_gate -- --show 5                        # the last five reports
+    bazel run //tools:review_gate -- --open                          # every open block, the branch's and the default's
     bazel run //tools:review_gate -- HEAD                            # what tools/git-hooks/post-commit runs, detached
 
 The reviewer is `claude -p` (Opus by default, `--model`) in the checkout, its tools read-only (Read, Grep, Glob), its
 output a fixed schema. A report is cached by everything it read (the standards, the message, the diff, the model, the
-prompt's version) and kept in the git common dir (`fsla-review/`), shared by every worktree. Docs:
-docs/internals/tools/review_gate.md.
+prompt's version) and kept in the git common dir (`fsla-review/`), shared by every worktree, and found by the commit's
+sha or by its patch id, so a rebased commit keeps its review. Docs: docs/internals/tools/review_gate.md.
 """
 from __future__ import annotations
 
@@ -88,8 +92,15 @@ a plan, a tracker) is a block; another project's design cited as the reason ours
 """
 
 
-def git(*args: str) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+def git(*args: str, stdin: str | None = None) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, input=stdin, check=True, capture_output=True, text=True).stdout
+
+
+def resolved(ref: str) -> str | None:
+    """`ref`'s commit, or None where the ref does not exist."""
+    out = subprocess.run(["git", "rev-parse", "-q", "--verify", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True,
+                         text=True)
+    return out.stdout.strip() if out.returncode == 0 else None
 
 
 def store() -> Path:
@@ -101,17 +112,25 @@ def store() -> Path:
 
 def target(args) -> tuple[str, str, str]:
     """``(id, messages, diff)`` of what is reviewed."""
-    excl = [f":(exclude){p}" for p in EXCLUDED]
     if args.staged:
-        diff = git("diff", "--cached", "--find-renames", "--", ".", *excl)
+        diff = git("diff", "--cached", "--find-renames", *REVIEWED)
         return "staged-" + hashlib.sha256(diff.encode()).hexdigest()[:12], "(staged, not yet committed)", diff
     if args.range:
         a, b = args.range.split("..", 1)
         a, b = git("rev-parse", a).strip(), git("rev-parse", b or "HEAD").strip()
         return (f"range-{a[:12]}-{b[:12]}", git("log", "--format=%h %s%n%n%b", f"{a}..{b}"),
-                git("diff", "--find-renames", a, b, "--", ".", *excl))
+                git("diff", "--find-renames", a, b, *REVIEWED))
     sha = git("rev-parse", args.rev).strip()
-    return sha, git("log", "-1", "--format=%B", sha), git("show", "--format=", "--find-renames", sha, "--", ".", *excl)
+    return sha, git("log", "-1", "--format=%B", sha), commit_diff(sha)
+
+
+#: the paths a review reads: the tree less the excluded paths
+REVIEWED = ("--", ".", *(f":(exclude){p}" for p in EXCLUDED))
+
+
+def commit_diff(sha: str) -> str:
+    """The diff a review of the commit reads; a commit whose diff is empty has nothing to review."""
+    return git("show", "--format=", "--find-renames", sha, *REVIEWED)
 
 
 def review_rules() -> str:
@@ -162,31 +181,119 @@ def review(rid: str, text: str, model: str) -> dict:
 #: an answer to a block finding, in a commit's message: the finding by its commit and its number among that report's blocks
 TRAILER = re.compile(r"^Review-(?:Fix|Override): ([0-9a-f]{7,40}):(\d+) (?:\S+(?: \S+){2,})", re.M)
 HOOK = "tools/git-hooks/commit-msg"
-WINDOW = 30
+
+
+def patch_ids(shas: list[str]) -> dict[str, str]:
+    """Each commit's `git patch-id --stable` -- its change, whatever its parent, so a rebase keeps it -- remembered under
+    the store's `patch-of/` (a commit's change never changes); "" for a commit with no change or no longer in the
+    repository."""
+    memo = store() / "patch-of"
+    memo.mkdir(exist_ok=True)
+    out = {sha: (memo / sha).read_text() for sha in shas if (memo / sha).exists()}
+    todo = [sha for sha in shas if sha not in out]
+    if todo:
+        present = [line.split()[0] for line in git("cat-file", "--batch-check", stdin="\n".join(todo) + "\n").splitlines()
+                   if line.split()[1:2] == ["commit"]]
+        tree = git("diff-tree", "--stdin", "--root", "-p", "--no-color", stdin="\n".join(present) + "\n") if present else ""
+        found = dict(reversed(line.split()) for line in git("patch-id", "--stable", stdin=tree).splitlines()) if tree else {}
+        for sha in todo:
+            out[sha] = found.get(sha, "")
+            (memo / sha).write_text(out[sha])
+    return out
+
+
+def index(shas: list[str]) -> None:
+    """The reviewed commits by their patch ids (the store's `patch-id/<id>` names the commit reviewed)."""
+    by_patch = store() / "patch-id"
+    by_patch.mkdir(exist_ok=True)
+    for sha, pid in patch_ids(shas).items():
+        if pid and not (by_patch / pid).exists():
+            (by_patch / pid).write_text(sha)
+
+
+def reports(shas: list[str]) -> dict[str, dict]:
+    """The landed review of each commit that has one, by sha: its own, or -- for a commit with none -- that of the
+    reviewed commit with its patch id (a rebase's, a cherry-pick's), whose sha the report's `reviewed` names: a finding
+    and its answers follow the change, not the sha."""
+    st = store()
+    out = {sha: json.loads((st / f"{sha}.json").read_text()) for sha in shas if (st / f"{sha}.json").exists()}
+    missing = [sha for sha in shas if sha not in out]
+    if missing:
+        index([p.stem for p in st.glob("*.json") if re.fullmatch(r"[0-9a-f]{40}", p.stem)])
+        for sha, pid in patch_ids(missing).items():
+            if pid and (named := st / "patch-id" / pid).exists():
+                reviewed = named.read_text().strip()
+                out[sha] = {**json.loads((st / f"{reviewed}.json").read_text()), "reviewed": reviewed}
+    return out
 
 
 def open_blocks(commits: list[tuple[str, str]], reports: dict[str, dict], message: str) -> list[tuple[str, int, dict]]:
     """The block findings nothing answers: `commits` newest first as (sha, message), `reports` the landed reviews by
-    sha, `message` the commit being made. A finding is answered by a trailer in any message after its commit."""
+    sha, `message` the commit being made. A finding is answered by a trailer in any message after its commit, naming
+    the commit by its sha or by the sha its review was made of."""
     later, out = message, []
     for sha, body in commits:
         found = reports.get(sha) or {}
-        answered = {int(n) for s, n in TRAILER.findall(later) if sha.startswith(s)}
+        names = {sha, found.get("reviewed") or sha}
+        answered = {int(n) for s, n in TRAILER.findall(later) if any(name.startswith(s) for name in names)}
         blocks = [f for f in found.get("findings", []) if f["severity"] == "block"] if found.get("ok") else []
         out += [(sha, i, f) for i, f in enumerate(blocks, 1) if i not in answered]
         later += "\n" + body
     return out
 
 
-def unanswered(message: str) -> list[tuple[str, int, dict]]:
-    """`open_blocks` of the branch's last `WINDOW` commits made since the commit hook entered the tree."""
+def default_ref(remote: str = "origin") -> str | None:
+    """The fetched default branch: `<remote>/HEAD`'s target, else the first of `<remote>/master` and `<remote>/main`
+    that exists; None without one. Read as fetched: a commit asks the network nothing."""
+    head = subprocess.run(["git", "symbolic-ref", "-q", "--short", f"refs/remotes/{remote}/HEAD"], cwd=ROOT,
+                          capture_output=True, text=True).stdout.strip()
+    return next((ref for ref in [head, f"{remote}/master", f"{remote}/main"] if ref and resolved(ref)), None)
+
+
+def log(*revisions: str) -> list[tuple[str, str]]:
+    """The commits `revisions` name, newest first, as (sha, message)."""
+    out = git("log", "--format=%H%x00%B%x01", *revisions, "--")
+    return [tuple(c.strip("\n").split("\x00", 1)) for c in out.split("\x01") if c.strip()]
+
+
+def unanswered(message: str) -> tuple[list[tuple[str, int, dict]], list[tuple[str, int, dict]]]:
+    """The open blocks as (the branch's own, the default branch's), of the commits made since the commit hook entered
+    the tree. The branch's own commits are those not on the fetched default branch (`origin/<default>..HEAD`): their
+    blocks refuse the commit, a review binding its author's line of work. A block on a commit the default branch holds
+    refuses no one's commit: it is an open item until a message answers it. Without a fetched default branch every
+    commit is the branch's own."""
     born = git("log", "--diff-filter=A", "--format=%H", "--", HOOK).split()
     if not born:
+        return [], []
+    floor = [f"^{born[-1]}~1"] if resolved(f"{born[-1]}~1") else []
+    ref = default_ref()
+    own = log("HEAD", *floor, *([f"^{ref}"] if ref else []))
+    landed = log(ref, *floor) if ref else []
+    commits = own + landed
+    found = open_blocks(commits, reports([sha for sha, _ in commits]),
+                        "\n".join(ln for ln in message.splitlines() if not ln.startswith("#")))
+    mine = {sha for sha, _ in own}
+    return [b for b in found if b[0] in mine], [b for b in found if b[0] not in mine]
+
+
+def push_refusals(remote: str, remote_ref: str, local_sha: str, remote_sha: str) -> list[str]:
+    """Why a push may not update the remote's default branch, one line each (none for another branch): a pushed
+    commit with a change and no landed review (its own or its patch id's), or a pushed commit's block that no pushed
+    message answers."""
+    ref = default_ref(remote)
+    if not ref or remote_ref != f"refs/heads/{ref.split('/', 1)[1]}" or set(local_sha) == {"0"}:
         return []
-    log = git("log", f"--max-count={WINDOW}", "--format=%H%x00%B%x01", f"{born[-1]}~1..HEAD")
-    commits = [tuple(c.strip("\n").split("\x00", 1)) for c in log.split("\x01") if c.strip()]
-    reports = {sha: json.loads(p.read_text()) for sha, _ in commits if (p := store() / f"{sha}.json").exists()}
-    return open_blocks(commits, reports, "\n".join(ln for ln in message.splitlines() if not ln.startswith("#")))
+    commits = log(local_sha, *(["--not", f"--remotes={remote}"] if set(remote_sha) == {"0"} else [f"^{remote_sha}"]))
+    landed = reports([sha for sha, _ in commits])
+    out = [f"UNREVIEWED {sha[:10]}: {'its review failed' if sha in landed else 'no landed review'} -- "
+           f"`bazel run //tools:review_gate -- {sha[:10]}`, then answer its blocks"
+           for sha, _ in commits if not landed.get(sha, {}).get("ok") and commit_diff(sha).strip()]
+    return out + [finding("BLOCK", sha, n, f) for sha, n, f in open_blocks(commits, landed, "")]
+
+
+def finding(kind: str, sha: str, n: int, f: dict) -> str:
+    """One open block, by the `<sha>:<n>` its answer names."""
+    return f"{kind} {sha[:10]}:{n} {f['rule'][:80]} -- {f['file']}:{f['line']}: {f['claim'][:300]}"
 
 
 def render(report: dict) -> str:
@@ -208,18 +315,35 @@ def main() -> int:
     ap.add_argument("--staged", action="store_true")
     ap.add_argument("--model", default="opus")
     ap.add_argument("--show", type=int, metavar="N")
-    ap.add_argument("--unanswered", metavar="MESSAGE_FILE", help="refuse while a landed review's block is unanswered")
+    ap.add_argument("--unanswered", metavar="MESSAGE_FILE",
+                    help="refuse while a block on the branch's own commits is unanswered; warn of the default branch's")
+    ap.add_argument("--open", action="store_true", help="list every open block, the branch's own and the default's")
+    ap.add_argument("--push", nargs=4, metavar=("REMOTE", "REMOTE_REF", "LOCAL_SHA", "REMOTE_SHA"),
+                    help="refuse a push to the default branch of an unreviewed commit or an unanswered block")
     args = ap.parse_args()
 
-    if args.unanswered is not None:
-        found = unanswered(Path(args.unanswered).read_text())
-        for sha, n, f in found:
-            print(f"BLOCK {sha[:10]}:{n} {f['rule'][:80]} -- {f['file']}:{f['line']}: {f['claim'][:300]}")
-        if found:
-            print("review gate: refusing -- answer each block above in this commit's message, one trailer each: "
+    if args.push is not None:
+        refused = push_refusals(*args.push)
+        for text in refused:
+            print(text)
+        if refused:
+            print(f"review gate: refusing the push to {args.push[1]} -- every pushed commit's review landed and each of "
+                  "its blocks answered by a pushed message (docs/internals/tools/review_gate.md#pushing)")
+        return 1 if refused else 0
+    if args.unanswered is not None or args.open:
+        own, landed = unanswered(Path(args.unanswered).read_text() if args.unanswered else "")
+        for sha, n, f in landed:
+            print(finding("WARN ", sha, n, f))
+        if landed:
+            print(f"review gate: {len(landed)} block(s) above sit on {default_ref()} and refuse nothing -- each is open "
+                  "until a commit's trailer answers it; track each as a task until then")
+        for sha, n, f in own:
+            print(finding("BLOCK", sha, n, f))
+        if own and args.unanswered:
+            print("review gate: refusing -- answer each BLOCK above in this commit's message, one trailer each: "
                   "`Review-Fix: <sha>:<n> <what the fix is>` or `Review-Override: <sha>:<n> <the rule and why the "
                   "finding is wrong>` (docs/internals/tools/review_gate.md#blocking)")
-        return 1 if found else 0
+        return 1 if own and args.unanswered else 0
     if args.show is not None:
         reports = sorted(store().glob("*.json"), key=lambda p: p.stat().st_mtime)[-args.show:]
         for p in reports:
@@ -231,6 +355,8 @@ def main() -> int:
         return 0
     report = review(rid, prompt(messages, diff), args.model)
     (store() / f"{rid}.json").write_text(json.dumps(report, indent=1))
+    if not (args.staged or args.range):
+        index([rid])
     print(render(report))
     return 0
 

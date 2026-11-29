@@ -1,8 +1,9 @@
 # `review_gate.py`
 
 Mirrors [`tools/review_gate.py`](../../../tools/review_gate.py) and the hooks that run it,
-[`tools/git-hooks/post-commit`](../../../tools/git-hooks/post-commit) and
-[`tools/git-hooks/commit-msg`](../../../tools/git-hooks/commit-msg).
+[`tools/git-hooks/post-commit`](../../../tools/git-hooks/post-commit),
+[`tools/git-hooks/commit-msg`](../../../tools/git-hooks/commit-msg) and
+[`tools/git-hooks/pre-push`](../../../tools/git-hooks/pre-push).
 
 THE REVIEW GATE (Blake, 2026-11-06: "advisory, opus"): a change reviewed by an LLM against the repository's standards,
 [`CONSTITUTION.md`](../../CONSTITUTION.md) and [`KERNEL_STANDARDS.md`](../../KERNEL_STANDARDS.md), every finding citing
@@ -36,18 +37,34 @@ standards, the message, the diff -- and kept in the git common dir's `fsla-revie
 
 <a id="pipelined"></a>PIPELINED (Blake, 2026-11-08): nothing waits on a review. The next commit is made while it runs;
 each report is read when it lands, and its findings go into the next commit after it, each block fixed or answered in
-words. A review may trail a commit or two; a push to the default branch waits until every review of its commits has landed and been read.
+words. A review may trail a commit or two; a push to the default branch waits until every review of its commits has
+landed and been read ([pushing](#pushing)).
 
 AFTER THE COMMIT: `tools/git-hooks/post-commit` starts a review of `HEAD` detached after every commit, so no commit is
 slowed by its own review; it is skipped mid-rebase or without the `claude` CLI, and it runs from
 the checkout's own venv (git's fsla.venv), saying so and skipping when that names none (`bazel run //:dev_env`). The first review
 (Opus, the carve planner's commit 4fbcf920) took 236 s and $1.65 and named two fair warnings.
 
-<a id="blocking"></a>A BLOCK STOPS THE NEXT COMMIT (Blake, 2026-11-17): the pipeline stands -- no commit waits on its own
-review -- and `tools/git-hooks/commit-msg` (`review_gate --unanswered <message file>`) refuses a commit while a landed
-review of one of the branch's last 30 commits holds a `block` finding that no later message answers. An answer is a
-trailer naming the finding by its commit and its number among that report's blocks, with words: `Review-Fix: <sha>:<n>
-<what the fix is>` for a finding fixed, in this commit or an earlier one; `Review-Override: <sha>:<n> <the rule and why
-the finding is wrong>` for one disputed. The refusal prints each open finding with its `<sha>:<n>`. A `warn` stays
-advisory. The reviews read are those of commits made since the hook entered the tree; `--no-verify` is never the way
-out.
+<a id="blocking"></a>A BLOCK STOPS THE NEXT COMMIT OF ITS AUTHOR'S LINE OF WORK (Blake, 2026-11-17; scoped 2026-11-29): the
+pipeline stands -- no commit waits on its own review -- and `tools/git-hooks/commit-msg` (`review_gate --unanswered
+<message file>`) refuses a commit while a landed review of one of the branch's own commits holds a `block` finding that
+no later message answers. The branch's own commits are those the fetched default branch does not hold
+(`origin/<default>..HEAD`, read as fetched: a commit asks the network nothing), so a finding binds the line of work that
+made it and no one else's. A block on a commit the default branch already holds refuses nothing: it is an open item,
+printed at every commit as a `WARN` line with its `<sha>:<n>` and listed by `review_gate --open`, to be tracked as a task
+until a commit's trailer answers it. An answer is a trailer naming the finding by its commit and its number among that
+report's blocks, with words: `Review-Fix: <sha>:<n> <what the fix is>` for a finding fixed, in this commit or an
+earlier one; `Review-Override: <sha>:<n> <the rule and why the finding is wrong>` for one disputed. The refusal prints
+each open finding with its `<sha>:<n>`. A `warn` stays advisory. The reviews read are those of commits made since the
+hook entered the tree; `--no-verify` is never the way out.
+
+A FINDING FOLLOWS ITS CHANGE THROUGH A REBASE: no review runs mid-rebase, so a rebased commit, a new sha, has no report
+of its own; the store keys each review by the commit's `git patch-id --stable` too (its change, whatever its parent), and
+a commit with no report inherits the review, findings and answers of the reviewed commit with its patch id. Either sha
+answers the finding.
+
+<a id="pushing"></a>A PUSH TO THE DEFAULT BRANCH TAKES ITS REVIEWS (Blake, 2026-11-08 and 2026-11-29):
+`tools/git-hooks/pre-push` (`review_gate --push`) refuses a push to the remote's default branch while a pushed commit
+with a change has no landed review (its own or its patch id's; a failed review is none) or a pushed commit's block is
+answered by no pushed message. A push to another branch is not checked: it is not yet anyone's line of work but its
+author's.

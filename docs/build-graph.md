@@ -220,7 +220,8 @@ whose record is no iteration build.
 tests; and `//:commit_checks`, the checks of the commit -- and is the commit gate (before it, `tools/git-hooks/pre-commit`
 runs the content checks over the staged diff, `bazel run //:tripwire -- --staged`, and `tools/git-hooks/pre-push`
 over every commit pushed, `-- --range`: the full history is public, so a home path, another person's email, an IPv4
-address, a credential format, a provider id or a ledger event id is refused before it is history):
+address, a credential format, a provider id or a ledger event id is refused before it is history; a push to the default
+branch also takes every pushed commit's review, `docs/internals/tools/review_gate.md#pushing`):
 `tools/git-hooks/pre-commit` runs it with the changes not staged for the commit set aside, and the tree the commit's
 index (`GIT_INDEX_FILE`, which `@fsla_tree` reads when the hook hands it in).
 
