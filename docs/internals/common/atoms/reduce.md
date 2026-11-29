@@ -12,7 +12,7 @@ Mirrors `csrc/fsla/src/common/atoms/reduce.cuh`, a concern of the baseline opera
 - <a id="red-global"></a>`red_global_add_f32`: the same with the address converted to the global window first. A
   generic `atomicAdd` on a pinned base lowers to an address-space probe, a shared-memory CAS spin and a local fallback
   beside a RETURNING atomic, whose round trip the next branch waits on (measured: 30% of a dense window's stall
-  samples on those branches).
+  samples on those branches). `red_global_add_f32_if` is the same predicated in the instruction (`@p RED`).
 
 - <a id="or-shared-u32"></a>`or_shared_u32`: one contribution into a shared bitset, fire and forget -- the fan-in's
   contract over the bitwise monoid (no shipped caller). <a id="redsharedaddu32"></a>`red_shared_add_u32`: the same
@@ -20,3 +20,10 @@ Mirrors `csrc/fsla/src/common/atoms/reduce.cuh`, a concern of the baseline opera
 
 - <a id="atom-shared-add"></a>`atom_shared_add_u32`: `atom.shared.add.u32` with the old value returned -- a shared
   counter's take. Stated shared, so ptxas emits no address-space probe.
+
+- <a id="atom-global-add-lead"></a>`atom_global_add_lead(p, v, lead)` and `atom_global_inc_if(p, live)`: a global
+  counter's take by one lane of a warp, its old value returned. The first is an `atom.global.add` every lane issues,
+  adding `v` where `lead` and 0 elsewhere, so the instruction is the converged warp's; the second an `atom.global.inc`
+  (no wrap below `2^32`) predicated in the instruction. Either way the assembler aggregates the warp's lanes into one
+  atomic behind a convergence region (a price, [`../../tools/budgets.md#prices`](../../tools/budgets.md#prices)): the
+  decode step's claims, its ticket and its join.

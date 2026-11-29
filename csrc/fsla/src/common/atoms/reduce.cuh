@@ -26,6 +26,35 @@ __device__ __forceinline__ void red_global_add_f32(float* p, float v) {
                : "memory");
 }
 
+//: THE SAME REDUCTION PREDICATED on `live`: one `@p RED`, never a branch around it -- see docs/internals/common/atoms/reduce.md#red-global
+__device__ __forceinline__ void red_global_add_f32_if(float* p, float v, bool live) {
+  asm volatile(
+      "{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p red.global.add.f32 [%0], %1;\n}\n" ::"l"(
+          __cvta_generic_to_global(p)),
+      "f"(v), "r"(static_cast<int>(live))
+      : "memory");
+}
+
+//: A COUNTER'S TAKE BY A WARP'S LEAD, every lane adding -- see docs/internals/common/atoms/reduce.md#atom-global-add-lead
+__device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
+  int old;
+  asm volatile("atom.global.add.u32 %0, [%1], %2;\n"
+               : "=r"(old)
+               : "l"(__cvta_generic_to_global(p)), "r"(lead ? v : 0)
+               : "memory");
+  return old;
+}
+
+//: A COUNTER'S INCREMENT WHERE `live`, predicated -- see docs/internals/common/atoms/reduce.md#atom-global-add-lead
+__device__ __forceinline__ int atom_global_inc_if(int* p, bool live) {
+  int old = 0;
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p atom.global.inc.u32 %0, [%1], -1;\n}\n"
+               : "+r"(old)
+               : "l"(__cvta_generic_to_global(p)), "r"(static_cast<int>(live))
+               : "memory");
+  return old;
+}
+
 //: an fp32 shared-memory add, the CTA's own.
 __device__ __forceinline__ void red_shared_add_f32(SmemAddr a, float v) {
   asm volatile("red.shared.add.f32 [%0], %1;\n" ::"r"(a), "f"(v) : "memory");

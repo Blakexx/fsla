@@ -115,6 +115,52 @@ __device__ __forceinline__ void store_shared_f32x2_if(SmemAddr a, float x, float
       : "memory");
 }
 
+//: A BYTE STORED where `live`, as `store_shared_u32_if` -- see docs/internals/common/atoms/memory.md#store-shared-f32-if
+__device__ __forceinline__ void store_shared_u8_if(SmemAddr a, uint32_t v, bool live) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.shared.u8 [%0], %1;\n}\n" ::"r"(a),
+               "r"(v), "r"(static_cast<int>(live))
+               : "memory");
+}
+
+//: GLOBAL STORES PREDICATED on `live`: one `@p STG` of 1, 2, 4, 8 or 16 bytes, never a branch around it -- see
+//: docs/internals/common/atoms/memory.md#store-global-if
+__device__ __forceinline__ void store_global_u8_if(void* p, uint32_t v, bool live) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.global.u8 [%0], %1;\n}\n" ::"l"(
+                   __cvta_generic_to_global(p)),
+               "r"(v), "r"(static_cast<int>(live))
+               : "memory");
+}
+
+__device__ __forceinline__ void store_global_u16_if(void* p, uint32_t v, bool live) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.global.u16 [%0], %1;\n}\n" ::"l"(
+                   __cvta_generic_to_global(p)),
+               "h"(static_cast<unsigned short>(v)), "r"(static_cast<int>(live))
+               : "memory");
+}
+
+__device__ __forceinline__ void store_global_u32_if(void* p, uint32_t v, bool live) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.global.u32 [%0], %1;\n}\n" ::"l"(
+                   __cvta_generic_to_global(p)),
+               "r"(v), "r"(static_cast<int>(live))
+               : "memory");
+}
+
+__device__ __forceinline__ void store_global_u64_if(void* p, uint2 v, bool live) {
+  asm volatile(
+      "{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n@p st.global.v2.u32 [%0], {%1, %2};\n}\n" ::"l"(
+          __cvta_generic_to_global(p)),
+      "r"(v.x), "r"(v.y), "r"(static_cast<int>(live))
+      : "memory");
+}
+
+__device__ __forceinline__ void store_global_u128_if(void* p, uint4 v, bool live) {
+  asm volatile(
+      "{\n.reg .pred p;\nsetp.ne.b32 p, %5, 0;\n@p st.global.v4.u32 [%0], {%1, %2, %3, %4};\n}\n" ::
+          "l"(__cvta_generic_to_global(p)),
+      "r"(v.x), "r"(v.y), "r"(v.z), "r"(v.w), "r"(static_cast<int>(live))
+      : "memory");
+}
+
 //: ONE 8-BYTE WORD PAIR from shared memory. -- see docs/internals/common/atoms/memory.md#load-shared-v4
 __device__ __forceinline__ uint2 load_shared_u64(SmemAddr a) {
   uint2 v;

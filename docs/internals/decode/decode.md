@@ -1,8 +1,9 @@
 # `csrc/fsla/src/decode/decode.cuh` + `csrc/fsla/src/decode/decode.cu` — the `T = 1` decode step
 
 The decode step is ONE kernel a call. This page covers the two source files that make it, because they are one
-component: the header carries the plan and the parameter block, `decode_kernel.cuh` the step's device code (its
-components, [below](decode_kernel.md#components)), the `.cu` the kernel that composes them, its dispatch and its host entry. The host-facing declarations are [`decode_api.md`](decode_api.md); the step's host order and its scratch are
+component: the header carries the plan and the parameter block, `decode_kernel.cuh` the step's device code -- its
+components and `Step::run`, the composition ([`decode_kernel.md#run`](decode_kernel.md#run)) -- and the `.cu` the kernel
+around `Step::run` (the launch's two edges), its dispatch and its host entry. The host-facing declarations are [`decode_api.md`](decode_api.md); the step's host order and its scratch are
 [`../engine/decode_step.md`](../engine/decode_step.md); the launch function that makes the arm and the arguments is
 [`../common/plan/decode_launch.md`](../common/plan/decode_launch.md); the floor and the layout answer are
 [the floor page](decode_floor.md).
@@ -74,8 +75,18 @@ heads and the write side's over the `H_w` write heads, as the producer left them
 and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the state's plane
 `[B H_w, atoms, page bytes]`, its pages in the state's level order; the output `y [B H, d_v]` bf16; the sums `yacc [B H, DV + 1]`
 fp32 and the work queue; the per-level widths, row offsets and stored levels (`stored[k]` is the declared level at
-storage position `k`, outermost first: the state's own order); and the grid's `ctas` and `visits`. Nothing is derived on
-the device that the launch function states.
+storage position `k`, outermost first: the state's own order); the grid's `ctas` and `visits`; and two DIVISORS made on
+the host, `B H_w`'s and `H_w`'s (a `Divisor`: `n / d` as `(umulhi(n, m) >> s) + n x one`, Granlund and Montgomery's
+round-up multiplier, exact for every `n < 2^31`), which split a ticket into its write head, sequence and head with no
+device division. Nothing is derived on the device that the launch function states.
+
+<a id="offsets"></a>THE STEP ADDRESSES IN 32 BITS: a `Span`'s strides are `int32`, and a page is numbered `head x atoms +
+atom` in 32 bits, so an element's address is one 32-by-32 wide multiply and never a 64-bit product. The entry states the
+bound and refuses past it: an operand view's strides non-negative with its farthest element, `(B - 1) s_b + (heads - 1) s_h
++ (w - 1) s_w`, under `2^31` elements; the state's `B H_w x atoms` pages and the sums' `B H (DV + 1)` elements under
+`2^31`. The pages' bound is past any card's memory (`2^31` pages of 1,616 bytes or more); the rows' binds first, at `B H`
+of `2^23` query heads with 256-wide levels (a 2 GiB row of a level), inside the contract's `batch_heads`, and is refused by
+name.
 
 ## <a id="queue-buffers"></a><a id="queue"></a>The work queue
 
@@ -84,7 +95,8 @@ positions, its DONE visits and its PUBLISHED position count (the last step's, wr
 its first), then the CTA cursor and the exit count. A CTA takes a visit -- a ticket of the cursor, its head the ticket
 modulo `B H_w` -- broadcast to its warps through the control words, runs the visit's prologue, and its warps claim the
 head's positions from its claimed word, each a position ahead of its use; it leaves the loop when the cursor is past
-`B H_w x visits`. At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
+`B H_w x visits`. Each take of a shared counter is one warp's: its first lane's increment (the warp's other lanes add 0 or are
+predicated off), never a thread's branch. At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
 [`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit
 count; the last CTA out (the count reaches `ctas`) resets the cursor and the count, so no `memset` stands between two
 steps and the step is capturable ([`#capture`](#capture)). The queue and the sums are per sequence and held weakly on the state
@@ -109,8 +121,9 @@ regime pays for nothing.
 `launch_decode_step` is the one launch site: `arm_switch<DecodeArmSet>` picks the compiled arm of the descriptor's `(d_v, levels,
 group)`, `build_switch` picks the card's build, and the kernel launches on one wave of `ctas` CTAs ([`../common/arm_switch.md`](../common/arm_switch.md)).
 `fsla_decode_forward` checks every operand against the descriptor's launch before it builds the block: the levels against the
-arm, `G * H_w == H`, the padded value width, the state's page extents (`[B H_w, N / 16, page bytes]`), the sums and the queue, and that the
-stored levels are a permutation of the call's levels (`decode_order_lawful`).
+arm, `G * H_w == H`, the padded value width, the state's page extents (`[B H_w, N / 16, page bytes]`), the sums and the queue,
+that the stored levels are a permutation of the call's levels (`decode_order_lawful`), and the step's 32-bit bound
+([`#offsets`](#offsets)).
 
 ## <a id="decodestampkernel"></a>`decode_stamp_kernel`
 

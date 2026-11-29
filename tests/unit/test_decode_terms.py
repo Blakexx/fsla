@@ -4,7 +4,7 @@
 D + 1 terms over the storage levels -- the write term `prod W` and read term `t`'s `prod_{k < t-1} (U & W) x (U & ~W)_{t-1} x
 prod_{k > t-1} U` -- cover the union of the write side's and the read heads' leaf supports EXACTLY ONCE, at the atom grain
 (an inner level's 16-digit runs) with each atom's live leaves; and a unit's split by `ceil(2^32 / n)` is exact over the
-whole contract. No GPU."""
+whole contract, and a ticket split by the host's divisor is exact below 2^31. No GPU."""
 from __future__ import annotations
 
 import itertools
@@ -104,3 +104,30 @@ def test_the_bound_holds_at_the_widest_contract():
         n = lengths[k]
         assert (q_max - 1) * (n - 1) < 1 << 32, k
         q_max //= n
+
+
+def _divisor(d: int) -> tuple[int, int, int]:
+    """`decode::divisor_of`: Granlund and Montgomery's round-up multiplier for a 31-bit numerator, `(m, s, one)`."""
+    if d <= 1:
+        return 0, 0, 1
+    ell = (d - 1).bit_length()
+    return ((1 << (31 + ell)) + d - 1) // d, ell - 1, 0
+
+
+def _divide(n: int, div: tuple[int, int, int]) -> int:
+    """`decode::detail::divide`: `(umulhi(n, m) >> s) + n x one`, in 32 bits."""
+    m, s, one = div
+    assert m < 1 << 32
+    return (((n * m) >> 32) >> s) + n * one
+
+
+def test_a_ticket_split_by_the_hosts_divisor_is_exact_below_2_31():
+    """The visit's write head, sequence and head are split from its ticket by the host's divisors
+    (docs/internals/decode/decode.md#decodeparams): exact for every numerator under 2^31, every divisor the queue allows."""
+    rng = random.Random(7)
+    top = (1 << 31) - 1
+    for d in [1, 2, 3, 5, 7, 16, 63, 64, 65, 255, 1000, 4095, 65537, (1 << 29) - 1, *rng.sample(range(2, 1 << 29), 40)]:
+        div = _divisor(d)
+        for n in [0, 1, d - 1, d, d + 1, top, top - 1, top - d, *rng.sample(range(top), 60)]:
+            assert _divide(n, div) == n // d, (n, d)
+

@@ -27,5 +27,12 @@ same from global memory (`@p LDG`): where `live` is false no address is read and
 value every lane holds picks whether a word is read with no branch on it (the carry's fold, where a warp with no set to list loads no line:
 [`../../carry/carry_kernel.md`](../../carry/carry_kernel.md#supply)).
 
+- <a id="store-global-if"></a>`store_global_u8_if`, `store_global_u16_if`, `store_global_u32_if`, `store_global_u64_if`
+  and `store_global_u128_if` are global stores of 1 to 16 bytes predicated in the instruction (`@p STG`), the address
+  converted to the global window; `store_shared_u8_if` is the shared byte's (the decode step's leaf stores and its lists'
+  bytes, [`../../decode/decode_kernel.md#convergence`](../../decode/decode_kernel.md#convergence)). The assembler may
+  still form a branch around a predicated store whose address only the live lanes need: the address is formed
+  unconditionally where it can be.
+
 - <a id="store-bf16"></a>`store_bf16`: one fp32 to one bf16, rounded as `pack_bf16x2` rounds each half, for a
   transposed accumulator whose adjacent pair is adjacent in TOKEN and so in different rows of a [token][d_v] buffer.

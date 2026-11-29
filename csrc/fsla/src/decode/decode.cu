@@ -49,13 +49,32 @@ void check_i32(const Tensor& t, const char* name) {
                   " is a contiguous CUDA int32 tensor");
 }
 
+//: THE STEP'S 32-BIT BOUND: an operand's farthest element, the state's pages and the outputs' elements are under 2^31,
+//: so the device forms every offset in 32 bits -- see docs/internals/decode/decode.md#decodeparams
+constexpr int64_t kOffsets = int64_t{1} << 31;
+
+//: a view's strides, refused unless non-negative with its farthest element under 2^31 elements past its base
+Span span_from(const Tensor& t, const int64_t (&sizes)[3], const int64_t (&strides)[3],
+               const char* name) {
+  int64_t far = 0;
+  for (int i = 0; i < 3; ++i) {
+    STD_TORCH_CHECK(strides[i] >= 0, name, " has a negative stride ", strides[i]);
+    far += (sizes[i] - 1) * strides[i];
+  }
+  STD_TORCH_CHECK(
+      far < kOffsets, name, "'s farthest element is ", far,
+      " elements past its base; the decode step addresses an operand in 32 bits (under 2^31)");
+  return Span{t.data_ptr(), static_cast<int32_t>(strides[0]), static_cast<int32_t>(strides[1]),
+              static_cast<int32_t>(strides[2])};
+}
+
 //: a `[B, 1, heads, width]` operand's view, refused unless it is that shape on the device
 Span span_of(const Tensor& t, int64_t B, int64_t heads, int64_t width, const char* name) {
   STD_TORCH_CHECK(t.is_cuda() && t.dim() == 4 && t.size(0) == B && t.size(1) == 1
                       && t.size(2) == heads && t.size(3) == width,
                   name, " must be a CUDA [", B, ", 1, ", heads, ", ", width, "] tensor, got ",
                   shape(t.sizes()));
-  return Span{t.data_ptr(), t.stride(0), t.stride(2), t.stride(3)};
+  return span_from(t, {B, heads, width}, {t.stride(0), t.stride(2), t.stride(3)}, name);
 }
 
 //: a `[B, 1, heads]` fp32 scale's view
@@ -64,7 +83,7 @@ Span scale_of(const Tensor& t, int64_t B, int64_t heads, const char* name) {
                       && t.size(1) == 1 && t.size(2) == heads,
                   name, " must be a CUDA fp32 [", B, ", 1, ", heads, "] tensor, got ",
                   shape(t.sizes()));
-  return Span{t.data_ptr(), t.stride(0), t.stride(2), 0};
+  return span_from(t, {B, heads, 1}, {t.stride(0), t.stride(2), 0}, name);
 }
 
 }  // namespace detail
@@ -184,6 +203,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   "yacc must be [B H, DV + 1] = [", B * H, ", ", launch.arm.d_v + 1, "]");
   STD_TORCH_CHECK(queue.dim() == 1 && queue.size(0) == 3 * bh_w + 2,
                   "queue must be [3 B H_w + 2] int32");
+  STD_TORCH_CHECK(
+      bh_w * launch.layout.atoms < detail::kOffsets
+          && B * H * (launch.arm.d_v + 1) < detail::kOffsets,
+      "the decode step numbers the state's pages and the outputs' elements in 32 bits (under 2^31); ",
+      "this call has ", bh_w * launch.layout.atoms, " pages and ", B * H * (launch.arm.d_v + 1),
+      " sums");
   STD_TORCH_CHECK(ctas == -1 || ctas >= 1,
                   "ctas is -1 (the card's grid) or a gate's forced count of at least 1, got ",
                   ctas);
@@ -194,10 +219,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   p.y = reinterpret_cast<__nv_bfloat16*>(y.mutable_data_ptr());
   p.yacc = yacc.mutable_data_ptr<float>();
   p.queue = queue.mutable_data_ptr<int32_t>();
-  p.atoms = launch.layout.atoms;
+  p.atoms = static_cast<int>(launch.layout.atoms);
   p.bh_w = static_cast<int>(bh_w);
   p.heads = static_cast<int>(H);
   p.write_heads = static_cast<int>(H_w);
+  p.by_bh_w = divisor_of(p.bh_w);
+  p.by_write_heads = divisor_of(p.write_heads);
   p.d_v = static_cast<int>(d_v);
   p.levels = D;
   p.total_rows = launch.layout.total_rows;

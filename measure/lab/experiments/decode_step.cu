@@ -179,8 +179,8 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   LAB_CHECK(cudaMemcpy(queue, q0.data(), q0.size() * 4, cudaMemcpyHostToDevice));
   fsla::decode::DecodeParams p{};
   for (int l = 0; l < 2; ++l) {
-    p.write[l] = {dw[l], static_cast<int64_t>(H) * cell.widths[l], cell.widths[l], 1};
-    p.read[l] = {dr[l], static_cast<int64_t>(H) * cell.widths[l], cell.widths[l], 1};
+    p.write[l] = {dw[l], H * cell.widths[l], cell.widths[l], 1};
+    p.read[l] = {dr[l], H * cell.widths[l], cell.widths[l], 1};
     p.write_scale[l] = {dscale, H, 1, 0};
     p.read_scale[l] = {dscale, H, 1, 0};
     p.widths[l] = cell.widths[l];
@@ -188,15 +188,17 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   }
   p.row_offsets[0] = 0;
   p.row_offsets[1] = B0;
-  p.v = {dv, static_cast<int64_t>(H) * DV, DV, 1};
+  p.v = {dv, H * DV, DV, 1};
   p.state = plane;
   p.y = y;
   p.yacc = yacc;
   p.queue = queue;
-  p.atoms = atoms;
+  p.atoms = static_cast<int>(atoms);
   p.bh_w = H;
   p.heads = H;
   p.write_heads = H;
+  p.by_bh_w = fsla::decode::divisor_of(H);
+  p.by_write_heads = fsla::decode::divisor_of(H);
   p.d_v = DV;
   p.levels = 2;
   p.total_rows = R;

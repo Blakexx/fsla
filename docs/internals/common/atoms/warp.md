@@ -19,7 +19,7 @@ Mirrors `csrc/fsla/src/common/atoms/warp.cuh`, a concern of the baseline operati
 - <a id="nth-set-bit"></a>`nth_set_bit`: the n-th set bit of a word by a branch-free binary search on popcounts,
   about thirty instructions, against the intrinsic `__fns`, a software loop (no shipped caller).
 
-- <a id="uniform-warp"></a>`uniform_warp`: the warp's index as a value ptxas knows to be warp-uniform (three ballots
+- <a id="uniform-warp"></a>`uniform_warp`: the warp's index as a value ptxas knows to be warp-uniform (a ballot a bit, up to five
   on the thread index's bits); `threadIdx.x >> 5` is per-thread to its analysis, and a loop bounded by it is divergent,
   after which every shuffle is fenced and outlined.
 

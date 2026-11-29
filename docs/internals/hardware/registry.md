@@ -60,7 +60,8 @@ as a point, the four `width_bits` (a range from the width floor, `MIN_LEVEL_WIDT
 walk facts (a range 0..1 for a level the depth has, the point 0 beyond); each kernel has depth parts of its own. The decode
 contract is four descriptors, `hopper_decode_d1` .. `hopper_decode_d4`, each composing the device part, `call` and its depth part. A call whose fact is outside its range is refused when the
 descriptor is made, naming the fact (`width_bits_1=3 (the contract: 4..8)`), by the same check as every other fact ([`../common/plan/planner.md`](../common/plan/planner.md#the-contract-check)).
-A decode step serves `batch_heads` from 1 to 536870911 (`docs/api.md#batch-heads`); the planner test holds both ends.
+A decode step serves `batch_heads` from 1 to 536870911 (`docs/api.md#batch-heads`); the planner test holds both ends (the
+entry's 32-bit bound on the operands, past the contract's check, is the kernel's: `docs/internals/decode/decode.md#offsets`).
 
 <a id="architectures"></a>A DEVICE PART STATES AN ARCHITECTURE WHOLE: beside its facts it names its architecture (`arch`, `sm_90a`, the name it is compiled as, whose compute
 capability its `cc` is) and its family (`family`, `hopper`) -- fields of the part, not facts. THE ONE SOURCE: the registry is the only place an architecture's family and the facts of a product's range are stated, ruled by the owner (2026-11-22): "isnt the descritpr a thing we will want to reuse for other kernels, not just carry? each kernel just

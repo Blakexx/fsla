@@ -68,8 +68,6 @@ template <int LEVELS>
 struct Control {
   int word_off[LEVELS];
   int atom_stride[LEVELS];
-  int chunk_level[LEVELS * 8];
-  int chunk_digit[LEVELS * 8];
   int ticket;
   int length[kKinds][LEVELS];
   int full[kKinds];
@@ -101,6 +99,27 @@ struct Leaf {
   int e;
   float mass;
 };
+
+//: THE LIST LENGTHS' INVERSES, `ceil(2^32 / n)`'s low word for every length a list holds (`2 <= n <= 256`; 0 below),
+//: made at compile time and read once a visit a term's level: the exact mixed radix's (docs/internals/decode/decode_kernel.md#exact)
+struct Inverses {
+  uint32_t m[(1 << plan::kCarveMaxWidthBits) + 1];
+};
+
+constexpr Inverses make_inverses() {
+  Inverses t{};
+  for (int n = 2; n <= (1 << plan::kCarveMaxWidthBits); ++n)
+    t.m[n] = 0xffffffffu / static_cast<uint32_t>(n) + 1u;
+  return t;
+}
+
+__constant__ constexpr Inverses kInverses = make_inverses();
+
+//: `n / d` by the host's divisor (`Divisor`, decode.cuh): a multiply-high, a shift and a multiply-add, exact below 2^31
+__device__ __forceinline__ uint32_t divide(int n, const Divisor& d) {
+  const uint32_t u = static_cast<uint32_t>(n);
+  return (__umulhi(u, d.m) >> d.s) + u * d.one;
+}
 
 struct Amps;
 struct Masks;
@@ -139,7 +158,12 @@ struct Step {
   //: a lane's copies of a written atom and of a read atom, and the terms before the last
   static constexpr int kPageTrips = (kPageChunks + 31) / 32,
                        kReadTrips = (kHiChunks + kTailChunks + 31) / 32;
+  static_assert(kReadTrips * 32 * 16 <= static_cast<int>(kData)
+                    && 32 * kLanes <= static_cast<int>(kPiece),
+                "a read atom's and a piece's zero-filled copies land inside their slot's bytes");
   static constexpr int kEarlierTerms = kTerms - 1;
+  //: the finish's sums, `G (DV + 1)`, and a thread's trips over them
+  static constexpr int kSums = GROUP * kCols, kSumTrips = (kSums + kThreads - 1) / kThreads;
   static_assert(Page::kBytes % 16 == 0 && Page::kExp % 16 == 0 && Page::kMass % 16 == 0,
                 "a page moves in 16-byte chunks");
   static_assert(kKinds * LEVELS <= kWarps, "a list a warp");
@@ -180,35 +204,20 @@ struct Step {
         terms(Smem::template get<Terms>()),
         ctl(Smem::template get<Ctl>()),
         rings(reinterpret_cast<uint8_t*>(Smem::template get<Ring>())),
-        warp(static_cast<int>(threadIdx.x) >> 5),
+        warp(ops::uniform_warp<kWarps>()),
         lane(static_cast<int>(threadIdx.x) & 31),
         k(lane / kLanes),
         j(lane % kLanes) {}
 
-  //: the stage's chunks of 32 digits, from the call's widths (kernel arguments, so the stage's loop is uniform)
-  __device__ __forceinline__ int chunks() const {
-    int n = 0;
-#pragma unroll
-    for (int l = 0; l < LEVELS; ++l) n += (p.widths[l] + 31) / 32;
-    return n;
-  }
-
-  //: THE CALL'S LEVEL GEOMETRY, once a kernel by thread 0: each level's first mask word, each storage level's atom
-  //: stride and the stage's chunks (a level's 32 digits each) -- see docs/internals/decode/decode_kernel.md#geometry
+  //: THE CALL'S LEVEL GEOMETRY, once a kernel: each level's first mask word and each storage level's atom stride,
+  //: computed and stored by every thread (the same words), so no thread's work is a branch -- see
+  //: docs/internals/decode/decode_kernel.md#geometry
   __device__ __forceinline__ void geometry() const {
-    if (threadIdx.x != 0) return;
-    int words = 0, chunk = 0;
+    int words = 0;
 #pragma unroll
     for (int l = 0; l < LEVELS; ++l) {
       ctl->word_off[l] = words;
-      const int n = (p.widths[l] + 31) / 32;
-#pragma unroll 1
-      for (int i = 0; i < n; ++i) {
-        ctl->chunk_level[chunk + i] = l;
-        ctl->chunk_digit[chunk + i] = 32 * i;
-      }
-      words += n;
-      chunk += n;
+      words += (p.widths[l] + 31) / 32;
     }
     int stride = 1;
 #pragma unroll
@@ -218,56 +227,88 @@ struct Step {
     }
   }
 
-  //: a `[B, 1, heads, w]` operand's element `(b, h, x)`
+  //: a `[B, 1, heads, w]` operand's element `(b, h, x)`: its offset in 32 bits (the entry's bound), widened once
   template <class T>
   __device__ __forceinline__ static const T* at(const Span& s, int b, int h, int x) {
-    return static_cast<const T*>(s.base) + b * s.sb + h * s.sh + x * s.sw;
+    return static_cast<const T*>(s.base) + (b * s.sb + h * s.sh + x * s.sw);
   }
 
-  //: THE STAGE: every digit of the write head's and its G read heads' rows as an fp32 amplitude, `digit / 255 x scale`,
-  //: each 32 digits' ballot of `digit != 0` a mask word, and the token's value as fp32 (zero past `d_v`); a warp a
-  //: chunk of 32 digits -- see docs/internals/decode/decode_kernel.md#stage
+  //: a level's chunks at most, the sides a round stages and the rounds over the S sides
+  static constexpr int kLevelChunks = kWidth / 32, kRound = kWarps / kLevelChunks;
+  static constexpr int kRounds = (kSides + kRound - 1) / kRound;
+  static_assert(kRound >= 1 && kWarps % kLevelChunks == 0,
+                "a side's chunks of a level fit the CTA's warps");
+
+  //: THE STAGE: the S sides' digits as fp32 amplitudes, a ballot of 32 a mask word, the value as fp32; warp `w` a chunk
+  //: of each level of side `2 r + w / 8`, unrolled, its loads all first -- see docs/internals/decode/decode_kernel.md#stage
   __device__ __forceinline__ void stage(int b, int hw) const {
-    const int per_side = chunks();
-#pragma unroll 1
-    for (int side = 0; side < kSides; ++side) {
+    const int c = warp % kLevelChunks, d = 32 * c + lane;
+    //: every load first, each inside its row (past it, the row's last): one round trip
+    float raw[kRounds][LEVELS];
+    uint32_t byte[kRounds][LEVELS];
+#pragma unroll
+    for (int r = 0; r < kRounds; ++r) {
+      const int at_side = kRound * r + warp / kLevelChunks;
+      const int side = at_side < kSides ? at_side : kSides - 1;
       const bool write = side == 0;
       const int h = write ? hw : hw * GROUP + side - 1;
-#pragma unroll 1
-      for (int chunk = warp; chunk < per_side; chunk += kWarps) {
-        const int l = ctl->chunk_level[chunk], first = ctl->chunk_digit[chunk], d = first + lane;
+#pragma unroll
+      for (int l = 0; l < LEVELS; ++l) {
         const int width = p.widths[l];
+        //: by reference: the selected view's fields loaded, not both views'
         const Span& rows = write ? p.write[l] : p.read[l];
         const Span& scales = write ? p.write_scale[l] : p.read_scale[l];
-        //: both loads issued before either is used: the row's scale, and an unconditional load of a digit inside the row
-        //: (past a 16-wide level's digits, its last), dropped past the row
-        const bool live = d < width;
-        const float raw = *at<float>(scales, b, h, 0);
-        const uint32_t byte = *at<uint8_t>(rows, b, h, live ? d : width - 1);
-        const uint32_t digit = live ? byte : 0u;
-        const float scale = raw * (1.0f / 255.0f);
+        raw[r][l] = *at<float>(scales, b, h, 0);
+        byte[r][l] = *at<uint8_t>(rows, b, h, d < width ? d : width - 1);
+      }
+    }
+    const int ch = static_cast<int>(threadIdx.x) % DV;
+    const float x = __bfloat162float(*at<__nv_bfloat16>(p.v, b, hw, ch < p.d_v ? ch : p.d_v - 1));
+
+#pragma unroll
+    for (int r = 0; r < kRounds; ++r) {
+      const int at_side = kRound * r + warp / kLevelChunks;
+      const bool here = at_side < kSides;
+      const int side = here ? at_side : kSides - 1;
+      int words = 0;
+#pragma unroll
+      for (int l = 0; l < LEVELS; ++l) {
+        const int width = p.widths[l], n = (width + 31) / 32;
+        const bool mine = here && c < n, live = mine && d < width;
+        const uint32_t digit = live ? byte[r][l] : 0u;
         //: the byte as fp32 on the float pipe: the integer in a float's low bits, less 2^23
-        const float amp = (__uint_as_float(0x4B000000u | digit) - 8388608.0f) * scale;
+        const float amp =
+            (__uint_as_float(0x4B000000u | digit) - 8388608.0f) * (raw[r][l] * (1.0f / 255.0f));
         ops::store_shared_f32_if(ops::smem_addr(amps + side * kRows + p.row_offsets[l] + d), amp,
                                  live);
         const uint32_t word = __ballot_sync(0xffffffffu, digit != 0u);
-        ops::store_shared_u32_if(
-            ops::smem_addr(masks + side * kWords + ctl->word_off[l] + first / 32), word, lane == 0);
+        ops::store_shared_u32_if(ops::smem_addr(masks + side * kWords + words + c), word,
+                                 mine && lane == 0);
+        words += n;
       }
     }
-    if (threadIdx.x < static_cast<unsigned>(DV)) {
-      const int ch = static_cast<int>(threadIdx.x);
-      value[ch] = ch < p.d_v ? __bfloat162float(*at<__nv_bfloat16>(p.v, b, hw, ch)) : 0.0f;
-    }
+    //: the value: the first DV threads store it, zero past `d_v`
+    ops::store_shared_f32_if(ops::smem_addr(value + ch), ch < p.d_v ? x : 0.0f,
+                             threadIdx.x < static_cast<unsigned>(DV));
+  }
+
+  //: A KIND AS TWO LOGIC OPERATIONS: its word is `(U | any_u) & ((W ^ flip_w) | any_w)` -- `W` ignores the union, `U`
+  //: the write side, `U & ~W` flips it
+  struct KindMask {
+    uint32_t any_u, flip_w, any_w;
+  };
+
+  __device__ __forceinline__ static KindMask kind_mask(int kind) {
+    return KindMask{kind == kW ? ~0u : 0u, kind == kUnW ? ~0u : 0u, kind == kU ? ~0u : 0u};
   }
 
   //: mask word `word` of a kind: the write side's, the read union's, or their products
-  __device__ __forceinline__ uint32_t kind_word(int kind, int word) const {
+  __device__ __forceinline__ uint32_t kind_word(const KindMask& km, int word) const {
     const uint32_t w = masks[word];
     uint32_t u = 0;
 #pragma unroll
     for (int g = 1; g < kSides; ++g) u |= masks[g * kWords + word];
-    return kind == kW ? w : kind == kUW ? (u & w) : kind == kUnW ? (u & ~w) : u;
+    return (u | km.any_u) & ((w ^ km.flip_w) | km.any_w);
   }
 
   //: THE LISTS: a warp a list, a kind on a storage level -- an outer level's digits of the kind in order; the
@@ -277,28 +318,35 @@ struct Step {
     if (warp >= kKinds * LEVELS) return;
     const int kind = warp / LEVELS, s = warp - kind * LEVELS;
     const int l = p.stored[s], width = p.widths[l], first = ctl->word_off[l];
-    uint8_t* const out = lists + (kind * LEVELS + s) * kWidth;
+    const KindMask km = kind_mask(kind);
+    const uint32_t out = ops::smem_addr(lists + (kind * LEVELS + s) * kWidth);
+    const uint32_t below = ops::lanes_below();
     int n = 0;
     if (s < LEVELS - 1) {
-#pragma unroll 1
-      for (int i = 0; i < (width + 31) / 32; ++i) {
-        const bool bit = (kind_word(kind, first + i) >> lane) & 1u;
-        const uint32_t set = __ballot_sync(0xffffffffu, bit);
-        if (bit) out[n + __popc(set & ((1u << lane) - 1u))] = static_cast<uint8_t>(32 * i + lane);
+      //: every lane's word (no vote), a set bit's place its prefix count; the 8 chunks unrolled, one past the level's
+      //: dropped (a loop bounded by the width keeps a convergence barrier)
+      const int chunks = (width + 31) / 32;
+#pragma unroll
+      for (int i = 0; i < kLevelChunks; ++i) {
+        const uint32_t word = kind_word(km, first + (i < chunks ? i : 0));
+        const uint32_t set = i < chunks ? word : 0u;
+        ops::store_shared_u8_if(out + n + __popc(set & below), 32 * i + lane, (set >> lane) & 1u);
         n += __popc(set);
       }
     } else {
+      //: a lane a run: its word loaded inside the level (past its runs, the first), its mask dropped there
       const int runs = width / 16;
-      const int word = first + (lane < runs ? lane / 2 : 0);
-      const uint32_t m16 =
-          lane < runs ? (kind_word(kind, word) >> (16 * (lane & 1))) & 0xffffu : 0u;
+      const bool run = lane < runs;
+      const uint32_t word = kind_word(km, first + (run ? lane / 2 : 0));
+      const uint32_t m16 = run ? (word >> (16 * (lane & 1))) & 0xffffu : 0u;
       const uint32_t set = __ballot_sync(0xffffffffu, m16 != 0u);
-      if (m16 != 0u) out[__popc(set & ((1u << lane) - 1u))] = static_cast<uint8_t>(lane);
+      ops::store_shared_u8_if(out + __popc(set & below), lane, m16 != 0u);
       n = __popc(set);
       const bool full = __all_sync(0xffffffffu, m16 == 0u || m16 == 0xffffu);
-      if (lane == 0) ctl->full[kind] = full ? 1 : 0;
+      ctl->full[kind] = full ? 1 : 0;
     }
-    if (lane == 0) ctl->length[kind][s] = n;
+    //: every lane holds the length (and the fullness): every lane stores the word
+    ctl->length[kind][s] = n;
   }
 
   //: a term's list kind on storage level `s`: the write term (0) walks W everywhere; read term `t` walks U & W outside
@@ -312,35 +360,38 @@ struct Step {
   //: position -- and the head's positions -- see docs/internals/decode/decode_kernel.md#terms
   __device__ __forceinline__ void make_terms() const {
     if (warp != 0) return;
-    const int t = lane;
-    const bool real = t < kTerms;
+    //: a lane past the terms computes and stores the last term's words, and counts nothing in the scan
+    const bool real = lane < kTerms;
+    const int t = real ? lane : kTerms - 1;
     Term<LEVELS> term{};
-    int units = real ? 1 : 0;
+    int units = 1;
 #pragma unroll
     for (int s = 0; s < LEVELS; ++s) {
       const int kind = kind_of(t, s);
-      const int n = real ? ctl->length[kind][s] : 0;
+      const int n = ctl->length[kind][s];
       term.list[s] = (kind * LEVELS + s) * kWidth;
       term.n[s] = n;
-      //: `ceil(2^32 / n)`: `(2^32 - 1) / n + 1`, under 2^32 for n >= 2; n = 1's is the high bit alone
-      term.mlo[s] = n >= 2 ? 0xffffffffu / static_cast<uint32_t>(n) + 1u : 0u;
+      //: `ceil(2^32 / n)` from the table (its low word; n = 1's is the high bit alone)
+      term.mlo[s] = kInverses.m[n];
       term.mhi[s] = n == 1 ? 1u : 0u;
       units *= n;
     }
-    const int whole = real ? ctl->full[kind_of(t, LEVELS - 1)] : 0;
-    const int positions = whole ? units : (units + kGroups - 1) / kGroups;
-    int first = positions;
+    const int whole = ctl->full[kind_of(t, LEVELS - 1)];
+    const int positions =
+        whole ? units : static_cast<int>((static_cast<uint32_t>(units) + kGroups - 1) / kGroups);
+    int first = real ? positions : 0;
 #pragma unroll
     for (int x = 1; x < 32; x <<= 1) {
       const int up = __shfl_up_sync(0xffffffffu, first, x);
-      if (lane >= x) first += up;
+      first += lane >= x ? up : 0;
     }
     term.units = units;
     term.positions = positions;
     term.first = first - positions;
     term.whole = whole;
-    if (real) terms[t] = term;
-    if (t == kTerms - 1) ctl->positions = first;
+    terms[t] = term;
+    //: the head's positions, the last term's inclusive count, stored by every lane
+    ctl->positions = __shfl_sync(0xffffffffu, first, kTerms - 1);
   }
 
   //: unit `u` of term `t` RESOLVED, by exact mixed radix over the storage levels, the innermost fastest -- see
@@ -379,15 +430,14 @@ struct Step {
 #pragma unroll
     for (int g = 1; g < kSides; ++g) u16 |= (masks[g * kWords + word] >> shift) & 0xffffu;
     out.live = t == 0 ? w16 : t < LEVELS ? u16 : (u16 & ~w16);
-    out.page = p.state + (static_cast<int64_t>(head) * p.atoms + atom) * Page::kBytes;
+    //: the page's number in 32 bits (the entry's bound), its byte address one 32-by-32 wide multiply
+    out.page = p.state + static_cast<uint32_t>(head * p.atoms + atom) * uint64_t{Page::kBytes};
     return out;
   }
 
   //: A POSITION CLAIMED from the head's word by the warp's first lane, a position ahead of its use
   __device__ __forceinline__ int claim(int* word) const {
-    int got = 0;
-    if (lane == 0) got = atomicAdd(word, 1);
-    return __shfl_sync(0xffffffffu, got, 0);
+    return __shfl_sync(0xffffffffu, ops::atom_global_inc_if(word, lane == 0), 0);
   }
 
   //: THE WARP'S CURSOR: the position it issues from, its term, whether its atoms are whole and written, and this lane
@@ -406,7 +456,7 @@ struct Step {
     for (int x = 0; x < kEarlierTerms; ++x) t += pos >= terms[x].first + terms[x].positions;
     const Term<LEVELS>& term = terms[t];
     c.whole = __any_sync(0xffffffffu, term.whole != 0);
-    c.written = t == 0;
+    c.written = __any_sync(0xffffffffu, t == 0);
     const int q = pos - term.first;
     const uint32_t u = static_cast<uint32_t>(c.whole ? q : q * kGroups + k);
     const bool held = u < static_cast<uint32_t>(term.units);
@@ -419,68 +469,67 @@ struct Step {
   __device__ __forceinline__ void issue(Cursor& c, uint8_t* slot) const {
     const uint32_t at = ops::smem_addr(slot);
     Entry<GROUP>* const head = reinterpret_cast<Entry<GROUP>*>(slot + kData + 16);
-    if (c.whole) {
+    //: the modes as votes (the warp's branches); every lane of a unit stores its header entry, the same words
+    if (__any_sync(0xffffffffu, c.whole)) {
       const uint8_t* const page = c.unit.page;
-      if (c.written) {
+      const bool written = __any_sync(0xffffffffu, c.written);
+      if (__any_sync(0xffffffffu, c.written)) {
+        //: unpredicated: past the page a lane copies its last chunk again (the same bytes to the same place)
 #pragma unroll
         for (int i = 0; i < kPageTrips; ++i) {
-          const int ch = 32 * i + lane;
-          ops::stage_tile_when(at + 16 * ch, page + 16 * ch, ch < kPageChunks, true);
+          const int ch = 32 * i + lane < kPageChunks ? 32 * i + lane : kPageChunks - 1;
+          ops::stage_tile(at + 16 * ch, page + 16 * ch);
         }
       } else {
+        //: unpredicated: past the atom a copy reads nothing, zero-filling unread bytes of the slot
 #pragma unroll
         for (int i = 0; i < kReadTrips; ++i) {
           const int ch = 32 * i + lane;
-          const uint8_t* const src =
-              page + (ch < kHiChunks ? 16 * ch : Page::kExp + 16 * (ch - kHiChunks));
-          ops::stage_tile_when(at + 16 * ch, src, ch < kHiChunks + kTailChunks, true);
+          const bool real = ch < kHiChunks + kTailChunks;
+          const uint8_t* const src = page
+                                     + (ch < kHiChunks ? 16 * ch
+                                        : real         ? Page::kExp + 16 * (ch - kHiChunks)
+                                                       : 0);
+          ops::stage_tile_if(at + 16 * ch, src, real);
         }
       }
-      if (lane == 0) {
-        head[0].page = c.unit.page;
-        head[0].row = c.unit.base;
-        head[0].w = c.unit.w;
+      head[0].page = c.unit.page;
+      head[0].row = c.unit.base;
+      head[0].w = c.unit.w;
 #pragma unroll
-        for (int g = 0; g < GROUP; ++g) head[0].r[g] = c.unit.r[g];
-        *reinterpret_cast<uint32_t*>(slot + kData) =
-            kPresent | kWhole | (c.written ? kWritten : 0u);
-      }
+      for (int g = 0; g < GROUP; ++g) head[0].r[g] = c.unit.r[g];
+      *reinterpret_cast<uint32_t*>(slot + kData) = kPresent | kWhole | (written ? kWritten : 0u);
       return;
     }
 
+    const bool written = __any_sync(0xffffffffu, c.written);
     const bool live = c.unit.live != 0u;
     const int row = live ? __ffs(static_cast<int>(c.unit.live)) - 1 : 0;
     c.unit.live &= c.unit.live - 1u;
     const uint8_t* const page = c.unit.page;
     const uint32_t piece = at + k * kPiece;
-    ops::stage_tile_when(piece + 16 * j, page + Page::kHi + row * kHiLine + 16 * j, live, true);
-
+    //: THE PIECE'S CHUNKS, unpredicated: lane `j` copies chunk `j` (hi) and `kLanes + j` (lo, exponents, masses), a
+    //: dead copy zero-filling its chunk of the piece -- see docs/internals/decode/decode_kernel.md#issue
+    ops::stage_tile_if(piece + 16 * j, page + Page::kHi + row * kHiLine + 16 * j, live);
     const uint8_t* const ex = page + Page::kExp + ((row * kExpLeaf) & ~15u);
     const uint8_t* const ms = page + Page::kMass + ((4 * row) & ~15);
-    if (c.written) {
-      ops::stage_tile_when(piece + kHiLine + 16 * j, page + Page::kLo + row * kLoLine + 16 * j,
-                           live && j < kLanes / 2, true);
-      ops::stage_tile_when(piece + 3 * DV, ex, live && j == kLanes / 2, true);
-      ops::stage_tile_when(piece + 3 * DV + 16, ms, live && j == kLanes / 2 + 1, true);
-    } else {
-      ops::stage_tile_when(piece + kHiLine, ex, live && j == 0, true);
-      ops::stage_tile_when(piece + kHiLine + 16, ms, live && j == 1, true);
-    }
-    if (j == 0) {
-      head[k].page = c.unit.page;
-      head[k].row = live ? row : -1;
-      head[k].w = live && c.written ? c.unit.w * amps[c.unit.base + row] : 0.0f;
+    const int lo = written ? kLanes / 2 : 0;
+    const uint8_t* const second = j < lo    ? page + Page::kLo + row * kLoLine + 16 * j
+                                  : j == lo ? ex
+                                            : ms;
+    ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo + 1);
+    head[k].page = c.unit.page;
+    head[k].row = live ? row : -1;
+    head[k].w = live && written ? c.unit.w * amps[c.unit.base + row] : 0.0f;
 #pragma unroll
-      for (int g = 0; g < GROUP; ++g)
-        head[k].r[g] = live ? c.unit.r[g] * amps[(1 + g) * kRows + c.unit.base + row] : 0.0f;
-    }
-    if (lane == 0)
-      *reinterpret_cast<uint32_t*>(slot + kData) = kPresent | (c.written ? kWritten : 0u);
+    for (int g = 0; g < GROUP; ++g)
+      head[k].r[g] = live ? c.unit.r[g] * amps[(1 + g) * kRows + c.unit.base + row] : 0.0f;
+    *reinterpret_cast<uint32_t*>(slot + kData) = kPresent | (written ? kWritten : 0u);
   }
 
-  //: an empty slot: no unit, its header says so
+  //: an empty slot: no unit, its header says so (every lane stores the word)
   __device__ __forceinline__ void issue_none(uint8_t* slot) const {
-    if (lane == 0) *reinterpret_cast<uint32_t*>(slot + kData) = 0u;
+    *reinterpret_cast<uint32_t*>(slot + kData) = 0u;
   }
 
   //: A LEAF READ by every head: the hi plane at `2^(e + 8)`, the mass by the lane group's first lane
@@ -520,15 +569,12 @@ struct Step {
 #pragma unroll
     for (int ch = 0; ch < 8; ++ch) m[ch] = sp::mantissa(sv[ch], en);
     const float mnew = s.mass + w;
-    if (live) {
-      *reinterpret_cast<uint4*>(page + Page::kHi + row * kHiLine + 16 * j) = sp::pack_hi8(m);
-      *reinterpret_cast<uint2*>(page + Page::kLo + row * kLoLine + 8 * j) = sp::pack_lo8(m);
-      if ((j & 3) == 0)
-        page[Page::kExp + row * kExpLeaf + (j >> 2)] =
-            static_cast<uint8_t>(static_cast<int8_t>(en));
-      if (j == 0)
-        *reinterpret_cast<uint32_t*>(page + Page::kMass + 4 * row) = __float_as_uint(mnew);
-    }
+    //: the stores predicated in the instruction, never a branch around them
+    ops::store_global_u128_if(page + Page::kHi + row * kHiLine + 16 * j, sp::pack_hi8(m), live);
+    ops::store_global_u64_if(page + Page::kLo + row * kLoLine + 8 * j, sp::pack_lo8(m), live);
+    ops::store_global_u8_if(page + Page::kExp + row * kExpLeaf + (j >> 2),
+                            static_cast<uint8_t>(static_cast<int8_t>(en)), live && (j & 3) == 0);
+    ops::store_global_u32_if(page + Page::kMass + 4 * row, __float_as_uint(mnew), live && j == 0);
     const float scale = sp::pow2(en);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
@@ -556,29 +602,36 @@ struct Step {
   __device__ __forceinline__ void consume(uint8_t* slot, Acc<GROUP>& acc) const {
     const uint32_t word = *reinterpret_cast<const uint32_t*>(slot + kData);
     if (!__any_sync(0xffffffffu, (word & kPresent) != 0u)) return;
-    const bool whole = __any_sync(0xffffffffu, (word & kWhole) != 0u);
     const bool written = __any_sync(0xffffffffu, (word & kWritten) != 0u);
     const uint32_t at = ops::smem_addr(slot);
     const Entry<GROUP>* const head = reinterpret_cast<const Entry<GROUP>*>(slot + kData + 16);
-    if (whole) {
-      const Entry<GROUP>& e = head[0];
+    //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
+    const Entry<GROUP>& atom = head[0];
+    if (__any_sync(0xffffffffu, (word & kWhole) != 0u && (word & kWritten) != 0u)) {
 #pragma unroll 1
       for (int tr = 0; tr < 16 / kGroups; ++tr) {
         const int row = tr * kGroups + k;
         float r[GROUP];
 #pragma unroll
-        for (int g = 0; g < GROUP; ++g) r[g] = e.r[g] * amps[(1 + g) * kRows + e.row + row];
-        if (written) {
-          const Leaf s = leaf_at(
-              at + Page::kHi + row * kHiLine + 16 * j, at + Page::kLo + row * kLoLine + 8 * j,
-              at + Page::kExp + row * kExpLeaf + (j >> 2), at + Page::kMass + 4 * row, true);
-          write_leaf(s, e.page, row, true, e.w * amps[e.row + row], r, acc);
-        } else {
-          const uint32_t tail = at + 16 * kHiLine;
-          const Leaf s = leaf_at(at + row * kHiLine + 16 * j, 0u, tail + row * kExpLeaf + (j >> 2),
-                                 tail + (Page::kMass - Page::kExp) + 4 * row, false);
-          read_leaf(s, r, j == 0, acc);
-        }
+        for (int g = 0; g < GROUP; ++g) r[g] = atom.r[g] * amps[(1 + g) * kRows + atom.row + row];
+        const Leaf s =
+            leaf_at(at + Page::kHi + row * kHiLine + 16 * j, at + Page::kLo + row * kLoLine + 8 * j,
+                    at + Page::kExp + row * kExpLeaf + (j >> 2), at + Page::kMass + 4 * row, true);
+        write_leaf(s, atom.page, row, true, atom.w * amps[atom.row + row], r, acc);
+      }
+      return;
+    }
+    if (__any_sync(0xffffffffu, (word & kWhole) != 0u)) {
+      const uint32_t tail = at + 16 * kHiLine;
+#pragma unroll 1
+      for (int tr = 0; tr < 16 / kGroups; ++tr) {
+        const int row = tr * kGroups + k;
+        float r[GROUP];
+#pragma unroll
+        for (int g = 0; g < GROUP; ++g) r[g] = atom.r[g] * amps[(1 + g) * kRows + atom.row + row];
+        const Leaf s = leaf_at(at + row * kHiLine + 16 * j, 0u, tail + row * kExpLeaf + (j >> 2),
+                               tail + (Page::kMass - Page::kExp) + 4 * row, false);
+        read_leaf(s, r, j == 0, acc);
       }
       return;
     }
@@ -614,28 +667,31 @@ struct Step {
   //: @barrier-free
   __device__ __forceinline__ void walk(int head, int* claimed, Acc<GROUP>& acc) const {
     uint8_t* const ring = rings + static_cast<uint32_t>(warp * K) * kSlot;
+    //: every branch on a vote; a trip opens the position claimed a trip before and claims the next whatever the cursor
     Cursor c;
-    open(c, claim(claimed), head);
-    int ahead = c.valid ? claim(claimed) : 0;
+    int ahead = claim(claimed);
+    bool next = true;
     int si = 0, n = 0, idle = 0;
 #pragma unroll 1
     for (;;) {
       const int ci = si == K - 1 ? 0 : si + 1;
       uint8_t* const slot = ring + si * kSlot;
-      if (c.valid) {
+      if (__any_sync(0xffffffffu, next)) {
+        open(c, ahead, head);
+        ahead = claim(claimed);
+      }
+      if (__any_sync(0xffffffffu, c.valid)) {
         issue(c, slot);
-        //: the next item: this position's next leaves, or the next position (and its successor's claim)
-        const bool more = !c.whole && __any_sync(0xffffffffu, c.unit.live != 0u);
-        if (!more) {
-          open(c, ahead, head);
-          ahead = c.valid ? claim(claimed) : ahead;
-        }
+        //: the next item: this position's next leaves, or the next position
+        next = !__any_sync(0xffffffffu, !c.whole && c.unit.live != 0u);
       } else {
+        //: the claims ran out: no later claim is a position
         issue_none(slot);
+        next = false;
         ++idle;
       }
       ops::stage_commit();
-      if (n >= K - 1) {
+      if (__any_sync(0xffffffffu, n >= K - 1)) {
         ops::stage_wait<K - 1>();
         __syncwarp();
         consume(ring + ci * kSlot, acc);
@@ -666,51 +722,62 @@ struct Step {
 
     //: every warp's walk is done: the rings' bytes are the fold's (the issue edge of its tenancy)
     __syncthreads();
-    float* const fold = reinterpret_cast<float*>(rings);
-    if (lane < kLanes) {
+    //: the fold row: every lane of a channel's lanes stores its sums (the same words), the first its mass
+    const uint32_t fold = ops::smem_addr(rings);
 #pragma unroll
-      for (int g = 0; g < GROUP; ++g) {
-        float* const row = fold + (warp * GROUP + g) * kCols;
+    for (int g = 0; g < GROUP; ++g) {
+      const uint32_t row = fold + 4 * (warp * GROUP + g) * kCols;
 #pragma unroll
-        for (int ch = 0; ch < 8; ++ch) row[8 * lane + ch] = acc.ch[g][ch];
-        if (lane == 0) row[DV] = acc.m[g];
-      }
+      for (int ch = 0; ch < 8; ++ch) ops::store_shared_f32(row + 4 * (8 * j + ch), acc.ch[g][ch]);
+      ops::store_shared_f32_if(row + 4 * DV, acc.m[g], j == 0);
     }
     __syncthreads();
 
+    //: the CTA's sums, a thread a (head, column), the trips unrolled and predicated past the sums
     const int q0 = b * p.heads + hw * GROUP;
-#pragma unroll 1
-    for (int i = static_cast<int>(threadIdx.x); i < GROUP * kCols; i += kThreads) {
-      const int g = i / kCols, col = i - g * kCols;
+#pragma unroll
+    for (int r = 0; r < kSumTrips; ++r) {
+      const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+      const bool live = i < kSums;
+      const int at = live ? i : kSums - 1, g = at / kCols, col = at - g * kCols;
       float sum = 0.0f;
 #pragma unroll
-      for (int w = 0; w < kWarps; ++w) sum += fold[(w * GROUP + g) * kCols + col];
-      ops::red_global_add_f32(p.yacc + static_cast<int64_t>(q0 + g) * kCols + col, sum);
+      for (int w = 0; w < kWarps; ++w)
+        sum += ops::load_shared_f32(fold + 4 * ((w * GROUP + g) * kCols + col));
+      ops::red_global_add_f32_if(p.yacc + ((q0 + g) * kCols + col), sum, live);
     }
 
     //: THE HEAD'S JOIN: every thread's adds fenced, the CTA met, then thread 0 counts the visit done
     __threadfence();
     __syncthreads();
+    //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
     int done = 0;
-    if (threadIdx.x == 0) done = atomicAdd(p.queue + p.bh_w + head, 1);
+    if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
     if (!__syncthreads_or(threadIdx.x == 0 && done == p.visits - 1)) return;
     __threadfence();
+    //: a loop whose bound is the warp's (uniform, so no barrier), its loads the trip's own: the sums are read after
+    //: the join, one round trip a head
 #pragma unroll 1
-    for (int i = static_cast<int>(threadIdx.x); i < GROUP * kCols; i += kThreads) {
-      const int g = i / kCols, col = i - g * kCols;
-      const float* const sums = p.yacc + static_cast<int64_t>(q0 + g) * kCols;
-      const float y = __ldcg(sums + col) / (__ldcg(sums + DV) + p.eps);
-      if (col < p.d_v) p.y[static_cast<int64_t>(q0 + g) * p.d_v + col] = __float2bfloat16(y);
+    for (int base = 32 * warp; base < kSums; base += kThreads) {
+      const int i = base + lane;
+      const int at = i < kSums ? i : kSums - 1, g = at / kCols, col = at - g * kCols;
+      const float* const sums = p.yacc + (q0 + g) * kCols;
+      //: the output's division at 2 ulp (`__fdividef`), far inside its bf16 rounding
+      const float y = __fdividef(__ldcg(sums + col), __ldcg(sums + DV) + p.eps);
+      ops::store_global_u16_if(p.y + ((q0 + g) * p.d_v + col),
+                               __bfloat16_as_ushort(__float2bfloat16(y)), i < kSums && col < p.d_v);
     }
     __syncthreads();
-#pragma unroll 1
-    for (int i = static_cast<int>(threadIdx.x); i < GROUP * kCols; i += kThreads)
-      p.yacc[static_cast<int64_t>(q0 + i / kCols) * kCols + i % kCols] = 0.0f;
-    if (threadIdx.x == 0) {
-      p.queue[head] = 0;
-      p.queue[p.bh_w + head] = 0;
-      p.queue[2 * p.bh_w + head] = ctl->positions;
+#pragma unroll
+    for (int r = 0; r < kSumTrips; ++r) {
+      const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+      ops::store_global_u32_if(p.yacc + (q0 * kCols + (i < kSums ? i : 0)), 0u, i < kSums);
     }
+    const bool first = threadIdx.x == 0;
+    ops::store_global_u32_if(p.queue + head, 0u, first);
+    ops::store_global_u32_if(p.queue + p.bh_w + head, 0u, first);
+    ops::store_global_u32_if(p.queue + 2 * p.bh_w + head, static_cast<uint32_t>(ctl->positions),
+                             first);
   }
 
   //: THE STEP'S VISITS, the kernel's body and the lab's, `tracer` marking each part of a visit -- see
@@ -721,11 +788,17 @@ struct Step {
     geometry();
 #pragma unroll 1
     for (;;) {
-      if (threadIdx.x == 0) ctl->ticket = atomicAdd(cursor, 1);
+      if (warp == 0)
+        ops::store_shared_u32_if(
+            ops::smem_addr(&ctl->ticket),
+            static_cast<uint32_t>(ops::atom_global_add_lead(cursor, 1, lane == 0)), lane == 0);
       __syncthreads();
+      //: every thread reads the one ticket: the exit is a vote, so the visit loop's branch is the warp's
       const int ticket = ctl->ticket;
-      if (ticket >= p.bh_w * p.visits) break;
-      const int w = ticket % p.bh_w, b = w / p.write_heads, hw = w % p.write_heads;
+      if (__all_sync(0xffffffffu, ticket >= p.bh_w * p.visits)) break;
+      //: the ticket's write head, sequence and head by the host's divisors: no device division
+      const int w = ticket - static_cast<int>(divide(ticket, p.by_bh_w)) * p.bh_w;
+      const int b = static_cast<int>(divide(w, p.by_write_heads)), hw = w - b * p.write_heads;
 
       tracer.phase(kPhasePrologue);
       stage(b, hw);

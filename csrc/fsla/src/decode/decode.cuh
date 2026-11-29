@@ -28,13 +28,33 @@ struct DecodePlan {
                 "the step's CTA is whole warps, at most 1024 threads");
 };
 
-//: one operand's address as the producer left it: a `[B, 1, heads, w]` view's strides, in elements
+//: one operand's address as the producer left it: a `[B, 1, heads, w]` view's strides, in elements, 32-bit: the entry
+//: refuses a view whose farthest element is 2^31 elements or more past its base -- see docs/internals/decode/decode.md#decodeparams
 struct Span {
   const void* base;
-  int64_t sb;
-  int64_t sh;
-  int64_t sw;
+  int32_t sb;
+  int32_t sh;
+  int32_t sw;
 };
+
+//: A DIVISOR MADE ONCE ON THE HOST: `n / d` for every `0 <= n < 2^31` as `(umulhi(n, m) >> s) + n x one`, `m` =
+//: `ceil(2^(31 + l) / d)` and `s = l - 1` for `l = ceil(log2 d)` (Granlund and Montgomery's round-up multiplier, which
+//: fits 32 bits at a 31-bit numerator); `d = 1` is `one` alone -- see docs/internals/decode/decode.md#decodeparams
+struct Divisor {
+  uint32_t m;
+  uint32_t s;
+  uint32_t one;
+};
+
+inline Divisor divisor_of(int d) {
+  if (d <= 1) return Divisor{0u, 0u, 1u};
+  int l = 0;
+  while ((int64_t{1} << l) < d) ++l;
+  const uint64_t big = uint64_t{1} << (31 + l);
+  return Divisor{
+      static_cast<uint32_t>((big + static_cast<uint64_t>(d) - 1) / static_cast<uint64_t>(d)),
+      static_cast<uint32_t>(l - 1), 0u};
+}
 
 //: EVERY POINTER AND EXTENT ONE STEP NEEDS -- see docs/internals/decode/decode.md#decodeparams
 struct DecodeParams {
@@ -51,11 +71,13 @@ struct DecodeParams {
   int widths[kMaxLevels];       // B_l, declared order
   int row_offsets[kMaxLevels];  // into the flattened per-level rows
   int stored[kMaxLevels];       // the declared level at storage position k, outermost first
-  int64_t atoms;                // the pages a write head
-  int bh_w;                     // B H_w: the write heads, the queue's extent
-  int heads;                    // H, the query heads a sequence
-  int write_heads;              // H_w
-  int d_v;                      // the call's value width (the arm's DV pads it)
+  int atoms;        // the pages a write head (the state's B H_w x atoms pages are under 2^31)
+  int bh_w;         // B H_w: the write heads, the queue's extent
+  int heads;        // H, the query heads a sequence
+  int write_heads;  // H_w
+  Divisor by_bh_w;  // a ticket's write head: `ticket mod B H_w`
+  Divisor by_write_heads;  // a write head's sequence and head: `w / H_w`, `w mod H_w`
+  int d_v;                 // the call's value width (the arm's DV pads it)
   int levels;
   int ctas;
   int visits;  // the CTAs that visit each write head (`plan::decode_grid`)

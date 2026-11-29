@@ -16,13 +16,9 @@ DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildT
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over
 #: the 32 arms (docs/internals/decode/decode_kernel.md#sass-read)
 DECODE_DECLARATIONS = [
-    arm_declaration("loop_convergence", 63, "the visit loop's joins (a visit's first thread claims it, the finish's join and its head's last visit) and the walk's: " +
-                                            "a lane's claim of a position, the lane group's and the first lane's header and leaf stores, the trips of a whole atom's " +
-                                            "leaves and the stage's and lists' chunk loops; owed to the convergence sweep, each site fixed or justified"),
-    arm_declaration("load_in_trip", 4, "once a visit: the stage reads the digits and the scale it loaded (the prologue's one round trip a chunk), and the finish its query heads' sums"),
-    arm_declaration("expansion_integer_division", 6, "once a visit: the visit's head and sequence from its ticket (2), and each level's list length's inverse " +
-                                                     "`(2^32 - 1) / n + 1` (D), the exact mixed radix's (docs/internals/decode/decode_kernel.md#exact)", arch = "sm_90a"),
-    arm_declaration("expansion_wide_integer", 11, "the operand views' 64-bit strides (torch's, a `Span`) in the stage and the plane's 64-bit page address in a unit's resolve; " +
-                                                  "owed to the expansion sweep, the views' strides made 32-bit at the entry", arch = "sm_90a"),
-    arm_declaration("expansion_float_division", 1, "the head's last visit: an output's `num / (den + eps)`, once a query head's channel", arch = "sm_90a"),
+    arm_declaration("loop_convergence", 14, "every site's cause read on the desk (docs/internals/decode/decode_kernel.md#convergence): the walk's two claims (2 each: " +
+                                            "the assembler wraps a one-lane global atomic, aggregated over the warp, in a convergence region however it is written), " +
+                                            "a whole written atom's trip loop (2), and once a visit the term table's warp (2, the arms of G > 1 and D 2 to 4), " +
+                                            "the CTA's sums past its threads (2 a trip of 512), the head's join (2) and its last visit (2)"),
+    arm_declaration("load_in_trip", 2, "once a head, its last visit: the finish reads its query heads' sums after the join, one round trip"),
 ]

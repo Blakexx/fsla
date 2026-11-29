@@ -52,8 +52,13 @@ __device__ __forceinline__ uint32_t lane_ballot(bool pred) {
 template <int Warps>
 __device__ __forceinline__ int uniform_warp() {
   static_assert(Warps > 0 && (Warps & (Warps - 1)) == 0, "a CTA is a power of two of warps");
-  constexpr int kBits = Warps == 1 ? 0 : (Warps == 2 ? 1 : (Warps == 4 ? 2 : 3));
-  static_assert(Warps == (1 << kBits), "a CTA is one, two, four or eight warps");
+  constexpr int kBits = Warps == 1    ? 0
+                        : Warps == 2  ? 1
+                        : Warps == 4  ? 2
+                        : Warps == 8  ? 3
+                        : Warps == 16 ? 4
+                                      : 5;
+  static_assert(Warps == (1 << kBits), "a CTA is one to 32 warps, a power of two");
   int w = 0;
 #pragma unroll
   for (int b = 0; b < kBits; ++b)
