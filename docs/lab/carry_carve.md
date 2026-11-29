@@ -8,32 +8,54 @@ What does the carry's carve cost on the device, once a call? The carve is the wo
 tiles, the least binding floor taken ([the carve](../architecture/hopper-carry.md#carve): "computed on the device once a call into
 the workspace").
 
-THE FORM. One CTA of 512 threads. THE TABLES: each side's every tile code priced, an entry a thread (`carry_price_entry`), into
-global memory; THE BOXES, behind one barrier: a box a thread solved over the tables (`CarryTable`), the least by a tree in shared
-memory. Two rows a cell, the tables alone and the whole search, timed as the CTA's span; the whole search's box, tiles, stream and
-cycles checked against the same header's search on the host. The cells, the ruled form (refined, square): the design cell (two levels
-of 256, write sparse on level 0, read on level 1), the same at eight read heads, four levels of 16 alternating, and the design cell at
-`d_v` 32.
+THE FORM. One CTA of 512 threads, the table in shared memory (an entry a side's code, 64 bytes: the five streams, the tile's share,
+a key's binomial), the ruled form (the refined supply, the square mapping), the kernel compiled for the call's levels (2, 3 or 4).
+Seven phases behind barriers: THE KEYS, a thread a side's code -- its key ([`carry_work.md#keys`](../internals/common/plan/carry_work.md#keys)),
+its share by squaring, a key's span -- the chunks and the boxes claimed in thread order by one scan of the CTA; THE CHUNKS, a thread
+a 16-term chunk of a key's span ([the binomial](../internals/common/plan/carry_work.md#binomial)); THE JOINS, a thread a key, its
+chunks from the top; THE ENTRIES, a thread a side's code at its key's share and binomial; THE FREE TILES, a thread a box's side (the
+readout's in the even warps, the fold's in the odd); THE BOXES, a lane a box, its tile rule a round at a time
+([the rule](../internals/common/plan/carry_work.md#tile-rule)) until a vote says every solve has ended; THE LEAST, one warp's
+shuffles. Two rows a cell, the table alone and the whole search, timed as the CTA's span; the whole search's box, tiles, stream and
+cycles checked against the same header's search on the host. The cells: the desk's twelve (`desk.cells()` and the design at
+`d_v` 32).
 
-AS COMPILED (sm_90a, `bazel build //measure/lab:carry_carve`): a thread's search keeps a stack frame (368 bytes the tables alone,
-848 the whole search) and its loops hold the toolkit's joins (236 and 432), both declared; the binomial's loop is unrolled four times,
-154 and 153 instructions a four terms (fold and readout: 32 `DFMA`, 12 `DMUL`, 12 `I2F` and the divisions' guards), about 38.5 a term.
+AS COMPILED (sm_90a, `bazel build //measure/lab:carry_carve`): no stack frame and no convergence instruction in a loop in any of the
+six kernels, both declared 0; 105 to 115 registers the whole search, 60 to 67 the table alone. What it took, each read off the
+SASS: a kernel parameter whose member is chosen through a pointer is copied to the stack (the densities are chosen a level at a
+time, the parameters `__grid_constant__`); a select over levels that reads `a[l]` at `l == inner` is turned back into a run-time
+index; a short-circuit or a ternary around an expensive operand becomes a branch and its join (the device's operands are computed
+whatever the choice); a double division calls a slow path (a reciprocal's approximation and two Newton steps, shifts for powers of
+two); a shared atomic is aggregated by the toolkit into a vote, shuffles and a branch around the lanes (the claims are a scan), and a
+64-bit shared add is a compare-and-swap loop.
 
-<a id="prediction"></a>THE PREDICTION, written before any run, cycles a call at the SM's clock, from the loop counts `plan_tool
---carry-carve` reports (its `search` block: the entries, the most terms an entry's sum takes, the most table reads a box's solve
-takes, the boxes). THE TABLES are issue-bound: a warp's work is its passes times its worst lane's terms times 38.5, plus about 1,500
-instructions an entry outside the sum (three log-gammas, a power a level, a log and an exponential), at most four warps a scheduler
-and the busiest scheduler's sum the time. THE BOXES run in one warp, a box a lane: a table read is a dependent L2 hit (about 260
-cycles) beside about 300 instructions of the tile rule at about 1.5 cycles each, about 700 cycles a read.
+<a id="prediction"></a>THE PREDICTION, written before any run, cycles a call at the SM's clock, from the build's SASS (a loop body's
+instructions an item, by the call's levels D = 2, 3, 4: a key 390 / 467 / 552, a chunk 204 with 100 doubles, a join 16 a chunk and 35
+a key, an entry 240 / 353 / 448 (fold) and 204 / 253 / 306 (readout), a box's free tiles 420 (readout) and 230 (fold), a round 172 /
+210 / 249, a box's start and end 250) and the loop counts `plan_tool --carry-carve` reports (its `search` block). A phase spread over
+warps costs its busiest scheduler's warps' larger of instructions and twice their doubles (a double holds its quadrant's FP64 pipe
+two cycles); a warp with no item skips by a vote. A LONE warp (the boxes', the free tiles') issues at about 1.3 cycles an instruction
+(ESTIMATED, its dependent chains) and waits 25 cycles of a shared load a round; a barrier 30.
 
-| cell | entries | most terms an entry | boxes | most reads a box | the tables | the whole search | warp instructions |
-|---|---|---|---|---|---|---|---|
-| the design cell | 98 | 382 | 5 | 55 | ~32,000 | ~72,000 (~35 us) | ~115,000 |
-| eight read heads | 98 | 1,069 | 5 | 46 | ~85,000 | ~120,000 (~59 us) | ~270,000 |
-| four levels of 16 | 790 | 387 | 18 | 55 | ~164,000 | ~224,000 (~110 us) | ~675,000 |
-| the design cell at `d_v` 32 | 113 | 382 | 5 | 46 | ~32,000 | ~67,000 (~33 us) | ~110,000 |
+| cell | entries | keys with a sum | chunks | boxes | most rounds a box | the table | the whole search | us | the desk's floor, us |
+|---|---|---|---|---|---|---|---|---|---|
+| the design cell | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (2.4%) | 148.3 |
+| eight read heads | 98 | 18 | 359 | 5 | 13 | ~3,600 | ~7,900 | ~3.9 (0.9%) | 433.0 |
+| (256,256) sparse | 98 | 54 | 207 | 5 | 5 | ~2,300 | ~4,600 | ~2.3 (4.2%) | 53.8 |
+| (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 11 | ~3,200 | ~7,000 | ~3.5 (2.3%) | 149.2 |
+| (256,256) dense | 98 | 0 | 0 | 5 | 15 | ~1,400 | ~6,300 | ~3.1 (0.2%) | 1,688 |
+| (64,64,16) alternating | 302 | 14 | 176 | 6 | 15 | ~5,000 | ~10,600 | ~5.2 (3.0%) | 170.7 |
+| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,200 | ~8,200 | ~4.0 (5.7%) | 69.8 |
+| four levels of 16, alternating | 790 | 10 | 130 | 18 | 17 | ~11,000 | ~18,000 | ~8.9 (1.4%) | 641.9 |
+| four levels of 16, sparse | 790 | 85 | 738 | 18 | 8 | ~13,800 | ~17,700 | ~8.7 (5.9%) | 145.9 |
+| the design at 16K tokens | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (9.7%) | 37.1 |
+| the design at 256K tokens | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (0.6%) | 593.4 |
+| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 11 | ~2,500 | ~6,300 | ~3.1 (3.5%) | 89.6 |
 
-That is 14 to 24% of the carry's own desk floor at those cells (148, 433, 642 and 89.6 us,
-[`hopper-carry.md`](../architecture/hopper-carry.md#target)): the search is cut before a kernel reads it once a call.
+THE TARGET was at most 3% of the desk's floor at every desk cell: met at 7 of the 12, missed at five (the design at 16K tokens the
+most, its floor a quarter of the design's and the search's work the design's). The search before this cut, priced the same way from
+its loop counts, was 35, 59, 110 and 33 us at the design, eight read heads, four levels of 16 and `d_v` 32 (24, 14, 17 and 37%). The
+boxes' rounds are the most of what is left (4,100 of the design's 7,300 cycles), then the keys at four levels; the next cuts are
+OPEN ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 
-NOT MEASURED: the experiment has not run (it runs on the next H100 hold).
+NOT MEASURED: the experiment has not run (it runs on the next H100 hold: `bazel run //measure/lab:carry_carve.run`).

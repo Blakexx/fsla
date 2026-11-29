@@ -308,6 +308,8 @@ void print_carry_carve(const std::string& text) {
   c.budget = static_cast<int>(part[3][3]);
   c.inner = static_cast<int>(part[3][6]);
   if (carry_step_index(c.dv) < 0) refuse("--carry-carve: a channel share is 8, 16, 32 or 64");
+  if (c.heads < 1 || c.heads > kCarveMaxReadHeads)
+    refuse("--carry-carve: a write head has 1 to 8 read heads (the interface's)");
   if (c.inner < 0 || c.inner >= c.levels)
     refuse("--carry-carve: the innermost level is one of the levels");
   const CarryForm f{static_cast<CarrySupply>(part[4][0]), static_cast<CarryMapping>(part[4][1]),
@@ -315,76 +317,79 @@ void print_carry_carve(const std::string& text) {
   const CarryRates r = carry_card_rates();
   const CarryDirect direct{&c, &r, &f};
 
-  //: the device's tables, each side's every code priced; the terms the entries' sums take
+  //: the device's table, built as its threads build it: each side's keys' shares and binomials (their chunks counted), then every priced code's entry at its key's
   const int codes = carry_codes(c);
-  std::vector<CarryPrice> fold(codes), read(codes);
-  std::int64_t entries = 0, terms = 0, most_terms = 0;
-  for (int code = 0; code < codes; ++code) {
-    for (int side = kCarryFold; side <= kCarryRead; ++side) {
-      if (!carry_price_entry(c, r, f, side, code, side == kCarryFold ? &fold[code] : &read[code]))
-        continue;
-      int t[kCarryMaxLevels];
-      carry_shape_of(c, code, t);
-      const double p = carry_p_tile(side == kCarryFold ? c.write_p : c.read_p, t, c.levels);
-      const std::int64_t n =
-          side == kCarryFold ? std::int64_t{r.window} : std::int64_t{c.heads} * r.window;
-      std::int64_t lo = 0, hi = -1;
-      if (p > 0 && p < 1) carry_e_ceil_span(n, p, &lo, &hi);
+  std::vector<double> cells(static_cast<std::size_t>(2) * kCarryEntry * codes, 0.0);
+  const auto row = [&](int side, int which, int code) -> double& {
+    return cells[static_cast<std::size_t>(carry_table_at(codes, side, code, which))];
+  };
+  std::int64_t entries = 0, keys = 0, sums = 0, chunks = 0, most_chunks = 0;
+  for (int side = kCarryFold; side <= kCarryRead; ++side) {
+    const std::int64_t n = carry_side_n(c, r, side);
+    for (int code = 0; code < codes; ++code) {
+      const CarryItem it = carry_item(c, f, side, code);
+      if (!it.priced || it.key != code) continue;
+      const double P = it.p;
+      const CarryKeySum k = carry_key_sum(n, P);
+      row(side, kCarryRowP, code) = P;
+      row(side, kCarryRowE, code) = carry_e_ceil(n, P, carry_side_k(side));
+      ++keys;
+      sums += k.chunks > 0 ? 1 : 0;
+      chunks += k.chunks;
+      most_chunks = k.chunks > most_chunks ? k.chunks : most_chunks;
+    }
+    for (int code = 0; code < codes; ++code) {
+      const CarryItem it = carry_item(c, f, side, code);
+      if (!it.priced) continue;
+      const double P = row(side, kCarryRowP, it.key), E = row(side, kCarryRowE, it.key);
+      const CarryWork w = carry_entry(c, r, f, side, it.t, P, E);
+      for (int s = 0; s < kCarryStreams; ++s) row(side, s, code) = w.cost[s];
+      row(side, kCarryRowP, code) = P;
       ++entries;
-      terms += hi - lo + 1;
-      most_terms = hi - lo + 1 > most_terms ? hi - lo + 1 : most_terms;
     }
   }
-  const CarryTable table{&c, fold.data(), read.data()};
-
-  struct Counted {
-    const CarryTable* table;
-    std::int64_t* reads;
-
-    CarryWork operator()(int side, const int* t) const {
-      ++*reads;
-      return (*table)(side, t);
-    }
-  };
+  const CarryTable table{cells.data(), codes};
 
   CarrySolve s{};
-  int boxes = 1;
-  std::int64_t reads = 0, most_reads = 0;
+  int boxes = 1, most_rounds = 0;
+  std::int64_t rounds = 0;
   bool agree = true;
+  const auto same = [](const CarrySolve& a, const CarrySolve& b) {
+    bool out = a.cycles == b.cycles && a.stream == b.stream;
+    for (int l = 0; l < kCarryMaxLevels; ++l) {
+      out = out && a.box[l] == b.box[l] && a.fold_tile[l] == b.fold_tile[l]
+            && a.read_tile[l] == b.read_tile[l];
+    }
+    return out;
+  };
   if (part.size() == 8) {
     for (std::size_t l = 0; l < levels; ++l) {
       s.box[l] = static_cast<int>(part[5][l]);
       s.fold_tile[l] = static_cast<int>(part[6][l]);
       s.read_tile[l] = static_cast<int>(part[7][l]);
     }
+    for (std::size_t l = levels; l < kCarryMaxLevels; ++l)
+      s.box[l] = s.fold_tile[l] = s.read_tile[l] = 1;
     s.fold = carry_fold(c, r, f, s.fold_tile);
     s.read = carry_read(c, r, f, s.read_tile);
     s.publish = carry_publish(c, r);
     s.total = carry_add(carry_add(s.fold, s.read), s.publish);
-    s.cycles = carry_binding(s.total, r, carry_l2_rate(c, r), &s.stream);
+    s.cycles = carry_binding(s.total.cost, carry_scales(c, r), &s.stream);
   } else if (part.size() == 6) {
     int box[kCarryMaxLevels] = {1, 1, 1, 1};
     for (std::size_t l = 0; l < levels; ++l) box[l] = static_cast<int>(part[5][l]);
     s = carry_solve(c, r, f, direct, box);
-    const CarrySolve t = carry_solve(c, r, f, Counted{&table, &reads}, box);
-    most_reads = reads;
-    agree = t.cycles == s.cycles && t.stream == s.stream;
+    const CarrySolve t = carry_solve(c, r, f, table, box);
+    rounds = most_rounds = t.rounds;
+    agree = same(s, t);
   } else {
-    s = carry_search(c, r, f, direct, &boxes);
+    s = carry_search(c, r, f, direct, &boxes, nullptr);
+    const CarrySolve t = carry_search(c, r, f, table, nullptr, &most_rounds);
     for (int code = 0; code < codes; ++code) {
       int box[kCarryMaxLevels];
-      if (!carry_box_at(c, code, box)) continue;
-      std::int64_t one = 0;
-      carry_solve(c, r, f, Counted{&table, &one}, box);
-      reads += one;
-      most_reads = one > most_reads ? one : most_reads;
+      if (carry_box_at(c, code, box)) rounds += carry_solve(c, r, f, table, box).rounds;
     }
-    const CarrySolve t = carry_search(c, r, f, table, nullptr);
-    agree = t.cycles == s.cycles && t.stream == s.stream;
-    for (int l = 0; l < kCarryMaxLevels; ++l) {
-      agree = agree && t.box[l] == s.box[l] && t.fold_tile[l] == s.fold_tile[l]
-              && t.read_tile[l] == s.read_tile[l];
-    }
+    agree = same(s, t);
   }
   const CarryFloor fl = carry_call_floor(c, r, s.total, static_cast<int>(part[3][4]), part[3][5]);
   std::string rows;
@@ -399,16 +404,18 @@ void print_carry_carve(const std::string& text) {
       "{\"box\": %s, \"fold_box\": %s, \"fold_tile\": %s, \"read_tile\": %s, \"binding\": \"%s\", "
       "\"cycles\": %.17g, \"fold\": %s, \"read\": %s, \"publish\": %s, \"total\": %s, "
       "\"call\": {\"us\": %.17g, \"binding\": \"%s\", \"rows\": {%s}, \"ctas\": %lld, \"waves\": %lld, "
-      "\"windows\": %lld}, \"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"terms\": %lld, "
-      "\"most_terms\": %lld, \"reads\": %lld, \"most_reads\": %lld, \"tables_agree\": %s}}\n",
+      "\"windows\": %lld}, \"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"keys\": %lld, "
+      "\"sums\": %lld, \"chunks\": %lld, \"most_chunks\": %lld, \"rounds\": %lld, \"most_rounds\": %d, "
+      "\"tables_agree\": %s}}\n",
       json_list(s.box, L).c_str(), json_list(s.fold_box, L).c_str(),
       json_list(s.fold_tile, L).c_str(), json_list(s.read_tile, L).c_str(),
       kCarryStreamNames[s.stream], s.cycles, work_json(s.fold).c_str(), work_json(s.read).c_str(),
       work_json(s.publish).c_str(), work_json(s.total).c_str(), fl.us, kCarryStreamNames[fl.row],
       rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
       static_cast<long long>(fl.windows), boxes, codes, static_cast<long long>(entries),
-      static_cast<long long>(terms), static_cast<long long>(most_terms),
-      static_cast<long long>(reads), static_cast<long long>(most_reads), agree ? "true" : "false");
+      static_cast<long long>(keys), static_cast<long long>(sums), static_cast<long long>(chunks),
+      static_cast<long long>(most_chunks), static_cast<long long>(rounds), most_rounds,
+      agree ? "true" : "false");
 }
 
 //: THE CARVE of one call: the levels' width bits, the write side's densities and each read head's (comma lists of one length, the read heads' apart by `/`), as one JSON object of the carve's fields and the launch's counts of its widths

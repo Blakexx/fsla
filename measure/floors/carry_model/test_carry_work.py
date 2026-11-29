@@ -26,8 +26,8 @@ for _k, _v in _DESK.items():
 
 HERE = Path(__file__).resolve().parent
 TOOL = HERE.parents[2] / "csrc" / "fsla" / "plan_tool"
-#: the work function's sums take the binomial's terms by their ratio, the desk each by its log-gammas: 8.8e-12 is the
-#: largest relative difference of any number over every cell and form (`match_table`); the bound stated is 1e-9
+#: the work function's sums run over a narrower span, renormalized, in 16-term chunks; the desk takes each term by its log-gammas:
+#: 5.8e-12 is the largest relative difference of any number over every cell and form (`match_table`); the bound stated is 1e-9
 TOLERANCE = 1e-9
 SUPPLY = {"self": 0, "self_low": 1, "staged": 2, "refined": 3}
 MAPPING = {"square": 0, "line": 1}

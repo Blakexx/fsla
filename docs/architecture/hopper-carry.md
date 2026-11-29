@@ -77,14 +77,15 @@ then the fold of the window's writes into the state.
   measured miss corrects the carve and the floor together. The desk model's Python (`desk.py`'s `best_box`) is the reference the C++
   reproduces cell for cell. BUILT: the work function and its search, `csrc/fsla/src/common/plan/carry_work.h`
   ([`carry_work.md`](../internals/common/plan/carry_work.md)), the box of every cell of the desk's in every form it prices the desk's,
-  its numbers within 1e-9 (8.8e-12 at most), held in the gate by `test_carry_work.py`; the box holds the state's storage-innermost
+  its numbers within 1e-9 (5.8e-12 at most), held in the gate by `test_carry_work.py`; the box holds the state's storage-innermost
   level at 16 digits (R20), which the desk's search now holds too. THE CARD'S RATES COME FROM warpline's public facts module through
   fsla's hardware descriptor (RULED 2026-11-29; Blake: "then its fine for us to use those in our descriptor system"); the work
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
-  adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
-  about 72,000 cycles a call at the design cell, 14 to 24% of the carry's own desk floor at the cells priced -- it is cut before a
-  kernel reads it once a call. NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
+  adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
+  from the cut search's SASS: about 7,300 cycles a call at the design cell (2.4% of the carry's desk floor), within 3% of the floor
+  at 7 of the 12 desk cells and 3.5 to 9.7% at the other five (the design at 16K tokens the most: its floor is a quarter of the
+  design's, the search's work the design's). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
   facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
   the function through warpline; the code's kernels apportion 512 leaves (`kCtaLeaves`) by doublings
   ([`cta_carve.md`](../internals/common/plan/cta_carve.md)).
@@ -302,8 +303,8 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
    [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
-   floor gate pricing it through warpline; the search cut to a cost a call can carry, measured on the device
-   ([`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
+   floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT, predicted within 3% of the floor at
+   7 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
 2. The mask pass keyed by the tile, in the form the two forms' pricing picks.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
