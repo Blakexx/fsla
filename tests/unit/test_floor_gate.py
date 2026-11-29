@@ -62,7 +62,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
                                  "package_name": staticmethod(lambda: "measure/floors")})
     namespace = {"CELLS": facts(), "fail": fail, "json": type("json", (), {"encode": staticmethod(json.dumps)}),
                  "write_file": lambda **kw: cells.append(kw), "attr": _Attr(), "native": native,
-                 "rule": lambda **kw: (lambda **call: runs.append(call)),
+                 "rule": lambda **kw: (lambda **call: runs.append(call)), "VENV": "@fsla_env//:venv",
                  "warpline_floor_bound": lambda **kw: bounds.append(kw), "warpline_compare_test": lambda **kw: tests.append(kw)}
     source = "\n".join(line for line in MACROS.read_text().splitlines() if not line.startswith("load("))
     exec(compile(source, str(MACROS), "exec"), namespace)  # noqa: S102 -- the tree's own macro file
@@ -109,7 +109,7 @@ GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
 #: standard counters, a kernel no work function prices yet)
 ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "factor_forward"),
         "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
-        "decode_step": ("decode_step", "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32", "standard"),
+        "decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard")}
 
 

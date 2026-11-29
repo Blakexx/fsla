@@ -112,12 +112,10 @@ def carry_plan(fx) -> Launch:
     """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/internals/carry_plan/carry_plan.md):
     the search over the cell's density and the writers' range words over its masks, one cooperative launch, as the carry's call
     shape hands it -- the batch-heads of each side, the tokens, the state's storage-innermost level (its level order's last) and
-    the arm's channel share (the widest of 64 to 8 dividing d_v, `prefill_channel_share`). The workspace is made zeroed and
-    first written here (`plan_carry`, the launch's first call): the launch leaves its flag words zero, so every call does the
-    same work on it. A shape outside the launch's contract is refused by the launch, by name."""
+    the arm's channel share (the widest step of 64 to 8 dividing d_v: the host's `prefill_channel_share`, which has no Python
+    face). Each call is the op's, its workspace made zeroed by it; a shape outside the launch's contract is refused by name."""
     from fsla._state import level_order
-    from fsla.ops import carry_plan as plan_ops
-    from fsla.ops._ext import extension
+    from fsla.ops.carry_plan import plan_carry
     from measure.cells import realize
 
     spec = fx["cell"]
@@ -126,16 +124,11 @@ def carry_plan(fx) -> Launch:
     share = max((n for n in (8, 16, 32, 64) if values.width % n == 0), default=0)
     inner = level_order(routes.topology)[-1]
     widths = list(spec.routing.topology)
-    workspace = plan_ops.plan_carry(masks, density, widths, heads, routes.tokens, inner, share)
-    present = [(side * 4 + level, mask) for side, name in enumerate(("read", "write"))
-               for level, mask in enumerate(getattr(masks, name)) if mask is not None]
-    ext = extension()
 
     def run():
-        ext.carry_plan([m for _, m in present], [s for s, _ in present], widths, list(heads), routes.tokens, inner, share, -1,
-                       density, workspace)
-        return workspace
+        return plan_carry(masks, density, widths, heads, routes.tokens, inner, share)
 
+    run()
     return Launch(call=run)
 
 

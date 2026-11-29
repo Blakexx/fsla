@@ -17,7 +17,7 @@ met:
 | `budget` | a budget line in the kernel's budget file (KERNEL_STANDARDS §19) |
 | `phases` | a phase ledger the kernel books, and the test or tool that reads it (§22) |
 | `manifest` | the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation, `//:static_manifest` ([`sass_gate.md`](sass_gate.md#manifest): the kernel a presence of the declarations, so a refusal fails `//:library`); every perf-cell row takes it as an input and stores it beside its run manifests. Never owed |
-| `stamps` | the kernel's coarse marks behind the compile-time switch, `//:library_stamped` ([`../common/trace.md`](../common/trace.md)): its two launch edges and its rows' bind in its source, and its place in the stamped variant's clock gate (`STAMPED_KERNELS`), which requires both clocks in it; the shipped build's clock gate refuses any. Never owed |
+| `stamps` | the kernel's coarse marks behind the compile-time switch, `//:library_stamped` ([`../common/trace.md`](../common/trace.md)): its place in the stamped variant's clock gate (`STAMPED_KERNELS`, the source's kernels that stamp both launch edges and bind their rows), which requires both clocks in it; the shipped build's clock gate refuses any. Never owed |
 | `runs` | the kernel's PERF-CELL ROW, `//measure/floors:<row>.perf_run`: a `perf_run` of `measure/floors/BUILD.bazel`, its stamped and profiled runs' manifests on a central cell, the static manifests beside them, its stamped records read by `bazel run //tools:lab -- trace <row>.perf_run` ([`floor.md`](floor.md#the-runs)) |
 | `stored` | the row's sample STORED at its producing target's label and held by the pinned data, `@fsla//measure/floors:<row>.perf_run`, the record the floor gate reads ([`floor.md`](floor.md#the-stored-record)) |
 | `floor` | the kernel's floor gate on its perf cell, `//measure/floors:<name>_floor`: a `kernel_floor` of `measure/floors/BUILD.bazel` (§28, [`floor.md`](floor.md)), the run-time checkers over the stored record's run manifests |
@@ -39,8 +39,8 @@ three that need a device are owed until a card has run and the data pin holds th
 One finding per UNDECLARED gap: a kernel the declaration does not name (at the kernel's own `file:line`), a declared
 kernel the source no longer defines, an obligation left blank, a pointer that resolves to nothing -- a deleted test,
 a renamed test in a sanitizer row, a budget file that is gone, a perf-cell row that is not declared --, an `owed` entry of a
-`NEVER_OWED` obligation, a `stamps` pointer whose kernel lacks an edge, its bind or its place in the clock gate's
-`STAMPED_KERNELS`, and a kernel of that list the declaration does not point at the stamped variant. `tools/lint/ratchet.py coverage` gates them, so a new kernel fails the commit until it is declared and a
+`NEVER_OWED` obligation, a `stamps` pointer whose kernel is not in the clock gate's `STAMPED_KERNELS`, and a kernel of that
+list the declaration does not point at the stamped variant. `tools/lint/ratchet.py coverage` gates them, so a new kernel fails the commit until it is declared and a
 pointer that breaks fails it. OWED entries are the backlog: printed with their reasons and counted, never findings,
 because a new kernel necessarily lands owing (no budget yet) and each owed line is a
 reviewed line of the declaration. Paying one replaces it with a pointer.

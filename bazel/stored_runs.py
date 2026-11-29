@@ -6,11 +6,10 @@ perf-cell row's record in the pinned data (fsla-results at MODULE.bazel's `envir
 handed in), and in it the kernel's launch of the stamped run and of the profiled run, each written where the floor gate names
 them. No device: the gate reads the record the store holds and never reruns the GPU.
 
-A sample is the store's (`fsla_devtools.results`): its index `<label path>/<run>.json` (`ok`, `label`, `run`) beside its directory
-`<label path>/<run>/`, whose parts are the row's runs (tools/perf_run.py's `sample`): `profiled/launch<i>.run.manifest.json` and
-`stamped/launch<i>.run.manifest.json`, a launch each, in the order the launches ran. A launch is the kernel's where its manifest's
-kernel place (`places[...]`, `"kernel": true`) is the kernel's function (`tools/kernels.py`'s `function_name`); the gate's is its
-`--ordinal`th among them. The NEWEST sample is the greatest run id (the store's ids begin with their UTC time) whose index says `ok`.
+A sample is read by the results store's own reader (`fsla_devtools.results.Store`, newest first): its parts are the row's runs
+(tools/perf_run.py's `sample`), `profiled/launch<i>.run.manifest.json` and `stamped/launch<i>.run.manifest.json`, a launch each,
+in the order the launches ran. A launch is the kernel's where its manifest's kernel place (`places[...]`, `"kernel": true`) is the
+kernel's function (`tools/kernels.py`'s `function_name`); the gate's is its `--ordinal`th among them, in the newest `ok` sample.
 
     stored_runs.py --record @fsla//measure/floors:<row>.perf_run --kernel <name> [--ordinal N] --files F --stamped OUT --profiled OUT
 
@@ -33,26 +32,13 @@ RUNS = ("stamped", "profiled")
 _LAUNCH = re.compile(r"^launch(\d+)\.run\.manifest\.json$")
 
 
-def label_path(label: str) -> str:
-    """`@ws//pkg:name` -> `ws/pkg/name`: where the store keeps a label's samples (`fsla_devtools.results.label_path`)."""
-    found = re.fullmatch(r"@([\w.-]+)//([\w./-]*):([\w.+-]+)", label)
-    if not found:
-        raise SystemExit(f"stored runs: {label!r} is not a label `@<workspace>//<package>:<name>`")
-    return "/".join(p for p in found.groups() if p)
-
-
-def samples(files: list[Path], label: str) -> dict[str, dict]:
-    """`{run id: index}` of every sample of `label` among `files` (its index files, `<label path>/<run>.json`)."""
-    tail = "/" + label_path(label) + "/"
-    out = {}
+def records_root(files: list[Path]) -> Path | None:
+    """The pinned data's records directory the handed files lie under (`.../records/<label path>/...`), None for no file."""
     for f in files:
-        at = f.as_posix().rfind(tail)
-        if at < 0 or "/" in f.as_posix()[at + len(tail):] or f.suffix != ".json":
-            continue
-        index = json.loads(f.read_text())
-        if index.get("label") == label:
-            out[index["run"]] = {**index, "_dir": f.parent / index["run"]}
-    return out
+        parts = f.parts
+        if "records" in parts:
+            return Path(*parts[:parts.index("records") + 1])
+    return None
 
 
 def kernel_of(manifest: Path) -> str:
@@ -82,15 +68,18 @@ def main() -> int:
     for run in RUNS:
         ap.add_argument(f"--{run}", required=True, type=Path, help=f"where the {run} run's manifest of the launch is written")
     a = ap.parse_args()
-    files = [Path(line) for line in a.files.read_text().splitlines() if line]
-    held = {run: index for run, index in samples(files, a.record).items() if index.get("ok")}
+    from fsla_devtools.results import Store
+
+    root = records_root([Path(line) for line in a.files.read_text().splitlines() if line])
+    store = Store(a.record, root) if root is not None else None
+    held = [s for s in store.samples() if s["ok"]] if store is not None else []
     if not held:
         raise SystemExit(f"stored runs: the pinned data holds no sample of {a.record} -- its row has not run and been stored "
                          f"(`bazel build {a.record.removeprefix('@fsla')}.store` on a card, then the data pin moves to the commit "
                          "that holds it)")
-    newest = held[max(held)]
+    newest = held[0]
     for run in RUNS:
-        shutil.copyfile(launch_of(newest["_dir"] / run, a.kernel, a.ordinal), getattr(a, run))
+        shutil.copyfile(launch_of(store.parts(newest) / run, a.kernel, a.ordinal), getattr(a, run))
     print(f"stored runs: {a.record} sample {newest['run']}: {a.kernel} launch {a.ordinal}")
     return 0
 

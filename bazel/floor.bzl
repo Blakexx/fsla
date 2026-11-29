@@ -9,7 +9,8 @@ the NEWEST STORED SAMPLE of its perf-cell row's record (bazel/perf_run.bzl's `pe
 `stored_runs`: the gate judges what the store holds and never reruns the GPU."""
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
-load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "environment")
+load("@fsla_env//:flags.bzl", "VENV")
 load("@fsla_cells//:cells.bzl", "CELLS")
 load("@warpline//:defs.bzl", "warpline_compare_test")
 load("@warpline//:defs.bzl", "warpline_floor_bound")
@@ -31,7 +32,8 @@ COVERAGE = "//measure/floors:coverage.json"
 RECORDS = "@fsla_data//:records"
 
 def _label_path(label):
-    """`@ws//pkg:name` -> `ws/pkg/name`, where the store keeps a label's samples (`fsla_devtools.results.label_path`)."""
+    """`@ws//pkg:name` -> `ws/pkg/name`, where the store keeps a label's samples: `fsla_devtools.results.label_path`'s rule, which
+    the action's reader applies (Starlark cannot import it), here only to hand the action one record's files."""
     workspace, _, rest = label.removeprefix("@").partition("//")
     package, _, name = rest.partition(":")
     return "/".join([p for p in (workspace, package, name) if p])
@@ -50,10 +52,12 @@ def _stored_runs_impl(ctx):
     args.add_all(["--record", ctx.attr.record, "--kernel", ctx.attr.kernel, "--ordinal", str(ctx.attr.ordinal), "--files", listed])
     args.add("--stamped", ctx.outputs.stamped)
     args.add("--profiled", ctx.outputs.profiled)
+    env = environment(ctx, ctx.attr._venv)
     ctx.actions.run(
-        executable = ctx.file._python,
+        #: the environment's interpreter (its launcher, with its runfiles): the results store's reader
+        executable = env.tool,
         arguments = [args],
-        inputs = python_inputs(ctx.attr._python, [ctx.file._tool, ctx.file._kernels, listed] + files),
+        inputs = [ctx.file._tool, ctx.file._kernels, listed, env.key] + files,
         outputs = [ctx.outputs.stamped, ctx.outputs.profiled],
         mnemonic = "FslaStoredRuns",
         progress_message = "Reading %{label}'s newest stored runs",
@@ -71,7 +75,7 @@ stored_runs = rule(
         "_records": attr.label(default = RECORDS),
         "_tool": attr.label(default = "//bazel:stored_runs.py", allow_single_file = True),
         "_kernels": attr.label(default = "//tools:kernels.py", allow_single_file = True),
-        "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, cfg = "exec"),
+        "_venv": attr.label(default = VENV),
     },
     doc = "A kernel's run manifests from the newest stored sample of its perf-cell row's record in the pinned data " +
           "(`bazel/stored_runs.py`): the launch of the kernel in its stamped run and in its profiled run. A record the data does " +

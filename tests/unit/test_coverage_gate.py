@@ -60,17 +60,12 @@ def test_the_static_manifest_and_the_stamps_are_never_owed():
     assert coverage._check("k", "manifest", "//:library", "at", {}) != []
 
 
-def test_a_kernels_stamps_are_its_edges_its_bind_and_its_place_in_the_clock_gate(monkeypatch):
-    source = {k.name: k for k in kernels.kernels()}
-    rows = {"source": source}
-    assert coverage._check("decode_step_kernel", "stamps", "//:library_stamped", "at", rows) == []
-    #: the clock instrument stamps nothing: no edge, no bind, no place in the gate's list
-    found = coverage.stamps_found(source["sm_clock_kernel"])
-    assert len(found) == 4 and any("STAMPED_KERNELS" in f for f in found)
+def test_a_kernels_stamps_are_its_place_in_the_stamped_variants_clock_gate(monkeypatch):
+    assert coverage._check("decode_step_kernel", "stamps", "//:library_stamped", "at", {}) == []
+    assert coverage._check("sm_clock_kernel", "stamps", "//:library_stamped", "at", {}) != []
     #: a stamped kernel the clock gate does not list is refused, so is a listed kernel the declaration does not point at
     monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel",))
-    assert any("STAMPED_KERNELS" in f for f in coverage.stamps_found(source["carry_plan_kernel"]))
-    assert any("`carry_plan_kernel`'s stamps are not whole" in f for f in coverage.findings())
+    assert any("`carry_plan_kernel`'s stamps point at the stamped variant" in f for f in coverage.findings())
     monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel", "sm_clock_kernel"))
     assert any("`sm_clock_kernel` is a stamped kernel of the clock gate" in f for f in coverage.findings())
 

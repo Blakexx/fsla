@@ -90,7 +90,7 @@ whose checkers passed, and its sample keeps them as parts, `static/shipped/` and
 
 THE ROWS (`measure/floors/BUILD.bazel`): `entmax_solve` (the solve's launches, the two forward solves' gates), `entmax_backward`
 (the solve and its backward, `measure/subjects.py`'s `entmax_backward`: the two backward solves' gates), `decode_step` (decode's
-step on the one layer cell with decode steps at this pin, `layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32`, standard counters) and
+step at the lab's geometry, `layer-alt-entmax1.5-256x256-T65536-h4-dec1`, standard counters) and
 `carry_plan` (the planning launch on `carry-alt-k4-256x256-T65536`, standard counters). A row's stamped records are its
 kernel's trace: `bazel run //tools:lab -- trace <row>.perf_run [--sample DIR | --data DIR]` reads each stamped launch's record
 of the newest stored sample (or an unstored one), its CTAs' launch edges ([lab.md](lab.md#trace)).
@@ -104,19 +104,18 @@ names, the twin is in the stored record and nothing judges it.
 
 Decode's step has a further gap: its work function prices a routing of fixed live
 digits (`k<N>`), and the central cells the step runs on (a layer cell with decode steps) are entmax and softmax routings,
-which it refuses, so its profiled run there takes `--metrics` and no bound judges it until a cell both hold exists.
+which it refuses, so its row there takes warpline's standard counters and no bound judges it until a cell both hold exists.
 
 ## <a id="the-stored-record"></a>The stored record
 
-A library kernel's gate names its ROW, not files (`kernel_floor(row = "<row>", kernel = "<function>")`): its runs are the newest
-stored sample of the row's record, `@fsla//measure/floors:<row>.perf_run` (the producing target's label, Blake 2026-11-27: "a
-record's key is the label"), in the pinned data (MODULE.bazel's `environment.data`, `@fsla_data//:records`). `stored_runs`
-(bazel/floor.bzl, `bazel/stored_runs.py`) is the build action that reads it: the record's files alone (by the label's path in
-the store) are its inputs; the newest sample is the greatest run id whose index says `ok`; in it the kernel's launch (its
-`ordinal`th, by the function its manifest's kernel place names) is copied from the stamped run and from the profiled run to
-`<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json`, which the test judges. The gate never reruns the
-GPU: a new sample is judged once it is stored and the data pin moves to the commit that holds it. A record the pinned data
-does not hold, or a sample with no launch of the kernel, is refused by name; while that holds the gate is `manual`.
+A library kernel's gate judges what the store holds, so no gate reruns the GPU and every device run is judged in `//:gate`
+once it is stored (Blake, 2026-11-28: every device run's manifests are checked against the floor's bands). The gate names its
+ROW, not files (`kernel_floor(row = "<row>", kernel = "<function>")`): its runs are the kernel's launch in the newest stored
+sample of the row's record, which is keyed by the producing target's label, `@fsla//measure/floors:<row>.perf_run` (Blake,
+2026-11-27: "a record's key is the label"), in the pinned data (MODULE.bazel's `environment.data`). `stored_runs`
+(bazel/floor.bzl) is the build action that reads it through the results store's own reader (`fsla_devtools.results`). A new
+sample is judged once it is stored and the data pin moves to the commit that holds it; while the pin holds none, the gate
+refuses by name and stays `manual`.
 
 ## <a id="the-idle-check"></a>The idle check
 

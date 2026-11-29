@@ -50,7 +50,7 @@ store, no branch. The stamped kernels are:
 - the carry's planning launch (`carry_plan_kernel`).
 
 Every library kernel lands with them or an exemption with its reason: `tools/coverage.json`'s `stamps` obligation, never owed,
-whose checker reads each kernel's two edges and its bind in its source and its place in the clock gate's `STAMPED_KERNELS`
+whose checker holds each kernel to its place in the clock gate's `STAMPED_KERNELS`
 ([coverage.md](../tools/coverage.md#warpline-setup)).
 
 The two backward solves first return the warps their word has no tokens for (`if (logical >= WORD_TOKENS) return;`). In

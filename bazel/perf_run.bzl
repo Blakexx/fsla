@@ -45,8 +45,6 @@ def _perf_run_impl(ctx):
     args.add("--reps", str(ctx.attr.reps))
     if ctx.attr.work:
         args.add("--work", ctx.attr.work)
-    if ctx.attr.metrics:
-        args.add("--metrics", ",".join(ctx.attr.metrics))
     if ctx.attr.standard:
         args.add("--standard")
 
@@ -77,8 +75,7 @@ _perf_run = rule(
         "arm": attr.string(mandatory = True, doc = "the arm launched on the cell (`measure.provider.timed`)"),
         "cell": attr.string(mandatory = True, doc = "the central cell"),
         "work": attr.string(doc = "the work function's stem whose floor names the metrics (default: the arm's)"),
-        "metrics": attr.string_list(doc = "the metrics in place of the floor's (a cell its work function does not price)"),
-        "standard": attr.bool(doc = "warpline's standard counters in place of a floor's (`warpline.floor.metrics()`: a kernel with no work function yet)"),
+        "standard": attr.bool(doc = "warpline's standard counters in place of a floor's (`warpline.floor.metrics()`): a kernel no work function prices on its cell"),
         "reps": attr.int(default = 20, doc = "the calls each twin's time is the median of (`tools/perf_run.py`'s `REPS`)"),
         "stamp": attr.label(mandatory = True, allow_single_file = True, doc = "the workspace's stamp, the commit the sample names"),
         "workspace": attr.string(mandatory = True, doc = "the module's name: the sample is stored at `@<workspace>//<package>:<name>`"),
@@ -105,19 +102,19 @@ _perf_run = rule(
           "and the stamped run in one session on the card its needs route it to, written as a sample directory.",
 )
 
-def perf_run(name, arm, cell, work = None, metrics = [], standard = False, timeout_s = 1800):
+def perf_run(name, arm, cell, work = None, standard = False, timeout_s = 1800):
     """A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
     whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
     `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
-    of the work function `work` (default: the arm's), or `metrics`, or warpline's standard counters (`standard`)."""
-    if standard and (work or metrics):
-        fail("perf_run %s: the standard counters stand in place of a work function's and of named metrics" % name)
+    of the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function
+    prices on its cell."""
+    if standard and work:
+        fail("perf_run %s: the standard counters stand in place of a work function's" % name)
     _perf_run(
         name = name + ".perf_run",
         arm = arm,
         cell = cell,
         work = work,
-        metrics = metrics,
         standard = standard,
         stamp = "//measure/lab:stamp",
         workspace = native.module_name(),

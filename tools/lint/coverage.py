@@ -12,7 +12,8 @@ the gaps nobody declared:
 - a pointer to nothing (a deleted test, a renamed sanitizer row, a `file::test` whose test is gone);
 - an obligation left blank, a declared kernel the source no longer defines;
 - an `owed` entry of an obligation that admits none (`NEVER_OWED`: the static manifest and the stamps, which a kernel lands
-  with), and a kernel the stamped variant's clock gate stamps (`STAMPED_KERNELS`) that the declaration does not point at.
+  with), a `stamps` pointer to a kernel the stamped variant's clock gate does not stamp (`STAMPED_KERNELS`), and one it stamps
+  that the declaration does not point at.
 
 OWED entries are the backlog, printed with their reasons and counted, never findings: a new kernel necessarily lands
 owing (no budget yet, no sanitizer row, no stored run), and each owed line is a reviewed line
@@ -73,8 +74,6 @@ NEVER_OWED = ("manifest", "stamps")
 STATIC_MANIFEST = "//:static_manifest"
 STAMPED_VARIANT = "//:library_stamped"
 CLOCK_GATE = ROOT / "bazel" / "clock_gate.py"
-#: a stamped kernel's two launch edges and its rows' bind, in its source (docs/internals/common/trace.md#edges)
-EDGES = ("trace::edge<warpline::kLaunchBegin>", "trace::edge<warpline::kLaunchEnd>")
 
 
 def floor_test_exists(label: str) -> bool:
@@ -105,19 +104,6 @@ def stamped_kernels(path: Path = CLOCK_GATE) -> tuple[str, ...]:
     raise SystemExit(f"coverage: {path.relative_to(ROOT)} has no `STAMPED_KERNELS` to read")
 
 
-def stamps_found(kernel: kernels.Kernel) -> list[str]:
-    """What a kernel's stamps lack, none when they are whole: its two edges in its source's text (`EDGES`, comments blanked), its
-    rows bound by name in its family (`trace::bind(<stream>, "<kernel>", ...)`), and its place in the stamped variant's clock gate."""
-    code = kernels.blank(kernel.path.read_text())
-    family = kernel.path.parent
-    binds = any(re.search(rf'trace::bind\(\s*\w+\s*,\s*"{re.escape(kernel.name)}"', f.read_text())
-                for f in family.rglob("*") if f.suffix in (".cu", ".cuh", ".h"))
-    return [f"no `{edge}` in {kernel.path.relative_to(ROOT)}" for edge in EDGES if edge not in code] + \
-        ([] if binds else [f"no `trace::bind(stream, \"{kernel.name}\", ...)` in {family.relative_to(ROOT)}"]) + \
-        ([] if kernel.name in stamped_kernels() else [f"not in {CLOCK_GATE.relative_to(ROOT)}'s STAMPED_KERNELS, so the stamped "
-                                                       "variant's clock gate does not require its marks"])
-
-
 def line_of(text: str, kernel: str) -> int:
     for i, line in enumerate(text.splitlines(), 1):
         if line.strip().startswith(f'"{kernel}"'):
@@ -133,7 +119,7 @@ def findings() -> list[str]:
     out = [f"{k.where()}: `{name}` ({k.family}) is not declared in {REL} -- declare how it meets {sorted(obligations)}"
            for name, k in sorted(source.items()) if name not in declared]
 
-    rows = {"sanitizer": sanitizer_rows(), "source": source}
+    rows = {"sanitizer": sanitizer_rows()}
     for name, entry in sorted(declared.items()):
         at = f"{REL}:{line_of(text, name)}"
         if name not in source:
@@ -195,7 +181,12 @@ def _setup(name: str, obligation: str, value, at: str, rows) -> list[str]:
     if obligation == "stamps":
         if value != STAMPED_VARIANT or not root_target_exists(value):
             return [f"{at}: `{name}`'s stamps point at {value!r}, not `{STAMPED_VARIANT}` (BUILD.bazel)"]
-        return [f"{at}: `{name}`'s stamps are not whole: {why}" for why in stamps_found(rows["source"][name])]
+        #: the clock gate's list is the source's kernels that stamp both edges and bind their rows (held by
+        #: tests/unit/test_lab_stamped_variant.py), and the stamped variant's build requires both clocks in each of them
+        if name in stamped_kernels():
+            return []
+        return [f"{at}: `{name}`'s stamps point at the stamped variant, whose clock gate does not stamp it (not in "
+                f"{CLOCK_GATE.relative_to(ROOT)}'s STAMPED_KERNELS)"]
 
     if obligation == "runs":
         found = re.fullmatch(rf"//{FLOORS}:([\w-]+)\.perf_run", value) if isinstance(value, str) else None

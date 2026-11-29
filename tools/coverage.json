@@ -103,7 +103,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:decode_step.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and the only layer cell with decode steps at this pin (layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
+    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and its row's cell, the lab's geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
    }
   },
   "factor_backward_kernel": {
@@ -138,11 +138,9 @@
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
-   "runs": {
-    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
-   },
+   "runs": "//measure/floors:entmax_solve.perf_run",
    "stored": {
-    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_solve.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
     "owed": "work function written (measure/floors/factor_forward_work.py), its gate `//measure/floors:factor_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
@@ -213,11 +211,9 @@
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
-   "runs": {
-    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
-   },
+   "runs": "//measure/floors:entmax_solve.perf_run",
    "stored": {
-    "exempt": "deleted by the fused producer: its launches stay in `//measure/floors:entmax_solve.perf_run`'s runs until it is"
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_solve.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
     "owed": "work function written (measure/floors/softmax_forward_work.py), its gate `//measure/floors:softmax_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"

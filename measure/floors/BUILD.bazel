@@ -111,13 +111,13 @@ perf_run(
     work = "factor_backward",
 )
 
-#: - decode's step on the one layer cell with decode steps at this pin (a prefill and 8 carried steps at (16, 16)): its work
+#: - decode's step at the lab's geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
 #:   function prices a routing of fixed live digits and the cell's is entmax's, so its metrics are warpline's standard counters
 #:   and no gate judges it until a cell both hold exists (docs/internals/tools/floor.md#the-obligation)
 perf_run(
     name = "decode_step",
     arm = "decode_step",
-    cell = "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32",
+    cell = "layer-alt-entmax1.5-256x256-T65536-h4-dec1",
     standard = True,
 )
 
