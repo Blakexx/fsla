@@ -18,6 +18,17 @@ runs:
       shell: bash
       run: |
         awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received so far (checkout and job setup): " r " bytes"}' /proc/net/dev
+    # THE FETCHES, KEPT IN THE ACTIONS CACHE (never the remote executor's cache): the repository cache's downloaded archives (the
+    # lock's wheels, the toolchains: Bazel finds each by its hash, so a restored archive is never fetched), the shell layer's
+    # image and bazelisk's Bazel binary. One entry a job and lock, so a job restores only what it fetches.
+    - name: the fetches, from the Actions cache
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/fsla/build/bazel/repository/content_addressable
+          ~/.cache/fsla/build/shell/image
+          ~/.cache/bazelisk
+        key: fetches-${{ github.job }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'requirements.lock') }}
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
     - name: room for the graph's environment
       shell: bash
