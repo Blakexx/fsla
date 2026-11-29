@@ -89,5 +89,27 @@ __device__ __forceinline__ void async_fence() {
   asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
 }
 
+//: THE DEPENDENT LAUNCH'S TWO EDGES (programmatic dependent launch, sm_90+): the primary lets its dependents launch; a dependent waits for its primaries' grids
+//: to end and their writes to be visible -- see docs/internals/common/atoms/barrier.md#dependent-launch
+__device__ __forceinline__ void dependents_launch() {
+  asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
+}
+
+__device__ __forceinline__ void dependency_wait() {
+  asm volatile("griddepcontrol.wait;" ::: "memory");
+}
+
+//: A FLAG BETWEEN CTAS OF ONE GRID: the writer's release (its prior writes visible to whoever acquires the flag) and the reader's acquire, at GPU scope --
+//: see docs/internals/common/atoms/barrier.md#grid-flag
+__device__ __forceinline__ void flag_release(uint32_t* p, uint32_t v) {
+  asm volatile("st.release.gpu.global.u32 [%0], %1;" ::"l"(p), "r"(v) : "memory");
+}
+
+__device__ __forceinline__ uint32_t flag_acquire(const uint32_t* p) {
+  uint32_t v;
+  asm volatile("ld.acquire.gpu.global.u32 %0, [%1];" : "=r"(v) : "l"(p) : "memory");
+  return v;
+}
+
 }  // namespace ops
 }  // namespace denseref

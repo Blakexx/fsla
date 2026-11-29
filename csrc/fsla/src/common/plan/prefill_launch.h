@@ -1,12 +1,12 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PREFILL LAUNCH FUNCTION'S HOST HALF (docs/internals/common/plan/prefill_launch.md): what the host knows of a call from its descriptor; the densities are the carve's (`plan/cta_carve.h`), never the host's.
+// THE PREFILL LAUNCH FUNCTION'S HOST HALF (docs/internals/common/plan/prefill_launch.md): what the host decides of a call from its descriptor, never its densities.
 #pragma once
 
 #include <cstdint>
 #include <cstdlib>
 
-#include "plan/cta_carve.h"
+#include "plan/carry_work.h"
 #include "plan/prefill/facts.h"
 #include "plan/levels.h"
 #include "plan/rules.h"
@@ -22,20 +22,32 @@ constexpr int prefill_window(const PrefillDescriptor& d) {
   return window;
 }
 
-//: `leaves` is the call's leaves a batch-head (the product of the levels' widths); `cta_leaves` a CTA's, the smaller of 512 and `leaves`; `ctas_per_head = leaves / cta_leaves` (it does not depend on how
-//: the carve falls across the levels); `window` and `windows` are the window's tokens and the call's count of them
+//: THE ARM'S CHANNEL SHARE of `d_v` channels: the widest step N with rates (64 to 8) that divides it, 0 where none -- see
+//: docs/internals/common/plan/prefill_launch.md#arm
+constexpr int prefill_channel_share(int d_v) {
+  int share = 0;
+  for (int n = 8; n <= 64; n *= 2) share = d_v % n == 0 ? n : share;
+  return share;
+}
+
+//: THE LAUNCH'S HOST HALF: the leaves a batch-head, the arm, a CTA's box leaves, the CTAs a head, the innermost level, the windows -- see
+//: docs/internals/common/plan/prefill_launch.md#the-launch
 struct PrefillLaunch {
   int levels;
-  int width_bits[kCarveMaxLevels];
+  int width_bits[kCarryMaxLevels];
   std::int64_t leaves;
+  int dv;
+  int slices;
+  int leaf_budget;
   int cta_leaves;
   std::int64_t ctas_per_head;
+  int inner;
   int window;
   std::int64_t windows;
 };
 
-//: the launch's counts of `levels` levels from their width bits (`window` and `windows` left 0)
-constexpr PrefillLaunch prefill_launch_of(const int* width_bits, int levels) {
+//: the launch's counts of `levels` levels from their width bits at a value width of `d_v` (`inner`, `window` and `windows` left 0)
+constexpr PrefillLaunch prefill_launch_of(const int* width_bits, int levels, int d_v) {
   PrefillLaunch p{};
   p.levels = levels;
   p.leaves = 1;
@@ -43,28 +55,36 @@ constexpr PrefillLaunch prefill_launch_of(const int* width_bits, int levels) {
     p.width_bits[l] = width_bits[l];
     p.leaves <<= width_bits[l];
   }
-  p.cta_leaves = p.leaves < kCtaLeaves ? static_cast<int>(p.leaves) : kCtaLeaves;
-  p.ctas_per_head = p.leaves / p.cta_leaves;
+  p.dv = prefill_channel_share(d_v);
+  p.slices = p.dv > 0 ? d_v / p.dv : 0;
+  p.leaf_budget = p.dv > 0 ? carry_leaf_budget(p.dv) : 0;
+  p.cta_leaves = p.leaves < p.leaf_budget ? static_cast<int>(p.leaves) : p.leaf_budget;
+  p.ctas_per_head = p.cta_leaves > 0 ? p.leaves / p.cta_leaves : 0;
   return p;
 }
 
 constexpr void prefill_exact(const PrefillDescriptor& d) {
   bool exact = prefill::Reader::cc(d).point() && prefill::Reader::tokens(d).point()
                && prefill::Reader::levels(d).point();
+  exact = exact && prefill::Reader::d_v(d).point();
   exact = exact && prefill::Reader::levels(d).lo >= 1
-          && prefill::Reader::levels(d).lo <= kCarveMaxLevels;
+          && prefill::Reader::levels(d).lo <= kCarryMaxLevels;
   exact = exact && prefill::Reader::tokens(d).lo >= 1 && prefill::Reader::cc(d).lo == kHopperCc;
-  for (int l = 0; l < kCarveMaxLevels; ++l) exact = exact && level_width_bits(d, l).point();
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    exact = exact && level_width_bits(d, l).point() && level_stored_at(d, l).point();
+  }
   if (!exact) std::abort();
 }
 
 //: the launch of a call from its exact facts; a range aborts
 constexpr PrefillLaunch prefill_launch(const PrefillDescriptor& d) {
   prefill_exact(d);
-  int width_bits[kCarveMaxLevels] = {};
+  int width_bits[kCarryMaxLevels] = {};
   const int levels = static_cast<int>(prefill::Reader::levels(d).lo);
   for (int l = 0; l < levels; ++l) width_bits[l] = static_cast<int>(level_width_bits(d, l).lo);
-  PrefillLaunch p = prefill_launch_of(width_bits, levels);
+  PrefillLaunch p =
+      prefill_launch_of(width_bits, levels, static_cast<int>(prefill::Reader::d_v(d).lo));
+  p.inner = static_cast<int>(level_stored_at(d, levels - 1).lo) - 1;
   p.window = prefill_window(d);
   p.windows = (prefill::Reader::tokens(d).lo + p.window - 1) / p.window;
   return p;

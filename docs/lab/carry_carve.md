@@ -8,25 +8,26 @@ What does the carry's carve cost on the device, once a call? The carve is the wo
 tiles, the least binding floor taken ([the carve](../architecture/hopper-carry.md#carve): "computed on the device once a call into
 the workspace").
 
-THE FORM. One CTA of 512 threads, the table in shared memory (an entry a side's code, 64 bytes: the five streams, the tile's share,
-a key's binomial), the ruled form (the refined supply, the square mapping) with the per-level pass's range words compiled into the
-entries (the mask's form is [OPEN](../architecture/hopper-carry.md#mask-pass); `CarryMask`), the kernel compiled for the call's levels
-(2, 3 or 4), the cell's codes (`CarryCodes`) and the shared part's offsets the host's parameters. Eight phases behind barriers: THE
-FACTORS, a thread a side's extent, its levels' live shares by squaring ([the factor table](../internals/common/plan/carry_work.md#keys));
-THE KEYS, a thread a side's code -- its digits by a multiply-shift ([the codes](../internals/common/plan/carry_work.md#codes)), its key, its
-share from the factors, a key's span -- the chunks, the keys with a sum and the boxes claimed in thread order by one 64-bit scan of
-the CTA; THE CHUNKS, a thread a 16-term chunk of a key's span ([the binomial](../internals/common/plan/carry_work.md#binomial)), its key
-found by a search of the keys' first chunks; THE JOINS, a thread a key with a sum, its chunks from the top four a trip; THE ENTRIES, a
-thread a side's code at its key's share and binomial; THE BOXES, a warp a box (a second pass past 16 boxes): its free tiles (the
-readout's prefixes tested a lane each, a ballot), then each grow over its tile lattice a node a lane -- every node's binding priced
-from the table, its next, three jumps through the warp's own shared words ([the rule](../internals/common/plan/carry_work.md#tile-rule))
--- a grow skipped by a vote once the solve has ended; THE LEAST, one warp's shuffles. Two rows a cell, the table alone and the whole
-search, timed as the CTA's span; the whole search's box, tiles, stream and cycles checked against the same header's search on the
-host. The cells: the desk's twelve (`desk.cells()` and the design at `d_v` 32).
+THE FORM. The planning launch's search itself -- `search_cta` of [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#search), the
+production body, no lab copy -- in a lab kernel that times it as its one CTA's span (512 threads, the table in shared memory: an entry a side's code, 64
+bytes: the five streams, the tile's share, a key's binomial). The ruled form (the refined supply, the square mapping) with the per-level range words
+compiled into the entries (the mask's form is the planning launch, RULED 2026-11-29: [the mask choice](../architecture/hopper-carry.md#mask-pass)), the
+kernel compiled for the call's levels (2, 3 or 4), the launch's facts from the cell's shape alone (`args_of`). THE CELL first: the density's bytes, a lane a
+byte. Then eight phases behind barriers: THE FACTORS, a thread a side's extent, its levels' live shares by squaring
+([the factor table](../internals/common/plan/carry_work.md#keys)); THE KEYS, a thread a side's code -- its digits by a multiply-shift
+([the codes](../internals/common/plan/carry_work.md#codes)), its key, its share from the factors, a key's span -- the chunks, the keys with a sum and the boxes
+claimed in thread order by one 64-bit scan of the CTA; THE CHUNKS AND THE JOINS, a batch of keys whose chunks fit the shared part's room (one batch at every
+cell here): a thread a 16-term chunk of a key's span ([the binomial](../internals/common/plan/carry_work.md#binomial)), its key found by a search of the
+keys' first chunks, then a thread a key with a sum, its chunks from the top four a trip; THE ENTRIES, a thread a side's code at its key's share and
+binomial; THE BOXES, a warp a box (a second pass past 16 boxes): its free tiles (the readout's prefixes tested a lane each, a ballot), then each grow over
+its tile lattice a node a lane -- every node's binding priced from the table, its next, three jumps through the warp's own shared words
+([the rule](../internals/common/plan/carry_work.md#tile-rule)) -- a grow skipped by a vote once the solve has ended; THE LEAST, one warp's shuffles; THE
+RECORD, one thread. A row a cell, the whole search; its record (the box, the folds' half, both tiles, the stream, the output line, the cycles) checked
+against the same header's search on the host. The cells: the desk's twelve (`desk.cells()` and the design at `d_v` 32).
 
-AS COMPILED (sm_90a, `bazel build //measure/lab:carry_carve`): no stack frame and no convergence instruction in a loop in any of the
-six kernels, both declared 0; 106 to 122 registers the whole search, 60 to 63 the table alone. What it took, each read off the
-SASS: a kernel parameter whose member is chosen through a pointer is copied to the stack (the densities are chosen a level at a
+AS COMPILED (sm_90a, `bazel build //measure/lab:carry_carve`): no stack frame and no convergence instruction in a loop in any of the three
+kernels, both declared 0; 113 to 126 registers (the production kernel's own build, `carry_plan_kernel`, 96 to 123 over its four level counts). What the
+form rests on, each read off the SASS: a kernel parameter whose member is chosen through a pointer is copied to the stack (the densities are chosen a level at a
 time, the parameters `__grid_constant__`); a select over levels that reads `a[l]` at `l == inner` is turned back into a run-time
 index; a short-circuit or a ternary around an expensive operand becomes a branch and its join (the device's operands are computed
 whatever the choice); a double division calls a slow path (a reciprocal's approximation and two Newton steps, shifts for powers of

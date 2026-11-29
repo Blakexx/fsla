@@ -33,3 +33,8 @@ Mirrors `csrc/fsla/src/common/atoms/copy.cuh`, a concern of the baseline operati
   16-byte quantum moved synchronously, the same width as every staged copy, so one bank analysis covers a buffer
   whether its rows were staged or computed. `copy_shared_to_global_16b` composes the two into one coalesced 128-bit
   store.
+
+- <a id="prefetch-l2"></a>`prefetch_l2(p, bytes)`: `cp.async.bulk.prefetch.L2.global`, a run of global memory brought into L2 by one
+  instruction of the bulk engine, nothing landed in the issuing CTA and nothing to wait for; `bytes` a multiple of 16 from a 16-byte
+  boundary. The planning launch's writers prefetch the masks' rows they will OR while the search runs, so the rows' HBM reads are under
+  the search ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#writers)).

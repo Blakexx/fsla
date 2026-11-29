@@ -49,7 +49,8 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`step_swizzle`](step_swizzle.md) | experiment |
 | [`carry_roles`](carry_roles.md) | do the 2026-11-29 form's four roles -- two folds with register A, the readout with its own adds, a light 4-warp supply -- fit a 512-thread CTA's registers under `setmaxnreg` | CURRENT EVIDENCE | the form's register pool ([`hopper-carry.md`](../architecture/hopper-carry.md#the-cta)) |
 | [`wgmma_selfpipe`](wgmma_selfpipe.md) | does a self-pipelined warpgroup, its next register A expanded under the running step, reach the tensor pipe's rate; do a readout's adds from registers overlap its next block's steps | CURRENT EVIDENCE | the form's no-ping-pong and the adds' overlap ([`hopper-carry.md`](../architecture/hopper-carry.md#no-ping-pong), [`#output-adds`](../architecture/hopper-carry.md#output-adds)) |
-| [`carry_carve`](carry_carve.md) | what the carry's carve -- the work function's search over every budget-filling box -- costs on the device once a call, in one CTA | NOT MEASURED (owed: the next H100 hold) | the carve ([`hopper-carry.md`](../architecture/hopper-carry.md#carve)), [`carry_work.md`](../internals/common/plan/carry_work.md#device) |
+| [`carry_carve`](carry_carve.md) | what the carry's carve -- the planning launch's search, the work function's over every budget-filling box -- costs on the device once a call, in one CTA | NOT MEASURED (owed: the next H100 hold) | the carve ([`hopper-carry.md`](../architecture/hopper-carry.md#carve)), [`carry_work.md`](../internals/common/plan/carry_work.md#device) |
+| [`carry_plan`](carry_plan.md) | what the planning launch costs a call alone, and how much of it the carry sees launched dependent on it (eager, a graph, programmatic or plain) | NOT MEASURED (owed: the next H100 hold) | the mask form ([`hopper-carry.md`](../architecture/hopper-carry.md#mask-pass)), [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget), [`carry_entry.md`](../internals/carry/carry_entry.md#prologue) |
 | [`readout_role`](readout_role.md) | experiment |
 | [`value_cast`](value_cast.md) | experiment |
 | [`pool_fill`](pool_fill.md) | experiment |
@@ -67,6 +68,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`step_rolled`](step_rolled.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
 | [`launch_gap`](launch_gap.md) | experiment |
+| [`carry_plan`](carry_plan.md) | experiment |
 
 ## The carry's experiments
 

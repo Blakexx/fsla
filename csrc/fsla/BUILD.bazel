@@ -43,6 +43,7 @@ include_root(
     name = "headers",
     #: with the plan's pure headers a kernel includes, under the root the library's units spell them by (`plan/...`)
     hdrs = glob(["src/**/*.cuh"]) + [
+        "src/common/plan/carry_plan.h",
         "src/common/plan/carry_work.h",
         "src/common/plan/cta_carve.h",
         "src/common/plan/leaf_groups.h",
@@ -146,6 +147,12 @@ cuda_unit(
 _MASK_PREPARE_KERNEL = "^void fsla::mask_prepare::detail::mask_prepare_kernel<"
 _MASK_PREPARE_REASON = "found when the expansion rule landed (2026-11-28); owed to the expansion sweep, fixed or justified site by site"
 
+#: the planning launch's findings: the work function's 64-bit counts (`carry_product`'s leaves, the binomial's trials), the one text the host's search shares,
+#: two at two levels, six at three and seven at four; and the writers' spin on the search's flag, a load read in its own trip by construction
+_CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
+_CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/internals/carry_plan/carry_plan_kernel.md#sass)"
+_CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/internals/carry_plan/carry_plan_kernel.md#flag)"
+
 cuda_unit(
     name = "units",
     srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
@@ -153,6 +160,10 @@ cuda_unit(
         declaration(_MASK_PREPARE_KERNEL, "expansion_integer_division", 1, _MASK_PREPARE_REASON, arch = "sm_90a"),
         declaration(_MASK_PREPARE_KERNEL, "expansion_slow_call", 1, _MASK_PREPARE_REASON, arch = "sm_90a"),
         declaration(_MASK_PREPARE_KERNEL, "expansion_wide_integer", 9, _MASK_PREPARE_REASON, arch = "sm_90a"),
+        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)2>", "expansion_wide_integer", 2, _CARRY_PLAN_WIDE, arch = "sm_90a"),
+        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)3>", "expansion_wide_integer", 6, _CARRY_PLAN_WIDE, arch = "sm_90a"),
+        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)4>", "expansion_wide_integer", 7, _CARRY_PLAN_WIDE, arch = "sm_90a"),
+        declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,
     deps = _DEPS,

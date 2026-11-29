@@ -1,0 +1,65 @@
+# Copyright 2026 Blake Bottum
+# SPDX-License-Identifier: Apache-2.0
+"""THE CARRY'S PLANNING LAUNCH, its Python face (csrc/fsla/src/carry_plan/carry_plan.cu, docs/internals/carry_plan/carry_plan.md).
+
+:func:`plan_carry` runs the planning launch over a call -- one grid: its first CTA builds the call's cell from the density and runs the carve's search (the
+work function's, ``csrc/fsla/src/common/plan/carry_work.h``), writing the PLAN'S RECORD (the box, the folds' half, each side's execution tile, the binding
+stream, the output line's choice); its other CTAs, the writers, OR each masked level-side's mask words into its RANGE WORDS at the record's tile on that
+level -- into one uint8 workspace at the layout of ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/internals/common/plan/carry_plan.md). The carry
+launches dependent on it (programmatic dependent launch) and reads both; it is not built (:func:`fsla.ops.prefill.prefill` refuses by name).
+:func:`read_plan` is the record as the host reads it back, for tests and tools: the host never reads it on a call's path.
+"""
+from __future__ import annotations
+
+import struct
+
+import torch
+
+from fsla.ops._ext import extension
+from fsla.routing.masks import PREFILL, Masks
+
+__all__ = ["plan_carry", "read_plan"]
+
+#: a density's levels at most (`plan::kCarryMaxLevels`): a level-side's slot is `side * LEVELS + level`, the read side first
+LEVELS = 4
+#: THE RECORD'S FORM (`plan::CarryPlan`): four int32 a level for the box, the folds' half, the fold's tile and the readout's; the binding cycles and the
+#: readout's piece count (float64); the binding stream, the output line's choice, the levels and the read heads (int32)
+_RECORD = struct.Struct("<16i2d4i")
+_STREAMS = ("tensor", "smem", "issue", "drain", "l2")
+
+
+def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, inner: int, dv: int) -> torch.Tensor:
+    """The workspace the planning launch wrote for ``masks``: uint8 on the density's device, ``carry_plan_bytes`` long, zeroed when made (the record's flag
+    words must be zero before a call, and every call leaves them so). ``widths`` are the digits of each of the call's levels; ``heads`` is
+    ``(read batch-heads, write batch-heads)``, 1 to 8 read heads a write head; ``tokens`` the call's tokens a head; ``inner`` the state's storage-innermost
+    level (0-based); ``dv`` the arm's channel share (8, 16, 32 or 64: the host's, `prefill_channel_share`). The writers are the launch's default (a quarter
+    of the card's SMs; the op's ``writers`` argument, -1 here). A present mask is int32 ``[B, H, ceil(tokens / 32), width]``; the op checks it against all of
+    these. The window is the card's, which the op derives from the density's device."""
+    if masks.consumer != PREFILL:
+        raise ValueError(f"the planning launch is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")
+    if not density.is_cuda:
+        raise ValueError("the planning launch runs on a card: the density is on the host")
+    if len(heads) != 2:
+        raise ValueError(f"heads is (read batch-heads, write batch-heads), got {tuple(heads)}")
+    present = [(side * LEVELS + level, mask)
+               for side, name in enumerate(("read", "write"))
+               for level, mask in enumerate(getattr(masks, name)) if mask is not None]
+    masked = [sum(1 << level for level, mask in enumerate(getattr(masks, name)) if mask is not None) for name in ("read", "write")]
+    ext = extension()
+    widths = [int(w) for w in widths]
+    heads = [int(h) for h in heads]
+    size = int(ext.carry_plan_bytes(widths, masked, heads, int(tokens), density.device.index))
+    workspace = torch.zeros(size, dtype=torch.uint8, device=density.device)
+    ext.carry_plan([mask for _, mask in present], [slot for slot, _ in present], widths, heads, int(tokens), int(inner), int(dv), -1,
+                   density, workspace)
+    return workspace
+
+
+def read_plan(workspace: torch.Tensor) -> dict:
+    """The plan's record from a workspace, as a dict: ``box``, ``fold_box``, ``fold_tile`` and ``read_tile`` (a level's extent in digits each, the call's
+    levels), ``cycles``, ``kmax``, ``stream`` (its name), ``f16``, ``levels``, ``read_heads``."""
+    raw = bytes(workspace[:_RECORD.size].cpu().tolist())
+    v = _RECORD.unpack(raw)
+    levels = v[20]
+    return {"box": list(v[0:levels]), "fold_box": list(v[4:4 + levels]), "fold_tile": list(v[8:8 + levels]), "read_tile": list(v[12:12 + levels]),
+            "cycles": v[16], "kmax": v[17], "stream": _STREAMS[v[18]], "f16": bool(v[19]), "levels": levels, "read_heads": v[21]}

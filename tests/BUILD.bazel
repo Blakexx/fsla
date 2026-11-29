@@ -261,6 +261,8 @@ pytest_tier(
         "@warpline//:checker",
         "@warpline//:recorder",
         ":structure_switch_probe",
+        #: the planner on a synthetic environment, which tests/unit/test_planner.py (and the tier's other planner tests) run as `tree/csrc/fsla/plan_tool`
+        "//csrc/fsla:plan_tool",
     ],
     marks = "cuda",
     needs = _DEVICE_NEEDS,

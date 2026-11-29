@@ -1,0 +1,36 @@
+# The carry's entry (`csrc/fsla/src/carry/carry_entry.cuh`)
+
+THE CARRY AS THE PLANNING LAUNCH'S DEPENDENT: its arguments, its prologue as the design states it, each role's head (its registers, the wait for the plan's
+grid, the plan's read) and the dependent launch. THE BODY IS A STUB: the carry is not built (its build lands its body in this entry); the lab's
+[`carry_plan`](../../lab/carry_plan.md) gives it a body that checks the plan it read, so the planning launch's cost behind the carry's prologue is
+measurable before the carry exists. Nothing in the library instantiates it.
+
+## <a id="args"></a>The arguments
+
+`CarryArgs`, the carry's whole signature, one `__grid_constant__` parameter: the workspace (the plan's record first, then the range words at the layout's
+regions, [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md)) and its layout; the values (bf16 `[B, T, H_w, d_v]`); each side's routing
+bytes (`row_bytes` a token) and their fp32 scales; the state's planes in and out and its per-channel bound (`max|S|` a (batch-head, channel)) with the
+producer's growth ([the bound](../../architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line)); the output's `num` and `den`; the call's
+sizes (tokens, windows, write and read heads, `d_v`, the arm's channel share and slices, levels and widths, a CTA's leaves, the CTAs a head). The fields
+are the design's operands; which of them the built carry reads, and how, is the carry's build's.
+
+## <a id="prologue"></a>The prologue
+
+WHAT A CARRY CTA DOES BEFORE IT READS ANYTHING THE PLAN'S GRID WRITES (`prologue`): the slots' barriers made -- a full and an empty `mbarrier` a
+(consumer, slot), the two folds' and the readout's, two slots each ([`../../lab/carry_roles.md`](../../lab/carry_roles.md)'s composed CTA; the rings'
+depths are NOT DESIGNED), the full ones counted by the supply's four warps, the empty ones by a consumer warpgroup's 128 threads -- the asynchronous
+proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 176, the readout down to 104, the supply
+down to 40: [the CTA](../../architecture/hopper-carry.md#the-cta)), then `griddepcontrol.wait` in every thread
+([`dependency_wait`](../common/atoms/barrier.md#dependent-launch)), then the plan's record read (`read_plan`: the box, both tiles, the output line).
+EVERYTHING ELSE THE DESIGN'S CTA DOES READS THE PLAN: the box's state load at entry (the box's shape is the plan's), the tiles' lists (the range words
+and the tiles are the plan's), the output line's format (`kmax`, the carve's). So the prologue the search can hide behind is the barriers and the
+registers alone, predicted a few hundred cycles against the search's measured 5.4 to 17.5 us ([`../../lab/carry_plan.md`](../../lab/carry_plan.md)):
+THE SEARCH IS PREDICTED NOT TO HIDE. The ruling owes this check ("the built carry's prologue measured against the search; if the search does not hide,
+the cost is re-examined"); it is reported, not decided here.
+
+## <a id="launch"></a>The dependent launch
+
+`launch_dependent(kernel, grid, smem, stream, programmatic, args...)`: `cudaLaunchKernelEx` with `cudaLaunchAttributeProgrammaticStreamSerialization`,
+512 threads a CTA; captured in a graph, the attribute becomes the graph's programmatic edge. A carry CTA takes a whole SM, so under the programmatic
+attribute its CTAs enter only on SMs no plan CTA holds: the search's and the writers' SMs take theirs after the plan ends
+([`../carry_plan/carry_plan.md`](../carry_plan/carry_plan.md#writers)).

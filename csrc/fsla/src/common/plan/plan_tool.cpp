@@ -15,6 +15,7 @@
 #include "plan/mask_prepare/contract.h"
 #include "plan/planner.h"
 #include "plan/prefill/contract.h"
+#include "plan/carry_plan.h"
 #include "plan/prefill_launch.h"
 #include "plan/segments.h"
 
@@ -65,6 +66,9 @@ void print_launch_fields(const fsla::plan::PrefillLaunch& p, const char* separat
   std::printf("\"levels\": %s%s", n(p.levels).c_str(), separator);
   std::printf("\"width_bits\": %s%s", json_list(p.width_bits, p.levels).c_str(), separator);
   std::printf("\"leaves\": %s%s", n(p.leaves).c_str(), separator);
+  std::printf("\"dv\": %s%s", n(p.dv).c_str(), separator);
+  std::printf("\"slices\": %s%s", n(p.slices).c_str(), separator);
+  std::printf("\"leaf_budget\": %s%s", n(p.leaf_budget).c_str(), separator);
   std::printf("\"cta_leaves\": %s%s", n(p.cta_leaves).c_str(), separator);
   std::printf("\"ctas_per_head\": %s", n(p.ctas_per_head).c_str());
 }
@@ -152,7 +156,7 @@ void print_launch(const fsla::plan::PrefillDescriptor& device, const Named& call
   const PrefillLaunch p = prefill_launch(d);
   std::printf("{\"kernels\": \"%s\",\n \"owed\": [%s],\n ", held.c_str(), kernels.c_str());
   print_launch_fields(p, ",\n ");
-  std::printf(",\n \"window\": %d,\n \"windows\": %lld}\n", p.window,
+  std::printf(",\n \"inner\": %d,\n \"window\": %d,\n \"windows\": %lld}\n", p.inner, p.window,
               static_cast<long long>(p.windows));
 }
 
@@ -256,6 +260,54 @@ void print_policy(const std::string& text) {
   const StepPolicy p = step_policy_within(t.shape, t.first, static_cast<int>(t.second));
   std::printf("{\"tokens\":%lld,\"heads\":%lld}\n", static_cast<long long>(p.tokens),
               static_cast<long long>(p.heads));
+}
+
+//: THE PLAN'S WORKSPACE of one call (`widths/masked/heads/tokens/window`: the levels' digits, each side's masked levels as a bit a level and its batch-heads,
+//: the read side first, comma lists; the tokens a head; the card's window), as one line of JSON: the regions' byte offsets a level-side (`side * 4 + level`,
+//: -1 where none), the token words a range, the writers' items, the bytes -- see docs/internals/common/plan/carry_plan.md#layout
+void print_carry_plan(const std::string& text) {
+  using namespace fsla::plan;
+  std::vector<std::vector<std::int64_t>> part;
+  for (std::size_t at = 0; at <= text.size();) {
+    std::size_t end = text.find('/', at);
+    if (end == std::string::npos) end = text.size();
+    std::vector<std::int64_t> values;
+    for (std::size_t v = at; v <= end;) {
+      std::size_t comma = text.find(',', v);
+      if (comma == std::string::npos || comma > end) comma = end;
+      if (comma == v) refuse("--carry-plan: an empty number in '" + text + "'");
+      values.push_back(std::stoll(text.substr(v, comma - v)));
+      v = comma + 1;
+    }
+    part.push_back(values);
+    at = end + 1;
+  }
+  if (part.size() != 5 || part[0].empty() || part[0].size() > kCarryMaxLevels
+      || part[1].size() != kPlanSides || part[2].size() != kPlanSides || part[3].size() != 1
+      || part[4].size() != 1) {
+    refuse(
+        "--carry-plan takes widths/masked/heads/tokens/window: 1 to 4 widths, two masked bit sets and two batch-head counts (the read side first)");
+  }
+
+  const int levels = static_cast<int>(part[0].size());
+  int bits[kCarryMaxLevels] = {};
+  for (int l = 0; l < levels; ++l) {
+    bits[l] = carve_width_bits(part[0][static_cast<std::size_t>(l)]);
+    if (bits[l] <= 0) refuse("--carry-plan: a level's width is a power of two from 2 to 256");
+  }
+  const int masked[kPlanSides] = {static_cast<int>(part[1][0]), static_cast<int>(part[1][1])};
+  const std::int64_t heads[kPlanSides] = {part[2][0], part[2][1]};
+  if (heads[0] < 1 || heads[1] < 1 || part[3][0] < 1 || part[4][0] < 32 || part[4][0] % 32 != 0) {
+    refuse("--carry-plan: batch-heads and tokens are 1 or more, the window a multiple of 32");
+  }
+  const CarryPlanLayout p =
+      carry_plan_layout(levels, bits, masked, heads, part[3][0], static_cast<int>(part[4][0]));
+  std::string regions = "[";
+  for (int s = 0; s < kPlanLevelSides; ++s)
+    regions += (s ? ", " : "") + std::to_string(p.region[s]);
+  std::printf("{\"regions\": %s], \"words\": %lld, \"items\": %lld, \"bytes\": %lld}\n",
+              regions.c_str(), static_cast<long long>(p.words), static_cast<long long>(p.items),
+              static_cast<long long>(p.bytes));
 }
 
 //: a work's numbers as a JSON object: its streams by name and its counts
@@ -473,7 +525,8 @@ void print_cta_carve(const std::string& widths_text, const std::string& write_te
   //: the carve is total (a density is clamped into 1..256); the CTAs a head are the launch's, `units_per_head` their quotient by the carve's unit CTAs
   const PrefillCarve c =
       prefill_carve<PrefillPolicy>(levels, w, density_write, density_read, read_heads);
-  const PrefillLaunch p = prefill_launch_of(c.width_bits, c.levels);
+  //: the carve's CTA is a 64-channel share's (`kCtaLeaves`, carry_leaf_budget(64))
+  const PrefillLaunch p = prefill_launch_of(c.width_bits, c.levels, 64);
   std::printf("{");
   print_carve_fields(c, ", ");
   std::printf(", \"ctas_per_head\": %lld, \"units_per_head\": %lld",
@@ -598,13 +651,16 @@ void print_entmax_kernel(const std::string& kernel, const Named& device_facts,
 
 int main(int argc, char** argv) {
   std::string kernel, device_text, call_text, model, launch_text, widths_text, cta_carve_text,
-      write_density_text, read_density_text, segments_text, step_text, policy_text, carry_text;
+      write_density_text, read_density_text, segments_text, step_text, policy_text, carry_text,
+      carry_plan_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
     if (flag == "--cta-carve") {
       cta_carve_text = argv[i + 1];
     } else if (flag == "--carry-carve") {
       carry_text = argv[i + 1];
+    } else if (flag == "--carry-plan") {
+      carry_plan_text = argv[i + 1];
     } else if (flag == "--segments") {
       segments_text = argv[i + 1];
     } else if (flag == "--step") {
@@ -633,8 +689,8 @@ int main(int argc, char** argv) {
   }
 
   const bool launch_given = !kernel.empty() && !device_text.empty() && !call_text.empty();
-  const bool planned =
-      !segments_text.empty() || !step_text.empty() || !policy_text.empty() || !carry_text.empty();
+  const bool planned = !segments_text.empty() || !step_text.empty() || !policy_text.empty()
+                       || !carry_text.empty() || !carry_plan_text.empty();
   const bool alone = !cta_carve_text.empty() || planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
@@ -644,6 +700,7 @@ int main(int argc, char** argv) {
         "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
         "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
+        "plan_tool --carry-plan widths/masked/heads/tokens/window;... (the planning launch's workspace of a call, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "
         "plan_tool --step widths/masked/heads/value_width/windows/window (a step's bytes, no device) | "
         "plan_tool --policy widths/masked/heads/value_width/limit/window (a step's policy under a byte limit, no device)");
@@ -658,6 +715,18 @@ int main(int argc, char** argv) {
   if (!policy_text.empty()) {
     if (argc != 3) refuse("--policy stands alone");
     print_policy(policy_text);
+    return 0;
+  }
+
+  if (!carry_plan_text.empty()) {
+    if (argc != 3) refuse("--carry-plan stands alone");
+    std::size_t at = 0;
+    while (at <= carry_plan_text.size()) {
+      std::size_t end = carry_plan_text.find(';', at);
+      if (end == std::string::npos) end = carry_plan_text.size();
+      print_carry_plan(carry_plan_text.substr(at, end - at));
+      at = end + 1;
+    }
     return 0;
   }
 

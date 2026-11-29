@@ -1,0 +1,126 @@
+// Copyright 2026 Blake Bottum
+// SPDX-License-Identifier: Apache-2.0
+// THE CARRY'S PLAN (docs/internals/common/plan/carry_plan.md): the record and the range words the planning launch writes and the carry reads, and their place.
+#pragma once
+
+#include <cstdint>
+
+#include "plan/carry_work.h"
+
+namespace fsla::plan {
+
+//: FIXED by the call's order: a call has a read side and a write side, the read side first (the density's row 0, a mask's slot `side * 4 + level`)
+inline constexpr int kPlanSides = 2;
+inline constexpr int kPlanRead = 0, kPlanWrite = 1;
+inline constexpr int kPlanLevelSides = kPlanSides * kCarryMaxLevels;
+
+//: THE PLAN'S RECORD, the first bytes of the workspace -- see docs/internals/common/plan/carry_plan.md#record
+struct CarryPlan {
+  std::int32_t box[kCarryMaxLevels];
+  std::int32_t fold_box[kCarryMaxLevels];
+  std::int32_t fold_tile[kCarryMaxLevels];
+  std::int32_t read_tile[kCarryMaxLevels];
+  double cycles;
+  double kmax;
+  std::int32_t stream;
+  std::int32_t f16;
+  std::int32_t levels;
+  std::int32_t read_heads;
+};
+
+//: FIXED by the record's readers: it is read as whole 16-byte words, and the flag words after it share no line with it
+inline constexpr int kPlanRecordBytes = 128;
+static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 == 0,
+              "the record is whole 16-byte words within its line");
+//: THE FLAG WORDS, the line after the record, zero between calls -- see docs/internals/common/plan/carry_plan.md#flag
+inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
+//: FIXED by the range words' readers: a region starts on a 128-byte line
+inline constexpr int kPlanLine = 128;
+inline constexpr int kPlanHeadBytes = 2 * kPlanLine;
+
+//: A TILE'S RANGES on a level of `width` digits: its extent's runs of digits, a range word each
+FSLA_CARRY_FN constexpr int carry_plan_ranges(int width, int extent) {
+  return extent > 0 ? width / extent : 0;
+}
+
+//: THE WORKSPACE'S LAYOUT of a call: the record, then a region a masked level-side at its most ranges -- see docs/internals/common/plan/carry_plan.md#layout
+struct CarryPlanLayout {
+  std::int64_t region[kPlanLevelSides];
+  std::int64_t words;
+  std::int64_t items;
+  std::int64_t bytes;
+};
+
+//: the layout of `levels` levels of `width_bits`, each side's masked levels (a bit a level) and batch-heads, `tokens` tokens a head, a window of `window` tokens
+FSLA_CARRY_FN constexpr CarryPlanLayout carry_plan_layout(int levels, const int* width_bits,
+                                                          const int* masked,
+                                                          const std::int64_t* heads,
+                                                          std::int64_t tokens, int window) {
+  CarryPlanLayout p{};
+  const std::int64_t windows = window > 0 ? (tokens + window - 1) / window : 0;
+  p.words = windows * (window / 32);
+  p.bytes = kPlanHeadBytes;
+  for (int s = 0; s < kPlanLevelSides; ++s) {
+    const int side = s / kCarryMaxLevels, level = s % kCarryMaxLevels;
+    const bool has = level < levels && (masked[side] >> level & 1) != 0;
+    p.region[s] = has ? p.bytes : -1;
+    const std::int64_t bytes =
+        has ? heads[side] * (std::int64_t{1} << width_bits[level]) * p.words * 4 : 0;
+    p.bytes += (bytes + kPlanLine - 1) / kPlanLine * kPlanLine;
+    p.items += has ? heads[side] * (p.words / 32) : 0;
+  }
+  return p;
+}
+
+//: A RANGE WORD'S PLACE in its level-side's region, in words: a batch-head's ranges, a range's token words
+FSLA_CARRY_FN constexpr std::int64_t carry_range_word(std::int64_t words, int ranges,
+                                                      std::int64_t head, int range,
+                                                      std::int64_t word) {
+  return (head * ranges + range) * words + word;
+}
+
+//: THE CELL THE SEARCH READS, from the call's shape, the host's arm and the density's bytes -- see docs/internals/common/plan/carry_plan.md#cell
+FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits, int inner,
+                                               const int* masked, const std::uint8_t* density,
+                                               int read_heads, std::int64_t tokens, int dv,
+                                               int budget) {
+  CarryCell c{};
+  c.levels = levels;
+  c.inner = inner;
+  FSLA_CARRY_UNROLL
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    const bool in = l < levels;
+    c.width[l] = in ? 1 << width_bits[l] : 1;
+    c.read_p[l] = in ? carry_density(masked[kPlanRead], l, density[kPlanRead * levels + l]) : 1.0;
+    c.write_p[l] =
+        in ? carry_density(masked[kPlanWrite], l, density[kPlanWrite * levels + l]) : 1.0;
+  }
+  c.heads = read_heads;
+  c.tokens = tokens;
+  c.dv = dv;
+  c.budget = budget;
+  return c;
+}
+
+namespace plan_proof {
+
+constexpr int kDesignBits[kCarryMaxLevels] = {8, 8, 0, 0};
+constexpr int kDesignMasked[kPlanSides] = {0b10, 0b01};
+constexpr std::int64_t kDesignHeads[kPlanSides] = {1, 1};
+constexpr CarryPlanLayout kDesign =
+    carry_plan_layout(2, kDesignBits, kDesignMasked, kDesignHeads, 65536, 1024);
+static_assert(kDesign.words == 2048 && kDesign.items == 2 * 64,
+              "the design cell: 2,048 token words, 64 items a masked level-side");
+static_assert(
+    kDesign.region[kPlanRead * kCarryMaxLevels + 1] == kPlanHeadBytes
+        && kDesign.region[kPlanWrite * kCarryMaxLevels] == kPlanHeadBytes + 256 * 2048 * 4,
+    "the read side's level 1 first, then the write side's level 0, each at its most ranges");
+static_assert(kDesign.region[kPlanRead * kCarryMaxLevels] == -1
+                  && kDesign.region[kPlanWrite * kCarryMaxLevels + 1] == -1,
+              "a level-side with no mask has no region");
+static_assert(carry_plan_ranges(256, 4) == 64 && carry_range_word(2048, 64, 0, 1, 3) == 2048 + 3,
+              "a tile of 4 digits on a level of 256 is 64 ranges, a range's words contiguous");
+
+}  // namespace plan_proof
+
+}  // namespace fsla::plan

@@ -8,7 +8,7 @@ device's facts and the call's given on the command line, no GPU. For decode ([`d
               --call d_v=48,levels=3,batch_heads=1,group=1,width_bits_1=4,...,stored_level_1=1,... [--model <text>]
     plan_tool --kernel prefill --device ... --call d_v=64,levels=2,decay=0,tokens=4096,batch_heads=1,stateful=0,... [--launch json]
 
-`--launch json` is the prefill's: the launch's host half of a call is printed ([`prefill_launch.md`](prefill_launch.md)) as JSON: `levels`, `width_bits`, `leaves` (a batch-head's), `cta_leaves`, `ctas_per_head`, `window` and `windows`, and `kernels`: `owed` (with the kernels it waits on) while the prefill is
+`--launch json` is the prefill's: the launch's host half of a call is printed ([`prefill_launch.md`](prefill_launch.md)) as JSON: `levels`, `width_bits`, `leaves` (a batch-head's), the arm's `dv` and `slices`, its `leaf_budget`, `cta_leaves` (a CTA's box), `ctas_per_head`, `inner` (the state's storage-innermost level), `window` and `windows`, and `kernels`: `owed` (with the kernels it waits on) while the prefill is
 an owed descriptor, `built`, or `outside the contract`. The launch needs no contract check, so it is printed from the call's facts either way; a fact out of its range aborts. A call of one kernel is refused naming a fact only the other states.
 
 `--segments length,max_tokens,max_heads,batch,heads,window;...` stands alone and needs no device: the segment plan ([`segments.md`](segments.md)) of each
@@ -35,3 +35,9 @@ and `search`, the device's loop counts -- the codes, the table's entries, its ke
 chunks and the most a key holds, the boxes, the grows over them (`grows`), the most a box takes (`most_grows`) and the most nodes a grow's tile lattice holds (`most_nodes`) -- and `tables_agree`, the search over the table built as the device
 builds it against the work function's own. A write head has 1 to 8 read heads. `measure/floors/carry_model/test_carry_work.py` drives it
 against the desk model.
+
+`--carry-plan widths/masked/heads/tokens/window` stands alone and needs no device: the planning launch's workspace of a call
+([`carry_plan.md`](carry_plan.md#layout)) -- the levels' digits, each side's masked levels as a bit a level and its batch-heads (the read side first), the tokens
+a head and the card's window -- as one line of JSON: `regions` (a level-side's byte offset, `side * 4 + level`, -1 where it has no mask), `words` (a range's
+token words), `items` (the writers') and `bytes`, what `fsla::carry_plan_bytes` returns. Each flag takes several calls, `;` between them, one line each.
+`tests/unit/test_carry_plan.py` drives it.

@@ -116,5 +116,11 @@ __device__ __forceinline__ void copy_shared_to_global_16b(void* dst, const void*
   store_vec16(dst, load_vec16(src));
 }
 
+//: A RUN OF GLOBAL MEMORY PREFETCHED INTO L2 by one bulk instruction (`cp.async.bulk.prefetch.L2`, sm_90+): `bytes` a multiple of 16 from a 16-byte boundary,
+//: nothing waited for -- see docs/internals/common/atoms/copy.md#prefetch-l2
+__device__ __forceinline__ void prefetch_l2(const void* p, uint32_t bytes) {
+  asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes) : "memory");
+}
+
 }  // namespace ops
 }  // namespace denseref

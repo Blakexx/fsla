@@ -536,3 +536,4 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
 - <a id="launch-gap"></a>[`launch_gap`](../../lab/launch_gap.md)
+- <a id="carry-plan"></a>[`carry_plan`](../../lab/carry_plan.md)

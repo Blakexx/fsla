@@ -34,3 +34,17 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
 - <a id="async-fence"></a>`async_fence()`: `fence.proxy.async.shared::cta`, the order between threads' shared-memory
   writes and an asynchronous operation's read of them (a tensor step's operand tile, a bulk copy's source): issued
   after the stores and before the barrier that hands the tile on (no shipped caller; the carry is designed, not built).
+
+- <a id="dependent-launch"></a>`dependents_launch()` and `dependency_wait()`: the two edges of a PROGRAMMATIC DEPENDENT LAUNCH (sm_90+;
+  the dependent launched with `cudaLaunchAttributeProgrammaticStreamSerialization`). `griddepcontrol.launch_dependents` in a primary's
+  CTA lets the grid's dependents be scheduled once every CTA of the primary has issued it or ended; a launch that is not programmatic
+  ignores it. `griddepcontrol.wait` holds the issuing thread until every primary grid has ENDED and its writes are visible to the
+  dependent's grid, so a thread's reads of what a primary wrote come after it, and what the dependent does before it (its prologue)
+  overlaps the primary. The planning launch issues the first in every CTA at entry and the carry's entry the second in every thread
+  after its prologue ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#launch),
+  [`carry_entry.md`](../../carry/carry_entry.md)); [`launch_gap`](../../../lab/launch_gap.md) asks what gap it leaves.
+
+- <a id="grid-flag"></a>`flag_release(p, v)` and `flag_acquire(p)`: a word between CTAs of one grid, `st.release.gpu` and
+  `ld.acquire.gpu`: the writer's prior writes are visible to a reader whose acquire returns the written value. A reader may spin on
+  it only where the writer's CTA is resident whatever the reader does: the planning launch is launched cooperatively, every CTA
+  resident at once ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#flag)).

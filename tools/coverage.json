@@ -8,6 +8,21 @@
   "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the kernel's stamped and profiled run manifests; a pointer is the gate's test, `//measure/floors:<name>_floor`"
  },
  "kernels": {
+  "carry_plan_kernel": {
+   "oracle": "tests/unit/test_carry_plan.py",
+   "sanitizer": {
+    "owed": "no sanitizer row launches it: memcheck and synccheck of //measure/lab:carry_plan owed to an H100"
+   },
+   "budget": {
+    "owed": "no budget line under tools/budgets/: its lines are docs/internals/carry_plan/carry_plan_kernel.md#budget, the search's resting on measured medians whose SASS-priced prediction missed"
+   },
+   "phases": {
+    "owed": "books no phase ledger"
+   },
+   "floor": {
+    "owed": "no work function for the floor gate: the search's cycles and the writers' bytes (docs/internals/carry_plan/carry_plan_kernel.md#budget) wait for a perf cell"
+   }
+  },
   "csrc_stamp_kernel": {
    "oracle": "tests/unit/test_build_stamp.py",
    "sanitizer": {

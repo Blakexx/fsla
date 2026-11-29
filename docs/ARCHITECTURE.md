@@ -280,8 +280,10 @@ fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 
 ### 6.2 The mask-preparation pass
 
-Under the carry's 2026-11-29 form the mask choice is open between no pass and a per-level pass, with no leaf groups
-([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass)); what follows is the pass as built.
+Under the carry's 2026-11-29 form the mask form is the PLANNING LAUNCH (RULED 2026-11-29): one launch a call runs the carve's search and writes the
+plan and the per-level range words, with no leaf groups, and the carry launches dependent on it
+([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass), [`internals/carry_plan/carry_plan.md`](internals/carry_plan/carry_plan.md));
+what follows is the leaf-group pass as built, which the carry's skeleton still reads.
 
 On hopper the MASK-PREPARATION PASS, run by the op before its carry, reads the call's masks and writes into the op's own
 workspace, for each side, each LEAF GROUP's mask words (a line, a bit a token: the leaf group's live tokens, the call's own tokens only) and its live count a window, a

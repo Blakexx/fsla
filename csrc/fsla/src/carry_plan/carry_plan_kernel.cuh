@@ -1,0 +1,807 @@
+// THE PLANNING LAUNCH, its device code -- docs/internals/carry_plan/carry_plan_kernel.md
+// One launch a call, before the carry: CTA 0 builds the call's cell from the density and runs the carve's search (the work function's, one CTA of 512 threads,
+// the table in shared memory), writes the plan's record and releases its flag; every other CTA, a writer, stages its masks' rows while the search runs, then
+// ORs them into the range words at the plan's tiles. Every CTA first lets the carry launch (programmatic dependent launch).
+#pragma once
+
+#include <cstdint>
+
+#include "common/atoms/barrier.cuh"
+#include "common/atoms/copy.cuh"
+#include "common/atoms/memory.cuh"
+#include "common/smem_layout.cuh"
+#include "common/trace.cuh"
+#include "plan/carry_plan.h"
+#include "plan/carry_work.h"
+
+namespace fsla {
+namespace carry_plan {
+namespace detail {
+
+using namespace ::fsla::plan;
+namespace ops = ::denseref::ops;
+
+//: FIXED by the search's form (docs/lab/carry_carve.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
+constexpr int kThreads = 512;
+constexpr int kWarps = kThreads / 32;
+//: FIXED by the card's warp: 32 lanes, a vote's mask all of them
+constexpr unsigned kFull = 0xffffffffu;
+//: a grow's lattice a warp: its nodes in slots of 32 lanes, `kCarryNodes` at most
+constexpr int kSlots = (kCarryNodes + 31) / 32;
+//: FIXED by the tile rule (carry_solver_grown): a solve's grows in pairs, a readout's and a fold's, six grows at most
+constexpr int kPairs = 3;
+//: the factor tables: a side's, an extent a level
+constexpr int kSideFactors = kCarryMaxLevels * kCarryFactors;
+//: THE MASK'S FORM, RULED (the planning launch): the per-level range words, compiled into the table's entries
+constexpr int kMask = static_cast<int>(CarryMask::kLevelPass);
+//: FIXED by the binomial's span (carry_e_ceil_span) at 8 read heads of a 1,024-token window: a key's chunks are fewer than 64, so a batch holds a key
+constexpr int kKeyChunksMost = 64;
+//: FIXED by the writers' item: 32 token words of a level-side's batch-head, a row of the masks' a word
+constexpr int kItemWords = 32;
+
+//: THE SHARED PART'S LAYOUT, every array exactly its count: a word a thread (where a store no thread owns goes: its address a select, never a branch, so no
+//: word is written by two threads), the factor tables, the table's rows, the items' ratios (a key's at its item, an item a side's code), the boxes' cycles and
+//: piece counts, a warp's lattice bindings; the items', the keys' with a sum (a slot's item and first chunk), the boxes' words (a box's tiles, stream and
+//: output line) and a warp's lattice next nodes; then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last -- see
+//: docs/internals/carry_plan/carry_plan_kernel.md#smem
+enum Array : int {
+  kOwn,
+  kFactors,
+  kRows,
+  kKeyRatio,
+  kBoxCycles,
+  kBoxKmax,
+  kNodeB,
+  kKeyHi,
+  kKeyBase,
+  kKeyChunks,
+  kKeyFirst,
+  kKeyItem,
+  kSlotFirst,
+  kBoxCode,
+  kBoxTiles,
+  kBoxStream,
+  kBoxF16,
+  kNodeNext,
+  kChunkW,
+  kChunkR,
+  kChunkC,
+  kArrays
+};
+
+//: A CALL'S SIZES, from its shape alone (no density): codes, the passes over both sides' codes and over one side's, the boxes; each array's byte offset, the
+//: chunks' room (chunks a batch) and the whole part's bytes
+struct Sizes {
+  int codes, passes, side_passes, boxes, room;
+  int at[kArrays];
+  int bytes;
+};
+
+//: the shared part of `codes` codes and `boxes` boxes in `bytes` of shared memory: the fixed arrays, then the chunks' room; 0 bytes where the room holds no key
+inline Sizes sizes_of(int codes, int boxes, int bytes) {
+  Sizes z{
+      codes, (2 * codes + kThreads - 1) / kThreads, (codes + kThreads - 1) / kThreads, boxes, 0, {},
+      0};
+  const int items = 2 * codes, nodes = kWarps * kSlots * 32;
+  const int doubles[] = {kThreads, 2 * kSideFactors, 2 * kCarryEntry * codes, items, boxes, boxes,
+                         nodes};
+  const int ints[] = {items, items, items, items, items, items, boxes, 2 * kCarryMaxLevels * boxes,
+                      boxes, boxes, nodes};
+  int at = 0, a = 0;
+  for (int n : doubles) z.at[a++] = at, at += n * static_cast<int>(sizeof(double));
+  for (int n : ints) z.at[a++] = at, at += n * static_cast<int>(sizeof(int));
+  at = (at + 7) / 8 * 8;
+  z.room = (bytes - at) / (3 * static_cast<int>(sizeof(double))) - 1;
+  if (z.room < kKeyChunksMost) return Sizes{};
+  for (int k = 0; k < 3; ++k) z.at[a++] = at, at += (z.room + 1) * static_cast<int>(sizeof(double));
+  z.bytes = at;
+  return z;
+}
+
+struct Layout {
+  double* own;
+  double* factors;
+  double* rows;
+  double* key_ratio;
+  double* box_cycles;
+  double* box_kmax;
+  double* node_b;
+  int* key_hi;
+  int* key_base;
+  int* key_chunks;
+  int* key_first;
+  int* key_item;
+  int* slot_first;
+  int* box_code;
+  int* box_tiles;
+  int* box_stream;
+  int* box_f16;
+  int* node_next;
+  double* chunk_w;
+  double* chunk_r;
+  double* chunk_c;
+};
+
+//: the first three arrays' offsets are constants, so the table's 64-byte entries are known 16-byte aligned (two 16-byte loads and one 8-byte an entry)
+__device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
+  const auto d = [&](int a) { return reinterpret_cast<double*>(base + z.at[a]); };
+  const auto i = [&](int a) { return reinterpret_cast<int*>(base + z.at[a]); };
+  auto* own = reinterpret_cast<double*>(base);
+  return Layout{own,           own + kThreads, own + kThreads + 2 * kSideFactors,
+                d(kKeyRatio),  d(kBoxCycles),  d(kBoxKmax),
+                d(kNodeB),     i(kKeyHi),      i(kKeyBase),
+                i(kKeyChunks), i(kKeyFirst),   i(kKeyItem),
+                i(kSlotFirst), i(kBoxCode),    i(kBoxTiles),
+                i(kBoxStream), i(kBoxF16),     i(kNodeNext),
+                d(kChunkW),    d(kChunkR),     d(kChunkC)};
+}
+
+//: a store's address: `real` where `p` holds, else the thread's own word
+template <class T>
+__device__ inline T* or_own(bool p, T* real, const Layout& s, int tid) {
+  return p ? real : reinterpret_cast<T*>(s.own + tid);
+}
+
+using Claim = unsigned long long;
+
+//: THE CTA'S EXCLUSIVE PREFIX of `v` in thread order and its total: a warp's inclusive scan by shuffles, each warp's last lane's sum into `sums` (a word a
+//: warp; the other lanes' stores go to their own words), every warp's scan of the warps' sums by shuffles, two barriers -- a claim no thread branches around
+__device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, const Layout& s, int tid) {
+  const int lane = tid & 31, warp = tid >> 5;
+  Claim x = v;
+#pragma unroll
+  for (int d = 1; d < 32; d *= 2) {
+    const Claim y = __shfl_up_sync(kFull, x, d);
+    x += lane >= d ? y : 0ull;
+  }
+  *or_own(lane == 31, &sums[warp], s, tid) = x;
+  __syncthreads();
+  const Claim mine = lane < kWarps ? sums[lane & (kWarps - 1)] : 0ull;
+  Claim w = mine;
+#pragma unroll
+  for (int d = 1; d < kWarps; d *= 2) {
+    const Claim y = __shfl_up_sync(kFull, w, d);
+    w += lane >= d ? y : 0ull;
+  }
+  const Claim base = __shfl_sync(kFull, w - mine, warp), all = __shfl_sync(kFull, w, kWarps - 1);
+  __syncthreads();
+  *total = all;
+  return base + x - v;
+}
+
+//: FIXED by the layout: a pass's claims are three 20-bit counts -- its chunks (a pass claims at most 512 x 47), its keys with a sum and its boxes (512 each)
+constexpr int kKeyShift = 20, kBoxShift = 40;
+constexpr Claim kCount = (1ull << kKeyShift) - 1;
+
+//: THE KEYS, and the boxes: a thread an item (a side's code, the fold's first), its key's share (from its side's factors) and span stored at the item,
+//: its chunks, its slot among the keys with a sum (the slot's item and first chunk written) and its box claimed in order by one scan a pass
+__device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
+                               const CarryCodes& codes, const CarryRates& rates, const Sizes& z,
+                               const Layout& s, Claim* sums, int* claimed, int tid) {
+  Claim chunks = 0, keys = 0, boxes = 0;
+#pragma unroll 1
+  for (int pass = 0; pass < z.passes; ++pass) {
+    const int at = pass * kThreads + tid;
+    const bool in = at < 2 * z.codes;
+    const int side = at >= z.codes ? kCarryRead : kCarryFold, code = in ? at - side * z.codes : 0;
+
+    //: a warp with no item skips the item's work (a vote: the warp's branch, no join)
+    CarryKeySum k{0, 0, 0.0, 0};
+    bool sum = false, boxed = false;
+    if (__any_sync(kFull, in)) {
+      const CarryItem it =
+          carry_item(cell, form, codes, s.factors + side * kSideFactors, side, code);
+      const std::int64_t n = carry_side_n(cell, rates, side);
+      k = carry_key_sum(n, it.p);
+      const bool key = in & it.priced & (it.key == code);
+      sum = key & (k.chunks > 0);
+      *or_own(in & it.priced, &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)], s, tid) =
+          it.p;
+      *or_own(key, &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)], s, tid) =
+          carry_e_ceil_whole(n, carry_side_k_bits(side));
+      int box[kCarryMaxLevels];
+      boxed = in & (side == kCarryFold) & carry_box_at(cell, codes, code, box);
+    }
+    const Claim mine = (sum ? static_cast<Claim>(k.chunks) | 1ull << kKeyShift : 0ull)
+                       | (boxed ? 1ull << kBoxShift : 0ull);
+    Claim total = 0;
+    const Claim before = scan_cta(mine, sums, &total, s, tid);
+    const int first = static_cast<int>(chunks + (before & kCount));
+    *or_own(sum, &s.key_ratio[at], s, tid) = k.ratio;
+    *or_own(sum, &s.key_hi[at], s, tid) = static_cast<int>(k.hi);
+    *or_own(sum, &s.key_base[at], s, tid) = static_cast<int>(k.lo / kCarryChunk);
+    *or_own(in, &s.key_chunks[at], s, tid) = sum ? k.chunks : 0;
+    *or_own(sum, &s.key_first[at], s, tid) = first;
+    const int slot = static_cast<int>(keys + (before >> kKeyShift & kCount));
+    *or_own(sum, &s.key_item[slot], s, tid) = at;
+    *or_own(sum, &s.slot_first[slot], s, tid) = first;
+    *or_own(boxed, &s.box_code[boxes + (before >> kBoxShift)], s, tid) = code;
+    chunks += total & kCount;
+    keys += total >> kKeyShift & kCount;
+    boxes += total >> kBoxShift;
+  }
+  claimed[0] = static_cast<int>(chunks);
+  claimed[1] = static_cast<int>(keys);
+  claimed[2] = static_cast<int>(boxes);
+}
+
+//: A SLOT'S FIRST CHUNK, the claimed chunks at the slot past the last (a value every thread reads alike)
+__device__ inline int slot_chunk(const Layout& s, int slot, int keyed, int chunks) {
+  return slot < keyed ? s.slot_first[slot < keyed ? slot : 0] : chunks;
+}
+
+//: THE CHUNKS AND THE JOINS OF ONE BATCH, the keys `k0 .. k1` whose chunks `c0 .. c1` fit the room: a thread a chunk (its key the last slot whose first chunk
+//: is at or below it: a search of the call's bits of slots, the same steps in every lane), stored at its place in the batch; then a thread a key with a sum,
+//: its chunks from the top, four a trip (read together, joined in order; the neutral chunk past a key's)
+__device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, const Sizes& z,
+                                const Layout& s, int keyed, int top_step, int k0, int k1, int c0,
+                                int c1, int tid) {
+#pragma unroll 1
+  for (int base = c0; __any_sync(kFull, base < c1); base += kThreads) {
+    const int c = base + tid;
+    const bool in = c < c1;
+    if (!__any_sync(kFull, in)) continue;
+    int slot = 0;
+#pragma unroll 1
+    for (int step = top_step; __any_sync(kFull, step >= 0); --step) {
+      const int probe = slot + (1 << step);
+      const bool past = probe >= keyed;
+      slot = !past & (s.slot_first[past ? 0 : probe] <= c) ? probe : slot;
+    }
+    const int q = s.key_item[slot];
+    const std::int64_t n = q >= z.codes ? carry_side_n(cell, rates, kCarryRead)
+                                        : carry_side_n(cell, rates, kCarryFold);
+    const std::int64_t x0 = std::int64_t{kCarryChunk} * (s.key_base[q] + c - s.key_first[q]);
+    const CarryChunkSum sum = carry_chunk(n, s.key_ratio[q], s.key_hi[q], x0);
+    const int kbits = q >= z.codes ? carry_side_k_bits(kCarryRead) : carry_side_k_bits(kCarryFold);
+    *or_own(in, &s.chunk_w[c - c0], s, tid) = sum.w;
+    *or_own(in, &s.chunk_r[c - c0], s, tid) = sum.r;
+    *or_own(in, &s.chunk_c[c - c0], s, tid) = carry_chunk_value(sum, x0, kbits);
+  }
+  __syncthreads();
+
+#pragma unroll 1
+  for (int base = k0; __any_sync(kFull, base < k1); base += kThreads) {
+    const int j = base + tid;
+    const bool in = j < k1;
+    if (!__any_sync(kFull, in)) continue;
+    const int q = s.key_item[in ? j : 0], m = s.key_chunks[q] & -static_cast<int>(in);
+    const int top = s.key_first[q] + m - 1 - c0;
+    CarryJoin join{0.0, 0.0};
+#pragma unroll 1
+    for (int i = 0; __any_sync(kFull, i < m); i += 4) {
+      double w[4], r[4], v[4];
+#pragma unroll
+      for (int u = 0; u < 4; ++u) {
+        const int c = i + u < m ? top - i - u : z.room;
+        w[u] = s.chunk_w[c];
+        r[u] = s.chunk_r[c];
+        v[u] = s.chunk_c[c];
+      }
+#pragma unroll
+      for (int u = 0; u < 4; ++u) carry_join(&join, CarryChunkSum{w[u], r[u]}, v[u]);
+    }
+    const double e = join.c * carry_rcp(m > 0 ? join.w : 1.0);
+    const int side = q >= z.codes ? kCarryRead : kCarryFold;
+    *or_own(m > 0, &s.rows[carry_table_at(z.codes, side, q - side * z.codes, kCarryRowE)], s, tid) =
+        e;
+  }
+  __syncthreads();
+}
+
+//: THE ENTRIES of a side: a thread a code, priced at its key's share and binomial
+template <int SIDE>
+__device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
+                                  const CarryCodes& codes, const CarryRates& rates, const Sizes& z,
+                                  const Layout& s, int tid) {
+#pragma unroll 1
+  for (int pass = 0; pass < z.side_passes; ++pass) {
+    const int at = pass * kThreads + tid;
+    const bool in = at < z.codes;
+    const int code = in ? at : 0;
+    if (!__any_sync(kFull, in)) continue;
+    const CarryItem it = carry_item(cell, form, codes, s.factors + SIDE * kSideFactors, SIDE, code);
+    const double P = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowP)];
+    const double E = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
+    const CarryWork w = SIDE == kCarryFold
+                            ? carry_fold_at<true, kMask>(cell, rates, form, it.t, P, E)
+                            : carry_read_at<true, kMask>(cell, rates, form, it.t, P, E);
+    const bool priced = in & it.priced;
+#pragma unroll
+    for (int k = 0; k < kCarryStreams; ++k) {
+      *or_own(priced, &s.rows[carry_table_at(z.codes, SIDE, code, k)], s, tid) = w.cost[k];
+    }
+  }
+}
+
+//: A GROW OF SIDE `SIDE` by the box's warp: its lattice's nodes a lane (a slot of 32 while the lattice holds more), each node's binding into the warp's
+//: words `b`, its next into `next`, three jumps (each read, then written, a warp's barrier between); node 0's end is the grow's tile, priced from the table
+template <int SIDE>
+__device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const CarryCodes& codes,
+                                 const CarryTable& table, double* b, int* next, int lane) {
+  const CarryLattice& g = SIDE == kCarryFold ? sv->fold_lattice : sv->read_lattice;
+  int mine[kSlots];
+#pragma unroll
+  for (int k = 0; k < kSlots; ++k) {
+    const int i = k * 32 + lane;
+    if (__any_sync(kFull, k * 32 < g.nodes))
+      b[i] = carry_node_binding(g, codes, table, SIDE, i < g.nodes ? i : 0, sv->other, sv->scales);
+  }
+  __syncwarp();
+#pragma unroll
+  for (int k = 0; k < kSlots; ++k) {
+    const int i = k * 32 + lane;
+    mine[k] = i;
+    if (__any_sync(kFull, k * 32 < g.nodes)) {
+      const int n = carry_node_next(g, codes, cell.levels, i < g.nodes ? i : 0, b);
+      mine[k] = i < g.nodes ? n : i;
+      next[i] = mine[k];
+    }
+  }
+  __syncwarp();
+#pragma unroll
+  for (int j = 0; j < kCarryJumps; ++j) {
+#pragma unroll
+    for (int k = 0; k < kSlots; ++k) {
+      if (__any_sync(kFull, k * 32 < g.nodes)) mine[k] = next[mine[k]];
+    }
+    __syncwarp();
+#pragma unroll
+    for (int k = 0; k < kSlots; ++k) {
+      if (__any_sync(kFull, k * 32 < g.nodes)) next[k * 32 + lane] = mine[k];
+    }
+    __syncwarp();
+  }
+  int o[kCarryMaxLevels], t[kCarryMaxLevels], bits = 0;
+  const int code = carry_node(g, codes, next[0], o, &bits);
+  carry_node_tile(g, o, t);
+  const CarryWork now = table(SIDE, t, code);
+  carry_solver_grown<SIDE>(sv, t, now.cost);
+  __syncwarp();
+}
+
+//: THE CTA'S SHARED MEMORY: the scan's sums (a word a warp), the least's winner, the density's bytes, and THE PART -- what the card's budget leaves, the search's
+//: table and arrays (`Sizes`, laid out at run time over its bytes) or a writer's staged rows -- see docs/internals/carry_plan/carry_plan_kernel.md#smem
+struct Sums;
+struct Winner;
+struct Bytes;
+struct Part;
+template <class Bt>
+using Smem =
+    SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
+               Fixed<Bytes, std::uint8_t, kPlanSides * kCarryMaxLevels>, Rest<Part, unsigned char>>;
+
+//: THE LAUNCH'S FACTS: each level-side's mask (`side * 4 + level`, the read side first; null where it has none), each side's masked levels (a bit a level)
+//: and batch-heads, the levels' widths as log2, the state's storage-innermost level, the read heads a write head, the call's tokens a head and its masks'
+//: token words; the arm's channel share; the workspace's layout; the search's form, codes and shared part; the writers, each level-side's first item (its
+//: items' count the next one's less; `first[8]` every item's), a batch-head's blocks of 32 token words and its range words a range -- see
+//: docs/internals/carry_plan/carry_plan_kernel.md#args
+struct Args {
+  const std::uint32_t* mask[kPlanLevelSides];
+  int masked[kPlanSides];
+  std::int64_t heads[kPlanSides];
+  int width_bits[kCarryMaxLevels];
+  int levels, inner, read_heads, dv, budget;
+  std::int64_t tokens;
+  int mask_words;
+  CarryPlanLayout layout;
+  CarryForm form;
+  CarryCodes codes;
+  Sizes sizes;
+  int writers;
+  int first[kPlanLevelSides + 1];
+  int blocks;
+  int region_words;
+};
+
+//: THE SEARCH, CTA 0's: the cell from the density, the table, every box solved over it and the least taken, the plan's record written and its flag released.
+//: LEVELS the call's levels, a compile-time count, so a loop over levels holds the call's alone -- see docs/internals/carry_plan/carry_plan_kernel.md#search
+template <class Bt, int LEVELS>
+__device__ inline void search_cta(const Args& a, const std::uint8_t* density,
+                                  std::uint8_t* workspace) {
+  Claim* const sums = Smem<Bt>::template get<Sums>();
+  int& winner = *Smem<Bt>::template get<Winner>();
+  std::uint8_t* const bytes = Smem<Bt>::template get<Bytes>();
+  unsigned char* const smem = Smem<Bt>::template get<Part>();
+  const int tid = static_cast<int>(threadIdx.x), lane = tid & 31, warp = tid >> 5;
+
+  //: THE CELL: the density's bytes, a lane a byte, then every thread's cell (the widths, the order and the arm the launch's)
+  if (tid < kPlanSides * LEVELS) bytes[tid] = density[tid];
+  const CarryRates rates = carry_card_rates();
+  const Sizes& z = a.sizes;
+  const CarryForm& form = a.form;
+  const CarryCodes& codes = a.codes;
+  const Layout s = layout_of(smem, z);
+  if (tid == 0) {
+    s.chunk_w[z.room] = 0.0;
+    s.chunk_r[z.room] = 1.0;
+    s.chunk_c[z.room] = 0.0;
+  }
+  __syncthreads();
+  CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, a.masked, bytes, a.read_heads,
+                                   a.tokens, a.dv, a.budget);
+
+  //: THE FACTORS: a thread a side's extent, its levels' live shares
+  if (__any_sync(kFull, tid < 2 * kCarryFactors)) {
+    const bool in = tid < 2 * kCarryFactors;
+    const int side = tid / kCarryFactors & 1, b = tid % kCarryFactors;
+#pragma unroll
+    for (int l = 0; l < kCarryMaxLevels; ++l) {
+      *or_own(in, &s.factors[side * kSideFactors + l * kCarryFactors + b], s, tid) =
+          carry_side_factor(cell, side, l, b);
+    }
+  }
+  __syncthreads();
+
+  //: THE KEYS, and the boxes
+  int claimed[3];
+  keys_of(cell, form, codes, rates, z, s, sums, claimed, tid);
+  __syncthreads();
+  const int chunks = claimed[0], keyed = claimed[1], boxes = claimed[2];
+
+  //: THE CHUNKS AND THE JOINS, a batch of keys at a time: from the first key not yet joined, the most keys whose chunks fit the room (one batch where they
+  //: all do: the desk's cells), found by the same search in every thread
+  const int top_step = 31 - __clz(keyed | 1);
+  int k0 = 0;
+#pragma unroll 1
+  while (__any_sync(kFull, k0 < keyed)) {
+    const int c0 = slot_chunk(s, k0, keyed, chunks);
+    int k1 = k0 + 1;
+#pragma unroll 1
+    for (int step = top_step; __any_sync(kFull, step >= 0); --step) {
+      const int probe = k1 + (1 << step);
+      k1 = (probe <= keyed) & (slot_chunk(s, probe, keyed, chunks) - c0 <= z.room) ? probe : k1;
+    }
+    batch_of(cell, rates, z, s, keyed, top_step, k0, k1, c0, slot_chunk(s, k1, keyed, chunks), tid);
+    k0 = k1;
+  }
+
+  //: THE ENTRIES
+  entries_of<kCarryFold>(cell, form, codes, rates, z, s, tid);
+  entries_of<kCarryRead>(cell, form, codes, rates, z, s, tid);
+  __syncthreads();
+
+  //: THE BOXES: a warp a box -- its free tiles (the readout's prefixes tested a lane each), then its grows over its lattices until its solve ends
+  const CarryTable table{s.rows, z.codes};
+  double* b = s.node_b + warp * kSlots * 32;
+  int* next = s.node_next + warp * kSlots * 32;
+#pragma unroll 1
+  for (int base = 0; __any_sync(kFull, base + warp < boxes); base += kWarps) {
+    const int x = base + warp;
+    const bool in = x < boxes;
+    if (!__any_sync(kFull, in)) continue;
+    int box[kCarryMaxLevels], extent[kCarryMaxLevels], rank[kCarryMaxLevels], bb[kCarryMaxLevels];
+    int fold_free[kCarryMaxLevels], read_free[kCarryMaxLevels];
+    carry_shape_of(codes, s.box_code[in ? x : 0], box);
+
+    //: the free tiles (carry_free_tile): the fold's from its room alone, the readout's from its prefixes' tests, a lane a prefix and a ballot
+    int most = carry_side_box(cell, form, kCarryFold, box, extent, rank, bb);
+    carry_free_tile(cell, kCarryFold, bb, rank, most, 0u, fold_free);
+    most = carry_side_box(cell, form, kCarryRead, box, extent, rank, bb);
+    const unsigned tests =
+        __ballot_sync(kFull, carry_read_free_at(cell, rates, codes, table, bb, rank, lane));
+    carry_free_tile(cell, kCarryRead, bb, rank, most, tests, read_free);
+    CarrySolver sv;
+    carry_solver_start(&sv, cell, rates, form, codes, box, fold_free, read_free);
+    sv.done = !in;
+
+    //: a readout's grow and a fold's a trip, three trips (six grows) at most, each grow skipped by a vote once the solve has ended (unrolled: the solve's
+    //: state stays in registers)
+#pragma unroll
+    for (int pair = 0; pair < kPairs; ++pair) {
+      if (__any_sync(kFull, !sv.done))
+        warp_grow<kCarryRead>(&sv, cell, codes, table, b, next, lane);
+      if (__any_sync(kFull, !sv.done))
+        warp_grow<kCarryFold>(&sv, cell, codes, table, b, next, lane);
+    }
+    const CarrySolve got = carry_solver_end(sv, cell, rates, codes, table);
+    const bool first = in & (lane == 0);
+    *or_own(first, &s.box_cycles[x], s, tid) = got.cycles;
+    *or_own(first, &s.box_kmax[x], s, tid) = got.read.kmax;
+    *or_own(first, &s.box_stream[x], s, tid) = got.stream;
+    *or_own(first, &s.box_f16[x], s, tid) = got.read.f16 ? 1 : 0;
+#pragma unroll
+    for (int l = 0; l < kCarryMaxLevels; ++l) {
+      *or_own(first, &s.box_tiles[(2 * x) * kCarryMaxLevels + l], s, tid) = got.fold_tile[l];
+      *or_own(first, &s.box_tiles[(2 * x + 1) * kCarryMaxLevels + l], s, tid) = got.read_tile[l];
+    }
+  }
+  __syncthreads();
+
+  //: THE LEAST: one warp over the boxes, the least cycles and on a tie the lower code
+  if (__any_sync(kFull, tid < 32)) {
+    double best = 0.0;
+    int best_code = -1, best_slot = -1;
+#pragma unroll 1
+    for (int i = tid; __any_sync(kFull, i < boxes); i += 32) {
+      const bool in = i < boxes;
+      const double v = s.box_cycles[in ? i : 0];
+      const int code = s.box_code[in ? i : 0];
+      const bool better = in & ((best_slot < 0) | (v < best) | ((v == best) & (code < best_code)));
+      best = better ? v : best;
+      best_code = better ? code : best_code;
+      best_slot = better ? i : best_slot;
+    }
+    for (int lane_bit = 16; lane_bit > 0; lane_bit /= 2) {
+      const double v = __shfl_xor_sync(kFull, best, lane_bit);
+      const int code = __shfl_xor_sync(kFull, best_code, lane_bit),
+                slot = __shfl_xor_sync(kFull, best_slot, lane_bit);
+      const bool better =
+          (slot >= 0) & ((best_slot < 0) | (v < best) | ((v == best) & (code < best_code)));
+      best = better ? v : best;
+      best_code = better ? code : best_code;
+      best_slot = better ? slot : best_slot;
+    }
+    if (tid == 0) winner = best_slot;
+  }
+  __syncthreads();
+
+  //: THE PLAN'S RECORD, by one thread, then its flag released where the launch has writers
+  if (tid == 0) {
+    auto* plan = reinterpret_cast<CarryPlan*>(workspace);
+    int box[kCarryMaxLevels], half[kCarryMaxLevels];
+    carry_shape_of(codes, s.box_code[winner], box);
+    carry_fold_box(cell, box, half);
+#pragma unroll
+    for (int l = 0; l < kCarryMaxLevels; ++l) {
+      plan->box[l] = box[l];
+      plan->fold_box[l] = half[l];
+      plan->fold_tile[l] = s.box_tiles[(2 * winner) * kCarryMaxLevels + l];
+      plan->read_tile[l] = s.box_tiles[(2 * winner + 1) * kCarryMaxLevels + l];
+    }
+    plan->cycles = s.box_cycles[winner];
+    plan->kmax = s.box_kmax[winner];
+    plan->stream = s.box_stream[winner];
+    plan->f16 = s.box_f16[winner];
+    plan->levels = LEVELS;
+    plan->read_heads = a.read_heads;
+    if (a.writers > 0)
+      ops::flag_release(reinterpret_cast<std::uint32_t*>(workspace + kPlanReadyAt), 1u);
+  }
+}
+
+//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's, and a word past them a store no thread owns goes to
+constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
+constexpr int kRowsBytes = (kRowWords + 1) * 4;
+//: FIXED by the widest level: an item's 32 rows are 8,192 words, 16 a thread
+constexpr int kStageTrips = kItemWords * (1 << kCarryMaxWidthBits) / kThreads;
+
+//: A WRITER'S ITEMS IN ORDER: writer `w` of `W` takes the items `w, w + W, ...` of the level-sides' (batch-head, 32-word block)s in slot order; its walk is held
+//: as the level-side, the batch-head and the block, an item on `W` blocks, wrapped into the next batch-heads and level-sides as their blocks run out (no
+//: division: a trip a batch-head passed) -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+struct Walk {
+  int slot, head, block;
+  bool live;
+};
+
+//: the first level-side at or after `slot` that has range words, past the last `kPlanLevelSides`
+__device__ inline int slot_from(const Args& a, int slot) {
+  int at = kPlanLevelSides;
+#pragma unroll
+  for (int s = kPlanLevelSides - 1; s >= 0; --s)
+    at = (s >= slot) & (a.layout.region[s] >= 0) ? s : at;
+  return at;
+}
+
+//: the walk's block brought within its batch-head: a batch-head on for each `blocks` it is past, the next level-side's first past its last batch-head
+__device__ inline Walk walk_held(const Args& a, Walk k) {
+#pragma unroll 1
+  while (k.live & (k.block >= a.blocks)) {
+    k.block -= a.blocks;
+    ++k.head;
+    const bool past = k.head == static_cast<int>(a.heads[k.slot / kCarryMaxLevels]);
+    k.slot = past ? slot_from(a, k.slot + 1) : k.slot;
+    k.head = past ? 0 : k.head;
+    k.live = k.slot < kPlanLevelSides;
+  }
+  return k;
+}
+
+//: writer `w`'s first item, and the item `W` after one
+__device__ inline Walk walk_first(const Args& a, int w) {
+  const int slot = slot_from(a, 0);
+  return walk_held(a, Walk{slot, 0, w, slot < kPlanLevelSides});
+}
+
+__device__ inline Walk walk_on(const Args& a, Walk k) {
+  k.block += a.writers;
+  return walk_held(a, k);
+}
+
+//: AN ITEM'S MASK ROWS: rows `block * 32 ..` of its batch-head's mask (a row a token word, its level's digits), 32-bit word offsets (the op checks a mask holds
+//: fewer than 2^31 words)
+__device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, int bits) {
+  return a.mask[k.slot] + ((k.head * a.mask_words + k.block * kItemWords) << bits);
+}
+
+//: AN ITEM'S ROWS STAGED, in two halves so the next item's loads are in flight under this item's ORs: the loads, a word a thread a trip into registers, 16
+//: trips at the widest level (a trip past a narrower item's words predicated off, a row past the masks' token words zero); then the stores, at row stride
+//: `width + 1` words (conflict-free for the ORs' lanes over the rows), a store no thread owns to the word past the rows
+__device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v, int tid) {
+  const int bits = a.width_bits[k.slot % kCarryMaxLevels];
+  const std::uint32_t* const from = item_rows(a, k, bits);
+  const int words = kItemWords << bits, first = k.block * kItemWords;
+#pragma unroll
+  for (int t = 0; t < kStageTrips; ++t) {
+    const int i = t * kThreads + tid;
+    const bool live = (i < words) & (first + (i >> bits) < a.mask_words);
+    v[t] = ops::load_global_u32_if(from + (live ? i : 0), live, 0u);
+  }
+}
+
+__device__ inline void store_item(const Args& a, const Walk& k, const std::uint32_t* v,
+                                  std::uint32_t* rows, int tid) {
+  const int bits = a.width_bits[k.slot % kCarryMaxLevels], width = 1 << bits,
+            words = kItemWords << bits;
+#pragma unroll
+  for (int t = 0; t < kStageTrips; ++t) {
+    const int i = t * kThreads + tid;
+    rows[i < words ? (i >> bits) * (width + 1) + (i & (width - 1)) : kRowWords] = v[t];
+  }
+}
+
+//: AN ITEM'S RANGE WORDS: a thread a (range, token word) -- its lane the word, so a warp's 32 words of a range are one 128-byte store -- the OR of the range's
+//: `extent` digits on the word's row; a warp takes a range a trip
+__device__ inline void write_item(const Args& a, const Walk& k, const std::uint32_t* rows,
+                                  int extent, std::uint8_t* workspace, int tid) {
+  const int level = k.slot % kCarryMaxLevels, bits = a.width_bits[level], width = 1 << bits;
+  const int ranges = width >> carry_bits(extent), lane = tid & 31;
+  auto* const out = reinterpret_cast<std::uint32_t*>(workspace + a.layout.region[k.slot]);
+  const int words = a.region_words;
+#pragma unroll 1
+  for (int r = tid >> 5; __any_sync(kFull, r < ranges); r += kWarps) {
+    const std::uint32_t* const row = rows + lane * (width + 1) + r * extent;
+    std::uint32_t w = 0;
+#pragma unroll 1
+    for (int j = 0; __any_sync(kFull, j < extent); ++j) w |= row[j];
+    out[(k.head * ranges + r) * words + k.block * kItemWords + lane] = w;
+  }
+}
+
+//: A WRITER, CTA `1 + w`: its items' rows prefetched into L2 (one thread walks them, a bulk run an item) and its first item staged while the search runs, then
+//: the flag and the plan's tiles, then its items in turn -- the next item's loads issued, this item's range words at the plan's tile, the next item's stores --
+//: the last writer to end clears the flag words -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+__device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
+                                  std::uint32_t* rows) {
+  const int tid = static_cast<int>(threadIdx.x);
+  auto* const ready = reinterpret_cast<std::uint32_t*>(workspace + kPlanReadyAt);
+  auto* const done = reinterpret_cast<std::uint32_t*>(workspace + kPlanDoneAt);
+  Walk k = walk_first(a, w);
+  if (tid == 0) {
+#pragma unroll 1
+    for (Walk p = k; p.live; p = walk_on(a, p)) {
+      const int bits = a.width_bits[p.slot % kCarryMaxLevels];
+      const int left = a.mask_words - p.block * kItemWords,
+                rows_here = left < kItemWords ? left : kItemWords;
+      const auto from = reinterpret_cast<std::uintptr_t>(item_rows(a, p, bits));
+      const std::uintptr_t lo = (from + 15) & ~std::uintptr_t{15};
+      const std::uintptr_t hi =
+          (from + (static_cast<std::uintptr_t>(rows_here > 0 ? rows_here : 0) << (bits + 2)))
+          & ~std::uintptr_t{15};
+      if (hi > lo)
+        ops::prefetch_l2(reinterpret_cast<const void*>(lo), static_cast<std::uint32_t>(hi - lo));
+    }
+  }
+  std::uint32_t v[kStageTrips];
+  if (k.live) {
+    load_item(a, k, v, tid);
+    store_item(a, k, v, rows, tid);
+  }
+
+  //: THE FLAG: one thread spins on the acquire, the CTA's barrier hands it on; then the plan's tiles, once
+  if (tid == 0) {
+    while (ops::flag_acquire(ready) == 0u) __nanosleep(64);
+  }
+  __syncthreads();
+  const auto* const plan = reinterpret_cast<const CarryPlan*>(workspace);
+  int tile[kPlanSides][kCarryMaxLevels];
+#pragma unroll
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    tile[kPlanRead][l] = plan->read_tile[l];
+    tile[kPlanWrite][l] = plan->fold_tile[l];
+  }
+#pragma unroll 1
+  while (k.live) {
+    const Walk n = walk_on(a, k);
+    if (n.live) load_item(a, n, v, tid);
+    int extent = 1;
+#pragma unroll
+    for (int s = 0; s < kPlanLevelSides; ++s)
+      extent = k.slot == s ? tile[s / kCarryMaxLevels][s % kCarryMaxLevels] : extent;
+    write_item(a, k, rows, extent, workspace, tid);
+    __syncthreads();
+    if (n.live) {
+      store_item(a, n, v, rows, tid);
+      __syncthreads();
+    }
+    k = n;
+  }
+  if (tid == 0 && atomicAdd(done, 1u) + 1u == static_cast<std::uint32_t>(a.writers)) {
+    *done = 0u;
+    *ready = 0u;
+  }
+}
+
+//: ONE GRID A CALL: CTA 0 the search, CTAs 1 .. writers the range words; every CTA lets the carry launch first
+template <class Bt, int LEVELS>
+__global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_constant__ Args a,
+                                                                 const std::uint8_t* density,
+                                                                 std::uint8_t* workspace) {
+  static_assert(Smem<Bt>::template count<Part> >= kRowsBytes, "a writer's rows fit the part");
+  trace::edge<warpline::kLaunchBegin>();
+  ops::dependents_launch();
+  if (blockIdx.x == 0) {
+    search_cta<Bt, LEVELS>(a, density, workspace);
+  } else {
+    writer_cta(a, workspace, static_cast<int>(blockIdx.x) - 1,
+               reinterpret_cast<std::uint32_t*>(Smem<Bt>::template get<Part>()));
+  }
+  trace::edge<warpline::kLaunchEnd>();
+}
+
+}  // namespace detail
+}  // namespace carry_plan
+}  // namespace fsla
+
+namespace fsla {
+namespace carry_plan {
+namespace detail {
+
+//: THE LAUNCH'S FACTS of a call from its shape alone (the host reads no density): the levels' widths as log2, the state's storage-innermost level, each side's
+//: masked levels and batch-heads and the masks (`side * 4 + level`, null where none), the read heads a write head, the tokens a head, the arm's channel share,
+//: the card's window, the writers and the search's shared bytes -- see docs/internals/carry_plan/carry_plan_kernel.md#args
+inline Args args_of(int levels, const int* width_bits, int inner, const int* masked,
+                    const std::int64_t* heads, int read_heads, std::int64_t tokens, int dv,
+                    int window, int writers, int smem_bytes, const std::uint32_t* const* mask) {
+  Args a{};
+  a.levels = levels;
+  a.inner = inner;
+  a.read_heads = read_heads;
+  a.dv = dv;
+  a.budget = carry_leaf_budget(dv);
+  a.tokens = tokens;
+  a.mask_words = static_cast<int>((tokens + 31) / 32);
+  for (int l = 0; l < kCarryMaxLevels; ++l) a.width_bits[l] = l < levels ? width_bits[l] : 0;
+  for (int side = 0; side < kPlanSides; ++side) {
+    a.masked[side] = masked[side];
+    a.heads[side] = heads[side];
+  }
+  for (int s = 0; s < kPlanLevelSides; ++s) a.mask[s] = mask[s];
+  a.layout = carry_plan_layout(levels, a.width_bits, a.masked, a.heads, tokens, window);
+  a.blocks = static_cast<int>(a.layout.words / kItemWords);
+  a.region_words = static_cast<int>(a.layout.words);
+  int at = 0;
+  for (int s = 0; s < kPlanLevelSides; ++s) {
+    a.first[s] = at;
+    at += a.layout.region[s] >= 0 ? static_cast<int>(a.heads[s / kCarryMaxLevels]) * a.blocks : 0;
+  }
+  a.first[kPlanLevelSides] = at;
+  a.writers = at > 0 ? writers : 0;
+
+  //: the codes and the boxes are the widths', the order's and the arm's: a cell of whole densities states them
+  const std::uint8_t whole[kPlanSides * kCarryMaxLevels] = {255, 255, 255, 255, 255, 255, 255, 255};
+  const int none[kPlanSides] = {0, 0};
+  const CarryCell shape =
+      carry_plan_cell(levels, a.width_bits, inner, none, whole, read_heads, tokens, dv, a.budget);
+  a.codes = carry_codes_of(shape);
+  a.form = carry_ruled_form(shape.budget, CarryMask::kLevelPass);
+  int boxes = 0;
+  for (int code = 0; code < a.codes.count; ++code) {
+    int box[kCarryMaxLevels];
+    boxes += carry_box_at(shape, a.codes, code, box) ? 1 : 0;
+  }
+  a.sizes = sizes_of(a.codes.count, boxes, smem_bytes);
+  return a;
+}
+
+//: THE WRITERS a call takes by default on a card of `sms` multiprocessors: a quarter of them, the others free for the carry's CTAs to enter their prologue
+//: beside the search; never more than the items or than the card holds beside the search's CTA -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+inline int default_writers(int sms, int items) {
+  int w = sms / 4 > 0 ? sms / 4 : 1;
+  w = w < sms - 1 ? w : sms - 1;
+  return items > 0 ? (w < items ? w : items) : 0;
+}
+
+}  // namespace detail
+}  // namespace carry_plan
+}  // namespace fsla

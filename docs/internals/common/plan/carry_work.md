@@ -5,10 +5,11 @@ THE CARVE OF [the carry's 2026-11-29 form](../../../architecture/hopper-carry.md
 does a (CTA, window), stream by stream on the card's rates; the tile rule; the search over every box shape that fills the leaf budget;
 the call's floor with its wave tail. It is the desk model ([`measure/floors/carry_model/`](../../../../measure/floors/carry_model/desk.py):
 `desk.py`'s `best_box`, its tile costs and `refine.py`'s) in C++, and reproduces it cell for cell
-([below](#reference)). Nothing reads it yet but `plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) and the lab's
-[`carry_carve`](../../../lab/carry_carve.md): NOT BUILT, the matcher's half on the host, the kernel's read of the carve from the
-workspace, the floor gate pricing the same function through warpline. The carry's kernels still take
-[`cta_carve.h`](cta_carve.md)'s carve.
+([below](#reference)). THE PLANNING LAUNCH RUNS ITS SEARCH ON THE DEVICE once a call ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search)),
+`plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) on the host, and the lab's [`carry_carve`](../../../lab/carry_carve.md) times the device's.
+NOT BUILT: the matcher's comparison of arms on the host ([`prefill_launch.md`](prefill_launch.md#arm)), the carry's read of the plan (its entry reads the
+record, [`carry_entry.md`](../../carry/carry_entry.md); its body is not built), the floor gate pricing the same function through warpline. The carry's
+skeleton still takes [`cta_carve.h`](cta_carve.md)'s carve.
 
 Symbols: `W` the window, the card's (`CarryRates::window`, `kCarryCardWindow`: the tree's one statement of it, [`levels.h`](levels.md)'s `window_of_cc`, 1,024 tokens on hopper); a TILE is `t[l]` digits a level, `L` its leaves, a power of two a level; the
 BOX is the CTA's extent a level, its leaves `min(N, budget)` (`carry_box_leaves`, `N` the state's leaves); `p[l]` a side's density on
@@ -43,8 +44,8 @@ each side's tile from the call's densities, once a call ([the architecture](../.
 `CarryForm` names the form a tile is priced in: the SUPPLY (`kRefined`, the light supply's staged layout of
 [the CTA](../../../architecture/hopper-carry.md#the-cta), `refine.py`'s; `kSelf`, `kSelfLow` and `kStaged`, `desk.py`'s coefficient
 forms `high`, `low` and `staged`), the MAPPING of a fold warp's rows (`kSquare` or `kLine`, `refine.py`'s, OPEN), THE MASK'S FORM
-(`CarryMask`, [below](#masks): `kLevelPass` or `kNoPass`, the two of `desk.py`'s `MASK_FORMS`; the choice
-[OPEN](../../../architecture/hopper-carry.md#mask-pass)) and the FOLD CAP (a fold tile's leaves at most).
+(`CarryMask`, [below](#masks): `kLevelPass` or `kNoPass`, the two of `desk.py`'s `MASK_FORMS`; the form RULED is the planning launch's
+per-level range words, `kLevelPass`, [the mask form](../../../architecture/hopper-carry.md#mask-pass)) and the FOLD CAP (a fold tile's leaves at most).
 `carry_ruled_form(budget, mask)` is the form's ruled parts: refined, square, a cap of half the budget (one fold warpgroup's
 accumulators), and the mask's form the caller's. The other forms are there because the desk prices them side by side
 ([`layouts.py`](../../../../measure/floors/carry_model/layouts.py)'s two supply layouts), and the floor gate is to price the same.
@@ -74,7 +75,7 @@ the counts beside them (steps, lists, listed tokens, the adds' lines, the supply
 operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry_read_at`; `carry_fold` and `carry_read` compute both;
 `kRefined` compiles the refined supply's alone, the device's form). `carry_binding` is the binding stream and its cycles, issue and L2
 read at the reciprocal of the issue rate and of the cell's row (`CarryScales`, `carry_l2_row`; a tie the first in `CarryStream`'s
-order).
+order); the two reciprocals are `carry_rcp`'s (the host's `1 / x`, the device's approximation and two Newton steps: no IEEE division on the device).
 
 <a id="keys"></a>A TILE'S SHARE `P` is a product over levels, and tiles share it: a dense level's factor is 1 whatever its extent, and
 levels of one density have one factor function. A tile's KEY (`carry_key_tile`) drops its dense levels' extents and sorts its extents
@@ -165,7 +166,8 @@ binomial's (`python test_carry_work.py <plan_tool>` prints the table). The desk 
 
 ## <a id="device"></a>On the device
 
-The lab's [`carry_carve`](../../../lab/carry_carve.md) runs the search in one CTA of 512 threads, the table in shared memory: the
+THE PLANNING LAUNCH'S FIRST CTA runs the search ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search), the lab's
+[`carry_carve`](../../../lab/carry_carve.md) timing it alone) in one CTA of 512 threads, the table in shared memory: the
 factor tables (a thread a side's extent), the keys (a thread a side's code: its share from the factors, a key's span; the chunks, the
 keys with a sum and the boxes claimed in thread order by one 64-bit scan of the CTA), the chunks (a thread a chunk, its key found by a
 search of the keys' first chunks), the joins (a thread a key with a sum, four chunks a trip), the entries (a thread a side's code,

@@ -1,8 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/internals/common/plan/prefill_launch.md): `plan_tool --launch json` prints what the host knows of a prefill call from its
-descriptor -- the levels' widths, the leaves of a batch-head, the CTA's leaves, the CTAs a head, the window and the windows -- with no GPU. The densities are no fact of the descriptor: the host never reads them, and the carve
-(`tests/unit/test_prefill_carve.py`) is a function of widths and densities alone."""
+"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/internals/common/plan/prefill_launch.md): `plan_tool --launch json` prints what the host decides of a prefill call from its
+descriptor -- the levels' widths, the leaves of a batch-head, the arm's channel share and a write head's slices of it, the share's leaf budget, a CTA's box leaves, the CTAs a head, the state's storage-innermost level, the window
+and the windows -- with no GPU (the search split's host half). The densities are no fact of the descriptor: the host never reads them, and the box and the tiles are the device's search's (`plan_tool --carry-carve`, the same
+work function the planning launch runs)."""
 from __future__ import annotations
 
 import itertools
@@ -41,14 +42,18 @@ def _out(run) -> dict:
     return json.loads(run.stdout)
 
 
-def _carves(widths: list[int], calls: list[tuple[list[int], list[int]]]) -> list[dict]:
-    """The tool's carves of the widths under each (write densities, read densities), a thousand a process (an argument has a length limit)."""
+def _searches(widths: list[int], inner: int, dv: int, calls: list[tuple[list[int], list[int]]]) -> list[dict]:
+    """The work function's searches (`plan_tool --carry-carve`, the planning launch's search on the host) of levels of `widths` bits under each (write densities,
+    read densities) in 256ths, one read head, the ruled form (the refined supply, the square mapping, the per-level range words, a fold cap of half the
+    budget), a hundred a process."""
     join = lambda v: ",".join(map(str, v))  # noqa: E731
+    budget = 2 * 128 * 128 // dv
+    digits = [1 << w for w in widths]
     out = []
-    for at in range(0, len(calls), 1000):
-        chunk = calls[at:at + 1000]
-        run = subprocess.run([str(TOOL), "--cta-carve", ";".join(join(widths) for _ in chunk), "--write-density", ";".join(join(w) for w, _ in chunk),
-                              "--read-density", ";".join(join(r) for _, r in chunk)], capture_output=True, text=True, timeout=300)
+    for at in range(0, len(calls), 100):
+        chunk = calls[at:at + 100]
+        spec = ";".join(f"{join(digits)}/{join(w)}/{join(r)}/1,65536,{dv},{budget},{dv},1,{inner}/3,0,0,{budget // 2}" for w, r in chunk)
+        run = subprocess.run([str(TOOL), "--carry-carve", spec], capture_output=True, text=True, timeout=600)
         assert run.returncode == 0, run.stderr
         out += [json.loads(line) for line in run.stdout.splitlines()]
     return out
@@ -57,7 +62,21 @@ def _carves(widths: list[int], calls: list[tuple[list[int], list[int]]]) -> list
 def test_two_levels_of_256_digits_are_65536_leaves_a_cta_of_512_and_128_ctas_a_head():
     out = _out(_launch([8, 8]))
     assert (out["levels"], out["width_bits"], out["leaves"], out["cta_leaves"], out["ctas_per_head"]) == (2, [8, 8], 65536, 512, 128)
+    assert (out["dv"], out["slices"], out["leaf_budget"], out["inner"]) == (64, 1, 512, 1)
     assert (out["window"], out["windows"]) == (1024, 64)
+
+
+@pytest.mark.parametrize("d_v, dv, slices, budget", [(64, 64, 1, 512), (32, 32, 1, 1024), (128, 64, 2, 512), (48, 16, 3, 2048), (40, 8, 5, 4096), (12, 0, 0, 0)])
+def test_the_arm_is_the_widest_step_share_that_divides_the_value_width_and_its_budget_the_cta(d_v, dv, slices, budget):
+    # the host's half of the search split: the channel share (the step's N) and the leaves it leaves a CTA; a value width no share divides has no carry launch
+    out = _out(_launch([8, 8], d_v=d_v))
+    assert (out["dv"], out["slices"], out["leaf_budget"]) == (dv, slices, budget)
+    assert out["cta_leaves"] == min(budget, 65536) and out["ctas_per_head"] == (65536 // budget if budget else 0)
+
+
+def test_the_innermost_level_is_the_states_order():
+    assert _out(_launch([8, 4]))["inner"] == 1
+    assert _out(_launch([8, 4], stored_level_1=2, stored_level_2=1))["inner"] == 0
 
 
 def test_one_level_of_256_digits_is_one_cta_of_256_leaves_and_one_level_of_16_a_cta_of_16():
@@ -78,15 +97,20 @@ def test_a_call_is_cut_into_the_matchers_windows():
         assert out["window"] == 1024 and out["windows"] == -(-tokens // 1024)
 
 
-def test_the_ctas_a_head_do_not_depend_on_how_the_carve_falls_across_the_levels():
-    # ctas_per_head is the call's leaves over the CTA's leaves; every density pattern's carve, whichever level takes the doublings, leaves the same count
-    for widths in ([8, 8], [4, 6, 8], [8, 8, 8, 8], [3, 2], [8]):
-        launch = _out(_launch(widths))
-        assert launch["ctas_per_head"] == launch["leaves"] // launch["cta_leaves"] == 1 << (sum(widths) - min(9, sum(widths)))
-        densities = [list(w) for w in itertools.product((1, 5, 256), repeat=len(widths))]
-        calls = [(w, r) for w in densities for r in densities]
-        for call, carve in zip(calls, _carves(widths, calls)):
-            assert carve["cta_leaves"] == launch["cta_leaves"] and 1 << (sum(widths) - sum(carve["carve_bits"])) == launch["ctas_per_head"], (widths, call)
+def test_the_ctas_a_head_do_not_depend_on_how_the_box_falls_across_the_levels():
+    # ctas_per_head is the call's leaves over the CTA's leaves; every density pattern's search, whichever levels the box spans, takes a box of exactly them
+    for widths in ([8, 8], [4, 6, 8], [6, 6, 4], [4, 4, 4, 4], [3, 2], [8]):
+        for d_v in (64, 32):
+            launch = _out(_launch(widths, d_v=d_v))
+            assert launch["ctas_per_head"] == launch["leaves"] // launch["cta_leaves"]
+            assert launch["cta_leaves"] == min(launch["leaf_budget"], 1 << sum(widths))
+            densities = [list(w) for w in itertools.product((5, 256), repeat=len(widths))]
+            calls = [(w, r) for w in densities for r in densities]
+            for call, search in zip(calls, _searches(widths, launch["inner"], d_v, calls)):
+                leaves = 1
+                for extent in search["box"]:
+                    leaves *= extent
+                assert leaves == launch["cta_leaves"], (widths, d_v, call)
 
 
 @pytest.mark.parametrize("override", [dict(tokens=0), dict(levels=5), dict(write_density_1=256), dict(read_listed_1=1)])

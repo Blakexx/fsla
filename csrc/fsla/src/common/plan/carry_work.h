@@ -695,7 +695,7 @@ struct CarryScales {
 };
 
 FSLA_CARRY_FN inline CarryScales carry_scales(const CarryCell& c, const CarryRates& r) {
-  return CarryScales{1.0 / r.issue, 1.0 / carry_l2_rate(c, r)};
+  return CarryScales{carry_rcp(r.issue), carry_rcp(carry_l2_rate(c, r))};
 }
 
 //: THE BINDING STREAM of a (CTA, window)'s work and its cycles: the largest, the first in `CarryStream`'s order on a tie

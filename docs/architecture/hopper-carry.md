@@ -16,9 +16,12 @@ NOT BUILT against this one.
   group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
   ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers hold the values on M and every operand in shared memory;
   [the fold's operands](#fold-operands) are the design's.
-- NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
-  value, a value width other than 64, and calls of depth 3 and 4. The carve's work function and its search are built and
-  held against the desk model ([the carve](#carve)); nothing launches them.
+- BUILT, NOT YET RUN ON A CARD: THE PLANNING LAUNCH ([the mask form](#mask-pass)) -- the carve's search in a kernel of its own
+  once a call, writing the plan's record and the per-level range words into the workspace
+  ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments, its
+  prologue as designed, each role's wait and plan read, a stub body ([`carry_entry.md`](../internals/carry/carry_entry.md)).
+- NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the carry's launch in the library and the
+  CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS, WHICH IS WHY THE SUPPLY IS A WARPGROUP
   APART (Blake, 2026-11-29: "i remember why we wanted the supply warpgroup, its becasue we did not have enough registers
   even with the leaf-group mask pass"). The fold's operand code, about 105 to 110 registers, does not fit beside its 128
@@ -71,19 +74,22 @@ then the fold of the window's writes into the state.
   compiled for host and device as `cta_carve.h` is; the carve is computed on the device once a call into the
   workspace; the floor gate prices the same function through warpline, so the floor tests keep the model honest and a
   measured miss corrects the carve and the floor together. The desk model's Python (`desk.py`'s `best_box`) is the reference the C++
-  reproduces cell for cell. BUILT: the work function and its search, `csrc/fsla/src/common/plan/carry_work.h`
+  reproduces cell for cell. BUILT: the work function and its search, `csrc/fsla/src/common/plan/carry_work.h`, the search run on the
+  device once a call by [the planning launch](#mask-pass)
   ([`carry_work.md`](../internals/common/plan/carry_work.md)), the box of every cell of the desk's in every form it prices the desk's,
   its numbers within 1e-9 (5.8e-12 at most), held in the gate by `test_carry_work.py`; the box holds the state's storage-innermost
   level at 16 digits (R20), which the desk's search now holds too. THE CARD'S RATES COME FROM warpline's public facts module through
   fsla's hardware descriptor (RULED 2026-11-29; Blake: "then its fine for us to use those in our descriptor system"); the work
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
-  adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
-  from the build's SASS: about 5,000 cycles a call at the design cell (1.6% of the carry's desk floor),
-  within 3% of the floor at 8 of the 12 desk cells and 4.0 to 6.5% at the other four (the design at 16K tokens the most: its
-  floor is a quarter of the design's, the search's work the design's; then the sparse cells' keys, entries and chunks). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
-  facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
-  the function through warpline; the code's kernels apportion 512 leaves (`kCtaLeaves`) by doublings
+  adds rows. THE SEARCH'S COST ON THE DEVICE was PREDICTED from the build's SASS ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
+  about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells. An H100 run of the lab's form (2026-11-29;
+  NOT STORED: its counted row failed on the profiler's export) took 10,595 to 34,579 cycles, 13,737 at the design -- 2.2 to 2.9 times
+  the prediction on every cell, the price that missed not yet named (KERNEL_STANDARDS section 32.2): 5.4 to 17.5 us at the card's clock.
+  The host's half is the arm, a CTA's leaves and the grid ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md#the-launch):
+  the channel share a stand-in rule, the box's leaves the share's budget). NOT BUILT: the matcher's comparison of arms (by
+  `carry_call_floor`, the wave tail its; the arms' compiled facts from the registry), the carry's body reading the plan, the floor gate
+  pricing the function through warpline; the skeleton's code apportions 512 leaves (`kCtaLeaves`) by doublings
   ([`cta_carve.md`](../internals/common/plan/cta_carve.md)).
 - A SIDE'S DENSITY on a level is its share of live digit-token pairs there, the prefill call's own input beside the
   masks; a density byte `b` is `(b + 1) / 256` of the level's digits (RULED 2026-11-29; Blake: "(b+1)/256 is fine
@@ -132,37 +138,32 @@ density tensor alone:
 
 THERE IS NO GATHER KERNEL (Blake, 2026-11-25: "if we can drop the gather that would be great. If it is actually
 possible to do the in cta scatter loads for both sides it's ideal"). A carry CTA makes everything it uses, on both
-sides -- its tiles' token lists, its value lines and its coefficients -- from the bundle's planes and the masks ([the mask choice](#mask-pass)).
+sides -- its tiles' token lists, its value lines and its coefficients -- from the bundle's planes and the planning launch's range words ([the mask form](#mask-pass)).
 
-- <a id="mask-pass"></a>THE MASK CHOICE IS BETWEEN TWO FORMS, OPEN (RULED 2026-11-29; Blake: "for mask, i recall saying we are
-  either choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into
-  tokens and async loads for the other warpgroups to consume (readout is the only that needs acutal tokens, the rest
-  just read the operands from smem)"). NO MASK PASS: [the light supply](#supply) reads the producer's per-level mask bits
-  itself -- their token-packed words ([`fsla/routing/masks.py`](../../fsla/routing/masks.py): a word 32 tokens at one
-  digit, so a tile's range on a masked level is `t_l` words a 32 tokens) -- an OR over the tile's range, an AND across the
-  levels; it saves a launch and the pass's workspace. A PER-LEVEL MASK PASS: a pass writes per-level range words, additive over the levels, and the supply ANDs them. Either way the supply turns the result into each tile's
-  token list and the async copies the other warpgroups consume; the readout alone takes token indices, and the fold and
-  the rest read their operands from shared memory. THERE IS NO PASS KEYED BY THE TILE and no line a tile, which grows as
-  N / E bits a token (E the tile's leaves); the leaf-group pass the code builds
-  ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is not the form. Which of the two is faster is
-  a free axis to MEASURE (the supply is 1 to 6% busy, so building lists from the masks fits it). DESK MODEL
-  (`refine.py`'s `mask_rows`, each form its own search; `desk.py`'s `mask_forms` and `no_pass_reads`, the carve's
-  [`CarryMask`](../internals/common/plan/carry_work.md#masks)): at the design cell the per-level pass writes 1.05 MB a
-  call (its HBM floor 1.6 us) and the supply reads 256 L2 bytes and 3 warp instructions a (tile, window); with no pass
-  it reads 1,152 L2 bytes and 5 warp instructions (32 lines of the masks' rows, ESTIMATED at a cycle each), on the same
-  tiles at the same floor, 148.3 us, so no pass is ahead by the pass. Over the 12 desk cells, the per-level pass's floor
-  added to its carry's: no pass ahead on 6 (0.03 to 1.8%), the dense cell the same (no masks), behind on 5 -- the design
-  at 16K by 2.4% (L2-bound) and the four sparse cells by 6 to 75%, whose wide masked ranges read `t_l / 8` bytes a token
-  a level where a range word is `1 / 8`. A THIRD FORM IS PRICED BESIDE THEM, A PLANNING LAUNCH (desk model only, `mask_forms`'
-  `plan`): a launch between the producer and the carry runs the carve's search once and writes the plan (each side's tile
-  ranges a level) and the per-level range words for exactly those ranges, so the carry runs no search and its supply ANDs one
-  range word a level. It costs a launch's overhead (`LAUNCH_US`, 4 us, ESTIMATED: the low end of the 4 to 8 us launch gaps
-  [`facts_two`](../lab/facts_two.md) measured), the search (its predicted 1.8 to 7.4 us, one CTA: the boxes share the table) and
-  the pass, serial, against the search the carry runs itself in the other two: with the per-level pass's own launch unpriced, it is
-  the per-level form plus the launch, 0.3 to 10% over it on the 12 cells. NOT BUILT: any form.
+- <a id="mask-pass"></a>THE MASK FORM IS THE PLANNING LAUNCH (RULED 2026-11-29, Blake's conditional pick fired by the repriced rows: "if
+  it turns out the best mask form is the one i am biased towards, just pick it"): ONE LAUNCH A CALL, between the producer and the carry, runs the
+  carve's search, writes the plan (the box, each side's tile) and the per-level range words for exactly the plan's ranges; THE CARRY LAUNCHES
+  DEPENDENT ON IT (programmatic dependent launch) so the search hides behind the carry's prologue; the supply consumes the plan, ANDing one range
+  word a masked level a (tile, window) into the tile's list words, and the carry runs no search. It replaced the open choice between no mask pass
+  (the supply reading the producer's masks itself) and a per-level mask pass (RULED 2026-11-29; Blake: "for mask, i recall saying we are either
+  choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into tokens and async loads for the other
+  warpgroups to consume (readout is the only that needs acutal tokens, the rest just read the operands from smem)"): THERE IS NO PASS KEYED BY
+  THE TILE and no line a tile, and the leaf-group pass the code builds ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is
+  not the form. THE PRICE (DESK MODEL, `desk.py`'s `mask_forms`, the launch repriced with [`launch_gap`](../lab/launch_gap.md)'s H100 run of
+  2026-11-29, not stored: a programmatic consumer's first read of the plan 0.5 to 1.3 us after the producer ends, 0.8 us in a graph, 1.5 to 1.8 us
+  eager): with the search hidden behind the carry's prologue, the carry, the range words' pass and about 1.3 us -- the lowest of the three forms on
+  11 of the 12 desk cells and within 0.9% on the twelfth (the design at 256K: 582.7 against no pass's 577.7 us); the design cell 146.6 against no
+  pass's 146.2. IF THE SEARCH DOES NOT HIDE (the carry's prologue shorter than the search), the search adds back: the design +2.0% over no pass at
+  the predicted search. OWED by the ruling: the built carry's prologue measured against the search, and the cost re-examined if it does not hide.
+  BUILT, NOT YET RUN: the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
+  range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
+  ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only
+  in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
+  nanoseconds, against the search's 5.4 to 17.5 us on the H100 run above ([`lab/carry_plan.md`](../lab/carry_plan.md), owed). NOT BUILT: the
+  supply's reading of the range words.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
-  -- in the per-level form's case the range words ANDed a tile (with no pass, the masks read and ANDed, [the mask choice](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY
+  -- the planning launch's range words ANDed a tile ([the mask form](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY
   ASYNCHRONOUS COPY itself, each step's operands landed in list order into ring slots: the value lines (the fold's B)
   and the raw routing bytes and scales (both sides' A, expanded by the consumers). It builds no coefficient and holds
   no accumulator. THE CONSUMERS HOLD NO LIST STATE: the fold takes its slots in order (a slot's barrier; the last
@@ -320,7 +321,8 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT, predicted within 3% of the floor at
    6 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
-2. The mask choice, no pass or a per-level pass, measured ([the mask choice](#mask-pass)), and the supply's reading of it.
+2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows owed to an H100; then the supply's reading of its range
+   words, and the carry's prologue measured against the search.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
    lists and copies; the fold's expansion and steps; the image; the readout's expansion, steps and adds -- `num` exact
    at the skeleton's cell; then the scales; then the den.
