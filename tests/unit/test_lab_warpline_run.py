@@ -2,11 +2,12 @@
 # SPDX-License-Identifier: Apache-2.0
 """The lab's device runs are warpline's (`warpline run`, docs/internals/tools/lab.md#warpline-run): an experiment that states
 `traces` runs under `warpline run --stamps` and its traced rows are the records it wrote into the run, in the order of their
-names; the profiled run's counters are read from each launch's run manifest (`warpline run-manifest --launch`), a kernel's
+names; the profiled run's counters are read from each launch's run manifest (`perf_run.write_manifests`), a kernel's
 first launch the standard counters and its executed opcodes the manifest's instances. A FIXTURE: a shell script stands in for
 the experiment and a details page for the profiler's export -- no device, no profiler; the real runner and reader are the
 pinned warpline's."""
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -121,11 +122,26 @@ def profiled_run(config, tmp_path, monkeypatch):
         return out, ""
 
     monkeypatch.setattr(lab, "warpline_run", run)
+    monkeypatch.setattr(lab, "stated", lambda binary: [{"lab": "traces"}] if "traced" in binary.name else [])
     return calls
 
 
-def test_the_launches_of_a_profile_are_counted_a_kernel_in_the_order_they_ran(tmp_path):
-    assert perf_run.launches(details(tmp_path / "details.csv")) == [(KERNEL, 0), (OTHER, 0), (KERNEL, 1)]
+def test_a_traced_experiments_profiled_run_has_the_stamps_its_traced_rows_write(profiled_run, tmp_path):
+    #: a traced row run outside `--stamps` writes nothing and stops the run (exit 4)
+    lab.counters_of(Path("traced.sm_90a"), [])
+    (tmp_path / "run").mkdir()
+    details(tmp_path / "run" / "details.csv")
+    lab.counters_of(Path("x.sm_90a"), [])
+    (traced, _), (plain, _) = profiled_run
+    assert traced[0] == "--profile" and traced[2:] == ["--stamps"]
+    assert plain[0] == "--profile" and len(plain) == 2
+
+
+def test_each_launch_is_written_as_its_run_manifest_a_kernel_counted_in_the_order_they_ran(config, tmp_path):
+    written = perf_run.write_manifests(details(tmp_path / "details.csv").parent, tmp_path / "out",
+                                       {**os.environ, "PYTHONPATH": dev_config.warpline_python()})
+    assert [(k, n) for k, n, _ in written] == [(KERNEL, 0), (OTHER, 0), (KERNEL, 1)]
+    assert all(path.is_file() for _, _, path in written)
 
 
 def test_the_counters_are_each_kernels_first_launch_from_its_run_manifest(profiled_run):

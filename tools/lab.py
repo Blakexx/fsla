@@ -1013,20 +1013,17 @@ def warpline_run(instruments: list[str], binary: Path, args: list[str], timeout:
     return out, stdout
 
 
-def run_manifest(out: Path, kernel: str, launch: int) -> str:
-    """A launch's RUN MANIFEST, as warpline writes it (`warpline run-manifest --launch`, docs/internals/tools/lab.md#warpline-run):
-    the profiled run `out`'s details page read as `kernel`'s `launch`-th launch (0 its first)."""
-    env = {**os.environ, "PYTHONPATH": _dev_config().warpline_python()}
-    return _task([sys.executable, "-m", "warpline", "run-manifest", "--profile", str(out / "details.csv"), "--place", kernel,
-                  "--launch", str(launch)], None, f"warpline's run manifest of {kernel[:60]}", env)
-
-
 def profiled(binary: Path, metrics: list[str], args: list[str]) -> list[tuple[str, int, str]]:
     """THE PROFILED RUN: the experiment under `warpline run --profile <metrics>` (every launch after its set-up is in its
     region, `lab.cuh`'s `Bench`), and every launch's run manifest: `(kernel name, its ordinal among the kernel's launches,
-    the manifest's text)` in the order the launches ran. The run's directory is removed once they are read."""
-    out, _ = warpline_run(["--profile", ",".join(metrics)], binary, args, None)
-    found = [(kernel, launch, run_manifest(out, kernel, launch)) for kernel, launch in perf_run.launches(out / "details.csv")]
+    the manifest's text)` in the order the launches ran (`perf_run.write_manifests`). An experiment that states `traces`
+    (`Bench::traces`) runs under `--stamps` too, the records its traced rows write unread here. The run's directory is
+    removed once they are read."""
+    traces = any(e["lab"] == "traces" for e in stated(binary))
+    out, _ = warpline_run(["--profile", ",".join(metrics), *(["--stamps"] if traces else [])], binary, args, None)
+    env = {**os.environ, "PYTHONPATH": _dev_config().warpline_python()}
+    found = [(kernel, launch, path.read_text())
+             for kernel, launch, path in perf_run.write_manifests(out, out / "manifests", env)]
     shutil.rmtree(out)
     return found
 

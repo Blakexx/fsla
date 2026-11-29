@@ -22,8 +22,9 @@ the library, its stamped variant, the tree's Python), runs `run` there under the
    `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several:
    `entmax_solve`'s `factor_forward`, on the cell's facts at the card's rates; a cell the work function does not price is refused in
    its words, and `--metrics` names the metrics instead); then each launch the region captured is written as its run manifest,
-   `DIR/profiled/launch<i>.run.manifest.json` (`warpline run-manifest --place K --launch I`: the kernel's name as the profiler
-   printed it and its ordinal among that kernel's launches).
+   `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by
+   warpline's run-manifest code as its kernel's only launch, named by the kernel as the profiler printed it and its ordinal
+   among that kernel's launches).
 2. THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`: `time` on the shipped build.
 3. THE STAMPED RUN, `DIR/stamped`: `warpline run --stamps -o DIR/stamped -- <this file> stamped ARM CELL ...` on the stamped variant
    (`//:library_stamped`, handed in as `FSLA_STAMPED_LIBRARY`): each stamped launch's record, `DIR/stamped/records/launch<i>.record.json`
@@ -46,7 +47,6 @@ kernel's, one unit, measured in this session; the launches it recorded are writt
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime
 import json
 import os
@@ -70,7 +70,7 @@ ROWS = 1 << 22
 
 def _dev_config():
     """The dev config, loaded where a command needs the machine's settings (warpline's package, the profiler): the lab's
-    graph actions import this module (`launches`) and read none."""
+    graph actions import this module (`write_manifests`) and read none."""
     sys.path.insert(0, str(ROOT / "tools"))
     import dev_config
 
@@ -132,17 +132,50 @@ def _env(profiled: bool, stamped: bool) -> dict:
     return env
 
 
-def launches(details: Path) -> list[tuple[str, int]]:
-    """The launches a profiled run's details page holds, in the order they ran: `(kernel name, its ordinal among the
-    kernel's launches)`, as `run-manifest --launch` counts them."""
-    with details.open() as page:
-        results = list(dict.fromkeys((row["ID"], row["Kernel Name"]) for row in csv.DictReader(page)))
+#: EVERY LAUNCH'S RUN MANIFEST in one process: the details page split by launch (its `ID`) in one pass, each launch's rows
+#: read by warpline's own `run-manifest` code as its kernel's only launch (its kernel's place, without another kernel's)
+_MANIFESTS = r"""
+import csv, io, json, sys, tempfile
+from pathlib import Path
+from warpline import cli, command, manifest
+details, out = Path(sys.argv[1]), Path(sys.argv[2])
+modules = command.available()
+with details.open(newline="") as page:
+    rows = list(csv.reader(page))
+head = rows[0]
+at, kernel_at = head.index("ID"), head.index("Kernel Name")
+launches = {}
+for row in rows[1:]:
+    launches.setdefault(row[at], []).append(row)
+split = Path(tempfile.mkdtemp())
+done = []
+for i, mine in enumerate(launches.values()):
+    text = io.StringIO()
+    csv.writer(text, quoting=csv.QUOTE_ALL, lineterminator="\n").writerows([head, *mine])
+    one = split / f"launch{i}.csv"
+    one.write_text(text.getvalue())
+    made = cli.made_run_manifest(modules, {"--record": [], "--profile": [str(one)]}, mine[0][kernel_at], launch=0)
+    (out / f"launch{i}.run.manifest.json").write_text(manifest.dumps(made))
+    done.append(mine[0][kernel_at])
+    one.unlink()
+split.rmdir()
+print(json.dumps(done))
+"""
+
+
+def write_manifests(profiled: Path, out: Path, env: dict) -> list[tuple[str, int, Path]]:
+    """Each launch a profiled run's details page (`profiled/details.csv`) holds written as its run manifest,
+    `out/launch<i>.run.manifest.json`, in the order the launches ran (`_MANIFESTS`, under `env`, which names warpline):
+    `(kernel name, its ordinal among the kernel's launches in the order they ran, the file)`."""
+    out.mkdir(parents=True, exist_ok=True)
+    done = subprocess.run([sys.executable, "-c", _MANIFESTS, str(profiled / "details.csv"), str(out)], env=env,
+                          capture_output=True, text=True, check=True)
     seen: Counter = Counter()
-    out = []
-    for _, kernel in results:
-        out.append((kernel, seen[kernel]))
+    written = []
+    for i, kernel in enumerate(json.loads(done.stdout.strip().splitlines()[-1])):
+        written.append((kernel, seen[kernel], out / f"launch{i}.run.manifest.json"))
         seen[kernel] += 1
-    return out
+    return written
 
 
 def by_function(names: list[str]) -> list[tuple[str, int]]:
@@ -208,13 +241,12 @@ def run(arm: str, cell: str, out: Path, rates: str, given: list[str] | None, wor
                "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell]
     if subprocess.run(command, env=env).returncode:
         return 1
-    found = launches(profiled / "details.csv")
-    for i, (kernel, launch) in enumerate(found):
-        path = profiled / f"launch{i}.run.manifest.json"
-        done = subprocess.run([sys.executable, "-m", "warpline", "run-manifest", "--profile", str(profiled / "details.csv"),
-                               "--place", kernel, "--launch", str(launch), "-o", str(path)], env=env)
-        if done.returncode:
-            return done.returncode
+    try:
+        written = write_manifests(profiled, profiled, env)
+    except subprocess.CalledProcessError as e:
+        return e.returncode
+    found = [(kernel, launch) for kernel, launch, _ in written]
+    for kernel, launch, path in written:
         print(json.dumps({"manifest": str(path), "kernel": kernel, "launch": launch}))
 
     plain = out / "plain.times.json"

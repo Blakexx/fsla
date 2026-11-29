@@ -348,11 +348,12 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
   at `--timeout` with every process it started (its own session).
-- THE PROFILED RUN (a row's counted action, a counters row) is `warpline run --profile <the metrics> -o DIR -- <binary> --reps 1 ...`, the
+- THE PROFILED RUN (a row's counted action, a counters row) is `warpline run --profile <the metrics> -o DIR -- <binary> --reps 1 ...`
+  (with `--stamps` too for an experiment that traces, its records unread), the
   pinned Nsight Compute found by `CUDA_HOME`; its details page is printed with each instanced metric's instances (warpline's
-  `ncu.PAGES`), and each launch it captured is read as its own run manifest, `warpline run-manifest --place K --launch I`
-  (the kernel's name as the profiler printed it, its ordinal among that kernel's launches in the order they ran:
-  `tools/perf_run.py`'s `launches`). the counted action reads a kernel's first launch's (`counters_of`), a counters row each kernel's median over
+  `ncu.PAGES`), and each launch it captured is read as its own run manifest in one process (`tools/perf_run.py`'s
+  `write_manifests`: the page split by launch, each launch's rows read by warpline's run-manifest code as its kernel's only
+  launch, named by the kernel as the profiler printed it and its ordinal among that kernel's launches in the order they ran). the counted action reads a kernel's first launch's (`counters_of`), a counters row each kernel's median over
   its launches (`ncu_counters`); the manifests are the record's `profile/` parts.
 - The run's directory is under the action's own temporary directory, read, and removed. `ledger` and the sanitizer lanes run the
   profiler or the sanitizer themselves.

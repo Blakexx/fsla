@@ -70,7 +70,7 @@ timing entry builds it (`measure.provider.timed`). The run makes three things, i
   it (`cudaProfilerStart` and `cudaProfilerStop` through torch), under `warpline run --profile`. The metrics are those the
   kernel's floor on the cell expects: `warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or
   `--work`'s (`entmax_solve`'s `factor_forward`). Each launch the region captured is written as its run manifest,
-  `DIR/profiled/launch<i>.run.manifest.json` (`run-manifest --place K --launch I`).
+  `DIR/profiled/launch<i>.run.manifest.json` (`tools/perf_run.py`'s `write_manifests`: each launch's rows read as its kernel's only launch).
 - THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`. Each kernel's median device time over `--reps` calls of the shipped build,
   read from torch's profiler.
 - THE STAMPED RUN, of the stamped variant, in `DIR/stamped`. The stamped variant is `//:library_stamped`, the library built
