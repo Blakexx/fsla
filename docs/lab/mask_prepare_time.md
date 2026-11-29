@@ -13,7 +13,8 @@ lab's clock around `mask_prepare_cta`, the work of one CTA of the library's grid
 token on 4 to 5 digits of a listed level. The call has two levels of 256 digits. A row is a call's rounds a CTA, each round a fresh window, so the mask is read once.
 The density byte selects the group as it does in the library. Every line and count of a separate ragged call (one that ends inside a word, three words short of its last
 window) is checked against the host's, in the library's layout. The library's CTA dispatches once outside its own loops; here that dispatch sits inside the lab's loop
-over rounds, which the experiment declares. The MEASURED section below is the record of the experiment at the commit it names.
+over rounds, which the experiment declares. The MEASURED section below is the record of the experiment at the commit it names, 34b9a08d, whose pass writes a level-side's group
+words and totals; the pass that writes leaf groups' lines and counts has no record.
 
 MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM 02z2f0yn, driver 580.196.07; 2026-11-25, the experiment at
 34b9a08d; 7 repetitions; the 8 checked rows pass, every word and total of each group size's
