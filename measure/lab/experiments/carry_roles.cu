@@ -1,31 +1,35 @@
 // measure/lab/experiments/carry_roles.cu -- QUESTION: do the carry's four roles in the layout the desk model chose
 // (measure/floors/carry_model/refine.py; docs/architecture/hopper-carry.md#the-cta: two fold warpgroups, the readout
 // warpgroup, a light 4-warp supply; no drain) fit a 512-thread CTA's registers under
-// setmaxnreg? The fold: register A (the 64-leaf tile's leaves on M) expanded from the staged routing bytes, the value
-// lines B from shared memory by descriptor (channels on N, 72 = 64 + the den's ones column), the box's half (256
-// leaves, 4 tiles) held as accumulators; the readout: register A (64 readers on M) expanded from the staged bytes, the
-// image B, two reader blocks of accumulators, its adds from registers by red.global; the supply: the schedule in its
-// registers (the tiles' range words ANDed, the live tokens compacted), every copy into the consumers' ring slots.
+// setmaxnreg? The fold: register A (the tile's leaves on M) expanded from the staged routing bytes, the value lines B
+// from shared memory by descriptor (channels on N, 64), the den a thread's sum of its A fragment's bf16-rounded
+// coefficients a row, the box's half (256 leaves, 4 m64 blocks) held as accumulators; the tile 1, 2 or 4 blocks a step
+// (64, 128, 256 leaves), fixed by the instantiation or a run-time count (the arm's form); the readout: register A (64
+// readers on M) expanded from the staged bytes, the image B carrying the den state as its 65th channel (m64n72k16),
+// two reader blocks of accumulators, its adds from registers by red.global; the supply: the schedule in its registers
+// (the tiles' range words ANDed, the live tokens compacted), every copy into the consumers' ring slots.
 // METHOD: one composed kernel a split, `__launch_bounds__(512, 1)` (128 a thread at entry), each role's whole body in
-// its own branch with its setmaxnreg; the fold at 176 with the readout's 104 and the supply's 40, and with 96 and 32; each at both of the fold's row-to-leaf mappings (`line`:
-// a warp's 16 rows along the tile's inner level; `square`: a 4 x 4 piece). a split that spills does not build (the toolkit's
-// warning refuses it), so the splits here are the ones that fit. Every input is ones, so every accumulator and every output line is a count: the
+// its own branch with its setmaxnreg; the fold at 176 with the readout's 104 and the supply's 40 (and, at 64 leaves,
+// with 96 and 32); each at both of the fold's row-to-leaf mappings (`line`: a warp's 16 rows along the tile's inner
+// level; `square`: a 4 x 4 piece). A split that spills does not build (the toolkit's warning refuses it), so the
+// splits here are the ones that fit. Every input is ones, so every accumulator and every output line is a count: the
 // lists, the slots, the expansion and the steps are checked against the host's, the operands' layouts are NOT (an
 // all-ones tile reads the same in any order).
 // TIMELINE: the supply lists a tile-window's tokens from the range words (global, a lane a word) and issues each token's
 // copies (cp.async 16 B: 8 a value line, 3 staged chunks a fold token, 4 a reader) into a ring slot of 64 tokens,
-// arriving on the slot's full barrier when they land; a fold warpgroup waits a slot, a step at a time loads its 4
-// tokens' staged words (ld.shared), expands the next step's into the third of three A buffers (the one the step two back read), issues the step
-// (m64n64k16, B the slot's value tile), adds the expanded words into its rows' den, commits, waits for all but one group; the slot is released after its last
-// step's wait. The readout the same over its reader slots, then its block's adds. Live registers: a fold thread the
-// box's 4 x 32 accumulators and 4 x 2 den sums, 3 A buffers of 4, a token's words and the prefix floats; the readout 2 x 36, 3 x 4, its
-// words; the supply the range words, its scan and the copy addresses.
+// arriving on the slot's full barrier when they land; a fold warpgroup waits a slot and runs its (step, block) issues:
+// each the fence, one m64n64k16 (B the slot's value tile at the step), its commit, and the wait for all but one group,
+// after which the next issue's staged words are loaded (ld.shared), expanded into the ring's buffer the issue two back
+// read, and added into its rows' den; the slot is released after its last issue's wait. The readout the same over its
+// reader slots, then its block's adds. Live registers: a fold thread the box's 4 x 32 accumulators and 4 x 2 den sums,
+// one ring of 3 A buffers of 4, a token's words and the prefix floats; the readout 2 x 36, 3 x 4, its words; the supply
+// the range words, its scan and the copy addresses.
 // see docs/lab/carry_roles.md
 #include "lab.cuh"
 
 namespace carry_roles {
 
-constexpr int kThreads = 512, kGroup = 128, kN = 72, kAcc = 36, kFoldAcc = 32, kTiles = 4, kSlotTokens = 64, kSlots = 2;
+constexpr int kThreads = 512, kGroup = 128, kN = 72, kAcc = 36, kFoldAcc = 32, kBlocks = 4, kSlotTokens = 64, kSlots = 2;
 constexpr int kWindow = 256, kSlotsAWindow = kWindow / kSlotTokens, kReadTiles = 4, kReadK = 8;  //: a read tile of 128 leaves
 constexpr int kFoldStaged = 48, kReadStaged = 64;
 //: a fold slot: the value tile MN-major (8 groups of 8 channels x 64 tokens x 16 B), the staged rows, the count
@@ -35,6 +39,8 @@ constexpr int kImage = kReadK * kN * 16 * 2;
 constexpr int kFoldAt = 0, kReadAt = kFoldAt + 2 * kSlots * kFoldSlot, kImageAt = kReadAt + kSlots * kReadSlot,
               kBarsAt = kImageAt + kImage, kSmem = kBarsAt + 3 * 2 * kSlots * 8;
 constexpr int kSquare = 0, kLineMap = 1;
+//: the fold tile's blocks a run-time count (the arm's form): MB of this value reads `Args::block_bits`
+constexpr int kRunTime = 0;
 
 struct Args {
   const uint4* values;   //: [T][128 B]
@@ -44,6 +50,7 @@ struct Args {
   float* out;            //: [T][72] the readout's sums
   float* state;          //: [ctas][2 folds][128 threads][4 x (32 + 2)]: a tile's accumulators and its two rows' den
   int windows;
+  int block_bits;        //: the run-time fold tile (kRunTime): its m64 blocks a step, as log2 (0, 1, 2)
 };
 
 __device__ __forceinline__ uint32_t bar(uint32_t base, int kind, int consumer, int slot) {
@@ -60,8 +67,9 @@ __device__ __forceinline__ float digit_of(uint32_t word, int at) {
 }
 
 //: a fold thread's A words for a step: tokens 2t, 2t+1, 2t+8, 2t+9 of the step's 16, rows g and g + 8 of its warp
+//: block `blk` of the tile (its fourth of 64 leaves on M): the piece's level-0 word moves with it
 template <int MAP>
-__device__ __forceinline__ void fold_expand(uint32_t staged, int step, uint32_t (&a)[4]) {
+__device__ __forceinline__ void fold_expand(uint32_t staged, int step, int blk, uint32_t (&a)[4]) {
   const int lane = lab::lane_id(), w = lab::warp_id() & 3, g = lane >> 2, t = lane & 3;
   float v[2][4];
 #pragma unroll
@@ -72,11 +80,11 @@ __device__ __forceinline__ void fold_expand(uint32_t staged, int step, uint32_t 
     float scale;
     //: the row's level-0 and level-1 words this warp's piece needs, and the scale
     if constexpr (MAP == kLineMap) {
-      asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w0) : "r"(row + 4 * (w >> 2)));
+      asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w0) : "r"(row + 4 * ((w + 4 * blk) >> 2)));
       asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w1) : "r"(row + 16 + 4 * (g >> 2)));
       asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w2) : "r"(row + 16 + 4 * ((g + 8) >> 2)));
     } else {
-      asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w0) : "r"(row));
+      asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w0) : "r"(row + 4 * blk));
       asm volatile("ld.shared.b32 %0, [%1];" : "=r"(w1) : "r"(row + 16 + 4 * w));
       w2 = w1;
     }
@@ -103,18 +111,22 @@ __device__ __forceinline__ void den_add(float (&den)[2], const uint32_t (&a)[4])
   for (int w = 0; w < 4; ++w) den[w & 1] += __uint_as_float(a[w] << 16) + __uint_as_float(a[w] & 0xffff0000u);
 }
 
-template <int MAP>
+//: THE FOLD'S TILE is MB blocks of 64 leaves on M (a tile of 64 MB leaves, the cost model's choice): a step is MB
+//: wgmmas sharing the step's B and token list, and ONE ring of three A buffers turns over every (step, block) issue --
+//: issue i reads buffer i % 3; after its commit and the wait that retires issue i - 1, issue i + 1's fragment is
+//: expanded into buffer (i + 1) % 3, which issue i - 2 read: 12 A registers whatever the tile
+template <int MAP, int MB>
 __device__ __forceinline__ void fold_role(const Args& p, uint32_t base, int fold) {
-  float d[kTiles][kFoldAcc] = {};
-  float den[kTiles][2] = {};
+  constexpr int kTileCount = kBlocks / MB, kSteps = kSlotTokens / 16;
+  float d[kBlocks][kFoldAcc] = {};
+  float den[kBlocks][2] = {};
   const uint32_t ring = base + kFoldAt + fold * kSlots * kFoldSlot;
-  //: three A buffers: a step's, the one before it still in flight, and the next being expanded
   uint32_t a[3][4];
   int fill = 0;
 #pragma unroll 1
   for (int window = 0; window < p.windows; ++window) {
 #pragma unroll
-    for (int tile = 0; tile < kTiles; ++tile) {
+    for (int tile = 0; tile < kTileCount; ++tile) {
 #pragma unroll 1
       for (int s = 0; s < kSlotsAWindow; ++s, ++fill) {
         const int slot = fill & 1;
@@ -123,20 +135,28 @@ __device__ __forceinline__ void fold_role(const Args& p, uint32_t base, int fold
         int count;
         asm volatile("ld.shared.b32 %0, [%1];" : "=r"(count) : "r"(at + kValueBytes + kSlotTokens * kFoldStaged));
         const uint64_t values = lab::wg_desc(at, 8, kGroupBytes / 16);
-        fold_expand<MAP>(at + kValueBytes, 0, a[0]);
-        den_add(den[tile], a[0]);
+        fold_expand<MAP>(at + kValueBytes, 0, 0, a[0]);
+        den_add(den[tile * MB], a[0]);
 #pragma unroll
-        for (int step = 0; step < kSlotTokens / 16; ++step) {
+        for (int step = 0; step < kSteps; ++step) {
           if (16 * step < count) {
-            lab::wg_fence();
-            lab::wg_bf16_n64_rs_mn(d[tile], a[step % 3], values + static_cast<uint64_t>(step * 16));
-            lab::wg_commit();
-            //: the step before this one retired; the next step's A expanded under this one, into the buffer the step two
-            //: back read, after the wait closes the stage (written inside an open stage, ptxas serializes: C7513)
-            lab::wg_wait<1>();
-            if (step + 1 < kSlotTokens / 16) {
-              fold_expand<MAP>(at + kValueBytes, step + 1, a[(step + 1) % 3]);
-              den_add(den[tile], a[(step + 1) % 3]);
+#pragma unroll
+            for (int m = 0; m < MB; ++m) {
+              constexpr int kRing = 3;
+              const int i = step * MB + m;
+              //: a fence an issue: its A was written since the last (one before the block, ptxas inserts its own on the
+              //: divergent path and serializes, C7519 / C7520)
+              lab::wg_fence();
+              lab::wg_bf16_n64_rs_mn(d[tile * MB + m], a[i % kRing], values + static_cast<uint64_t>(step * 16));
+              lab::wg_commit();
+              //: issue i - 1 retired; issue i + 1's A expanded under issue i, into the buffer issue i - 2 read, after the
+              //: wait closes the stage (written inside an open stage, ptxas serializes: C7513)
+              lab::wg_wait<1>();
+              const int next_step = m + 1 < MB ? step : step + 1, next_m = m + 1 < MB ? m + 1 : 0;
+              if (next_step < kSteps) {
+                fold_expand<MAP>(at + kValueBytes, next_step, next_m, a[(i + 1) % kRing]);
+                den_add(den[tile * MB + next_m], a[(i + 1) % kRing]);
+              }
             }
           }
         }
@@ -146,22 +166,117 @@ __device__ __forceinline__ void fold_role(const Args& p, uint32_t base, int fold
     }
   }
 #pragma unroll
-  for (int tile = 0; tile < kTiles; ++tile) {
+  for (int blk = 0; blk < kBlocks; ++blk) {
 #pragma unroll
-    for (int i = 0; i < kFoldAcc; ++i) lab::wg_hold(d[tile][i]);
+    for (int i = 0; i < kFoldAcc; ++i) lab::wg_hold(d[blk][i]);
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
-      den[tile][r] += __shfl_xor_sync(0xffffffffu, den[tile][r], 1);
-      den[tile][r] += __shfl_xor_sync(0xffffffffu, den[tile][r], 2);
+      den[blk][r] += __shfl_xor_sync(0xffffffffu, den[blk][r], 1);
+      den[blk][r] += __shfl_xor_sync(0xffffffffu, den[blk][r], 2);
     }
   }
-  float* mine = p.state + ((static_cast<long long>(blockIdx.x) * 2 + fold) * kGroup + (threadIdx.x & 127)) * kTiles * (kFoldAcc + 2);
+  float* mine = p.state + ((static_cast<long long>(blockIdx.x) * 2 + fold) * kGroup + (threadIdx.x & 127)) * kBlocks * (kFoldAcc + 2);
 #pragma unroll
-  for (int tile = 0; tile < kTiles; ++tile) {
+  for (int blk = 0; blk < kBlocks; ++blk) {
 #pragma unroll
-    for (int i = 0; i < kFoldAcc; ++i) mine[tile * (kFoldAcc + 2) + i] = d[tile][i];
-    mine[tile * (kFoldAcc + 2) + kFoldAcc] = den[tile][0];
-    mine[tile * (kFoldAcc + 2) + kFoldAcc + 1] = den[tile][1];
+    for (int i = 0; i < kFoldAcc; ++i) mine[blk * (kFoldAcc + 2) + i] = d[blk][i];
+    mine[blk * (kFoldAcc + 2) + kFoldAcc] = den[blk][0];
+    mine[blk * (kFoldAcc + 2) + kFoldAcc + 1] = den[blk][1];
+  }
+}
+
+//: one issue on block `blk` of the half box: the accumulators are selected by a uniform switch, so no register array is
+//: indexed at run time; each case is the whole issue -- its fence, the wgmma and its commit -- one block (a fence
+//: outside the case, ptxas inserts its own on the case's path and serializes, C7519)
+__device__ __forceinline__ void issue_on(float (&d)[kBlocks][kFoldAcc], int blk, const uint32_t (&a)[4], uint64_t b) {
+#define CARRY_ROLES_ISSUE(n)                \
+  lab::wg_fence();                          \
+  lab::wg_bf16_n64_rs_mn(d[n], a, b);       \
+  lab::wg_commit();
+  switch (blk) {
+    case 0: CARRY_ROLES_ISSUE(0) break;
+    case 1: CARRY_ROLES_ISSUE(1) break;
+    case 2: CARRY_ROLES_ISSUE(2) break;
+    default: CARRY_ROLES_ISSUE(3) break;
+  }
+#undef CARRY_ROLES_ISSUE
+}
+
+__device__ __forceinline__ void den_on(float (&den)[kBlocks][2], int blk, const uint32_t (&a)[4]) {
+  switch (blk) {
+    case 0: den_add(den[0], a); break;
+    case 1: den_add(den[1], a); break;
+    case 2: den_add(den[2], a); break;
+    default: den_add(den[3], a); break;
+  }
+}
+
+//: THE ARM'S FORM: the tile's m64 blocks a RUN-TIME count (`block_bits`), one instantiation. A slot's issues are one
+//: run of (step, block) pairs, the issue loop unrolled by the ring's period (3) so issue i reads buffer i % 3 at a
+//: static index, a run-time exit at the run's end; the next issue's A is expanded after the wait, into the buffer
+//: the issue two back read
+template <int MAP>
+__device__ __forceinline__ void fold_role_rt(const Args& p, uint32_t base, int fold) {
+  constexpr int kSteps = kSlotTokens / 16;
+  float d[kBlocks][kFoldAcc] = {};
+  float den[kBlocks][2] = {};
+  const uint32_t ring = base + kFoldAt + fold * kSlots * kFoldSlot;
+  const int bits = p.block_bits, mb = 1 << bits, tiles = kBlocks >> bits;
+  uint32_t a[3][4];
+  int fill = 0;
+#pragma unroll 1
+  for (int window = 0; window < p.windows; ++window) {
+#pragma unroll 1
+    for (int tile = 0; tile < tiles; ++tile) {
+#pragma unroll 1
+      for (int s = 0; s < kSlotsAWindow; ++s, ++fill) {
+        const int slot = fill & 1;
+        const uint32_t at = ring + slot * kFoldSlot;
+        lab::mbar_wait(bar(base, 0, fold, slot), (fill >> 1) & 1);
+        int count;
+        asm volatile("ld.shared.b32 %0, [%1];" : "=r"(count) : "r"(at + kValueBytes + kSlotTokens * kFoldStaged));
+        const uint64_t values = lab::wg_desc(at, 8, kGroupBytes / 16);
+        const int steps = min(kSteps, (count + 15) >> 4), issues = steps << bits;
+        fold_expand<MAP>(at + kValueBytes, 0, 0, a[0]);
+        den_on(den, tile << bits, a[0]);
+#pragma unroll 1
+        for (int i = 0; i < issues; i += 3) {
+#pragma unroll
+          for (int r = 0; r < 3; ++r) {
+            const int k = i + r;
+            if (k >= issues) break;
+            const int step = k >> bits, m = k & (mb - 1);
+            issue_on(d, (tile << bits) + m, a[r], values + static_cast<uint64_t>(step * 16));
+            lab::wg_wait<1>();
+            if (k + 1 < issues) {
+              const int next_step = (k + 1) >> bits, next_m = (k + 1) & (mb - 1);
+              fold_expand<MAP>(at + kValueBytes, next_step, next_m, a[(r + 1) % 3]);
+              den_on(den, (tile << bits) + next_m, a[(r + 1) % 3]);
+            }
+          }
+        }
+        lab::wg_wait<0>();
+        lab::mbar_arrive(bar(base, 1, fold, slot));
+      }
+    }
+  }
+#pragma unroll
+  for (int blk = 0; blk < kBlocks; ++blk) {
+#pragma unroll
+    for (int i = 0; i < kFoldAcc; ++i) lab::wg_hold(d[blk][i]);
+#pragma unroll
+    for (int r = 0; r < 2; ++r) {
+      den[blk][r] += __shfl_xor_sync(0xffffffffu, den[blk][r], 1);
+      den[blk][r] += __shfl_xor_sync(0xffffffffu, den[blk][r], 2);
+    }
+  }
+  float* mine = p.state + ((static_cast<long long>(blockIdx.x) * 2 + fold) * kGroup + (threadIdx.x & 127)) * kBlocks * (kFoldAcc + 2);
+#pragma unroll
+  for (int blk = 0; blk < kBlocks; ++blk) {
+#pragma unroll
+    for (int i = 0; i < kFoldAcc; ++i) mine[blk * (kFoldAcc + 2) + i] = d[blk][i];
+    mine[blk * (kFoldAcc + 2) + kFoldAcc] = den[blk][0];
+    mine[blk * (kFoldAcc + 2) + kFoldAcc + 1] = den[blk][1];
   }
 }
 
@@ -242,10 +357,11 @@ __device__ __forceinline__ void read_role(const Args& p, uint32_t base) {
 }
 
 //: the supply: warp c serves consumer c (the two folds, the readout); a slot is 64 tokens of a tile-window's list
+template <int MB>
 __device__ __forceinline__ void supply_role(const Args& p, uint32_t base) {
   const int c = lab::warp_id() & 3, lane = lab::lane_id();
   if (c == 3) return;
-  const int per_window = c < 2 ? kTiles * kSlotsAWindow : kReadTiles * kSlotsAWindow;
+  const int per_window = c < 2 ? (MB == kRunTime ? kBlocks >> p.block_bits : kBlocks / MB) * kSlotsAWindow : kReadTiles * kSlotsAWindow;
   const uint32_t ring = c < 2 ? base + kFoldAt + c * kSlots * kFoldSlot : base + kReadAt;
   const int slot_bytes = c < 2 ? kFoldSlot : kReadSlot;
   int fill = 0;
@@ -291,7 +407,7 @@ __device__ __forceinline__ void supply_role(const Args& p, uint32_t base) {
   }
 }
 
-template <int MAP, int FOLD, int READ, int SUPPLY>
+template <int MAP, int MB, int FOLD, int READ, int SUPPLY>
 __global__ void __launch_bounds__(kThreads, 1) roles(Args p, long long* times) {
   extern __shared__ __align__(128) uint8_t smem[];
   const uint32_t base = lab::smem(smem);
@@ -308,30 +424,32 @@ __global__ void __launch_bounds__(kThreads, 1) roles(Args p, long long* times) {
   clock.start();
   if (role < 2) {
     lab::regs_up<FOLD>();
-    fold_role<MAP>(p, base, role);
+    if constexpr (MB == kRunTime) fold_role_rt<MAP>(p, base, role);
+    else fold_role<MAP, MB>(p, base, role);
   } else if (role == 2) {
     lab::regs_down<READ>();
     read_role(p, base);
   } else {
     lab::regs_down<SUPPLY>();
-    supply_role(p, base);
+    supply_role<MB>(p, base);
   }
   clock.stop(times);
 }
 
 }  // namespace carry_roles
 
-template <int MAP, int FOLD, int READ, int SUPPLY>
+template <int MAP, int MB, int FOLD, int READ, int SUPPLY>
 void run(lab::Bench& b, carry_roles::Args p, int tokens) {
   using namespace carry_roles;
-  const std::string name = std::string("fold ") + std::to_string(FOLD) + ", readout " + std::to_string(READ) + ", supply "
+  const std::string name = std::string("a fold tile of ") + std::to_string(64 * (MB == kRunTime ? 1 << p.block_bits : MB))
+                           + (MB == kRunTime ? " leaves (a run-time count), fold " : " leaves, fold ") + std::to_string(FOLD) + ", readout " + std::to_string(READ) + ", supply "
                            + std::to_string(SUPPLY) + (MAP == kSquare ? ", square" : ", line") + " mapping";
-  auto k = roles<MAP, FOLD, READ, SUPPLY>;
+  auto k = roles<MAP, MB, FOLD, READ, SUPPLY>;
   LAB_CHECK(cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, kSmem));
   LAB_CHECK(cudaMemset(p.out, 0, sizeof(float) * tokens * kN));
   k<<<b.sms, kThreads, kSmem>>>(p, b.times);
   LAB_CHECK(cudaDeviceSynchronize());
-  std::vector<float> state(static_cast<size_t>(b.sms) * 2 * kGroup * kTiles * (kFoldAcc + 2)), out(static_cast<size_t>(tokens) * kN);
+  std::vector<float> state(static_cast<size_t>(b.sms) * 2 * kGroup * kBlocks * (kFoldAcc + 2)), out(static_cast<size_t>(tokens) * kN);
   LAB_CHECK(cudaMemcpy(state.data(), p.state, state.size() * sizeof(float), cudaMemcpyDeviceToHost));
   LAB_CHECK(cudaMemcpy(out.data(), p.out, out.size() * sizeof(float), cudaMemcpyDeviceToHost));
   //: every token is live and every coefficient and value one: a fold accumulator is the tokens it folded, and so is a
@@ -350,13 +468,14 @@ void run(lab::Bench& b, carry_roles::Args p, int tokens) {
 int main(int argc, char** argv) {
   using namespace carry_roles;
   lab::Bench b(argc, argv);
-  //: the splits that compile without a spill: the fold at 176 beside the readout's 104 and the supply's 40, and beside 96
-  //: and 32 (the compile observations on the page: the fold spills at 168, and at 160 ptxas serializes its steps for
-  //: want of registers, C7512; the readout at 88 with the supply at 24 spills -- such a form does not build)
-  const int splits[2][3] = {{176, 104, 40}, {176, 96, 32}};
+  //: the splits that compile without a spill, at fold tiles of 64, 128 and 256 leaves: the fold at 176 beside the
+  //: readout's 104 and the supply's 40, and (the 64-leaf tile) beside 96 and 32 (the compile observations on the page: the
+  //: fold spills at 168, and at 160 ptxas serializes its steps for want of registers, C7512; the readout at 88 with the
+  //: supply at 24 spills -- such a form does not build)
+  const int splits[5][4] = {{1, 176, 104, 40}, {1, 176, 96, 32}, {2, 176, 104, 40}, {4, 176, 104, 40}, {kRunTime, 176, 104, 40}};
   for (int map = 0; map < 2; ++map)
     for (const auto& s : splits) {
-      const std::string k = lab::kernel("roles", {map, s[0], s[1], s[2]});
+      const std::string k = lab::kernel("roles", {map, s[0], s[1], s[2], s[3]});
       b.expect(k, "HGMMA", ">=", 2);
       //: a step that may be absent (past a slot's valid count) sits under a forward branch behind its own fence, and
       //: the slots' barrier waits are loops: the form's branches
@@ -384,16 +503,27 @@ int main(int argc, char** argv) {
   LAB_CHECK(cudaMalloc(&rr, rrows.size()));
   LAB_CHECK(cudaMalloc(&wd, words.size() * 4));
   LAB_CHECK(cudaMalloc(&out, sizeof(float) * tokens * kN));
-  LAB_CHECK(cudaMalloc(&state, sizeof(float) * b.sms * 2 * kGroup * kTiles * (kFoldAcc + 2)));
+  LAB_CHECK(cudaMalloc(&state, sizeof(float) * b.sms * 2 * kGroup * kBlocks * (kFoldAcc + 2)));
   LAB_CHECK(cudaMemcpy(values, ones.data(), ones.size() * 2, cudaMemcpyHostToDevice));
   LAB_CHECK(cudaMemcpy(fr, frows.data(), frows.size(), cudaMemcpyHostToDevice));
   LAB_CHECK(cudaMemcpy(rr, rrows.data(), rrows.size(), cudaMemcpyHostToDevice));
   LAB_CHECK(cudaMemcpy(wd, words.data(), words.size() * 4, cudaMemcpyHostToDevice));
   p = {static_cast<const uint4*>(values), static_cast<const uint4*>(fr), static_cast<const uint4*>(rr),
-       static_cast<const uint32_t*>(wd), static_cast<float*>(out), static_cast<float*>(state), windows};
-  run<kSquare, 176, 104, 40>(b, p, tokens);
-  run<kSquare, 176, 96, 32>(b, p, tokens);
-  run<kLineMap, 176, 104, 40>(b, p, tokens);
-  run<kLineMap, 176, 96, 32>(b, p, tokens);
+       static_cast<const uint32_t*>(wd), static_cast<float*>(out), static_cast<float*>(state), windows, 0};
+  run<kSquare, 1, 176, 104, 40>(b, p, tokens);
+  run<kSquare, 1, 176, 96, 32>(b, p, tokens);
+  run<kSquare, 2, 176, 104, 40>(b, p, tokens);
+  run<kSquare, 4, 176, 104, 40>(b, p, tokens);
+  run<kLineMap, 1, 176, 104, 40>(b, p, tokens);
+  run<kLineMap, 1, 176, 96, 32>(b, p, tokens);
+  run<kLineMap, 2, 176, 104, 40>(b, p, tokens);
+  run<kLineMap, 4, 176, 104, 40>(b, p, tokens);
+  //: THE ARM'S FORM, one instantiation at each of the run-time block counts
+  for (int map = 0; map < 2; ++map)
+    for (int bits = 0; bits <= 2; ++bits) {
+      p.block_bits = bits;
+      if (map == kSquare) run<kSquare, kRunTime, 176, 104, 40>(b, p, tokens);
+      else run<kLineMap, kRunTime, 176, 104, 40>(b, p, tokens);
+    }
   return 0;
 }

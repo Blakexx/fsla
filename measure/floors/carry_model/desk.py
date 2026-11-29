@@ -365,8 +365,9 @@ def best_box(cell, coef="high"):
 
 # ------------------------------------------------------------------------------------------------ registers a thread
 def registers(cell, s):
-    """ESTIMATED from the form (task 2 holds the compiled counts): accumulators, the A fragments in flight and being
-    expanded, the expansion's bytes and floats, the loop's addressing and list."""
+    """ESTIMATED from the form (the compiled counts are carry_roles', docs/lab/carry_roles.md, which refine.py reads):
+    accumulators, the A fragments in flight and being expanded, the expansion's bytes and floats, the loop's addressing
+    and list."""
     mb_f = max(1, math.prod(s["fold_tile"]) // 64)
     acc_f = min(CTA, cell.N) * DV // 256            # the box's state, half a fold warpgroup's 128 threads
     fold = {"accumulators": acc_f, "A fragments": 3 * 4 * mb_f, "expansion": 4 * cell.D + 12, "addressing, list": 32}
