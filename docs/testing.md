@@ -295,11 +295,12 @@ lane run on their own cadence, never per-commit. **Never `pytest tests/` unscope
 (`fsla_devtools.locks.gpu`): shared for correctness runs, exclusive for measurement. Invoke them BARE: an external
 `flock` on the lock's path around a self-locking tool deadlocks, and a lint rule in `tools/lint/lint_standards.py`
 refuses one on a command line. A CPU tier runs in the hermetic sandbox here, or on the remote executor where Bazel has
-one, opting out of neither: the sandbox mounts the lock directory (`host.lock_dir`, writable) at its own path, so each
-shard takes the quiet lock beside every other holder, and its dev config is an input, the locks' keys of the machine's
+one, opting out of neither: the sandbox mounts the host agent's directory (`host.agent_dir`) at its own path, so each
+shard takes the quiet lock from the agent beside every other holder (on an executor, with no agent's directory, it holds
+none), and its dev config is an input, the locks' keys of the machine's
 (fsla-devtools' README.md#the-local-sandbox), never a path of the checkout. A device tier runs in the hermetic sandbox on every platform: on this machine's, the
 sandbox mounts the device (the driver's libraries and device nodes) and the host agent's directory at its own path, so
-the tier takes the machine's GPU lock from the agent beside every other holder, and its dev config is an input, the locks' keys of the
+the tier takes the machine's GPU lock from the agent beside every other holder, and with it the quiet lock shared, and its dev config is an input, the locks' keys of the
 machine's (fsla-devtools' README.md#the-local-sandbox); on a remote pool's, it is the executor's action, the pool's
 resources hold the device, and it takes no lock. A device tier reads no path of the checkout. It takes the server's GPU
 (`resources:gpu:1`), and each shard of a CPU tier holds the quiet lock shared, as an xdist worker does, so none runs

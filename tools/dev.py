@@ -309,12 +309,11 @@ def cmd_check(a) -> int:
             f"bazel run //:init (it rewrites ~/.claude/{DISPATCHER_ROOTS} from workspace.hook_roots; set that key to cover {ROOT})")
     else:
         row(True, "action-hook dispatcher: no Claude Code configuration here")
-    for key in ("host.lock_dir", "host.scratch"):
-        path = Path(dev_config.get(key))
-        path.mkdir(parents=True, exist_ok=True)
-        row(os.access(path, os.W_OK), f"{key} writable: {path}")
+    scratch = Path(dev_config.get("host.scratch"))
+    scratch.mkdir(parents=True, exist_ok=True)
+    row(os.access(scratch, os.W_OK), f"host.scratch writable: {scratch}")
     row(True, f"this checkout's scratch: {dev_config.scratch('lab').parent}")
-    #: the host agent (fsla-devtools' `agent`, `host.agent_dir`): the GPU lock and the clock lock are its; it answers
+    #: the host agent (fsla-devtools' `agent`, `host.agent_dir`): every lock is its; it answers
     #: (started where none does), what it offers, its installed root copy (fsla-devtools' README.md#the-host-agent)
     from fsla_devtools import agent
 
@@ -537,9 +536,7 @@ def _load(tarball: str, tag: str) -> None:
     subprocess.run(["docker", "tag", f"{DEVBOX_REPO}:latest", tag], check=True)
 
 
-#: THE ONE PATHS: a container's lock directory (the quiet lock, the named file locks) and host agent's directory (the GPU
-#: lock, the clock lock), the dev config's defaults, where the host's are mounted
-LOCK_PATH = Path(dev_config.SCHEMA["host"]["lock_dir"].default)
+#: THE HOST AGENT'S ONE PATH: a container's agent directory, the dev config's default, where the host's is mounted
 AGENT_DIR = Path(dev_config.SCHEMA["host"]["agent_dir"].default)
 
 
@@ -554,18 +551,15 @@ def _limits() -> list[str]:
 
 
 def _mounts() -> list[str]:
-    """What a container started here shares with the host, as `source:target[:ro]`, each at its one path (the dev
-    config's default, which a container's own config keeps): the host's lock directory, where the quiet lock and the
-    named file locks are; and the host agent's directory, read-only (a read-only mount still connects to its socket),
-    whose agent holds the GPU lock and the clock lock -- so one set of locks governs both; and under WSL the driver's
-    libraries at their own path. Nothing else: its checkouts and installs are its own."""
+    """What a container started here shares with the host, as `source:target[:ro]`: the host agent's directory,
+    read-only, at its one path (`host.agent_dir`'s default, which a container's own config keeps), so the host's one
+    agent holds every lock of both (a read-only mount still connects to its socket); and under WSL
+    the driver's libraries at their own path. Nothing else: its checkouts and installs are its own."""
     from fsla_devtools import agent
 
-    locks = Path(dev_config.get("host.lock_dir"))
-    #: a missing source would be made by the daemon, as root: the lock directory made here, the agent started here
-    locks.mkdir(parents=True, exist_ok=True)
+    #: the host's agent running, so its directory (the mount's source, else made by the daemon as root) is its own
     agent.ensure().close()
-    mounts = [f"{locks}:{LOCK_PATH}", f"{agent.directory()}:{AGENT_DIR}:ro"]
+    mounts = [f"{agent.directory()}:{AGENT_DIR}:ro"]
     wsl_lib = dev_config.get("host.wsl_lib")
     #: the whole WSL directory, not only lib/: its libcuda is a loader that opens the host's driver store beside it
     return mounts + ([f"{Path(wsl_lib).parent}:{Path(wsl_lib).parent}:ro"] if wsl_lib else [])
@@ -615,18 +609,7 @@ pid = json.loads(s.makefile("r").readline())["pid"]
 if str(pid) != os.environ["FSLA_HOST_AGENT_PID"]:
     print(f"agent {{pid}} answers, not the host's {{os.environ['FSLA_HOST_AGENT_PID']}}")
     sys.exit(1)
-print(f"the host's agent (pid {{pid}}) answers: one agent holds the GPU and clock locks of both")
-PY""",
-    "a host-held lock is held here": f"""{CONTAINER_PYTHON} - {LOCK_PATH}/fsla_container_probe.lock <<'PY'
-import fcntl, sys
-f = open(sys.argv[1], "w")
-try:
-    fcntl.flock(f, fcntl.LOCK_EX | fcntl.LOCK_NB)
-except BlockingIOError:
-    print("held by the host: one lock directory governs both")
-    sys.exit(0)
-print("acquired: the container does not see the host's lock")
-sys.exit(1)
+print(f"the host's agent (pid {{pid}}) answers: one agent holds the locks of both")
 PY""",
     "the library builds and imports": f"""set -e
 arch=$({CONTAINER_PYTHON} -c 'import torch; from hardware import registry; print(registry.device_arch(*torch.cuda.get_device_capability()).removeprefix("sm_"))')
@@ -666,14 +649,8 @@ def _container_check(digest: str, tag: str) -> int:
         subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
     from fsla_devtools import agent
 
-    #: the host's agent, whose pid the container's probe step reads through the mounted socket, and a lock the host
-    #: holds in its lock directory, which the probe step finds held
+    #: the host's agent, whose pid the container's probe step reads through the mounted socket
     host_agent = agent.ensure()
-    lock = Path(dev_config.get("host.lock_dir")) / "fsla_container_probe.lock"
-    holder = subprocess.Popen([sys.executable, "-c", "import fcntl, sys; f = open(sys.argv[1], 'w'); "
-                               "fcntl.flock(f, fcntl.LOCK_EX); print('held', flush=True); sys.stdin.read()", str(lock)],
-                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
-    holder.stdout.readline()
     rows = []
     with tempfile.TemporaryDirectory(prefix="fsla_check_") as staging:
         args = [x for mount in [*_git_mounts(Path(staging)), *_mounts()] for x in ("-v", mount)]
@@ -698,8 +675,6 @@ def _container_check(digest: str, tag: str) -> int:
         finally:
             subprocess.run(["docker", "rm", "-f", CHECK_VOLUMES], capture_output=True)
             host_agent.close()
-            holder.stdin.close()
-            holder.wait()
     ok = len(rows) == len(CONTAINER_LOOP) and all(r["ok"] for r in rows)
     cold = round(sum(r["seconds"] for r in rows if r["step"] in COLD_START), 1)
     result = {"image": tag, "steps": rows, "cold_start_seconds": cold}

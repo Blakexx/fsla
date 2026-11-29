@@ -355,10 +355,9 @@ resolve through `$CLAUDE_PROJECT_DIR`, and a site's own locations come from the 
 
 ## <a id="s14-addendum-containers"></a>§14 addendum (law, 2026-08-28): CONTAINERS AND THE GPU LOCK
 A lock taken inside a container serializes nothing on the host or in another container unless both ask the same
-holder. The GPU lock and the clock lock are the host agent's (fsla-devtools' README.md#the-host-agent); the quiet lock
-and the named file locks are the lock directory's. Every container that touches the GPU mounts the host's lock
-directory at the one lock path (`/tmp/fsla-locks`) and the host agent's directory read-only at its one path
-(`/var/tmp/fsla-agent`), each every machine's default, so one set of locks governs all. One gate container at a time: stop the previous run before
+holder. Every lock is the host agent's (fsla-devtools' README.md#the-host-agent): the GPU, quiet and clock locks and the named file locks,
+and every container that touches the GPU mounts the host agent's directory read-only at its one path
+(`/var/tmp/fsla-agent`, every machine's default), so one agent governs all. One gate container at a time: stop the previous run before
 launching the next (three concurrent in-container probes turned a minutes-long gate into an hour).
 
 ## <a id="s18"></a>§18 — Tools refuse, they do not choose (law, 2026-08-28, from Blake's "why keep two linkers")
@@ -608,10 +607,10 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
    target (`//:image`: the pinned base, the pinned OS packages) and a thin wrapper around the bootstrap, whose identity
    is its content digest, named in `tools/devbox_image.json`. `bazel run //:container_check` runs the host's own loop
    inside it on fresh volumes of its own -- the bootstrap, `init`, the checkout's venv, `check`, the commit gate, the
-   GPU and reference library, the host's agent answering through its mounted socket and a host-held lock seen as held, an iteration build imported -- each step timed, and
+   GPU and reference library, the host's agent answering through its mounted socket, an iteration build imported -- each step timed, and
    records the result under the digest. The commit gate refuses a tree whose image is not the one it names (`//:devbox_image`: the file is what the graph writes,
    `bazel run //:devbox_image_update`), and a change to the name without a passing record for the new digest. The loop's own inputs (a pin, the lock, `dev.py`)
-   are proven by every host that runs the same loop; the container shares only the host's locks (its lock directory and its agent's directory), the image's digest
+   are proven by every host that runs the same loop; the container shares only the host's locks (its agent's directory), the image's digest
    (read-only) and, under WSL, the driver's libraries.
 4. STABLE BEFORE FASTER (Blake, 2026-09-13: "We should get the package, build, devloop, measure system stable before optimizing kernel. A standard process makes everything easier."): a broken or slow build, dev loop or measurement system is fixed before the next kernel optimization, and a toolchain move lands before more baselines accumulate.
 

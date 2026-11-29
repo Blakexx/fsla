@@ -353,8 +353,8 @@ names one).
    reason: the CUDA toolkit, the C++ toolchain (compiler, binutils and sysroot, nvcc's host compiler too), the linker,
    the analyzer, the Python and its packages are each a release by its digest, and no action, script or output names a
    machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
-   and the stamp, the devices and their driver for a device test, the lock directory a CPU tier's shards take the quiet
-   lock in and the host agent's directory a device tier takes the GPU lock through, mounted into the sandbox on this machine,
+   and the stamp, the devices and their driver for a device test and the host agent's directory every test tier takes
+   the machine's locks through (the quiet lock a CPU tier's shards take, the GPU lock a device tier takes), mounted into the sandbox on this machine,
    each mount a `host:` entry of fsla-devtools' allowlist with why, and the dev
    config a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
    environment; a test tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
@@ -399,7 +399,7 @@ names one).
 10. THE SANDBOX STAYS ON: Bazel 9's hermetic `/tmp` keeps nvcc's temporary files apart, so nothing runs
     `--spawn_strategy=local` to dodge it. One kind of work leaves it: the
     checks of the commit, whose input is the checkout itself (rule 15). The test tiers stay in it: the sandbox mounts the
-    lock directory and the host agent's directory they take the machine's locks in.
+    host agent's directory they take the machine's locks through.
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and

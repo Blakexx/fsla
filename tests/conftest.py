@@ -297,8 +297,9 @@ def _gpu_lock_held():
 #: fsla_devtools.graph.pytest_shards) of a CPU tier (no device visible) is CPU-heavy
 #: work, kept from a measurement as a build is (shared); its CPU and memory are the
 #: Bazel server's to schedule and the build limit's to hold. A device tier's process
-#: takes none: the GPU lock already keeps it apart, and a quiet hold taken before
-#: the GPU would invert the lock order (the GPU first). A single process takes none.
+#: takes none here: its shared GPU lock holds the quiet lock shared after the GPU
+#: (fsla-devtools' `gpu_lock`), and a quiet hold taken here, before the GPU, would
+#: invert the lock order (the GPU first). A single process takes none.
 @pytest.fixture(scope="session", autouse=True)
 def _quiet_worker(request):
     worker = os.environ.get("PYTEST_XDIST_WORKER") or request.config.getoption("--bazel-shard", None)
