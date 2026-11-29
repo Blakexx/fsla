@@ -24,10 +24,10 @@ A record is stored in the store's checkout (the dev config's `store.root`, the s
 pushed commit of it is the pin; `bazel build //measure/lab:<name>.run` alone keeps the sample directory a build output,
 which `trace` and `path` read with `--sample`. The commands that read the experiment's build run from its run target
 (`//measure/lab:<name>.lab`); the build's validation is its checks (a refusal fails the build), and `sample` and `counters`
-check again what they read. `counters` reads hardware counters per kernel (the median over its launches) where a question
-is about traffic rather than time. An experiment that reads data (a cell's routing, say) has a `<name>.inputs.py` beside it
-whose `write(directory)` writes the files; the device action runs it first, passes `--inputs <directory>`, and records each
-file's digest.
+check again what they read. `counters` reads hardware counters per kernel (the median over its launches, and every
+launch's own) where a question is about traffic rather than time. An experiment that reads data (a cell's routing, say)
+has a `<name>.inputs.py` beside it whose `write(directory)` writes the files; the device action runs it first, passes
+`--inputs <directory>`, and records each file's digest.
 """
 from __future__ import annotations
 
@@ -832,12 +832,31 @@ def _plain(name: str) -> str:
 PER_OPCODE = "sass__inst_executed_per_opcode"
 
 
+def launches_of(manifests: list[str]) -> list[dict]:
+    """EVERY LAUNCH'S COUNTERS, in the order the launches ran: its kernel (ncu's name), its ordinal among that kernel's
+    launches and the counters its run manifest holds (`profiled`). A record keeps them beside its per-kernel summary, so
+    the rows that launch one kernel (one instantiation over several cells, grids or variants: decode's alternating and
+    dense rows) stay apart in it, each launch read by its place in the run (`Bench` runs each variant's warm-up and
+    repetitions in turn)."""
+    seen: Counter = Counter()
+    out = []
+    for text in manifests:
+        place = json.loads(text)["places"][0]
+        kernel = place["place"]
+        out.append({"kernel": kernel, "launch": seen[kernel],
+                    "counters": {m: float(v) for m, v in place["figures"].get("counters", {}).items()}})
+        seen[kernel] += 1
+    return out
+
+
 def counters_of(binary: Path, extra: list[str]) -> tuple[dict[str, dict], list[str]]:
     """Per kernel (`_plain` name), its first launch's standard counters (docs/internals/tools/pipe_counters.md):
     `pipe_counters.short`'s names and `opcodes` (executed instructions by opcode), read from its run manifest
-    (`profiled`); and every launch's run manifest, as warpline wrote it. A metric this card or this profiler does not
-    collect is absent from the manifest: `pipe_counters.short` holds it 0, and the launch's `uncollected` names it, so a
-    record and a report tell that zero from a measured one."""
+    (`profiled`); and every launch's run manifest, as warpline wrote it, whose counters the record keeps launch by launch
+    (`launches_of`). The first launch is the budget's (`over_budget`): an instantiation's executed instructions a unit are
+    its code's, and a row whose launches of one kernel differ is read from `launches`. A metric this card or this profiler
+    does not collect is absent from the manifest: `pipe_counters.short` holds it 0, and the launch's `uncollected` names
+    it, so a record and a report tell that zero from a measured one."""
     metrics = [PER_OPCODE, *pipe_counters.metric_names()]
     launches = profiled(binary, metrics, ["--reps", "1", *extra])
     found = {}
@@ -1234,7 +1253,8 @@ def counted(name: str, opts) -> int:
         raw, profiles = counters_of(exp.binary, _grid(extra, opts.blocks))
     opts.out.mkdir(parents=True, exist_ok=True)
     _written(opts.out, "profile/launch", profiles, ".run.manifest.json")
-    (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "inputs": digests}, indent=1) + "\n")
+    (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "launches": launches_of(profiles),
+                                                "inputs": digests}, indent=1) + "\n")
     return 0
 
 
@@ -1256,7 +1276,7 @@ def sample(name: str, opts) -> int:
     if noticed:
         print("lab: toolkit notices the ledger reports (not blocking):", *noticed, sep="\n")
 
-    raw, refused, profiles = {}, None, []
+    raw, refused, profiles, launches = {}, None, [], []
     if opts.no_counters:
         if budgets(exp.binary):
             print(f"lab: {name} has budgeted kernels, whose gate reads executed counts: not recorded on a host "
@@ -1265,7 +1285,8 @@ def sample(name: str, opts) -> int:
         refused = {"host": opts.no_counters, "instead": "the kernels' own clocks and the SASS's static counts"}
         print(f"lab: no counters on {opts.no_counters}: recorded with the exception, no counters report")
     else:
-        raw = json.loads((opts.counted / COUNTED).read_text())["counters"]
+        counted_out = json.loads((opts.counted / COUNTED).read_text())
+        raw, launches = counted_out["counters"], counted_out["launches"]
         profiles = _read_all(opts.counted, "profile/launch", ".run.manifest.json")
         units = declared(exp.binary, table)
         counters_report(raw, units)
@@ -1278,6 +1299,8 @@ def sample(name: str, opts) -> int:
     body = body_of(name, arch, measured["device"], measured["results"], table, measured["reps"], measured["utilization"],
                    measured["inputs"], raw, refused, {"toolkit": exp.toolkit(), "git": stamped_git()},
                    measured["blocks"], driver=measured["driver"], date=measured["date"])
+    if launches:
+        body["launches"] = launches
     write_row(opts.out, name, arch, body, kind="run", run=measured["run"], blocks=measured["blocks"],
               traces=_read_all(opts.timed, "trace/row", ".json"), profiles=profiles, variant=opts.variant,
               provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
@@ -1289,7 +1312,8 @@ def sample(name: str, opts) -> int:
 def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[dict[str, dict[str, float]], list[str]]:
     """Per kernel (ncu's name), each metric's median over the kernel's launches in one repetition of the experiment, read
     from each launch's run manifest (`profiled`; a metric this card or this ncu does not collect is absent, so its absence
-    shows); and the manifests, as warpline wrote them."""
+    shows); and the manifests, as warpline wrote them, whose counters the record keeps launch by launch (`launches_of`):
+    the median is the kernel's summary, and the rows that share a kernel are told apart by their launches."""
     launches = profiled(binary, metrics, ["--reps", "1", *extra])
     seen: dict[str, dict[str, list[float]]] = {}
     for kernel, _, text in launches:
@@ -1321,7 +1345,7 @@ def counters(name: str, opts) -> int:
     for k, ms in found.items():
         print(f"  {k:<{width}}  " + "  ".join(f"{m} {v:,.0f}" for m, v in ms.items()))
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "git": stamped_git(),
-            "date": date, "metrics": opts.metric, "inputs": digests, "kernels": found}
+            "date": date, "metrics": opts.metric, "inputs": digests, "kernels": found, "launches": launches_of(profiles)}
     write_row(opts.out, name, arch, body, kind="counters", run=run, profiles=profiles,
               provenance={"checkouts": {"fsla": workspace_stamp()},
                           "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(), "inputs": digests})

@@ -47,8 +47,8 @@ measurement is no command: asked for by name ("run", "ncu"), a run target refuse
 `bazel run //tools:lab -- list` names the experiments by their QUESTION;
 `bazel run //measure/lab:<name>.lab -- sass [REGEX] [--full]` shows each kernel's registers and leading opcodes (or the whole
 disassembly). `bazel build //measure/lab:<name>.counters.store --//measure/lab:metrics=M[,M...]` reads
-hardware counters per kernel (the median over its launches), stored as a record of its own (the kind `counters`), for a
-question about traffic rather than time: a row of its own, its device action needing the counters ([below](#rows)).
+hardware counters per kernel (the median over its launches) and every launch's own (`launches`, in the order they ran),
+stored as a record of its own (the kind `counters`), for a question about traffic rather than time: a row of its own, its device action needing the counters ([below](#rows)).
 `bazel test //measure/lab:<name>.<tool>` (`memcheck`, `racecheck`, `synccheck`, `initcheck`) runs one repetition of the
 experiment's binary under the toolkit's compute-sanitizer as a device lane, under the GPU lock -- the graph's sanitizer, pinned
 with nvcc (`@cuda_tools//:compute_sanitizer`, the sanitizer lane's), so a box needs none of its own, and the run is a graph
@@ -315,7 +315,10 @@ A row's counted action reads the standard counter set of [`pipe_counters.py`](pi
 first launch's run manifest, [warpline's run](#warpline-run): the counters and, for the instruction budget, the executed
 instructions by opcode, the manifest's `instances/sass__inst_executed_per_opcode/<OPCODE>`) and prints, a unit (its MMAs, else its declared `Bench::units`, else a launch an SM), the profiler's own
 busy share of the issue, integer and FMA pipes, L2 sectors and the three largest stall reasons; the record keeps the
-counters under `counters` and every profiled launch's run manifest as a part (`profile/launch<i>.run.manifest.json`, in the
+counters under `counters` (a kernel's first launch, the budget's: an instantiation's executed instructions a unit are its
+code's), every launch's counters under `launches` (its kernel, its ordinal among that kernel's launches and its counters, in
+the order the launches ran: the rows that launch one kernel over several cells or variants stay apart) and every profiled
+launch's run manifest as a part (`profile/launch<i>.run.manifest.json`, in the
 order the launches ran). It prices nothing: a count times a rate bounds perfect overlap and full use
 (KERNEL_STANDARDS §28, §29 item 14), and what a composed kernel reaches is read from its timeline (KERNEL_STANDARDS `#stepped`).
 
@@ -354,7 +357,8 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   `ncu.PAGES`), and each launch it captured is read as its own run manifest in one process (`tools/perf_run.py`'s
   `write_manifests`: the page split by launch, each launch's rows read by warpline's run-manifest code as its kernel's only
   launch, named by the kernel as the profiler printed it and its ordinal among that kernel's launches in the order they ran). the counted action reads a kernel's first launch's (`counters_of`), a counters row each kernel's median over
-  its launches (`ncu_counters`); the manifests are the record's `profile/` parts.
+  its launches (`ncu_counters`), and both keep every launch's counters (`launches_of`, the record's `launches`); the
+  manifests are the record's `profile/` parts.
 - The run's directory is under the action's own temporary directory, read, and removed. `ledger` and the sanitizer lanes run the
   profiler or the sanitizer themselves.
 

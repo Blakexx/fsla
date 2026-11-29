@@ -165,6 +165,15 @@ def test_the_profilers_counters_are_each_kernels_median_over_its_launches(profil
     assert len(manifests) == 3
 
 
+def test_every_launchs_counters_are_kept_in_the_order_they_ran_beside_the_kernels_summary(profiled_run):
+    """Two launches of one kernel (two rows sharing it) stay apart: each its own counters and its ordinal among the
+    kernel's launches, where the summary holds the kernel's median (a counters row) or its first launch (the counted)."""
+    _, manifests = lab.ncu_counters(Path("x.sm_90a"), ["sm__cycles_elapsed.max"], [])
+    launches = lab.launches_of(manifests)
+    assert [(x["kernel"], x["launch"], x["counters"]["sm__cycles_elapsed.max"]) for x in launches] == [
+        (KERNEL, 0, 1000.0), (OTHER, 0, 400.0), (KERNEL, 1, 3000.0)]
+
+
 def test_the_profiled_launches_are_the_samples_parts(config, monkeypatch):
     from fsla_devtools.results import store_step
 
