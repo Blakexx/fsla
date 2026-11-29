@@ -1,17 +1,11 @@
 # THE GRAPH ON A FRESH RUNNER: what a machine supplies before `bazel` can run, as docs/setup.md's loop has it --
-# fsla-devtools beside the checkout at the commit the tree pins (the dev config's reader and the front door import it
-# from there), room for the graph's environment, and the pinned bazelisk on PATH. Both workflows start here.
+# room for the graph's environment and the pinned bazelisk on PATH (the stub, bazel/bazel, fetches the pinned
+# fsla-devtools itself). Both workflows start here.
 name: the graph on a fresh runner
-description: fsla-devtools at its pin beside the checkout, room for the environment, the pinned bazelisk on PATH
+description: room for the environment, the pinned bazelisk on PATH
 runs:
   using: composite
   steps:
-    - name: fsla-devtools beside the checkout, at the commit the tree pins
-      shell: bash
-      run: |
-        commit="$(sed -n '/module_name = "fsla_devtools"/,/)/s/^ *commit = "\([0-9a-f]\{40\}\)",$/\1/p' MODULE.bazel)"
-        git clone -q https://github.com/Blakexx/fsla-devtools.git ../fsla-devtools
-        git -C ../fsla-devtools checkout -q "$commit"
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
     - name: room for the graph's environment
       shell: bash
