@@ -293,5 +293,39 @@ THE PRICES THE CLIMB'S ROWS REST ON (KERNEL_STANDARDS 32 item 2): (a) the desk's
 instructions are selects beside the same shuffles and roots), the jump rows; (f) the f16x2 operations at one issue each
 on the FMA pipe and `F2FP` on the ALU (unmeasured), bins 16 half alone, which no other row rests on.
 
-THE ROW: `bazel build //measure/lab:entmax_solve.store` (the timed and counted actions on an sm_90a box, 48 variants);
-OWED, it runs on the next hold.
+THE ROW: `bazel build //measure/lab:entmax_solve.store` (the timed and counted actions on an sm_90a box, 48 variants).
+
+<a id="climb-measured"></a>MEASURED, THE CLIMB (H100 80GB HBM3, a Nebius box, the experiment at `42bd040e`; 2026-11-29, 48 variants, every one of
+the 48 checks ok; sample `20261129T184416Z-344628-fd886cf3`, cycles a block the median; start 8 re-timed in the same
+sample at 3,859 / 4,258 / 2,014 / 2,290, the first run's to 0.1%):
+
+| tokens | arm | cycles a block | predicted | of the prediction | of start 8 |
+|---|---|---|---|---|---|
+| random | start 8 Halley | 3,695 | 3,744 | 0.99 | 0.96 |
+| random | start 8 jump | 3,601 | 3,504 | 1.03 | 0.93 |
+| random | bins 16 jump | 3,187 | 3,063 | 1.04 | 0.83 |
+| random | bins 32 jump | 3,329 | 3,123 | 1.07 | 0.86 |
+| random | bins 16 half | 3,510 | 3,046 | 1.15 | 0.91 |
+| near the boundary | start 8 Halley | 3,852 | 3,839 | 1.00 | 0.90 |
+| near the boundary | start 8 jump | 3,131 | 3,042 | 1.03 | 0.74 |
+| near the boundary | bins 16 jump | 2,827 | 2,758 | 1.03 | 0.66 |
+| near the boundary | bins 32 jump | 3,150 | 3,000 | 1.05 | 0.74 |
+| near the boundary | bins 16 half | 3,570 | 3,272 | 1.09 | 0.84 |
+| a collapsed support | start 8 Halley | 2,058 | 2,050 | 1.00 | 1.02 |
+| a collapsed support | start 8 jump | 2,084 | 2,062 | 1.01 | 1.03 |
+| a collapsed support | bins 16 jump | 1,756 | 1,764 | 1.00 | 0.87 |
+| a collapsed support | bins 32 jump | 2,175 | 2,110 | 1.03 | 1.08 |
+| a collapsed support | bins 16 half | 2,549 | 2,505 | 1.02 | 1.27 |
+| five times the scale | start 8 Halley | 2,373 | 2,354 | 1.01 | 1.04 |
+| five times the scale | start 8 jump | 2,443 | 2,315 | 1.06 | 1.07 |
+| five times the scale | bins 16 jump | 2,357 | 2,336 | 1.01 | 1.03 |
+| five times the scale | bins 32 jump | 2,736 | 2,478 | 1.10 | 1.19 |
+| five times the scale | bins 16 half | 2,614 | 2,529 | 1.03 | 1.14 |
+
+THE PICK IS CONFIRMED: bins 16 jump held its prediction within 5% on every kind and is 0.83 / 0.66 / 0.87 / 1.03 of
+start 8 -- the fastest arm on three kinds, start 8 still 3% faster on five times the scale; at the cell about 101 us
+against start 8's 122 (predicted 97). Halley from start 8 held its prediction; start 8 jump ran 1-6% over its own and bins 32
+jump 3-10%. BINS 16 HALF MISSED: 15% over on random tokens, 9% on near; the one price it rests on alone is (f), the
+f16x2 operations' issue, unmeasured, and no other row waits on it (the arm is not the pick). Accuracy: every arm 0 mask bits off fp64's, and the one differing digit on the near tokens
+every arm shares (the desk's, as before). The record is that sample of `entmax_solve.run` in the data repository's
+commit 643cf4d, past the data this tree pins, so this page names it by its sample.

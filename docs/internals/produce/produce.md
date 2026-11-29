@@ -76,6 +76,21 @@ run (the values) is walked by consecutive threads so a store instruction covers 
 share's scales are a contiguous run (head-major). The token runs' stores are 4-byte words at the least: a plan's `d_v` is even (the host refuses an odd one), and a run
 wider than the warpgroup's threads is walked in a lane loop.
 
+<a id="solve"></a>
+## The solve
+
+A row's entmax or softmax threshold, solved on its job's accumulators, is a FREE AXIS (the owner's ruling of
+2026-11-28, superseding the design's fixed Newton from the left): any method -- Newton, Halley, bisection, a sorted or
+bracketed hybrid, packed half precision -- chosen by measured speed and held to the producer's accuracy class against
+the fp64 oracle. It has its own floor, its design's instructions over the issue rate: an exact start and one verifying
+pass, about 980 cycles a 64-token block whatever the tokens ([`entmax_solve`](../../lab/entmax_solve.md#the-climb)).
+Its hill climb follows the store component. The climb's pick is BINS 16 JUMP, the jump from the threshold of 16 bins'
+maxima, confirmed on an H100: 3,187 / 2,827 / 1,756 / 2,357 cycles a block on random, near-the-boundary, collapsed and
+five-times-the-scale tokens, within 5% of its prediction and 0.83 / 0.66 / 0.87 / 1.03 of start 8, the first run's
+fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#climb-measured)). NOT BUILT: the solve is
+no component of the skeleton yet (`store_level` writes the format's zeros); it lands in that form, against its budget
+line.
+
 <a id="density"></a>
 ## The tickets
 
@@ -99,6 +114,15 @@ barrier's wait and arrival through warpline, so the composed kernel is read by i
 The library holds the CTA, `produce_cta<Bt, CTAS, LO, Tr>`, as the carry holds its own: no `__global__` is the library's until the op
 launches one, and the lab's `produce_skeleton` defines the launch (`CTAS` CTAs an SM, reserving its layout's ring). The kernel's
 `tools/coverage.json` entry comes with the library's launch; until then the lab kernel carries the floor's work.
+
+<a id="decode"></a>
+## The decode producer
+
+A decode step's producer is weight-bound: its grid is the write heads by the jobs, so at a small `H_w` it fills few of
+the card's SMs, a cost in SMs used and not in the data. The producer accepts that underfilled grid (the owner's ruling
+of 2026-11-27): a configuration's cost is its own, with no second strategy beside it. Splitting the hidden axis across
+CTAs, joined by a cluster or a second kernel, gets a lab row only if a decode measurement shows the producer binds the
+step.
 
 <a id="floor"></a>
 ## The floor
