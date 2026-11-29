@@ -832,28 +832,22 @@ def _plain(name: str) -> str:
 PER_OPCODE = "sass__inst_executed_per_opcode"
 
 
-def launches_of(manifests: list[str]) -> list[dict]:
-    """EVERY LAUNCH'S COUNTERS, in the order the launches ran: its kernel (ncu's name), its ordinal among that kernel's
-    launches and the counters its run manifest holds (`profiled`). A record keeps them beside its per-kernel summary, so
-    the rows that launch one kernel (one instantiation over several cells, grids or variants: decode's alternating and
-    dense rows) stay apart in it, each launch read by its place in the run (`Bench` runs each variant's warm-up and
-    repetitions in turn)."""
-    seen: Counter = Counter()
-    out = []
-    for text in manifests:
-        place = json.loads(text)["places"][0]
-        kernel = place["place"]
-        out.append({"kernel": kernel, "launch": seen[kernel],
-                    "counters": {m: float(v) for m, v in place["figures"].get("counters", {}).items()}})
-        seen[kernel] += 1
-    return out
+def launches_of(launches: list[tuple[str, int, str]]) -> list[dict]:
+    """EVERY LAUNCH'S COUNTERS, in the order the launches ran: `profiled`'s launches, each its kernel (ncu's name), its
+    ordinal among that kernel's launches and the counters its run manifest holds. A record keeps them beside its
+    per-kernel summary, so the rows that launch one kernel (one instantiation over several cells, grids or variants:
+    decode's alternating and dense rows) stay apart in it, each launch read by its place in the run (`Bench` runs each
+    variant's warm-up and repetitions in turn)."""
+    return [{"kernel": kernel, "launch": launch,
+             "counters": {m: float(v) for m, v in json.loads(text)["places"][0]["figures"].get("counters", {}).items()}}
+            for kernel, launch, text in launches]
 
 
-def counters_of(binary: Path, extra: list[str]) -> tuple[dict[str, dict], list[str]]:
+def counters_of(binary: Path, extra: list[str]) -> tuple[dict[str, dict], list[tuple[str, int, str]]]:
     """Per kernel (`_plain` name), its first launch's standard counters (docs/internals/tools/pipe_counters.md):
     `pipe_counters.short`'s names and `opcodes` (executed instructions by opcode), read from its run manifest
-    (`profiled`); and every launch's run manifest, as warpline wrote it, whose counters the record keeps launch by launch
-    (`launches_of`). The first launch is the budget's (`over_budget`): an instantiation's executed instructions a unit are
+    (`profiled`); and `profiled`'s launches (each its kernel, its ordinal and its run manifest as warpline wrote it), whose
+    counters the record keeps launch by launch (`launches_of`). The first launch is the budget's (`over_budget`): an instantiation's executed instructions a unit are
     its code's, and a row whose launches of one kernel differ is read from `launches`. A metric this card or this profiler
     does not collect is absent from the manifest: `pipe_counters.short` holds it 0, and the launch's `uncollected` names
     it, so a record and a report tell that zero from a measured one."""
@@ -869,7 +863,7 @@ def counters_of(binary: Path, extra: list[str]) -> tuple[dict[str, dict], list[s
         c["uncollected"] = sorted(m for m in metrics if m not in values)
         c["opcodes"] = {op: float(n) for op, n in figures.get("instances", {}).get(PER_OPCODE, {}).items()}
         found[_plain(kernel)] = c
-    return found, [text for _, _, text in launches]
+    return found, launches
 
 
 def executed_classes(raw: dict[str, dict], units: dict[str, float] | None = None) -> dict[str, dict[str, float]]:
@@ -1282,10 +1276,10 @@ def counted(name: str, opts) -> int:
     arch, exp = _device_of(name, "counted")
     with gpu_lock(mode="exclusive"):
         extra, digests = inputs(name)
-        raw, profiles = counters_of(exp.binary, _grid(extra, opts.blocks))
+        raw, launches = counters_of(exp.binary, _grid(extra, opts.blocks))
     opts.out.mkdir(parents=True, exist_ok=True)
-    _written(opts.out, "profile/launch", profiles, ".run.manifest.json")
-    (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "launches": launches_of(profiles),
+    _written(opts.out, "profile/launch", [text for _, _, text in launches], ".run.manifest.json")
+    (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "launches": launches_of(launches),
                                                 "inputs": digests}, indent=1) + "\n")
     return 0
 
@@ -1350,17 +1344,19 @@ def sample(name: str, opts) -> int:
     return 0
 
 
-def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[dict[str, dict[str, float]], list[str]]:
+def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[dict[str, dict[str, float]],
+                                                                             list[tuple[str, int, str]]]:
     """Per kernel (ncu's name), each metric's median over the kernel's launches in one repetition of the experiment, read
     from each launch's run manifest (`profiled`; a metric this card or this ncu does not collect is absent, so its absence
-    shows); and the manifests, as warpline wrote them, whose counters the record keeps launch by launch (`launches_of`):
+    shows); and `profiled`'s launches (each its kernel, its ordinal and its manifest as warpline wrote it), whose counters
+    the record keeps launch by launch (`launches_of`):
     the median is the kernel's summary, and the rows that share a kernel are told apart by their launches."""
     launches = profiled(binary, metrics, ["--reps", "1", *extra])
     seen: dict[str, dict[str, list[float]]] = {}
     for kernel, _, text in launches:
         for metric, value in json.loads(text)["places"][0]["figures"].get("counters", {}).items():
             seen.setdefault(kernel, {}).setdefault(metric, []).append(float(value))
-    return {k: {m: statistics.median(v) for m, v in ms.items()} for k, ms in seen.items()}, [t for _, _, t in launches]
+    return {k: {m: statistics.median(v) for m, v in ms.items()} for k, ms in seen.items()}, launches
 
 
 def counters(name: str, opts) -> int:
@@ -1381,13 +1377,13 @@ def counters(name: str, opts) -> int:
     with gpu_lock(mode="exclusive"):
         extra, digests = inputs(name)
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        found, profiles = ncu_counters(exp.binary, opts.metric, extra)
+        found, launches = ncu_counters(exp.binary, opts.metric, extra)
     width = max(len(k) for k in found)
     for k, ms in found.items():
         print(f"  {k:<{width}}  " + "  ".join(f"{m} {v:,.0f}" for m, v in ms.items()))
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "git": stamped_git(),
-            "date": date, "metrics": opts.metric, "inputs": digests, "kernels": found, "launches": launches_of(profiles)}
-    write_row(opts.out, name, arch, body, kind="counters", run=run, profiles=profiles,
+            "date": date, "metrics": opts.metric, "inputs": digests, "kernels": found, "launches": launches_of(launches)}
+    write_row(opts.out, name, arch, body, kind="counters", run=run, profiles=[text for _, _, text in launches],
               provenance={"checkouts": {"fsla": workspace_stamp()},
                           "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(), "inputs": digests})
     return 0

@@ -154,7 +154,7 @@ def test_the_counters_are_each_kernels_first_launch_from_its_run_manifest(profil
     assert found[lab._plain(OTHER)]["opcodes"]["IMAD"] == 8.0
     #: every launch's manifest, as warpline wrote it, the second launch of the kernel its own
     assert len(manifests) == 3
-    second = json.loads(manifests[2])["places"][0]
+    second = json.loads(manifests[2][2])["places"][0]
     assert second["figures"]["instances"][lab.PER_OPCODE]["IMAD"] == 192
     assert second["figures"]["counters"]["sm__cycles_elapsed.max"] == 3000
 

@@ -46,15 +46,13 @@ the worst error over its allowance under its budget, and the smallest uniform
 relative error the rule sees on some slot of the output.
 
     decode y (a step)    BF16_RTOL            0.11                    41% at most
-    decode state         BF16_RTOL            < 1e-3                  1%
     projection logits    2^-8 (derived)       0.42                    1.2%
 
 One decode step's `y` reads a random-signed entry state over up to
 65536 leaves, so its terms cancel to about a fortieth of their sizes and that
-step alone sees only a uniform error above 41%; the same gate's state sees 1%.
-The decode rows above were measured against the unrounded oracle; the gates grade
-the state through the declared store (`fixtures.stored_step`), and the state's
-clauses are measured under it (see `DECODE_STATE`: worst 0.436 of its allowance).
+step alone sees only a uniform error above 41%. The decode state is graded
+through the declared store (`fixtures.stored_step`), its clauses measured under
+it on an H100, 2026-11-29 (see `DECODE_STATE`): worst 0.436 of its allowance.
 The TEETH are planted on the kernels' own outputs: the decode step's y and stored
 state (`test_the_rule_fails_planted_errors_on_the_kernels_own_output`, in
 `tests/oracle/test_decode_vs_oracle.py`) and the projection logits each have the
