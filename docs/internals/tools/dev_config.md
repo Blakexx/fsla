@@ -70,7 +70,7 @@ f-string prefixes resolved) and shell expansions.
   - The directory that holds the library's stamped variant as the plugin's package, which the `perf_run` run target hands
     its stamped task (`FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../common/trace.md#the-stamped-variant)).
   - The pinned C++ toolchain's root, whose `c++filt` a tool that demangles runs (`tools/kernels.py`'s `demangle`), never the
-    machine's: the census checks, `ratify_run`, the `lab_run` targets and the demangling lint's fixtures hand it
+    machine's: the census checks, `ratify_run`, the `lab_run` targets, the demangling lint's fixtures and the CPU test tier hand it
     (`FSLA_HOST_TOOLCHAIN`).
   - pytest-xdist's worker id.
   - The agent harness's campaign directory.

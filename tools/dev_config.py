@@ -110,7 +110,7 @@ HANDOFFS = {
             "`bazel` past it)",
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
                            "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
-                           "`ratify_run`, `lab_run`, a check's `repos`)",
+                           "`ratify_run`, `lab_run`, a check's or a tier's `repos`: the CPU tier)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
                  "a stored record (bazel/defs.bzl's `lab_run`, a check's or a tier's `repos`; measure/data.py)",
 }

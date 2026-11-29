@@ -217,6 +217,8 @@ pytest_tier(
         #: tests/unit/test_devbox_base.py holds `devbox_base` to)
         "@fsla_devtools//pins:cuda_toolkit_pin.json": "FSLA_DEVTOOLS",
         "@fsla_devtools//pins:devbox_base_pin.json": "FSLA_DEVTOOLS",
+        #: the pinned toolchain's root, whose c++filt tools/kernels.py's `demangle` runs (tests/unit/test_sass_bodies.py)
+        "@host_toolchain//:binaries": "FSLA_HOST_TOOLCHAIN",
     },
     shard_count = 4,
     tests = ["tests/" + f for f in glob(
