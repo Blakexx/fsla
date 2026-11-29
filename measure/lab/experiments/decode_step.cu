@@ -30,10 +30,20 @@ namespace decode_step {
 namespace dd = fsla::decode::detail;
 using Bt = ::denseref::arch::BuildTag<::denseref::arch::Build{900}>;
 constexpr int kThreads = fsla::decode::DecodePlan<Bt::build>::kThreads, kWarps = kThreads / 32;
-//: a phase's site in a warp's timeline
-constexpr uint32_t kPhases = 0xc000u, kEntry = 0, kExit = 1, kPrologue = 2, kWalk = 3, kFinish = 4;
+//: a phase's site in a warp's timeline: the launch's entry and exit, then the library's parts of a visit (`dd::Phase`)
+constexpr uint32_t kPhases = 0xc000u, kEntry = 0, kExit = 1, kParts = 2;
 
-//: THE LIBRARY'S STEP, as `decode_step_kernel` composes it, the clock and the stamps the lab's
+//: THE STEP'S PHASES AS WARPLINE'S STAMPS: a visit's part a phase site
+template <bool ON>
+struct Phases {
+  lab::Trace<ON>& row;
+
+  __device__ __forceinline__ void phase(int part) const {
+    row.mark(warpline::kPhaseBegin, kPhases + kParts + part);
+  }
+};
+
+//: THE LIBRARY'S STEP (`Step::run`, the body `decode_step_kernel` is), the clock and the stamps the lab's
 template <int DV, int LEVELS, int TRACE>
 __global__ void __launch_bounds__(kThreads, 1) timed(fsla::decode::DecodeParams p, long long* times,
                                                      unsigned long long* trace) {
@@ -44,37 +54,8 @@ __global__ void __launch_bounds__(kThreads, 1) timed(fsla::decode::DecodeParams 
   lab::WarpSpan clock;
   clock.start();
   const S step(p);
-  int32_t* const cursor = p.queue + 3 * p.bh_w;
-  step.geometry();
-#pragma unroll 1
-  for (;;) {
-    if (threadIdx.x == 0) step.ctl->ticket = atomicAdd(cursor, 1);
-    __syncthreads();
-    const int ticket = step.ctl->ticket;
-    if (ticket >= p.bh_w * p.visits) break;
-    const int w = ticket % p.bh_w, b = w / p.write_heads, hw = w % p.write_heads;
-    tr.mark(warpline::kPhaseBegin, kPhases + kPrologue);
-    step.stage(b, hw);
-    __syncthreads();
-    step.make_lists();
-    __syncthreads();
-    step.make_terms();
-    __syncthreads();
-    tr.mark(warpline::kPhaseBegin, kPhases + kWalk);
-    dd::Acc<1> acc;
-#pragma unroll
-    for (int ch = 0; ch < 8; ++ch) acc.ch[0][ch] = 0.0f;
-    acc.m[0] = 0.0f;
-    step.walk(w, p.queue + w, acc);
-    tr.mark(warpline::kPhaseBegin, kPhases + kFinish);
-    step.finish(w, b, hw, acc);
-  }
-  __threadfence();
-  __syncthreads();
-  if (threadIdx.x == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
-    cursor[0] = 0;
-    cursor[1] = 0;
-  }
+  const Phases<TRACE != 0> phases{tr};
+  step.run(phases);
   clock.stop(times);
   tr.mark(warpline::kPhaseBegin, kPhases + kExit);
   tr.close(0);
@@ -222,7 +203,8 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   p.eps = 1e-6f;
   fsla::plan::DecodeArgs args{};
   args.sms = b.sms;
-  const fsla::plan::DecodeGrid grid = fsla::plan::decode_grid(args, H, atoms, -1);
+  args.threads = kThreads;
+  const fsla::plan::DecodeGrid grid = fsla::plan::decode_grid({DV, 2, 1}, args, H, atoms, -1);
   p.ctas = grid.ctas;
   p.visits = grid.visits;
   const auto kernel = trace ? timed<DV, 2, 1> : timed<DV, 2, 0>;
@@ -308,11 +290,12 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   b.record(name, "us a step", us);
   if (trace) {
     std::vector<std::string> roles(kWarps, "walker");
-    const std::vector<std::pair<uint32_t, std::string>> names = {{kPhases + kEntry, "entry"},
-                                                                 {kPhases + kExit, "exit"},
-                                                                 {kPhases + kPrologue, "prologue"},
-                                                                 {kPhases + kWalk, "walk"},
-                                                                 {kPhases + kFinish, "finish"}};
+    const std::vector<std::pair<uint32_t, std::string>> names = {
+        {kPhases + kEntry, "entry"},
+        {kPhases + kExit, "exit"},
+        {kPhases + kParts + dd::kPhasePrologue, "prologue"},
+        {kPhases + kParts + dd::kPhaseWalk, "walk"},
+        {kPhases + kParts + dd::kPhaseFinish, "finish"}};
     if (p.ctas > 1)
       b.trace(name, rows, kWarps, {0, p.ctas / 2}, roles, names);
     else

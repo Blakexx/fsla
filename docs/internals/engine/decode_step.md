@@ -47,7 +47,7 @@ entry and not when the descriptor is made, because that is where the plane the s
 Nothing the step calls reads a device value on the host or allocates per step, which is precisely what a capture requires. The scratch is allocated once per
 sequence ([section 4](#the-scratch)), so the first step builds it and every later step finds it.
 
-The property is stated here and held by the skeleton's integration test (owed, with the GPU tier): the step captured and replayed against the eager run. A step
+The property is stated here and owed a test on the GPU tier: the step captured and replayed against the eager run. A step
 added to the call that reads a device value, or allocates per step, fails there at someone's first `graph.replay()`.
 
 ## <a id="the-scratch"></a>4. The descriptor and the scratch, and why the scratch is held the way it is

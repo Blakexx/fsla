@@ -258,7 +258,7 @@ The engine's host steps are host-only, so their battery is too.
 per-sequence scratch: one build a key `(descriptor, BH, device)`, no sharing between two live sequences, the weakness itself (a dropped
 sequence drops its buffers), the refusal of a second scratch for one state, and the TRANSIENTS-ONLY discipline (the build runs against a
 state that raises on any attribute read). The step's capture property (no host read of a device value, no allocation a step) is stated in
-[`internals/engine/decode_step.md#capturable`](internals/engine/decode_step.md#capturable); the capture itself is held by the skeleton's integration test (owed with the GPU tier).
+[`internals/engine/decode_step.md#capturable`](internals/engine/decode_step.md#capturable); the capture itself is owed a test on the GPU tier.
 
 **`tests/unit/test_facts_rules.py`** holds the RULE layer: every rule fed plain values and asserted on its
 decision. The

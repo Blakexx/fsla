@@ -22,52 +22,13 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: THE STEP: a CTA takes visits by the queue's cursor until none is left -- each a write head's prologue, its warps'
-//: walks and its finish -- and the last CTA out resets the queue -- see docs/internals/decode/decode.md#queue
+//: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/internals/decode/decode.md#queue
 template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
   trace::edge<warpline::kLaunchBegin>();
-  using S = Step<Bt, D_V, LEVELS, GROUP>;
-  const S step(p);
-  int32_t* const cursor = p.queue + 3 * p.bh_w;
-  step.geometry();
-#pragma unroll 1
-  for (;;) {
-    if (threadIdx.x == 0) step.ctl->ticket = atomicAdd(cursor, 1);
-    __syncthreads();
-    const int ticket = step.ctl->ticket;
-    if (ticket >= p.bh_w * p.visits) break;
-    const int w = ticket % p.bh_w, b = w / p.write_heads, hw = w % p.write_heads;
-
-    //: THE PROLOGUE: the stage, the lists, the terms, a CTA barrier after each
-    step.stage(b, hw);
-    __syncthreads();
-    step.make_lists();
-    __syncthreads();
-    step.make_terms();
-    __syncthreads();
-
-    //: THE WALK, every warp its own with no CTA barrier, then THE FINISH; at G > 1 the walk is a stub that walks
-    //: nothing until its grouped cells land (the host refuses such a call: docs/internals/decode/decode.md#build-order)
-    Acc<GROUP> acc;
-#pragma unroll
-    for (int g = 0; g < GROUP; ++g) {
-#pragma unroll
-      for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = 0.0f;
-      acc.m[g] = 0.0f;
-    }
-    if constexpr (GROUP == 1) step.walk(w, p.queue + w, acc);
-    step.finish(w, b, hw, acc);
-  }
-
-  //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count -- see docs/internals/decode/decode.md#queue
-  __threadfence();
-  __syncthreads();
-  if (threadIdx.x == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
-    cursor[0] = 0;
-    cursor[1] = 0;
-  }
+  const Step<Bt, D_V, LEVELS, GROUP> step(p);
+  step.run(NoPhases{});
   trace::edge<warpline::kLaunchEnd>();
 }
 
@@ -182,12 +143,11 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   " levels; the descriptor's arm serves ", launch.arm.levels);
   STD_TORCH_CHECK(launch.arm.group * H_w == H, "the descriptor's arm reads ", launch.arm.group,
                   " query heads a write head; the call's bundle has ", H, " over ", H_w);
-  //: THE WALK AT G > 1 is not gated: its arms compile the union's components, and its grouped oracle cells land with
-  //: it (docs/internals/decode/decode.md#build-order)
-  STD_TORCH_CHECK(launch.arm.group == 1,
-                  "the decode walk at G > 1 is not built (its grouped oracle cells are step 7 ",
-                  "of docs/internals/decode/decode.md#build-order); this call reads ",
-                  launch.arm.group, " query heads a write head");
+  //: THE WALK AT G > 1 is a stub, refused here: docs/internals/decode/decode.md#build-order
+  STD_TORCH_CHECK(
+      launch.arm.group == 1,
+      "the decode walk at G > 1 is not built (docs/internals/decode/decode.md#build-order); ",
+      "this call reads ", launch.arm.group, " query heads a write head");
   STD_TORCH_CHECK(d_v + launch.args.pad == launch.arm.d_v, "v is ", d_v,
                   " channels wide; the descriptor's arm serves ", launch.arm.d_v, " padded by ",
                   launch.args.pad);
@@ -242,7 +202,8 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   p.levels = D;
   p.total_rows = launch.layout.total_rows;
   p.eps = static_cast<float>(eps);
-  const plan::DecodeGrid grid = plan::decode_grid(launch.args, bh_w, launch.layout.atoms, ctas);
+  const plan::DecodeGrid grid =
+      plan::decode_grid(launch.arm, launch.args, bh_w, launch.layout.atoms, ctas);
   p.ctas = grid.ctas;
   p.visits = grid.visits;
   launch_decode_step(card, launch, p);

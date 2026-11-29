@@ -61,8 +61,8 @@ declared, not discovered: the kernel's own launch bound is one CTA an SM.
 ## <a id="the-split-policy"></a>The grid
 
 The grid is the launch function's (`plan::decode_grid`, right before the launch): each write head is VISITED by `visits`
-CTAs -- the wave's SMs over `B H_w`, at least one and at most one a 64 of a head's atoms (a visit's 16 warps take four
-atoms each before another visit pays off) -- on ONE WAVE of the declared residency, `min(sms, B H_w x visits)` CTAs; a
+CTAs -- the wave's SMs over `B H_w`, at least one and at most one for every position's atoms a visit's warps hold at
+once (its warps times the arm's lane groups: 64 atoms at `DV` 64, 128 at 32) of a head's atoms -- on ONE WAVE of the declared residency, `min(sms, B H_w x visits)` CTAs; a
 gate's forced count (`ctas >= 1`) replaces the wave and `-1` leaves it. At a small `B H_w` many CTAs share one head's
 positions; at a large one each head is one visit and a CTA takes heads by the cursor, so a count that does not divide
 `B H_w` leaves no CTA idle while a head waits.

@@ -2,7 +2,7 @@
 
 The work function [`measure/floors/decode_step_work.py`](../../../measure/floors/decode_step_work.py) gives decode's
 step's work on a cell for warpline's floor ([`floor.md`](../tools/floor.md)). No gate reads it yet: no run manifest of the
-step on a perf cell is stored, and the step is a skeleton. This page reads the work function and answers the owner's layout
+step on a perf cell is stored, and no device row of the built step has run. This page reads the work function and answers the owner's layout
 question (2026-11-28) from it. It is evidence only: the page's layout is Blake's decision.
 
 Every price here is a byte cost measured by `decode_ring`'s records ([`docs/lab/decode_ring.md`](../../lab/decode_ring.md),

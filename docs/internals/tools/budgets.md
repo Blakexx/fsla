@@ -71,6 +71,8 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 | a 4-lane reduce-scatter of 4 values (lane `t` ends with value `t`'s max over its quad) | 12: 3 `SHFL` + 6 `SEL` (which value each lane keeps and sends) + 3 `IMNMX` | `post_keys` (production, 2026-11-01) |
 | a per-slot fact handed to the slot's lanes (a lane forms it, a step reads it) | 1 `SHFL` a fact a step + 1 `IADD3` (the step's source lane) | `drain` (production, 2026-11-02) |
 | a 64-bit address from a 32-bit word offset (`word_at`) | 2: `LEA` + `LEA.HI.X` (ptxas turns `mad.wide` by an immediate 4 into the shift-adds) | `drain` (production, 2026-11-02) |
+| sm_90a: a state page's channel deposited and re-rounded (`fsla::state_page`'s `mantissa8`, a multiply-add, `mantissa`, the pack) and read back from its rounded value | ~13 a channel: 2 `I2FP` (the stored mantissa, the rounded one), 2 `VIMNMX` (the clamp), 1 `FMUL` (the scale), 1 `FFMA`, `F2I`, ~2 `PRMT` and a read `FFMA` | the decode step's SASS, arm (64, 2, 1) ([`../decode/decode_kernel.md#sass-read`](../decode/decode_kernel.md#sass-read)) |
+| sm_90a: an element of a `[B, 1, heads, w]` operand view by its 64-bit strides (a `Span`) | ~8: 2 `LDC.64` and an `IMAD.WIDE` pair a stride, then the 64-bit add | the decode step's SASS, its stage |
 
 <a id="forms"></a>
 ## Forms
@@ -151,3 +153,5 @@ the entry's last column.
 | `color_union` batched (a box-window) | 1.8K / 3.7K / 1.1K | 3.8K / 7.8K / 1.6K | the warp's longest lane, swizzled addresses, both-sided selects, conditional stores |
 | `handoff` 16-byte form, integer/address (a CTA-window) | 960 | 1,085 -> budget 1,088 | each scale's float bits are one instruction (16 a warp), priced first as address forms a held base removes |
 | the carry's hand-off at carry-alt-k4-256x256-T65536 (a CTA-window: keys, exponents, stores) | 4,360 | 4,431 | the exponents 10 -> 14 a warp: the two parities' addresses, the warp's sync |
+| the decode step's whole written atom's trip (static, a leaf a lane group) | ~115 | 208 | a channel's deposit is ~13, not ~7: two conversions, the clamp and the scale (the price above) |
+| the decode step's stage chunk (static) | ~26 | 88 | the operand views' 64-bit strides (the price above) and the side's view selected a chunk |

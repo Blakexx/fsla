@@ -19,11 +19,15 @@ digits; a CHUNK is 32 digits of one level (`C = sum_l ceil(B_l / 32)` a side); `
 THE BUDGET LINES are the design's, stated before its code (`#s19`, `#s29` by class, `#s32` item 2): each line is the component's
 trips at its cell times the SASS price of its primitives, by warpline's classes (global, shared load, shared store,
 shuffle and vote, float, conversion unit, integer and address, control), and who executes it how many times. The
-prices are the step's own SASS on the desk (`bazel build //csrc/fsla:decode_sass`, the arm `(64, 2, 1)`), read at
+prices are the step's own SASS on the desk, the corrected ones in the price list
+([`../tools/budgets.md#prices`](../tools/budgets.md#prices), its ledger the misses) (`bazel build //csrc/fsla:decode_sass`, the arm `(64, 2, 1)`), read at
 the [SASS reading](#sass-read) below; a missing price was read there before it was used. The reference cell is the
 alternating routing at `(256, 256)`, `G = 1`, `d_v` 64, `k_w = k_r = 16` (the floor page's): the write term is 256
 whole written atoms, the read term 3,840 scattered read-only leaves on 3,840 atoms (`(256 - 16) x 16` runs of one
 live leaf, the read side's 16 live digits spread over the inner level's 16 runs).
+
+The lines below are AS STATED before the code; the SASS reading ([below](#sass-read)) measures them, and where a line
+missed, the price that was wrong is corrected in the price list and the miss is its ledger's row.
 
 | component | who, how often | trips at the reference cell | instructions (by class) | floor it is held to |
 |---|---|---|---|---|
@@ -129,8 +133,8 @@ are each deposited, re-rounded to their group's exponent, stored from registers 
 lane groups compute their own leaf, a lane group with none made inert (its exponent and mass zero, its weights zero, its
 stores predicated off). When the claims run out the warp commits empty items until its last real one is consumed.
 
-The walk at `G = 1` is the one built and gated (step 5 of the build order); the arms of `G > 1` compile the same
-components over the union (step 7's grouped cells gate them).
+The walk at `G = 1` is the one built ([`decode.md#build-order`](decode.md#build-order)); the arms of `G > 1` compile
+the prologue and the finish over the read union and a stub walk.
 
 ## <a id="sass-read"></a>The SASS, read on the desk
 

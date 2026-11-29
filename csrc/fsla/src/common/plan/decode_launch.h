@@ -33,9 +33,6 @@ struct DecodeArm {
 };
 
 inline constexpr int kDecodeMaxLevels = 4;
-//: FIXED by the contract, not the card: a level is at most `2^kDecodeMaxWidthBits` wide, the decode contract's
-//: `width_bits_k` range (docs/internals/hardware/registry.md)
-inline constexpr int kDecodeMaxWidthBits = 8;
 
 //: what the launch takes besides the arm: the compute capability of the build to launch, the CTA's threads, the zero
 //: columns the call's value width is padded by, the device's SMs, each declared level's width (0 beyond the call's
@@ -164,19 +161,28 @@ constexpr DecodeLaunch decode_launch(const DecodeDescriptor& d) {
   return {arm, args, decode_layout(arm, args)};
 }
 
+//: A LEAF'S LANES at the arm's value width (a lane holds eight channels), and the leaves a warp holds at once, a lane
+//: group each: the one count the step's components and its grid both read
+constexpr int decode_leaf_lanes(int d_v) { return d_v / 8; }
+
+constexpr int decode_lane_groups(int d_v) { return 32 / decode_leaf_lanes(d_v); }
+
 //: THE STEP'S GRID AND VISITS, right before the launch: each write head of `bh_w` visited by `visits` CTAs -- the
-//: wave's CTAs beyond one a head, at most a visit for every 64 of a head's `atoms` (a visit's warps four atoms each) --
-//: on one wave of the declared residency, at most a CTA a visit; `forced` (a gate's CTA count, at least 1) replaces
-//: the wave, -1 leaves it -- see docs/internals/decode/decode.md#the-split-policy
+//: wave's CTAs beyond one a head, at most a visit for every position's atoms a visit's warps hold at once (its warps
+//: times the arm's lane groups, `decode_lane_groups`) of a head's `atoms` -- on one wave of the declared residency,
+//: at most a CTA a visit; `forced` (a gate's CTA count, at least 1) replaces the wave, -1 leaves it -- see
+//: docs/internals/decode/decode.md#the-split-policy
 struct DecodeGrid {
   int ctas;
   int visits;
 };
 
-constexpr DecodeGrid decode_grid(const DecodeArgs& args, std::int64_t bh_w, std::int64_t atoms,
-                                 std::int64_t forced) {
+constexpr DecodeGrid decode_grid(const DecodeArm& arm, const DecodeArgs& args, std::int64_t bh_w,
+                                 std::int64_t atoms, std::int64_t forced) {
   const std::int64_t wave = forced >= 1 ? forced : args.sms;
-  const std::int64_t supply = atoms / 64 > 1 ? atoms / 64 : 1;
+  const std::int64_t held =
+      static_cast<std::int64_t>(args.threads / 32) * decode_lane_groups(arm.d_v);
+  const std::int64_t supply = atoms / held > 1 ? atoms / held : 1;
   std::int64_t visits = wave / bh_w;
   visits = visits < 1 ? 1 : visits > supply ? supply : visits;
   const std::int64_t ctas = forced >= 1 ? forced : (wave < bh_w * visits ? wave : bh_w * visits);

@@ -14,6 +14,7 @@
 #include "common/smem_layout.cuh"
 #include "common/state_page.cuh"
 #include "decode.cuh"
+#include "plan/cta_carve.h"
 
 namespace fsla {
 namespace decode {
@@ -24,6 +25,14 @@ namespace sp = ::fsla::state_page;
 
 //: a list's kind, the digits a term walks on a level: the write side's mask `W`, the read union's `U`, or their products
 enum Kind { kW = 0, kUW = 1, kUnW = 2, kU = 3, kKinds = 4 };
+
+//: a visit's parts, as a tracer marks them
+enum Phase { kPhasePrologue = 0, kPhaseWalk = 1, kPhaseFinish = 2 };
+
+//: THE KERNEL'S TRACER: it marks nothing
+struct NoPhases {
+  __device__ __forceinline__ void phase(int) const {}
+};
 
 //: a slot's kind word: a unit present, written, whole
 enum : uint32_t { kPresent = 1u, kWritten = 2u, kWhole = 4u };
@@ -108,10 +117,11 @@ struct Step {
   using Page = sp::Blocks<DV>;
   static constexpr int kThreads = DecodePlan<Bt::build>::kThreads, kWarps = kThreads / 32;
   //: a leaf's lanes (eight channels a lane), and the leaves a warp holds at once, a lane group each
-  static constexpr int kLanes = DV / 8, kGroups = 32 / kLanes;
+  static constexpr int kLanes = plan::decode_leaf_lanes(DV), kGroups = plan::decode_lane_groups(DV);
   //: the write side and the G read heads
   static constexpr int kSides = 1 + GROUP;
-  static constexpr int kWidth = 1 << plan::kDecodeMaxWidthBits;
+  //: a level's widest: the one bound both contracts hold (`plan::kCarveMaxWidthBits`, one admission law)
+  static constexpr int kWidth = 1 << plan::kCarveMaxWidthBits;
   //: a side's digits and mask words at the widest call
   static constexpr int kRows = LEVELS * kWidth, kWords = LEVELS * kWidth / 32;
   static constexpr int kTerms = LEVELS + 1, kCols = DV + 1;
@@ -700,6 +710,53 @@ struct Step {
       p.queue[head] = 0;
       p.queue[p.bh_w + head] = 0;
       p.queue[2 * p.bh_w + head] = ctl->positions;
+    }
+  }
+
+  //: THE STEP'S VISITS, the kernel's body: the CTA takes visits by the queue's cursor until none is left -- each a
+  //: write head's prologue (a CTA barrier after each of its parts), its warps' walks and its finish -- and the last
+  //: CTA out resets the queue; `tracer.phase(site)` marks each part of a visit (the kernel's tracer marks nothing, the
+  //: lab's stamps a timeline) -- see docs/internals/decode/decode.md#queue
+  template <class Tracer>
+  __device__ __forceinline__ void run(const Tracer& tracer) const {
+    int32_t* const cursor = p.queue + 3 * p.bh_w;
+    geometry();
+#pragma unroll 1
+    for (;;) {
+      if (threadIdx.x == 0) ctl->ticket = atomicAdd(cursor, 1);
+      __syncthreads();
+      const int ticket = ctl->ticket;
+      if (ticket >= p.bh_w * p.visits) break;
+      const int w = ticket % p.bh_w, b = w / p.write_heads, hw = w % p.write_heads;
+
+      tracer.phase(kPhasePrologue);
+      stage(b, hw);
+      __syncthreads();
+      make_lists();
+      __syncthreads();
+      make_terms();
+      __syncthreads();
+
+      //: the walk at G > 1 is a stub that walks nothing (the host refuses such a call: decode.md#build-order)
+      tracer.phase(kPhaseWalk);
+      Acc<GROUP> acc;
+#pragma unroll
+      for (int g = 0; g < GROUP; ++g) {
+#pragma unroll
+        for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = 0.0f;
+        acc.m[g] = 0.0f;
+      }
+      if constexpr (GROUP == 1) walk(w, p.queue + w, acc);
+      tracer.phase(kPhaseFinish);
+      finish(w, b, hw, acc);
+    }
+
+    //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count
+    __threadfence();
+    __syncthreads();
+    if (threadIdx.x == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
+      cursor[0] = 0;
+      cursor[1] = 0;
     }
   }
 };
