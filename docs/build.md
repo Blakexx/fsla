@@ -242,9 +242,11 @@ A checkout's binary stays a build output: `bazel run //:library` writes nothing 
 written into the source tree), and the library is at `.bazel/bin/fsla_cu13/_C.abi3.so`. The checkout's venv (`bazel run //:dev_env`)
 has a `.pth` file naming `.bazel/bin`, and the tracked package's `__init__` extends its path to the directories of
 that name on `sys.path`, so `import fsla_cu13._C` finds the built library and a wheel's one directory is the same package.
-`tools/toolchains.py`'s `built_extension` is how the tools find the file. A rented box is graph-native: it boots from the devbox
-image (`//:image`, [`setup.md`](setup.md#the-devbox-image)), pulls the library from the remote cache with a read-only key, and its
+`tools/toolchains.py`'s `built_extension` is how the tools find the file. The ruled form of a rented box (2026-11-26) is graph-native, and it is not built: the box boots from the devbox
+image (`//:image`, [`setup.md`](setup.md#the-devbox-image)), pulls the library from a remote cache with a read-only key, and its
 session runs graph targets, so it holds the same `.bazel/bin/fsla_cu13/` a checkout's build writes and no copy carried to it.
+Owed: the remote cache the library is pulled from, its read-only key for the box, and the box's boot from the image; until they
+exist a machine without Bazel puts a copy of `.bazel/bin/fsla_cu13/` where its `PYTHONPATH` names a parent of it.
 
 **The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes, then refuses the build unless its record names this
 version and the toolchain and is no iteration build. It writes

@@ -582,7 +582,7 @@ the first thing built for a kernel family that lacks one. It is MEASURED from th
 that reproduces the measured timelines of the forms already run (§23 addendum 2: before it reads a new form; one
 point is not validation). A floor or a prediction is quoted from that model, never from a unit's rate measured alone:
 a per-unit bound says what no form can beat, not what a form reaches. Until a family has its timeline, work on its
-composition stops at the instrument (§32.2: a miss stops).
+composition stops at the instrument (§32.2: a missed prediction stops only the rows whose predictions rest on its price).
 
 ## <a id="s23"></a>§23 — THE DEV ENVIRONMENT IS ONE SYSTEM (law, 2026-09-12, from Blake's "one unified dev config ... everything reads that one file", "consolidate everything into one dev env init script, and also ensure docker stays maintained")
 A tree that measures itself is only as reproducible as the machine it runs on. Before this law, 26 environment variables,
