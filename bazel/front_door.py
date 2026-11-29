@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
-"""THE FRONT DOOR STUB, this repository's `bazel/bazel`: fsla-devtools' stub of every FSLA repository less what fsla
-never runs (its own-front-door branch and its `--tripwire` mode; the hooks' content checks are `bazel run //:tripwire`).
-Bazelisk runs it (the wrapper the repository's `.bazeliskrc` names) in place of the Bazel it downloaded, and it runs fsla-devtools' front door
+"""THE FRONT DOOR STUB, this repository's `bazel/bazel`: bazelisk runs it (the wrapper the
+repository's `.bazeliskrc` names) in place of the Bazel it downloaded, and it runs fsla-devtools' front door
 (`fsla_devtools.graph.front_door`) for its checkout from THE fsla-devtools COMMIT THE CHECKOUT PINS -- its
 `MODULE.bazel`'s `git_override` of `fsla_devtools` -- checked out once a commit under the machine's build cache
 (`host.build_cache`'s `devtools/<commit>`: a shallow fetch of the pin's remote, its files read-only), so a checkout runs
