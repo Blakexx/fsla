@@ -3,6 +3,13 @@
 # fsla-devtools itself). Both workflows start here.
 name: the graph on a fresh runner
 description: room for the environment, the pinned bazelisk on PATH
+inputs:
+  remote_executor:
+    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty (a fork's pull request) builds on the runner
+    default: ''
+  remote_key:
+    description: the remote executor's API key (the REMOTE_KEY secret); empty builds on the runner
+    default: ''
 runs:
   using: composite
   steps:
@@ -20,3 +27,29 @@ runs:
       run: |
         python3 bazel/bazel --bootstrap
         python3 bazel/bazel --bootstrap --bin-dir >> "$GITHUB_PATH"
+    # THE REMOTE EXECUTOR AND CACHE, as the desk has them (fsla-devtools' README, "Remote execution and build without the
+    # bytes"): the dev config's `host` section, which the front door reads, with the key as a mode-0600 file the credential
+    # helper hands Bazel, so no key is in an rc, a command line or a log. The address and key are repository secrets and no
+    # file names the service; a pull request from a fork has no secrets and builds on the runner, as before. The executor's
+    # image is the dev box base this tree pins (MODULE.bazel's `devbox_base`), so a remote action and a local one run on one glibc.
+    - name: the remote executor and cache, from the repository secrets
+      if: inputs.remote_executor != '' && inputs.remote_key != ''
+      shell: bash
+      env:
+        REMOTE_EXECUTOR: ${{ inputs.remote_executor }}
+        REMOTE_KEY: ${{ inputs.remote_key }}
+      run: |
+        echo "::add-mask::$REMOTE_EXECUTOR"
+        echo "::add-mask::$REMOTE_KEY"
+        mkdir -p ~/.config/fsla
+        (umask 077; printf '%s' "$REMOTE_KEY" > "$RUNNER_TEMP/remote.key")
+        python3 -I - <<'PY'
+        import json, os, re
+        from pathlib import Path
+        module = Path("MODULE.bazel").read_text()
+        pull = re.search(r'oci\.pull\(\s*name = "devbox_base",\s*digest = "(sha256:[0-9a-f]{64})",\s*image = "([^"]+)"', module)
+        host = {"remote_executor": os.environ["REMOTE_EXECUTOR"],
+                "buildbuddy_key_file": os.path.join(os.environ["RUNNER_TEMP"], "remote.key"),
+                "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
+        (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))
+        PY
