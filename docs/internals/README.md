@@ -46,18 +46,10 @@ a mirror page can otherwise outlive the mechanism it documents, and every earlie
 was about the page's SHAPE — that it exists, sits at the right path and resolves its
 anchors — rather than about whether its subject was still there.
 
-Naming what is GONE is often the fact worth keeping: an entry that was unbound, a
-mechanism that retired, another project's file the convention was borrowed from. Declare
-those names on one line beside the prose that explains them,
-
-    <!-- ABSENT: fsla_consumer_forward fsla_page_admit_mask -->
-
-and the check reads the declaration in BOTH directions — a declared-absent name the tree
-actually carries fails too, because the passage is then telling a reader the opposite of
-the truth.
+A name a page lists on a `<!-- ABSENT: ... -->` line must exist nowhere in the tree: the check fails on one the tree carries.
 
 **A commit hash cited in this tree resolves in this repository, unless it predates the
-extraction (2026-08-01): those name commits of the retired pre-extraction fork and
+extraction (2026-08-01): those name commits of the pre-extraction fork and
 resolve in no published repository ([`docs/provenance.md`](../provenance.md)).**
 
 The map of every other document is [`docs/README.md`](../README.md).

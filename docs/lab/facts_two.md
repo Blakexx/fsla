@@ -5,7 +5,7 @@ Mirrors `measure/lab/experiments/facts_two.cu`, an experiment of the lab
 
 Whether the facts pass as two plain kernels (a STREAM kernel that reads every row once, a BUILD kernel that ranks from
 its intermediates, the call chunked and the two overlapped on two CUDA streams by events alone) comes near its DRAM
-floor, and what the intermediates cost. The `facts_block` cell (rows `[4 level-sides, 65536, 4, 256]` u8, 268 MB, k live
+floor, and what the intermediates cost. The cell (rows `[4 level-sides, 65536, 4, 256]` u8, 268 MB, k live
 digits a token-head), RTX 3080 Ti. The stream kernel's unit is (window of 512 tokens, level-side, head, 32-digit group):
 a CTA of eight warps, a 16 KB window of 32-byte runs by `cp.async`, the vote, the tile unions, and on a list level-side
 the group's union tokens, each live entry's slot and digit and its final coefficient (write: the f16 pair at 2^(4 - E),

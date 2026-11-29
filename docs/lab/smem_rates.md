@@ -1,7 +1,5 @@
 # `smem_rates`
 
-**HISTORY: the sm_86 records on this page are of Ampere (RTX 3080 Ti), whose build is deleted; they are kept as the record of what was measured then, and no rule of the current design rests on them.**
-
 Mirrors `measure/lab/experiments/smem_rates.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
@@ -44,7 +42,7 @@ every row a rate probe, its loads folded into a sink; cycles a wavefront, 8 warp
 | the same, scattered, a matrix's 8 on 8 bank groups | 1.00 | 1.00 |
 | the same, scattered, a matrix's 8 on one bank group | 8.00 | 8.00 |
 
-THE PIPE IS AMPERE'S: a wavefront a cycle for loads and 16-byte stores. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
+THE PIPE: a wavefront a cycle for loads and 16-byte stores. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
 rows anywhere in shared memory cost what consecutive rows do when a matrix's 8 fall on 8 bank groups, 1.74 times at
 random lines (the collisions of 8 rows among 8 groups), and 8 times when all 8 share one -- a token-major line's
 same brick laid unswizzled. A copy into shared memory takes 0.26 of the pipe's cycles a 128 bytes uncached in L1

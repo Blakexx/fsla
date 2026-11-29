@@ -184,7 +184,7 @@ number labelled projected.
   1"), never a sub-floor depth-2 rung.
 - RECORDS FOLLOW THE DECLARATION: when a refactor changes what a record means, the change is re-baselined and the old
   records deleted rather than kept readable through compatibility code (Blake, 2026-09-15: "its ok to just delete old
-  records if its too much work to maintain compatability"); what was deleted is said, and anything large is archived
+  records if its too much work to maintain compatability"); anything large is archived
   outside the store first.
 
 ## The stopwatch

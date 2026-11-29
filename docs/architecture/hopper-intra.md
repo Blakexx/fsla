@@ -7,8 +7,7 @@
 ([`lab/intra_chain.md`](../lab/intra_chain.md)), the window as a kernel of its own on real rows, exact
 ([`lab/intra_window.md`](../lab/intra_window.md)), and the call with the carry on one and two streams
 ([`lab/call_pair.md`](../lab/call_pair.md)). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
-module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WIDTH`) and its `reads` are the deleted
-Ampere kernel's shape law, not this design's: they go when the kernel lands ([the contract](#contract)).
+module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WIDTH`) and its `reads` are not this design's shape law: they go when the kernel lands ([the contract](#contract)).
 
 ## The design
 
@@ -91,8 +90,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
 
 ### <a id="contract"></a>The op's contract
 
-PROPOSED. Internal to `fsla.prefill`: `fsla.ops.intra.intra(launch, num, den)` adds into the planes; the deleted
-arguments' `**kwargs` goes. It serves the prefill's whole contract -- depth 1 to 4, every level width 16 to 256 (every
+PROPOSED. Internal to `fsla.prefill`: `fsla.ops.intra.intra(launch, num, den)` adds into the planes; its `**kwargs` arguments go. It serves the prefill's whole contract -- depth 1 to 4, every level width 16 to 256 (every
 level at least 16 wide, RULED 2026-11-28 with the state's layout), `d_v` a multiple of 8 up to 128, `G` 1 to 8 --
 which retires the Ampere shape law of one or two levels in 16-digit granules ([`open-work.md`](../open-work.md) C-g).
 
@@ -278,14 +276,3 @@ and what refutes it; a miss stops work until the wrong price or model is named
 8. THE CLIMB, each lever a measured row: A from registers for the level products, L2 hints, the reader area single or
    double, dependent launch (off until a row beats it), and
    a skip on the masks' suggestion where a clustered cell shows the gain.
-
-## What the form overrides
-
-- THE fp16 INTRA (f16 MMAs on the bundle's planes, 2026-10-31) and THE GRAM BY FORM (the floor trick for mixed levels,
-  2026-11-01): every level is u8 and the products integer.
-- THE REFILL IN HALVES UNDER THE GRAM (2026-11-05), an Ampere `cp.async` mechanism, and the Ampere kernel's pieces of
-  four writer tiles longest first, its `kEven` arms, its value scale on the weights and its power-of-two reader scaling.
-- THE TILE-UNION CERTIFICATE as a v1 skip ([`ARCHITECTURE.md` section 6.4](../ARCHITECTURE.md#64-the-intra--the-within-window-term)
-  names it, with no maker): the facts pass that made the unions is deleted, and the masks are a suggestion.
-- THE LAB'S WINDOW KERNEL's form (one compute warpgroup, a loader warp's tensor copies, 64 readers a CTA, rows landed
-  nine times): its measurements stay as the prices.

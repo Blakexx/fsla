@@ -500,14 +500,14 @@ def count(ops: dict[str, int], prefixes: str) -> int:
 
 #: KERNEL_STANDARDS section 29's debts: the experiments recorded before a lab had to budget its MMA kernels and check
 #: its outputs; each is held to both when it is next changed, and the list only shrinks
-_PRE_29 = {"collective_branch", "facts_block", "mma_k8", "row_span", "vote_stash"}
+_PRE_29 = {"collective_branch", "mma_k8", "vote_stash"}
 
 
 #: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
 #: state its TIMELINE and every kernel's loops were held to the checker's hazards (`HAZARD_RULES`); each is held to them when it is next
 #: changed, and the list only shrinks
-_PRE_TIMELINE = {"bulk_drain", "byte_expand", "cluster_sum", "collective_branch", "facts_block", "facts_two",
-                 "reg_trade", "row_ring", "row_span", "state_move", "vote_stash", "wgmma_rate", "wgmma_regs"}
+_PRE_TIMELINE = {"bulk_drain", "byte_expand", "cluster_sum", "collective_branch", "facts_two",
+                 "reg_trade", "row_ring", "state_move", "vote_stash", "wgmma_rate", "wgmma_regs"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
 _PRE_WAIT = {"clock_time", "fold_stream", "intra_chain", "intra_window", "pool_fill", "readout_role", "stamp_cost",

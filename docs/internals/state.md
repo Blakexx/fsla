@@ -54,8 +54,8 @@ A `FSLAState` is a tensor and nothing more:
 **THE MEMBERSHIP TEST is a question, and it is the whole design rule: would a tensor
 know this?** A tensor knows its layout and its contiguity. A tensor does not know which routing widths produced it,
 whether a convolution ran before it, or what launch scratch some kernel wants — so the widths/normalization
-fingerprint, the decode carrier and the decode workspace are all GONE from here, each
-to the level that owns it ([§5b](#decode-seam), [§7](#conv-rings)). Accretion onto a
+fingerprint, the decode carrier and the decode workspace each live at
+the level that owns it ([§5b](#decode-seam), [§7](#conv-rings)). Accretion onto a
 carried state is the failure mode this rule exists to leave nowhere to land.
 
 **The predicate is `state is not None`**, at the op and at the layer alike. There is
@@ -253,8 +253,7 @@ refusals.
 The fp64 oracle is the executable SPEC, not an arm of the op
 ([`api.md` §1.1](../api.md#11-the-built-envelope-is-the-surface)): a caller that wants
 it calls `naive_fsla` and passes raw tensors. So no state ever crosses to it through
-the facade, and the dense-contents bridge that existed to carry it (`_dense_entry`,
-`adopt_dense_contents`) is GONE. What is left is one kernel arm reading the state's plane.
+the facade, and there is no dense-contents bridge: one kernel arm reads the state's plane.
 
 ## <a id="decode-seam"></a>5b. The `T = 1` seam
 
@@ -293,9 +292,8 @@ y, continuation = layer(x, continuation=continuation)   # always the container
 
 `LayerContinuation.state` is the op's state (or `None` for a fresh sequence) and,
 today, the container's only field. `value_conv`/`route_conv` and the short-convolution
-rings they carried across a continuation were DELETED
-— never reviewed as a mechanism, not paper-1 scope — so there is no second field to
-describe here now. The container is not deleted with them: a future layer-level
+rings are not a field of it (never reviewed as a mechanism, not paper-1 scope), so there
+is no second field to describe here. A future layer-level
 recurrence is a field ON `LayerContinuation`, never on the op's state.
 
 **The membership test, one level up: an object holds exactly the recurrences ITS OWN
@@ -316,8 +314,7 @@ to one layer's sequence, and a stack of layers is a list of them in the caller's
 No allocator cap — the plane is the whole leaf space, so a ceiling over it is either
 never-binding or a self-inflicted refusal.
 
-The `transformers` / `flash-linear-attention` adapters that presented a foreign cache
-to the old per-stack state object were DELETED with it.
+No `transformers` / `flash-linear-attention` adapter presents a foreign cache to the state.
 A shim onto this surface is a thin wrapper at a model boundary if one is ever wanted;
 it is not a second stateful surface, and the layer will not import either package.
 

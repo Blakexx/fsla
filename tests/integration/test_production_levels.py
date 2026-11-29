@@ -785,7 +785,7 @@ def test_the_package_imports_no_triton_and_declares_none():
     walk over every module under `fsla/`, so a `triton` reachable at runtime cannot
     hide behind a lazy import inside a function -- `ast.walk` sees those too), and the
     DECLARATION (`pyproject.toml`'s `dependencies`, so a dependency nothing imports
-    cannot linger either). Revival of the kernels is git.
+    cannot linger either).
     """
     import ast
     import pathlib

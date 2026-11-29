@@ -7,9 +7,8 @@ This repository's git history begins at the extraction, on 2026-08-01. The devel
 FSLA was developed in a fork of [`fla-org/flash-linear-attention`](https://github.com/fla-org/flash-linear-attention)
 until 2026-08-01, when the FSLA subsystem was extracted into this repository as a standalone package (its first two
 commits: the layout, license and this record; then the subsystem, cut from flash-linear-attention). That fork's
-history, including the branch the extraction was taken from, was retired on 2026-09-14 and is not published. A commit
-hash in this tree that predates the extraction (older citations in the internals) names a commit of that
-retired history: it records what happened and resolves in no published repository. Every later hash resolves here.
+history is not published. A commit hash in this tree that predates the extraction (older citations in the
+internals) names a commit of that history and resolves in no published repository. Every later hash resolves here.
 
 The extraction did not filter the fork's history in. It renamed essentially every file and the C++ symbols the
 kernels' mangled names carry, so `git blame` continuity, the one benefit of filtering, would not have survived

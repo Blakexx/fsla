@@ -448,11 +448,8 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 
 - <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
-- <a id="row-span"></a>[`row_span`](../../lab/row_span.md)
 - <a id="vote-stash"></a>[`vote_stash`](../../lab/vote_stash.md)
-- <a id="facts-block"></a>[`facts_block`](../../lab/facts_block.md)
 - <a id="facts-two"></a>[`facts_two`](../../lab/facts_two.md)
-- <a id="drain"></a>[`drain`](../../lab/drain.md)
 - <a id="wgmma-regs"></a>[`wgmma_regs`](../../lab/wgmma_regs.md)
 - <a id="bulk-drain"></a>[`bulk_drain`](../../lab/bulk_drain.md)
 - <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)

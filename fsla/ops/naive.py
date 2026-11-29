@@ -25,12 +25,8 @@ gain is folded into them (docs/CONSTITUTION.md#r23). Computing those weights fro
 projected hidden state is PRODUCER scope and
 is out of scope here.
 
-This module intentionally does not import or reuse anything from the Q/K-era
-oracle it replaces (``ResolvedRouting``, ``routing_factor_levels``,
-the old ``fsla.ops.decay`` helpers --
-all tied to the packed-router / matrix-state ABI). The old oracle survives only
-in git history at ``d6f73e97`` and is used there, read-only, by the migration
-equivalence test.
+This module is the spec alone: it depends on the oracle contract's validators
+and the routing types, and on no kernel or producer.
 """
 
 from __future__ import annotations

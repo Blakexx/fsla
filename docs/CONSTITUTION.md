@@ -150,7 +150,7 @@ device `switch` on a geometry field is a lint finding.
 <a id="r10"></a>
 ## R10. Design and code for all regimes at once
 
-SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)): the carry has no groups, so a level-side's GROUP SIZE below is gone; a side's density per level stays the input every kernel keys on, and each side executes its box by an execution tile (R25).
+THE CARRY HAS NO GROUPS ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)): a side's density per level is the input every kernel keys on, and each side executes its box by an execution tile (R25). The group size below is the code's, not the design's.
 
 Dense, sparse, mixed, clustered, small and large L, small and large N. Never overfit a mechanism, a measurement or a
 verdict to one cell: every design states its cost in each regime, every stage is probed at both ends of the
@@ -235,7 +235,7 @@ A Python-package user never registers an arm. The shipped set is the arms each f
 <a id="r17"></a>
 ## R17. One family, one form a component
 
-SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)): the piece count's formula below, `K_max = prod_l B_l / min(g_l, e_l)`, takes a level's group `g_l`, which the carry no longer has; the count is re-derived from the box without groups (owed); the choice of the line on the device, a call at a time, stands.
+The choice of the output line on the device, a call at a time, stands ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)); the piece count `K_max = prod_l B_l / min(g_l, e_l)` below takes a level's group `g_l`, which the carry's design does not have, so the count is to be derived from the box without groups (owed).
 
 Operands are the bf16 family (Blake, 2026-11-09). Every level's rows, either side, dense or sparse, are u8 unit-max
 with the row's fp32 scale; THE VALUES ARE RAW BF16, `v_proj`'s output as it is, with no scale a token and no unit-max
@@ -289,7 +289,7 @@ card; the milestone carries the drift guards (lints, docs).
 <a id="r20"></a>
 ## R20. The ownership unit is the CTA's carve
 
-SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)): the carve is chosen by the carry's one cost model, an exhaustive search over the box shapes that fill the leaf budget (the accumulators over `d_v`), the storage-innermost level at least 16 digits as below; the 512 leaves as a constant, the apportionment by doublings, the groups' sizes and a set's least below are gone with the groups. The code still carves as below.
+THE CARVE IS CHOSEN by the carry's one cost model ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)), an exhaustive search over the box shapes that fill the leaf budget (the accumulators over `d_v`), the storage-innermost level at least 16 digits. The 512 leaves as a constant, the apportionment by doublings, the groups' sizes and a set's least below are the code's, not the design's.
 
 A CTA OWNS ITS CARVE, on hopper 512 leaves, a power-of-two extent a level (Blake, 2026-11-24: "The cta actually owns 512
 leaves, not 256, with the exception of scaling down, and we are just partioning them during fold due to register limits.
@@ -381,7 +381,7 @@ in the same scale format, and thats what the op uses".
 <a id="r24"></a>
 ## R24. The plan says what to do, never what the op is given
 
-SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)): the prefill's device plan below names the groups and the fold's split; under the carry's 2026-11-29 form it is the box the one cost model picks and each side's execution tile, with no groups.
+The prefill's device plan below names the groups and the fold's split; the carry's design is the box the one cost model picks ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) and each side's execution tile, with no groups.
 
 The op and every kernel under it execute a PLAN their caller supplies (Blake, 2026-11-11): the carve, each side's
 walk of each level -- by its lists, or every digit -- the list groups, the window and the segment, the drain's width

@@ -87,13 +87,5 @@ f-string prefixes resolved) and shell expansions.
 What one build is, is the graph's settings (`--//:archs` and the arm and part settings, `docs/build-graph.md#compile`),
 never an environment variable.
 
-**What it replaced**, each variable deleted rather than kept as a fallback:
-- `FSLA_NVCC_THREADS`, `MAX_JOBS` as a setting, `FSLA_HOST_BUDGET_SLOTS`, `FSLA_HOST_BUDGET_DIR`,
-  `FSLA_GPU_LOCK`, `FSLA_GPU_SHARED_SLOTS`, `FSLA_NO_NICE`, `FSLA_LOCKS_TRACE`.
-- `FSLA_SCCACHE`, `FSLA_SCCACHE_BIN` as a setting, `MOLD_PATH`, `CUDA_HOME` as a setting.
-- `FSLA_CLOCK_CONFIG`, `FSLA_RESULTS_DIR`, `FSLA_DB`, `FSLA_IMAGE_DIGEST`, `FSLA_FLA_CROSSCHECK`,
-  `FSLA_MACHINE_SALT`.
-- The shell tools' `FSLA_BASE_VENV`, `FSLA_WORKTREES_DIR`, `FSLA_WORKTREE_BUILD`, `FSLA_BUILD_SLOTS`,
-  `FSLA_BUILD_DIR`.
-- The `/usr/local/cuda/bin/...` and `/mnt/c/Windows/...` paths spelled in eight tools, and three hardcoded
-  `/tmp` scratch directories.
+No tool spells a `/usr/local/cuda/bin/...` or `/mnt/c/Windows/...` path
+(`tools/lint/lint_standards.py` refuses them).

@@ -86,7 +86,7 @@ wavefront an SM), `atomic` and `atomic_wavefront` (a shared atomic instruction's
 wavefronts an SM), and `mma.<kind>` (an MMA a scheduler); the schema lists the MMA kinds. NVIDIA documents
 issue, the shared-memory bank rate, peak tensor rates and the arithmetic pipes' throughputs; a shared atomic's cost,
 the shared pipe's and the global path's other prices are measured
-([`smem_rates`](../../lab/smem_rates.md), [`drain`](../../lab/drain.md)); the instruction taxes and latencies the
+([`smem_rates`](../../lab/smem_rates.md)); the instruction taxes and latencies the
 ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper schedule's are owed to its own labs.
 
 <a id="shared"></a>
@@ -110,8 +110,7 @@ No rate row states them. Where a row does state a rate, a count times it bounds 
 
 Measured with every SM busy, on the `ampere` branch; the table holds no rate for them:
 `l2_line`, the cycles an SM's share of L2 takes to deliver a 128-byte line (`smem_rates`' `cp.async.cg` stream alone:
-~18 bytes a cycle an SM), and `red_request`, a global atomic's line request (the [`drain`](../../lab/drain.md) lab's
-skipping form: ~5 cycles).
+~18 bytes a cycle an SM).
 
 <a id="pipes"></a>
 

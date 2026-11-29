@@ -34,8 +34,8 @@ THE HAND-OFF'S FORM was chosen on the experiment at 819a33c0, which held two (th
 window's 16 hand-offs 849 cycles as shared barriers (`mbarrier`) with suspending waits, 528 as named barriers of the
 two roles' threads. The suspending row's prediction held (760 to 940); the named row's missed (650 to 1,050): it took
 [`carry_window`](carry_window.md)'s finding, a fold warp's wait at its own warpgroup's rendezvous the same in both
-forms, for a hand-off between roles, where the shared barrier's waiter is suspended and woken. The kernel keeps the
-named form and the other is gone from it (the owner, 25 November 2026: "I don't want to maintain two forms, so we need
+forms, for a hand-off between roles, where the shared barrier's waiter is suspended and woken. The kernel holds the
+named form and not the other (the owner, 25 November 2026: "I don't want to maintain two forms, so we need
 to pick one after the barrier result comes in"). A WAIT THAT SPINS was not run (the owner, the same day: "the spinning
 will look free until it contends with real work, so probably the only worth doing now for sure if it's better is
 named barriers, and otherwise just keep spin in mind as something we can try if we see barriers as a problem in the

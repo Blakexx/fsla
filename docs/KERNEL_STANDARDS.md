@@ -478,7 +478,7 @@ line's `wgmma` steps (owed).
   straight-line block when all items are live (ptxas schedules across items) and a jump table (BRX)
   when one is. Both, selected by a uniform test, never one for all.
 - A convergence barrier or a forward conditional branch inside the innermost loop that issues MMAs: A BRANCH
-  INSIDE A STEP (`mma_loop_branches`, red since 2026-10-06; §27). The loop's own exit followed only by register
+  INSIDE A STEP (`mma_loop_branches`; §27). The loop's own exit followed only by register
   copies and an unconditional back-edge is its latch, the step's end, not inside it (2026-11-06,
   `docs/internals/tools/sass_gate.md#step-branches`). No kernel built before the rule still
   branches in a step, so the gate names no branch debt; a lab form that keeps its branches declares them (an
@@ -645,8 +645,7 @@ with masking by predication; ThunderKittens' producer and consumer warpgroups.
 4. REGISTERS ARE THE PIPELINING BUDGET, AND THE THRESHOLDS ARE NUMBERS. Allocation is in eights a thread against a
    scheduler's register partition, so the warps a scheduler a count buys is arithmetic (sm_90a's partition is a lab's to read).
    A component states its live-register cost; the gate prints the arm's distance to the next threshold.
-5. CONTROL BITS ARE THE COMPILER'S UNTIL THE GATE SAYS OTHERWISE. Patching yield and reuse bits gave Hopper 10%
-   once and was retired when the compiler learned the interleave (DeepGEMM). Nothing below ptxas is patched
+5. CONTROL BITS ARE THE COMPILER'S UNTIL THE GATE SAYS OTHERWISE. The compiler schedules the interleave itself (DeepGEMM's patch of yield and reuse bits no longer gains). Nothing below ptxas is patched
    unless the coverage reading shows the order right and only the bits wrong, and then as a measured artifact
    with its patch script under the same gate.
 ## <a id="s23-addendum-2"></a>§23 addendum 2 (law, 2026-09-18, from Blake's "either the simulator is wrong, or something is binding the kernel that shouldn't be. we need a way to find that out")
@@ -731,14 +730,10 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
    `[MACHINE]` rules take new letters as its labs run.
    b. `[COMPILER]` COLLECTIVES (`collective_branch`): a warp collective under control flow that depends on the thread —
-      a branch on the warp id, or a trip count the warp's role sets — compiles into a CALL into a convergence
-      subroutine (~1.65x the inline shuffle's cycles); under a branch on the block index or a kernel argument it stays
+      a branch on the warp id, or a trip count the warp's role sets — compiled on sm_86 into a CALL into a convergence
+      subroutine (~1.65x the inline shuffle's cycles) and on sm_90a holds one inline `WARPSYNC.COLLECTIVE` and no CALL
+      ([`docs/lab/collective_branch.md`](lab/collective_branch.md)); under a branch on the block index or a kernel argument it stays
       inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
-   q. `[COMPILER]` A PAST-THE-END REDUCTION STEP IS AN EXACT ZERO, NEVER A BRANCH (`drain`, sm_86; its sm_90a re-check is
-      owed): inside a warp's last trip a step past the union's end is issued as an exact zero, never branched around: a
-      branch around an add compiles to a predicated `red.global`, which ptxas wraps in a convergence region a request
-      (removing it took a drain 2,758 -> 1,623 cycles a warp-window on sm_86). A dead lane or step adds its zero at a
-      row of its CTA's own, never at one row every CTA shares.
    s. `[COMPILER]` A STEP'S BODY IS ONE BASIC BLOCK (`read_step` modes 6-8, the branch's): ptxas schedules within a
       block and does not speculate a memory operation, so `in ? load : 0`, `if (lane) atomic` and a predicated atomic
       in inline asm each compile to a branch with a convergence barrier, and a runtime `switch` selecting
@@ -747,9 +742,8 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
       unconditional (a pad's slot a real row, its value masked) and the adds of a value masked to zero; 1.56x with the
       whole sequence unrolled so its rings sit at fixed registers. Rotating a ring by copies in a rolled loop costs
       ~20 moves a step.
-   ee. A STREAMING PASS'S FLOOR COUNTS ITS WRITES (`facts_block`): the facts pass writes its bitlists (an eighth of
-      what it reads), union words and lists; against the read bytes alone its rate looked 0.81 of the peak on sm_86, against
-      the bytes it moves 0.92. Every streaming lab and gate prices the floor on read plus write bytes at a flat
+   ee. A STREAMING PASS'S FLOOR COUNTS ITS WRITES (a pass that writes moves more than it reads, and its rate
+      against the read bytes alone understates the stream). Every streaming lab and gate prices the floor on read plus write bytes at a flat
       stream's rate measured in the same run.
 
 ## <a id="s27"></a>§27 — A STEP IS ONE BLOCK, INTERLEAVED BY CONSTRUCTION (law, 2026-10-06, from Blake's "we should have lints and sass checks that enforce we properly interleave loops by default, and only override if justified")
@@ -977,8 +971,7 @@ The carry's rebuild passed every component gate and composed into a kernel whose
 busy 40-44% of the time at its two warps a scheduler: the readout's tile loops issue each `ldmatrix` one instruction
 before the MMA that reads it, about 200 registers stay live through every phase (so no phase has room for a second
 stage's operands), and four query heads a write head bought no time per query head. The instruments to see it existed
-and none was in the path: the pipe model read only loops named by function, whose names the
-rebuild deleted -- its floors pointed at nothing and nothing failed; the MMA gap was reported "until a lab fixes the
+and none was in the path: the pipe model read only loops named by function, and a floor that named no loop failed nothing; the MMA gap was reported "until a lab fixes the
 bound"; §28's per-phase reading and the carry's overlap row were owed; the two builds of a change were compared by
 unlocked times across runs; and a helper the common header had (`ops::fresh`) was reinvented in the carry. Components
 pass alone; the time goes in the composition, and no gate looked there. So the composition is designed first and

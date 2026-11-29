@@ -355,7 +355,7 @@ same result. THE BACKWARD IS SEVERAL LAUNCHES, each with its own partition: the 
 one-launch rule below binds the forward. NOT BUILT: the fused forward, the lo plane and the backward kernels; until the
 fused forward lands, the composition's CUDA entmax solve stands under the call, taking bf16 logits (the projection's
 output) and writing the bf16 stored form -- fp64 logits take the torch lowering, and CUDA logits of any other dtype are
-refused by name -- and it and the composition's CUDA training path are deleted with the fused forward's landing.
+refused by name -- and it and the composition's CUDA training path go with the fused forward's landing.
 
 Construction validates the whole declaration --
 widths in range, a buildable topology, a gain layout -- so a model the declaration cannot state fails on the line that built it (the one declaration it accepts and the solve refuses is named below).

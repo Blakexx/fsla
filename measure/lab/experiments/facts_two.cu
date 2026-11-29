@@ -2,7 +2,7 @@
 // reads every row once and a BUILD kernel that ranks from its intermediates, the call chunked and the two overlapped on
 // two CUDA streams -- come near its DRAM floor at k 4 and k 16, and what do its intermediates cost? METHOD: rows
 // [level-side, T, H, 256] u8 (level-side 0 the write list level, 1 the read list level, 2-3 voted only), each token's
-// head live in k random digits, as `facts_block`. STREAM: a CTA of eight warps a UNIT (window, level-side, head,
+// head live in k random digits, as the cell's. STREAM: a CTA of eight warps a UNIT (window, level-side, head,
 // 32-digit group): its 512 tokens' 32-byte runs by cp.async into a 16 KB window, the vote (bit words to a shared tile),
 // the tile unions, and on a list level-side the bit words out (one 2 KB run), the union words and the digits' stash
 // bases (META), and the group's STASH: each live entry's coefficient at its rank in its digit's token-ordered list, the

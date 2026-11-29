@@ -39,10 +39,9 @@ NOT BUILT against this one.
 
 STATUS: THE RULED TARGET OF 2026-11-29, NOT BUILT. The carry kernel is built from this page and then optimized as a
 hill climb (Blake, 2026-11-23: "if we know the general design then we should just implement it and optimize it as a
-hill climb rather than optimizing a lab kernel"). THE FORM CHANGED WHOLE ON 2026-11-29 (Blake: "we need to drop the
+hill climb rather than optimizing a lab kernel"). THE FORM (RULED 2026-11-29; Blake: "we need to drop the
 concept of groups"): no groups, an execution tile a side, the coefficients register A on both sides, the values and the
-image B. The code [today](#today) is the form before it; the internals pages that walk the code say where it is
-superseded, and [what the form overrides](#what-the-form-overrides) lists the forms gone. Every form says what it
+image B. The code [today](#today) is not yet this form; the internals pages that walk the code say where it differs. Every form says what it
 stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
 (priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
 and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, `carve.py` today's carve for
@@ -305,8 +304,8 @@ climb's aim: the climb removes what keeps the units from overlapping.
 DESK MODEL (`refine.py`, 2.04 GHz; no model of a measured timeline yet, so these are not the floor the target names):
 the design cell 148 us at 64K tokens, the adds binding (37 at 16K, 593 at 256K); the sparse cell 54 us, the shared-memory
 port binding; at `d_v` 32 the design cell 85 us. THE DENSE CELL IS THE SLOW ONE, about 1,650 us, issue-bound: its
-fold tile is 256 leaves (one A ring over the tile's M blocks), so the re-reads are gone, and the coefficient expansion
-and the den's sum fill the issue stream. The group form priced the same way is NOT IN THE REPO.
+fold tile is 256 leaves (one A ring over the tile's M blocks), so a tile reads each once, and the coefficient expansion
+and the den's sum fill the issue stream.
 
 ## The order of the build
 
@@ -349,23 +348,3 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
 - A PATTERN THAT IS SLOW (Blake, 2026-11-25: "we shouldn't overfit on one pattern, it's supposed to be generic. And if
   some patterns are bad, it's because those patterns themselves are bad, not the kenrel"): the kernel is one generic
   form for every pattern of masked and whole levels; how slow a pattern is decides whether it is worked on.
-
-## What the form overrides
-
-Gone with the 2026-11-29 form, each still in the code where [today](#today) says so:
-
-- EVERY GROUP FORM: a level-side's group size from its density, snapped to a power of two (R10; R25's group as a
-  layout); the leaf group as a side's unit and the mask pass's; the least set of 16 leaves and the raised sets; the
-  group schedule (the write side's leaf groups in its loop order, a group's CTAs by the read side); `whole` as the
-  group being the level.
-- THE CARVE BY DOUBLINGS: 512 leaves (`kCtaLeaves`) as a constant, apportioned by the doubling that saves the most
-  fetches, under a compile-time policy -- replaced by [the one cost model](#carve) over the leaf budget.
-- THE OPERANDS BEFORE: the values (channels) on M in the fold and the image's channels on M in the readout, every
-  operand in shared memory (ruled the same day, earlier); the coefficients a shared-memory tile, the fold's B; the
-  readout as the fold mirrored, its readers on N; the 64-channel value tile with zeroed channels at `d_v` 32.
-- THE READ SIDE'S OUTPUT PATH: the panel a read group in shared memory and the drain warps walking it as a ring -- now
-  [the fallback](#output-adds).
-- THE SUPPLY WARPGROUP BUILDING THE FOLD'S COEFFICIENTS (the held mask-form experiment's arms 2 and 3; its record is NOT
-  IN THE REPO), and the eight-warp fold-supply forms of the lab.
-- THE DEN AS THE RECURRENCE ON ONES, a value tile of ones as A; and the TODAY / TARGET register split (176, 104 and 56;
-  160, 104 and 88) of the three roles with drain warps.

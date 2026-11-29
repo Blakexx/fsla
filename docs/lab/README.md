@@ -9,9 +9,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 |---|---|
 | [`collective_branch`](collective_branch.md) | experiment |
 | [`smem_rates`](smem_rates.md) | experiment |
-| [`row_span`](row_span.md) | experiment |
 | [`vote_stash`](vote_stash.md) | experiment |
-| [`facts_block`](facts_block.md) | experiment |
 | [`facts_two`](facts_two.md) | experiment |
 | [`wgmma_regs`](wgmma_regs.md) | experiment |
 | [`bulk_drain`](bulk_drain.md) | experiment |
@@ -60,7 +58,6 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`carry_token`](carry_token.md) | experiment |
 | [`add_rate`](add_rate.md) | experiment |
 | [`slot_sum`](slot_sum.md) | experiment |
-| [`drain`](drain.md) | experiment |
 | [`step_queue`](step_queue.md) | experiment |
 | [`fold_forms`](fold_forms.md) | experiment |
 | [`gather_rate`](gather_rate.md) | experiment |
@@ -74,10 +71,10 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 <a id="carry"></a>Twenty experiments asked the carry's questions while its form moved; the library's own code is what
 [`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states today. An experiment is CURRENT EVIDENCE
 where a live document or law cites its record for the form the design holds, HISTORY where the form it measured is
-dead and only lab pages (or a "the forms before this one" paragraph) cite it. THE CARRY'S FORM CHANGED WHOLE ON
-2026-11-29 ([`architecture/hopper-carry.md`](../architecture/hopper-carry.md#what-the-form-overrides): no groups, an
+dead and only lab pages (or a "the forms before this one" paragraph) cite it. THE CARRY'S FORM IS RULED OF
+2026-11-29 ([`architecture/hopper-carry.md`](../architecture/hopper-carry.md): no groups, an
 execution tile a side, the coefficients register A on both sides, the values and the image B, a light supply, the
-readout's own adds): an experiment of a form it overrides is HISTORY (2026-11-29), its rates still quotable where a
+readout's own adds): an experiment of another form is HISTORY (2026-11-29), its rates still quotable where a
 row says so.
 
 | experiment | the question it answered | status | what cites it, or what superseded it |
@@ -121,9 +118,7 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
   record until then): `wgmma_regs` sm_90a (§2's 110-cycle narrowed step); `reg_trade` sm_90a (§5's trade of about 200 cycles a
   warp); `state_move`, `load_rate` and `value_gather` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row: the bulk
   copy 32.8 cycles, one warp's loads 33.0, four warps' 8.5); `intra_chain` sm_90a (§29 item 6's 985 cycles against 1,336);
-  `smem_rates` sm_90a, with its sm_86 record, history (Ampere is deleted; the shared-memory rates §29's price list is checked against); `facts_block` sm_90a,
-  its record sm_86, history (§26.3 `ee`: the floor counts the writes); `collective_branch` sm_90a, its record sm_86, history (§26.3 `b`: what the
+  `smem_rates` sm_90a (its prose and global-traffic table are sm_86's; the shared-memory rates §29's price list is checked against); `collective_branch` sm_90a (§26.3 `b`: what the
   inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
-- OWED, NOT RE-READABLE HERE: `drain` (sm_86, history; §26.3 `q`'s re-check on sm_90a is owed, and its experiment lives on the branch
-  `ampere`, no source in this tree); `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
+- OWED, NOT RE-READABLE HERE: `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
   sources not kept: their 13.5 compile is owed with the next `reg_trade` run).

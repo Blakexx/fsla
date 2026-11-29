@@ -102,8 +102,7 @@ groups ([`carry_groups.md`](carry_groups.md)); the coefficients are a round's by
   stage's 2,560 bytes, the eight 40 KB, a slot written by its stage's copies and read by its expansion, and written
   again by the stage two later, which is issued behind that expansion. A coefficient tile's warp
   writes it a chunk of a round and the chunk's steps read it, so the next expansion stands behind those steps' wait
-  (NOT BUILT: the steps; the one tile was the form the owner took on 2026-11-25, gone with the coefficient tile,
-  [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#what-the-form-overrides)).
+  (NOT BUILT: the steps).
 - <a id="supply"></a>THE FOLD'S SUPPLY, built: a fold warp lists its sets' live tokens and fetches their value lines.
   A SET is one leaf group of the fold's box, a group a level ([`carry_groups.md`](carry_groups.md#sets)); a fold holds
   `fold_sets` of them, a power of two. THE WARPS' SHARES ARE THE CARVE'S, NOT THE DATA'S: with four sets or more a
