@@ -17,10 +17,13 @@ LO = CELL + ", the lo plane"
 STORES = CELL + ", the stores alone, three CTAs an SM"
 STORES_TWO = CELL + ", the stores alone, two CTAs an SM"
 
-#: THE FLOOR (measure/floors/produce.work.json at measure/floors/h100.rates.json, warpline's floor): the cell's
-#: outputs at HBM's write rate, without and with the lo plane
+#: THE STORES' FLOOR, the form the stores' runs measured: the cell's outputs at HBM's write rate, without and with the
+#: lo plane
 FLOOR_US = 101.875
 LO_FLOOR_US = 186.55
+#: THE FLOOR with the level jobs' projection (measure/floors/produce.work.json at measure/floors/h100.rates.json,
+#: warpline's floor): the windows' tensor steps binding
+PROJECTION_FLOOR_US = 137.26
 
 #: each run's predictions, in the order they ran
 RUNS = (
@@ -172,6 +175,7 @@ RUNS = (
         "HBM's write rate): ~39K, ~337 us; the stores alone unchanged",
         (
             Claim(CELL, lambda R: R[CELL], 265.0, 330.0, "us"),
+            Claim(CELL + ": over its floor", lambda R: R[CELL] / PROJECTION_FLOOR_US, 1.93, 2.40, "times"),
             Claim(NO_STAGES, lambda R: R[NO_STAGES], 125.0, 170.0, "us"),
             Claim(LO, lambda R: R[LO], 300.0, 375.0, "us"),
             Claim(STORES_TWO, lambda R: R[STORES_TWO], 108.0, 122.0, "us"),

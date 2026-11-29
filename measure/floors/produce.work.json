@@ -1,7 +1,7 @@
 {
  "format": "warpline-work/1",
  "kernel": "skeleton<",
- "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), 4 warps; the CTA's x tile read from L2 once a job (from HBM once a call), the job's 256 rows of route_W from L2, shared by every CTA of the write head (a 512 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The value job's projection and the solve's issue land with their components",
+ "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), 4 warps; the CTA's x tile read from L2 once a job (from HBM once a call), the job's 256 rows of route_W from L2, shared by every CTA of the write head (a 512 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The route_W reads' 512 KB footprint is the cell's (hidden 256: a write head's 1,024 columns of 512 bytes; a footprint is a count, not a function of the parameters), and no stream_rate row measures it: it is priced by the 4 MB shared row, the nearest measured, a gap owed to stream_rate's next run (a smaller footprint reads no slower, so the floor's L2 share is an upper bound). The value job's projection and the solve's issue land with their components",
  "parameters": [
   "tokens",
   "H",
@@ -22,7 +22,7 @@
      },
      {
       "pattern": "shared",
-      "footprint": 524288,
+      "footprint": 4194304,
       "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
      }
     ],
@@ -49,7 +49,7 @@
      },
      {
       "pattern": "shared",
-      "footprint": 524288,
+      "footprint": 4194304,
       "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
      }
     ],
@@ -92,7 +92,7 @@
   ]
  ],
  "serial": {
-  "math 0/phase.window": "both warpgroups step on each job's shared stages and then solve and store at once: a job's window and its epilogue run in series on a warpgroup (the half-job offset that would overlap them is the composition's lever, docs/lab/produce_skeleton.md#forward)",
-  "math 1/phase.window": "both warpgroups step on each job's shared stages and then solve and store at once: a job's window and its epilogue run in series on a warpgroup (the half-job offset that would overlap them is the composition's lever, docs/lab/produce_skeleton.md#forward)"
+  "math 0/phase.epilogue": "the epilogues' stores run after their job's solve with the tensor pipe idle: both warpgroups step on each job's shared stages and then solve and store at once (the half-job offset that would run one's epilogue under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)",
+  "math 1/phase.epilogue": "the epilogues' stores run after their job's solve with the tensor pipe idle: both warpgroups step on each job's shared stages and then solve and store at once (the half-job offset that would run one's epilogue under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)"
  }
 }

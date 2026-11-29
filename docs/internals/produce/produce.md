@@ -168,11 +168,13 @@ step.
 <a id="floor"></a>
 ## The floor
 
-[`measure/floors/produce.work.json`](../../../measure/floors/produce.work.json) declares the skeleton's work at the cell
-`layer-alt-entmax1.5-256x256-T65536-h4`, its outputs' 323.0 MB written to HBM, and
-[`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's stream rates from the lab's `stream_rate`:
-warpline's floor is 101.9 us, `hbm.write` binding. The
-solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
+[`measure/floors/produce.work.json`](../../../measure/floors/produce.work.json) declares the kernel's work at the cell
+`layer-alt-entmax1.5-256x256-T65536-h4` -- the windows' level-job projection (their m64n64k16 steps, `x` read from L2
+once a job, `route_W` from L2) and the epilogues' outputs, 323.0 MB written to HBM -- and
+[`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's rates (the streams the lab's `stream_rate`'s,
+the tensor row `wgmma_width`'s): warpline's floor is 137.3 us, the tensor row binding (the epilogues' writes alone
+101.9 us). The weights' 512 KB shared footprint has no measured row and is priced by the 4 MB one, a gap owed to
+`stream_rate`. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
 (the lab kernel's run).
 
 <a id="budget"></a>
