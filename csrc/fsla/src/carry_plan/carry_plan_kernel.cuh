@@ -695,12 +695,16 @@ __device__ inline void write_item(const Args& a, const Walk& k, const std::uint3
   const int ranges = width >> carry_bits(extent), lane = tid & 31;
   auto* const out = reinterpret_cast<std::uint32_t*>(workspace + a.layout.region[k.slot]);
   const int words = a.region_words;
+  //: the lane's row, once an item: its base, its rotation and the digits' mask (no rotation and every digit at 32 digits or more), as `staged_at`
+  const bool narrow = bits < 5;
+  const std::uint32_t* const row = rows + lane * (narrow ? width : width + 1);
+  const int rot = narrow ? lane >> (5 - bits) : 0, mask = narrow ? width - 1 : -1;
 #pragma unroll 1
   for (int r = tid >> 5; __any_sync(kFull, r < ranges); r += kWarps) {
     std::uint32_t w = 0;
+    const int first = r * extent + rot;
 #pragma unroll 1
-    for (int j = 0; __any_sync(kFull, j < extent); ++j)
-      w |= rows[staged_at(lane, r * extent + j, bits)];
+    for (int j = 0; __any_sync(kFull, j < extent); ++j) w |= row[(first + j) & mask];
     out[(k.head * ranges + r) * words + k.block * kItemWords + lane] = w;
   }
 }
