@@ -19,6 +19,8 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`reg_five`](reg_five.md) | experiment |
 | [`row_ring`](row_ring.md) | experiment |
 | [`wgmma_rate`](wgmma_rate.md) | experiment |
+| [`wgmma_selfpipe`](wgmma_selfpipe.md) | experiment |
+| [`carry_roles`](carry_roles.md) | experiment |
 | [`stamp_cost`](stamp_cost.md) | experiment |
 | [`clock_time`](clock_time.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
