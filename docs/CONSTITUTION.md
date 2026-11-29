@@ -299,7 +299,7 @@ card; the milestone carries the drift guards (lints, docs).
 <a id="r20"></a>
 ## R20. The ownership unit is the CTA's carve
 
-THE CARVE IS CHOSEN by the carry's one cost model ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)), an exhaustive search over the box shapes that fill the leaf budget (the accumulators over `d_v`), the storage-innermost level at least 16 digits. The 512 leaves as a constant, the apportionment by doublings, the groups' sizes and a set's least below are the code's, not the design's.
+THE CARVE IS CHOSEN by the carry's one cost model ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)), an exhaustive search over the box shapes that fill the leaf budget (the accumulators over `d_v`), the storage-innermost level at least 16 digits. The 512 leaves as a constant, the apportionment by doublings, the groups' sizes and a set's least below are no form this tree builds: the carry has no groups ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)) and the search, not an apportionment, gives the box.
 
 A CTA OWNS ITS CARVE, on hopper 512 leaves, a power-of-two extent a level (Blake, 2026-11-24: "The cta actually owns 512
 leaves, not 256, with the exception of scaling down, and we are just partioning them during fold due to register limits.
@@ -322,9 +322,10 @@ otherwise write dense"). A group and the carve nest on every level and a group m
 is the multiple rule, which we can guarantee via padding"): the CTAs inside one combination of the write side's groups
 see one token schedule and are taken together. A smaller carve is the last resort under shared memory ("A box need not be 256 leaves we will scale
 them down if we are forced to"). What a split along another level would share, and what uneven halves cost, are not
-measured. The rule is one function the kernels call on the call's densities
-([`carry_work.md`](internals/common/plan/carry_work.md), [`prefill_launch.md`](internals/common/plan/prefill_launch.md); the
-kernels are owed: [`open-work.md`](open-work.md#the-surface), row A-f). A CTA loads and stores its carve at entry and
+measured. The carve is one function of the call's densities, the work function's search, run on the device once a call by
+the planning launch ([`carry_work.md`](internals/common/plan/carry_work.md), [`carry_plan.md`](internals/carry_plan/carry_plan.md);
+the host's half [`prefill_launch.md`](internals/common/plan/prefill_launch.md); the kernels are owed:
+[`open-work.md`](open-work.md#the-surface), row A-f). A CTA loads and stores its carve at entry and
 exit, so its read-side warps' union and its write-side warps' union are the same leaves; the CTA's carve is the SM's at one
 CTA per SM, the goal (R15). Where the accumulator lives (registers, tensor memory) changes how a warp touches its
 share, never who owns what.
