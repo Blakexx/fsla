@@ -713,10 +713,8 @@ struct Step {
     }
   }
 
-  //: THE STEP'S VISITS, the kernel's body: the CTA takes visits by the queue's cursor until none is left -- each a
-  //: write head's prologue (a CTA barrier after each of its parts), its warps' walks and its finish -- and the last
-  //: CTA out resets the queue; `tracer.phase(site)` marks each part of a visit (the kernel's tracer marks nothing, the
-  //: lab's stamps a timeline) -- see docs/internals/decode/decode.md#queue
+  //: THE STEP'S VISITS, the kernel's body and the lab's, `tracer` marking each part of a visit -- see
+  //: docs/internals/decode/decode_kernel.md#run
   template <class Tracer>
   __device__ __forceinline__ void run(const Tracer& tracer) const {
     int32_t* const cursor = p.queue + 3 * p.bh_w;

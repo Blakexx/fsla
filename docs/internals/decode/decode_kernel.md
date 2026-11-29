@@ -1,7 +1,7 @@
 # `csrc/fsla/src/decode/decode_kernel.cuh` — the step's components
 
-The decode step's device code, one struct `Step<Bt, DV, LEVELS, GROUP>` whose methods are its components; the kernel that
-composes them, its launch and its host entry are [`decode.md`](decode.md), the floor its bytes are priced against
+The decode step's device code, one struct `Step<Bt, DV, LEVELS, GROUP>` whose methods are its components and whose
+`run` composes them ([below](#run)); the kernel around `run`, its launch and its host entry are [`decode.md`](decode.md), the floor its bytes are priced against
 [`decode_floor.md`](decode_floor.md). Symbols as `decode.md`'s: `B_l` a level's width, `D` the levels, `G` the read heads a
 write head, `DV` the arm's value width, an atom 16 leaves.
 
@@ -9,7 +9,7 @@ write head, `DV` the arm's value width, an atom 16 leaves.
 
 `decode_kernel.cuh` holds the step's device code as one struct, `Step<Bt, DV, LEVELS, GROUP>`: the arm's shape, its
 shared memory and a method a component (`docs/KERNEL_STANDARDS.md#s19`: a component is a device function of one job).
-`decode.cu`'s kernel composes them: a CTA takes a visit (a write head) by the queue's cursor, runs the PROLOGUE (the
+`run` composes them ([below](#run)): a CTA takes a visit (a write head) by the queue's cursor, runs the PROLOGUE (the
 stage, the lists, the terms, a CTA barrier after each), then every warp WALKS on its own (no CTA barrier inside the
 walk), then the FINISH. Symbols: `S = 1 + G` sides (the write head and its `G` read heads); `R = sum_l B_l` a side's
 digits; a CHUNK is 32 digits of one level (`C = sum_l ceil(B_l / 32)` a side); `kLanes = DV / 8` lanes hold a leaf
@@ -135,6 +135,14 @@ stores predicated off). When the claims run out the warp commits empty items unt
 
 The walk at `G = 1` is the one built ([`decode.md#build-order`](decode.md#build-order)); the arms of `G > 1` compile
 the prologue and the finish over the read union and a stub walk.
+
+## <a id="run"></a>The composition, `run`
+
+`Step::run(tracer)` is the step's body: the kernel `decode_step_kernel` is its launch's two edges around it, and the
+lab's `decode_step` runs it under a clock. Each visit's parts -- the prologue, the walk, the finish (`Phase`) -- are
+marked by `tracer.phase(part)`: the kernel's tracer (`NoPhases`) marks nothing, the lab's stamps a warp's timeline, so
+the lab times the library's composition itself. The visits' loop, the queue's words and the exit are
+[`decode.md#queue`](decode.md#queue)'s.
 
 ## <a id="sass-read"></a>The SASS, read on the desk
 
