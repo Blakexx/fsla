@@ -386,7 +386,7 @@
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "c17c12865998a85b", "target": "docs/architecture/hopper-carry.md#output-adds"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "a3545bfeed726528", "target": "docs/architecture/hopper-carry.md#supply"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "6e717849ace90bfb", "target": "docs/architecture/hopper-carry.md#supply-open"},
-  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "49109b75827351f1", "target": "docs/architecture/hopper-carry.md#target"},
+  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "4d26774821bf", "reviewed": true, "sha256": "e6278633fe966ebe", "target": "docs/architecture/hopper-carry.md#target"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "468562051890f988", "target": "docs/architecture/hopper-carry.md#the-calls-shape"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "69202f554cdd334e", "target": "docs/architecture/hopper-carry.md#the-cta"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "3a285999907dec15", "target": "docs/architecture/hopper-carry.md#the-execution-tile"},

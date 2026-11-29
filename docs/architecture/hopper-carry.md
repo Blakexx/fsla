@@ -276,9 +276,9 @@ climb's aim: the climb removes what keeps the units from overlapping.
 
 DESK MODEL (`refine.py`, 2.04 GHz; no model of a measured timeline yet, so these are not the floor the target names):
 the design cell 148 us at 64K tokens, the adds binding (37 at 16K, 593 at 256K); the sparse cell 54 us, the shared-memory
-port binding; at `d_v` 32 the design cell 85 us. THE DENSE CELL IS THE SLOW ONE, about 1,650 us, issue-bound: the
-64-leaf fold-tile cap the pool forces makes each tile re-read every token's bytes and values, and the den's sum adds to
-the issue stream. The group form priced the same way is NOT IN THE REPO.
+port binding; at `d_v` 32 the design cell 85 us. THE DENSE CELL IS THE SLOW ONE, about 1,650 us, issue-bound: its
+fold tile is 256 leaves (one A ring over the tile's M blocks), so the re-reads are gone, and the coefficient expansion
+and the den's sum fill the issue stream. The group form priced the same way is NOT IN THE REPO.
 
 ## The order of the build
 
