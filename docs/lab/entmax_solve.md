@@ -6,9 +6,9 @@ Mirrors `measure/lab/experiments/entmax_solve.cu`, an experiment of the lab
 Which method solves the producer's entmax-1.5 threshold fastest on a `wgmma` m64n256 accumulator, held to fp64's
 outputs? The solve's method is a free axis (Blake, 2026-11-28: any method, chosen by measured speed, held to the
 producer's accuracy class against the fp64 oracle). This tree's library threshold sorts the row (`threshold` in
-`csrc/fsla/src/entmax/entmax.cuh`); the producer's design solved it by Newton from the left (its 2026-11-27 decision, which that ruling supersedes), and that
-form -- from -2, the settled count a second pass, both of a thread's tokens in one interleaved pass -- is this
-experiment's own `today` arm, the baseline every other arm's cycles are read against. The experiment times it beside the other arms on
+`csrc/fsla/src/entmax/entmax.cuh`); this experiment's `today` arm is Newton from the left -- from -2, the settled
+count a second pass, both of a thread's tokens in one interleaved pass -- the baseline every other arm's cycles are
+read against. The experiment times it beside the other arms on
 the same tokens: a one-pass support test, Halley, two better starts, the SUPPORT-FIRST solve, and the hill climb's five
 from start 8, the first run's fastest ([the climb](#the-climb)): Halley from it, THE JUMP from it, the jump from the
 threshold of 16 or 32 BINS' maxima, and the 16 bins' jump steered by a HALF-PRECISION pass.
@@ -87,7 +87,7 @@ A TOKEN STALLS AT fp32's RESOLUTION (found on the desk, `python measure/lab/desk
 start): a value 4e-7 below `tau*` stays a member, `F` rounds to 0, Newton's step no longer moves, and neither the least
 test nor today's count passes -- the token reached the cap with its threshold 1.5 off. Every one-pass arm also settles
 where `F <= 0`: the bound is then within rounding of `tau*` and the stalled member's level is ~0 on either side.
-The `today` arm keeps that decision's form without the settle, as the baseline; its -2 start meets no stall on these tokens.
+The `today` arm keeps its form without the settle, as the baseline; its -2 start meets no stall on these tokens.
 
 ## The floor, by class
 
@@ -119,10 +119,10 @@ shuffles and step.
 The support-first 32's fixed part is 1,414 `FMNMX` (the lane's network ~1,216, the quad's merge 144): two and a half
 passes of work before the first pass, which it saves only where Newton needs more than ~3. THE ALU'S RATE IS THE
 DECIDING PRICE: the CUDA C++ Programming Guide gives compare, minimum and maximum 64 a clock an SM at compute
-capability 9.0, half the FMA pipe's 128; ASSUMED here to hold for `FMNMX` and `FSETP` (no lab row measures it). At
-that rate a pass stays issue-bound (296 ALU instructions, 592 cycles under its 761) and the networks do not
-(support-first 32's 1,450 are 2,900 cycles against its 1,889 issued). The collapsed tokens decide it: the free test
-settles every warp there, so the support-first rows time the network alone.
+capability 9.0, half the FMA pipe's 128, and it HOLDS for `FMNMX` on the H100 ([measured](#measured): support-first 32 on
+the collapsed tokens, the network alone, takes 1.12 x its half-rate floor and 1.72 x its issue floor). At that rate a
+pass stays issue-bound (296 ALU instructions, 592 cycles under its 761) and the networks do not (support-first 32's
+1,450 are 2,900 cycles against its 1,889 issued).
 
 ## Accuracy against the fp64 oracle (desk)
 
@@ -186,7 +186,7 @@ unmeasured): the cycles of start 8, support-first 16 and support-first 32, the a
 passes put more than half on the ALU pipe; today, least, Halley and start 4 rest on (a) and (b) alone, so a miss of (c)
 leaves them standing. The check's rows rest on none of these.
 
-## Measured
+## <a id="measured"></a>Measured
 
 MEASURED (H100 80GB HBM3, a Nebius box, driver 580.196.07, the experiment at `1bf0fc81`; 2026-11-29, 7 repetitions,
 every one of the 28 checks ok; sample `20261129T151346Z-340550-237468a2`, cycles a block the median; the passes the

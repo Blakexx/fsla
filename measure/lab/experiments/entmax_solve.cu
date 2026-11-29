@@ -1,10 +1,10 @@
 // measure/lab/experiments/entmax_solve.cu -- QUESTION: which method solves the producer's entmax-1.5 threshold fastest
 // on a `wgmma` m64n256 accumulator's rows, held to fp64's outputs: today's Newton from the left, Newton with a one-pass
 // support test, Halley, Newton from a better start, or the SUPPORT-FIRST solve (each lane's top candidates, the
-// threshold exact on them in closed form, the support verified, a bracketed fallback where it is larger), or the hill
-// climb's from start 8 (Halley; THE JUMP, a pass's next bound the closed form from the left and the larger lower bound
-// from the right, each pass testing its side; the threshold of each lane's BINS' maxima as the start; one
-// half-precision steering pass before the first)? THE
+// threshold exact on them in closed form, the support verified, a bracketed fallback where it is larger), Halley from 8
+// candidates, or THE JUMP (a pass's next bound the closed form from the left and the larger lower bound from the right,
+// each pass testing its side) from 8 candidates, from the threshold of each lane's BINS' maxima, or from the bins after
+// one half-precision steering pass? THE
 // MATHEMATICS: a row shifted by its max (`x = z - max`) has the level `((x - tau) / 2)_+^2`, and `f(tau)
 // = sum level - 1` is convex, decreasing and piecewise quadratic with root `tau*` in `[-2, 0)`. At a bound `lo`, with `n`,
 // `P`, `Q` the count, sum and sum of squares of `{x > lo}`, `F = Q - 2 P lo + n lo^2 - 4` is `4 f(lo)`, `G = P - n lo` is
@@ -42,13 +42,13 @@ namespace entmax_solve {
 constexpr int kWidth = 256, kBlockRows = 64, kValues = 128, kCap = 16, kWG = 2;
 enum Kind : int { kRandom = 0, kNear, kCollapsed, kLarge, kKinds };
 const char* kKindName[kKinds] = {"random", "near the boundary", "a collapsed support", "five times the scale"};
-//: THE ARMS: today's Newton (the producer design's 2026-11-27 form: from -2, the settled count a second pass); Newton with the
+//: THE ARMS: today's Newton (from -2, the settled count a second pass); Newton with the
 //: least test (one pass a step); Halley, bracketed, with the least test; Newton from the threshold of each lane's top 1 or
 //: top 2 (4 or 8 candidates a row); the support-first solve on each lane's top 4 or top 8 (16 or 32 candidates a row)
-//: THE CLIMB'S ARMS (from start 8, the first run's fastest): Halley from the 8 candidates; THE JUMP from the 8
-//: candidates (a pass's next bound the closed form from the left, the larger lower bound from the right, each pass
-//: testing its side); the jump from the threshold of each lane's 4 or 8 BINS' maxima (16 or 32 candidates a row, the
-//: max's own one FMNMX a value, no top-2 network); and the 16 bins' jump steered first by one HALF-PRECISION pass
+//: THE ARMS FROM 8 CANDIDATES AND FROM BINS: Halley from the 8 candidates; THE JUMP from the 8 candidates (a pass's next
+//: bound the closed form from the left, the larger lower bound from the right, each pass testing its side); the jump
+//: from the threshold of each lane's 4 or 8 BINS' maxima (16 or 32 candidates a row, the max's own one FMNMX a value, no
+//: top-2 network); and the 16 bins' jump steered first by one HALF-PRECISION pass
 enum Arm : int {
   kNewton = 0, kLeast, kHalley, kStart4, kStart8, kSupport16, kSupport32,
   kStart8Halley, kStart8Jump, kBins16Jump, kBins32Jump, kBins16Half, kArms
@@ -444,7 +444,7 @@ __global__ void __launch_bounds__(128 * kWG, 1)
     for (int step = skip ? kCap : 0; step < kCap; ++step) {
       bool settled = true;
       if constexpr (ARM == kNewton) {
-        //: TODAY'S PASS (that form, interleaved): both rows' sums in one pass, two chains a sum, the six sums'
+        //: TODAY'S PASS (interleaved): both rows' sums in one pass, two chains a sum, the six sums'
         //: shuffles together, then both rows' settled counts in a second pass
         float n[2][2] = {}, P[2][2] = {}, Q[2][2] = {};
 #pragma unroll

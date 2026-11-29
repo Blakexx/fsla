@@ -1,4 +1,4 @@
-"""THE DESK OF `entmax_solve` (measure/lab/experiments/entmax_solve.cu, docs/lab/entmax_solve.md): the experiment's seven arms in
+"""THE DESK OF `entmax_solve` (measure/lab/experiments/entmax_solve.cu, docs/lab/entmax_solve.md): every arm of the experiment's `enum Arm` in
 numpy float32, as the device runs them, on the experiment's own tokens (`gen` is the host `fixture`'s generator, bit for bit).
 `python measure/lab/desks/entmax_solve.py passes [rows]` prints each arm's passes a token, a warp (16 tokens' vote) and a block
 (4 warps' most), the tokens with no pass, the threshold against fp64's and the levels off the stored values' clause, and writes
