@@ -48,7 +48,8 @@ def fixture(name: str, **params) -> Fixture:
 
 
 class Refused(RuntimeError):
-    """A timed row that cannot be an entry: its server stopped, it reaches no such row, or the row's outputs are not checked."""
+    """A timed row that cannot be an entry: its server stopped, it reaches another count of timed rows than its BUILD declares,
+    or the plain run would refuse the row (`tools/lab_verified.py`)."""
 
 
 class Server:
@@ -121,8 +122,8 @@ def server(experiment: str) -> Server:
 
 def timed(cell, params):
     """A TIMED ROW AS A TIMING ENTRY: row `params["row"]` (its ordinal, the order `Bench::timed` reached it) of
-    `params["experiment"]`, served by the experiment's binary; refused where the binary reaches no such row or the row's
-    outputs are not verified."""
+    `params["experiment"]`, served by the experiment's binary; refused where the binary reaches another count of timed rows
+    than `params["rows"]`, its BUILD's, or the row's outputs are not verified."""
     from fsla_devtools.timing import Timed
 
     experiment, k = params["experiment"], int(params["row"])
