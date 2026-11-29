@@ -70,8 +70,7 @@ SUM: the state, the same however the call is cut, and the call's output, assembl
 (`step_tokens_within`, with `heads` no limit); only where one window of every head does not fit, one window and the most write heads whose one window
 fits; none (`tokens == 0`) where one window of one write head does not fit. Each count is `parts_within(limit, part)`, `(limit - R) / (part - R)`: the
 workspace's record (`R`, `kPlanHeadBytes`, 256 bytes) is a step's once, so a part -- a window of every head, `step_bytes(shape, 1, window)`, or a write
-head's window, `step_bytes(write_head_of(shape), 1, window)` -- is its step's bytes less the record (the carry's commit a04803cf made the workspace the
-planning launch's; its policy divided by a part's whole bytes, the record counted a part, and refused the last part where the limit held it). The owner (2026-11-26): "i think its reasonable to support a segmentationpolicy primtive that has like max_tokens,
+head's window, `step_bytes(write_head_of(shape), 1, window)` -- is its step's bytes less the record. The owner (2026-11-26): "i think its reasonable to support a segmentationpolicy primtive that has like max_tokens,
 max_heads, null meaning no limit".
 
 ## <a id="entries"></a>The entries
