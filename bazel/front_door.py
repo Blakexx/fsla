@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""THE FRONT DOOR STUB, this repository's `bazel/bazel`: bazelisk runs it (the wrapper the
+"""THE FRONT DOOR STUB, every FSLA repository's `bazel/bazel`, a copy of this file: bazelisk runs it (the wrapper the
 repository's `.bazeliskrc` names) in place of the Bazel it downloaded, and it runs fsla-devtools' front door
 (`fsla_devtools.graph.front_door`) for its checkout from THE fsla-devtools COMMIT THE CHECKOUT PINS -- its
 `MODULE.bazel`'s `git_override` of `fsla_devtools` -- checked out once a commit under the machine's build cache
 (`host.build_cache`'s `devtools/<commit>`: a shallow fetch of the pin's remote, its files read-only), so a checkout runs
 the devtools its lock was written against and a move of fsla-devtools' master changes no other repository's graph. The
 dev config's `workspace.devtools` is the explicit override, for developing fsla-devtools itself: the checkout it names
-(a worktree of fsla-devtools) runs instead, and the front door hands that checkout to the graph as the module.
+(a worktree of fsla-devtools) runs instead, and the front door hands that checkout to the graph as the module. In
+fsla-devtools itself the checkout runs its own front door and nothing overrides it.
 
 `python3 bazel/bazel --bootstrap`, before `bazel` exists, is the machine's one step outside the graph
-(`fsla_devtools.pinned`). Standard library only: it runs before any environment exists."""
+(`fsla_devtools.pinned`). Standard library only: it runs before any environment exists. Every repository's copy is
+this file byte for byte, and its gate's `stub_test` fails on a difference."""
 from __future__ import annotations
 
 import fcntl
@@ -36,6 +38,12 @@ def section(name: str) -> dict:
     pointer = os.environ.get(POINTER)
     path = (Path(pointer).expanduser() if pointer else Path.home() / ".config" / "fsla") / f"{name}.json"
     return json.loads(path.read_text()) if path.is_file() else {}
+
+
+def is_devtools(root: Path) -> bool:
+    """Whether the checkout at `root` is fsla-devtools itself (its module file declares the module)."""
+    module = root / "MODULE.bazel"
+    return module.is_file() and re.search(r'^module\(\s*name\s*=\s*"fsla_devtools"', module.read_text(), re.M) is not None
 
 
 def pin(root: Path) -> tuple[str, str]:
@@ -94,8 +102,10 @@ def checkout(commit: str, remote: str) -> Path:
 
 
 def devtools(root: Path = ROOT) -> Path:
-    """The fsla-devtools checkout the front door of the checkout at `root` runs from: the dev config's
-    `workspace.devtools` where it names one (the override), else the pinned commit's (`checkout`)."""
+    """The fsla-devtools checkout the front door of the checkout at `root` runs from: fsla-devtools' own in itself, else
+    the dev config's `workspace.devtools` where it names one (the override), else the pinned commit's (`checkout`)."""
+    if is_devtools(root):
+        return root
     override = section("workspace").get("devtools")
     if override:
         path = Path(override).expanduser()

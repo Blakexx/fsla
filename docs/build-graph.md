@@ -42,8 +42,8 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 bazelisk runs `bazel/bazel` (`bazel/front_door.py`; the wrapper directory `.bazeliskrc` names, in place of
 bazelisk's default `tools/`) in place of the Bazel it downloaded, so every Bazel command
 in a checkout -- typed, or run by a tool -- goes through it. It runs under the machine's `python3` before any venv
-exists: fsla-devtools' stub (every FSLA repository's `bazel/bazel` follows fsla-devtools' own), a stub of the
-standard library that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA repository's) from
+exists: fsla-devtools' stub (every FSLA repository's `bazel/bazel` is fsla-devtools' own, byte for byte, which `//:stub`,
+fsla-devtools' `stub_test`, holds this copy to), a stub of the standard library that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA repository's) from
 THE COMMIT `MODULE.bazel` PINS (its `git_override` of `fsla_devtools`, checked out once under the build cache's
 `devtools/<commit>`), so this checkout runs the devtools its lock was written against -- the dev config's
 `workspace.devtools` the explicit override, for developing fsla-devtools -- and, run by `python3` before `bazel`
