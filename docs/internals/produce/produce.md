@@ -49,14 +49,15 @@ word, so every word has one writer and no CTA waits on another (R22). A share pa
 ## The roles
 
 Two MATH warpgroups, 64 tokens each, then one LOADER warpgroup: the math warpgroups issue the projection's steps on
-one tensor pipe and run their epilogues on their own registers; the loader's thread 0 keeps the ring full. The loader is
-a warpgroup so that its registers can move: `setmaxnreg` trades whole warpgroups. The SOLVE needs them. A job's 128
-accumulators at the 256-wide class, plus the solve's working set, take ~200 registers a thread, and ptxas sizes a
-CTA's entry count by whole warpgroups (65,536 over 384 threads: 168). So the loader lowers itself to 40 and each math
-warpgroup raises itself to what the card's register file leaves it (`Registers<Bt, CTAS>`: 232 on the H100's 64K),
-each role's whole body inside its own branch ([reg_trade](../../lab/reg_trade.md): the form ptxas honours, ~200
-cycles a warp once). One CTA an SM: at two, the file leaves a math thread 104, under the solve's 200
-(`kSolveRegisters`), and `Registers` refuses the instantiation at compile time (R22: that shape leaves the set).
+one tensor pipe and run their epilogues on their own registers; the loader's thread 0 keeps the ring full. The loader
+is a warpgroup so that its registers can move: `setmaxnreg` trades whole warpgroups. The SOLVE needs them. A job's 128
+accumulators at the 256-wide class, plus the solve's working set, take more than 200 registers a thread, and ptxas
+sizes a CTA's entry count by whole warpgroups (65,536 over 384 threads: 168). So the loader lowers itself to 40 and
+each math warpgroup raises itself to what the card's register file leaves it (`Registers<Bt, CTAS>`: 232 on the H100's
+64K), each role's whole body inside its own branch ([reg_trade](../../lab/reg_trade.md): the form ptxas honours, ~200
+cycles a warp once). One CTA an SM: at two, the file leaves a math thread 104, under the 232 the solve is built and
+shown spill-free at (`kSolveRegisters`), and `Registers` refuses the instantiation at compile time (R22: that shape
+leaves the set).
 
 <a id="ring"></a>
 ## The ring

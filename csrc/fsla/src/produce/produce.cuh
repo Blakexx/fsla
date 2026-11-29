@@ -36,8 +36,8 @@ constexpr int kMathWarps = kMathThreads / 32;
 constexpr int kThreads = kMathThreads + kGroupThreads;
 //: FIXED by the loader's one thread of work: its warpgroup's registers a thread after the trade
 constexpr int kLoaderRegisters = 40;
-//: FIXED by the solve: the widest class's 128 accumulators and the solve's working set (its lab arms: 163-212)
-constexpr int kSolveRegisters = 200;
+//: FIXED by the solve: the registers its widest class is built and shown spill-free at (128 accumulators and its set)
+constexpr int kSolveRegisters = 232;
 //: FIXED by the ISA: the most registers a thread holds (255), by `setmaxnreg`'s eights
 constexpr int kMostRegisters = 248;
 
