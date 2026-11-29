@@ -238,14 +238,15 @@ def _cuda_unit_impl(ctx):
             resource_set = resource_set,
             exec_group = _group(parses_torch, len(arch_flags) // 2),
         )
-        #: the unit's SASS, one text a unit by the graph's own disassembler: read where a SASS diff is wanted (`bazel build :<name>_sass`)
+        #: the unit's SASS, one text a unit by the graph's own disassembler: read where a SASS diff is wanted (`bazel build :<name>_sass`);
+        #: cuobjdump runs the pinned toolkit's nvdisasm, found on the search path, so the action hands it in and puts its directory first
         listing = ctx.actions.declare_file("_objs/%s/%s.sass" % (ctx.label.name, stem))
         ctx.actions.run_shell(
             inputs = [obj],
-            tools = [ctx.file._cuobjdump],
+            tools = [ctx.file._cuobjdump, ctx.file._nvdisasm],
             outputs = [listing],
-            command = "\"$1\" -sass \"$2\" > \"$3\"",
-            arguments = [ctx.file._cuobjdump.path, obj.path, listing.path],
+            command = "PATH=\"$(cd \"$(dirname \"$4\")\" && pwd):$PATH\" \"$1\" -sass \"$2\" > \"$3\"",
+            arguments = [ctx.file._cuobjdump.path, obj.path, listing.path, ctx.file._nvdisasm.path],
             mnemonic = "CudaSass",
             progress_message = "The SASS of %s" % src.path,
         )
@@ -292,6 +293,7 @@ _cuda_unit = rule(
         "_script": attr.label(default = "//bazel:cuda_compile.py", allow_single_file = True),
         "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, cfg = "exec"),
         "_cuobjdump": attr.label(default = "@cuda_tools//:bin/cuobjdump", allow_single_file = True, cfg = "exec"),
+        "_nvdisasm": attr.label(default = "@cuda_tools//:bin/nvdisasm", allow_single_file = True, cfg = "exec"),
     },
     fragments = ["cpp"],
     toolchains = use_cc_toolchain(),
