@@ -357,8 +357,8 @@ struct Step {
   }
 
   //: THE TERMS: the touched set as LEVELS + 1 disjoint products of the lists, a lane a term -- its lists, their
-  //: lengths' inverses, its units, its positions (a whole atom each, or a lane group's atom each), its first position
-  //: and its end -- see docs/internals/decode/decode_kernel.md#terms
+  //: lengths' inverses, its units, its first position and whether it is whole; its end, from its positions, into the
+  //: control words -- see docs/internals/decode/decode_kernel.md#terms
   __device__ __forceinline__ void make_terms() const {
     if (warp != 0) return;
     //: a lane past the terms computes and stores the last term's words, and counts nothing in the scan

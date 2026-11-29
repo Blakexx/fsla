@@ -110,8 +110,9 @@ neighbouring pages). A term is WHOLE when every run of its inner list is full: a
 otherwise a position is `kGroups` consecutive atoms, a lane group's each, its live leaves copied as pieces (the two
 measured patterns of decode_ring: WRITE_ALL / READ_ALL and WRITE_ONE / READ_ONE by the PIECES ring). Warp 0 builds the
 term table, a lane a term: its lists, the split levels' lengths and their inverses (every level's but the outermost,
-[below](#exact)), its units, its positions and its first position, and its END (its inclusive count) into the control words, the terms' ends side by side so a position finds its
-term in 16-byte loads (one to `D` 3, two at `D` 4); the last term's end is the head's positions.
+[below](#exact)), its units, its first position and whether it is whole; its positions (a whole atom each, or a lane
+group's atom each) give its END, its inclusive count, which goes into the control words, the terms' ends side by side so
+a position finds its term in 16-byte loads (one to `D` 3, two at `D` 4); the last term's end is the head's positions.
 
 ## <a id="exact"></a><a id="resolve"></a>Exact mixed radix
 
