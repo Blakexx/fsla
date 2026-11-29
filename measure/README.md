@@ -28,8 +28,8 @@ measured and stored by `bazel run` (`bazel run //measure:session_entmax`: the en
 and `memory` is every entry's memory pass. fsla-bench consumes these entries and sides of two commits as bundles
 (docs/measurement.md#bundles). `oracle_tier` is an instrument on the device (`oracle_tier.py`: the oracle battery's
 counts, failed cases and margins), and each `results_store` records a build output or an instrument:
-`store_static_manifest` the library's static manifests (`//:static_manifest`), `store_oracle_tier` the oracle tier, run
-on the device first (docs/measurement.md#instruments).
+`store_static_manifest` the library's static manifests (`//:static_manifest`), `store_oracle_tier` the oracle tier, a
+device action, each stored by `bazel build` through the store step (docs/measurement.md#instruments).
 
 **`measure/lab/` — THE LAB.** Small CUDA experiments on the machine itself (what a pipe costs beside the tensor pipe,
 what ptxas does to a pattern), each a `experiments/<name>.cu` on the kit `lab.cuh`, compiled, SASS-gated, timed and
@@ -55,6 +55,6 @@ ordered samples; whether a stored difference is a regression is `bazel run //:re
 
 ```bash
 bazel run //measure:session_entmax
-bazel run //measure:store_oracle_tier
+bazel build //measure:store_oracle_tier
 ```
 

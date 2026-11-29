@@ -12,10 +12,12 @@ test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are
 (`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a run
 target (`bazel run //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
 entry's bundle and the session's manifest, and the session program it starts holds the GPU, the quiet lock and the
-clock as machine-wide locks, which Bazel cannot do for an action. An instrument's record is a run target too
-(`bazel run //measure:store_oracle_tier`, [`measurement.md`](measurement.md#instruments)): one on the device runs in the
-run, never in a build, which holds the quiet lock, and so does a diff over a side on the device
-([`measurement.md#the-diffs`](measurement.md#the-diffs)).
+clock as machine-wide locks, which Bazel cannot do for an action on this machine (the build holds the quiet lock it
+takes). An instrument's record is a build target (`bazel build //measure:store_oracle_tier`,
+[`measurement.md`](measurement.md#instruments)): an instrument on the device is a device action, routed by its needs,
+and so is a diff over a side on the device ([`measurement.md#the-diffs`](measurement.md#the-diffs)); its store step
+is the one action that writes into the store, in this machine's sandbox, the store's `records/` mounted there (the
+results mount) the one host directory it writes.
 
 - <a id="stamp"></a>THE BUILD IS STAMPED: the front door names fsla-devtools' status script as the workspace status command, which
   writes the commit, the branch, the checkout's directory name and the sha256 of the uncommitted tracked diff (`git diff
@@ -35,7 +37,7 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 | the lints' analyzer | clang-tidy at fsla-devtools' `pins/clang_tidy_pin.json`'s wheel, by the wheel's digest (`@clang_tidy`) | the shared repository cache |
 | the pinned toolkit, the one CUDA toolkit (the graph's compile takes nvcc, its headers and the runtime from it) | fsla-devtools' `pins/cuda_toolkit_pin.json`: NVIDIA's redistributable manifest by its digest, every component it names unpacked into one tree, `@cuda_tools` -- what the compile reads and every tool too, through `dev_config.cuda_home()` (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest and the declared toolchain to the pin): the disassemblers the SASS gate reads with (cuobjdump, nvdisasm), compute-sanitizer (the sanitizer lane's) and the whole toolkit the test tiers hand their tests (`FSLA_CUDA_HOME`); beside it cuRAND's headers, the graph's alone (clang's CUDA front end includes one) | the shared repository cache |
 | the host C++ toolchain, the one C++ toolchain (every rules_cc action's, and nvcc's host compiler, `-ccbin`) | PyTorch's own: the gcc-toolset of its CUDA 13 manylinux_2_28 builder (GCC 13.3.1 and binutils 2.40) on that builder's AlmaLinux 8 sysroot (glibc 2.28, the floor torch's wheels are built to; the toolset's libstdc++ links the system's GCC 8 `libstdc++.so.6` and the newer symbols statically), fsla-devtools' `host_toolchain` tag over `pins/host_toolchain_pin.json`'s RPMs by digest (`MODULE.bazel`), registered as the C++ toolchain; rules_cc never detects the machine's compiler (`.bazelrc`'s `BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1`); its files key every compile whole; `//tests:host_abi` reads its version and sysroot through a probe it compiled and holds every symbol version `_C.abi3.so` needs to its floor (torch's `manylinux_2_28`: glibc 2.28, `GLIBCXX_3.4.25`) | the shared repository cache |
-| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (`@host_gpu`, written from the front door's `--repo_env=FSLA_HOST_DEVICES`, never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of every instrument on the device (`measure:oracle_tier`); a device tier is keyed on its execution platform instead, this machine's carrying the same devices | the output base | the output base |
+| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (`@host_gpu`, written from the front door's `--repo_env=FSLA_HOST_DEVICES`, never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of none of this tree's targets: a device tier and an instrument on the device are keyed on their execution platform, this machine's carrying the same devices | the output base | the output base |
 
 ## <a id="front-door"></a>The front door
 
@@ -435,8 +437,8 @@ names one).
     bazel run //tools/lint:ratchet -- <lint> --shrink               # a ratchet's baseline, shrunk with its fixes
     bazel run //:docrefs -- accept <doc>                            # a doc's citations pinned, read against their targets
     bazel run //measure:session_entmax                              # a timing session, measured and stored
-    bazel run //measure:store_oracle_tier                           # an instrument on the device, run and recorded
-    bazel run //measure:store_static_manifest                       # a build output recorded, unless the store holds it
+    bazel build //measure:store_oracle_tier                         # an instrument on the device, run and recorded
+    bazel build //measure:store_static_manifest                     # a build output recorded, unless the store holds it
     bazel run //:results -- show|history|latest|verdict|commit      # the measurements store
     bazel run //:tripwire -- --tree                                 # the content checks over every tracked file of HEAD
 

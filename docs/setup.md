@@ -109,8 +109,8 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
 
 ### <a id="the-devices"></a>The machine's devices: chosen, never detected
 
-What every device tier and lane run on this machine (its execution platform's `gpu_devices`) and every device
-instrument (`@host_gpu`) is keyed on is `host.devices` in the dev config's `host.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
+What every device tier, lane and device instrument run on this machine is keyed on (its execution platform's
+`gpu_devices`) is `host.devices` in the dev config's `host.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
 never runs nvidia-smi (fsla-devtools' `host_gpu` repository writes the identity from the config alone); `bazel run
 //:check` holds the config to the driver and, on a mismatch, prints the exact `"devices": [...]` line to set. A desk
 sets it once and again when its driver moves; a rented box's image or provisioning writes it from the
@@ -241,7 +241,7 @@ way it does on the bare host — the container adds no scheduling of its own. Th
 ## 6. Measure this checkout
 
 ```bash
-bazel run //measure:store_static_manifest
+bazel build //measure:store_static_manifest
 bazel run //measure:session_entmax
 ```
 

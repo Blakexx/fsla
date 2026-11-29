@@ -700,7 +700,9 @@ full_contract_test(
 #: THE HERMETIC CHECK (docs/build-graph.md#hermetic): every action under the gate's checks, the library, the CPU tier and
 #: the host measurements read whole -- no machine path, no machine tool but the allowlists' (fsla-devtools' default,
 #: then `tools/hermetic.json`) -- with the lockfile, `.bazelrc` and the repository rules' Starlark. A target that needs
-#: a device (a device tier, an instrument on the device) is not among them: the gate runs where no device is
+#: a device (a device tier, an instrument on the device) is not among them: the gate runs where no device is; nor is a
+#: store target (`//measure:store_static_manifest`), compatible only where a store is mounted, so on a machine without one
+#: it would make this check skip itself: its source is read instead
 hermetic_test(
     name = "hermetic",
     size = "small",
@@ -711,10 +713,10 @@ hermetic_test(
         ":full_contract",
         ":library",
         ":lints",
+        ":static_manifest",
         "//measure:memory",
         "//measure:session_entmax",
         "//measure:side_oracle",
-        "//measure:store_static_manifest",
         "//measure/lab:checked",
         "//tests:cpu",
         "//tests:host_abi",

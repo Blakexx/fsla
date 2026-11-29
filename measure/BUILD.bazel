@@ -1,15 +1,16 @@
 """THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS' STORES (docs/measurement.md): each
 entry one arm of `provider.py` on a central cell, in this tree's bundle (`entries.bzl`: every subject on every cell of
 its kind it takes); each diff side one surface of `tests/oracle/sides.py` on its cells; each session one `bazel run`
-that measures its entries interleaved and stores the record; each store one `bazel run` that records a build output,
-or an instrument on the device it runs first. Another workspace (fsla-bench) consumes this package's entries and sides
+that measures its entries interleaved and stores the record; each store one `bazel build` that records a build output
+-- an instrument on the device among them, a device action -- through the store step, the one action that writes into
+the store. Another workspace (fsla-bench) consumes this package's entries and sides
 as a bundle of this commit (fsla-devtools' `bundle` tag), so two commits time in one session.
 
     bazel run //measure:session_entmax                       # measure and store (at @fsla//measure:session_entmax)
     bazel run //measure:session_entmax -- --no-store         # measure, keep session.json, store nothing
     bazel run //measure:memory                               # every entry alone, its peak (at @fsla//measure:memory)
-    bazel run //measure:store_static_manifest                # the static manifests, recorded at their store's label
-    bazel run //measure:store_oracle_tier                    # the oracle tier on the device, recorded at its store's label
+    bazel build //measure:store_static_manifest              # the static manifests, recorded at their store's label
+    bazel build //measure:store_oracle_tier                  # the oracle tier on a platform its needs route it to, recorded
 """
 
 load(
@@ -22,6 +23,7 @@ load(
     "timing_entry",
     "tree_part",
 )
+load("//bazel:flags.bzl", "BUILT_ARCHS")
 load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
@@ -110,14 +112,16 @@ results_store(
 )
 
 #: THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`): the battery's counts, its failed cases and every comparison's
-#: margins, keyed by the library, the tree and the devices
+#: margins, keyed by the library and the tree; a device action on the build's architecture, keyed on its platform
 instrument(
     name = "oracle_tier",
     data = [
         "//:library",
         "//:tree",
     ],
-    device = True,
+    needs = ["sm_%s" % arch for arch in BUILT_ARCHS],
+    #: past the tool's own hour (`oracle_tier.py`'s `TIMEOUT_S`), so the tool's timeout is the one that names the hang
+    timeout_s = 3900,
     tool = "oracle_tier.py",
 )
 

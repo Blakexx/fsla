@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE ORACLE TIER AS AN INSTRUMENT (`//measure:oracle_tier`, recorded by `bazel run //measure:store_oracle_tier`): the
+"""THE ORACLE TIER AS AN INSTRUMENT (`//measure:oracle_tier`, recorded by `bazel build //measure:store_oracle_tier`): the
 oracle battery run whole on the device, its output how many cases passed, failed, errored and skipped, WHICH failed (a
 red case is a stored fact, not a number re-derived by hand), every per-slot comparison's margins (`--oracle-margins`, so
 the clauses' headroom is on the record) and the worst margin per output kind.

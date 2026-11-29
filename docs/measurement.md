@@ -16,7 +16,7 @@ stored with its provenance at the label of the target that produced it. This doc
 | record | `fsla_devtools.results` (the measurements store) over the data repository, fsla-results | where a number lives afterwards, and which stored samples are a baseline |
 
 fsla times itself with `bazel run //measure:session_entmax` and records its instruments with their store targets
-(`bazel run //measure:store_oracle_tier`, `bazel run //measure:store_static_manifest`); fsla-bench consumes this
+(`bazel build //measure:store_oracle_tier`, `bazel build //measure:store_static_manifest`); fsla-bench consumes this
 package's entries of two commits as BUNDLES -- each commit built in its own workspace by its own pins -- and times them
 beside its attention reference in sessions of the same rules. Every session runs one program
 (`fsla_devtools.timing.session`): a number taken either way is the same measurement.
@@ -329,23 +329,25 @@ comparison against its fp64 inter term inside this tree (`tests/oracle/tolerance
 AN INSTRUMENT is a tool's JSON over the files it reads (fsla-devtools' `instrument`, this tree's wrapper in
 `bazel/defs.bzl`): the tool runs in a tree of copies of those files, and one that cannot run on what it was handed
 writes `{"refused": WHY}`, which is its output and stops nothing else, while one that fails fails. Without a device it
-is an action, its JSON a build output; ON THE DEVICE (`device = True`, keyed on the devices' identity) it runs in the
-run phase of the store target that records it, never in a build, since a build holds the quiet lock and the GPU taken
-under it deadlocks against a measurement, which takes the GPU first ([`build-graph.md`](build-graph.md#front-door)).
+is an action, its JSON a build output; ON THE DEVICE (`needs = [...]`, the build's architecture) it is a device action,
+routed by its needs as a device tier is and keyed on the platform it ran on, its JSON a build output too (fsla-devtools'
+README.md#instruments): a machine none of whose platforms serves the needs refuses it by name.
 
-A STORE TARGET (fsla-devtools' `results_store`) records a build output: `bazel run` stores each of its files as a sample
-at the store target's own label, of the record its semantics key -- the source's label, the file's name, an
-instrument's arguments and the content digest of every input it depends on (an instrument's tool, files and devices;
-the `inputs` it names) -- with the run and the stamped commit as its provenance, and asks the store first: when the
-record already holds this outcome nothing is stored, so a second run over the same build stores nothing, into
-whichever store it is pointed at. A refusal is stored as a failed sample naming why. `-- --store-root DIR` stores into
-another records directory, `--no-store` produces the outputs (a device instrument runs) and keeps them, `--scratch DIR`
-names where a device instrument writes.
+A STORE TARGET (fsla-devtools' `results_store`) records a build output: `bazel build` stores each of its files as a
+sample at the store target's own label, of the record its semantics key -- the source's label, the file's name, an
+instrument's arguments and the content digest of every input it depends on (an instrument's tool, files and
+environment; the `inputs` it names) -- with the stamped commit as its provenance, through THE STORE STEP, the one action
+that writes into the store: it runs in this machine's hermetic sandbox, where the store's `records/` is mounted at a
+fixed path, the one host directory it writes (fsla-devtools' README.md#the-store-step), and asks the store first: when the record
+already holds this outcome nothing is stored, so a second build stores nothing. A refusal is stored as a failed sample
+naming why. A store target is `manual` (a pattern never stores) and compatible only where the dev config names a store;
+building its source (`bazel build //measure:oracle_tier`) produces the output and stores nothing, and another store is
+another `store.root` in the dev config.
 
 | target | records | keyed by |
 |---|---|---|
 | `//measure:store_static_manifest` | each built architecture's static manifest (`//:static_manifest`, warpline's, the build output the SASS gate's comparison judged: [`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#manifest)) | the library and warpline's checker |
-| `//measure:store_oracle_tier` | the oracle tier on the device (`measure/oracle_tier.py`): the counts, WHICH cases failed (a red case is a stored fact), every per-slot comparison's margins (`--oracle-margins`) and the worst per output kind; a host without a CUDA device refuses | the tool, the library, the tree and the devices |
+| `//measure:store_oracle_tier` | the oracle tier on the device (`measure/oracle_tier.py`): the counts, WHICH cases failed (a red case is a stored fact), every per-slot comparison's margins (`--oracle-margins`) and the worst per output kind; a host without a CUDA device refuses | the tool, the library and the tree (the platform it ran on keys its build output) |
 
 The build's SASS signatures (KERNEL_STANDARDS §20) are no instrument: the library's SASS gate judges them on every build.
 
@@ -395,12 +397,12 @@ and a timing only compares within the session that interleaved it.
 
 | label | writer | the semantics | a sample's output |
 |---|---|---|---|
-| `@fsla//measure:store_static_manifest` | `bazel run //measure:store_static_manifest` | the source, the manifest's name (its architecture) and the content digests of the library and warpline's checker | the manifest |
+| `@fsla//measure:store_static_manifest` | `bazel build //measure:store_static_manifest` (the store step) | the source, the manifest's name (its architecture) and the content digests of the library and warpline's checker | the manifest |
 | `@fsla//measure:session_entmax`, `@fsla_bench//measure:session_<group>_<arms>` (a session's own) | the session program (`bazel run //measure:session_entmax`, fsla-bench's sessions) | every entry's label, executor, parameters, cells, bundle digest and environment, the timing parameters, the claim, the clock's state, the machine's devices | every sample in order with its round, rep and position, each member's status, the seed, the clock reads, each bundle's manifest |
 | `@fsla//measure:memory`, `@fsla_bench//measure:memory_<group>` | the session program's memory pass | every entry's label, executor, parameters, cells, bundle digest and environment, the calls, the machine's devices | each entry's peak memory on each cell |
 | `@fsla_bench//measure:null_<group>_<arms>` | the session program's null gate | the session's semantics, a null gate | the session of the two copies and, per entry and cell, whether they agree |
 | `@fsla//:container_check` | `bazel run //:container_check` | the devbox image's digest | the steps, each timed, and the cold start |
-| `@fsla//measure:store_oracle_tier` | `bazel run //measure:store_oracle_tier` | the instrument, its arguments and the content digests of its tool, the library, the tree and the devices' identity | the counts, the failed cases, the margins; or the refusal, as a failed sample |
+| `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
 | `@fsla//measure/lab:<experiment>.run` | `bazel run //measure/lab:<experiment>.run` (`run`, and `-- ncu`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, the kernels, the counters) and its traced rows as parts |
 

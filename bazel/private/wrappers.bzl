@@ -84,14 +84,16 @@ def measure_memory(name, **kwargs):
     """A memory pass over timing entries, stored by `bazel run` at its own label (docs/measurement.md#sessions)."""
     _measure_memory(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
 
-def instrument(name, device = False, **kwargs):
+def instrument(name, **kwargs):
     """AN INSTRUMENT (docs/measurement.md#instruments): a tool's JSON over the files it reads, on the environment's
-    interpreter; `device`, on the machine's device, keyed on the devices' identity and run by its store target."""
-    _instrument(name = name, venv = VENV, devices = Label("@host_gpu//:identity.txt") if device else None, **kwargs)
+    interpreter, a build output; one on the device declares its `needs` (and `timeout_s`) and is a device action, routed
+    by them as a device tier is and keyed on the platform it ran on (fsla-devtools' README.md#instruments)."""
+    _instrument(name = name, venv = VENV, **kwargs)
 
 def results_store(name, **kwargs):
-    """A BUILD OUTPUT'S RECORD (docs/measurement.md#instruments): `bazel run` stores each of its files at this target's
-    label unless the store already holds it."""
+    """A BUILD OUTPUT'S RECORD (docs/measurement.md#instruments): `bazel build` stores each of its files at this target's
+    label through the store step (fsla-devtools' README.md#the-store-step), unless the store already holds it; `manual`,
+    and compatible only on a machine whose sandbox mounts a store."""
     _results_store(name = name, workspace = native.module_name(), venv = VENV, python = Label("@fsla_env//:python"), **kwargs)
 
 def workspace_stamp(name):
