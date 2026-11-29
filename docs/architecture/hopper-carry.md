@@ -16,7 +16,7 @@ NOT BUILT against this one.
   group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
   ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers hold the values on M and every operand in shared memory;
   [the fold's operands](#fold-operands) are the design's.
-- BUILT AND RUN ON AN H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
+- BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
   its prologue as designed, each role's wait and plan read, a stub body ([`carry_entry.md`](../internals/carry/carry_entry.md)).
@@ -83,9 +83,9 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE was PREDICTED from the build's SASS ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
-  about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells. An H100 run of the lab's form (2026-11-29;
-  NOT STORED: its counted row failed on the profiler's export) took 10,595 to 34,579 cycles, 13,737 at the design -- 2.2 to 2.9 times
-  the prediction on every cell, the price that missed not yet named (KERNEL_STANDARDS section 32.2): 5.4 to 17.5 us at the card's clock.
+  about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells. MEASURED on an H100 (the production body's stored
+  record, sample `20261129T184046Z-772263-22500115`): 10,708 to 36,449 cycles, 14,331 at the design -- 2.3 to 3.0 times the prediction on
+  every cell, the price that missed not yet named (KERNEL_STANDARDS section 32.2): 5.4 to 18.4 us at the card's clock.
   The host's half is the arm, a CTA's leaves and the grid ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md#the-launch):
   the channel share a stand-in rule, the box's leaves the share's budget). NOT BUILT: the matcher's comparison of arms (by
   `carry_call_floor`, the wave tail its; the arms' compiled facts from the registry), the carry's body reading the plan, the floor gate
@@ -322,10 +322,11 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
    [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
-   floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its SASS-priced prediction missed 2.2 to 2.9
-   times on an H100 run not stored, [the carve](#carve)), its record owed ([`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
+   floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its stored H100 record 2.3 to 3.0 times its
+   SASS-priced prediction, [the carve](#carve), [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
-2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows owed to an H100; then the supply's reading of its range
+2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows stored on an H100 ([`lab/carry_plan.md`](../lab/carry_plan.md);
+   the narrow tiles' ORs and the writers from the items since, their rows owed); then the supply's reading of its range
    words, and the carry's prologue measured against the search.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
    lists and copies; the fold's expansion and steps; the image; the readout's expansion, steps and adds -- `num` exact

@@ -182,7 +182,7 @@ search of the keys' first chunks), the joins (a thread a key with a sum, four ch
 the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
 search. ITS COST: the SASS-priced prediction ([the page](../../../lab/carry_carve.md#prediction)) was about 5,000 cycles a call at the
-design cell, 3,600 to 15,200 over the desk's cells; an H100 run of the lab's form (2026-11-29, not stored) took 2.2 to 2.9 times that on
-every cell, the missed price not yet named ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next
+design cell, 3,600 to 15,200 over the desk's cells; the H100's stored record (sample `20261129T184046Z-772263-22500115`, 14,331 cycles at the
+design) took 2.3 to 3.0 times that on every cell, the missed price not yet named ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next
 cuts, once the miss is attributed: the boxes' prologue (a lattice's fields from the host, the ranks once a call), the keys and the
 entries fused or enumerated from the keys alone.
