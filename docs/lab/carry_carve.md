@@ -34,7 +34,11 @@ thread owns goes to the thread's own word, an address chosen by a select (no two
 <a id="prediction"></a>THE PREDICTION, written before any run, cycles a call at the SM's clock, from the build's SASS (a loop body's
 instructions an item, by the call's levels D = 2, 3, 4: a key 414 / 492 / 577, a chunk 223 with 100 doubles, a join 16 a chunk and 41
 a key, an entry 255 / 369 / 464 (fold) and 218 / 267 / 320 (readout), a box's free tiles 420 (readout) and 230 (fold), a round 173 /
-211 / 250, a box's start and end 250) and the loop counts `plan_tool --carry-carve` reports (its `search` block). A phase spread over
+211 / 250, a box's start and end 250) and the loop counts `plan_tool --carry-carve` reports (its `search` block). THE ENTRY
+COUNTS ARE THE BUILD'S BEFORE THE MASK'S TWO FORMS (`061b2aad`'s parent): an entry now also computes the no-pass reads
+(`carry_no_pass`, a straight loop over the levels, [`carry_work.md#masks`](../internals/common/plan/carry_work.md#masks)) whatever
+the form, so its instructions are more than the 255 / 369 / 464 and 218 / 267 / 320 stated; their re-read off the new SASS, and the
+table's and the search's cycles below with them, is OWED. A phase spread over
 warps costs its busiest scheduler's warps' larger of instructions and twice their doubles (a double holds its quadrant's FP64 pipe
 two cycles); a warp with no item skips by a vote. A LONE warp (the boxes', the free tiles') issues at about 1.3 cycles an instruction
 (ESTIMATED, its dependent chains) and waits 25 cycles of a shared load a round; a barrier 30.

@@ -147,7 +147,7 @@ The lab's [`carry_carve`](../../../lab/carry_carve.md) runs the search in one CT
 (a thread a side's code: its share, a key's span; the chunks and the boxes claimed in thread order by one scan of the CTA), the chunks
 (a thread a chunk), the joins (a thread a key), the entries (a thread a side's code), the free tiles (a thread a box's side), then a
 lane a box, a round at a time until a vote says every solve has ended, and the least by one warp's shuffles; checked against the
-host's search. ITS COST IS PREDICTED, NOT MEASURED, from the build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about
+host's search. ITS COST IS PREDICTED, NOT MEASURED, from the SASS of the build before the no-pass reads, its re-read owed ([the page](../../../lab/carry_carve.md#prediction)): about
 7,500 cycles a call at the design cell (2.5% of its desk floor), 4,800 to 18,500 over the desk's cells -- within 3% of the floor at 6 of
 the 12 and 3.1 to 9.8% at the other six. The boxes' rounds are the most of it (a lane a box: 173 to 250 instructions a round); OPEN,
 the next cuts: a box's candidates across lanes or pointer-jumping over its tile lattice, the shares from a factor table, the code's
