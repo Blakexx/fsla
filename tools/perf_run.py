@@ -6,7 +6,7 @@ same session), each written as warpline's run manifests, a launch each -- what t
 judges.
 
     bazel build //measure/floors:<name>.perf_run.store                      # the row: a device action, its sample stored
-    python tools/perf_run.py run decode_step <cell> -o DIR [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
+    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
     python tools/perf_run.py launch decode_step <cell>                       # the profiled task
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
@@ -89,7 +89,7 @@ def _ncu() -> str:
 
 
 def _warpline() -> str:
-    """The directory that holds warpline's package: the pinned module's, which the run target hands in (`dev_config.warpline_python`)."""
+    """The directory that holds warpline's package: the pinned module's, which a perf-cell row's action hands in (`dev_config.warpline_python`)."""
     found = _dev_config().warpline_python()
     if not found:
         raise SystemExit("perf_run: warpline's package is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")
@@ -97,7 +97,7 @@ def _warpline() -> str:
 
 
 def _stamped_library() -> str:
-    """The directory that holds the stamped variant as the plugin's package, which the run target hands in."""
+    """The directory that holds the stamped variant as the plugin's package, which a perf-cell row's action hands in."""
     found = _dev_config().stamped_library()
     if not found:
         raise SystemExit("perf_run: the stamped variant is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")

@@ -42,7 +42,7 @@ re-runs the experiments its rules cite (`docs/KERNEL_STANDARDS.md` §26).
 THE TWO ENTRIES. Every command that reads an experiment's build runs from the experiment's run target,
 `bazel run //measure/lab:<name>.lab -- <command> ...` (`sass`, `ledger`, `waits`, `steps`), which hands `tools/lab.py` the build in its runfiles and the stamp -- no command builds anything; the others read
 records, from `bazel run //tools:lab -- <command> <name> ...` (`list`, `path`, `trace`, `page`), and each entry refuses the other's commands by name. A
-measurement is no command: the commands "run" and "ncu" are refused naming the row that takes it (`bazel build //measure/lab:<name>.store`,
+measurement is no command: asked for by name ("run", "ncu"), a run target refuses it naming the row that takes it (`bazel build //measure/lab:<name>.store`,
 `.counters.store`).
 `bazel run //tools:lab -- list` names the experiments by their QUESTION;
 `bazel run //measure/lab:<name>.lab -- sass [REGEX] [--full]` shows each kernel's registers and leading opcodes (or the whole

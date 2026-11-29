@@ -1632,7 +1632,7 @@ BUILT_COMMANDS = ("sass", "ledger", "waits", "steps")
 #: A LAB ROW'S ACTIONS' COMMANDS (bazel/lab.bzl's rows), each handed the build, the stamp and the label as a run target's,
 #: and `--out`, the action's output directory
 ROW_COMMANDS = ("timed", "counted", "sample", "counters")
-#: the commands a row's targets replaced, and the build that runs each now
+#: the measurements a person may ask a run target for by name, and the row's build that takes each
 ROWS = {"run": "{name}.store", "ncu": "{name}.counters.store --//measure/lab:metrics=M[,M...]"}
 
 

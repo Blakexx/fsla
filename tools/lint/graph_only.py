@@ -401,7 +401,7 @@ _SANITIZER = clause("c", "THE SANITIZER LANE'S PAIR: the lane is the graph's tar
 _RATIFY = rule("//:ratify (`ratify_run`) and the census tests (`census_test`), on the graph's ptxas (`ratify.cuda_bin`)", "ONE toolchain location for ptxas and the readers, the build's own")
 _ORACLE_TIER = rule("//measure:oracle_tier (`instrument`), a device action its store target `//measure:store_oracle_tier` records",
                     "THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`)")
-_PROFILER = clause("a", "THE PROFILER, on the host that grants its counters")
+_PROFILER = clause("a", "THE PROFILER OF A READING COMMAND, on the host that grants its counters")
 
 #: ONE ENTRY A CALL SITE -- (file, the function it is in, the tool) -- NAMING WHAT RUNS IT, no baseline: an entry that matches no site fails
 ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {

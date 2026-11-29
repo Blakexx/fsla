@@ -156,7 +156,7 @@
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/internals"},
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/README.md"},
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"},
-  {"doc": "docs/ESSENTIALS.md", "pinned_at": "291e6972adf4", "reviewed": true, "sha256": "88f5cb18a4aff3f8", "target": "docs/internals/tools/lab.md#the-loop"},
+  {"doc": "docs/ESSENTIALS.md", "pinned_at": "92be2dfc7a62", "reviewed": true, "sha256": "160427ef84f5e926", "target": "docs/internals/tools/lab.md#the-loop"},
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "12a42842b36e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/internals/tools/lint.md#action-hooks"},
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"},
   {"doc": "docs/ESSENTIALS.md", "pinned_at": "805878ea7e05", "reviewed": true, "sha256": "40f95c2290f06c61", "target": "docs/internals/tools/review_gate.md#pushing"},
