@@ -943,8 +943,7 @@ three cut conflicts from 1.6-2.1 an MMA to 0.02-0.03 and wavefronts 25%, with no
    (§29.5) only after the composed consumer is timed with and without it and the producer's cost and the pads it
    forces are priced against the saving; a part's wavefronts are a hypothesis until then. Measured 2026-10-13: on
    sm_86 the branch `ampere`'s carry ran as fast on rank slots as on the best residue coloring, its time following its lists' places,
-   while the coloring was most of the facts pass's time, so the facts pass emits rank slots
-   (the deleted facts pass's ranks; its design is in `git`, `DELETIONS.md`).
+   while the coloring was most of the producing pass's time, so a producer emits rank slots.
 3. A PAD SITS WHERE A REAL ELEMENT WOULD: a free residue's row for a gather, a dummy row aligned to that residue for
    an add -- never a spare word that may share a bank with real traffic.
 4. WAVEFRONTS ARE BUDGETED LIKE INSTRUCTIONS: each §29 budget has a `wavefronts` line, the design's bytes a 128-byte
@@ -962,7 +961,7 @@ three cut conflicts from 1.6-2.1 an MMA to 0.02-0.03 and wavefronts 25%, with no
    the data's and at worst 16 lanes meet on a bank. Its conflict-free forms store 32 consecutive places an instruction and
    cost more instructions: a lane a place (each lane finding its place's token, about 65 instructions a lane a round) or a
    word a trip (a trip a non-empty word). MEASURED against the first on one call: the cell's window 2,655 cycles a CTA with the list
-   ([`lab/carry_supply.md`](lab/carry_supply.md)), 3,323 with the select (that experiment at b64785d8; [`internals/DELETIONS.md`](internals/DELETIONS.md)). NOT RECORDED: a word a trip. NOT MEASURED: its wavefronts.
+   ([`lab/carry_supply.md`](lab/carry_supply.md)), 3,323 with the select (that experiment at b64785d8). NOT RECORDED: a word a trip. NOT MEASURED: its wavefronts.
 Measured: `read_image`, `read_w1024` (sm_86, the branch's); the model: docs/internals/tools/bank_model.md.
 
 ## <a id="first-run"></a>NEW DEVICE CODE RUNS FIRST UNDER A KILL TIMEOUT (law, 2026-10-07, after a hang froze the host)

@@ -12,7 +12,7 @@ script with something to say ([the tools map](tools/README.md)); `hardware/` mir
 ([`docs/build-graph.md`](../build-graph.md#arms)); no source in `csrc/fsla/` is generated, so every source file has its page.
 
 The mirror rule runs SOURCE → DOC, so a deleted source leaves an orphan doc unless the doc is deleted with it: deleting
-the doc is part of deleting the source, and the removal is recorded in `DELETIONS.md` like any other.
+the doc is part of deleting the source.
 
 ## What stays in the source
 
@@ -37,9 +37,6 @@ Each file opens with what the source file is and the invariants it must keep,
 then a numbered section per anchored site. Anchor ids are stable: they are cited
 from the source and from `tools/lint/lint_standards.py`, which fails if a
 stub cites an anchor no doc defines, and the doc references' checker (`//:docrefs`) fails if a source file has no mirror.
-
-`DELETIONS.md` is the ledger of code removed from this tree — what, when, and
-why it was safe.
 
 ## Naming something that is not there
 

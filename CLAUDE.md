@@ -13,8 +13,7 @@ The rules most often violated by newcomers, restated:
 - CODE IS STATE. The repo is one atomic self-consistent state. A deletion
   deletes: no tombstone comments ("X was removed", "used to..."), no
   commented-out code, no names or comments referencing removed mechanisms.
-  Reasoning for removals lives in docs/internals/DELETIONS.md and git —
-  never at the site.
+  Reasoning for removals lives in the commit message — never at the site.
 - COMMENTS: code is self-documenting and authoritative for HOW. A comment states only a
   constraint or invariant the code cannot express, in a line or three; reasons and
   connections live in docs/ (docs/internals/ mirrors csrc). The rule in full:

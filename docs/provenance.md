@@ -8,8 +8,7 @@ FSLA was developed in a fork of [`fla-org/flash-linear-attention`](https://githu
 until 2026-08-01, when the FSLA subsystem was extracted into this repository as a standalone package (its first two
 commits: the layout, license and this record; then the subsystem, cut from flash-linear-attention). That fork's
 history, including the branch the extraction was taken from, was retired on 2026-09-14 and is not published. A commit
-hash in this tree that predates the extraction (the "Pre-extraction removals" table in
-[`internals/DELETIONS.md`](internals/DELETIONS.md), and older citations in the internals) names a commit of that
+hash in this tree that predates the extraction (older citations in the internals) names a commit of that
 retired history: it records what happened and resolves in no published repository. Every later hash resolves here.
 
 The extraction did not filter the fork's history in. It renamed essentially every file and the C++ symbols the

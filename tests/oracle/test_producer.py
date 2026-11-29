@@ -13,7 +13,7 @@ checkable without an independent implementation.
 
 The conditioning surface this file used to also cover
 (a temperature actuator, a budget embedding, a usage-conditioned bias) is
-DESCOPED -- see `docs/internals/DELETIONS.md`.
+DESCOPED.
 """
 
 from __future__ import annotations

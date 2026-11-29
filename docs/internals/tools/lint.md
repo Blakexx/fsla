@@ -159,7 +159,7 @@ tell a real finding from a false one, so a human decides each, and the decision 
 
 | lint | baseline (2026-09-14) | what burns it down |
 |---|---|---|
-| `work_codes.py` | 558; 75 (2026-11-28) | prose: `open-work.md` needs rows that say what each change did; the rest are test and tool docstrings. `DELETIONS.md`, a history ledger whose rows quote the campaign names of their day, is exempt |
+| `work_codes.py` | 558; 75 (2026-11-28) | prose: `open-work.md` needs rows that say what each change did; the rest are test and tool docstrings |
 | `constant_parameters.py` | 134; 63 (2026-09-29) | a ruling per finding: inline the constant, or mark the parameter `reserved:` with its reason. The tests count as callers of the public surface (the names `fsla` exports), and a constructor's parameters are keyed by its class -- keyed `__init__`, they matched no call and every class shared one key, which filed 17 exercised options as dead. Callers outside the tree and positional calls are invisible, so it over-reports |
 | `run_vulture.sh` | 60 | a ruling per finding: delete the dead code, or whitelist a demonstrated dynamic use (name-dispatched methods, fixtures, a library's reads) |
 | `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |

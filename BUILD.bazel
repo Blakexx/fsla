@@ -596,7 +596,6 @@ docrefs_test(
         "docs/internals/fsla_api",
     ],
     data = "@fsla_data//:root",
-    exclude = ["docs/internals/DELETIONS.md"],
     lock = "docs/references.lock.json",
     mirrors = {
         "docs/internals/": "csrc/fsla/src/",

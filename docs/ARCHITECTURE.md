@@ -178,7 +178,7 @@ anything, `materialize`, `clone`) and the seam the ops take the plane in and han
 implementation, the **dense state**, built by `fsla.dense_state(...)` from the routing and the call's shape (§3.1;
 `layer.new_state(batch, device)` the layer's convenience): one `[BH, N/16, page_bytes]` plane of the §3.2 page
 sequence with every page resident, addressed by the atom index, taking no storage parameter. The kernel reads the plane as it
-is; a decode step updates it in place. v1 is dense only (the ruling is recorded in [`internals/DELETIONS.md`](internals/DELETIONS.md)): an implementation whose storage is not
+is; a decode step updates it in place. v1 is dense only: an implementation whose storage is not
 the whole plane takes whatever parameters it needs, is built by its own constructor and is matched on its type where
 a call builds its descriptor, and that is future work ([`internals/state.md#interface`](internals/state.md#interface),
 [`open-work.md`](open-work.md)).
@@ -424,4 +424,3 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | the measurement method and record | [`measurement.md`](measurement.md) |
 | the machine's measured facts | [`lab/README.md`](lab/README.md), the method [`internals/tools/lab.md`](internals/tools/lab.md) |
 | what is knowingly unfinished | [`open-work.md`](open-work.md) |
-| what was removed, and why it was safe | [`internals/DELETIONS.md`](internals/DELETIONS.md) |

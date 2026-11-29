@@ -60,8 +60,8 @@ once, with every amendment folded in; the numbers are permanent, so a citation n
   `csrc/`.
 - THE REPO IS ONE ATOMIC DESIGN: its docs are its whole current state and reference nothing outside it -- no log, plan
   or tracker -- save another design cited as the reason ours differs.
-- DOCS ARE CURRENT TRUTH: a doc states what is; the past appears only as the rationale for the current shape. Removals
-  are recorded in `docs/internals/DELETIONS.md` and git, and nowhere else.
+- DOCS ARE CURRENT TRUTH: a doc states what is; the past appears only as the rationale for the current shape. What was
+  removed, and why, lives in commit messages, and nowhere else.
 
 <a id="r8"></a>
 ## R8. Name the architecture a design rests on; choices stay at the primitive

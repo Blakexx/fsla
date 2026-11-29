@@ -1,7 +1,7 @@
 # The documents
 
 One owner per topic: a fact is stated on the page that owns it and linked from everywhere else. The docs are current
-truth; what was removed, and why it was safe, is [`internals/DELETIONS.md`](internals/DELETIONS.md) and git.
+truth; what was removed, and why, is in commit messages.
 
 | page | owns |
 |---|---|

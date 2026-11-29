@@ -8,12 +8,6 @@
    "count": 1
   },
   {
-   "path": "docs/internals/state.md",
-   "message": "names the work code 'K45'",
-   "line_sha256": "fbac34e242ab17a9",
-   "count": 1
-  },
-  {
    "path": "docs/provenance.md",
    "message": "names the work code 'V2'",
    "line_sha256": "35eb35d58c20eb3d",

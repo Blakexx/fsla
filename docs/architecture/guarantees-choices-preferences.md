@@ -107,8 +107,7 @@ uncertainty in the performance record.
   **Cleverness in the oracle is a defect even when it is correct**, because its
   entire value is verification by inspection.
 - **No dead code.** Deletions go in **deletion-only commits** — never mixed with
-  moves or renames, so a revert is surgical — each recorded in
-  `docs/internals/DELETIONS.md`.
+  moves or renames, so a revert is surgical.
 - **Linear, single-purpose commits on `master`.**
 - **`csrc/fsla` is formatted once, mechanically** (clang-format, pinned, Google
   base, 100 columns, comment reflow off), enforced by the commit gate and CI so that

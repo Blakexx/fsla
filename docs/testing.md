@@ -239,7 +239,7 @@ A document nothing checks is a document that drifts. These run in the commit gat
   functions and sections included. `BUILD.bazel`'s `docrefs` target is this tree's configuration -- the package roots a dotted name
   resolves under, the mirror rules (a page under `docs/internals/` mirrors the source at its stem under
   `csrc/fsla/src/`, `docs/internals/fsla_api.md` the `csrc/fsla/fsla_api.cpp`, one under `docs/internals/tools/` the tool under
-  `tools/`), the deletion ledger left unread, and the pinned data a `data:` citation resolves in
+  `tools/`), and the pinned data a `data:` citation resolves in
   ([`measurement.md`](measurement.md#the-data)). Under the mirror rules the checker also holds the mirror's shape: every C++
   source file has its page (a `.cu` and its `.cuh` share one), and a page names only identifiers the tree carries (or declares
   them `ABSENT`).

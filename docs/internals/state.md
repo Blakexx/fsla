@@ -14,8 +14,7 @@ which is the page granule.
 
 The state is an INTERFACE, `fsla.FSLAState` (an abstract base in `fsla/_state.py`), and v1 has ONE implementation,
 the dense state, `DenseState`, built by the public constructor `fsla.dense_state(...)` from the routing and the call's
-shape ([§2](#binding); the owner's ruling, recorded in
-[`DELETIONS.md`](DELETIONS.md): v1 targets the dense state only, and the state is an interface with one
+shape ([§2](#binding); the owner's ruling: v1 targets the dense state only, and the state is an interface with one
 implementation per form, which each takes whatever parameters it needs). The interface is:
 
 | a caller may ask | |
@@ -255,8 +254,7 @@ The fp64 oracle is the executable SPEC, not an arm of the op
 ([`api.md` §1.1](../api.md#11-the-built-envelope-is-the-surface)): a caller that wants
 it calls `naive_fsla` and passes raw tensors. So no state ever crosses to it through
 the facade, and the dense-contents bridge that existed to carry it (`_dense_entry`,
-`adopt_dense_contents`) is GONE
-(`DELETIONS.md`). What is left is one kernel arm reading the state's plane.
+`adopt_dense_contents`) is GONE. What is left is one kernel arm reading the state's plane.
 
 ## <a id="decode-seam"></a>5b. The `T = 1` seam
 
@@ -295,7 +293,7 @@ y, continuation = layer(x, continuation=continuation)   # always the container
 
 `LayerContinuation.state` is the op's state (or `None` for a fresh sequence) and,
 today, the container's only field. `value_conv`/`route_conv` and the short-convolution
-rings they carried across a continuation were DELETED at K45 (docs/internals/DELETIONS.md)
+rings they carried across a continuation were DELETED
 — never reviewed as a mechanism, not paper-1 scope — so there is no second field to
 describe here now. The container is not deleted with them: a future layer-level
 recurrence is a field ON `LayerContinuation`, never on the op's state.
@@ -319,7 +317,7 @@ No allocator cap — the plane is the whole leaf space, so a ceiling over it is 
 never-binding or a self-inflicted refusal.
 
 The `transformers` / `flash-linear-attention` adapters that presented a foreign cache
-to the old per-stack state object were DELETED with it (docs/internals/DELETIONS.md).
+to the old per-stack state object were DELETED with it.
 A shim onto this surface is a thin wrapper at a model boundary if one is ever wanted;
 it is not a second stateful surface, and the layer will not import either package.
 

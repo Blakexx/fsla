@@ -155,8 +155,7 @@ class AssertedRaces:
 
 #: THE DECLARED EXCEPTIONS, empty. The one it held -- the decode step's warp arrival count,
 #: a fence and an atomic in place of a barrier, which racecheck does not model -- died with
-#: the arrival count: the decode visit folds its warps behind a barrier (DELETIONS.md,
-#: 2026-09-29).
+#: the arrival count: the decode visit folds its warps behind a barrier.
 ASSERTED: dict[tuple[str, str], AssertedRaces] = {}
 
 #: the kernel's demangled name contains spaces, so the name group is GREEDY and the

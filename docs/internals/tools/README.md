@@ -2,7 +2,7 @@
 
 The tools inventory. Every script under `tools/` is here with one line of what it is, what runs it, and
 what it writes; a tool with more to say has its own page beside this one, and a tool without one is fully stated by its
-own module docstring. A tool that nothing runs is a tool to delete (`DELETIONS.md`), so the CALLED BY column is the
+own module docstring. A tool that nothing runs is a tool to delete, so the CALLED BY column is the
 column that matters.
 
 **No tool writes a measurement record except through a declared target.** A measurement is a Bazel target of

@@ -16,7 +16,7 @@ those facts spelled out flat, or a launch decision the op makes.
 
 **Continuation is a container the layer owns** (:class:`LayerContinuation`). It drops
 ``value_conv``/``route_conv`` and the conv-ring half of the old ``(state, conv_rings)``
-pair (docs/internals/DELETIONS.md) -- they were never reviewed as a mechanism and are
+pair -- they were never reviewed as a mechanism and are
 not paper-1 scope. What is left of the pair is one field, ``state``, and the container
 exists anyway rather than collapsing back to a bare :class:`~fsla._state.FSLAState`:
 future layer-level recurrences become fields on this container, never on the op's, and
@@ -112,8 +112,7 @@ def _unpack_continuation(continuation):
             f"previous forward returned -- got {type(continuation).__name__}. A bare "
             "fsla.dense_state() is the OP's half: pass LayerContinuation(state=layer.new_state(batch, device)) "
             "for a fresh sequence, and hand back what forward returned for a "
-            "continuation. The old (state, conv_rings) tuple is retired "
-            "(docs/internals/DELETIONS.md).")
+            "continuation. The old (state, conv_rings) tuple is retired.")
     return continuation.state
 
 

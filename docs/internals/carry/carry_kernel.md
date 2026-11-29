@@ -16,8 +16,7 @@ groups ([`carry_groups.md`](carry_groups.md)); the coefficients are a round's by
 - <a id="today"></a>WHAT THE CODE DOES TODAY, beyond the roles, registers and hand-offs below (the design's account,
   what is built and why: [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#today)):
   - NO CALLER REACHES IT: `fsla.ops.carry.carry` and `fsla.ops.prefill.prefill` raise `KernelNotBuilt`, and only the
-    lab compiles `carry_cta` (`carry_skeleton.cu`, `carry_supply.cu`); no carry arm family is declared
-    ([`DELETIONS.md`](../DELETIONS.md), "THE EMPTY CARRY FAMILY"), so the arms are the fold's 24 classes
+    lab compiles `carry_cta` (`carry_skeleton.cu`, `carry_supply.cu`); no carry arm family is declared, so the arms are the fold's 24 classes
     (`kFoldClasses`: depth 1 or 2; a call of depth 3 or 4 has no class and traps in `uniform_switch`) and the two
     register counts.
   - BUILT: the fold's supply and coefficients ([below](#supply)). NOT BUILT, each a `NOT BUILT` line where it goes: the
