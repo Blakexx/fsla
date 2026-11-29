@@ -68,15 +68,15 @@ struct CarryRates {
   double l2_clock_ghz[kCarryL2Rows];
 };
 
-//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's but two sm_86 prices not yet re-priced -- see docs/internals/common/plan/carry_work.md#rates
+//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/internals/common/plan/carry_work.md#rates
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
   return CarryRates{2.04,
                     132,
                     kCarryCardWindow,
                     {18.0, 20.0, 24.0, 384.11148 / 12},
                     128.0,
-                    0.50,
-                    1.58 / 4,
+                    0.257304,
+                    1.183222 / 4,
                     1.0,
                     1.0,
                     3.18056,
@@ -513,6 +513,24 @@ FSLA_CARRY_FN inline double carry_extent_sum(const int* t, int levels) {
   return out;
 }
 
+//: THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), priced from its SASS at the design cell (warp instructions; `E` the (tile, window)'s listed tokens of
+//: its `heads` side heads, `P` a token's share): the tile's facts, words, listing and waits, a slot's iteration and close, the lay's trips (the
+//: most of a lane's word, its mean and 2.07 deviations: the expected most of 32), the value lines a half of 32 tokens, each level's head a slot and
+//: its chunks and scale a half -- see docs/internals/common/plan/carry_work.md#supply
+FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int heads, double E,
+                                              double P, bool fold) {
+  //: no branch on the share (a search's lanes price different tiles): the deviation's root of a positive normal however small the variance
+  const double slots = fmax(1.0, E / 64 + 0.5), halves = E / 32 + 0.5;
+  const double trips = 32 * P + 2.07 * carry_sqrt(32 * P * (1 - P) + 1e-300);
+  //: each level's head a slot, and a half's copies (7.5 a 16-byte chunk, a level's chunks `carry_chunks` less the scales') and scales (6 a level)
+  const double copies =
+      10 * slots * levels + halves * (7.5 * (carry_chunks(t, levels) - 1) + 6 * levels);
+  const double fold_price = 128 + 74 * slots + 12 * trips + 40 * halves;
+  const double read_price =
+      119 + 64.0 * (heads - 1) + 36 * (slots + heads - 1) + 12 * trips * heads + 44 * slots;
+  return (fold ? fold_price : read_price) + copies;
+}
+
 //: THE FOLD over the box in tiles of `t`, a (CTA, window), the tile's share `P` and `Ec` = E[ceil(live tokens / 16)] given; `kRefined` compiles the refined supply's
 //: alone (a device's table, the ruled form), `kMask` a mask form's alone (`CarryMask`'s number; the form's at run time by default) -- see
 //: docs/internals/common/plan/carry_work.md#fold
@@ -543,9 +561,7 @@ FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRate
     const double masks = level ? tiles * D * r.ldg_sector * 4 : tiles * m.smem;
     w.cost[kCarrySmem] += steps * b_read + tiles * En * line / 128 * land
                           + tiles * En * 16 * chunks / 128 * land + tiles * En * (D + 1) + masks;
-    const double supply = tiles * En * (line / 16 + 2 * line / 16) / 32
-                          + tiles * En * chunks * 3 / 32 + tiles * (16 + 2 * D + more) + tiles * Ec
-                          + tiles * En * 2 / 32;
+    const double supply = tiles * (carry_supply_tile(t, D, 1, En, P, true) + more);
     w.supply_issue = supply;
     w.cost[kCarryIssue] += tiles * En * L * carry_fold_ops(t, D, f.mapping) / 32
                            + tiles * En * (D + 1) + steps * 3 * 4 + Ec * tiles * 4 * 2 + supply;
@@ -614,8 +630,7 @@ FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRate
     const double masks = level ? tiles * G * D * r.ldg_sector * 4 : tiles * G * m.smem;
     w.cost[kCarrySmem] += steps * b_read + tiles * ER * 16 * chunks / 128 * land + staged * 2
                           + masks + tiles * ER * 2 / 128;
-    const double supply = tiles * ER * chunks * 3 / 32 + tiles * G * (16 + 2 * D + more)
-                          + tiles * ER * 3 / 32 + tiles * Em;
+    const double supply = tiles * (carry_supply_tile(t, D, G, ER, P, false) + G * more);
     w.supply_issue = supply;
     w.cost[kCarryIssue] += tiles * ER * L * carry_value_ops(D) / 32 + staged + steps * 3 * 4
                            + tiles * ER * (line / 8 / 32 + 1.0 / 16) + supply;

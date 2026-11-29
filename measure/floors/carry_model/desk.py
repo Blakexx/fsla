@@ -36,8 +36,8 @@ sys.path.insert(0, str(HERE))
 CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
 STEP = 384.11148 / 12          # wgmma_rate: an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
 B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
-LAND = 0.50                    # sm_86's smem_rates row (the branch ampere's), cp.async.cg, L2 hits; the H100's 0.26 is owed (carry_work.md#rates)
-LDG_SECTOR_LOW = 1.58 / 4      # sm_86's smem_rates row, ld.global.cg, L2 hits, a 128 B -> a 32 B sector; the H100's 1.18 is owed
+LAND = 0.257304                # the H100's smem_rates row (20261115T223226Z-d0b5016e), cp.async.cg, L2 hits, pipe cycles a 128 B
+LDG_SECTOR_LOW = 1.183222 / 4  # the same record, ld.global.cg, L2 hits, pipe cycles a 128 B -> a 32 B sector
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
 STMATRIX = 1.0                 # smem_rates (H100): a 16-byte-a-lane store, a cycle a wavefront (128 B)
 ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM

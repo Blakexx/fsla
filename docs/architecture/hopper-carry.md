@@ -159,7 +159,9 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
   nanoseconds, against the search's 5.4 to 18.4 us on the H100 -- MEASURED (the stored record): the prologue 416 ns, the carry's wait past it 12.7 to
   13.2 us at the design under the programmatic launch at 33 writers, the plan's work about 13.6 us there (the search 7.24, the writers' tail 6.4); at
-  the default writers since (one item a writer) predicted about 9.6. NOT BUILT: the
+  the default writers since (one item a writer) predicted about 9.6. AT 128 WRITERS, a CTA each, the carry's first CTAs take the H100's other 4 SMs and
+  pass their prologue under the plan's work; the rest launch as the writers exit and pay theirs after it, so the carry's start is the plan's end and
+  a prologue, 0.4 to 0.6 us (PREDICTED; the programmatic launch starts no CTA early on an SM a writer holds). NOT BUILT: the
   supply's reading of the range words.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
@@ -170,7 +172,8 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   step's valid count beside it, or zero bytes in its pad places); the readout's slot also carries its readers' token
   indices, 2 bytes each, the one list datum its adds need. If the fold's coefficient has a per-token positional term (a
   decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
-  supply is 1 to 6% busy on its four warps; its lists alone built at 32 to 40 registers a thread
+  supply, priced from its SASS ([`carry_work.md`](../internals/common/plan/carry_work.md#supply)), is 18 to 28% busy on its four warps at the
+  two-level cells (the read ring's one warp 24 to 76%) and 23% at the design, where it makes the issue stream bind (the floor 184.2 us); its lists alone built at 32 to 40 registers a thread
   ([`lab/carry_roles.md`](../lab/carry_roles.md)), and with its copies it builds at 64 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
   the RAW routing bytes and scales in shared memory once, and the consumers' warps read and expand them there (the
   one-load-many-readers effect); "no coefficient touches shared memory" means the EXPANDED coefficients only. The fold

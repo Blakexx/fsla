@@ -7,8 +7,8 @@ cell. The lone-warp supply (416 threads) as an UNVERIFIED option. Desk only; reg
 Run: python3 refine.py   (prints every cell's row as JSON)
 
 PRICES BEYOND desk.py'S:
-- A STAGED CHUNK: the supply copies a listed token's bytes on a tile in 16-byte cp.async.cg chunks (desk.LAND, sm_86's
-  0.50 port cycles a 128 B; the 4- and 8-byte copies are cp.async.ca, never used): a chunk a level (a tile range of at most
+- A STAGED CHUNK: the supply copies a listed token's bytes on a tile in 16-byte cp.async.cg chunks (desk.LAND, the H100's
+  0.257 port cycles a 128 B; its 4- and 8-byte copies are cp.async.ca, 1.25, priced here as cg): a chunk a level (a tile range of at most
   16 digits lies in one aligned chunk of the tile-major row; past 16, ceil(t / 16)) and one for the token's scales.
 - A STAGED READ is an ld.shared INSTRUCTION, a wavefront each: a fold warp's instruction serves 4 listed tokens (the
   lanes t = 0..3; the 8 lanes g broadcast), a b32 or v4 of the chunk that holds the warp's piece on a level, and the
@@ -88,6 +88,19 @@ def chunks(t):
     return sum(math.ceil(x / 16) for x in t) + 1
 
 
+def supply_tile(t, D, heads, E, P, fold):
+    """THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS price at the design cell (docs/internals/carry/carry_supply.md#budget;
+    carry_work.h's carry_supply_tile): the tile's facts, words, listing and waits; a slot's iteration and close; the lay's
+    trips, the expected most of 32 lanes' words (mean and 2.07 deviations); the value lines a half of 32 tokens; each level's
+    head a slot and its 16-byte chunks and scale a half. ESTIMATED: within 10% of the static counts at the cell."""
+    slots, halves = max(1.0, E / 64 + 0.5), E / 32 + 0.5
+    trips = 32 * P + 2.07 * math.sqrt(32 * P * (1 - P) + 1e-300)
+    copies = 10 * slots * D + halves * (7.5 * (chunks(t[:D]) - 1) + 6 * D)
+    if fold:
+        return 128 + 74 * slots + 12 * trips + 40 * halves + copies
+    return 119 + 64 * (heads - 1) + 36 * (slots + heads - 1) + 12 * trips * heads + 44 * slots + copies
+
+
 MAPPING = "square"
 
 
@@ -112,10 +125,7 @@ def fold_cost(cell, t, _coef, mask):
                   + tiles * En * 16 * chunks(t) / 128 * desk.LAND        # the routing chunks' landing
                   + tiles * En * (D + 1)                                 # the staged reads: D + 1 wavefronts a token
                   + masks)                                               # the supply's mask reads
-    supply = (tiles * En * (line / 16 + 2 * line / 16) / 32             # value-line copies: 16 B a lane, 2 address ops
-              + tiles * En * chunks(t) * 3 / 32                          # routing chunks: a copy and 2 address ops a lane
-              + tiles * (16 + 2 * D + more) + steps / mb                 # the list: words, ANDs, popc, scan; a slot's arrive
-              + tiles * En * 2 / 32)                                     # the compaction
+    supply = tiles * (supply_tile(t, D, 1, En, P, True) + more)          # the light supply's SASS price a (tile, window)
     c["supply_issue"] = supply
     c["issue"] += (tiles * En * L * ops / 32 + tiles * En * (D + 1)      # expansion + den; the staged loads (warp instr)
                    + steps * 3 * 4 + Ec * tiles * 4 * 2 + supply)        # the steps; a slot's wait and release a warp
@@ -146,7 +156,7 @@ def read_cost(cell, r, _coef, mask):
     line = (desk.DV * 2 + 4) if f16 else (desk.DV * 4 + 4)
     c["drain"] = tiles * ER * line * desk.DRAIN
     c["adds_lines"] = tiles * ER
-    supply = tiles * ER * chunks(r) * 3 / 32 + tiles * cell.G * (16 + 2 * D + more) + tiles * ER * 3 / 32 + tiles * Em
+    supply = tiles * (supply_tile(r, D, cell.G, ER, P, False) + cell.G * more)
     c["supply_issue"] = supply
     c["issue"] += (tiles * ER * L * desk.VALUE_OPS(D) / 32 + staged_instr + steps * 3 * 4
                    + tiles * ER * (line / 8 / 32 + 1 / 16)               # the adds: red.v2 (8 B a lane), the den

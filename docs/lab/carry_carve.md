@@ -51,20 +51,24 @@ cycles an instruction (ESTIMATED, its dependent chains) and waits 25 cycles a de
 
 | cell | entries | keys with a sum | chunks | boxes | most grows a box | the table | the whole search | us | the desk's floor, us |
 |---|---|---|---|---|---|---|---|---|---|
-| the design cell | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (1.6%) | 148.3 |
-| eight read heads | 98 | 18 | 359 | 5 | 4 | ~3,200 | ~5,700 | ~2.8 (0.6%) | 433.0 |
-| (256,256) sparse | 98 | 54 | 207 | 5 | 3 | ~2,300 | ~4,400 | ~2.2 (4.0%) | 53.8 |
+| the design cell | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (1.3%) | 184.2 |
+| eight read heads | 98 | 18 | 359 | 5 | 4 | ~3,200 | ~5,700 | ~2.8 (0.5%) | 550.9 |
+| (256,256) sparse | 98 | 54 | 207 | 5 | 3 | ~2,300 | ~4,400 | ~2.2 (4.1%) | 54.0 |
 | (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 4 | ~3,200 | ~5,700 | ~2.8 (1.9%) | 149.2 |
-| (256,256) dense | 98 | 0 | 0 | 5 | 3 | ~1,500 | ~3,600 | ~1.8 (0.1%) | 1,688 |
-| (64,64,16) alternating | 302 | 14 | 176 | 6 | 4 | ~3,800 | ~6,500 | ~3.2 (1.9%) | 170.7 |
-| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,400 | ~8,700 | ~4.2 (6.1%) | 69.8 |
-| four levels of 16, alternating | 790 | 10 | 130 | 18 | 4 | ~8,500 | ~14,000 | ~6.9 (1.1%) | 641.9 |
-| four levels of 16, sparse | 790 | 85 | 738 | 18 | 4 | ~9,700 | ~15,200 | ~7.4 (5.1%) | 145.9 |
-| the design at 16K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (6.5%) | 37.1 |
-| the design at 256K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (0.4%) | 593.4 |
-| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (2.7%) | 89.6 |
+| (256,256) dense | 98 | 0 | 0 | 5 | 3 | ~1,500 | ~3,600 | ~1.8 (0.1%) | 1,835 |
+| (64,64,16) alternating | 302 | 14 | 176 | 6 | 4 | ~3,800 | ~6,500 | ~3.2 (1.5%) | 219.3 |
+| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,400 | ~8,700 | ~4.2 (4.7%) | 89.5 |
+| four levels of 16, alternating | 790 | 10 | 130 | 18 | 4 | ~8,500 | ~14,000 | ~6.9 (1.0%) | 676.0 |
+| four levels of 16, sparse | 790 | 85 | 738 | 18 | 4 | ~9,700 | ~15,200 | ~7.4 (4.0%) | 186.4 |
+| the design at 16K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (5.2%) | 46.1 |
+| the design at 256K tokens | 98 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (0.3%) | 736.9 |
+| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 4 | ~2,400 | ~5,000 | ~2.4 (1.9%) | 127.9 |
 
-THE TARGET was at most 3% of the desk's floor at every desk cell: met at 8 of the 12, missed at four -- the design at 16K tokens the
+THE ENTRIES since the supply is priced from its SASS (`carry_supply_tile`, a root and its two Newton steps more an entry): 292 / 389 / 473
+(fold) and 263 / 297 / 333 (readout) instructions, the static ledger's (`ledger --static`), 75 to 86 above the counts the table's cycles were
+read from: THE CYCLES ARE THE EARLIER BUILD'S, NOT RE-PREDICTED. THE FLOOR is the desk's at the H100's landing and sector rates and the supply priced from its SASS ([`internals/common/plan/carry_work.md`](../internals/common/plan/carry_work.md#supply));
+the search's counts are the cells' boxes' at the rates before them (the four-level sparse cell's box moved from 1 x 4 x 8 x 16 to 1 x 2 x 16 x 16: its counts are NOT
+RECOUNTED). THE TARGET was at most 3% of the desk's floor at every desk cell: met at 8 of the 12, missed at four -- the design at 16K tokens the
 most (its floor a quarter of the design's, the search's work the design's), then the three sparse cells. What is left: at two levels the boxes (2,300 of
 the design's 5,000 cycles: four grows of about 430 and a box's free tiles, lattices and end of about 560), at three and four levels
 the keys and the entries (a side's code each), at the sparse cells the chunks; the next cuts are OPEN

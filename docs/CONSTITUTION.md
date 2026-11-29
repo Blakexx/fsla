@@ -160,7 +160,7 @@ device `switch` on a geometry field is a lint finding.
 <a id="r10"></a>
 ## R10. Design and code for all regimes at once
 
-THE CARRY HAS NO GROUPS ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)): a side's density per level is the input every kernel keys on, and each side executes its box by an execution tile (R25). The group size below is the code's, not the design's.
+THE CARRY HAS NO GROUPS ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)): a side's density per level is the input every kernel keys on, and each side executes its box by an execution tile (R25). The group size below is no form this tree builds.
 
 Dense, sparse, mixed, clustered, small and large L, small and large N. Never overfit a mechanism, a measurement or a
 verdict to one cell: every design states its cost in each regime, every stage is probed at both ends of the
