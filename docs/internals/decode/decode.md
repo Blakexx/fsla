@@ -1,8 +1,8 @@
 # `csrc/fsla/src/decode/decode.cuh` + `csrc/fsla/src/decode/decode.cu` — the `T = 1` decode step
 
 The decode step is ONE kernel a call. This page covers the two source files that make it, because they are one
-component: the header carries the plan and the parameter block, the `.cu` carries the kernel, its dispatch and its
-host entry. The host-facing declarations are [`decode_api.md`](decode_api.md); the step's host order and its scratch are
+component: the header carries the plan and the parameter block, `decode_kernel.cuh` the step's device code (its
+components, [below](decode_kernel.md#components)), the `.cu` the kernel that composes them, its dispatch and its host entry. The host-facing declarations are [`decode_api.md`](decode_api.md); the step's host order and its scratch are
 [`../engine/decode_step.md`](../engine/decode_step.md); the launch function that makes the arm and the arguments is
 [`../common/plan/decode_launch.md`](../common/plan/decode_launch.md); the floor and the layout answer are
 [the floor page](decode_floor.md).
@@ -14,26 +14,25 @@ write head (the product of the `B_l`); an **atom** is 16 leaves, the state's pag
 
 ## <a id="build-order"></a>What is built, and what is not
 
-THE VISITS, THE WORK QUEUE AND THE FINISH are built. The prologue, the lists and the walk are not in the kernel yet: a
-step today writes `y = 0 / (0 + eps)` for every query head and leaves the state's plane unchanged. Step 3 opens by
-declaring them as `docs/KERNEL_STANDARDS.md#s19` asks of a skeleton -- each a stub component with its real signature,
-its real shared-memory tenants and its edges, so the composed kernel compiles in its final form -- before any of their
-bodies lands; that declaration is OWED, and no component below lands before it.
+The step is built at `G = 1`: the visits and the work queue, the PROLOGUE (the stage, the lists, the terms), the WALK
+(update first, then read, a ring a warp over the touched pages) and the FINISH. At `G > 1` the arms compile the same
+prologue and finish over the read union and a stub walk that walks nothing, and the entry refuses such a call by name
+until the walk's grouped oracle cells land with it.
 
 | component | state | lands |
 |---|---|---|
-| the surface: `fsla.decode_step(routes, values, state, *, decay)`, a decay refused by name, the constructed state, the contract (`group`, `stored_level_k`) | built | step 1 |
+| the surface: `fsla.decode_step(routes, values, state, *, decay)`, a decay refused by name, the constructed state, the contract (`group`, `stored_level_k`, `l2_fetch_grain`) | built | step 1 |
 | the arms: `(d_v, levels, group)`, 32 of them | built | step 1 |
-| the visits: a CTA takes write heads by the queue's cursor until none is left | built ([the queue](#queue)) | step 2 |
-| the finish: a write head's `G` query heads, `y = sums / (den + eps)` bf16, the sums zeroed | built ([the finish](#queue-finish)) | step 2 |
-| the stubs of the three below, their signatures, tenants and edges (`docs/KERNEL_STANDARDS.md#s19`) | owed | step 3, first |
-| the prologue: every digit of the write side and the `G` read sides staged and balloted, the union masks | not built | step 3 |
-| the lists and the term table: the touched set as an exact mixed radix over the state's level order | not built | step 4 |
-| the walk: update first, then read, a ring a warp over the touched pages ([the semantics](#update-then-read)) | not built | step 5 (`G = 1`), 6 (`G > 1`) |
+| the visits: a CTA takes a visit (a write head) by the queue's cursor until none is left, `visits` CTAs a head | built ([the queue](#queue)) | steps 2, 3 |
+| the finish: a visit's `G (DV + 1)` sums into `yacc`, the head's last visit its `G` outputs | built ([the finish](#queue-finish)) | steps 2, 3 |
+| the prologue: the write side's and the `G` read heads' digits staged and balloted, the read union | built ([the stage](decode_kernel.md#stage)) | step 3 |
+| the lists and the term table: the touched set as exact mixed radix over the state's level order | built ([the lists](decode_kernel.md#lists), [the terms](decode_kernel.md#terms)) | step 3 |
+| the walk at `G = 1`: update first, then read, a ring a warp over the touched pages | built ([the walk](decode_kernel.md#walk)) | step 3 |
+| the walk at `G > 1`: the union's `G` accumulators and outputs, gated by grouped oracle cells | a stub (the host refuses) | step 7 |
 
 The step's design is the decode design's, in the ruled forms: the state's order is the state's level order
 ([`../state.md#level-order`](../state.md#level-order)); the step takes no masks (it ballots its own digits); `G` is
-compiled in `{1, 2, 4, 8}`; the values are raw bf16.
+compiled in `{1, 2, 4, 8}`; the values are raw bf16; the read union is the first form; the split is exact mixed radix.
 
 ## <a id="arms"></a>The arms
 
@@ -61,9 +60,12 @@ declared, not discovered: the kernel's own launch bound is one CTA an SM.
 
 ## <a id="the-split-policy"></a>The grid
 
-The grid is the launch function's (`plan::decode_grid`, right before the launch), ONE WAVE of the declared residency: `min(sms, B H_w)` CTAs (one CTA an SM, at most a CTA a write head); a gate's forced
-count (`ctas >= 1`) replaces it and `-1` leaves it. The work is queued by write head, so a count that does not divide `B H_w`
-leaves no CTA idle while a head waits.
+The grid is the launch function's (`plan::decode_grid`, right before the launch): each write head is VISITED by `visits`
+CTAs -- the wave's SMs over `B H_w`, at least one and at most one a 64 of a head's atoms (a visit's 16 warps take four
+atoms each before another visit pays off) -- on ONE WAVE of the declared residency, `min(sms, B H_w x visits)` CTAs; a
+gate's forced count (`ctas >= 1`) replaces the wave and `-1` leaves it. At a small `B H_w` many CTAs share one head's
+positions; at a large one each head is one visit and a CTA takes heads by the cursor, so a count that does not divide
+`B H_w` leaves no CTA idle while a head waits.
 
 ## <a id="decodeparams"></a>`DecodeParams` — the operands, as addresses
 
@@ -71,23 +73,31 @@ The parameter block holds every pointer and extent a step needs and copies nothi
 heads and the write side's over the `H_w` write heads, as the producer left them (a `Span` is a `[B, 1, heads, w]` view's base
 and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the state's plane
 `[B H_w, atoms, page bytes]`, its pages in the state's level order; the output `y [B H, d_v]` bf16; the sums `yacc [B H, DV + 1]`
-fp32 and the work queue; and the per-level widths, row offsets and stored levels (`stored[k]` is the declared level at
-storage position `k`, outermost first: the state's own order). Nothing is derived on the device that the launch function states.
+fp32 and the work queue; the per-level widths, row offsets and stored levels (`stored[k]` is the declared level at
+storage position `k`, outermost first: the state's own order); and the grid's `ctas` and `visits`. Nothing is derived on
+the device that the launch function states.
 
 ## <a id="queue-buffers"></a><a id="queue"></a>The work queue
 
-A step is `B H_w` visits, one a write head. The queue is `[3 B H_w + 2]` int32 of the sequence's scratch: the first `3 B H_w` words
-are the walk's claims (unused by the skeleton) and the last two are the CTA cursor and the exit count. A CTA takes the next head
-with one `atomicAdd` on the cursor, broadcast to its warps through the step's one shared tile (`Smem`'s `Visit`), and leaves the loop when the cursor is past
-`B H_w`. At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's, [`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit count; the last CTA out (the count reaches `ctas`) resets both counters, so no `memset` stands between two
+A step is `B H_w x visits` visits. The queue is `[3 B H_w + 2]` int32 of the sequence's scratch: per write head its CLAIMED
+positions, its DONE visits and its PUBLISHED position count (the last step's, written by the head's last visit; -1 before
+its first), then the CTA cursor and the exit count. A CTA takes a visit -- a ticket of the cursor, its head the ticket
+modulo `B H_w` -- broadcast to its warps through the control words, runs the visit's prologue, and its warps claim the
+head's positions from its claimed word, each a position ahead of its use; it leaves the loop when the cursor is past
+`B H_w x visits`. At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
+[`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit
+count; the last CTA out (the count reaches `ctas`) resets the cursor and the count, so no `memset` stands between two
 steps and the step is capturable ([`#capture`](#capture)). The queue and the sums are per sequence and held weakly on the state
 ([`../engine/decode_step.md#the-scratch`](../engine/decode_step.md#the-scratch)).
 
 ## <a id="queue-finish"></a>The finish
 
-After a head's walk, its CTA finishes the head's `G` query heads: `y[q, c] = sums[q, c] / (sums[q, DV] + eps)` as bf16, `c` over the
-call's `d_v` channels, then the sums of those query heads are zeroed for the next step. With no walk the sums are zero and `y` is
-`0 / (0 + eps) = 0`. The finish is the head's own: every `y` element is written by exactly one visit.
+After its walk, a warp sums its lanes over their lane groups; the CTA folds its warps' rows in the rings' bytes and adds its
+`G (DV + 1)` sums into the head's `yacc` rows once a visit (`red.global.add`). Every thread fences, the CTA meets, and
+thread 0 counts the visit done; the head's LAST visit (its count reaching `visits`, a CTA-wide vote) reads the sums
+from L2 and writes `y[q, c] = sums[q, c] / (sums[q, DV] + eps)` as bf16, `c` over the call's `d_v` channels, zeroes
+those sums and resets the head's claimed and done words, publishing its position count. A head whose touched set is
+empty writes `0 / (0 + eps) = 0`. Every `y` element is written by exactly one visit.
 
 ## <a id="empty-not-zeros"></a><a id="y"></a>`y` is `empty`, not `zeros`
 
@@ -123,8 +133,9 @@ decode step is reached; the op's own guard exists for a direct caller.
 RULED (Blake, 2026-09-29): "I don't care about determinism" for `y`: a head's sums are added into by its visits in the order the CTAs
 arrive, so `y` is reproducible to the reassociation of a few fp32 adds. The STATE is a
 different claim and the design holds it bit for bit: a leaf the step writes has exactly one depositing lane group, its new bytes are a
-function of its old bytes and the token's operands alone, and no atomic touches the plane. The skeleton touches no plane, so it holds both
-trivially; the walk's gates compare the state bit for bit against itself across forced CTA counts when it lands.
+function of its old bytes and the token's operands alone, and no atomic touches the plane: a unit is claimed once, so
+whatever CTAs visit its head one lane group deposits each of its leaves (`tests/oracle/test_decode_vs_oracle.py` holds
+the plane byte for byte across forced CTA counts).
 
 ## <a id="update-then-read"></a>Update first, then read the updated row
 
@@ -137,7 +148,8 @@ reads the STORED value (the row rounded into the page), so the next step reads e
 
 A walk that waits one memory round trip for each leaf pays two in a row if the assembler issues a leaf's loads after the shuffles of the one
 before. The rule that holds every kernel of the library is the SASS gate's `load_behind_load` (no declaration, 0 loads issued behind another
-load's wait). The skeleton has no leaf loads; the walk lands under the rule.
+load's wait): the walk's loads are asynchronous copies a ring's depth ahead of their use, and the stage issues both of
+its loads before either is used.
 
 ## <a id="elsewhere"></a>Elsewhere
 
@@ -145,3 +157,4 @@ load's wait). The skeleton has no leaf loads; the walk lands under the rule.
 - the host-facing declarations, the arm list and the build stamp: [`decode_api.md`](decode_api.md)
 - the launch function: [`../common/plan/decode_launch.md`](../common/plan/decode_launch.md)
 - the floor of the step and the page layouts priced against it: [the floor page](decode_floor.md)
+- the step's components, their budgets and their SASS: [`decode_kernel.md`](decode_kernel.md)

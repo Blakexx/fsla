@@ -533,4 +533,5 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="gather-group"></a>[`gather_group`](../../lab/gather_group.md)
 - <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
+- <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)

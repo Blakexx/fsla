@@ -33,6 +33,9 @@ struct DecodeArm {
 };
 
 inline constexpr int kDecodeMaxLevels = 4;
+//: FIXED by the contract, not the card: a level is at most `2^kDecodeMaxWidthBits` wide, the decode contract's
+//: `width_bits_k` range (docs/internals/hardware/registry.md)
+inline constexpr int kDecodeMaxWidthBits = 8;
 
 //: what the launch takes besides the arm: the compute capability of the build to launch, the CTA's threads, the zero
 //: columns the call's value width is padded by, the device's SMs, each declared level's width (0 beyond the call's
@@ -161,12 +164,23 @@ constexpr DecodeLaunch decode_launch(const DecodeDescriptor& d) {
   return {arm, args, decode_layout(arm, args)};
 }
 
-//: THE STEP'S GRID, right before the launch: one wave of the declared residency, one CTA an SM and at most a CTA a write
-//: head of `bh_w`; `forced` (a gate's count, at least 1) replaces it, -1 leaves it -- see docs/internals/decode/decode.md#the-split-policy
-constexpr int decode_grid(const DecodeArgs& args, std::int64_t bh_w, std::int64_t forced) {
-  if (forced >= 1) return static_cast<int>(forced);
-  const std::int64_t grid = args.sms < bh_w ? args.sms : bh_w;
-  return static_cast<int>(grid > 1 ? grid : 1);
+//: THE STEP'S GRID AND VISITS, right before the launch: each write head of `bh_w` visited by `visits` CTAs -- the
+//: wave's CTAs beyond one a head, at most a visit for every 64 of a head's `atoms` (a visit's warps four atoms each) --
+//: on one wave of the declared residency, at most a CTA a visit; `forced` (a gate's CTA count, at least 1) replaces
+//: the wave, -1 leaves it -- see docs/internals/decode/decode.md#the-split-policy
+struct DecodeGrid {
+  int ctas;
+  int visits;
+};
+
+constexpr DecodeGrid decode_grid(const DecodeArgs& args, std::int64_t bh_w, std::int64_t atoms,
+                                 std::int64_t forced) {
+  const std::int64_t wave = forced >= 1 ? forced : args.sms;
+  const std::int64_t supply = atoms / 64 > 1 ? atoms / 64 : 1;
+  std::int64_t visits = wave / bh_w;
+  visits = visits < 1 ? 1 : visits > supply ? supply : visits;
+  const std::int64_t ctas = forced >= 1 ? forced : (wave < bh_w * visits ? wave : bh_w * visits);
+  return {static_cast<int>(ctas > 1 ? ctas : 1), static_cast<int>(visits)};
 }
 
 //: whether the stored levels are a permutation of the call's levels: the one order a state may hold

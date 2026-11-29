@@ -25,7 +25,7 @@
   },
   "decode_stamp_kernel": {
    "oracle": {
-    "owed": "its test (tests/unit/test_decode_capacity.py) went with the lattice; the skeleton's integration test (every arm launches) owes the stamp's read"
+    "owed": "no test reads the stamp on a device: the step's oracle test (tests/oracle/test_decode_vs_oracle.py) launches the step, not the stamp"
    },
    "sanitizer": {
     "exempt": "one thread writes one constant"
@@ -41,17 +41,15 @@
    }
   },
   "decode_step_kernel": {
-   "oracle": {
-    "owed": "the oracle test of the decode step went with the lattice's step; the fold's walk lands it again (the skeleton's integration test is owed first)"
-   },
+   "oracle": "tests/oracle/test_decode_vs_oracle.py",
    "sanitizer": {
-    "owed": "no sanitizer row launches it: the decode row's test went with the lattice's step, and the row returns with the skeleton's integration test"
+    "owed": "no sanitizer row launches it: tools/sanitize_oracle.py's decode row returns over tests/oracle/test_decode_vs_oracle.py with the step's first device run"
    },
    "budget": {
-    "owed": "no tools/budgets/decode.json: the decode step's budget lines are written on its plan card, not as a gated file"
+    "owed": "no tools/budgets/decode.json: the step's budget lines by class are docs/internals/decode/decode_kernel.md#components, read against its SASS there (#sass-read), not a gated file"
    },
    "phases": {
-    "owed": "books no phase ledger: the lattice's ledger and its test went; the walk's phases are booked when it lands"
+    "owed": "books no library phase ledger: the lab's decode_step stamps each visit's prologue, walk and finish (docs/lab/decode_step.md), owed to its first device run"
    },
    "floor": {
     "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at the alternating routing, d_v 64); owed: its run manifests on a perf cell stored with their records (`warpline run --stamps`, the launch's tied edges in every CTA; `warpline run --profile` with the floor's metrics), then its `kernel_floor` (bazel/floor.bzl)"

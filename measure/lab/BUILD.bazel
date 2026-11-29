@@ -86,6 +86,7 @@ _DEPS = {
     "carry_skeleton": ["//csrc/fsla:headers"],
     "carry_supply": ["//csrc/fsla:headers"],
     "decode_ring": ["//csrc/fsla:headers"],
+    "decode_step": ["//csrc/fsla:headers", "//csrc/fsla:plan_headers"],
     "entmax_solve": ["//csrc/fsla:headers"],
     "mask_prepare_time": ["//csrc/fsla:headers"],
 }

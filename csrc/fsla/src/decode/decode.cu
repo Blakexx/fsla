@@ -1,21 +1,17 @@
 // THE T=1 DECODE STEP -- ONE KERNEL a call, an arm `(d_v, D, G)`: resident CTAs visit write heads from a work
-// queue; a visit's prologue stages its write head's and G read heads' digits, its walk updates the touched atoms of the
-// state in place and reads them, and its finish writes its G query heads' outputs.
-//
-// BUILT SO FAR: the visits, the queue and the finish; the prologue, the lists and the walk are not in the kernel yet, so
-// the sums stay zero and the plane unchanged, and a step writes y = 0 / (0 + eps) for every query head:
-// docs/internals/decode/decode.md#build-order
-
+// queue; a visit's prologue stages its write head's and G read heads' digits and lists the touched atoms, its warps
+// walk them -- each touched leaf of the state updated in place, then read -- and the head's last visit writes its G
+// query heads' outputs (docs/internals/decode/decode.md)
 #include "common/torch_seam.cuh"
 #include <cuda_bf16.h>
 
 #include "common/arch_runtime.cuh"
 #include "common/arm_switch.cuh"
 #include "common/select.cuh"
-#include "common/smem_layout.cuh"
 #include "common/state_page.cuh"
 #include "common/trace.cuh"
 #include "decode.cuh"
+#include "decode_kernel.cuh"
 #include "decode_api.cuh"
 #include "decode_selection.inc"
 #include "plan/decode/contract.h"
@@ -26,39 +22,43 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: THE STEP'S SHARED MEMORY: the write head a CTA's visit took, broadcast to its warps -- see docs/internals/decode/decode.md#queue
-struct Visit;
-template <class Bt>
-using Smem = SmemLayout<Bt, 1, One<Visit, int>>;
-
-//: THE STEP: a CTA takes write heads by the queue's cursor until none is left, and the last CTA out resets the queue
-//: -- see docs/internals/decode/decode.md#queue
+//: THE STEP: a CTA takes visits by the queue's cursor until none is left -- each a write head's prologue, its warps'
+//: walks and its finish -- and the last CTA out resets the queue -- see docs/internals/decode/decode.md#queue
 template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
   trace::edge<warpline::kLaunchBegin>();
-  constexpr int kCols = D_V + 1;
-  int* const visit = Smem<Bt>::template get<Visit>();
+  using S = Step<Bt, D_V, LEVELS, GROUP>;
+  const S step(p);
   int32_t* const cursor = p.queue + 3 * p.bh_w;
+  step.geometry();
+#pragma unroll 1
   for (;;) {
-    if (threadIdx.x == 0) *visit = atomicAdd(cursor, 1);
+    if (threadIdx.x == 0) step.ctl->ticket = atomicAdd(cursor, 1);
     __syncthreads();
-    const int w = *visit;
-    __syncthreads();
-    if (w >= p.bh_w) break;
+    const int ticket = step.ctl->ticket;
+    if (ticket >= p.bh_w * p.visits) break;
+    const int w = ticket % p.bh_w, b = w / p.write_heads, hw = w % p.write_heads;
 
-    //: THE FINISH: each of the write head's GROUP query heads, `num / (den + eps)`, its sums zeroed for the next step
-    const int b = w / p.write_heads, h0 = (w % p.write_heads) * GROUP;
-#pragma unroll 1
-    for (int i = threadIdx.x; i < GROUP * p.d_v; i += blockDim.x) {
-      const int q = b * p.heads + h0 + i / p.d_v, c = i % p.d_v;
-      float* const sums = p.yacc + static_cast<int64_t>(q) * kCols;
-      p.y[static_cast<int64_t>(q) * p.d_v + c] = __float2bfloat16(sums[c] / (sums[D_V] + p.eps));
-    }
+    //: THE PROLOGUE: the stage, the lists, the terms, a CTA barrier after each
+    step.stage(b, hw);
     __syncthreads();
-#pragma unroll 1
-    for (int i = threadIdx.x; i < GROUP * kCols; i += blockDim.x)
-      p.yacc[static_cast<int64_t>(b * p.heads + h0 + i / kCols) * kCols + i % kCols] = 0.0f;
+    step.make_lists();
+    __syncthreads();
+    step.make_terms();
+    __syncthreads();
+
+    //: THE WALK, every warp its own with no CTA barrier, then THE FINISH; at G > 1 the walk is a stub that walks
+    //: nothing until its grouped cells land (the host refuses such a call: docs/internals/decode/decode.md#build-order)
+    Acc<GROUP> acc;
+#pragma unroll
+    for (int g = 0; g < GROUP; ++g) {
+#pragma unroll
+      for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = 0.0f;
+      acc.m[g] = 0.0f;
+    }
+    if constexpr (GROUP == 1) step.walk(w, p.queue + w, acc);
+    step.finish(w, b, hw, acc);
   }
 
   //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count -- see docs/internals/decode/decode.md#queue
@@ -76,12 +76,6 @@ __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_ste
 template <class Bt>
 __global__ void decode_stamp_kernel(int64_t* out) {
   *out = static_cast<int64_t>(sizeof(DecodeParams)) * 1000003 + DecodePlan<Bt::build>::kWarps;
-}
-
-int step_warps(const Card& card) {
-  int warps = 0;
-  build_switch(card, [&](auto b) { warps = DecodePlan<decltype(b)::build>::kWarps; });
-  return warps;
 }
 
 void check_f32(const Tensor& t, const char* name) {
@@ -144,9 +138,18 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
         STD_TORCH_CHECK(launch.args.threads == DecodePlan<kB>::kThreads, "the descriptor's CTA is ",
                         launch.args.threads, " threads, the step's compiled plan ",
                         DecodePlan<kB>::kThreads);
+        using Bt = ::denseref::arch::BuildTag<kB>;
+        const auto kernel = detail::decode_step_kernel<Bt, kDv, kLevels, kGroup>;
+        constexpr auto kSmem = detail::Step<Bt, kDv, kLevels, kGroup>::Smem::bytes;
+        //: the rings' bytes past the 48 KB a launch reserves by default: set once an arm
+        static const bool kReserved = [&] {
+          FSLA_CUDA_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize,
+                                               static_cast<int>(kSmem)));
+          return true;
+        }();
+        (void)kReserved;
         trace::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads);
-        detail::decode_step_kernel<::denseref::arch::BuildTag<kB>, kDv, kLevels, kGroup>
-            <<<dim3(p.ctas), launch.args.threads, 0, stream>>>(p);
+        kernel<<<dim3(p.ctas), launch.args.threads, kSmem, stream>>>(p);
       }
     });
   });
@@ -179,6 +182,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   " levels; the descriptor's arm serves ", launch.arm.levels);
   STD_TORCH_CHECK(launch.arm.group * H_w == H, "the descriptor's arm reads ", launch.arm.group,
                   " query heads a write head; the call's bundle has ", H, " over ", H_w);
+  //: THE WALK AT G > 1 is not gated: its arms compile the union's components, and its grouped oracle cells land with
+  //: it (docs/internals/decode/decode.md#build-order)
+  STD_TORCH_CHECK(launch.arm.group == 1,
+                  "the decode walk at G > 1 is not built (its grouped oracle cells are step 7 ",
+                  "of docs/internals/decode/decode.md#build-order); this call reads ",
+                  launch.arm.group, " query heads a write head");
   STD_TORCH_CHECK(d_v + launch.args.pad == launch.arm.d_v, "v is ", d_v,
                   " channels wide; the descriptor's arm serves ", launch.arm.d_v, " padded by ",
                   launch.args.pad);
@@ -233,7 +242,9 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   p.levels = D;
   p.total_rows = launch.layout.total_rows;
   p.eps = static_cast<float>(eps);
-  p.ctas = plan::decode_grid(launch.args, bh_w, ctas);
+  const plan::DecodeGrid grid = plan::decode_grid(launch.args, bh_w, launch.layout.atoms, ctas);
+  p.ctas = grid.ctas;
+  p.visits = grid.visits;
   launch_decode_step(card, launch, p);
   return y;
 }

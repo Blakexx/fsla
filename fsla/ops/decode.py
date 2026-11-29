@@ -47,8 +47,8 @@ class DecodeScratch:
 
     #: `[B H, DV + 1]` fp32, a query head's readout sums, added into once by every CTA visit that walks its write head.
     yacc: torch.Tensor
-    #: `[3 B H_w + 2]` int32, THE WORK QUEUE: per write head the positions claimed, the positions finished and the
-    #: position count (-1 until published), then the unstarted-head cursor and the exit count.
+    #: `[3 B H_w + 2]` int32, THE WORK QUEUE: per write head the positions claimed, the visits done and the last
+    #: step's position count (-1 before the first step), then the visits' cursor and the exit count.
     queue: torch.Tensor
 
     @staticmethod

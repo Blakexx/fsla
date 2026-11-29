@@ -4,9 +4,7 @@ Mirror doc for `csrc/fsla/src/common/l2_grain.cu` (its declarations `common/l2_g
 no kernel), and its Python surface `fsla/l2_grain.py`: `fsla.set_l2_fetch_grain(bytes)` and `fsla.l2_fetch_grain()`
 ([`../../api.md#l2-fetch-grain`](../../api.md#l2-fetch-grain)).
 
-`l2_fetch_grain(device)` reads the device's `cudaLimitMaxL2FetchGranularity`, the bytes its L2 fetches from memory in
-a block, with that device current and the caller's restored after; `set_l2_fetch_grain(bytes, device)` sets it, and
-refuses any grain but 32, 64 or 128 bytes. Both are bound as `torch.ops.fsla` ops ([`../fsla_api.md`](../fsla_api.md)).
+Both are bound as `torch.ops.fsla` ops ([`../fsla_api.md`](../fsla_api.md)); the grains the limit takes are the Python surface's `GRAINS`, which the C++ setter refuses past too.
 
 THE LIMIT IS THE PROCESS'S, NOT A CALL'S: every kernel launched on the device after it is set fetches at that grain. So
 no op sets it (Blake, 2026-11-29): `fsla.set_l2_fetch_grain` sets every visible device once, a caller's opt-in, and the

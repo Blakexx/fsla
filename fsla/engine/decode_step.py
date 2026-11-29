@@ -28,9 +28,10 @@ _SCRATCH: WeakKeyDictionary = WeakKeyDictionary()
 
 def descriptor_of(routes, values, state):
     """THE STEP'S DESCRIPTOR, from what the step is handed: the declaration, the value width, the group, the state's level
-    order, ``B H_w``, the L2 fetch grain in force on the device (:func:`fsla.l2_fetch_grain`, a driver query that touches
-    no device memory) and the device. Memoized by the call (:func:`fsla.ops.produce._decode_descriptor`): after a call's
-    first, a host dictionary lookup, no device read and no allocation, which keeps the step capturable."""
+    order, ``B H_w``, the L2 fetch grain in force on the device (:func:`fsla.l2_fetch_grain`, a driver query of a limit
+    made every step, which reads no device memory) and the device. Memoized by the call
+    (:func:`fsla.ops.produce._decode_descriptor`): after a call's first, that query and a host dictionary lookup, no
+    device memory read and no allocation, which keeps the step capturable."""
     device = device_index(routes.device)
     return _decode_descriptor(routes.topology, values.shape[-1], routes.group, state.format.order,
                               routes.batch * routes.write_heads, l2_fetch_grain(device), device)
@@ -108,7 +109,8 @@ def decode_step(routes, values, state, *, decay=None):
     ``state`` a :class:`~fsla.FSLAState` over the write heads, ``decay`` the recurrence dial, which v1 refuses unless it is
     ``None`` (:func:`validate_context`). The step takes no
     masks: it reads every digit it loads (docs/api.md section 1). It builds its own descriptor and scratch; after a
-    sequence's first step nothing here reads the device or allocates, so a step is capturable in a CUDA graph.
+    sequence's first step nothing here reads device memory or allocates (the L2 fetch grain is a driver query), so a step
+    is capturable in a CUDA graph.
     """
     validate_context(routes, values, state, decay)
     descriptor = descriptor_of(routes, values, state)

@@ -62,6 +62,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`fold_forms`](fold_forms.md) | experiment |
 | [`gather_rate`](gather_rate.md) | experiment |
 | [`decode_ring`](decode_ring.md) | experiment |
+| [`decode_step`](decode_step.md) | experiment |
 | [`gather_group`](gather_group.md) | experiment |
 | [`step_rolled`](step_rolled.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |

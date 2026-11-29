@@ -7,7 +7,6 @@
 #include <cstdint>
 
 #include "common/hardware.cuh"
-#include "common/select.cuh"
 #include "plan/decode_launch.h"
 
 namespace fsla {
@@ -59,14 +58,10 @@ struct DecodeParams {
   int d_v;                      // the call's value width (the arm's DV pads it)
   int levels;
   int ctas;
+  int visits;  // the CTAs that visit each write head (`plan::decode_grid`)
   int total_rows;
   float eps;
 };
-
-namespace detail {
-//: THE STEP'S WARPS at a card's build, for the host (`DecodePlan`)
-int step_warps(const Card& card);
-}  // namespace detail
 
 }  // namespace decode
 }  // namespace fsla

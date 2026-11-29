@@ -24,7 +24,7 @@ conditional on a fact the host holds, which is what makes a CUDA graph captured 
 
 | step | returns |
 |---|---|
-| `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, the state's level order, `B H_w` and the device |
+| `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, the state's level order, `B H_w`, the L2 fetch grain in force and the device |
 | `scratch` | the per-sequence buffers |
 | `backing` | the state's plane, checked against the call |
 | `build_launch` | the launch |
