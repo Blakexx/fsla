@@ -144,6 +144,7 @@ def test_a_device_read_that_misstates_its_facts_is_refused_by_name():
     assert run.returncode == 1 and "the device read names 'd_v', which is no integer fact the device supplies" in run.stderr
 
 
+@pytest.mark.cuda  # reads the loaded extension, which links the driver
 def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on():
     """Decode's depth is stated by `kDecodeMaxLevels` (the launch header, which sizes the per-level arrays of `DecodeArgs` and, through `decode.cuh`, the kernel's)
     and by the call's `width_bits_k` facts (which `fsla.ops.produce._decode_descriptor` reads from the planner): adding a fact without raising the constant, or the

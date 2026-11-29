@@ -181,6 +181,7 @@ def test_the_public_surfaces_limits_are_the_contracts_ranges():
             assert sorted(c.facts["alpha_tenths"][0] for c in contexts) == sorted(round(a * 10) for a in ratified_entmax_alphas())
 
 
+@pytest.mark.cuda  # reads the loaded extension, which links the driver
 def test_the_planners_width_class_and_level_bound_are_the_extensions_answer():
     """Python states neither law: `_width_class` and the level bound of a launch's table are the matcher's, read from the extension."""
     from fsla.ops._ext import extension
