@@ -27,6 +27,7 @@ runs:
       run: |
         awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received by the job so far: " r " bytes"}' /proc/net/dev
         set +e +o pipefail
-        echo "-- ~/.cache, by directory"; du -sb ~/.cache/* ~/.cache/fsla/build/* ~/.cache/fsla/build/*/* ~/.cache/fsla/build/*/*/* 2>/dev/null | sort -rn | head -40
+        echo "-- ~/.cache, by directory"; for d in ~/.cache/* ~/.cache/fsla/build/* ~/.cache/fsla/build/*/* ~/.cache/fsla/build/*/*/*; do du -sb "$d"; done 2>/dev/null | sort -rn | head -40
+        echo "-- downloaded archives (the repository cache's content_addressable), count and bytes"; find ~/.cache/fsla/build/bazel/repository/content_addressable -type f -printf '%s\n' 2>/dev/null | awk '{n++; s+=$1} END {print n, s}'
         echo "-- fetched repositories (extracted), largest"; du -sb ~/.cache/bazel/_bazel_runner/*/external/* 2>/dev/null | sort -rn | head -30
         echo "-- largest files under the repository caches"; find ~/.cache -type f -size +20M -printf '%s %p\n' 2>/dev/null | sort -rn | head -40
