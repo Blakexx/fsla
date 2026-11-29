@@ -81,7 +81,7 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
-  from the build's SASS: about 4,900 cycles a call at the design cell (1.6% of the carry's desk floor; the cut before it 7,500),
+  from the build's SASS: about 4,900 cycles a call at the design cell (1.6% of the carry's desk floor),
   within 3% of the floor at 8 of the 12 desk cells and 4.0 to 6.5% at the other four (the design at 16K tokens the most: its
   floor is a quarter of the design's, the search's work the design's; then the sparse cells' keys, entries and chunks). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
   facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing

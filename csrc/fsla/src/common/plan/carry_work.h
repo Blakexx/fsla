@@ -714,19 +714,6 @@ FSLA_CARRY_FN inline double carry_binding(const double* cost, const CarryScales&
   return best;
 }
 
-//: WHETHER A WORK'S BINDING IS BELOW `cur`: every stream's cycles below it (the largest is), no maximum formed
-FSLA_CARRY_FN inline bool carry_below(const double* cost, const CarryScales& k, double cur) {
-  bool below = true;
-  FSLA_CARRY_UNROLL
-  for (int s = 0; s < kCarryStreams; ++s) {
-    const double v = s == kCarryIssue ? cost[s] * k.issue
-                     : s == kCarryL2  ? cost[s] * k.l2
-                                      : cost[s];
-    below = below & (v < cur);
-  }
-  return below;
-}
-
 //: A SIDE'S RANKS: a level's place in the side's density order, densest first, a tie the higher level first
 FSLA_CARRY_FN inline void carry_density_ranks(const double* p, int levels, int* rank) {
   FSLA_CARRY_UNROLL
@@ -753,10 +740,8 @@ struct CarryCodes {
   unsigned magic[kCarryMaxLevels];
 };
 
-//: ceil(2^16 / radix) for a radix 1 to 9 (a level's width's bits and one, a lattice's span and one), or one more: on the device 2^16 times the reciprocal's
-//: approximation, rounded up (within 2^-7 of the quotient, which is whole or at least a ninth from the next integer: the ceiling, or one past it only
-//: where the radix is a power of two), made opaque so the compiler holds it rather than taking it again at every digit; on the host the integer division.
-//: Both take every digit below 2^16 / 8 exactly (test_carry_work.py checks every number, radix and magic) -- see docs/internals/common/plan/carry_work.md#codes
+//: ceil(2^16 / radix) for a radix 1 to 9, or one more where the radix is a power of two: on the device the reciprocal's approximation, rounded up and
+//: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/internals/common/plan/carry_work.md#codes)
 FSLA_CARRY_FN inline unsigned carry_magic(int radix) {
 #if defined(__CUDA_ARCH__)
   float inverse;
@@ -785,8 +770,6 @@ FSLA_CARRY_FN inline CarryCodes carry_codes_of(const CarryCell& c) {
   k.count = w;
   return k;
 }
-
-FSLA_CARRY_FN inline int carry_codes(const CarryCell& c) { return carry_codes_of(c).count; }
 
 //: A NUMBER'S DIGITS in mixed radices, the last level's the lowest, each by its radix's magic
 FSLA_CARRY_FN inline void carry_digits(int number, const int* radix, const unsigned* magic,

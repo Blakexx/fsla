@@ -74,7 +74,7 @@ the counts beside them (steps, lists, listed tokens, the adds' lines, the supply
 operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry_read_at`; `carry_fold` and `carry_read` compute both;
 `kRefined` compiles the refined supply's alone, the device's form). `carry_binding` is the binding stream and its cycles, issue and L2
 read at the reciprocal of the issue rate and of the cell's row (`CarryScales`, `carry_l2_row`; a tie the first in `CarryStream`'s
-order); `carry_below` asks only whether a work binds below a value, every stream below it, no maximum formed.
+order).
 
 <a id="keys"></a>A TILE'S SHARE `P` is a product over levels, and tiles share it: a dense level's factor is 1 whatever its extent, and
 levels of one density have one factor function. A tile's KEY (`carry_key_tile`) drops its dense levels' extents and sorts its extents
@@ -91,7 +91,7 @@ the most significant, a level's radix its width's bits and one (at most 9), its 
 MULTIPLY AND A SHIFT (`carry_digits`): `(n x magic) >> 16`, `magic` = ceil(2^16 / radix) (`carry_magic`), exact for every `n` below
 2^16 / 8 -- a code is below 9^4, a lattice's node below 3^4 -- where a division by a radix chosen at run time is a slow sequence on
 the device. The device's magic is 2^16 times the reciprocal's approximation rounded up: the ceiling, or one past it where the radix
-is a power of two, and both take every digit below 2^16 / 8 exactly (`test_carry_work.py` checks every number, radix and magic).
+is a power of two -- the reciprocal is within 2^-7 of the quotient, which is whole or at least a ninth from the next integer -- and both take every digit below 2^16 / 8 exactly (`test_carry_work.py` checks every number, radix and magic).
 A cell's codes are taken once a call (the lab's kernel takes them as a parameter).
 
 <a id="binomial"></a>THE BINOMIAL, `carry_e_ceil(n, p, k)` = `E[ceil(X / k)]` for `X ~ Binomial(n, p)`, `k` the step's granule (16 a
@@ -172,7 +172,7 @@ search of the keys' first chunks), the joins (a thread a key with a sum, four ch
 the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
 search. ITS COST IS PREDICTED, NOT MEASURED, from this build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about 4,900
-cycles a call at the design cell (1.6% of its desk floor; the cut before it about 7,500), 3,500 to 15,000 over the desk's cells --
+cycles a call at the design cell (1.6% of its desk floor), 3,500 to 15,000 over the desk's cells --
 within 3% of the floor at 8 of the 12 and 4.0 to 6.5% at the other four (the design at 16K tokens, the three sparse cells). What is
 left: at two levels the boxes (a grow about 430 cycles, a box's free tiles, lattices and end about 500), at three and four levels the
 keys and the entries a side's code each, at the sparse cells the chunks. OPEN, the next cuts: the boxes' prologue (a lattice's
