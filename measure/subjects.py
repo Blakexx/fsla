@@ -201,6 +201,42 @@ def decode_step(fx) -> Launch:
     return Launch(call=run, reset=reset)
 
 
+def layer_decode(fx) -> Launch:
+    """THE LAYER'S DECODED TOKEN, one step on a state the reset seeds: the token's hidden state to the op's output --
+    the producer's launch (`produce_decode`, every projection in) and the decode step, as `FSLA._step` runs them; the
+    output projection is the same GEMM as attention's and is outside both entries. The state is mutated by the call,
+    so the reset seeds a fresh one before every call, its per-sequence scratch made there (`decode_step`'s)."""
+    import fsla
+    from fsla.engine.decode_step import descriptor_of, scratch
+    from fsla.ops.produce import produce_decode
+
+    spec, layer = fx["cell"], fx["layer"]
+    if spec.decode_steps == 0:
+        raise ValueError(f"{spec.name} is a prefill-only cell; it has no decoded token")
+    token = fx["x"][:, spec.tokens:spec.tokens + 1].contiguous()
+    weights = layer._weights(token)
+    with torch.no_grad():
+        routes, values = produce_decode(token, layer.routing, weights)
+    seeded: dict = {}
+
+    def reset():
+        seeded.clear()
+        state = layer.new_state(spec.B, token.device)
+        scratch(state, descriptor_of(routes, values, None, state), routes.batch, routes.heads, routes.write_heads,
+                state.format.cols, token.device)
+        seeded.update(state=state)
+
+    reset()
+
+    def run():
+        with torch.no_grad():
+            step_routes, step_values = produce_decode(token, layer.routing, weights)
+            y, _state = fsla.decode_step(step_routes, step_values, seeded["state"])
+        return y
+
+    return Launch(call=run, reset=reset)
+
+
 #: THE ROSTER: one entry per kernel this line carries; no kernel of the op is built on this line, so an op-level launch
 #: refuses by name.
 SUBJECTS = {
@@ -215,6 +251,9 @@ SUBJECTS = {
     "layer_op": Subject("layer_op", "layer", layer_op, level="op", stamp="csrc_build_stamp"),
     #: one carried single-token step through the engine over the dense plane, as the op runs it
     "decode_step": Subject("decode_step", "layer", decode_step, level="op", stamp="fsla_decode_build_stamp"),
+    #: the layer's decoded token, the output projection outside it as it is outside attention's: the producer and the
+    #: decode step, the layer level a comparison with attention's decode is made at
+    "layer_decode": Subject("layer_decode", "layer", layer_decode, level="layer", stamp="fsla_decode_build_stamp"),
 }
 
 
@@ -231,7 +270,7 @@ def applicable(spec) -> list[str]:
     for name, subject in SUBJECTS.items():
         if subject.kind != spec.kind:
             continue
-        if name == "decode_step" and spec.decode_steps == 0:
+        if name in ("decode_step", "layer_decode") and spec.decode_steps == 0:
             continue
         #: the state is the dense state alone (docs/api.md section 1): a paged backing has no constructor
         if spec.backing != "dense":

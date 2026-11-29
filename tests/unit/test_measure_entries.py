@@ -39,7 +39,7 @@ def test_every_subject_is_one_entry_on_every_cell_of_its_kind_it_takes():
     declared = {(e["params"]["arm"], e["cells"][0].removeprefix("@fsla_cells//:")) for e in entries}
     for name, subject in SUBJECTS.items():
         wanted = {c for c, f in facts().items() if f["kind"] == subject.kind
-                  and (name != "decode_step" or f["decode_steps"] > 0)}
+                  and (name not in ("decode_step", "layer_decode") or f["decode_steps"] > 0)}
         assert {c for arm, c in declared if arm == name} == wanted, name
     assert all(e["name"] == f"{e['params']['arm']}_{e['cells'][0].removeprefix('@fsla_cells//:')}" for e in entries)
     assert all(e["executor"] == "measure.provider:timed" for e in entries)

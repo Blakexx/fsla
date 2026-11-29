@@ -145,7 +145,7 @@ def _kernel_carried(subject: str, spec) -> bool:
     #: the carry is not built on this line (`fsla.ops.carry`): no arm of it is carried, so the op's prefill is never offered
     if subject == "prefill":
         return False
-    if subject == "decode_step":
+    if subject in ("decode_step", "layer_decode"):
         rows = decode.arms()
         padded = [dv for dv, _d, _g in rows if dv >= spec.dv]
         return bool(padded) and (min(padded), spec.routing.D, spec.group) in rows

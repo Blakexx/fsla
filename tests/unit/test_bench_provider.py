@@ -47,9 +47,10 @@ def test_a_cells_arms_are_the_subjects_it_takes(binary):
 
 def test_a_layer_cells_arms_are_the_layer_subjects_its_facts_take(binary):
     names = set(provider.arms(by_name(DECODE_CELL)))
-    assert {"entmax_solve", "decode_step"} <= names <= {"entmax_solve", "decode_step", "layer_prefill", "layer_op"}
+    assert {"entmax_solve", "decode_step", "layer_decode"} <= names <= {"entmax_solve", "decode_step", "layer_decode",
+                                                                       "layer_prefill", "layer_op"}
     #: a prefill-only layer cell takes no decode step: its decode steps are none (a fact of the cell)
-    assert "decode_step" not in provider.arms(by_name("layer-alt-entmax1.5-64x64-T2048"))
+    assert not {"decode_step", "layer_decode"} & set(provider.arms(by_name("layer-alt-entmax1.5-64x64-T2048")))
 
 
 def test_an_arm_is_offered_only_where_the_binary_carries_its_kernel(binary):

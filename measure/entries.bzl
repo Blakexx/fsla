@@ -14,6 +14,7 @@ SUBJECTS = {
     "layer_prefill": ("layer", False),
     "layer_op": ("layer", False),
     "decode_step": ("layer", True),
+    "layer_decode": ("layer", True),
 }
 
 #: THE DIFF SURFACES (`tests/oracle/sides.py`): the side executor, the cells it runs on (a cell kind and, where it has
