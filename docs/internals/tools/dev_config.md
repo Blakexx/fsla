@@ -74,8 +74,9 @@ f-string prefixes resolved) and shell expansions.
   - The search path bazelisk hands what it runs, the front door's directory first (`PATH`; `check` finds the user's
     `bazel` past it).
 
-  The Bazel release bazelisk hands the front door (`BAZEL_REAL`) and the shared store the front door hands the
-  graph's environment (`FSLA_GRAPH_STORE`) are fsla-devtools' to read, not this tree's.
+  The Bazel release bazelisk hands the front door (`BAZEL_REAL`), and the bundle cache (`FSLA_GRAPH_BUNDLES`) and the
+  shared store (`FSLA_GRAPH_STORE`) the front door hands the graph's repositories, are fsla-devtools' to read, not this
+  tree's.
 
 What one build is, is the graph's settings (`--//:archs` and the arm and part settings, `docs/build-graph.md#compile`),
 never an environment variable.

@@ -289,7 +289,7 @@ and `@warpline//:run` (`bazel/lab.bzl`). The includes are compile-time only: the
 directory `warpline run --stamps` gives it ([warpline's run](#warpline-run)). Both entries
 hand `tools/lab.py` the directory of warpline's Python package too (`FSLA_WARPLINE_PYTHON`, `@warpline//:warpline`), which
 `tools/lab_trace.py` reads the records with and `lab.py` checks them with (`tools/checked.py` is the one seam to the checker); a run outside Bazel has none, and
-writes the records unchecked (`lab trace` checks them where warpline is).
+is refused: a device run is `warpline run`'s, and every traced row's record is checked.
 `trace_record` is the one place the lab's row meets warpline's: the lab's row head (the count of entries issued and the CTA's shared base, 32 words)
 is not warpline's (`kHead` entries, the count in the first), so a row is given to `Record::add_row` by its entries and its issued count, and
 the entries are the lab's own but in three places -- the sites `entry` and `exit` are the launch's edges (a phase-begin mark there is
@@ -355,7 +355,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   event's (a kind of warpline's, `warpline/entry.hpp`, and a site), written by the warp's first lane, one predicated store a stamp to the warp's row in global memory, with no compiler
   barrier (a branch on the count would hold its loops' convergence); priced a stamp by `stamp_cost`
   ([`docs/lab/stamp_cost.md`](../../lab/stamp_cost.md)). Its cost is each traced row's window beside its untraced twin's
-  (`docs/lab/carry_window.md`, its traced rows); `Bench::trace` prints chosen CTAs' rows as one line, the variant's name and its warpline record (`trace_record`).
+  (`docs/lab/carry_window.md`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
   WHAT THE LAB'S TRACED ROWS CARRY, AND WHY: a phase's start is a MARK -- on both clocks, the cycle counter tied to
   the nanosecond timer, so a stamp's cycles can be laid beside anything measured in time -- and a coarse row and an
   edges row carry THE LAUNCH'S TWO EDGES, each warp's entry and exit (a fine row holds none: its kernels are at their

@@ -1126,11 +1126,9 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
     if wrong:
         print(f"lab: {name}'s outputs are not verified, not recorded:", *wrong, sep="\n  ")
         return 1
-    #: warpline's `check` on each traced row's record, where warpline's library is: a record with findings is not recorded
-    if device.get("_traces") and _dev_config().warpline_python() is None:
-        print(f"lab: {name}'s traced rows are written unchecked: warpline's library is not here (the run is outside "
-              "`bazel run //tools:lab`); `lab trace` checks them where it is")
-    elif device.get("_traces"):
+    #: warpline's `check` on each traced row's record (a device run is `warpline run`'s, so warpline's package is here): a
+    #: record with findings is not recorded
+    if device.get("_traces"):
         import lab_trace
 
         unsound = lab_trace.unsound(device["_traces"])

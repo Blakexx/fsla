@@ -298,11 +298,13 @@ bound is a tool that can report a number nobody ships.
 
 A timing compares only inside the session that interleaved it, so two commits are entries of ONE run. fsla-bench names
 two BUNDLES (fsla-devtools' `bundle` tag): `reference`, a commit of this repository its MODULE.bazel names, and
-`candidate`, the checkout a run names (`--repo_env=FSLA_CANDIDATE=PATH`). Each is built in ITS OWN workspace -- a commit
-checked out under the machine's store and built by its own pins, the machine's fsla-devtools override dropped; a
-checkout in place, with it -- and what `//measure:all` holds of `_timing_entry` targets (entries, the clock reader,
-diff sides) is copied into a repository of the bench: `@reference//:entmax_solve_<cell>` is this tree's entry of that
-commit, its bundle the commit's own. A record names each member by that label and by its bundle's digest and stamp. A
+`candidate`, the checkout a run names (`--repo_env=FSLA_CANDIDATE=PATH`). Each is built in ITS OWN workspace through
+its front door (`bazel --bundle NAME [PATH]` in the bench, which a run naming the candidate does first) -- a commit
+checked out under the machine's bundle cache and built by its own pins, the machine's fsla-devtools override dropped;
+a checkout in place, with it, its lockfile held as it is -- and what `//measure:all` holds of `_timing_entry` targets
+(entries, the clock reader, diff sides) is kept by content in the bundle cache with this tree's environment lock
+(`requirements.lock`) and its fsla_devtools, and read into a repository of the bench: `@reference//:entmax_solve_<cell>`
+is this tree's entry of that commit, its bundle the commit's own, on an environment the bench composes from that lock. A record names each member by that label and by its bundle's digest and stamp. A
 commit older than the `timing_entry` rule is no bundle, and a commit predating an arm contributes none of it to a
 session; the candidate must have every arm the bench's groups name, or the bench's analysis fails.
 
