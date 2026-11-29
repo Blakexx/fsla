@@ -1,7 +1,7 @@
 {
  "format": "warpline-work/1",
  "kernel": "skeleton<",
- "about": "THE PRODUCER'S FUSED FORWARD at its skeleton (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): its outputs at inference, written by the two math warpgroups' epilogues -- a token a write head: its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The projection's and the solve's work land with their components",
+ "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), 4 warps; the CTA's x tile read from L2 once a job (from HBM once a call), the job's 256 rows of route_W from L2, shared by every CTA of the write head (a 512 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The value job's projection and the solve's issue land with their components",
  "parameters": [
   "tokens",
   "H",
@@ -11,12 +11,56 @@
   {
    "role": "math 0",
    "phase": "phase.window",
-   "work": {}
+   "work": {
+    "hbm": {
+     "read": "tokens * hidden * 2 / 2"
+    },
+    "l2": [
+     {
+      "pattern": "own",
+      "bytes": "4 * H * tokens * hidden * 2 / 2"
+     },
+     {
+      "pattern": "shared",
+      "footprint": 524288,
+      "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
+     }
+    ],
+    "tensor": [
+     {
+      "shape": "m64n64k16",
+      "dtype": "bf16.f32",
+      "count": "(tokens * H / 128) * 4 * (hidden / 64) * 16 * 4"
+     }
+    ]
+   }
   },
   {
    "role": "math 1",
    "phase": "phase.window",
-   "work": {}
+   "work": {
+    "hbm": {
+     "read": "tokens * hidden * 2 / 2"
+    },
+    "l2": [
+     {
+      "pattern": "own",
+      "bytes": "4 * H * tokens * hidden * 2 / 2"
+     },
+     {
+      "pattern": "shared",
+      "footprint": 524288,
+      "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
+     }
+    ],
+    "tensor": [
+     {
+      "shape": "m64n64k16",
+      "dtype": "bf16.f32",
+      "count": "(tokens * H / 128) * 4 * (hidden / 64) * 16 * 4"
+     }
+    ]
+   }
   },
   {
    "role": "math 0",
@@ -39,12 +83,16 @@
  ],
  "overlap": [
   [
+   "math 0/phase.window",
+   "math 1/phase.window"
+  ],
+  [
    "math 0/phase.epilogue",
    "math 1/phase.epilogue"
   ]
  ],
  "serial": {
-  "math 0/phase.window": "the skeleton's K-steps are the ring's two edges alone: the projection's MMAs, which the stores will run beside, land with their component",
-  "math 1/phase.window": "the skeleton's K-steps are the ring's two edges alone: the projection's MMAs, which the stores will run beside, land with their component"
+  "math 0/phase.window": "both warpgroups step on each job's shared stages and then solve and store at once: a job's window and its epilogue run in series on a warpgroup (the half-job offset that would overlap them is the composition's lever, docs/lab/produce_skeleton.md#forward)",
+  "math 1/phase.window": "both warpgroups step on each job's shared stages and then solve and store at once: a job's window and its epilogue run in series on a warpgroup (the half-job offset that would overlap them is the composition's lever, docs/lab/produce_skeleton.md#forward)"
  }
 }

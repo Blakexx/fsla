@@ -2,8 +2,8 @@
 // math warpgroups and loader warpgroup, its ring's two edges, its job table, its solve and its tickets -- write every element of every
 // output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`) into one kernel a (lo plane, CTAs an SM,
-// trace) variant: the library holds the CTA, the lab its launch. The CTA's projection and solve are built
-// (`produce/solve.cuh`), over hashed inputs read by the plan's tensor maps. THE CHECK: every output and a guard past each
+// trace) variant: the library holds the CTA, the lab its launch. The CTA's projection (`produce/produce.cuh`) and
+// solve (`produce/solve.cuh`) are built, over hashed inputs read by the plan's tensor maps. THE CHECK: every output and a guard past each
 // filled with a sentinel, then the launch, twice (the tickets and their sums must leave themselves zero): every scale
 // within 1e-3 of the host's exact solve of its row's logits (every token of the test matrix, every 61st of the cell),
 // every other output byte zero, every guard byte the sentinel, each
@@ -16,7 +16,8 @@
 // scales the solve would make, no ring, no solve and no reserved shared memory) at two CTAs an SM. The CTA runs one an
 // SM alone: at two, its 384 threads' share of the register file leaves a math thread under the solve's registers.
 // TIMELINE: the loader's trip a stage: its slot's EMPTY edge, the stated bytes and the stage's tensor copies (x's box,
-// the weights' boxes); a math warpgroup's trip a stage: the FULL edge, the fence, four m64nNk16 steps, the commit, the
+// the weights' boxes); a math warpgroup's trip a stage: the FULL edge, the fence, each k16 slice's 64-column steps (16
+// at the 256-wide class), the commit, the
 // previous stage's wait and every thread's EMPTY arrival; a level job's bias, pads and solve on its accumulators; a job's end its
 // epilogue's stores (the scales, every other output's zeros, 16 bytes a store where whole); the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.
 // Live: the ring's parities, the steps' two descriptors, a share's addresses, the solve's accumulators and its working set.

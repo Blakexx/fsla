@@ -75,24 +75,26 @@ then the job's solve and epilogue.
 <a id="projection"></a>
 ## The projection
 
-A level job's logits, its width class's `N` columns (16 to 256) for each of a warpgroup's 64 tokens, are `x` times its
-span of `route_W`'s columns: `route_W` is stored `[H_w, C, hidden]`, hidden contiguous (the owner's ruling of 2026-11-27),
-which is `wgmma`'s K-major B as it lies, so the weights need no relayout. THE LOADER (its warpgroup's thread 0) stages a
-job's K-steps, 64 of the hidden axis each: `x`'s tile by one 3-d tensor copy of `{hidden, T, B}` in a `{64, 128, 1}`
-box -- a sequence's own rows, the rows past its end and the hidden past its width zero -- and the job's weight rows from
-`{hidden, C, H_w}` in boxes of 64 rows (16 below the 64-wide class), at the job's first column (`Job::column`, the
-`RouterLayout`'s order: the write levels end to end, then each untied read entry, head by head). THE MATH WARPGROUP issues
-each of a stage's four k16 slices as steps of at most 64 columns ([CONSTITUTION R25](../../CONSTITUTION.md#r25): a
-wider step buys no tensor time), each on its 64 columns of B and of the accumulators, all on one A (its 64 rows of the
-tile; both operands K-major through the swizzle, `step_operand_k128`), the job's first stage zeroing the accumulators; each later stage is issued before the one before
-is waited for (`steps_wait<1>`) and released, so a stage's steps run while the next one's FULL edge is polled. A step's
-descriptor is the warpgroup's first with its address field moved, the low word alone. The fence is in each stage's own
-block, after its polled wait: one fence before a loop of them lets the toolkit serialize every step (C7515). Behind the
-job's wait the routing's `route_bias` columns are added (a column pair a load, at the lane's base and an immediate
-offset, where the row fills its class), then the pads ([`solve.md`](solve.md)). The bias is added to the accumulators,
-not loaded into them before the steps: a register the steps accumulate that another instruction defines inside their
-pipeline serializes them (C7515), and the add costs one FADD an accumulator behind the wait. The value job stages no
-K-step until the values' component lands.
+A level job's logits are `x` times its span of `route_W`'s columns, a warpgroup's 64 tokens by its width class's
+columns. `route_W` is stored `[H_w, C, hidden]`, hidden contiguous (the owner's ruling of 2026-11-27), which is
+`wgmma`'s K-major B as it lies, so the weights need no relayout. The loader stages a K-step of 64 hidden a stage by
+tensor copies: `x`'s tile as a sequence's own rows (past its end, and past the hidden width, the copy's zeros, so a
+ragged tile or K tail needs no guard), the job's rows at its first column (`Job::column`, in `RouterLayout`'s order:
+the write levels end to end, then each untied read entry, head by head). A class wider than 64 columns runs as
+64-column steps on one A ([CONSTITUTION R25](../../CONSTITUTION.md#r25): a wider step buys no tensor time). Three
+forms are the toolkit's terms for keeping the steps asynchronous (each otherwise serializes every step): the fence
+sits in each stage's own block after its polled FULL wait (C7515: a fence before a loop of stages), the release is
+every math thread's arrival (C7519: an arrival under lane 0's branch inside the pipeline), and `route_bias` is ADDED
+behind the job's wait rather than loaded into the accumulators before the steps (C7515: a register the steps
+accumulate defined by another instruction inside their pipeline). A row that fills its class (every power-of-two width
+of 16 or more) adds its bias a column pair a load at the lane's base and an immediate offset; a narrower row a column a
+load under its width. They are one decision's two cases, not a form and its fallback: one guarded form costs 752
+instructions a warp a job at the 256-wide class against the pair form's 165, since ptxas re-forms each guarded load's
+64-bit address under the 232-register line. The job's first stage zeros the accumulators, so a
+stage's steps never wait on a clear. ptxas forms the steps' descriptors on the vector path at the solve's 232
+registers and moves them to uniform registers, four moves a step ([`budgets.md`](../tools/budgets.md)): the K-loop's
+~145 instructions a stage a warp at the 256-wide class issue in ~290 cycles a scheduler of a stage's 1,024 or more, so
+issue does not bind. The value job stages no K-step until the values' component lands.
 
 <a id="epilogue"></a>
 ## The epilogue
