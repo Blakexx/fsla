@@ -395,6 +395,8 @@ void run_stores(lab::Bench& b, const std::string& name) {
 int main(int argc, char** argv) {
   using namespace produce_skeleton;
   lab::Bench b(argc, argv);
+  //: its rows are traced (`run`'s twins): the lab runs it under `warpline run --stamps`
+  b.traces();
   std::vector<std::string> names;
   for (const auto& v : std::vector<std::vector<long long>>{{0, 1, 0}, {0, 1, 1}, {1, 1, 0}, {0, 2, 0}, {0, 2, 1}})
     names.push_back(lab::kernel("skeleton", {v[0], v[1], v[2]}));
