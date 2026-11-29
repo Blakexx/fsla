@@ -733,23 +733,23 @@ __device__ inline Ranges ranges_of(const Args& a, const Walk& k, int extent,
   return g;
 }
 
-//: THE ORS OF A WARP'S SHARE WHERE A RANGE IS ONE OR TWO DIGITS (a share of four digits or more: a level of 64 or more, its rows unrotated): four
-//: digits a trip from one base, as `or_run`, and the trip's `4 >> extent_bits` ranges stored in it -- where a range its own trip would issue a vote, a
-//: branch and three or two predicated-off loads a range, the item's cost at a tile of one or two digits (docs/internals/carry_plan/carry_plan_kernel.md#budget)
+//: THE ORS OF A WARP'S SHARE WHERE A RANGE IS ONE OR TWO DIGITS, in a share of four digits or more (a level of 64 or more, its rows unrotated, every
+//: warp a share of it, so every lane runs every trip): four digits a trip from one base, as `or_run`, and the trip's `4 >> extent_bits` ranges stored in
+//: it -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
 __device__ inline void or_narrow(const Ranges& g, const std::uint32_t* row) {
   const int share = 1 << g.share_bits;
   std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
   const int step = (4 >> g.extent_bits) * g.at;
 #pragma unroll 1
-  for (int d = 0; __any_sync(kFull, g.busy & (d < share)); d += 4) {
+  for (int d = 0; d < share; d += 4) {
     const ops::SmemAddr at = ops::smem_addr(row + g.from + d);
     std::uint32_t w = 0;
 #pragma unroll
     for (int u = 0; u < 4; ++u) {
-      w |= ops::load_shared_u32_if(at + 4 * u, g.busy);
+      w |= ops::load_shared_u32(at + 4 * u);
       //: a range's last digit: its OR stored, the next range's begun
       if (((u + 1) & ((1 << g.extent_bits) - 1)) == 0) {
-        if (g.busy) out[(u >> g.extent_bits) * g.at] = w;
+        out[(u >> g.extent_bits) * g.at] = w;
         w = 0;
       }
     }

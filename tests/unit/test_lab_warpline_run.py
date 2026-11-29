@@ -145,32 +145,31 @@ def test_each_launch_is_written_as_its_run_manifest_a_kernel_counted_in_the_orde
 
 
 def test_the_counters_are_each_kernels_first_launch_from_its_run_manifest(profiled_run):
-    found, manifests = lab.counters_of(Path("x.sm_90a"), ["--blocks", "1"])
+    found, launches = lab.counters_of(Path("x.sm_90a"), ["--blocks", "1"])
     (instruments, args), = profiled_run
     assert instruments[0] == "--profile" and lab.PER_OPCODE in instruments[1] and args == ["--reps", "1", "--blocks", "1"]
     mine = found[lab._plain(KERNEL)]
     assert mine["opcodes"] == {"IMAD": 64.0, "EXIT": 1.0}                      # the first launch's, not the second's
     assert UNCOLLECTED in mine["uncollected"] and lab.PER_OPCODE not in mine["uncollected"]
     assert found[lab._plain(OTHER)]["opcodes"]["IMAD"] == 8.0
-    #: every launch's manifest, as warpline wrote it, the second launch of the kernel its own
-    assert len(manifests) == 3
-    second = json.loads(manifests[2][2])["places"][0]
+    #: every launch, its kernel, its ordinal and its manifest as warpline wrote it, the second launch of the kernel its own
+    assert [(k, n) for k, n, _ in launches] == [(KERNEL, 0), (OTHER, 0), (KERNEL, 1)]
+    second = json.loads(launches[2][2])["places"][0]
     assert second["figures"]["instances"][lab.PER_OPCODE]["IMAD"] == 192
     assert second["figures"]["counters"]["sm__cycles_elapsed.max"] == 3000
 
 
 def test_the_profilers_counters_are_each_kernels_median_over_its_launches(profiled_run):
-    found, manifests = lab.ncu_counters(Path("x.sm_90a"), ["sm__cycles_elapsed.max"], [])
+    found, launches = lab.ncu_counters(Path("x.sm_90a"), ["sm__cycles_elapsed.max"], [])
     assert found[KERNEL]["sm__cycles_elapsed.max"] == 2000.0 and found[OTHER]["sm__cycles_elapsed.max"] == 400.0
-    assert len(manifests) == 3
+    assert len(launches) == 3
 
 
 def test_every_launchs_counters_are_kept_in_the_order_they_ran_beside_the_kernels_summary(profiled_run):
     """Two launches of one kernel (two rows sharing it) stay apart: each its own counters and its ordinal among the
     kernel's launches, where the summary holds the kernel's median (a counters row) or its first launch (the counted)."""
-    _, manifests = lab.ncu_counters(Path("x.sm_90a"), ["sm__cycles_elapsed.max"], [])
-    launches = lab.launches_of(manifests)
-    assert [(x["kernel"], x["launch"], x["counters"]["sm__cycles_elapsed.max"]) for x in launches] == [
+    _, launches = lab.ncu_counters(Path("x.sm_90a"), ["sm__cycles_elapsed.max"], [])
+    assert [(x["kernel"], x["launch"], x["counters"]["sm__cycles_elapsed.max"]) for x in lab.launches_of(launches)] == [
         (KERNEL, 0, 1000.0), (OTHER, 0, 400.0), (KERNEL, 1, 3000.0)]
 
 

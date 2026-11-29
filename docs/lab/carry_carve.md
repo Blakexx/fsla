@@ -70,6 +70,7 @@ the design's 5,000 cycles: four grows of about 430 and a box's free tiles, latti
 the keys and the entries (a side's code each), at the sparse cells the chunks; the next cuts are OPEN
 ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 
-RUN on an H100 on 2026-11-29, not stored (its row's checks failed at three cells on the record's output line; the device's search takes the line from its read
-tile, as the host's does: [`carry_work.md`](../internals/common/plan/carry_work.md#tile-rule)): the medians in [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget). Its
-record is owed: `bazel build //measure/lab:carry_carve.store`.
+STORED: sample `20261129T184046Z-772263-22500115` (`@fsla//measure/lab:carry_carve.run`), an H100 at fsla ee4f83f2, every check passing (the device's
+search takes the record's output line from its read tile, as the host's does: [`carry_work.md`](../internals/common/plan/carry_work.md#tile-rule)): the
+whole search 14,331 cycles at the design, 10,708 (the dense cell) to 36,449 (four sparse levels of 16), the medians in
+[`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget).

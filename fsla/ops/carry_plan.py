@@ -32,8 +32,8 @@ def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, 
     """The workspace the planning launch wrote for ``masks``: uint8 on the density's device, ``carry_plan_bytes`` long, zeroed when made (the record's flag
     words must be zero before a call, and every call leaves them so). ``widths`` are the digits of each of the call's levels; ``heads`` is
     ``(read batch-heads, write batch-heads)``, 1 to 8 read heads a write head; ``tokens`` the call's tokens a head; ``inner`` the state's storage-innermost
-    level (0-based); ``dv`` the arm's channel share (8, 16, 32 or 64: the host's, `prefill_channel_share`). The writers are the launch's default (a quarter
-    of the card's SMs; the op's ``writers`` argument, -1 here). A present mask is int32 ``[B, H, ceil(tokens / 32), width]``; the op checks it against all of
+    level (0-based); ``dv`` the arm's channel share (8, 16, 32 or 64: the host's, `prefill_channel_share`). The writers are the launch's default (the fewest
+    items a writer the card allows beside the search, at the fewest writers that hold them; the op's ``writers`` argument, -1 here). A present mask is int32 ``[B, H, ceil(tokens / 32), width]``; the op checks it against all of
     these. The window is the card's, which the op derives from the density's device."""
     if masks.consumer != PREFILL:
         raise ValueError(f"the planning launch is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")

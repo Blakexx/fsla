@@ -97,9 +97,10 @@ gathers (section 30.2), their spread the codes':
 
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
-THE SEARCH: the lab's measured medians on an H100 (the production body, the run of 2026-11-29 at the table's row-major form, not stored: its check
-failed on the record's output line alone; the device's search takes the line from its read tile, as the host's does), 10,684 (the dense cell) to 36,097 (four sparse levels of 16)
-cycles, 14,373 at the design (the lab's own form had 13,737); its SASS-priced prediction (about 5,000 at the
+THE SEARCH: the lab's stored medians on an H100 ([`carry_carve`](../../lab/carry_carve.md)'s sample `20261129T184046Z-772263-22500115`, the production
+body at the table's row-major form), 10,708 (the dense cell) to 36,449 (four sparse levels of 16) cycles, 14,331 at the design (15,571 at
+eight read heads alt, 13,353 / 15,486 sparse at one / eight, 16,308 / 20,011 at (64,64,16) alt / sparse, 34,253 at four alt levels of 16; the lab's
+own form had 13,737 at the design); its SASS-priced prediction (about 5,000 at the
 design, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.2 TO 2.9 TIMES on every cell, the missed price not yet named
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the
 cell's byte loads (one global load's latency, about 600 cycles exposed) and the record's write and release (about 700 cycles to visibility), and its
@@ -119,7 +120,7 @@ MISSED at a tile of one or two digits: the sparse cells' items (a fold tile of o
 instructions at one digit against the design's 6,800 (the counted launches), 2.9 us an item, because the ORs went A TRIP A RANGE -- a range of one
 digit was one trip of `or_run`, a vote, a branch, four loads of which three were predicated off, and its store, about 43 instructions a range, 16 ranges a
 warp's share. THE MISSED PRICE (section 32.2, named): the item's issue priced by its digits where it was its ranges' trips. NOW: a range of one or two
-digits is ORed four digits a trip with the trip's ranges stored in it (`or_narrow`, 37 instructions four digits, the SASS of 2026-11-29), so a warp's
+digits is ORed four digits a trip with the trip's ranges stored in it (`or_narrow`, 33 instructions four digits, the SASS of 2026-11-29), so a warp's
 share of 16 digits is about 180 instructions at any tile, as at the design's, and an item about 6,800 warp instructions at every tile: PREDICTED 1.2
 to 1.4 us an item at 64 digits or more, 0.9 to 1.0 at 16 (the four-level cells' two writer counts measured 0.93 to 0.97).
 

@@ -51,10 +51,11 @@ L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
 PLAN_LAUNCH_US = 0.77
 #: THE PLANNING LAUNCH'S WRITERS (docs/lab/carry_plan.md#attribution; the stored record 20261129T184120Z-011567-0540838d, H100, its counted
-#: launches): an ITEM (a masked level-side's batch-head over 32 token words) is about 6,800 warp instructions at every tile once a tile of one or two
-#: digits ORs four digits a trip (it was about 15,100 at one digit), at the record's 1.52 times its issue price over four schedulers: 1.3 us at a
-#: level of 64 digits or more; 0.95 us at 16 (the four-level cells' two writer counts); the tail's fixed part past the search (the flag's hand-off,
-#: the last item's barrier, the exit) about 1.1 us -- MEASURED basis, the items' prices after the cut PREDICTED
+#: launches): an ITEM (a masked level-side's batch-head over 32 token words) at a level of 64 digits or more is about 6,800 warp instructions at
+#: every tile (a warp's share ORed four digits a trip whatever its ranges), at the record's 1.52 times its issue price over four schedulers, 1.3 us;
+#: at 16 digits (a share of one digit) 0.95 us (the four-level cells' two writer counts); the tail's fixed part past the search (the flag's
+#: hand-off, the last item's barrier, the exit) about 1.1 us -- the design's tiles' and 16 digits' prices MEASURED, the one- and two-digit tiles'
+#: PREDICTED
 PLAN_ITEM_US = {16: 0.95, 64: 1.3}
 PLAN_TAIL_US = 1.1
 #: an item's token words (`kItemWords`): a lane a word, a warp's 32 words one 128-byte store

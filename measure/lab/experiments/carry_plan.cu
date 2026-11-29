@@ -271,8 +271,8 @@ int main(int argc, char** argv) {
     LAB_CHECK(cudaMemcpyToSymbol(g_workspaces, ws.data(), sizeof(const std::uint8_t*) * kPairs));
     LAB_CHECK(cudaMemcpyToSymbol(g_want, want.box, sizeof(int) * kCarryMaxLevels));
     const int defaults = cp::default_writers(b.sms, static_cast<int>(layout.items));
-    //: THE PLANNING LAUNCH ALONE, at the default writers (the fewest items a writer, from the items) and at a quarter of the SMs (the default it replaced:
-    //: the tail's second point, more items a writer)
+    //: THE PLANNING LAUNCH ALONE, at the default writers (the fewest items a writer, from the items) and at a quarter of the SMs (the tail's second
+    //: point: more items a writer)
     for (const int writers : {defaults, std::min<int>(std::max(1, b.sms / 4), static_cast<int>(layout.items))}) {
       const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
                                      writers, smem, m.slot);
