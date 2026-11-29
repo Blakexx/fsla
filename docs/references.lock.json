@@ -394,7 +394,7 @@
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "97746ec2fa88", "reviewed": true, "sha256": "dd9973dc35130d11", "target": "docs/architecture/hopper-carry.md#today"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"},
-  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "9809247d20b6", "reviewed": true, "sha256": "33cae2968c568a49", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"},
+  {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "ee4f83f24af4", "reviewed": true, "sha256": "237584e86e47073c", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "59ed9c9544c2", "reviewed": true, "sha256": "5651823296dde099", "target": "docs/architecture/mask-preparation.md#the-mask-preparation-pass"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"},
   {"doc": "docs/architecture/hopper-carry.md", "pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "85d419317d493d70", "target": "docs/internals/carry/carry_kernel.md#registers"},

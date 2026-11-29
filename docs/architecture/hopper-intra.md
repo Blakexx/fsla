@@ -49,9 +49,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
   \"That answers my ping-pong question\" ok"): ONE PRODUCER WARPGROUP, TWO CONSUMER WARPGROUPS PING-PONGING -- one's
   arithmetic runs under the other's steps -- and `P` RELAID IN PLACE AS THE VALUE STEP'S REGISTER A. The carry's
   no-ping-pong ruling is its folds' only ([`hopper-carry.md`](hopper-carry.md#no-ping-pong)).
-- THE WHOLE VALUE WIDTH IN ONE CTA (NOT YET RULED IN SETTLED WORDS: Blake's reply to the question o4 on 2026-11-29 was
-  itself a question restating this reading, "o4 it means like max 128? but it will use whtever the padded channels
-  match to?", and a question is not a ruling; the form stands as the design's reading until he states it): up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
+- THE WHOLE VALUE WIDTH IN ONE CTA (RULED 2026-11-29; Blake, to "the whole value width in one CTA, up to 128 channels as one or two 64-channel slices, the value step's N the call's channels rounded up to the granule of 8": "Yes"): up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
   level products are computed once; inside a slice the value step's N is the call's channels rounded up to the step's
   granule of 8, not a fixed 64.
 - THE SAME OUTPUT PLANE AS THE CARRY, IN ITS FORMAT AND ITS PER-CHANNEL SCALE, DERIVED BY THE INTRA ITSELF (RULED
