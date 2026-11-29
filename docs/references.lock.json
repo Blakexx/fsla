@@ -1791,7 +1791,7 @@
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "fadae92149c5", "reviewed": true, "sha256": "00b3435f4fa50ece", "target": "tools/lab.py::guidance"},
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "291e6972adf4", "reviewed": true, "sha256": "e1c24cff73447cd0", "target": "tools/lab.py::inputs"},
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "414fcac1de61", "reviewed": true, "sha256": "a6e43bfae365e07e", "target": "tools/lab.py::ledger"},
-  {"doc": "docs/internals/tools/lab.md", "pinned_at": "291e6972adf4", "reviewed": true, "sha256": "94ed44fe09d93d0b", "target": "tools/lab.py::main"},
+  {"doc": "docs/internals/tools/lab.md", "pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "6551e23285bd031a", "target": "tools/lab.py::main"},
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "2d22803e89a2", "reviewed": true, "sha256": "7548f80b6e986892", "target": "tools/lab.py::ncu_counters"},
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "aa04d858973a", "reviewed": true, "sha256": "d9467c2404409f4d", "target": "tools/lab.py::page"},
   {"doc": "docs/internals/tools/lab.md", "pinned_at": "391e20cba123", "reviewed": true, "sha256": "df279bc4b1570062", "target": "tools/lab.py::waits_report"},

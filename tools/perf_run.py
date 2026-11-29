@@ -339,8 +339,6 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
 
     with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
         tree, runs = Path(scratch) / "tree", Path(scratch) / "runs"
-        #: a build action has no HOME, and the dev config's reader expands `~` in its defaults: the action's own, in no key
-        os.environ.setdefault("HOME", str(Path(scratch) / "home"))
         lay_out(read_files(a.files), tree)
         #: the runs start in the tree, so every path handed in by the action (relative to its working directory) is made absolute
         env = {**os.environ, "FSLA_STAMPED_LIBRARY": str(tree / a.stamped),

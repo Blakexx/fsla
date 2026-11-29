@@ -1760,9 +1760,6 @@ def main() -> int:
             HANDED["ncu"] = args.ncu.absolute()
         with tempfile.TemporaryDirectory(prefix=f"lab-{args.cmd}-") as own:
             HANDED["scratch"] = Path(own)
-            #: a build action has no HOME (a test has its own), and the dev config's reader expands `~` in its defaults: the
-            #: action's own directory, in no key
-            os.environ.setdefault("HOME", str(Path(own) / "home"))
             return {"timed": timed, "counted": counted, "sample": sample, "counters": counters}[args.cmd](
                 args.experiment, args)
     if args.cmd in ("path", "trace"):
