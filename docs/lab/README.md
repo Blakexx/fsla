@@ -91,7 +91,7 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `gather_group`'s and `decode_ring`'s pages |
 | [`value_gather`](value_gather.md) | a 128-byte value by a warp's own scattered load, beside the bulk engine's request | KERNEL_STANDARDS section 33, [`budgets.md`](../internals/tools/budgets.md) |
 | [`mask_prep`](mask_prep.md) | a group's word and its live tokens' counts from a level-side's mask, the lab's own kernel | mask-preparation.md |
-| [`mask_prepare_time`](mask_prepare_time.md) | what the library's mask-preparation pass costs a token, writing a side's leaf groups' lines and counts | ARCHITECTURE, mask-preparation.md, the pass's internals page, open-work |
+| [`mask_prepare_time`](mask_prepare_time.md) | what the library's mask-preparation pass costs a token, writing a side's leaf groups' lines and counts; its record is of a pass writing a level-side's group words and totals, and this pass's time has none | ARCHITECTURE, mask-preparation.md, the pass's internals page, open-work |
 | [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
 | [`reg_five`](reg_five.md) | a CTA of five warpgroups trading registers among its roles | budgets.md, carry_window |
 

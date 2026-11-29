@@ -1,8 +1,8 @@
 # `carry/carry_kernel.cuh` — the carry's device code
 
-Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE SKELETON
-([`KERNEL_STANDARDS.md` section 19](../../KERNEL_STANDARDS.md#s19)) of the design
-[`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md): every role with its registers, its
+Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE CARRY CODE'S SKELETON
+([`KERNEL_STANDARDS.md` section 19](../../KERNEL_STANDARDS.md#s19)); the design the carry is built toward is
+[`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md). The skeleton holds every role with its registers, its
 hand-offs and its order of work, and TWO COMPONENTS BUILT IN IT, the fold warpgroups' supply and their coefficients
 ([below](#supply)); every other component is a stub named where it goes. It has no host half and no op: the lab runs it, on a call's real
 operands ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)) and on a call of no tokens, where a window is its
@@ -20,7 +20,7 @@ groups ([`carry_groups.md`](carry_groups.md)); the coefficients are a round's by
   - BUILT: the fold's supply and coefficients ([below](#supply)). NOT BUILT, each a `NOT BUILT` line where it goes: the
     tensor steps (no `step_n16` or `step_n64` is called under `csrc/fsla/src/carry/`), the image, the readout's and the
     drain's bodies -- those two roles are their hand-offs alone.
-  - THE OPERANDS the steps will take are fixed by the helpers already here: a round's value rows are A, the 64 channels
+  - THE OPERANDS the helpers here form: a round's value rows are A, the 64 channels
     on M (`round_step`, `step_operand_rows`), and the coefficient tile is B, the set's leaves on N (`coef_step`); a
     value is 64 channels only (`static_assert(kRowBytes<CHANNELS> == 128`).
   - WHAT IT READS of the mask-preparation pass's output: the write side's leaf groups' lines alone (`leaf_lines` with

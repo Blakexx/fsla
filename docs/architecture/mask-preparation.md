@@ -60,7 +60,7 @@ gather can just read those and just be a value re-ordering machine just from the
   (`hardware/kernels/mask_prepare/`) and its own op (`mask_prepare`; the Python face `fsla.ops.mask_prepare.prepare_masks`).
 - MEASURED, OF OTHER FORMS: the lab's own kernel, which writes counts ([`lab/mask_prep.md`](../lab/mask_prep.md), an H100, 132 CTAs, every word and count
   exact): the mask once-read, 4.93, 3.46 and 2.60 SM-cycles a token a sparse level-side at groups of 1, 4 and 16 digits; the mask in cache, about 1.0 at every group
-  size. A kernel writing a level-side's group words and totals ([`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md)): 3.63 SM-cycles a token at a
+  size. A pass writing a level-side's group words and totals, the record [`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md) holds: 3.63 SM-cycles a token at a
   group of one digit, 2.67 to 3.85 at the others. NOT MEASURED: this form, whose work a window grows with the side's leaf groups (a line a leaf group: 512 kilobytes a
   window a side at 4,096).
 - THE INTRA, in the owner's words, NOT YET CHECKED against the kernel: "the intra doesnt use makss, so it can start
