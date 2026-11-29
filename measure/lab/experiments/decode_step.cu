@@ -222,7 +222,6 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   p.queue = queue;
   p.atoms = static_cast<int>(atoms);
   p.bh_w = H;
-  p.heads = Q;
   p.write_heads = H;
   p.by_bh_w = fsla::decode::divisor_of(H);
   p.by_write_heads = fsla::decode::divisor_of(H);
@@ -327,11 +326,11 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
     const std::vector<std::pair<uint32_t, std::string>> names = {
         {kPhases + kEntry, "entry"},
         {kPhases + kExit, "exit"},
-        {kPhases + kParts + dd::kPhasePrologue, "stage"},
+        {kPhases + kParts + dd::kPhaseStage, "stage"},
         {kPhases + kParts + dd::kPhaseLists, "lists"},
         {kPhases + kParts + dd::kPhaseTerms, "terms"},
         {kPhases + kParts + dd::kPhaseWalk, "walk"},
-        {kPhases + kParts + dd::kPhaseFinish, "fold"},
+        {kPhases + kParts + dd::kPhaseFold, "fold"},
         {kPhases + kParts + dd::kPhaseJoin, "join"},
         {kPhases + kParts + dd::kPhaseOutputs, "outputs"}};
     //: the stamped CTAs: CTA 0 and the middle one, or every CTA (the step's tail: which CTA ends last)

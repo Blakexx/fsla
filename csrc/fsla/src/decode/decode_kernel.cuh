@@ -28,9 +28,9 @@ enum Kind { kW = 0, kUW = 1, kUnW = 2, kU = 3, kKinds = 4 };
 
 //: a visit's parts, as a tracer marks them (the prologue's three, the walk, the finish's three)
 enum Phase {
-  kPhasePrologue = 0,
+  kPhaseStage = 0,
   kPhaseWalk = 1,
-  kPhaseFinish = 2,
+  kPhaseFold = 2,
   kPhaseLists = 3,
   kPhaseTerms = 4,
   kPhaseJoin = 5,
@@ -463,7 +463,7 @@ struct Step {
         heads |= out.r[g] != 0.0f ? word[(1 + g) * kWords] >> half : 0u;
       out.live = t == 0 ? out.live : out.live & heads;
     }
-    //: the page's number in 32 bits (the entry's bound), its byte address one 32-by-32 wide multiply
+    //: the page's number in 32 bits (the entry's bound); its address is `page_at`'s, at each use
     out.page = static_cast<uint32_t>(head * p.atoms + atom);
     return out;
   }
@@ -916,7 +916,7 @@ struct Step {
       //: each warp's first take, its round trip under the prologue (at G 8 no walk, so no take)
       const int taken = take(p.queue + w, 0, GROUP < 8);
 
-      tracer.phase(kPhasePrologue);
+      tracer.phase(kPhaseStage);
       stage(b, hw);
       __syncthreads();
       tracer.phase(kPhaseLists);
@@ -937,7 +937,7 @@ struct Step {
       for (int m = 0; m < kMasses; ++m) acc.m[m] = 0.0f;
       //: the walk at G 8 a stub: its registers pass 128 (the host refuses it: decode.md#build-order)
       if constexpr (GROUP < 8) walk(w, taken, acc);
-      tracer.phase(kPhaseFinish);
+      tracer.phase(kPhaseFold);
       finish(w, acc, tracer);
       if (!queued) break;
       if (warp == 0)

@@ -73,7 +73,6 @@ struct DecodeParams {
   int stored[kMaxLevels];       // the declared level at storage position k, outermost first
   int atoms;        // the pages a write head (the state's B H_w x atoms pages are under 2^31)
   int bh_w;         // B H_w: the write heads, the queue's extent
-  int heads;        // H, the query heads a sequence
   int write_heads;  // H_w
   Divisor by_bh_w;  // a ticket's write head: `ticket mod B H_w`
   Divisor by_write_heads;  // a write head's sequence and head: `w / H_w`, `w mod H_w`

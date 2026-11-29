@@ -222,7 +222,6 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   p.queue = queue.mutable_data_ptr<int32_t>();
   p.atoms = static_cast<int>(launch.layout.atoms);
   p.bh_w = static_cast<int>(bh_w);
-  p.heads = static_cast<int>(H);
   p.write_heads = static_cast<int>(H_w);
   p.by_bh_w = divisor_of(p.bh_w);
   p.by_write_heads = divisor_of(p.write_heads);
