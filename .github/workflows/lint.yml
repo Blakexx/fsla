@@ -1,4 +1,4 @@
-# CPU CI: the commit gate's checks on a fresh runner, through the graph exactly as a developer's machine runs them
+# CPU CI: the commit gate's checks, and the CPU test tier, each on a fresh runner, through the graph exactly as a developer's machine runs them
 # (docs/build-graph.md#checks): the pinned bazelisk, then the checks. It needs no GPU and no Docker -- the device
 # tiers need a device, and the devbox image's check (`//:dev_container`) is the image's own, run where Docker runs.
 #
@@ -28,3 +28,12 @@ jobs:
       - uses: ./.github/actions/graph
       - name: the commit gate's checks
         run: bazel test $(bazel query 'tests(//:gate) except //:dev_container')
+  # THE CPU TIER: //tests:cpu, the pytest tier that needs no device (four shards). It is not part of the commit gate, so
+  # it is a job of its own, on a runner of its own, in parallel with the gate's.
+  cpu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/graph
+      - name: the CPU tier
+        run: bazel test //tests:cpu

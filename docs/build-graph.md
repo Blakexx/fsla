@@ -8,7 +8,7 @@ extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs
 The commit gate is `bazel test //:gate` (`tools/git-hooks/pre-commit`, on the commit as git will write it), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
-([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the commit gate's checks through the graph
+([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the commit gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
 (`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a run
 target (`bazel run //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
 entry's bundle and the session's manifest, and the session program it starts holds the GPU, the quiet lock and the
