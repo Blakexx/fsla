@@ -18,7 +18,8 @@ NOT BUILT against this one.
   2026-11-29 rethink -- the values on M, every operand in shared memory -- which [the carry's
   operands](#fold-operands) now override.
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
-  value, a value width other than 64, and calls of depth 3 and 4.
+  value, a value width other than 64, and calls of depth 3 and 4. The carve's work function and its search are built and
+  held against the desk model ([the carve](#carve)); nothing launches them.
 - <a id="supply-open"></a>THE MASK PASS STAYS AS BUILT, AND THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake:
   "i already said keep the mask pass", and on the supply warpgroup: "i remember why we wanted the supply warpgroup, its
   becasue we did not have enough registers even with the leaf-group mask pass"). The fold's operand code, about 105 to
@@ -47,7 +48,8 @@ superseded, and [what the form overrides](#what-the-form-overrides) lists the fo
 stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
 (priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
 and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, `carve.py` today's carve for
-comparison, held by `test_desk.py` and `test_carve.py` in the gate; its counts ESTIMATED, no H100 row yet), PROPOSED or TO TRY (the owner's direction, not a ruling), or OPEN.
+comparison, held by `test_desk.py` and `test_carve.py` in the gate, and reproduced by the C++ work function, `test_carry_work.py`;
+its counts ESTIMATED, no H100 row yet), PROPOSED or TO TRY (the owner's direction, not a ruling), or OPEN.
 
 What the carry computes is [`ARCHITECTURE.md` section 6.3](../ARCHITECTURE.md#63-the-carry--the-inter-window-term): a
 window at a time, the readout of the state as of the window's start by the window's readers, into `num` and `den`,
@@ -73,10 +75,18 @@ then the fold of the window's writes into the state.
   compiled for host and device as `cta_carve.h` is; the carve is computed on the device once a call into the
   workspace; the floor gate prices the same function through warpline, so the floor tests keep the model honest and a
   measured miss corrects the carve and the floor together. The desk model's Python (`desk.py`'s `best_box`) is the reference the C++
-  reproduces cell for cell. It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
-  adds rows. WHERE THE CARD'S RATES COME FROM is OPEN: the form as proposed reads them from the hardware descriptor, kept in
-  agreement with warpline's rates file, and a ruling of 2026-11-28 keeps those two separate copies that nothing ties --
-  the owner's to settle. NOT BUILT: the code apportions 512 leaves (`kCtaLeaves`) by doublings
+  reproduces cell for cell. BUILT: the work function and its search, `csrc/fsla/src/common/plan/carry_work.h`
+  ([`carry_work.md`](../internals/common/plan/carry_work.md)), the box of every cell of the desk's in every form it prices the desk's,
+  its numbers within 1e-9 (8.8e-12 at most), held in the gate by `test_carry_work.py`; the box holds the state's storage-innermost
+  level at 16 digits (R20), which the desk's search now holds too. THE CARD'S RATES COME FROM warpline's public facts module through
+  fsla's hardware descriptor (RULED 2026-11-29; Blake: "then its fine for us to use those in our descriptor system"); the work
+  function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
+  carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
+  adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
+  about 72,000 cycles a call at the design cell, 14 to 24% of the carry's own desk floor at the cells priced -- it is cut before a
+  kernel reads it once a call. NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
+  facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
+  the function through warpline; the code's kernels apportion 512 leaves (`kCtaLeaves`) by doublings
   ([`cta_carve.md`](../internals/common/plan/cta_carve.md)).
 - A SIDE'S DENSITY on a level is its share of live digit-token pairs there, the prefill call's own input beside the
   masks; a density byte `b` is `(b + 1) / 256` of the level's digits (RULED 2026-11-29; Blake: "(b+1)/256 is fine
@@ -291,9 +301,10 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s self-pipelined step and adds' overlap, against their
    predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
    [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
-1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell, and the floor gate pricing it
-   through warpline; the prefill launch function's half on the host stays the grid's counts and the window
-   ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
+1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
+   floor gate pricing it through warpline; the search cut to a cost a call can carry, measured on the device
+   ([`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
+   window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
 2. The mask pass keyed by the tile, in the form the two forms' pricing picks.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
    lists and copies; the fold's expansion and steps; the image; the readout's expansion, steps and adds -- `num` exact

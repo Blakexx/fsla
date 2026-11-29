@@ -1,0 +1,226 @@
+"""THE CARRY'S WORK FUNCTION AGAINST THE DESK MODEL (csrc/fsla/src/common/plan/carry_work.h,
+docs/internals/common/plan/carry_work.md): `plan_tool --carry-carve` runs the C++ search, a box's solve and a tile's
+price on every cell of `desk.cells()` and refine.py's d_v 32 cell, in every form the desk prices, and each answer is the
+desk's: the box, the folds' half, both tiles and the binding stream exactly; the binding cycles, every stream and count of
+every side within TOLERANCE; the call's floor the desk's `call_us` times the wave tail; the device's tile tables the
+work function's own.
+Run: python3 -m pytest -q test_carry_work.py (the gate's //measure/floors:carry_model_test builds the tool)"""
+from __future__ import annotations
+
+import contextlib
+import json
+import math
+import subprocess
+from pathlib import Path
+
+import desk
+import pytest
+
+#: desk's globals and tile costs as desk states them: refine.py re-points the costs at its import, undone here, so every
+#: form is applied for its own test and restored after
+_DESK = {k: getattr(desk, k) for k in ("DV", "STEP", "B_READ", "CTA", "FOLD_CAP", "fold_tile_cost", "read_tile_cost")}
+import refine  # noqa: E402
+
+for _k, _v in _DESK.items():
+    setattr(desk, _k, _v)
+
+HERE = Path(__file__).resolve().parent
+TOOL = HERE.parents[2] / "csrc" / "fsla" / "plan_tool"
+#: the work function's sums take the binomial's terms by their ratio, the desk each by its log-gammas: 8.8e-12 is the
+#: largest relative difference of any number over every cell and form (`match_table`); the bound stated is 1e-9
+TOLERANCE = 1e-9
+SUPPLY = {"self": 0, "self_low": 1, "staged": 2, "refined": 3}
+MAPPING = {"square": 0, "line": 1}
+#: the desk's coefficient form a supply is priced with (refine.py's costs take none)
+COEF = {"self": "high", "self_low": "low", "staged": "staged", "refined": "staged"}
+#: every form the desk prices: desk.py's (its own coefficients, the low and the staged), layouts.py's caps, refine.py's
+#: two mappings
+FORMS = [("self", "square", None), ("self_low", "square", None), ("staged", "square", 64), ("staged", "square", 256),
+         ("refined", "square", None), ("refined", "line", None)]
+STREAMS = ("tensor", "smem", "issue", "drain", "l2")
+COUNTS = ("steps", "lists", "list_tokens", "adds_lines", "supply_issue")
+
+
+def _cells():
+    out = [(name, cell, 64) for name, cell, _ in desk.cells()]
+    _, c, _ = next(x for x in desk.cells() if x[0].startswith("design:"))
+    out.append(("design at d_v 32", desk.Cell("design at d_v 32", c.widths, c.wp, c.rp, 1, c.T), 32))
+    return out
+
+
+CELLS = _cells()
+
+
+@contextlib.contextmanager
+def form(supply, mapping, dv, cap):
+    """desk priced in a form: refine.py's channel share (the step, B, the budget, the fold cap a half of it), refine's or
+    desk's own tile costs, a fold cap where layouts.py sets one."""
+    saved, saved_mapping = {k: getattr(desk, k) for k in _DESK}, refine.MAPPING
+    try:
+        refine.set_dv(dv)
+        if supply == "refined":
+            desk.fold_tile_cost, desk.read_tile_cost, refine.MAPPING = refine.fold_cost, refine.read_cost, mapping
+        else:
+            desk.fold_tile_cost, desk.read_tile_cost = _DESK["fold_tile_cost"], _DESK["read_tile_cost"]
+        if cap is not None:
+            desk.FOLD_CAP = cap
+        yield desk.FOLD_CAP
+    finally:
+        for k, v in saved.items():
+            setattr(desk, k, v)
+        refine.MAPPING = saved_mapping
+
+
+def _256ths(p):
+    out = [round(x * 256) for x in p]
+    assert [x / 256 for x in out] == list(p), "a cell's density is a whole number of 256ths"
+    return out
+
+
+def spec(cell, dv, supply, mapping, mask_form, cap, box=None, tiles=None):
+    """The tool's text of a call: the cell, its arm (one write head of `dv` channels), the form; a box to solve, tiles to
+    price."""
+    nums = [cell.G, cell.T, dv, desk.CTA, dv, 1, desk.storage_inner(cell)]
+    parts = [cell.widths, _256ths(cell.wp), _256ths(cell.rp), nums, [SUPPLY[supply], MAPPING[mapping], mask_form, cap]]
+    parts += [box] if box is not None else []
+    parts += list(tiles) if tiles is not None else []
+    return "/".join(",".join(map(str, p)) for p in parts)
+
+
+def run(specs):
+    done = subprocess.run([str(TOOL), "--carry-carve", ";".join(specs)], capture_output=True, text=True, timeout=600)
+    assert done.returncode == 0, done.stderr
+    out = [json.loads(line) for line in done.stdout.splitlines()]
+    assert len(out) == len(specs)
+    return out
+
+
+def rel(a, b):
+    return abs(a - b) / max(abs(a), abs(b)) if a != b else 0.0
+
+
+def worst(py, cc):
+    """The largest relative difference of a side's streams and counts."""
+    return max(rel(cc[k], py[k]) for k in STREAMS + COUNTS)
+
+
+def check_solve(cell, py, cc):
+    """A box solved, the desk's (`desk.solve`'s dict) against the tool's: shapes and stream exact, numbers within
+    TOLERANCE. Returns the largest relative difference seen."""
+    assert (cc["box"], cc["fold_box"], cc["fold_tile"], cc["read_tile"]) == \
+        (py["box"], py["fold_box"], py["fold_tile"], py["read_tile"])
+    stream, cycles, _ = desk.binding(py["total"], cell)
+    assert cc["binding"] == stream
+    seen = max([rel(cc["cycles"], cycles)] + [worst(py[k], cc[k]) for k in ("fold", "read", "publish", "total")])
+    assert seen <= TOLERANCE
+    assert cc["read"]["kmax"] == py["read"]["kmax"] and cc["read"]["f16"] == py["read"]["f16"]
+    return seen
+
+
+def check_call(cell, py_solve, cc):
+    """The call's floor: the desk's `call_us` is a write head's CTA-windows spread over every SM; the work function's runs
+    them in waves, so each of the CTA's own rows is the desk's times the waves' SMs over the CTAs, the device's rows the
+    desk's."""
+    py = desk.call_us(cell, py_solve)
+    call = cc["call"]
+    assert call["ctas"] == cell.ctas and call["windows"] == math.ceil(cell.T / desk.W)
+    waves = math.ceil(cell.ctas / desk.SMS)
+    assert call["waves"] == waves
+    tail = waves * desk.SMS / cell.ctas
+    want = {k: py["rows"][k] * (tail if k in desk.STREAMS else 1.0) for k in py["rows"]}
+    for k, v in want.items():
+        assert rel(call["rows"][k], v) <= TOLERANCE, k
+    assert call["binding"] == max(want, key=want.get)
+    assert rel(call["us"], max(want.values())) <= TOLERANCE
+
+
+@pytest.mark.parametrize("supply, mapping, cap", FORMS)
+def test_the_search_is_the_desks_best_box_on_every_cell(supply, mapping, cap):
+    specs, want = [], []
+    for name, cell, dv in CELLS:
+        with form(supply, mapping, dv, cap) as fold_cap:
+            want.append((cell, desk.best_box(cell, coef=COEF[supply])))
+            specs.append(spec(cell, dv, supply, mapping, 2, fold_cap))
+    for (cell, py), cc, (name, _, dv) in zip(want, run(specs), CELLS):
+        with form(supply, mapping, dv, cap):
+            check_solve(cell, py, cc)
+            check_call(cell, py, cc)
+        assert cc["search"]["tables_agree"], name
+        assert cc["search"]["boxes"] == len(list(desk.boxes(cell))), name
+
+
+def test_a_given_box_is_solved_as_the_desk_solves_it():
+    """desk.run()'s other rows: today's carve's box, the low coefficients and mask form 1 on the best box."""
+    specs, want = [], []
+    for name, cell, dv in CELLS[:-1]:
+        with form("self", "square", dv, None) as cap:
+            today, _ = desk.todays_box(cell)
+            best = desk.best_box(cell)["box"]
+            for supply, mask_form, box in (("self", 2, today), ("self_low", 2, best), ("self", 1, best)):
+                want.append((cell, desk.solve(cell, box, coef=COEF[supply], mask_form=mask_form)))
+                specs.append(spec(cell, dv, supply, "square", mask_form, cap, box=box))
+    for (cell, py), cc in zip(want, run(specs)):
+        check_solve(cell, py, cc)
+        assert cc["search"]["tables_agree"]
+
+
+@pytest.mark.parametrize("supply, mapping, cap", FORMS)
+def test_a_tile_is_priced_as_the_desk_prices_it(supply, mapping, cap):
+    """test_desk.py's cells and tiles: the dense cell's fold [1, 256] and readout [2, 256], the four-level sparse cell's
+    fold [1, 1, 4, 16] and readout [1, 1, 16, 16]."""
+    dense = desk.Cell("d", (256, 256), [1, 1], [1, 1], 1, 65536)
+    sparse = desk.Cell("s", (16, 16, 16, 16), [0.25] * 4, [0.25] * 4, 1, 65536)
+    cases = [(dense, [2, 256], [1, 256], [2, 256]), (sparse, [1, 2, 16, 16], [1, 1, 4, 16], [1, 1, 16, 16])]
+    specs, want = [], []
+    with form(supply, mapping, 64, cap) as fold_cap:
+        for cell, box, f, r in cases:
+            coef = COEF[supply]
+            want.append((desk.fold_tile_cost(cell, f, coef, 2), desk.read_tile_cost(cell, r, coef, 2)))
+            specs.append(spec(cell, 64, supply, mapping, 2, fold_cap, box=box, tiles=(f, r)))
+    for (fold, read), cc in zip(want, run(specs)):
+        assert worst(fold, cc["fold"]) <= TOLERANCE and worst(read, cc["read"]) <= TOLERANCE
+
+
+def test_the_ruled_box_holds_the_storage_innermost_level_16_digits():
+    """The 8-read-head alternating cell: its storage-innermost level is level 0 (eight heads read it dense), so its box
+    of 128 x 4 holds the rule; level 1 innermost instead, a box must hold 16 digits there."""
+    _, cell, _ = CELLS[1]
+    assert desk.storage_inner(cell) == 0
+    with form("refined", "square", 64, None) as cap:
+        text = spec(cell, 64, "refined", "square", 2, cap).split("/")
+        nums = text[3].split(",")
+        nums[6] = "1"
+        text[3] = ",".join(nums)
+        moved, = run(["/".join(text)])
+    assert moved["box"][1] >= 16 and moved["search"]["boxes"] == 5
+
+
+def match_table():
+    """The model-match table: a row a (form, cell) of the search, the desk's best box and binding against the tool's, the
+    largest relative difference of any number, the call's microseconds (the desk's spread, the tool's in waves)."""
+    lines = ["| form | cell | box | fold tile | read tile | binding | desk cycles | C++ cycles | max rel diff | desk us | C++ us |",
+             "|---|---|---|---|---|---|---|---|---|---|---|"]
+    for supply, mapping, cap in FORMS:
+        specs, want = [], []
+        for name, cell, dv in CELLS:
+            with form(supply, mapping, dv, cap) as fold_cap:
+                want.append((name, cell, dv, desk.best_box(cell, coef=COEF[supply])))
+                specs.append(spec(cell, dv, supply, mapping, 2, fold_cap))
+        label = supply + (f" {mapping}" if supply == "refined" else "") + (f" cap {cap}" if cap else "")
+        for (name, cell, dv, py), cc in zip(want, run(specs)):
+            with form(supply, mapping, dv, cap):
+                seen = check_solve(cell, py, cc)
+                stream, cycles, _ = desk.binding(py["total"], cell)
+                us = desk.call_us(cell, py)["us"]
+            x = "x".join
+            lines.append(f"| {label} | {name} | {x(map(str, py['box']))} | {x(map(str, py['fold_tile']))} | "
+                         f"{x(map(str, py['read_tile']))} | {stream} | {cycles:.3f} | {cc['cycles']:.3f} | {seen:.1e} | "
+                         f"{us:.1f} | {cc['call']['us']:.1f} |")
+    return "\n".join(lines)
+
+
+if __name__ == "__main__":
+    import sys
+
+    TOOL = Path(sys.argv[1]) if len(sys.argv) > 1 else TOOL
+    print(match_table())

@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "plan/arm_family.h"
+#include "plan/carry_work.h"
 #include "plan/cta_carve.h"
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
@@ -257,6 +258,159 @@ void print_policy(const std::string& text) {
               static_cast<long long>(p.heads));
 }
 
+//: a work's numbers as a JSON object: its streams by name and its counts
+std::string work_json(const fsla::plan::CarryWork& w) {
+  char text[640];
+  std::snprintf(
+      text, sizeof text,
+      "{\"tensor\": %.17g, \"smem\": %.17g, \"issue\": %.17g, \"drain\": %.17g, \"l2\": %.17g, "
+      "\"steps\": %.17g, \"lists\": %.17g, \"list_tokens\": %.17g, \"adds_lines\": %.17g, "
+      "\"supply_issue\": %.17g, \"kmax\": %.17g, \"f16\": %s}",
+      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.steps, w.lists, w.list_tokens,
+      w.adds_lines, w.supply_issue, w.kmax, w.f16 ? "true" : "false");
+  return text;
+}
+
+constexpr const char* kCarryStreamNames[] = {"tensor", "smem", "issue", "drain", "l2", "hbm"};
+
+//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]]`): the
+//: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON
+void print_carry_carve(const std::string& text) {
+  using namespace fsla::plan;
+  std::vector<std::vector<std::int64_t>> part;
+  for (std::size_t at = 0; at <= text.size();) {
+    std::size_t end = text.find('/', at);
+    if (end == std::string::npos) end = text.size();
+    part.push_back(parse_widths(text.substr(at, end - at)));
+    at = end + 1;
+  }
+  const std::size_t levels = part.empty() ? 0 : part[0].size();
+  const bool sized = (part.size() == 5 || part.size() == 6 || part.size() == 8) && levels >= 1
+                     && levels <= kCarryMaxLevels && part[1].size() == levels
+                     && part[2].size() == levels && part[3].size() == 7 && part[4].size() == 4
+                     && (part.size() < 6 || part[5].size() == levels)
+                     && (part.size() < 8 || (part[6].size() == levels && part[7].size() == levels));
+  if (!sized) {
+    refuse(
+        "--carry-carve takes widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/"
+        "supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
+  }
+  CarryCell c{};
+  c.levels = static_cast<int>(levels);
+  for (std::size_t l = 0; l < levels; ++l) {
+    c.width[l] = static_cast<int>(part[0][l]);
+    c.write_p[l] = static_cast<double>(part[1][l]) / 256;
+    c.read_p[l] = static_cast<double>(part[2][l]) / 256;
+  }
+  c.heads = static_cast<int>(part[3][0]);
+  c.tokens = part[3][1];
+  c.dv = static_cast<int>(part[3][2]);
+  c.budget = static_cast<int>(part[3][3]);
+  c.inner = static_cast<int>(part[3][6]);
+  if (carry_step_index(c.dv) < 0) refuse("--carry-carve: a channel share is 8, 16, 32 or 64");
+  if (c.inner < 0 || c.inner >= c.levels)
+    refuse("--carry-carve: the innermost level is one of the levels");
+  const CarryForm f{static_cast<CarrySupply>(part[4][0]), static_cast<CarryMapping>(part[4][1]),
+                    static_cast<int>(part[4][2]), static_cast<int>(part[4][3])};
+  const CarryRates r = carry_card_rates();
+  const CarryDirect direct{&c, &r, &f};
+
+  //: the device's tables, each side's every code priced; the terms the entries' sums take
+  const int codes = carry_codes(c);
+  std::vector<CarryPrice> fold(codes), read(codes);
+  std::int64_t entries = 0, terms = 0, most_terms = 0;
+  for (int code = 0; code < codes; ++code) {
+    for (int side = kCarryFold; side <= kCarryRead; ++side) {
+      if (!carry_price_entry(c, r, f, side, code, side == kCarryFold ? &fold[code] : &read[code]))
+        continue;
+      int t[kCarryMaxLevels];
+      carry_shape_of(c, code, t);
+      const double p = carry_p_tile(side == kCarryFold ? c.write_p : c.read_p, t, c.levels);
+      const std::int64_t n =
+          side == kCarryFold ? std::int64_t{r.window} : std::int64_t{c.heads} * r.window;
+      std::int64_t lo = 0, hi = -1;
+      if (p > 0 && p < 1) carry_e_ceil_span(n, p, &lo, &hi);
+      ++entries;
+      terms += hi - lo + 1;
+      most_terms = hi - lo + 1 > most_terms ? hi - lo + 1 : most_terms;
+    }
+  }
+  const CarryTable table{&c, fold.data(), read.data()};
+
+  struct Counted {
+    const CarryTable* table;
+    std::int64_t* reads;
+
+    CarryWork operator()(int side, const int* t) const {
+      ++*reads;
+      return (*table)(side, t);
+    }
+  };
+
+  CarrySolve s{};
+  int boxes = 1;
+  std::int64_t reads = 0, most_reads = 0;
+  bool agree = true;
+  if (part.size() == 8) {
+    for (std::size_t l = 0; l < levels; ++l) {
+      s.box[l] = static_cast<int>(part[5][l]);
+      s.fold_tile[l] = static_cast<int>(part[6][l]);
+      s.read_tile[l] = static_cast<int>(part[7][l]);
+    }
+    s.fold = carry_fold(c, r, f, s.fold_tile);
+    s.read = carry_read(c, r, f, s.read_tile);
+    s.publish = carry_publish(c, r);
+    s.total = carry_add(carry_add(s.fold, s.read), s.publish);
+    s.cycles = carry_binding(s.total, r, carry_l2_rate(c, r), &s.stream);
+  } else if (part.size() == 6) {
+    int box[kCarryMaxLevels] = {1, 1, 1, 1};
+    for (std::size_t l = 0; l < levels; ++l) box[l] = static_cast<int>(part[5][l]);
+    s = carry_solve(c, r, f, direct, box);
+    const CarrySolve t = carry_solve(c, r, f, Counted{&table, &reads}, box);
+    most_reads = reads;
+    agree = t.cycles == s.cycles && t.stream == s.stream;
+  } else {
+    s = carry_search(c, r, f, direct, &boxes);
+    for (int code = 0; code < codes; ++code) {
+      int box[kCarryMaxLevels];
+      if (!carry_box_at(c, code, box)) continue;
+      std::int64_t one = 0;
+      carry_solve(c, r, f, Counted{&table, &one}, box);
+      reads += one;
+      most_reads = one > most_reads ? one : most_reads;
+    }
+    const CarrySolve t = carry_search(c, r, f, table, nullptr);
+    agree = t.cycles == s.cycles && t.stream == s.stream;
+    for (int l = 0; l < kCarryMaxLevels; ++l) {
+      agree = agree && t.box[l] == s.box[l] && t.fold_tile[l] == s.fold_tile[l]
+              && t.read_tile[l] == s.read_tile[l];
+    }
+  }
+  const CarryFloor fl = carry_call_floor(c, r, s.total, static_cast<int>(part[3][4]), part[3][5]);
+  std::string rows;
+  for (int i = 0; i < kCarryStreams + 1; ++i) {
+    char one[64];
+    std::snprintf(one, sizeof one, "%s\"%s\": %.17g", i ? ", " : "", kCarryStreamNames[i],
+                  fl.rows[i]);
+    rows += one;
+  }
+  const int L = c.levels;
+  std::printf(
+      "{\"box\": %s, \"fold_box\": %s, \"fold_tile\": %s, \"read_tile\": %s, \"binding\": \"%s\", "
+      "\"cycles\": %.17g, \"fold\": %s, \"read\": %s, \"publish\": %s, \"total\": %s, "
+      "\"call\": {\"us\": %.17g, \"binding\": \"%s\", \"rows\": {%s}, \"ctas\": %lld, \"waves\": %lld, "
+      "\"windows\": %lld}, \"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"terms\": %lld, "
+      "\"most_terms\": %lld, \"reads\": %lld, \"most_reads\": %lld, \"tables_agree\": %s}}\n",
+      json_list(s.box, L).c_str(), json_list(s.fold_box, L).c_str(),
+      json_list(s.fold_tile, L).c_str(), json_list(s.read_tile, L).c_str(),
+      kCarryStreamNames[s.stream], s.cycles, work_json(s.fold).c_str(), work_json(s.read).c_str(),
+      work_json(s.publish).c_str(), work_json(s.total).c_str(), fl.us, kCarryStreamNames[fl.row],
+      rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
+      static_cast<long long>(fl.windows), boxes, codes, static_cast<long long>(entries),
+      static_cast<long long>(terms), static_cast<long long>(most_terms),
+      static_cast<long long>(reads), static_cast<long long>(most_reads), agree ? "true" : "false");
+}
+
 //: THE CARVE of one call: the levels' width bits, the write side's densities and each read head's (comma lists of one length, the read heads' apart by `/`), as one JSON object of the carve's fields and the launch's counts of its widths
 void print_cta_carve(const std::string& widths_text, const std::string& write_text,
                      const std::string& read_text) {
@@ -427,11 +581,13 @@ void print_entmax_kernel(const std::string& kernel, const Named& device_facts,
 
 int main(int argc, char** argv) {
   std::string kernel, device_text, call_text, model, launch_text, widths_text, cta_carve_text,
-      write_density_text, read_density_text, segments_text, step_text, policy_text;
+      write_density_text, read_density_text, segments_text, step_text, policy_text, carry_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
     if (flag == "--cta-carve") {
       cta_carve_text = argv[i + 1];
+    } else if (flag == "--carry-carve") {
+      carry_text = argv[i + 1];
     } else if (flag == "--segments") {
       segments_text = argv[i + 1];
     } else if (flag == "--step") {
@@ -460,7 +616,8 @@ int main(int argc, char** argv) {
   }
 
   const bool launch_given = !kernel.empty() && !device_text.empty() && !call_text.empty();
-  const bool planned = !segments_text.empty() || !step_text.empty() || !policy_text.empty();
+  const bool planned =
+      !segments_text.empty() || !step_text.empty() || !policy_text.empty() || !carry_text.empty();
   const bool alone = !cta_carve_text.empty() || planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
@@ -468,6 +625,8 @@ int main(int argc, char** argv) {
         "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
         "levels' widths; --call takes several calls, `;` between them) | "
         "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
+        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]];... "
+        "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "
         "plan_tool --step widths/masked/heads/value_width/windows/window (a step's bytes, no device) | "
         "plan_tool --policy widths/masked/heads/value_width/limit/window (a step's policy under a byte limit, no device)");
@@ -482,6 +641,18 @@ int main(int argc, char** argv) {
   if (!policy_text.empty()) {
     if (argc != 3) refuse("--policy stands alone");
     print_policy(policy_text);
+    return 0;
+  }
+
+  if (!carry_text.empty()) {
+    if (argc != 3) refuse("--carry-carve stands alone");
+    std::size_t at = 0;
+    while (at <= carry_text.size()) {
+      std::size_t end = carry_text.find(';', at);
+      if (end == std::string::npos) end = carry_text.size();
+      print_carry_carve(carry_text.substr(at, end - at));
+      at = end + 1;
+    }
     return 0;
   }
 

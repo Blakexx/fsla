@@ -24,3 +24,13 @@ as one line of JSON, `tokens` and `heads` (`heads` 0: every head; `tokens` 0: no
 `--cta-carve w,... --write-density n,... --read-density n,...[/n,...]` stands alone and needs no device: the carve ([`cta_carve.md`](cta_carve.md)) of levels of width `2^w` (log2 values), the write side's densities and each read head's (1 to 8 heads, apart by `/`), one number a level, printed as one line of JSON, a read field a list with an entry a read head (`read_heads` of them):
 the carve's every field (`write_density` and `read_density` as clamped into 1..256, the derived groups, `write_order` and `read_order` (each side's loop order over the levels, outermost first), `carve_bits`, `cta_leaves`, `split_level`, `folds`, `fold_bits`, `fold_leaves`, the sets, `unit_bits` (lists a level) and `unit_ctas`), then the launch's `ctas_per_head` of those widths
 and `units_per_head`, their quotient (the carve holds no count of a head: the tool joins the two). The carve is total, so no density is refused. Each flag takes several calls, `;` between them, one line each.
+
+`--carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]]` stands alone and needs no
+device: the carry's carve of a call by its work function ([`carry_work.md`](carry_work.md)): the level widths in digits, each side's densities in 256ths (1 to 256,
+256 whole), the read heads, tokens, the arm (the CTA's channel share and leaf budget), the write head's value width and the write heads the call's floor counts, the
+storage-innermost level; the form as numbers (`CarrySupply`, `CarryMapping`, the mask form, the fold cap). With no box it prints the search's; with a box, that box
+solved; with tiles too, those tiles priced in it. One line of JSON a call (`;` between them): the box, the folds' half, both tiles, the binding stream and its cycles,
+each side's work and the total (`tensor`, `smem`, `issue`, `drain`, `l2` and the counts), the call's floor (`us`, its row, every row, the CTAs, the waves, the windows)
+and `search`, the device's loop counts -- the codes, the tables' entries, the binomial's terms over them and at most an entry, the table reads over the boxes and at
+most a box -- and `tables_agree`, the search over the device's tables against the work function's own. `measure/floors/carry_model/test_carry_work.py` drives it
+against the desk model.

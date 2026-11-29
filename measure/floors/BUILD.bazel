@@ -38,11 +38,15 @@ py_library(
 )
 
 #: the desk model's checks, a member of the gate (`//:gate`): the port of today's carve against the header's proofs and the
-#: unit tests' hand cases (`test_carve.py`); the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`)
+#: unit tests' hand cases (`test_carve.py`); the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`);
+#: the carve's C++ work function, `plan_tool --carry-carve`, against the desk cell for cell in every form (`test_carry_work.py`)
 pytest_tier(
     name = "carry_model_test",
     size = "small",
-    data = ["//:tree"],
+    data = [
+        "//:tree",
+        "//csrc/fsla:plan_tool",
+    ],
     tests = ["measure/floors/carry_model"],
 )
 

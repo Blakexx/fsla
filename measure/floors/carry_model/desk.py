@@ -347,10 +347,21 @@ def todays_box(cell):
     return [1 << b for b in c["carve_bits"]], c
 
 
+def storage_inner(cell):
+    """The state's storage-innermost level (docs/internals/state.md#level-order, `fsla/_state.py`'s `level_order`): the
+    level the most parties -- the write side and the G read heads -- read dense, a tie the later declared level."""
+    counts = [(cell.wp[l] == 1.0) + cell.G * (cell.rp[l] == 1.0) for l in range(cell.D)]
+    return sorted(range(cell.D), key=lambda l: (counts[l], l))[-1]
+
+
 def boxes(cell):
+    """The search's boxes: the extents fill the leaf budget, the storage-innermost level at least 16 digits or its whole
+    width (R20; the carve's ruling of 2026-11-29)."""
     leaves = min(CTA, cell.N)
+    inner = storage_inner(cell)
+    least = min(16, cell.widths[inner])
     for e in product(*[[1 << b for b in range(w.bit_length())] for w in cell.widths]):
-        if math.prod(e) == leaves:
+        if math.prod(e) == leaves and e[inner] >= least:
             yield list(e)
 
 
