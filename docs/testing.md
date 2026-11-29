@@ -294,10 +294,15 @@ lane run on their own cadence, never per-commit. **Never `pytest tests/` unscope
 `tools/sanitize_oracle.py`, fsla-devtools' build system for a target that holds the GPU — through `gpu_lock()`
 (`fsla_devtools.locks.gpu`): shared for correctness runs, exclusive for measurement. Invoke them BARE: an external
 `flock` on the lock's path around a self-locking tool deadlocks, and a lint rule in `tools/lint/lint_standards.py`
-refuses one on a command line. A tier runs outside the sandbox, since the locks it takes live in `/tmp` by default
-(the GPU lock `host.gpu_lock`, the quiet lock in `host.lock_dir`) and a sandboxed test's `/tmp` is its own; a device
-tier takes the server's GPU (`resources:gpu:1`; the GPU lock holds the machine), and each shard of a CPU tier holds the
-quiet lock shared, as an xdist worker does, so none runs beside a measurement.
+refuses one on a command line. A CPU tier runs outside the sandbox, on this machine alone, since the quiet lock it takes
+lives in `/tmp` by default (`host.lock_dir`) and a sandboxed test's `/tmp` is its own, and reads the dev config through
+the checkout's `.bazel/dev-config`. A device tier runs in the hermetic sandbox on every platform: on this machine's, the
+sandbox mounts the device (the driver's libraries and device nodes) and the lock directory at its own path, writable, so
+the tier takes the machine's GPU lock beside every other holder, and its dev config is an input, the locks' keys of the
+machine's (fsla-devtools' README.md#the-local-sandbox); on a remote pool's, it is the executor's action, the pool's
+resources hold the device, and it takes no lock. A device tier reads no path of the checkout. It takes the server's GPU
+(`resources:gpu:1`), and each shard of a CPU tier holds the quiet lock shared, as an xdist worker does, so none runs
+beside a measurement.
 
 **A device tier declares what it needs, never where** (`needs`, fsla-devtools' README.md#gpu-routing): the build's
 architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,
@@ -367,7 +372,9 @@ publication read before its join, an inner join standing in for an outer one, a 
 
 `bazel test //tests:sanitizer` runs `tools/sanitize_oracle.py`, passing it the toolkit's own `compute-sanitizer`
 (`@cuda_tools`, the release the library is built by; the script refuses any whose `--version` is not the toolchain
-record's `sanitizer`, and takes none from PATH) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
+record's `sanitizer`, and takes none from PATH) and the built library's extension (`//:library`'s `_C.abi3.so`, an
+input, whose toolchain the script holds to the pin's: never the checkout's `.bazel/bin`, which a remote executor's
+input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
 a family declared ABSENT (the carry over a whole call: no carry kernel is built) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, under the GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is

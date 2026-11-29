@@ -280,6 +280,9 @@ def main() -> int:
                     help="the compute-sanitizer binary; `bazel test //tests:sanitizer` passes the toolkit's own")
     ap.add_argument("--pin", type=Path, required=True,
                     help="fsla-devtools' CUDA toolkit pin, whose version text the sanitizer must be; the lane passes it")
+    ap.add_argument("--extension", type=Path, default=None,
+                    help="the built library's extension (`fsla_<toolchain>/_C.*so`), an input the lane passes; none: the "
+                         "checkout's build (`toolchains.built_extension`)")
     args = ap.parse_args()
     sanitizer = Path(args.sanitizer)
     if not (sanitizer.is_absolute() and sanitizer.is_file() and os.access(sanitizer, os.X_OK)):
@@ -288,7 +291,7 @@ def main() -> int:
     #: the release the toolkit pin names, byte for byte (normalized), as rule 1 pins the assembler and the readers; the
     #: library read is the pin's toolchain's build
     toolchain = toolchains.load(args.pin)
-    built = toolchains.built_extension(ROOT).parent.name
+    built = (args.extension or toolchains.built_extension(ROOT)).parent.name
     if built != f"fsla_{toolchain.name}":
         ap.error(f"the built library is {built}, not toolchain {toolchain.name}'s (fsla_{toolchain.name})")
     here = toolchains.normalize(toolchains.version_text(str(sanitizer)))

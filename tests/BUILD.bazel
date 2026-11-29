@@ -316,14 +316,18 @@ device_lane(
         "{compute-sanitizer}",
         "--pin",
         "{cuda_toolkit_pin.json}",
+        "--extension",
+        "{_C.abi3.so}",
     ],
     data = [
         "//:library",
         "//:tree",
     ],
     needs = _DEVICE_NEEDS,
-    #: the toolkit's own sanitizer, and fsla-devtools' toolkit pin that names its version text
+    #: the toolkit's own sanitizer, fsla-devtools' toolkit pin that names its version text, and the built library's
+    #: extension, an input (never the checkout's `.bazel/bin`, which an executor's input root has not)
     tools = {
+        "//:library": "_C.abi3.so",
         "@cuda_tools//:compute_sanitizer": "compute-sanitizer",
         "@fsla_devtools//pins:cuda_toolkit_pin.json": "cuda_toolkit_pin.json",
     },

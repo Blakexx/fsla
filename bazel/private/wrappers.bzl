@@ -104,20 +104,21 @@ def tree_part(parts = {}):
     _tree_part(TRACKED, parts)
 
 #: THE TEST TIERS (docs/testing.md#running-it): each tier one target, as pytest runs it, on the environment with the
-#: pinned toolkit the tests compile with (an input, so a new one reruns them), and the anchor that resolves to the
-#: checkout, where the front door linked the machine's dev config the tier's locks are read from
+#: pinned toolkit the tests compile with (an input, so a new one reruns them); a CPU tier also with the anchor that
+#: resolves to the checkout, where the front door linked the machine's dev config its locks are read from (a device
+#: tier's dev config is its platform's backend's, an input: fsla-devtools' README.md#the-local-sandbox)
 _TIER_TOOLKIT = {
-    "anchor": Label("//:MODULE.bazel"),
     "nvcc": Label("@cuda_tools//:bin/nvcc"),
     "toolkit": Label("@cuda_tools//:toolkit"),
 }
+_ANCHOR = {"anchor": Label("//:MODULE.bazel")}
 
 def pytest_tier(name, needs = [], **kwargs):
     """A test tier as one target: it takes the machine's locks itself (tests/conftest.py). A device tier declares what it
     needs of its execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the
     machine's platforms that has it and keys its pass on that platform; it takes the server's GPU (`resources:gpu:1`),
     and a machine none of whose platforms has it skips it."""
-    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | kwargs))
+    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | ({} if needs else _ANCHOR) | kwargs))
 
 def device_lane(name, cmd, needs, **kwargs):
     """A device lane: a command over the tree and the library on a device, as a device tier runs (routed by its `needs`,

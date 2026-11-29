@@ -267,15 +267,18 @@ and a remote executor's one equal, which a local and a remote build's logs compa
 - THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all five, with `//tests:lab`; `bazel/defs.bzl`'s
   `pytest_tier`; `//tests:lab`, the lab's and the dev config's unit tests on their own, is in the gate, its checker the
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
-  built library copied into a real tree, outside the sandbox (the machine's locks live in `/tmp`). The CPU tier is
+  built library copied into a real tree, a CPU tier outside the sandbox on this machine (its quiet lock lives in `/tmp`), a
+  device tier in the hermetic sandbox on every platform (fsla-devtools' README.md#the-local-sandbox). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
   device tier takes the server's GPU (`resources:gpu:1`) and the machine's GPU lock itself; it declares its needs (`sm_90a`),
   which route it to an execution platform that has them and key its pass on that platform ([`testing.md`](testing.md#running-it)).
-  `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. Every tier reads the machine's dev config
-  (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment, and hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
+  `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. A CPU tier reads the machine's dev config
+  (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment; a
+  device tier reads its platform's backend's, an input (on this machine the locks' keys of its config, on a remote
+  pool's the defaults) and no path of the checkout. Every tier hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,
   `bazel/defs.bzl`'s `device_lane`, `manual`) runs as a device tier does, passing the toolkit's own compute-sanitizer
-  by its path ([`testing.md`](testing.md#the-sanitizer-lane)).
+  and the built library's extension by their paths, both inputs ([`testing.md`](testing.md#the-sanitizer-lane)).
 - THE CHECKS OF THE COMMIT (`//:commit_checks`, `bazel/defs.bzl`'s `checkout_test` and `docrefs_test`): what git
   knows rather than a file set -- no ratchet's baseline grown against HEAD's (`tools/lint/ratchet.py --grown`), every
   doc reference pinned, read, current and resolving (`//:docrefs`, fsla-devtools' `fsla_devtools.docrefs`: nothing
@@ -347,8 +350,10 @@ names one).
    reason: the CUDA toolkit, the C++ toolchain (compiler, binutils and sysroot, nvcc's host compiler too), the linker,
    the analyzer, the Python and its packages are each a release by its digest, and no action, script or output names a
    machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
-   and the stamp, the devices and their driver for a device test, and the dev config a test that takes the machine's
-   locks reads through the checkout's `.bazel/dev-config` (never a test's environment); `/bin/bash`, `/bin/sh`, `env`,
+   and the stamp, the devices and their driver for a device test (mounted into its sandbox on this machine, each mount a
+   `host:` entry of fsla-devtools' allowlist with why, with the lock directory it takes the GPU lock in), and the dev
+   config a CPU tier or a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
+   environment; a device tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
    the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are THE SHELL
    LAYER's, not the machine's (below). A
    toolchain is never a header: a compile drops a declared header it did not read from its key (by its dependency
