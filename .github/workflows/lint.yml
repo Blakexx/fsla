@@ -19,7 +19,11 @@ concurrency:
 
 jobs:
   gate:
-    runs-on: ubuntu-latest
+    # THE RUNNER'S IMAGE IS PINNED, the one the hermetic sandbox's mounts are named for (.bazelrc, fsla-devtools'
+    # bazel/hermetic.json `mounts`): Ubuntu 24.04's coreutils are GNU's, files in /usr/bin. 26.04's (what `ubuntu-latest`
+    # gave on 2026-11-29) are uutils, /usr/bin's links into /usr/lib/cargo/bin/coreutils, which no mount holds, so
+    # `#!/usr/bin/env bash` (rules_python's launcher, rules_oci's scripts) fails in the sandbox with ENOENT
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/graph
