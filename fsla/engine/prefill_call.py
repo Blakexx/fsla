@@ -146,7 +146,7 @@ def _check_density(density, routes) -> None:
         raise ValueError(f"prefill's `density` is [2, D] with D={D} (row 0 the read side, row 1 the write side, an entry a level), "
                          f"got {tuple(density.shape)}")
     if density.dtype is not torch.uint8:
-        raise ValueError(f"prefill's `density` is a uint8 tensor (a byte b is the share b / 255; 255 is every digit live), got {density.dtype}")
+        raise ValueError(f"prefill's `density` is a uint8 tensor (a byte b is the share (b + 1) / 256 of a level's digits; 255 is every digit live), got {density.dtype}")
     if density.device != routes.device:
         raise ValueError(f"prefill's `density` is on {density.device} but the rows are on {routes.device}")
 

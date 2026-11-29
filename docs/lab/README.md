@@ -62,6 +62,36 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`gather_group`](gather_group.md) | experiment |
 | [`step_rolled`](step_rolled.md) | experiment |
 
+## The carry's experiments: evidence and history
+
+<a id="carry"></a>Twenty experiments asked the carry's questions while its form moved; the library's own code is what
+[`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states today. An experiment is CURRENT EVIDENCE
+where a live document or law cites its record for the form the design holds, HISTORY where the form it measured is
+dead and only lab pages (or a "the forms before this one" paragraph) cite it.
+
+| experiment | the question it answered | status | what cites it, or what superseded it |
+|---|---|---|---|
+| [`carry_skeleton`](carry_skeleton.md) | does the library's skeleton -- three roles, their registers and hand-offs -- run every window on every SM, and what is a window of hand-offs alone | CURRENT EVIDENCE | the library's own code; [`carry_kernel.md`](../internals/carry/carry_kernel.md), KERNEL_STANDARDS |
+| [`carry_supply`](carry_supply.md) | does the library's fold supply and coefficients list, land and expand exactly from real operands, and what does a window cost | CURRENT EVIDENCE | the library's own code; hopper-carry, the carry's internals pages |
+| [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`) cost by live tokens and ANDed words | CURRENT EVIDENCE | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`): the library lays its tokens instead, as `carry_supply` measures |
+| [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | CURRENT EVIDENCE | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
+| [`carry_token`](carry_token.md) | the token-stream carry as a packet contract with a gather: a window's cost, which role waits on which, the registers' split | CURRENT EVIDENCE for its rates and its register split (176 and 104, the split the library compiles at); its form is HISTORY | hopper-carry, CONSTITUTION, KERNEL_STANDARDS, open-work; the packet contract went with the gather (no gather kernel, 2026-11-25) |
+| [`carry_window`](carry_window.md) | the roles measured apart, run together under one CTA: a window's cost and its waits | CURRENT EVIDENCE | hopper-carry, ARCHITECTURE, CONSTITUTION, [`carry_floor.md`](../internals/tools/carry_floor.md); its kernel is the lab's composed one, not the library's |
+| [`readout_role`](readout_role.md) | one readout warpgroup reading two boxes' images into one accumulator, its sums to a panel and drain warps adding them | CURRENT EVIDENCE | carry_window, carry_floor.md; the readout the design holds is this one mirrored onto the fold's form (2026-11-26) |
+| [`drain_rate`](drain_rate.md) | an SM's capacity for fp32 adds into global memory, by warps issuing and by how the rows spread | CURRENT EVIDENCE | hopper-carry (the schedule, the drain) |
+| [`drain_role`](drain_role.md) | a drain role pulling two warpgroups' partials from shared memory and adding f16 pairs | HISTORY | cited by lab pages alone; the output line is fp32 or the f16 line chosen on the device a call (2026-11-28), and one readout warpgroup holds a token's sums |
+| [`bulk_drain`](bulk_drain.md) | a panel's leave by one bulk reduction a panel or a span, against the warps' own reductions | HISTORY | cited by `drain_rate`'s page alone; the drain is the warps' adds from a panel ring (2026-11-25) |
+| [`fold_forms`](fold_forms.md) | the fold's step by where its coefficients are, a shared-memory tile or the warpgroup's registers | HISTORY | cited by the lab tool's index alone; the coefficients are a shared-memory tile, the step's B (2026-11-25, 2026-11-28) |
+| [`fold_stream`](fold_stream.md) | a box folded from one pass over the tokens with no list, by the step's width | HISTORY | cited by the lab tool's index alone; a fold lists each set's tokens from its leaf group's line |
+| [`gather_pass`](gather_pass.md) | the re-arrangement of live (token, digit) pairs through shared memory in a gather kernel | HISTORY | there is no gather kernel (2026-11-25); [`mask-preparation.md`](../architecture/mask-preparation.md) cites it as the record of why |
+| [`gather_group`](gather_group.md) | the gather of a sparse block's window in the grouped digit stream's plainest form | HISTORY | the same; mask-preparation.md and `carry_token`'s page |
+| [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | HISTORY | the same; cited by `gather_group`'s and `decode_ring`'s pages |
+| [`value_gather`](value_gather.md) | a 128-byte value by a warp's own scattered load, beside the bulk engine's request | CURRENT EVIDENCE | KERNEL_STANDARDS section 33, [`budgets.md`](../internals/tools/budgets.md) |
+| [`mask_prep`](mask_prep.md) | a group's word and its live tokens' counts from a level-side's mask, the lab's own kernel | HISTORY | mask-preparation.md, as "the forms before this one": the library's pass writes leaf groups' lines ([`mask_prepare_time`](mask_prepare_time.md)) |
+| [`mask_prepare_time`](mask_prepare_time.md) | what the library's mask-preparation pass costs a token, writing a side's leaf groups' lines and counts | CURRENT EVIDENCE | ARCHITECTURE, mask-preparation.md, the pass's internals page, open-work |
+| [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | CURRENT EVIDENCE | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
+| [`reg_five`](reg_five.md) | a CTA of five warpgroups trading registers among its roles | CURRENT EVIDENCE | budgets.md, carry_window |
+
 ## The toolkit's move to 13.5: records that carry the 13.0 build
 
 Every record under `data:records/fsla/measure/lab/` but `carry_token`'s carries the 13.0 build (`Build cuda_13.0.r13.0/compiler.36260728_0`;

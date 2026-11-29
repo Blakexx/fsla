@@ -294,12 +294,17 @@ products and the tile unions come from is open ([`open-work.md`](open-work.md), 
 
 ### 6.3 The carry — the inter-window term
 
-One CTA a box and batch-head, one CTA an SM; the box's fp32 state lives in the CTA for the whole call. Per window: the
-READOUT of the state as of the window's start by the window's readers, each token's partial sums added in fp32 into
-`num` and, as the v+1 channel, `den` (carry CTAs join only there, R22; on hopper a carry CTA makes its own lists, value lines and coefficients --
+One CTA a carve of leaves and batch-head (its two fold warpgroups a box each), one CTA an SM; the carve's fp32 state
+lives in the CTA for the whole call. Per window: the
+READOUT of the state as of the window's start by the window's readers, each token's partial sums added on the
+output's line (fp32, or the f16 line the device chooses a call:
+[`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)) into `num` and `den`, the same recurrence
+on ones ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line))
+(carry CTAs join only there, R22; on hopper a carry CTA makes its own lists, value lines and coefficients --
 [`architecture/hopper-carry.md`](architecture/hopper-carry.md#what-a-cta-makes)); then the FOLD of the window's writes into the state.
-No carry kernel is built on this line: its hopper form is the design its kernel is built from
-([`architecture/hopper-carry.md`](architecture/hopper-carry.md); section 9's forms;
+No carry kernel is launched on this line: its device code is a skeleton whose fold supply is built
+([`architecture/hopper-carry.md`](architecture/hopper-carry.md#today)), and its hopper form is the design that kernel
+is built toward ([`architecture/hopper-carry.md`](architecture/hopper-carry.md); section 9's forms;
 [`open-work.md`](open-work.md)).
 
 ### 6.4 The intra — the within-window term

@@ -457,7 +457,7 @@ rows' alone, the oracle's over the rows.
 A mask bit of 0 is your guarantee that the entry's row is zero. If it is not, the result may be wrong. A bit of 1 guarantees nothing: the
 row can be anything, zero included. Masks built by the library's helpers from the rows always keep the guarantee. How the kernels use the
 bits (which groups they skip, how they lay the work out) is an implementation detail and is not exposed ("groups are not exposed at all"):
-the masks are a suggestion the kernels may take. The oracle keeps computing rows times bits; for masks that keep the guarantee that is the rows alone.
+the masks are a suggestion the kernels may take, not part of the op's published math (the owner, 2026-11-29: "1. suggestion"). The oracle keeps computing rows times bits; for masks that keep the guarantee that is the rows alone.
 
 ```python
 fsla.Masks(consumer, read, write)   # write: one int32 tensor a level; read: one such tuple a read head, G of them
@@ -487,9 +487,10 @@ need not be coupled, and are independent variables really. Someone may want to g
 them" -- "It's also more clear what the contract is if the weights are their own variable vs hidden in the masks"; the name: "just density is fine
 initially"). <a id="density"></a>It is one `torch.uint8` tensor `[1 + G, D]` on the rows' device, a row a head and an entry a level, as the
 masks are one a (head, level): rows `0 .. G - 1` read head `g`, row `G` the write side -- at `G = 1`, row 0 the read side and row 1 the write
-side. A byte `b` means the
-share `b / 255` of the level's (token, digit) pairs that are live: 255 is every digit live on every token and 0 is none (the owner, 2026-11-24: "Why can't
-s byte just express 255/255?" -- "Ok to switch to 255"). The call checks its type, shape (`[1 + G, D]` for the bundle's read heads and depth), uint8 dtype (a float
+side. A byte `b` means
+`(b + 1) / 256` of the level's digits live (the owner, 2026-11-29: "(b+1)/256 is fine then"): 255 is every digit live, and 0 is one in 256 --
+a density of zero cannot be stated, since every token is live on a digit of every level; the reading is exact in integers and a shift at
+power-of-two widths, and it is the kernels' own. The call checks its type, shape (`[1 + G, D]` for the bundle's read heads and depth), uint8 dtype (a float
 tensor is refused, by name) and device, and NOTHING about its values: every byte is a valid density, so there is no value to refuse. It is carried with the call's other inputs to where the prefill's kernels will read it. Today
 the GPU prefill is refused by name as not built and the reference path does not use it: as a fact of the contract, the density changes no defined
 result. It chooses how the work is laid out, and it changes no result while the masks keep their guarantee.
@@ -507,8 +508,9 @@ density = fsla.density_of_masks(routes, masks)      # the density of PREFILL mas
 `(token, digit)` pairs of each (head, level) (over the batch and the write heads). It takes the bundle rather than a token count: the bundle carries the
 token count and the shapes the masks are checked against, so a count that disagrees with the masks cannot be handed over. The helpers round
 to the nearest byte, a half up, in integer arithmetic (the library's rule): with `live` the set bits and `total` the level's (token, digit) pairs over
-the batch and the side's heads, `b = (2 * 255 * live + total) // (2 * total)`, no float entering. A level all live gives exactly 255 and a level all
-dead exactly 0. The prefill's kernels, which are not built, will read a byte `b` as the integer `b + 1` in 256ths of the level (so every byte is a valid
+the batch and the side's heads, `b = (2 * 255 * live + total) // (2 * total)`, no float entering: the share times 255, so a level all live
+gives exactly 255 and a level all dead 0. NOT YET SO: the helpers' rounding to the byte's own `(b + 1) / 256`. The prefill's kernels read a
+byte `b` as the integer `b + 1` in 256ths of the level (so every byte is a valid
 density, and the kernels need no clamp, no rounding and no NaN case): the carve clamps an integer outside 1..256 into the range
 ([`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md)). The producer's `produce_prefill` returns the density beside its masks, from `density_of_masks` after the
 solve, and the layer hands it to `prefill`. <a id="mask-bit"></a>THE PRODUCER'S MASK BIT SAYS THE U8 DIGIT IS NONZERO: it ballots the
