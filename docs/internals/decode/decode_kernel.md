@@ -27,14 +27,11 @@ whole written atoms, the read term 3,840 scattered read-only leaves on 3,840 ato
 live leaf, the read side's 16 live digits spread over the inner level's 16 runs).
 
 The lines below are AS STATED before the code; the SASS reading ([below](#sass-read)) measures them, and where a line
-missed, the price that was wrong is corrected in the price list and the miss is its ledger's row. The stage's, the lists'
-and the terms' lines are their second forms' (2026-11-29: 32-bit views, a stage with no loop, lists with no vote, a
-table of inverses), each priced from its form's operation count; the first forms' lines and their SASS are the
-[reading's](#sass-read) "before".
+missed, the price that was wrong is corrected in the price list and the miss is its ledger's row.
 
 | component | who, how often | trips at the reference cell | instructions (by class) | floor it is held to |
 |---|---|---|---|---|
-| `geometry` | thread 0, once a kernel | `D` levels | ~10 a level: integer | none (once) |
+| `geometry` | every thread, once a kernel | `D` levels | ~10 a level: integer | none (once) |
 | `stage` | every warp, a visit | `ceil(S / 2) D` = 2 chunks a warp (a chunk of each level of its side, every one unrolled) | ~38 a chunk: 2 global loads (the digit, the scale), 1 float conversion by the float pipe (`IADD` + `FADD`), 2 `FMUL`, 1 shared store, 1 vote, 1 shared store by lane 0; the side's two views selected by the warp (half the CTA stages the write side, half a read head): 4 `LDC` of each view's fields by a computed address and the address 2, a view's offset 3 `IMAD` and the 64-bit add 2 (IADD3 + LEA.HI.X), the masks' and amplitudes' addresses and the chunk's predicates ~8; the value's channel once (~10) | latency: ONE L2 round trip a visit (every load issued before any is used): ~600 cycles and the loads' issue |
 | `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~25 | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
 | `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
@@ -57,8 +54,7 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
   the read stream's 12.42 B a cycle, 351 issue slots: 0.41 of the issue. Bound by bytes and latency (decode_ring's
   READ_ONE PIECES: 0.80 of its floor at the 64-byte grain).
 - THE PROLOGUE: ~1,300 cycles a visit (one L2 round trip and the stage's issue, the lists' ~100, the terms' ~150, three
-  barriers; the first form's ~2,000: two round trips, the lists' ~400, the terms' ~300), the fixed cost the step's
-  setup floor is.
+  barriers), the fixed cost the step's setup floor is.
 
 ## <a id="smem"></a><a id="ring"></a>Its shared memory
 
@@ -164,44 +160,37 @@ the lab times the library's composition itself. The visits' loop, the queue's wo
 The arm `(64, 2, 1)` as built (`bazel build //csrc/fsla:decode_sass` and `//:static_manifest`, sm_90a, the pinned
 toolkit; the components by the inline line marks of the lab's build of the same composition, `bazel build
 //measure/lab:decode_step`): 1,566 instructions, 112 registers, no spill and no stack at any of the 32 arms (the `G > 1`
-arms' walk is a stub: its `G` accumulators and its cursor's `G` weights are owed their register budget). BEFORE is the
-first form's reading (1,896 instructions); a loop's count is static (a loop's instructions, not its trips).
+arms' walk is a stub: its `G` accumulators and its cursor's `G` weights are owed their register budget). A loop's count
+is static (a loop's instructions, not its trips).
 
-| component | before | after | the budget's line |
-|---|---|---|---|
-| the stage | a chunk loop of 88 (and its read side's of 77): the views' 64-bit strides (`IMAD.WIDE` pairs and `LDC`s of the view a chunk) and the side's view selected a chunk; two round trips (`load_in_trip` 2) | no loop: 90 for its two chunks and the value, ~40 a chunk; one round trip | ~38: held (1.05x). The first line's ~26 priced static views; the second prices the warp's choice of view |
-| the lists' chunk | a loop of 35 (the kind's select, a vote, the per-bit store's convergence barrier) | 8 chunks unrolled, ~19 a chunk executed (205 static over the outer and inner forms) | ~17: held (1.1x) |
-| the terms | 299 (`D` 32-bit divisions under branches) | 52 | ~8 a level: held |
-| open and resolve | 178 (two inlined sites; the page's 64-bit address) | 80 (one site) | ~45: OVER, 1.8x -- the term search (`kTerms - 1` compares of two shared loads), the `1 + G` mask words and the amplitudes' products read at 80; owed, a price this reading did not correct |
-| the walk's item loop (issue, consume and the cursor, every mode) | 731 | 709 | -- |
-| a whole written atom's trip (a leaf a lane group) | 208 | 153 (its own loop; the read atom's 39) | ~115 as first stated, ~150 at the deposit's corrected price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
-| the finish's fold sum | a loop of 47, bounded by the thread's index | unrolled over the CTA's trips (16 shared loads, the adds, 1 `RED` a sum), no loop; the head's last visit's output loop 34 | ~20 a column: held |
+| component | read | the budget's line |
+|---|---|---|
+| the stage | no loop: 90 for its two chunks and the value, ~40 a chunk; one round trip | ~38: held (1.05x) |
+| the lists' chunk | 8 chunks unrolled, ~19 a chunk executed (205 static over the outer and inner forms) | ~17: held (1.1x) |
+| the terms | 52 | ~8 a level: held |
+| open and resolve | 80 (one site) | ~45: OVER, 1.8x -- the term search (`kTerms - 1` compares of two shared loads), the `1 + G` mask words and the amplitudes' products; owed, a price this reading did not correct |
+| the walk's item loop (issue, consume and the cursor, every mode) | 709 | -- |
+| a whole written atom's trip (a leaf a lane group) | 153 (its own loop; the read atom's 39) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
+| the finish's fold sum | unrolled over the CTA's trips (16 shared loads, the adds, 1 `RED` a sum); the head's last visit's output loop 34 | ~20 a column: held |
 
-THE SASS GATE'S DECLARATIONS (`arms.bzl`, the largest count over the arms), before and after:
-
-| rule | before | after | what is left |
-|---|---|---|---|
-| `loop_convergence` | 63 | 14 (the `G = 1` arms; 8 to 10 at `G > 1`) | [below](#convergence) |
-| `load_in_trip` | 4 | 2 | the head's last visit reads its sums after the join (one round trip a head) |
-| `load_behind_load` | 0 | 0 | -- |
-| `expansion_integer_division` | 6 | 0 | the inverses a table, the ticket's split the host's divisors |
-| `expansion_wide_integer` | 11 | 0 | the views' strides and the page's number in 32 bits ([`decode.md#offsets`](decode.md#offsets)) |
-| `expansion_float_division` | 1 | 0 | the output's division by `__fdividef` (2 ulp, inside its bf16 rounding) |
+THE SASS GATE'S DECLARATIONS (`arms.bzl`, the largest count over the arms): `loop_convergence` 14 (the `G = 1` arms; 8
+to 10 at `G > 1`, [below](#convergence)) and `load_in_trip` 2 (the head's last visit reads its sums after the join, one
+round trip a head). No expansion is declared: the views' strides and the page's number are 32-bit
+([`decode.md#offsets`](decode.md#offsets)), the inverses a table and the ticket's split the host's divisors, the
+output's division `__fdividef` (2 ulp, inside its bf16 rounding); `load_behind_load` holds at 0.
 
 <a id="convergence"></a>THE CONVERGENCE SWEEP. Every convergence instruction (`BSSY`, `BSYNC`, `BRA.DIV`) the visit loop
 holds was read to its cause; the visit loop holds the whole visit, so a once-a-visit branch counts as a hot loop's does.
-FIXED: a branch on a value the assembler cannot see is the warp's (the warp's index from `threadIdx.x`: made a ballot's,
-`uniform_warp`; the walk's cursor modes: votes at each branch); a lane's conditional store or load (`if (lane == 0)`,
-`cond ? load : 0`): the same word stored by every lane, or the load made unconditional inside its row and its value
-selected; a single-lane control store by every lane (the lists' lengths, the head's positions, the geometry); the per-bit
-store and the header entries predicated in the instruction or stored by every lane of a unit; a loop bounded by the call's
-width (the lists' chunks): unrolled to the level's 8 chunks, a chunk past the width dropped (a broadcast shuffle of the
-count kept its barrier); a predicated `cp.async` whose address the assembler formed under the predicate (a branch and its
-barrier): every copy unpredicated, a dead one zero-filling unread bytes or repeating the page's last chunk; the whole
-atom's written and read trips one loop with a branch: two loops; the integer divisions under branches: gone. Forms that
-made it WORSE, measured and not kept: a loop bounded by the warp's own index (`32 w` stepping by the CTA) in the finish
-(the count rose to 22 and an arm, `(32, 3, 8)`, took a stack frame); a predicated one-lane atomic in inline assembly (the
-assembler still aggregates and branches it). LEFT, 14 at `G = 1`, each a convergence region the assembler places:
+The forms that hold none: a branch on a value the assembler cannot see is the warp's made a vote (the walk's cursor modes)
+or a ballot's (the warp's index, `uniform_warp`); a lane's conditional store or load becomes the same word stored by every
+lane, or the load unconditional inside its row and its value selected; a store predicated in the instruction; a loop
+bounded by the call's width (the lists' chunks) unrolled to the level's 8 chunks; every `cp.async` unpredicated, a dead one
+zero-filling unread bytes or repeating the page's last chunk; the whole atom's written and read trips two loops; the
+finish's sums and its zeroing unrolled over the CTA's trips (bounded by the warp's index, those loops cost a region each
+and an arm a stack frame); the head's last visit's output loop is bounded by the warp's index, its two loads the loop's
+own (the `load_in_trip` declared). A one-lane atomic in inline assembly, predicated or added by every lane, is
+aggregated and branched by the assembler as an `if` around `atomicAdd` is. LEFT, 14 at `G = 1`, each a convergence
+region the assembler places:
 
 | site | count | cause |
 |---|---|---|

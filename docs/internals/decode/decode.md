@@ -95,8 +95,8 @@ positions, its DONE visits and its PUBLISHED position count (the last step's, wr
 its first), then the CTA cursor and the exit count. A CTA takes a visit -- a ticket of the cursor, its head the ticket
 modulo `B H_w` -- broadcast to its warps through the control words, runs the visit's prologue, and its warps claim the
 head's positions from its claimed word, each a position ahead of its use; it leaves the loop when the cursor is past
-`B H_w x visits`. Each take of a shared counter is one warp's: its first lane's increment (the warp's other lanes add 0 or are
-predicated off), never a thread's branch. At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
+`B H_w x visits`. Each take of a shared counter inside the visits (the ticket, the claims, the join) is one warp's: its first lane's
+increment (the warp's other lanes add 0 or are predicated off). At its exit every thread of a CTA fences its own writes (a fence orders only the fencing thread's,
 [`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit
 count; the last CTA out (the count reaches `ctas`) resets the cursor and the count, so no `memset` stands between two
 steps and the step is capturable ([`#capture`](#capture)). The queue and the sums are per sequence and held weakly on the state

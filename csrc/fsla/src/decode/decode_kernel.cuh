@@ -324,7 +324,7 @@ struct Step {
     int n = 0;
     if (s < LEVELS - 1) {
       //: every lane's word (no vote), a set bit's place its prefix count; the 8 chunks unrolled, one past the level's
-      //: dropped (a loop bounded by the width keeps a convergence barrier)
+      //: dropped
       const int chunks = (width + 31) / 32;
 #pragma unroll
       for (int i = 0; i < kLevelChunks; ++i) {
@@ -473,7 +473,7 @@ struct Step {
     if (__any_sync(0xffffffffu, c.whole)) {
       const uint8_t* const page = c.unit.page;
       const bool written = __any_sync(0xffffffffu, c.written);
-      if (__any_sync(0xffffffffu, c.written)) {
+      if (written) {
         //: unpredicated: past the page a lane copies its last chunk again (the same bytes to the same place)
 #pragma unroll
         for (int i = 0; i < kPageTrips; ++i) {
@@ -755,8 +755,7 @@ struct Step {
     if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
     if (!__syncthreads_or(threadIdx.x == 0 && done == p.visits - 1)) return;
     __threadfence();
-    //: a loop whose bound is the warp's (uniform, so no barrier), its loads the trip's own: the sums are read after
-    //: the join, one round trip a head
+    //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
 #pragma unroll 1
     for (int base = 32 * warp; base < kSums; base += kThreads) {
       const int i = base + lane;
