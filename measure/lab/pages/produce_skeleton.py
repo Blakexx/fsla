@@ -156,24 +156,24 @@ RUNS = (
     (
         PENDING,
         "2026-11-29",
-        "the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone 113.38). THIS "
-        "FORM: the SOLVE built (docs/internals/produce/solve.md, the body entmax_solve's producer arms run) on the "
-        "projection's stub, whose zero rows every activation solves in its fixed part and at most one pass: a 64-token "
-        "block of entmax 1.5 ~1,756 cycles (the collapsed tokens' one-pass row of the climb, the same SASS: 575 "
-        "instructions outside the passes, 792 a pass), of softmax ~1,250 (its 128 exponents a thread at 16 a clock an "
-        "SM, the CUDA guide's rate, UNMEASURED: 1,024, and a tail of ~200), and the stub's 128 moves a job: a CTA's 4 "
-        "level jobs x 2 blocks, ~13K cycles of the math warps' issue, beside its 157.7 KB at HBM's write share (13.12 "
-        "bytes a cycle an SM: 12.0K). The stores of a job drain while the next job solves, so the solve hides under them "
-        "but for the first job's solve, the last job's stores, the register trade (~200 cycles a warp) and the setup and "
-        "tickets: ~16-18K a CTA over 15.5 waves at 1.852 GHz, ~134-150 us; at hidden 0 the same less the ring's edges; "
-        "the lo plane's stores (~24K a CTA) hold the solve under them, its row near the re-take's; the stores alone (no "
-        "solve) at two CTAs an SM, the skeleton's two-CTA row's 114.5 (the loader a warpgroup moves no store). One CTA an "
-        "SM alone: the solve's registers do not fit two (docs/internals/produce/produce.md#roles), so the two-CTA rows "
-        "leave",
+        "the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone 113.38); "
+        "the solve on the projection's stub was built and never ran. THIS FORM: the PROJECTION built "
+        "(docs/internals/produce/produce.md#projection): the loader's tensor copies stage a K-step's x tile and the job's "
+        "weight rows, each math warpgroup runs m64nNk16 at the job's width class over the ring and adds the bias behind "
+        "the job's wait, then solves the real logits (the inputs hashed so a row's logits span about two units). A level "
+        "job's K-loop is the tensor floor's 4,096 cycles where the loader filled its four stages under the previous job's "
+        "solve and epilogue (four stages are one job's K-steps at hidden 256: 4 x 1,150 at L2's 42.7 bytes a cycle an SM "
+        "under ~4-5K), else projection_tile's measured L2-bound job, 5,595; the two warpgroups solve at once, the tensor "
+        "pipe idle under it: entmax 1.5 3,187 a block on random tokens (the climb's measured), softmax ~1,250 (16 "
+        "exponents a clock an SM, UNMEASURED); the epilogue's stores ~1,200 a job (the store component's rows). A CTA is "
+        "~17.6K of K-loops, ~8.9K of solves, ~5.4K of epilogues and ~2.5K of setup and tickets, ~34K, over 16 waves "
+        "(2,048 CTAs on 132 SMs) at 1.852 GHz: ~295 us; at hidden 0 no K-step (the logits the bias alone, the same "
+        "solves): ~16.8K, ~145 us; the lo plane its row tiles' zero stores again, ~4.8K a CTA more issue (its 268 MB under "
+        "HBM's write rate): ~39K, ~337 us; the stores alone unchanged",
         (
-            Claim(CELL, lambda R: R[CELL], 128.0, 155.0, "us"),
-            Claim(NO_STAGES, lambda R: R[NO_STAGES], 125.0, 152.0, "us"),
-            Claim(LO, lambda R: R[LO], 198.0, 220.0, "us"),
+            Claim(CELL, lambda R: R[CELL], 265.0, 330.0, "us"),
+            Claim(NO_STAGES, lambda R: R[NO_STAGES], 125.0, 170.0, "us"),
+            Claim(LO, lambda R: R[LO], 300.0, 375.0, "us"),
             Claim(STORES_TWO, lambda R: R[STORES_TWO], 108.0, 122.0, "us"),
         ),
     ),

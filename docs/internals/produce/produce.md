@@ -5,8 +5,8 @@ ruling of 2026-11-27: one fused forward for inference and training). It is built
 [§19](../../KERNEL_STANDARDS.md#s19) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). The stubs write every output's zeros, so the skeleton fixes the final output
-forms and phase structure before any real component lands. Built so far: the STORES and the SOLVE
-([`solve.md`](solve.md)), which runs on the projection's stub and writes the level-sides' real scales. Its gate is the lab's
+forms and phase structure before any real component lands. Built so far: the STORES, the [PROJECTION](#projection) of the
+level jobs and the SOLVE ([`solve.md`](solve.md)) on its accumulators, which writes the level-sides' real scales. Its gate is the lab's
 [`produce_skeleton`](../../lab/produce_skeleton.md): every element of every output written for every routing of the test
 matrix, under the card's kill timeout, and the empty pipeline read by its timeline. Nothing in the library launches it
 yet: the CUDA call raises `not_built("produce")` until the components land.
@@ -62,11 +62,37 @@ leaves the set).
 <a id="ring"></a>
 ## The ring
 
-Stages of a tile's `x` `[128 x 64]` and a job's weights `[256 x 64]` in bf16, each with a FULL barrier (the loader's
-arrival; the projection's form states its bytes) and an EMPTY barrier (a math warp's arrival each). The stages are the
-`Ring` tile of the CTA's one `SmemLayout`: it takes what the card leaves, so the depth follows the card's budget (four
-stages at the one CTA an SM the solve's registers allow on the H100) and degrades smoothly where shared memory is short (R12, R22). The
-skeleton stages no bytes. <a id="math"></a>A math warpgroup passes each K-step's two edges, then runs the job's epilogue.
+Stages of a tile's `x` `[128 x 64]` and a job's weights `[256 x 64]` in bf16, each row one 128-byte line under the
+128-byte swizzle, each stage with a FULL barrier (the loader's arrival stating the stage's bytes, which its tensor copies
+complete) and an EMPTY barrier (every math thread's arrival: an arrival under a lane's branch inside the steps' pipeline
+makes the toolkit serialize the steps, C7519). The stages are the `Ring` bytes of the CTA's one `SmemLayout`: it takes
+what the card leaves, so the depth follows the card's budget -- what the bytes hold past the 1,024 of slack that puts the
+first stage on the swizzle atom's boundary, four stages at the one CTA an SM the solve's registers allow on the H100 --
+and degrades smoothly where shared memory is short (R12, R22). The barriers' and live words' stores are fenced to the
+copies' proxy before the CTA's first barrier. <a id="math"></a>A math warpgroup runs each job's projection on the ring,
+then the job's solve and epilogue.
+
+<a id="projection"></a>
+## The projection
+
+A level job's logits, its width class's `N` columns (16 to 256) for each of a warpgroup's 64 tokens, are `x` times its
+span of `route_W`'s columns: `route_W` is stored `[H_w, C, hidden]`, hidden contiguous (the owner's ruling of 2026-11-27),
+which is `wgmma`'s K-major B as it lies, so the weights need no relayout. THE LOADER (its warpgroup's thread 0) stages a
+job's K-steps, 64 of the hidden axis each: `x`'s tile by one 3-d tensor copy of `{hidden, T, B}` in a `{64, 128, 1}`
+box -- a sequence's own rows, the rows past its end and the hidden past its width zero -- and the job's weight rows from
+`{hidden, C, H_w}` in boxes of 64 rows (16 below the 64-wide class), at the job's first column (`Job::column`, the
+`RouterLayout`'s order: the write levels end to end, then each untied read entry, head by head). THE MATH WARPGROUP issues
+each of a stage's four k16 slices as steps of at most 64 columns ([CONSTITUTION R25](../../CONSTITUTION.md#r25): a
+wider step buys no tensor time), each on its 64 columns of B and of the accumulators, all on one A (its 64 rows of the
+tile; both operands K-major through the swizzle, `step_operand_k128`), the job's first stage zeroing the accumulators; each later stage is issued before the one before
+is waited for (`steps_wait<1>`) and released, so a stage's steps run while the next one's FULL edge is polled. A step's
+descriptor is the warpgroup's first with its address field moved, the low word alone. The fence is in each stage's own
+block, after its polled wait: one fence before a loop of them lets the toolkit serialize every step (C7515). Behind the
+job's wait the routing's `route_bias` columns are added (a column pair a load, at the lane's base and an immediate
+offset, where the row fills its class), then the pads ([`solve.md`](solve.md)). The bias is added to the accumulators,
+not loaded into them before the steps: a register the steps accumulate that another instruction defines inside their
+pipeline serializes them (C7515), and the add costs one FADD an accumulator behind the wait. The value job stages no
+K-step until the values' component lands.
 
 <a id="epilogue"></a>
 ## The epilogue
@@ -99,12 +125,10 @@ fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#cl
 
 BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA and the lab's
 [`entmax_solve`](../../lab/entmax_solve.md#the-producer) both call. It covers the 16 bins' jump at entmax 1.5 and 2,
-and the softmax, at the width classes 16 to 256. A math warpgroup's level job runs `solve_job` (the `solve` phase of
-the tracer) between the job's ring edges and its epilogue: it picks the job's width class and activation with
-`uniform_switch` and solves the projection's accumulators, pads included. Until the projection lands, `project` (its
-stub) makes them zero. Each accumulator is its own value to the compiler, so the solve compiles as it will on real
-accumulators. Every row of width `w` then solves to the scale `1 / w`, which is what the skeleton's check reads. The
-rows, the lo plane and the masks are the format's (a stub: zeros).
+and the softmax, at the width classes 16 to 256. A math warpgroup's level job (`level_job`) picks the job's width class
+with `uniform_switch`, runs the projection into that class's accumulators, then (the `solve` phase of the tracer) adds the
+bias, sets the pads and solves the row at the job's activation. The rows, the lo plane and the masks are the format's
+(a stub: zeros).
 
 <a id="density"></a>
 ## The tickets

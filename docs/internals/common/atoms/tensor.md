@@ -1,9 +1,10 @@
 # `common/atoms/tensor.cuh` — the hopper tensor step and a warpgroup's registers
 
 Mirrors `csrc/fsla/src/common/atoms/tensor.cuh`, a concern of the baseline operations ([`../ops.md`](../ops.md)): one
-PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. No shipped kernel calls them: they
-are the carry's ([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), which is designed
-and not built; the forms are the lab's, measured there ([`../../../lab/carry_token.md`](../../../lab/carry_token.md)), and the
+PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. The producer's projection calls
+`step_k` ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)); the rest are the carry's
+([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), which is designed and not built; the
+forms are the lab's, measured there ([`../../../lab/carry_token.md`](../../../lab/carry_token.md)), and the
 lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an instruction has one definition.
 
 - <a id="operand"></a>`step_operand(a, lbo, sbo)`, `step_operand_lines(line, lbo, sbo)`: a step's shared-memory
@@ -34,6 +35,11 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   register cleared. `step_n16_rows(d, a, b, add)`: the same step with A M|N-major (rows, or bricks) and B K-major.
   `step_n64(d0, d1, d2, d3, a, b, add)`: m64n64k16 with both operands M|N-major, its accumulator
   four 16-column sets end to end (set `s` is columns `16 s` on: the registers a 16-column step of that set writes).
+
+- <a id="step-k"></a>`step_k<N>(d, a, b, add)`: `wgmma` m64nNk16, bf16 by bf16 into fp32, both operands K-major shared
+  memory, `N` 16, 32 or 64 (no step is wider than 64 columns, [CONSTITUTION R25](../../../CONSTITUTION.md#r25)), `d`
+  the step's `N / 2` registers a thread: the producer's projection, a wider width class laid out as 64-column steps on
+  one A ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)).
 
 - <a id="registers"></a>`registers_down<Count>()`, `registers_up<Count>()`: `setmaxnreg`, a warpgroup's registers a
   thread, 24 to 256 in eights; a raise waits for registers another warpgroup of the CTA released. Honoured only in a

@@ -1,5 +1,5 @@
 {
-  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), its SKELETON's budget, its store and solve components landed (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. A component that lands replaces its stub's line with its own. Docs: docs/internals/produce/produce.md#budget",
+  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), its SKELETON's budget, its store, projection and solve components landed (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. A component that lands replaces its stub's line with its own. Docs: docs/internals/produce/produce.md#budget",
   "unit": "warp instructions a CTA",
   "components": {
     "glue": "produce_cta",
@@ -11,28 +11,34 @@
     "tickets": "tickets",
     "zero_run": "zero_run",
     "zero_tokens": "zero_tokens",
-    "solve_job": "solve_job",
     "project": "project",
     "entmax": "entmax",
     "softmax": "softmax",
-    "pad": "pad"
+    "pad": "pad",
+    "level_job": "level_job",
+    "issue": "issue",
+    "release": "release",
+    "add_bias": "add_bias"
   },
   "cells": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
       "store_level": 1280,
       "store_values": 120,
       "epilogue": 600,
-      "load_role": 160,
-      "math_role": 1920,
+      "load_role": 640,
+      "math_role": 400,
       "tickets": 300,
       "glue": 2640,
       "zero_run": 3840,
       "zero_tokens": 1064,
-      "entmax": 21872,
+      "entmax": 37120,
       "softmax": 8496,
-      "project": 4096,
-      "solve_job": 640,
-      "pad": 0
+      "project": 3200,
+      "pad": 0,
+      "issue": 16000,
+      "release": 384,
+      "add_bias": 5280,
+      "level_job": 320
     }
   },
   "classes": {
@@ -57,24 +63,17 @@
         "uniform": 25
       },
       "load_role": {
-        "integer": 72,
-        "uniform": 28,
-        "control": 32,
-        "special": 8,
-        "barrier": 8,
-        "const": 4,
-        "VIADD": 4,
-        "YIELD": 4
+        "integer": 260,
+        "uniform": 120,
+        "control": 100,
+        "copy": 80,
+        "barrier": 48,
+        "const": 32
       },
       "math_role": {
-        "integer": 1258,
-        "VIADD": 349,
-        "control": 99,
-        "uniform": 99,
-        "const": 33,
-        "barrier": 33,
-        "YIELD": 33,
-        "special": 16
+        "integer": 200,
+        "control": 120,
+        "const": 80
       },
       "tickets": {
         "integer": 160,
@@ -113,11 +112,11 @@
         "store": 64
       },
       "entmax": {
-        "float": 16976,
-        "select/compare": 3056,
-        "shuffle": 992,
-        "conversion unit": 160,
-        "other": 688
+        "float": 28800,
+        "select/compare": 5800,
+        "shuffle": 1350,
+        "conversion unit": 260,
+        "other": 910
       },
       "softmax": {
         "float": 6272,
@@ -126,32 +125,52 @@
         "other": 48
       },
       "project": {
-        "integer/address": 4096
+        "integer/address": 1920,
+        "control": 640,
+        "barrier": 320,
+        "uniform": 320
       },
-      "solve_job": {
-        "control": 320,
-        "select/compare": 160,
+      "pad": {},
+      "issue": {
+        "tensor": 2048,
+        "uniform": 8192,
+        "integer/address": 4160,
+        "barrier": 640,
+        "control": 960
+      },
+      "release": {
+        "barrier": 384
+      },
+      "add_bias": {
+        "float": 4096,
+        "global": 1024,
         "integer/address": 160
       },
-      "pad": {}
+      "level_job": {
+        "control": 192,
+        "integer/address": 128
+      }
     }
   },
   "basis": {
-    "cell": "B 1, T 65,536, H_w 4, G 1, hidden 256 (4 K-steps), widths 256 and 256, d_v 64; write (entmax 1.5, softmax), read (softmax, entmax 1.5) untied: 5 jobs a write head, 20 ring stages a CTA, the projection's stub zero rows (every level row solves in one pass), two masked level rows, no lo plane",
+    "cell": "B 1, T 65,536, H_w 4, G 1, hidden 256 (4 K-steps), widths 256 and 256, d_v 64; write (entmax 1.5, softmax), read (softmax, entmax 1.5) untied: 5 jobs a write head, 16 ring stages a CTA (the value job stages none until its component), logits spread over a few units (random tokens: ~2.2 jump passes a row, the desk), two masked level rows, no lo plane",
     "store_level": "~40 a call a warp (the stream, tile and word addresses, and the scales: a quad's lane 0 its two tokens' scale, 2 predicated stores and their addresses), 4 calls x 8 warps",
     "store_values": "the growth's part: a channel a thread, 64 of 128 (~12), and its address, x 8 warps",
     "epilogue": "~15 a job a warp (the job's kind, its tied bits), 5 jobs x 8 warps",
-    "load_role": "the stub's ring one stage a job, by the loader warpgroup's thread 0: 5 stages x ~24, and its other three warps' return (~10 each): ~160",
-    "math_role": "the stub's ring one stage a job: 8 warps x 5 stages x ~27 (a FULL wait's trip, the warp's sync, lane 0's arrival, the loop) and 5 jobs x 20, = 1,880, and a job's zero word and solve mark: 1,920",
+    "load_role": "THE LOADER, its warpgroup's thread 0: a stage's EMPTY wait, the stated bytes, x's box and the job's 4 wide boxes, ~35 a stage (built SASS) x 16 stages, and the job loop's ~15 x 5; its other three warps' return: ~640",
+    "math_role": "the job loop and a job's kind: ~10 a warp a job, 5 jobs x 8 warps",
     "tickets": "the CTA's: every warp's barrier, the flag's read and its branch (~12 a warp, 12 warps); thread 0's counts (2 adds), fences, the sequence ticket and the flag's store, and the launch's ticket (~150); the growth's copy a thread a channel by one CTA in 512 and the density by the last: ~300",
     "glue": "~220 a warp (the item's three divisions, the shares, the barriers' init, two CTA barriers) and the register trade, x 12 warps",
     "zero_run": "the store component's contiguous runs (built SASS, 8 stores in flight): a trip ~57 instructions, a call's lead and tail ~23. A warp: four level jobs' row tiles and two masked rows' words (the scales now the solve's), a trip each: 6 trips and 6 calls, 480; x 8 warps = 3,840",
     "zero_tokens": "the store component's token runs, the values alone (built SASS, 8 tokens in flight, a lane loop where a run is wider than the warpgroup): a trip is eight tokens' stores by consecutive threads, ~120 instructions (store 8, integer 100, control 12); a call's one quotient ~13 (integer 12, control 1). A warp: the values' one trip and call, 133; x 8 warps = 1,064",
-    "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from the lab's build; on the stub's zero rows one pass a warp: 1,367 a warp a job, 2 jobs x 8 warps. On random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, ~37K a CTA",
+    "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from the lab's build; on random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, 2 jobs x 8 warps",
     "softmax": "THE SOLVE, softmax at the 256-wide class: 531 a warp a job (FADD 132, FMNMX 130, FFMA 128, MUFU.EX2 128, SHFL 8), 2 jobs x 8 warps",
-    "project": "the projection's stub: one move an accumulator, 128 a warp a job at the 256-wide class, 4 jobs x 8 warps (at most: ptxas may fold the copies)",
-    "solve_job": "the class and activation dispatch (two uniform switches) and the solve's phase mark, ~20 a warp a job, 4 jobs x 8 warps",
-    "pad": "none at the cell: its widths are their class's (the pad loop skipped by one uniform branch); a narrower level ~200 a warp a job at the 256-wide class"
+    "project": "THE PROJECTION's frame a job a warp (built SASS, the 256-wide class): the descriptors' first values, the peeled stage's setup, the K-loop's control and the job's wait and holds, ~100; 4 jobs x 8 warps",
+    "pad": "none at the cell: its widths are their class's (the pad loop skipped by one uniform branch); a narrower level ~200 a warp a job at the 256-wide class",
+    "issue": "a stage's steps (built SASS): the FULL edge's polled wait (~12), the fence, its 4 k16 slices each as 4 HGMMA.64x64x16 (CONSTITUTION R25: no step wider than 64 columns; a 64-column step is 32 cycles, so 16 of them are the one 256-wide step's 128) and their descriptors -- each step's two 64-bit descriptors moved to uniform registers, 4 R2UR, and their low words' adds -- and the commit: ~125 a stage a warp (the loop body 145 with the release and the loop's control), 4 stages x 4 jobs x 8 warps. ABOVE the 22 the pre-code line priced: it counted no R2UR (ptxas forms the descriptors on the vector path under the 232-register line and moves them, 64 a stage at 64-column steps) and no rematerialized ring base (~10). Issue does not bind: ~145 x 2 warps a scheduler is ~290 cycles of a stage's 1,024-1,150",
+    "release": "a stage's EMPTY arrival by every math thread: 3 a stage a warp, 16 x 8",
+    "add_bias": "the route_bias columns behind the wait, the pair path (a power-of-two width): 32 LDG.64 at immediate offsets and 128 FADD a warp a job, ~165 (built SASS); 4 jobs x 8 warps",
+    "level_job": "the width-class and activation dispatch (two uniform switches) and the phase marks: ~10 a warp a job, 4 jobs x 8 warps"
   },
   "registers": {
     "glue": 40,
@@ -163,18 +182,21 @@
     "tickets": 32,
     "zero_run": 32,
     "zero_tokens": 32,
-    "solve_job": 232,
     "entmax": 232,
     "softmax": 160,
-    "project": 160,
-    "pad": 160
+    "project": 232,
+    "pad": 232,
+    "level_job": 232,
+    "issue": 232,
+    "release": 232,
+    "add_bias": 232
   },
   "phase_cycles": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
-      "math_role": 1700,
-      "solve": 13000,
-      "epilogue": 12000
+      "window": 17600,
+      "solve": 8900,
+      "epilogue": 5400
     }
   },
-  "phase_basis": "a CTA's cycles: its 5 ring stages' two edges at ~340 cycles a round trip (the traced twins of produce_skeleton's run 20261128T081918Z-081208-723dc457); its solve on the stub's zero rows, two blocks a job: entmax 1.5 1,756 a block (entmax_solve's measured one-pass row, the collapsed tokens), softmax ~1,250 (its exponents at 16 a clock an SM, unmeasured), the stub's moves ~1,000: 13,000; its outputs, 157.7 KB (the cell's 323.0 MB over its 2,048 CTAs) at HBM's write rate an SM (measure/rates.json's hbm_write, 13.12 bytes a cycle an SM) = 12,000"
+  "phase_basis": "a CTA's cycles, the two warpgroups in step on the shared stages: its 4 level jobs' K-loops at the tensor floor's 4,096 (the four stages landed under the previous job's solve and epilogue) or projection_tile's measured L2-bound 5,595: ~17,600; the solve on random-token logits, entmax 1.5's 3,187 a block (the climb's measured) and softmax's ~1,250 (its exponents at 16 a clock an SM, unmeasured), two jobs each: 8,900; its epilogues' stores, the store component's ~1,200 a level job and ~600 the value job's: 5,400"
 }

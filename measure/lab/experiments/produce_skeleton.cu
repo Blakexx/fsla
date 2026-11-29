@@ -2,11 +2,11 @@
 // math warpgroups and loader warpgroup, its ring's two edges, its job table, its solve and its tickets -- write every element of every
 // output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`) into one kernel a (lo plane, CTAs an SM,
-// trace) variant: the library holds the CTA, the lab its launch. The CTA's solve is built (`produce/solve.cuh`) on the
-// projection's stub, whose accumulators are zero: every level row of width `w` solves to the scale 1 / w at every
-// activation. THE CHECK: every output and a guard past each filled with a sentinel, then the launch, twice (the
-// tickets and their sums must leave themselves zero): every scale 1 / its level's width (within 1e-5 of it, the solve's
-// approximate root and divide), every other output byte zero, every guard byte the sentinel, each
+// trace) variant: the library holds the CTA, the lab its launch. The CTA's projection and solve are built
+// (`produce/solve.cuh`), over hashed inputs read by the plan's tensor maps. THE CHECK: every output and a guard past each
+// filled with a sentinel, then the launch, twice (the tickets and their sums must leave themselves zero): every scale
+// within 1e-3 of the host's exact solve of its row's logits (every token of the test matrix, every 61st of the cell),
+// every other output byte zero, every guard byte the sentinel, each
 // density byte 0 where its level row is masked and 255 where not, the growth's sums and the tickets zero -- for the five
 // routings of `tests/integration/test_production_levels.py` at both alphas, at two shapes (3 sequences of 40 tokens, 2
 // write heads, hidden 96; 2 of 300, 3 write heads, hidden 64), and at the cell. ROWS at the cell
@@ -15,10 +15,11 @@
 // with the lo plane; and THE STORES ALONE (`stores_only`: the library's epilogues and tickets over the same items, the
 // scales the solve would make, no ring, no solve and no reserved shared memory) at two CTAs an SM. The CTA runs one an
 // SM alone: at two, its 384 threads' share of the register file leaves a math thread under the solve's registers.
-// TIMELINE: no MMA and no staged bytes. The loader's trip a stage: its slot's EMPTY edge, a FULL arrival; a math warp's
-// trip a stage: the FULL edge, lane 0's EMPTY arrival; a level job's solve on the stub's accumulators; a job's end its
+// TIMELINE: the loader's trip a stage: its slot's EMPTY edge, the stated bytes and the stage's tensor copies (x's box,
+// the weights' boxes); a math warpgroup's trip a stage: the FULL edge, the fence, four m64nNk16 steps, the commit, the
+// previous stage's wait and every thread's EMPTY arrival; a level job's bias, pads and solve on its accumulators; a job's end its
 // epilogue's stores (the scales, every other output's zeros, 16 bytes a store where whole); the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.
-// Live: the ring's parities, a share's addresses, the solve's accumulators and its working set.
+// Live: the ring's parities, the steps' two descriptors, a share's addresses, the solve's accumulators and its working set.
 // see docs/internals/tools/lab.md#produce-skeleton
 #include <cuda_bf16.h>
 
@@ -59,10 +60,9 @@ struct Stamps {
   }
 };
 
-//: the bytes a launch reserves: the ring's stages on the card
+//: the bytes a launch reserves: the ring's stages on the card and the swizzle atom's slack
 template <int CTAS>
-constexpr int kReserved =
-    static_cast<int>(pk::Smem<Bt, CTAS>::template reserved_to<pk::Ring>(pk::kStages<Bt, CTAS>));
+constexpr int kReserved = pk::kReserved<Bt, CTAS>;
 
 //: THE KERNEL: the library's CTA, `CTAS` an SM, through warpline's stamps where `TRACE` (the library holds the CTA, the
 //: lab its launch, until the op launches it)
@@ -89,7 +89,7 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(
     const pk::Share s = pk::share_of(p, it, tid);
 #pragma unroll 1
     for (int j = 0; j < p.jobs; ++j) {
-      //: the scale the solve makes of the stub's zero row
+      //: the scale the solve makes of a zero row
       const float w = 1.0f / static_cast<float>(p.widths[p.job[j].level]), scale[2] = {w, w};
       pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads, scale);
     }
@@ -130,6 +130,124 @@ const Routing kCell{
     "the cell", {256, 256}, {pk::kEntmax15, pk::kSoftmax}, {{pk::kSoftmax, pk::kEntmax15}}};
 constexpr Shape kCellShape{1, 65536, 4, 256, 64};
 
+//: THE INPUTS of a plan: `x` [B, T, hidden], `route_W` [H_w, C, hidden] and `route_bias` [H_w, C] (the routing
+//: columns'), bf16 operands drawn so a level row's logits spread over a few units; each element a hash of its index
+struct Inputs {
+  std::vector<__nv_bfloat16> x, w;
+  std::vector<float> bias;
+  int columns = 0;
+  __nv_bfloat16 *dx = nullptr, *dw = nullptr;
+  float* dbias = nullptr;
+
+  ~Inputs() {
+    cudaFree(dx);
+    cudaFree(dw);
+    cudaFree(dbias);
+  }
+};
+
+//: a hash of `i` in [-1, 1)
+inline float unit(unsigned long long i) {
+  i = (i + 0x9E3779B97F4A7C15ull) * 0xBF58476D1CE4E5B9ull;
+  i ^= i >> 31;
+  i *= 0x94D049BB133111EBull;
+  i ^= i >> 29;
+  return static_cast<float>(static_cast<double>(i >> 11) / 4503599627370496.0 - 1.0);
+}
+
+//: the inputs at a shape, `columns` the routing's projection columns a write head
+void inputs_of(const Shape& sh, int columns, Inputs& in) {
+  in.columns = columns;
+  const size_t tokens = static_cast<size_t>(sh.batch) * sh.tokens;
+  const int hidden = sh.hidden > 0 ? sh.hidden : 8;
+  in.x.resize(tokens * hidden);
+  in.w.resize(static_cast<size_t>(sh.write_heads) * columns * hidden);
+  in.bias.resize(static_cast<size_t>(sh.write_heads) * columns);
+  //: a logit is hidden products of x in [-2, 2) and a weight in [-3, 3) / sqrt(hidden): about two units' spread
+  const float spread = 3.0f / std::sqrt(static_cast<float>(hidden));
+  for (size_t i = 0; i < in.x.size(); ++i) in.x[i] = __float2bfloat16(2.0f * unit(i));
+  for (size_t i = 0; i < in.w.size(); ++i) in.w[i] = __float2bfloat16(spread * unit(i + (1ull << 40)));
+  for (size_t i = 0; i < in.bias.size(); ++i) in.bias[i] = 0.5f * unit(i + (1ull << 41));
+  LAB_CHECK(cudaMalloc(&in.dx, in.x.size() * 2));
+  LAB_CHECK(cudaMalloc(&in.dw, in.w.size() * 2));
+  LAB_CHECK(cudaMalloc(&in.dbias, in.bias.size() * 4));
+  LAB_CHECK(cudaMemcpy(in.dx, in.x.data(), in.x.size() * 2, cudaMemcpyHostToDevice));
+  LAB_CHECK(cudaMemcpy(in.dw, in.w.data(), in.w.size() * 2, cudaMemcpyHostToDevice));
+  LAB_CHECK(cudaMemcpy(in.dbias, in.bias.data(), in.bias.size() * 4, cudaMemcpyHostToDevice));
+}
+
+//: THE PLAN'S TENSOR MAPS over the inputs: `x` {hidden, T, B} in boxes {64, 128, 1}, `route_W` {hidden, C, H_w} in
+//: boxes {64, 64, 1} and {64, 16, 1}, bf16, 128-byte swizzled, past every edge zeros
+void maps_of(const Shape& sh, const Inputs& in, lab::TensorMapEncode encode, pk::Plan& p) {
+  static_assert(sizeof(CUtensorMap) == sizeof(pk::Map), "the plan's map is the driver's");
+  const cuuint64_t hidden = static_cast<cuuint64_t>(sh.hidden > 0 ? sh.hidden : 8);
+  const auto map = [&](pk::Map& m, void* at, cuuint64_t rows, cuuint64_t outer, cuuint32_t box) {
+    const cuuint64_t dims[3] = {hidden, rows, outer}, strides[2] = {hidden * 2, rows * hidden * 2};
+    const cuuint32_t boxes[3] = {64, box, 1}, steps[3] = {1, 1, 1};
+    if (encode(reinterpret_cast<CUtensorMap*>(&m), CU_TENSOR_MAP_DATA_TYPE_BFLOAT16, 3, at, dims, strides, boxes,
+               steps, CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_128B, CU_TENSOR_MAP_L2_PROMOTION_L2_128B,
+               CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE) != CUDA_SUCCESS) {
+      std::fprintf(stderr, "produce_skeleton: cuTensorMapEncodeTiled refused a map\n");
+      std::exit(2);
+    }
+  };
+  map(p.x, in.dx, static_cast<cuuint64_t>(sh.tokens), static_cast<cuuint64_t>(sh.batch), pk::kTileTokens);
+  map(p.weights, in.dw, static_cast<cuuint64_t>(in.columns), static_cast<cuuint64_t>(sh.write_heads), pk::kWideBox);
+  map(p.weights16, in.dw, static_cast<cuuint64_t>(in.columns), static_cast<cuuint64_t>(sh.write_heads),
+      pk::kNarrowBox);
+  p.route_bias = in.dbias;
+  p.bias_columns = in.columns;
+}
+
+//: A ROW'S LEVEL, exactly: `z` its logits, the activation's level of each (in place) and its max returned
+double solve_row(std::vector<double>& z, int activation) {
+  const int n = static_cast<int>(z.size());
+  const double top = *std::max_element(z.begin(), z.end());
+  if (activation == pk::kSoftmax) {
+    double sum = 0.0;
+    for (double& v : z) sum += (v = std::exp(v - top));
+    for (double& v : z) v /= sum;
+    return 1.0 / sum;
+  }
+  std::vector<double> s(z);
+  std::sort(s.begin(), s.end(), std::greater<double>());
+  double P = 0.0, Q = 0.0, tau = s[0] - 1.0;
+  for (int k = 1; k <= n; ++k) {
+    P += s[k - 1];
+    Q += s[k - 1] * s[k - 1];
+    double t;
+    if (activation == pk::kEntmax2) {
+      t = (P - 1.0) / k;
+    } else {
+      const double disc = P * P - k * (Q - 4.0);
+      if (disc < 0.0) break;
+      t = (P - std::sqrt(disc)) / k;
+    }
+    if (t >= s[k - 1]) break;
+    tau = t;
+  }
+  for (double& v : z) {
+    const double r = std::max(v - tau, 0.0);
+    v = activation == pk::kEntmax2 ? r : 0.25 * r * r;
+  }
+  return activation == pk::kEntmax2 ? top - tau : 0.25 * (top - tau) * (top - tau);
+}
+
+//: THE HOST'S SCALE of token `t` of sequence `b`, write head `w`, for the level job `job` of the plan
+float reference_scale(const pk::Plan& p, const Shape& sh, const Inputs& in, int b, int t, int w, const pk::Job& job) {
+  const int width = p.widths[job.level], hidden = sh.hidden;
+  std::vector<double> z(width);
+  const __nv_bfloat16* xt = in.x.data() + (static_cast<size_t>(b) * sh.tokens + t) * std::max(hidden, 8);
+  for (int c = 0; c < width; ++c) {
+    const size_t col = static_cast<size_t>(w) * in.columns + job.column + c;
+    double acc = in.bias[col];
+    const __nv_bfloat16* wc = in.w.data() + col * std::max(hidden, 8);
+    for (int k = 0; k < hidden; ++k) acc += static_cast<double>(__bfloat162float(xt[k])) * __bfloat162float(wc[k]);
+    z[c] = acc;
+  }
+  return static_cast<float>(solve_row(z, job.activation));
+}
+
 constexpr uint8_t kSentinel = 0xA5;
 constexpr size_t kGuard = 256;
 
@@ -142,8 +260,8 @@ struct Buffer {
 //: THE OUTPUTS of a plan and their checks: the outputs filled with the sentinel before every launch, the workspace zero
 struct Outputs {
   std::vector<Buffer> planes, workspace;
-  //: a plane's expected value: 0, every byte zero; else every fp32 element that scale
-  std::vector<float> expect;
+  //: a plane's expected fp32 elements, NaN where unchecked; none: every byte zero
+  std::vector<std::vector<float>> expect;
   Buffer density;
   pk::Plan plan{};
 
@@ -154,10 +272,17 @@ struct Outputs {
     return b;
   }
 
-  uint8_t* output(size_t bytes, float scale = 0.0f) {
+  uint8_t* output(size_t bytes) {
     planes.push_back(make(bytes));
-    expect.push_back(scale);
+    expect.emplace_back();
     return planes.back().at;
+  }
+
+  //: a plane of fp32 elements each checked against the host's (NaN: not checked)
+  float* scales(size_t elements) {
+    planes.push_back(make(elements * 4));
+    expect.emplace_back(elements, std::nanf(""));
+    return reinterpret_cast<float*>(planes.back().at);
   }
 
   uint8_t* zeroed(size_t bytes) {
@@ -171,7 +296,8 @@ struct Outputs {
     LAB_CHECK(cudaMemset(density.at, kSentinel, density.bytes + kGuard));
   }
 
-  //: the bytes that are wrong: a scale's 4 bytes where it is not 1 / its width, another output byte not zero, a guard
+  //: the bytes that are wrong: a scale's 4 bytes where it is not the host's (within 1e-3 of it: entmax 1.5's bound
+  //: settles within 2.5e-5 of its threshold, about 4e-4 of a scale whose threshold is near -1 / 8), another output byte not zero, a guard
   //: byte not the sentinel, a density byte not its row's, a workspace byte not zero
   long long wrong() const {
     long long n = 0;
@@ -181,14 +307,15 @@ struct Outputs {
       h.resize(b.bytes + kGuard);
       LAB_CHECK(cudaMemcpy(h.data(), b.at, h.size(), cudaMemcpyDeviceToHost));
       for (size_t i = b.bytes; i < h.size(); ++i) n += h[i] != kSentinel;
-      if (expect[k] == 0.0f) {
+      if (expect[k].empty()) {
         for (size_t i = 0; i < b.bytes; ++i) n += h[i] != 0;
         continue;
       }
       for (size_t i = 0; i < b.bytes; i += 4) {
         float f;
         std::memcpy(&f, h.data() + i, 4);
-        n += std::fabs(f - expect[k]) > 1e-5f * expect[k] ? 4 : 0;
+        const float want = expect[k][i / 4];
+        n += !std::isnan(want) && !(std::fabs(f - want) <= 1e-3f * want) ? 4 : 0;
       }
     }
     for (const Buffer& b : workspace) {
@@ -245,9 +372,10 @@ void refuse_unsized(const Outputs& o, bool lo) {
   }
 }
 
-//: THE PLAN of a routing at a shape: one write head's job table and every output in its layout
-//: (docs/internals/produce/produce.md#plan)
-void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
+//: THE PLAN of a routing at a shape: one write head's job table (each level job's span of `route_W`'s columns, the
+//: write levels' end to end, then each untied read entry's, head by head: `RouterLayout`'s) and every output in its
+//: layout (docs/internals/produce/produce.md#plan); its projection columns a write head returned
+int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   pk::Plan& p = o.plan;
   const int levels = static_cast<int>(r.widths.size()), group = static_cast<int>(r.read.size());
   p.batch = sh.batch;
@@ -261,7 +389,7 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   const size_t streams = static_cast<size_t>(sh.batch) * sh.write_heads,
                tokens = streams * sh.tokens;
   const size_t row_tiles = (sh.tokens + 63) / 64, words = (sh.tokens + 31) / 32;
-  int jobs = 0;
+  int jobs = 0, columns = 0;
   for (int l = 0; l < levels; ++l) {
     p.widths[l] = r.widths[l];
     const size_t width = r.widths[l], blocks = (width + 15) / 16;
@@ -270,8 +398,7 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
     for (int side = 0; side < pk::kSides; ++side) {
       const size_t heads = side == pk::kWrite ? 1 : group;
       p.rows[side][l] = o.output(heads * streams * row_tiles * blocks * 1024);
-      p.scales[side][l] =
-          reinterpret_cast<float*>(o.output(heads * tokens * 4, 1.0f / static_cast<float>(width)));
+      p.scales[side][l] = o.scales(heads * tokens);
       p.lo[side][l] = lo ? o.output(heads * streams * row_tiles * blocks * 1024) : nullptr;
     }
     uint16_t tied = 0;
@@ -288,14 +415,17 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
                             : nullptr;
     }
     p.job[jobs++] = {pk::kWriteJob, static_cast<uint8_t>(l), 0, static_cast<uint8_t>(r.write[l]),
-                     tied};
+                     tied, static_cast<uint16_t>(columns)};
+    columns += r.widths[l];
   }
   for (int g = 0; g < group; ++g)
     for (int l = 0; l < levels; ++l)
-      if (r.read[g][l] != kTied)
+      if (r.read[g][l] != kTied) {
         p.job[jobs++] = {pk::kReadJob, static_cast<uint8_t>(l), static_cast<uint8_t>(g),
-                         static_cast<uint8_t>(r.read[g][l]), 0};
-  p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0};
+                         static_cast<uint8_t>(r.read[g][l]), 0, static_cast<uint16_t>(columns)};
+        columns += r.widths[l];
+      }
+  p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0, 0};
   p.jobs = jobs;
   p.values = reinterpret_cast<__nv_bfloat16*>(o.output(tokens * sh.d_v * 2));
   p.growth = reinterpret_cast<float*>(o.output(streams * sh.d_v * 4));
@@ -307,6 +437,51 @@ void plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   o.density = Outputs::make(static_cast<size_t>(group + 1) * levels);
   p.density = o.density.at;
   refuse_unsized(o, lo);
+  return columns;
+}
+
+//: THE STORES ALONE'S SCALES: a level's every scale 1 / its width, the scale the solve makes of a zero row
+void expect_unit(Outputs& o) {
+  const pk::Plan& p = o.plan;
+  for (int l = 0; l < p.levels; ++l)
+    for (int side = 0; side < pk::kSides; ++side)
+      for (size_t k = 0; k < o.planes.size(); ++k)
+        if (o.planes[k].at == reinterpret_cast<const uint8_t*>(p.scales[side][l]))
+          std::fill(o.expect[k].begin(), o.expect[k].end(), 1.0f / static_cast<float>(p.widths[l]));
+}
+
+//: THE HOST'S SCALES of every level-side's checked tokens (every token, or every `sample`-th): a write job's on the
+//: write side and each read head it is tied on, a read job's on its head
+void expect_scales(Outputs& o, const Shape& sh, const Inputs& in, int sample) {
+  const pk::Plan& p = o.plan;
+  const auto plane = [&](const float* at) -> std::vector<float>& {
+    for (size_t k = 0; k < o.planes.size(); ++k)
+      if (o.planes[k].at == reinterpret_cast<const uint8_t*>(at)) return o.expect[k];
+    std::fprintf(stderr, "produce_skeleton: a scales plane the outputs do not hold\n");
+    std::exit(2);
+  };
+  for (int j = 0; j < p.jobs; ++j) {
+    const pk::Job& job = p.job[j];
+    if (job.kind == pk::kValueJob) continue;
+    std::vector<int> heads;
+    if (job.kind == pk::kReadJob) heads.push_back(job.head);
+    else {
+      heads.push_back(p.group);
+      for (int g = 0; g < p.group; ++g)
+        if ((job.tied >> g) & 1u) heads.push_back(g);
+    }
+    for (int b = 0; b < sh.batch; ++b)
+      for (int w = 0; w < sh.write_heads; ++w)
+        for (int t = 0; t < sh.tokens; t += sample) {
+          const float want = reference_scale(p, sh, in, b, t, w, job);
+          for (int row : heads) {
+            const bool write = row == p.group;
+            const int H = write ? sh.write_heads : sh.write_heads * p.group, h = write ? w : w * p.group + row;
+            plane(p.scales[write ? pk::kWrite : pk::kRead][job.level])[(static_cast<size_t>(b) * H + h) * sh.tokens + t] =
+                want;
+          }
+        }
+  }
 }
 
 //: the grid: a CTA a sequence's 128-token tile and a write head
@@ -351,7 +526,8 @@ long long covered_stores(Outputs& o) {
 //: A ROW: the variant's check over the test matrix and the cell, its launch a timed row, and (TRACE) its stamped twin a
 //: timed row beside it and two CTAs' timelines
 template <int LO, int CTAS, int TRACE>
-void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long* rows) {
+void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long* rows,
+         lab::TensorMapEncode encode) {
   using namespace produce_skeleton;
   if constexpr (TRACE != 0)
     LAB_CHECK(cudaFuncSetAttribute(skeleton<LO, CTAS, 1>,
@@ -364,19 +540,24 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
     for (const Routing& r : routings(e))
       for (const Shape& sh : {Shape{3, 40, 2, 96, 16}, Shape{2, 300, 3, 64, 24}}) {
         Outputs o;
-        plan_of(r, sh, LO != 0, o);
+        Inputs in;
+        inputs_of(sh, plan_of(r, sh, LO != 0, o), in);
+        maps_of(sh, in, encode, o.plan);
+        expect_scales(o, sh, in, 1);
         const long long n = covered<LO, CTAS>(o);
         ++plans;
         if (n && first.empty())
           first = std::string(r.name) + " at " + std::to_string(sh.tokens) + " tokens";
         wrong += n;
       }
-  //: the cell's outputs, kept for the timing session's server: its timed rows read them past this function
+  //: THE CELL, its scales checked at every 61st token (the host's solve of every row is minutes); its outputs and inputs
+  //: kept for the timing session's server: its timed rows read them past this function
   Outputs& o = *new Outputs;
-  plan_of(
-      kCell,
-      Shape{kCellShape.batch, kCellShape.tokens, kCellShape.write_heads, hidden, kCellShape.d_v},
-      LO != 0, o);
+  Inputs& in = *new Inputs;
+  const Shape cell{kCellShape.batch, kCellShape.tokens, kCellShape.write_heads, hidden, kCellShape.d_v};
+  inputs_of(cell, plan_of(kCell, cell, LO != 0, o), in);
+  maps_of(cell, in, encode, o.plan);
+  expect_scales(o, cell, in, 61);
   const long long n = covered<LO, CTAS>(o);
   wrong += n;
   if (n && first.empty()) first = "the cell";
@@ -418,12 +599,14 @@ void run_stores(lab::Bench& b, const std::string& name) {
       for (const Shape& sh : {Shape{3, 40, 2, 96, 16}, Shape{2, 300, 3, 64, 24}}) {
         Outputs o;
         plan_of(r, sh, false, o);
+        expect_unit(o);
         wrong += covered_stores<CTAS>(o);
         ++plans;
       }
   //: the cell's outputs, kept for the timing session's server
   Outputs& o = *new Outputs;
   plan_of(kCell, kCellShape, false, o);
+  expect_unit(o);
   wrong += covered_stores<CTAS>(o);
   b.check(name, wrong == 0,
           std::to_string(wrong) + " wrong bytes over " + std::to_string(plans + 1) + " plans");
@@ -441,11 +624,19 @@ int main(int argc, char** argv) {
     names.push_back(lab::kernel("skeleton", {v[0], v[1], v[2]}));
   names.push_back(lab::kernel("stores_only", {2}));
   for (const std::string& k : names) {
-    b.expect(k, "HGMMA", "==", 0);
+    //: the projection's stage, twice a width class (a job's first stage, then its loop's): 4 k16 slices, each its
+    //: class's 64-column steps (16, 8, 4, 4, 4 a stage from 256 down to 16); the stores alone none
+    const bool projects = k.find("stores_only") == std::string::npos;
+    b.expect(k, "HGMMA", "==", projects ? 2 * 4 * (4 + 2 + 1 + 1 + 1) : 0);
+    //: a stage's copies: x's box and the weight boxes' loop
+    if (projects) b.expect(k, "UTMALDG", ">=", 2);
     //: the stubs' zero stores are loops of lane-dependent trips (a share's chunks over its 128 threads, a ragged chunk's
-    //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site; and the job loop's
-    //: uniform branches around the solve (a job's kind, its share's tokens, its width class and activation): ~15 joins
-    b.expect(k, "LOOP_CONVERGENCE", "<=", 240);
+    //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site; the job loop's
+    //: uniform branches around the solve (a job's kind, its share's tokens, its width class and activation); and the
+    //: projection's FULL waits, two a width class (a job's first stage, its loop's), and the loader's box loop: ~30 joins
+    b.expect(k, "LOOP_CONVERGENCE", "<=", 264);
+    //: the traced twin's stamps around a stage's FULL wait are lane 0's writes, a branch before the stage's steps
+    if (k == names[1]) b.expect(k, "BSSY", ">=", 0);
     b.exempt(
         k,
         "a skeleton: its solve built, its other components stubs that write zeros; each lands against tools/budgets/produce.json");
@@ -463,9 +654,10 @@ int main(int argc, char** argv) {
   LAB_CHECK(cudaMalloc(&rows, words * 8));
   LAB_CHECK(cudaMemset(rows, 0, words * 8));
   const std::string cell = "the empty pipeline at the cell";
-  run<0, 1, 1>(b, cell, kCellShape.hidden, rows);
-  run<0, 1, 1>(b, cell + ", hidden 0", 0, rows);
-  run<1, 1, 0>(b, cell + ", the lo plane", kCellShape.hidden, rows);
+  const auto encode = lab::tensor_map_encoder("produce_skeleton");
+  run<0, 1, 1>(b, cell, kCellShape.hidden, rows, encode);
+  run<0, 1, 1>(b, cell + ", hidden 0", 0, rows, encode);
+  run<1, 1, 0>(b, cell + ", the lo plane", kCellShape.hidden, rows, encode);
   run_stores<2>(b, cell + ", the stores alone, two CTAs an SM");
   return b.serve();
 }

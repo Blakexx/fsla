@@ -277,7 +277,7 @@ ONE launch from a stretch of tokens to the bundle: every routing level's project
 solve and its unit-max rows, the write gain, and the values, compiled from the layer's declared `Routing` so every
 width, kind and offset is a runtime field and the family is one instantiation a (lo plane, CTAs an SM) pair. Its
 SKELETON is built (`csrc/fsla/src/produce/produce.cuh`, [`internals/produce/produce.md`](internals/produce/produce.md);
-its hopper form: section 9), its stores and its solve built (`produce/solve.cuh`, [`internals/produce/solve.md`](internals/produce/solve.md)), every other component a stub; the solves the layer runs today are their own kernels
+its hopper form: section 9), its stores, its level jobs' projection and its solve built (`produce/solve.cuh`, [`internals/produce/solve.md`](internals/produce/solve.md)), every other component a stub; the solves the layer runs today are their own kernels
 ([`internals/entmax/entmax.md`](internals/entmax/entmax.md)), and the torch composition behind the same call is the
 fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 

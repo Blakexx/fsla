@@ -103,6 +103,50 @@ __device__ __forceinline__ void step_n64(float (&d0)[8], float (&d1)[8], float (
       : "l"(a), "l"(b), "r"(static_cast<int>(add)));
 }
 
+#define FSLA_STEP_D8_AT(d, o)                                                                     \
+  "+f"(d[o + 0]), "+f"(d[o + 1]), "+f"(d[o + 2]), "+f"(d[o + 3]), "+f"(d[o + 4]), "+f"(d[o + 5]), \
+      "+f"(d[o + 6]), "+f"(d[o + 7])
+
+//: 64 BY N BY 16, bf16 into fp32, both operands K-major (`N` 16, 32 or 64: no step is wider, CONSTITUTION R25): `d` +=
+//: A [64 x 16] B [16 x N], or `d` = A B -- see docs/internals/common/atoms/tensor.md#step-k
+template <int N>
+__device__ __forceinline__ void step_k(float (&d)[N / 2], uint64_t a, uint64_t b, bool add);
+
+template <>
+__device__ __forceinline__ void step_k<16>(float (&d)[8], uint64_t a, uint64_t b, bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %10, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n16k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7"
+      "}, %8, %9, p, 1, 1, 0, 0; }"
+      : FSLA_STEP_D8_AT(d, 0)
+      : "l"(a), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_k<32>(float (&d)[16], uint64_t a, uint64_t b, bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %18, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n32k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15"
+      "}, %16, %17, p, 1, 1, 0, 0; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8)
+      : "l"(a), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_k<64>(float (&d)[32], uint64_t a, uint64_t b, bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %34, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27, %28, %29, %30, %31"
+      "}, %32, %33, p, 1, 1, 0, 0; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D8_AT(d, 16), FSLA_STEP_D8_AT(d, 24)
+      : "l"(a), "l"(b), "r"(static_cast<int>(add)));
+}
+
+#undef FSLA_STEP_D8_AT
 #undef FSLA_STEP_D8
 
 //: A WARPGROUP'S REGISTERS A THREAD, lowered or raised -- see docs/internals/common/atoms/tensor.md#registers

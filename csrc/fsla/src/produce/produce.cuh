@@ -1,5 +1,5 @@
 // csrc/fsla/src/produce/produce.cuh -- THE PRODUCER'S FUSED FORWARD, one launch from the hidden states to the op's
-// operands: its SKELETON, the solve and the stores built, every other component a stub. see
+// operands: its SKELETON, the projection, the solve and the stores built, every other component a stub. see
 // docs/internals/produce/produce.md
 #pragma once
 
@@ -9,7 +9,9 @@
 #include <cstdint>
 
 #include "common/atoms/barrier.cuh"
+#include "common/atoms/copy.cuh"
 #include "common/atoms/tensor.cuh"
+#include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
 #include "common/structure_switch.cuh"
 #include "produce/solve.cuh"
@@ -66,9 +68,25 @@ enum Side : int { kRead = 0, kWrite, kSides };
 
 enum JobKind : uint8_t { kWriteJob = 0, kReadJob, kValueJob };
 
-//: A RING STAGE: a tile's `x` [128 x 64] and a job's weights [256 x 64], bf16
+//: FIXED by the step's widest n: the most weight rows a job stages
+constexpr int kMostColumns = 256;
+//: FIXED by the 128-byte swizzle: a stage's operand starts on its atom's 1,024-byte boundary, a row's K-step one line
+constexpr int kSwizzleAtom = 1024;
+constexpr int kLine = kKStep * 2;
+//: FIXED by the copies' boxes: a stage's `x` [128 x 64] in one box, a job's weights in boxes of 64 rows (or 16, a class
+//: narrower than 64)
+constexpr int kXBytes = kTileTokens * kLine;
+constexpr int kWideBox = 64, kNarrowBox = 16;
+
+//: A RING STAGE: a tile's `x` [128 x 64] and a job's weights [256 x 64], bf16, each row a 128-byte swizzled line
 struct Stage {
-  uint8_t bytes[(kTileTokens + 256) * kKStep * 2];
+  uint8_t bytes[(kTileTokens + kMostColumns) * kLine];
+};
+
+//: A TENSOR MAP (the driver's `CUtensorMap`, encoded by the host): opaque to the device code, its 128 bytes on a
+//: 64-byte boundary in the plan's parameter space
+struct alignas(64) Map {
+  unsigned long long bits[16];
 };
 
 struct Bars;
@@ -83,24 +101,38 @@ constexpr int kLastSlot = kMaxRows * kMaxLevels, kLiveWords = kLastSlot + 1;
 //: docs/internals/produce/produce.md#ring
 template <class Bt, int CTAS>
 using Smem = SmemLayout<Bt, CTAS, Fixed<Bars, uint64_t, 2 * kMaxStages>,
-                        Fixed<Live, unsigned, kLiveWords>, Rest<Ring, Stage>>;
+                        Fixed<Live, unsigned, kLiveWords>, Rest<Ring, uint8_t>>;
 
-//: the ring's stages on the build
+//: the ring's stages on the build: what its bytes hold past the swizzle atom's slack
 template <class Bt, int CTAS>
-constexpr int kStages = Smem<Bt, CTAS>::template count<Ring> < kMaxStages
-                            ? static_cast<int>(Smem<Bt, CTAS>::template count<Ring>)
-                            : kMaxStages;
+constexpr int kFitStages = static_cast<int>((Smem<Bt, CTAS>::template count<Ring> - kSwizzleAtom)
+                                            / static_cast<long long>(sizeof(Stage)));
+template <class Bt, int CTAS>
+constexpr int kStages = kFitStages<Bt, CTAS> < kMaxStages ? kFitStages<Bt, CTAS> : kMaxStages;
+
+//: the bytes a launch reserves: the ring's stages and the slack that puts the first on the swizzle atom's boundary
+template <class Bt, int CTAS>
+constexpr int kReserved = static_cast<int>(Smem<Bt, CTAS>::template reserved_to<Ring>(
+    kStages<Bt, CTAS> * static_cast<long long>(sizeof(Stage)) + kSwizzleAtom));
 
 //: ONE JOB of a write head: a row span of its columns -- see docs/internals/produce/produce.md#jobs
 struct Job {
   uint8_t kind, level, head, activation;
   //: a write job's tied read heads, a bit each: their planes take copies of its rows
   uint16_t tied;
+  //: a level job's first column of `route_W` (and of `route_bias`)
+  uint16_t column;
 };
 
 //: THE LAUNCH'S PLAN, its one `__grid_constant__` parameter -- see docs/internals/produce/produce.md#plan
 struct Plan {
+  //: `x` {hidden, T, B} in boxes {64, 128, 1}; `route_W` {hidden, C, H_w} in boxes {64, 64, 1} and {64, 16, 1}; bf16,
+  //: 128-byte swizzled
+  Map x, weights, weights16;
   int batch, tokens, write_heads, group, levels, hidden, d_v, jobs;
+  //: `route_bias` [H_w, bias_columns] fp32, or none
+  const float* route_bias;
+  int bias_columns;
   int widths[kMaxLevels];
   bool masked[kMaxRows][kMaxLevels];
   Job job[kMaxJobs];
@@ -286,24 +318,168 @@ __device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Sh
   }
 }
 
-//: THE PROJECTION'S STUB: a job's accumulators zero, each its own value to the compiler (`zero` a word the CTA zeroed),
-//: so the solve on them is compiled as on the projection's -- see docs/internals/produce/produce.md#solve
-template <int V>
-__device__ __forceinline__ void project(float (&d)[2 * V], unsigned zero) {
-  constexpr int kValues = 2 * V;
-#pragma unroll
-  for (int i = 0; i < kValues; ++i) asm volatile("mov.b32 %0, %1;" : "=f"(d[i]) : "r"(zero));
+//: a job's K-steps: a level job's over the hidden axis (the value job's projection is a stub: none)
+__device__ __forceinline__ int k_steps(const Plan& p, const Job& job) {
+  return job.kind == kValueJob ? 0 : (p.hidden + kKStep - 1) / kKStep;
 }
 
-//: A LEVEL JOB'S SOLVE on a math thread's two tokens' accumulators: each token's scale -- see
+//: a level job's weight rows: its width class
+__device__ __forceinline__ int job_rows(const Plan& p, const Job& job) {
+  return class_width(class_of(p.widths[job.level]));
+}
+
+//: THE LOADER, its warpgroup's thread 0: each job's K-steps into the ring by tensor copies -- see
+//: docs/internals/produce/produce.md#projection
+template <int STAGES, class Tr>
+__device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::SmemAddr ring,
+                                          ops::SmemAddr full, ops::SmemAddr empty, int lane,
+                                          Tr& tr) {
+  if (lane != 0) return;
+  int i = 0;
+#pragma unroll 1
+  for (int j = 0; j < p.jobs; ++j) {
+    const Job& job = p.job[j];
+    const int steps = k_steps(p, job), rows = job_rows(p, job);
+    const bool wide = rows >= kWideBox;
+    const int box = wide ? kWideBox : kNarrowBox, boxes = rows / box;
+    const void* const map =
+        wide ? static_cast<const void*>(&p.weights) : static_cast<const void*>(&p.weights16);
+    const uint32_t bytes = static_cast<uint32_t>(kXBytes + rows * kLine);
+#pragma unroll 1
+    for (int k = 0; k < steps; ++k, ++i) {
+      const int slot = i % STAGES;
+      if (i >= STAGES) {
+        tr.wait_begin(kEmptyId + slot);
+        ops::mbar_wait(empty + 8 * slot, ((i / STAGES) - 1) & 1);
+        tr.wait_end(kEmptyId + slot);
+      }
+      const ops::SmemAddr at = ring + slot * static_cast<uint32_t>(sizeof(Stage)),
+                          bar = full + 8 * slot;
+      tr.arrive(slot);
+      ops::mbar_expect_bytes(bar, bytes);
+      ops::stage_box_3d(at, &p.x, k * kKStep, it.tile * kTileTokens, it.b, bar);
+#pragma unroll 1
+      for (int r = 0; r < boxes; ++r)
+        ops::stage_box_3d(at + kXBytes + r * box * kLine, map, k * kKStep, job.column + r * box,
+                          it.w, bar);
+    }
+  }
+}
+
+//: A LEVEL ROW'S BIAS added behind the projection's wait, a column pair a load where the row fills its class -- see
+//: docs/internals/produce/produce.md#projection
+template <int V>
+__device__ __forceinline__ void add_bias(const Plan& p, const Job& job, int w, int t,
+                                         float (&d)[2 * V]) {
+  const int width = p.widths[job.level];
+  if (p.route_bias == nullptr) return;
+  const float* const bias = p.route_bias + static_cast<long long>(w) * p.bias_columns + job.column;
+  if (width == 4 * V && ((p.bias_columns | job.column) & 1) == 0) {
+    const float2* const lane = reinterpret_cast<const float2*>(bias + 2 * t);
+#pragma unroll
+    for (int v = 0; v < V; v += 2) {
+      const float2 b = __ldg(lane + 2 * v);
+#pragma unroll
+      for (int j = 0; j < 2; ++j) {
+        d[acc(j, v)] += b.x;
+        d[acc(j, v + 1)] += b.y;
+      }
+    }
+  } else {
+#pragma unroll
+    for (int v = 0; v < V; ++v) {
+      const int c = column(v, t);
+      const float b = c < width ? __ldg(bias + c) : 0.0f;
+      d[acc(0, v)] += b;
+      d[acc(1, v)] += b;
+    }
+  }
+}
+
+//: FIXED by the descriptor: its address field counts 16-byte lines: a stage, a k16 step, a 64-column slice of B
+constexpr uint32_t kStageLines = static_cast<uint32_t>(sizeof(Stage)) / 16, kStepLines = 2,
+                   kSliceLines = 64 * kLine / 16;
+//: FIXED by the ring's form: a stage's k16 steps
+constexpr int kKSlices = kKStep / 16;
+//: FIXED by CONSTITUTION R25: no step is wider than 64 columns
+constexpr int kWidestStep = 64;
+
+//: A STAGE'S STEPS: its FULL edge, the fence, a step a k16 slice and 64 columns, the commit -- see
+//: docs/internals/produce/produce.md#projection
+template <int N, int STAGES, bool FIRST, class Tr>
+__device__ __forceinline__ void issue(float (&d)[N / 2], uint32_t i, uint64_t a0, uint64_t b0,
+                                      ops::SmemAddr full, Tr& tr) {
+  const uint32_t slot = i % STAGES;
+  tr.wait_begin(static_cast<int>(slot));
+  ops::mbar_wait(full + 8 * slot, (i / STAGES) & 1u);
+  tr.wait_end(static_cast<int>(slot));
+  //: a step's descriptor moves in its low word alone: a CTA's shared memory is under 2^14 lines
+  const uint32_t at = slot * kStageLines;
+  constexpr uint64_t kHigh = ~uint64_t{0} << 32;
+  ops::steps_fence();
+  constexpr int kStep = N < kWidestStep ? N : kWidestStep, kSlices = N / kStep;
+#pragma unroll
+  for (int s = 0; s < kKSlices; ++s)
+#pragma unroll
+    for (int c = 0; c < kSlices; ++c)
+      ops::step_k<kStep>(
+          reinterpret_cast<float(&)[kStep / 2]>(d[c * (kStep / 2)]),
+          (a0 & kHigh) | (static_cast<uint32_t>(a0) + at + kStepLines * s),
+          (b0 & kHigh) | (static_cast<uint32_t>(b0) + at + kStepLines * s + kSliceLines * c),
+          !FIRST || s > 0);
+  ops::steps_commit();
+}
+
+//: a stage's release: every math thread's arrival (a lane's branch inside the steps' pipeline serializes them)
+template <int STAGES, class Tr>
+__device__ __forceinline__ void release(uint32_t i, ops::SmemAddr empty, Tr& tr) {
+  tr.arrive(static_cast<int>(kEmptyId + i % STAGES));
+  ops::mbar_arrive(empty + 8 * (i % STAGES));
+}
+
+//: THE PROJECTION of a level job on a math warpgroup (`group` warp-uniform), a stage issued before the one before is
+//: released -- see docs/internals/produce/produce.md#projection
+template <int N, int STAGES, class Tr>
+__device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& i,
+                                        ops::SmemAddr ring, ops::SmemAddr full, ops::SmemAddr empty,
+                                        int group, Tr& tr) {
+  constexpr int kValues = N / 2;
+  if (steps == 0) {
+#pragma unroll
+    for (int v = 0; v < kValues; ++v) d[v] = 0.0f;
+    return;
+  }
+  const uint64_t a0 = ops::step_operand_k128(ring + group * kGroupTokens * kLine),
+                 b0 = ops::step_operand_k128(ring + kXBytes);
+  issue<N, STAGES, true>(d, i++, a0, b0, full, tr);
+#pragma unroll 1
+  for (int k = 1; k < steps; ++k) {
+    issue<N, STAGES, false>(d, i++, a0, b0, full, tr);
+    ops::steps_wait<1>();
+    release<STAGES>(i - 2, empty, tr);
+  }
+  ops::steps_wait<0>();
+  release<STAGES>(i - 1, empty, tr);
+#pragma unroll
+  for (int v = 0; v < kValues; ++v) ops::step_hold(d[v]);
+}
+
+//: A LEVEL JOB on a math thread's two tokens: its projection, bias, pads and solve -- see
 //: docs/internals/produce/produce.md#solve
-__device__ __forceinline__ void solve_job(const Plan& p, const Job& job, int mine, unsigned zero,
-                                          float (&scale)[2]) {
-  const int width = p.widths[job.level], t = mine & 3;
+template <int STAGES, class Tr>
+__device__ __forceinline__ void level_job(const Plan& p, const Job& job, const Share& s,
+                                          uint32_t& i, ops::SmemAddr ring, ops::SmemAddr full,
+                                          ops::SmemAddr empty, int group, int mine,
+                                          float (&scale)[2], Tr& tr) {
+  const int width = p.widths[job.level], t = mine & 3, steps = k_steps(p, job);
   uniform_switch<kClasses>(class_of(width), [&](auto c) __attribute__((always_inline)) {
     constexpr int V = class_width(decltype(c)::value) / 4;
     float d[2 * V];
-    project<V>(d, zero);
+    tr.phase(kSiteWindow);
+    project<4 * V, STAGES>(d, steps, i, ring, full, empty, group, tr);
+    if (s.t1 <= s.t0) return;
+    tr.phase(kSiteSolve);
+    add_bias<V>(p, job, s.w, t, d);
     pad<V>(d, width, t);
     uniform_switch<kActivations>(job.activation, [&](auto a) __attribute__((always_inline)) {
       constexpr int A = decltype(a)::value;
@@ -318,61 +494,20 @@ __device__ __forceinline__ void solve_job(const Plan& p, const Job& job, int min
   });
 }
 
-//: THE STUB'S STAGES A JOB: one, where the job has a hidden axis to step (the stub stages no bytes; the projection's
-//: component stages a K-step) -- see docs/internals/produce/produce.md#ring
-__device__ __forceinline__ int stub_steps(const Plan& p) { return p.hidden > 0 ? 1 : 0; }
-
-//: THE LOADER: a stage a K-step of each job (the stub stages no bytes), by its warpgroup's thread 0 -- see
-//: docs/internals/produce/produce.md#ring
-template <int STAGES, class Tr>
-__device__ __forceinline__ void load_role(const Plan& p, ops::SmemAddr full, ops::SmemAddr empty,
-                                          int lane, Tr& tr) {
-  const int stages = p.jobs * stub_steps(p);
-  if (lane != 0) return;
-#pragma unroll 1
-  for (int i = 0; i < stages; ++i) {
-    const int slot = i % STAGES;
-    if (i >= STAGES) {
-      tr.wait_begin(kEmptyId + slot);
-      ops::mbar_wait(empty + 8 * slot, ((i / STAGES) - 1) & 1);
-      tr.wait_end(kEmptyId + slot);
-    }
-    tr.arrive(slot);
-    ops::mbar_arrive(full + 8 * slot);
-  }
-}
-
-//: A MATH WARPGROUP: each job's K-steps (the ring's edges) then its epilogue -- see
-//: docs/internals/produce/produce.md#math
+//: A MATH WARPGROUP: each job's projection and solve, then its epilogue -- see docs/internals/produce/produce.md#math
 template <int STAGES, bool LO, class Tr>
-__device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::SmemAddr full,
-                                          ops::SmemAddr empty, int mine, const unsigned* live,
-                                          Tr& tr) {
-  const int steps = stub_steps(p);
-  unsigned zero;
-  asm volatile("ld.volatile.shared.u32 %0, [%1];"
-               : "=r"(zero)
-               : "r"(ops::smem_addr(live + kLastSlot)));
+__device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::SmemAddr ring,
+                                          ops::SmemAddr full, ops::SmemAddr empty, int group,
+                                          int mine, Tr& tr) {
+  uint32_t i = 0;
 #pragma unroll 1
   for (int j = 0; j < p.jobs; ++j) {
-    tr.phase(kSiteWindow);
-#pragma unroll 1
-    for (int k = 0; k < steps; ++k) {
-      const int i = j * steps + k, slot = i % STAGES;
-      tr.wait_begin(slot);
-      ops::mbar_wait(full + 8 * slot, (i / STAGES) & 1);
-      tr.wait_end(slot);
-      ops::warp_sync();
-      if ((mine & 31) == 0) {
-        tr.arrive(kEmptyId + slot);
-        ops::mbar_arrive(empty + 8 * slot);
-      }
-    }
     const Job& job = p.job[j];
     float scale[2] = {0.0f, 0.0f};
-    if (job.kind != kValueJob && s.t1 > s.t0) {
-      tr.phase(kSiteSolve);
-      solve_job(p, job, mine, zero, scale);
+    if (job.kind != kValueJob) {
+      level_job<STAGES>(p, job, s, i, ring, full, empty, group, mine, scale, tr);
+    } else {
+      tr.phase(kSiteWindow);
     }
     tr.phase(kSiteEpilogue);
     epilogue<LO>(p, job, s, mine, scale);
@@ -434,21 +569,28 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   const Item it = item_of(p, static_cast<int>(blockIdx.x));
   unsigned* const live = S::template get<Live>();
   const ops::SmemAddr full = ops::smem_addr(S::template get<Bars>()), empty = full + 8 * kMaxStages;
+  const ops::SmemAddr ring =
+      (ops::smem_addr(S::template get<Ring>()) + kSwizzleAtom - 1) & ~(kSwizzleAtom - 1u);
   tr.phase(kSiteSetup);
   if (tid < kLiveWords) live[tid] = 0u;
   if (tid == 0)
 #pragma unroll
     for (int s = 0; s < kDepth; ++s) {
       ops::mbar_init(full + 8 * s, 1);
-      ops::mbar_init(empty + 8 * s, kMathWarps);
+      ops::mbar_init(empty + 8 * s, kMathThreads);
     }
+  //: the barriers' and live words' stores seen by the copies' proxy before any copy or step
+  ops::async_fence();
   __syncthreads();
   if (tid < kMathThreads) {
     ops::registers_up<Registers<Bt, CTAS>::kMath>();
-    math_role<kDepth, LO>(p, share_of(p, it, tid), full, empty, tid % kGroupThreads, live, tr);
+    //: the warpgroup as a warp-uniform value (a vote's count) for the steps' descriptors
+    const int group = ops::bit_count(ops::lane_ballot(tid >= kGroupThreads)) / 32;
+    math_role<kDepth, LO>(p, share_of(p, it, tid), ring, full, empty, group, tid % kGroupThreads,
+                          tr);
   } else {
     ops::registers_down<kLoaderRegisters>();
-    load_role<kDepth>(p, full, empty, tid - kMathThreads, tr);
+    load_role<kDepth>(p, it, ring, full, empty, tid - kMathThreads, tr);
   }
   tr.phase(kSiteTicket);
   __syncthreads();
