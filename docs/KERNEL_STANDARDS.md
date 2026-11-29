@@ -792,6 +792,15 @@ latency chain, but nothing checked that one phase runs under another's stream.
 3. A LINE IS NEVER LOWERED TO ADMIT A SERIAL PHASE: a time above the line is red, and the design changes.
 4. THE SAME DEFECT AT THE WARP LEVEL: a phase whose warps stall on one dependent chain (low issue, about one eligible
    warp a scheduler) interleaves independent work into it -- the next entry, the next item's loads.
+5. THE WORK FUNCTION IS THE DESIGN'S MODEL OF A CTA AS A BLACK BOX (Blake, 2026-11-28: "the
+   function mapping from cell to resources is basically modeling the design WRT what goes in and out of the cta, and
+   black boxing what happens in the cta. the hill climber has to get the cta to match what the design expects, within
+   whatever bounds are given on how the cta should behave internally when i am opinionated"): what enters and leaves a
+   CTA -- the bytes at each memory level -- and the compute the design requires of it, as a function of the cell.
+   Inside the CTA is the hill climb's free axis, bounded only by the owner's opinionated rulings on how it must behave
+   internally; the climb's objective is a CTA that matches the function's expected counters and comes within the
+   floor's bound. A kernel's design states its work function and the internal rulings it fixes, and leaves the rest to
+   the climb.
 ENFORCED: THE FLOOR GATE (`bazel/floor.bzl`'s `kernel_floor`, every one in `//measure/floors`, a member of `//:gate`;
 [`internals/tools/floor.md`](internals/tools/floor.md)): a kernel's work FUNCTION of its cell (`measure/floors/<name>_work.py`)
 is priced by warpline's floor at the card's probed rates (Blake, 2026-11-28: "warpline.floor seems fine as the first step of our

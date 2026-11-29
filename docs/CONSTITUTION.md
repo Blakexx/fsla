@@ -15,6 +15,16 @@ once, with every amendment folded in; the numbers are permanent, so a citation n
   way?", a sentence that ends in a question -- an agent answers what was asked, fully, and stops. Nothing is built,
   and nothing is recorded as ruled, until he has said the rule in settled words; a refinement the agent prefers is a
   proposal for him to accept.
+- WHAT THE OWNER RULED BINDS; BENEATH IT IS A FREE AXIS (Blake, 2026-11-27: "ultimately what I care
+  about the interface and performance ... And of course I still care about genericness, maintainlity, readability,
+  simplicity, and the things we made lints for, and it adjusting / scaling based on card budgets properly"): he cares
+  about the interface and the performance, and always about genericness, maintainability, readability, simplicity,
+  every rule the lints and checkers hold, and a kernel adjusting and scaling to each card's budgets (registers, shared
+  memory, SMs). What he ruled with an opinion binds; everything an agent or the coordinator generated beneath it is a
+  free axis, chosen by measured performance within those qualities. A faster form that is less generic, harder to read
+  or maintain, breaks a lint or checker rule, or holds only on one card's budgets is not a free win: it is reported, as
+  crossing a ruling is; R22's smooth degradation and the planner's reading of the device's facts hold for every free
+  choice.
 - THE PERFORMANCE TARGETS (Blake, 2026-09-30): "at dense we are at the tensor floor, at sparse we are significantly
   below FA, down to basically the overhead floor which is ideally small"; decode the same, "such that our latency
   nearly falls exactly with sparsity"; the intra may be a constant cost at every density, as long as it is low. Every

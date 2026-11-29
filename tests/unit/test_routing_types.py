@@ -139,6 +139,13 @@ def test_the_projection_validates_the_packed_parameter_against_the_layout():
         router_logits(x, torch.randn(2, 12, 5), layout, projection_dtype=torch.float32)
     with pytest.raises(ValueError, match="route_bias"):
         router_logits(x, torch.randn(2, 10, 5), layout, route_bias=torch.randn(2, 12), projection_dtype=torch.float32)
+    #: ONE BIAS A COLUMN: the bias covers the routing columns alone, and the gain's columns come out unbiased
+    route_W, bias = torch.randn(2, 11, 5), torch.randn(2, 10)
+    with pytest.raises(ValueError, match="route_bias"):
+        router_logits(x, route_W, layout, route_bias=torch.randn(2, 11), projection_dtype=torch.float32, gain_columns=1)
+    _, gain = router_logits(x, route_W, layout, route_bias=bias, projection_dtype=torch.float32, gain_columns=1)
+    _, unbiased = router_logits(x, route_W, layout, projection_dtype=torch.float32, gain_columns=1)
+    assert torch.equal(gain, unbiased)
 
 
 def test_a_wide_level_is_bounded_without_limiting_total_capacity():

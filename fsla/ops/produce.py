@@ -45,8 +45,8 @@ __all__ = ["ProducerWeights", "level_facts",
 class ProducerWeights:
     """The tensors a producer call reads, as the call reads them, a slice a WRITE head: ``route_W [H_w, columns,
     hidden]`` in the projection's dtype (``projection_dtype``; its columns the routing's,
-    :meth:`~fsla.routing.producer.Routing.columns`), ``route_bias [H_w, columns]`` or ``None``, ``gain_bias [H_w, gain
-    columns]``, and ``v_W [H_w * d_v, hidden]`` (a linear's weight) in bf16. Both weights are a linear's own layout, hidden
+    :meth:`~fsla.routing.producer.Routing.columns`), ``route_bias [H_w, routing columns]`` or ``None`` (the routing
+    columns' alone), ``gain_bias [H_w, gain columns]`` (the gain columns' one bias), and ``v_W [H_w * d_v, hidden]`` (a linear's weight) in bf16. Both weights are a linear's own layout, hidden
     contiguous: the axis the kernel reads them along."""
 
     route_W: torch.Tensor

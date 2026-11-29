@@ -409,7 +409,9 @@ Depth, leaf count `N`, the packed router width and the per-level logit offsets a
 (`fsla.routing.projection.RouterLayout` of the topology). None of them is a second input, so none of them
 can disagree with it. `route_W` is `[H_w, columns, hidden]` (a linear's own layout and init, hidden contiguous; no relayout pass), a write head's slice holding its write levels' columns in level order, then each
 of its read heads' untied levels' columns (head 0's, then head 1's, ...), then the gain's span: every column is consumed and the projection is
-one GEMM over the whole parameter, a side's logits column spans of its output.
+one GEMM over the whole parameter, a side's logits column spans of its output. <a id="one-bias"></a>ONE BIAS A COLUMN (the owner,
+2026-11-27): `route_bias` (the declaration's `bias`) is `[H_w, routing columns]`, the routing columns' alone, and `gain_bias`
+`[H_w, gain columns]` is the gain's only bias, so `gain_bias_init` sets the starting gain exactly.
 
 <a id="one-launch"></a>**Every level, every head and the values are one launch by design** -- a model pays one launch for the whole
 topology, whatever its levels' operators, alphas and widths. The one launch is the FORWARD's, with or without a gradient; the backward is

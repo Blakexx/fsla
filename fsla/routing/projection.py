@@ -127,7 +127,9 @@ def router_logits(
     token_major: bool = False,
     gain_columns: int = 0,
 ) -> tuple[torch.Tensor, torch.Tensor | None]:
-    """``(logits, gain_logits)``: the routing columns of ``h @ route_W`` in ``projection_dtype``, and the gain's.
+    """``(logits, gain_logits)``: the routing columns of ``h @ route_W`` in ``projection_dtype``, biased by
+    ``route_bias [H_w, packed_router_width]`` where given, and the gain's columns unbiased: ONE BIAS A COLUMN, the gain's
+    one bias the producer's ``gain_bias``, added where the gain is formed.
 
     ``logits`` is ``[B * H_w, T, layout.packed_router_width]`` (stream ``b * H_w + w``), or with ``token_major`` the
     same numbers as ``[B, T, H_w, packed_router_width]`` WITHOUT the transpose flattening ``(B, H_w)`` needs: the
@@ -151,8 +153,8 @@ def router_logits(
     if heads < 1 or route_W.shape[1] != routed + gain_columns:
         raise ValueError(f"route_W must be [H_w >= 1, {routed} routing + {gain_columns} gain columns, hidden_size], "
                          f"got {tuple(route_W.shape)}")
-    if route_bias is not None and tuple(route_bias.shape) != (heads, routed + gain_columns):
-        raise ValueError(f"route_bias must have shape {(heads, routed + gain_columns)}, got {tuple(route_bias.shape)}")
+    if route_bias is not None and tuple(route_bias.shape) != (heads, routed):
+        raise ValueError(f"route_bias must have shape {(heads, routed)} (the routing columns), got {tuple(route_bias.shape)}")
     if not isinstance(h, torch.Tensor) or h.ndim not in (3, 4) or h.shape[-1] != route_W.shape[2]:
         raise ValueError(f"h must be [B, T, hidden] or [B, T, H_w, hidden] with hidden = route_W's {route_W.shape[2]}, "
                          f"got {getattr(h, 'shape', None)}")
@@ -164,15 +166,15 @@ def router_logits(
     order = "blhc" if token_major else "bhlc"
     equation = f"bld,hcd->{order}" if h.ndim == 3 else f"blhd,hcd->{order}"
     out = torch.einsum(equation, h.to(projection_dtype), route_W.to(projection_dtype))
-    if route_bias is not None:
-        bias = route_bias.to(projection_dtype)
-        out = out + (bias[None, None, :, :] if token_major else bias[None, :, None, :])
     gain = None
     if gain_columns:
         gain = out[..., routed:]
         if not token_major:
             gain = gain.permute(0, 2, 1, 3)
     logits = out[..., :routed]
+    if route_bias is not None:
+        bias = route_bias.to(projection_dtype)
+        logits = logits + (bias[None, None, :, :] if token_major else bias[None, :, None, :])
     if token_major:
         return logits, gain
     return logits.reshape(h.shape[0] * heads, h.shape[1], routed), gain

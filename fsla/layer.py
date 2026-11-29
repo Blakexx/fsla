@@ -181,8 +181,9 @@ class FSLA(nn.Module):
         #: of the same stream as the routing logits, so its column is one more column of the same GEMM.
         self.route_W = nn.Parameter(torch.empty(num_heads, columns, hidden_size))
         _init_packed_router(self.route_W)
+        #: ONE BIAS A COLUMN: `route_bias` the routing columns' alone, `gain_bias` the gain columns' only bias
         if routing.bias:
-            self.route_bias = nn.Parameter(torch.zeros(num_heads, columns))
+            self.route_bias = nn.Parameter(torch.zeros(num_heads, columns - routing.gain_columns))
         else:
             self.register_parameter("route_bias", None)
         gain_bias = 0.0 if routing.gain_bias_init is None else init_side_gain_bias(routing.gain_bias_init)

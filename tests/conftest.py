@@ -444,11 +444,10 @@ def produce_routing(x, v, route_W, route_bias, gain_W, gain_bias, topology):
     d_v = v.shape[-1]
     routing = Routing(topology=topology.widths, write=topology.write, read=topology.read,
                       bias=route_bias is not None, gain=bool(gain_W.shape[1]))
-    bias = None if route_bias is None else torch.cat([route_bias, route_bias.new_zeros(H, gain_W.shape[1])], dim=-1)
     #: THE WEIGHTS IN THE PRODUCER'S CONTRACT FORM: the projection's dtype
     fused = fuse_gain_columns(route_W, gain_W).to(projection_dtype(x))
     weights = ProducerWeights(route_W=fused,
-                              route_bias=bias, gain_bias=gain_bias,
+                              route_bias=route_bias, gain_bias=gain_bias,
                               v_W=torch.zeros(H * d_v, hidden_size, dtype=torch.bfloat16, device=x.device))
     routes, _values, _masks, _density = produce_prefill(x, routing, weights)
     read_levels, write_levels = routes.dequantized()

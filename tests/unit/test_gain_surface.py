@@ -146,3 +146,15 @@ def test_the_side_gain_bias_init_places_the_zero_logit_gain():
         layer.route_W.zero_()
     gain, _, _ = _gain(layer, torch.randn(1, 3, _HIDDEN, dtype=torch.float64))
     torch.testing.assert_close(gain, torch.ones(1, 3, _H), rtol=1e-6, atol=1e-6)
+
+
+def test_one_bias_a_column_the_routing_bias_never_reaches_the_gain():
+    """ONE BIAS A COLUMN (the owner, 2026-11-27): `route_bias` covers the routing columns alone and `gain_bias` is the
+    gain column's only bias, so `gain_bias_init` sets the starting gain exactly whatever the routing bias holds."""
+    layer = _layer(gain=True, gain_bias_init=1.0, bias=True)
+    assert layer.route_bias.shape == (_H, layer.routing.layout().packed_router_width)
+    with torch.no_grad():
+        layer.route_W.zero_()
+        layer.route_bias.fill_(3.0)
+    gain, _, _ = _gain(layer, torch.randn(1, 3, _HIDDEN, dtype=torch.float64))
+    torch.testing.assert_close(gain, torch.ones(1, 3, _H), rtol=1e-6, atol=1e-6)
