@@ -94,12 +94,11 @@ ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper sc
 ### The shared-memory pipe's other prices
 
 What the pipe takes, an SM, beyond a load's wavefront (`wavefront`) and a shared atomic's (`atomic`,
-`atomic_wavefront`, measured in [`smem_rates`](../../lab/smem_rates.md) on the H100). The table holds no rate for the kinds
-below; the figures are the `ampere` branch's measurements: `store` and `store_wavefront` (a plain shared store takes the larger of 2
-cycles an instruction and ~1.14 a wavefront: 4 bytes a lane costs twice what 8 or 16 do a byte); `copy_bypass` and
-`copy_access` (a `cp.async.cg` copy's write into shared memory, 0.5 cycles a 128 bytes; a `.ca` copy's, 5.4);
-`global_read` and `global_fill` (a global load's data read out of the banks, 1.19 a 128 bytes, and what a line from L2
-adds by being written into them first, 0.38).
+`atomic_wavefront`), measured in [`smem_rates`](../../lab/smem_rates.md) on the H100. The table holds no rate for the kinds
+below; the figures are that record's: `store` and `store_wavefront` (a 4-byte-a-lane store's one wavefront 1.45 cycles
+at 8 warps and 1.17 at 16, an 8- or 16-byte store's about a cycle a wavefront); `copy_bypass` and `copy_access` (a
+`cp.async.cg` copy's write into shared memory, 0.26 cycles a 128 bytes; a `.ca` copy's, 1.25); `global_read` and
+`global_fill` (a global load's pipe cycles, 1.11 a 128 bytes from L1, and what a line from L2 adds, 0.07).
 No rate row states them. Where a row does state a rate, a count times it bounds perfect overlap and full use
 (`docs/KERNEL_STANDARDS.md` §28, §29 item 14); what a composed kernel reaches is read from its timeline
 (`docs/KERNEL_STANDARDS.md#stepped`).
@@ -108,9 +107,9 @@ No rate row states them. Where a row does state a rate, a count times it bounds 
 
 ### The SM's global path
 
-HBM's stream rates are the table's `stream.*` rows (above). Measured with every SM busy, on the `ampere` branch; the table holds no rate for these:
+HBM's stream rates are the table's `stream.*` rows (above). Measured with every SM busy, on the H100; the table holds no rate for these:
 `l2_line`, the cycles an SM's share of L2 takes to deliver a 128-byte line (`smem_rates`' `cp.async.cg` stream alone:
-~18 bytes a cycle an SM).
+3.95 cycles a line, ~32 bytes a cycle an SM).
 
 <a id="pipes"></a>
 

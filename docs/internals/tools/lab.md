@@ -450,8 +450,8 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 Every item below cost a wrong number before the lab existed; each is now a guard or a habit.
 
 * <a id="build"></a>**A launch sized at the host pass's card.** The host pass compiles at the pinned card, so a
-  harness that sized its launch from a plan at the compiling architecture launched the A100 with sm_86's shared bytes
-  (2026-11-07, `read_alone`, `read_dense`). An experiment compiles for one architecture (`bazel/lab.bzl`:
+  harness that sized its launch from a plan at the compiling architecture launched one card with another card's shared
+  bytes. An experiment compiles for one architecture (`bazel/lab.bzl`:
   the extension's own `-gencode` form for that one row, C++20 as the extension) and `-DFSLA_LAB_CC` names it to both passes, so `lab::kLabBuild` -- that
   architecture's own build ([`common/hardware.md#builds`](../common/hardware.md#builds)) -- is the one plan a harness
   reads on the device and on the host.
@@ -464,9 +464,9 @@ Every item below cost a wrong number before the lab existed; each is now a guard
   other chains; integer adds are timed paired with a non-associative op; an expectation may name alternatives
   (`IADD3|IMAD.IADD`).
 * **Collectives under role-dependent control flow.** A warp collective under a branch on a thread-derived value — even
-  a warp-uniform role like `threadIdx.x >> 5`, and even when the role only sets a loop's trip count — compiles into a
-  CALL into a convergence subroutine. Guard: the driver refuses an undeclared CALL; `collective_branch` records the
-  behaviour.
+  a warp-uniform role like `threadIdx.x >> 5`, and even when the role only sets a loop's trip count — is not inline as
+  written: on sm_90a it holds an inline `WARPSYNC.COLLECTIVE` before it. Guard: the driver refuses an undeclared CALL
+  into a convergence subroutine, and `collective_branch` declares the form its build holds.
 * **A sink that cancels.** XOR-folding a value twice folds to zero, and ptxas deleted a whole kernel's MMAs behind
   it. Guard: the expectations.
 * **The mean warp undercounts.** When warps finish apart, the mean warp's cycles read below the tensor floor; the
@@ -496,8 +496,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 
 - <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
-- <a id="vote-stash"></a>[`vote_stash`](../../lab/vote_stash.md)
-- <a id="facts-two"></a>[`facts_two`](../../lab/facts_two.md)
 - <a id="wgmma-regs"></a>[`wgmma_regs`](../../lab/wgmma_regs.md)
 - <a id="bulk-drain"></a>[`bulk_drain`](../../lab/bulk_drain.md)
 - <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)

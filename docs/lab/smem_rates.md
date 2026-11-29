@@ -6,20 +6,8 @@ Mirrors `measure/lab/experiments/smem_rates.cu`, an experiment of the lab
 What an SM's shared-memory pipe sustains and which global traffic takes its cycles, for the hardware configuration
 (`measure/rates.json`): one CTA an SM, 8 or 16 warps, each issuing independent operations at addresses that change
 every iteration (volatile asm; an address that repeats each iteration lets ptxas hoist a plain `ld.shared` out of the
-loop, which would time a loop without its loads). The block's span over the wavefronts the SM issued,
-the wavefronts confirmed by ncu (`l1tex__data_pipe_lsu_wavefronts_mem_shared`). sm_86, cycles a wavefront (8 warps;
-16 the same):
-
-| operation | wavefronts an instruction | cycles a wavefront | cycles an instruction |
-|---|---|---|---|
-| `ld.shared.v4` (LDS.128) | 4 | 1.01 | 4.0 |
-| `ldmatrix.x4` (LDSM) | 4 | 1.00 | 4.0 |
-| `red.shared.add.u32` (ATOMS.ADD), a lane a bank | 1 | 2.00 | 2.0 |
-| the same, two lanes a bank | 2 | 1.00 | 2.0 |
-| the same, four lanes a bank | 4 | 1.00 | 4.0 |
-| `st.shared.u32`, a warp's 128 contiguous bytes | 1 | 2.00 | 2.0 |
-| `st.shared.v2`, 256 | 2 | 1.00-1.06 | 2.0-2.1 |
-| `st.shared.v4`, 512 | 4 | 1.14 | 4.6 |
+loop, which would time a loop without its loads). A row is the block's span over the wavefronts the SM issued, in
+cycles a wavefront, the wavefronts counted from the SASS (the run read no counters: not yet read on that host).
 
 ROWS SCATTERED BY LANE (`ldmatrix.x4.trans`, a lane's row its own 16-byte line: consecutive; a random line; a random
 line with a matrix's 8 rows on 8 bank groups; a matrix's 8 rows on one bank group, as a token-major line's same
@@ -42,46 +30,40 @@ every row a rate probe, its loads folded into a sink; cycles a wavefront, 8 warp
 | the same, scattered, a matrix's 8 on 8 bank groups | 1.00 | 1.00 |
 | the same, scattered, a matrix's 8 on one bank group | 8.00 | 8.00 |
 
-ON sm_90a (the table above), THE PIPE: a wavefront a cycle for loads and 16-byte stores. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
+THE PIPE: a wavefront a cycle for loads and 16-byte stores. A store of 4 bytes a lane takes 1.45 cycles for its one
+wavefront at 8 warps and 1.17 at 16, as a shared atomic with a lane a bank does; 8 bytes a lane 1.13 and 1.00 a
+wavefront, and an atomic of two or four lanes a bank a cycle a wavefront. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
 rows anywhere in shared memory cost what consecutive rows do when a matrix's 8 fall on 8 bank groups, 1.74 times at
 random lines (the collisions of 8 rows among 8 groups), and 8 times when all 8 share one -- a token-major line's
-same brick laid unswizzled. A copy into shared memory takes 0.26 of the pipe's cycles a 128 bytes uncached in L1
-and 1.25 cached; a load into registers 1.11 from L1 and 1.18 from L2; with every SM
-streaming a 128-byte line from L2 is 3.95 cycles an SM.
+same brick laid unswizzled.
 
-ON sm_86 (the first table): loads run at the documented bank rate, a wavefront a cycle. A shared atomic takes the larger of two cycles an
-instruction and a cycle a wavefront: a two-way conflict between the warp's halves is free. A plain store does the
-same: 4 bytes a lane costs 2 cycles for its one wavefront, 8 or 16 bytes a lane about a cycle a wavefront -- the
-same bytes stored 8 or 16 to a lane take about half the pipe's cycles of 4 to a lane.
+WHAT GLOBAL TRAFFIC TAKES FROM THE PIPE (the table below): 16 warps, 8 issuing `ldmatrix.x4` (alone 1.008 cycles a
+wavefront) while 8 stream global data, 512 bytes a warp-instruction, in one form -- from a 16 KB table (L1 hits) or a
+4 MB one (L2 hits) -- the stream's own rate beside them, and the pipe cycles it took: `1 - 1.008 / (ldmatrix's cycles a
+wavefront)` over the stream's 128-byte units a cycle, a sample a repetition (recorded as `pipe cycles a 128 B: <stream>`;
+the prices [hardware.md#shared](../internals/common/hardware.md#shared) cites), and what a line from L2 adds to a load
+over an L1 hit (the `.cg` row less the L1 hits'). With no counters read, the banks' reads and writes a stream makes
+are not in this record.
 
-WHAT GLOBAL TRAFFIC TAKES FROM THE PIPE, ON sm_86 (the table below): 16 warps, 8 issuing `ldmatrix.x4` (alone 1.011 cycles a wavefront) while 8
-stream global data, 512 bytes a warp-instruction, in one form -- from a 16 KB table (L1 hits) or a 4 MB one (L2 hits)
--- the stream's own rate beside them, and the pipe cycles it took: `1 - 1.011 / (ldmatrix's cycles a wavefront)` over
-the stream's 128-byte units a cycle, a sample a repetition (recorded as `pipe cycles a 128 B: <stream>`; the prices
-[hardware.md#shared](../internals/common/hardware.md#shared) cites), and what a line from L2 adds to a load over an L1 hit (the `.cg` row
-less the L1 hits'). Bank reads and writes a 128 bytes streamed are ncu's (`l1tex__data_bank_reads`, `_writes`, the
-stream alone; 32 a full wavefront).
+| stream | alone, B/cycle | beside, B/cycle | ldmatrix beside, cycles/wf | pipe cycles/128 B |
+|---|---|---|---|---|
+| `ld.global.nc.v4` (`__ldg`), L1 hits | 123.6 | 60.6 | 2.126 | 1.11 |
+| `ld.global.nc.v4`, L2 hits (allocated in L1) | 48.4 | 33.2 | 1.445 | 1.16 |
+| `ld.global.cg.v4`, L2 hits | 32.5 | 31.1 | 1.414 | 1.18 |
+| `cp.async.cg` into shared memory, L2 hits | 32.4 | 31.7 | 1.077 | 0.26 |
+| `cp.async.ca` into shared memory, L2 hits | 49.0 | 33.9 | 1.506 | 1.25 |
 
-| stream | alone, B/cycle | beside, B/cycle | ldmatrix beside, cycles/wf | pipe cycles/128 B | bank R/W per 128 B |
-|---|---|---|---|---|---|
-| `ld.global.nc.v4` (`__ldg`), L1 hits | 119.7 | 53.7 | 2.028 | 1.19 | 32 / 0 |
-| `ld.global.nc.v4`, L2 hits (allocated in L1) | 20.7 | 16.3 | 1.300 | 1.74 | 32 / 25 |
-| `ld.global.cg.v4`, L2 hits | 16.3 | 16.3 | 1.266 | 1.58 | 32 / 32 |
-| `cp.async.cg` into shared memory, L2 hits | 18.0 | 17.9 | 1.087 | 0.50 | 0 / 32 |
-| `cp.async.ca` into shared memory, L2 hits | 22.3 | 18.6 | 4.487 | 5.34 | 35 / 58 |
+A line from L2 adds 0.07 pipe cycles a 128 bytes to a load over an L1 hit. The `cp.async.cg` stream alone, every SM
+streaming, takes 3.95 cycles a 128-byte line (~32 bytes a cycle an SM): the SM's global path's price of a line
+([hardware.md#global](../internals/common/hardware.md#global)).
 
-On sm_86 a line from L2 adds 0.39 pipe cycles a 128 bytes to a load over an L1 hit (its write into the banks). The
-`cp.async.cg` stream alone, every SM streaming, takes 7.12 cycles a 128-byte line (~18 bytes a cycle an SM): the SM's
-global path's price of a line ([hardware.md#global](../internals/common/hardware.md#global)).
+What it settles:
 
-What it settles on sm_86, from its global-traffic table (sm_90a's copy and load prices are the paragraph after the sm_90a table):
+- `cp.async.cg` is the cheapest way in: its write into shared memory takes a quarter of a pipe cycle a 128 bytes.
+- A load from L2 into registers takes 1.16-1.18 pipe cycles a 128 bytes, about what a `cp.async.cg` copy (0.26) and
+  the `ldmatrix` that reads it (1.0) take together. Loading straight into MMA fragments saves no pipe cycles over
+  staging; it saves the copier's instructions and the ring, and holds registers for the loads in flight.
+- `cp.async.ca` fills L1 and holds the pipe 1.25 cycles a 128 bytes, about five times the `.cg` copy's, the `ldmatrix`
+  beside it 1.5x slower. Never where the pipe binds.
 
-- A load from L2 into registers passes through the shared-memory banks: its data is written into them and read out (32
-  and 32 a 128 bytes), ~1.6 pipe cycles a 128 bytes -- as much as a `cp.async.cg` copy (0.5, its write) and the
-  `ldmatrix` that reads it (1.0). Loading straight into MMA fragments saves no pipe cycles over staging; it saves the
-  copier's instructions and the ring, and holds registers for the loads in flight.
-- `cp.async.cg` is the cheapest way in: its write into shared memory takes half a pipe cycle a 128 bytes.
-- `cp.async.ca` fills L1, reads the line back and writes shared memory, and holds the pipe beyond its bank passes: 5.3
-  cycles a 128 bytes, the `ldmatrix` beside it 4.4x slower. Never where the pipe binds.
-
-Records: sm_90a `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`; sm_86 `data:records/fsla/measure/lab/smem_rates.run/20261019T014951Z-43bc11e6/output.json`, `data:records/fsla/measure/lab/smem_rates.run/20261007T013710Z-a8b310e0/output.json` (its counters).
+Record: `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`.

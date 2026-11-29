@@ -45,8 +45,8 @@ void form(const lab::Bench& b) {
   const std::string name = lab::kernel("shuffles", {FORM});
   b.expect(name, "SHFL", ">=", 8);
   const bool role = FORM == 1 || FORM == 2;
-  //: sm_90a: no form calls a convergence subroutine (the sm_86 record's CALL is gone from this toolkit's Hopper code); the
-  //: forms under a role's branch hold one inline `WARPSYNC.COLLECTIVE` before each of the 8 shuffles, the others none
+  //: sm_90a: no form calls a convergence subroutine; the forms under a role's branch hold one inline
+  //: `WARPSYNC.COLLECTIVE` before each of the 8 shuffles, the others none
   b.expect(name, "CALL", "==", 0);
   b.expect(name, "WARPSYNC", "==", role ? 8 : 0);
   if (b.expect_only) return;

@@ -9,8 +9,6 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 |---|---|
 | [`collective_branch`](collective_branch.md) | experiment |
 | [`smem_rates`](smem_rates.md) | experiment |
-| [`vote_stash`](vote_stash.md) | experiment |
-| [`facts_two`](facts_two.md) | experiment |
 | [`wgmma_regs`](wgmma_regs.md) | experiment |
 | [`bulk_drain`](bulk_drain.md) | experiment |
 | [`reg_trade`](reg_trade.md) | experiment |
@@ -127,7 +125,7 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
   record until then): `wgmma_regs` sm_90a (§2's 110-cycle narrowed step); `reg_trade` sm_90a (§5's trade of about 200 cycles a
   warp); `state_move`, `load_rate` and `value_gather` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row: the bulk
   copy 32.8 cycles, one warp's loads 33.0, four warps' 8.5); `intra_chain` sm_90a (§29 item 6's 985 cycles against 1,336);
-  `smem_rates` sm_90a (its prose and global-traffic table are sm_86's; the shared-memory rates §29's price list is checked against); `collective_branch` sm_90a (§26.3 `b`: what the
+  `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite); `collective_branch` sm_90a (§26.3 `b`: what the
   inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
 - OWED, NOT RE-READABLE HERE: `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
   sources not kept: their 13.5 compile is owed with the next `reg_trade` run).

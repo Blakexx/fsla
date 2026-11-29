@@ -356,9 +356,8 @@ def write(root: pathlib.Path, data: pathlib.Path, instance: str) -> list[pathlib
   together) OF THE BLOCK FORM, THE FORM WITH THE FOLD'S OPERANDS MADE, AND WITH BOTH SIDES': {cn(_BLK, "inst")}, {cn(_RDY, "inst")} and
   {cn(_RR, "inst")} warp-instructions -- over four schedulers {cw(_BLK, "inst") / 4:,.0f}, {cw(_RDY, "inst") / 4:,.0f} and {cw(_RR, "inst") / 4:,.0f} cycles of issue, about half of each window;
   {cn(_BLK, "hmma")} wgmma issues (96 steps, a warpgroup's four warps each); {cn(_BLK, "wavefronts")}, {cn(_RDY, "wavefronts")} and {cn(_RR, "wavefronts")} shared-memory wavefronts
-  ({cn(_BLK, "load_wavefronts")} loads' and {cn(_BLK, "store_wavefronts")} stores' in the block form, {cn(_BLK, "conflicts")} of them bank conflicts) -- NOT PRICED on this
-  architecture, which declares no rate: at the one a cycle measured on the RTX 3080 Ti ([`smem_rates`](smem_rates.md);
-  ampere's, not this card's) they would be {100 * cw(_BLK, "wavefronts") / R[B + LEAN1 + NC + EX + WH + D4 + MR + C8 + BK + LS]:.0f}% of the block
+  ({cn(_BLK, "load_wavefronts")} loads' and {cn(_BLK, "store_wavefronts")} stores' in the block form, {cn(_BLK, "conflicts")} of them bank conflicts) -- at the
+  H100's one a cycle (`measure/rates.json`'s `wavefront`, [`smem_rates`](smem_rates.md)) they are {100 * cw(_BLK, "wavefronts") / R[B + LEAN1 + NC + EX + WH + D4 + MR + C8 + BK + LS]:.0f}% of the block
   form's window ({g(B + LEAN1 + NC + EX + WH + D4 + MR + C8 + BK + LS)}) and {100 * cw(_RR, "wavefronts") / R[B + LEAN1 + NC + EX + WH + D4 + MR + C8 + BK + ", its slots landed with their operands made" + ", the readout's coefficient tiles landed made" + LS]:.0f}% of the both-sides form's ({g(B + LEAN1 + NC + EX + WH + D4 + MR + C8 + BK + ", its slots landed with their operands made" + ", the readout's coefficient tiles landed made" + LS)}); {cn(_BLK, "xu")}, {cn(_RDY, "xu")} and {cn(_RR, "xu")}
   conversion-unit instructions, the expansions' alone; {cn(_BLK, "red_requests")} add requests, a token's line each; {cw(_BLK, "l2_read") * 32 / 1024:,.0f} KB read from the cache.
   STALLED, of a warp's waiting cycles: the block form {cw(_BLK, "%lg_throttle"):.0f}% on the global-memory queue -- the checked launch's state stores

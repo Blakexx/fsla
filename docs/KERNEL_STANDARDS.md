@@ -725,9 +725,9 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    pattern — is a rule only when a lab experiment measured it (`measure/lab/experiments/`, run by `tools/lab.py`;
    docs/internals/tools/lab.md), and the rule names the experiment, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run/<run>/output.json`)
    and the architectures it holds on. An architecture not measured is stated as unmeasured; a new card or toolkit
-   re-runs the experiments its rules cite. A RECORD OF A CARD THIS LINE DOES NOT BUILD (sm_80, sm_86) is kept only where its experiment measures a kernel
-   every card runs and a rule here cites it as measured on sm_86 with its sm_90a run owed; an experiment on the
-   ampere family's own instructions is the branch `ampere`'s -- source, record and page.
+   re-runs the experiments its rules cite. A LAB PAGE HOLDS THE RECORDS OF THE CARDS THIS LINE BUILDS: a card it does not
+   build (sm_80, sm_86) has no record on one, a rule measured there names the branch `ampere`'s measurement with its
+   sm_90a run owed, and an experiment on the ampere family's own instructions is the branch's -- source, record and page.
 2. AN EXPERIMENT'S NUMBER COUNTS ONLY AFTER ITS SASS GATE: the declared instructions present, no local memory, no
    undeclared convergence call. The driver refuses to time otherwise. AN EXPERIMENT'S KERNEL IS KERNEL CODE (Blake,
    2026-11-11, after a lab's producers written against §32 and §33 cost three rented runs): its header states its
@@ -739,10 +739,11 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
    `[MACHINE]` rules take new letters as its labs run.
    b. `[COMPILER]` COLLECTIVES (`collective_branch`): a warp collective under control flow that depends on the thread —
-      a branch on the warp id, or a trip count the warp's role sets — compiled on sm_86 into a CALL into a convergence
-      subroutine (~1.65x the inline shuffle's cycles) and on sm_90a holds one inline `WARPSYNC.COLLECTIVE` and no CALL
-      ([`docs/lab/collective_branch.md`](lab/collective_branch.md)); under a branch on the block index or a kernel argument it stays
-      inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
+      a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_90a it holds one
+      inline `WARPSYNC.COLLECTIVE` before it and no CALL ([`docs/lab/collective_branch.md`](lab/collective_branch.md), its
+      H100 cost unmeasured), and on sm_86 it compiled into a CALL into a convergence subroutine (~1.65x the inline
+      shuffle's cycles, the branch `ampere`'s measurement); under a branch on the block index or a kernel argument it
+      stays inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
    s. `[COMPILER]` A STEP'S BODY IS ONE BASIC BLOCK (`read_step` modes 6-8, the branch's): ptxas schedules within a
       block and does not speculate a memory operation, so `in ? load : 0`, `if (lane) atomic` and a predicated atomic
       in inline asm each compile to a branch with a convergence barrier, and a runtime `switch` selecting
