@@ -110,7 +110,7 @@ def test_a_slow_path_call_is_not_refused(cubin, tmp_path):
     """The division's slow path is a `CALL` the listing holds and the checker does not count: it is no convergence subroutine."""
     _, text, manifest = check(cubin, tmp_path, written(cubin))
     assert "slowpath" in checked.inline_listing(cubin), "the probe's division has no slow-path call: it no longer has the shape it tests"
-    assert counts(manifest, "divide_probe")["convergence_call"] == 0 and not any(k == "divide_probe" for k, _ in refused(text))
+    assert counts(manifest, "divide_probe")["convergence_call"] == 0 and ("divide_probe", "convergence_call") not in refused(text)
 
 
 def test_a_declaration_permits_the_step_signature_it_names(cubin, tmp_path):

@@ -27,8 +27,9 @@ PREFILL_CALL = ("d_v", "levels", "decay", "tokens", "batch_heads", "stateful", "
 
 @pytest.fixture()
 def tree(tmp_path):
-    """A copy of the registry to break."""
+    """A copy of the registry to break, its device part written out whole: the facts it reads from warpline's are stated in the copy, to be edited."""
     shutil.copytree(registry.ROOT, tmp_path / "hardware", ignore=shutil.ignore_patterns("__pycache__", "*.py", "BUILD.bazel"))
+    _write(tmp_path / "hardware" / "parts" / "device" / "hopper_sm90a.json", registry.part("device/hopper_sm90a"))
     return tmp_path / "hardware"
 
 
@@ -223,7 +224,7 @@ def test_a_descriptor_leaving_a_fact_out_is_refused(tree):
 
 
 @pytest.mark.parametrize("edit, match", [
-    (lambda p: p["facts"]["cc"].pop("validated_by"), "cites exactly one of"),
+    (lambda p: p["facts"]["cc"].pop("documented_by"), "cites exactly one of"),
     (lambda p: p["facts"]["cc"].update(measured_by="a lab row"), "cites exactly one of"),
     (lambda p: p["facts"]["cc"].update(value="nine hundred"), "is an int"),
     (lambda p: p["facts"]["cc"].update(value={"lo": 9, "hi": 1}), "lo above hi"),
@@ -387,3 +388,22 @@ def test_a_kernel_with_no_descriptor_at_all_holds_nothing_and_a_registry_with_no
             path.unlink()
     with pytest.raises(registry.RegistryError, match="nothing is supported"):
         registry.check(tree)
+
+
+def test_the_device_parts_architecture_facts_are_warpline_s_hardware_facts_read_from_its_file():
+    """The five facts an architecture's file of warpline's hardware facts states are written `{"from": "warpline.facts"}` in the device part and read from
+    `sm_90.json`: the value and the citation are warpline's, stated once."""
+    written = json.loads((registry.ROOT / "parts" / "device" / "hopper_sm90a.json").read_text())["facts"]
+    architecture = json.loads((registry.warpline_facts_dir() / "architectures" / "sm_90.json").read_text())["facts"]
+    read = registry.part("device/hopper_sm90a")["facts"]
+    names = ("cc", "regs_per_sm", "smem_per_sm", "smem_per_cta_optin", "max_threads_per_sm")
+    assert all(written[n] == {"from": "warpline.facts"} and read[n] == architecture[n] for n in names)
+
+
+def test_a_fact_read_from_warpline_that_its_architecture_does_not_state_is_refused(tree):
+    path = tree / "parts" / "device" / "hopper_sm90a.json"
+    data = json.loads(path.read_text())
+    data["facts"]["sm_count"] = {"from": "warpline.facts"}
+    _write(path, data)
+    with pytest.raises(registry.RegistryError, match="states no sm_count"):
+        registry.part("device/hopper_sm90a", tree)

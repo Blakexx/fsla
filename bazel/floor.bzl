@@ -8,8 +8,8 @@ profiled, kept with the runs' records). `kernel_floor` is the whole gate of one 
 
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@fsla_cells//:cells.bzl", "CELLS")
-load("@warpline//:checker.bzl", "warpline_compare_test")
-load("@warpline//:floor.bzl", "warpline_floor_bound")
+load("@warpline//:defs.bzl", "warpline_compare_test")
+load("@warpline//:defs.bzl", "warpline_floor_bound")
 
 #: THE LINE (KERNEL_STANDARDS section 28): a kernel's time at most 1.15x the largest of its floors
 FACTOR = "1.15"
@@ -40,7 +40,7 @@ def kernel_floor(name, cell, rates, runs, **kwargs):
         `floor`) and `<name>_floor` (the test).
       cell: the central cell's name (`@fsla_cells//:cells.bzl`'s `CELLS`): its facts are the work function's argument.
       rates: a label of the card's rates table (`warpline-rates/1`: warpline's probes on the card, or a descriptor warpline
-        ships, `@warpline//:warpline/rates/h100-80gb-hbm3.json`).
+        ships, `@warpline//:warpline/facts/cards/h100-80gb-hbm3.json`).
       runs: labels of the kernel's run manifests on that cell (`warpline run`'s `run.manifest.json`: a stamped run's for the
         time and the phases, a profiled run's for the counters), judged as one.
       **kwargs: passed to the test (`size`, `tags`).

@@ -7,9 +7,12 @@ only; a part or a composition never leaves this module.
 """
 from __future__ import annotations
 
+import importlib.util
 import itertools
 import json
+import os
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,6 +38,11 @@ OWED = "descriptors/owed"
 #: the suffix of a part the device probe wrote (`hardware/parts/device/<id>.candidate.json`): a candidate is never a part
 CANDIDATE = ".candidate"
 TYPES = ("int", "set<enum>")
+#: a device fact an ARCHITECTURE's file of warpline's hardware facts states (`warpline/facts/architectures/<sm_XY>.json`, docs/facts.md of the pinned
+#: warpline) is written in a part as `{"from": "warpline.facts"}`: its value and its citation are read from that file, the one place they are stated
+WARPLINE_FACTS = "warpline.facts"
+#: the version of warpline's facts files this reader knows
+WARPLINE_FACTS_FORMAT = "warpline-facts/1"
 
 
 class RegistryError(ValueError):
@@ -162,6 +170,48 @@ def _normalize(fact: Fact, value, where: str):
     raise RegistryError(f"{where}: {fact.name} is a set<enum>: {{\"set\": [members]}} or a list of them (not {value!r})")
 
 
+def _load_dev_config():
+    """The tree's dev config module (`tools/dev_config.py`), where the tree has one: an action that stages the registry alone has none."""
+    path = ROOT.parent / "tools" / "dev_config.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("dev_config", path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["dev_config"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def warpline_facts_dir() -> Path:
+    """The directory of warpline's hardware facts (`warpline/facts`) in the pinned module: under the directory that holds the `warpline` package, which the dev
+    config names (`dev_config.warpline_python`: `FSLA_WARPLINE_PYTHON`, handed in by the graph's run targets, or a test tier's `warpline+` runfiles), or under
+    an action's execution root, where the registry's filegroup stages `@warpline//:facts_files`."""
+    roots = []
+    dev_config = sys.modules.get("dev_config") or _load_dev_config()
+    named = dev_config.warpline_python() if dev_config else os.environ.get("FSLA_WARPLINE_PYTHON")
+    if named:
+        roots.append(Path(named))
+    roots.append(ROOT.parent / "external" / "warpline+")
+    for root in roots:
+        if (root / "warpline" / "facts" / "schema.json").is_file():
+            return root / "warpline" / "facts"
+    raise RegistryError("warpline's hardware facts are not here: a device part reads its architecture's facts from them (`@warpline//:facts_files`, "
+                        f"the directory that holds the `warpline` package as FSLA_WARPLINE_PYTHON); looked in {[str(r) for r in roots]}")
+
+
+def _from_warpline(path: Path, arch: str, fname: str) -> dict:
+    """The fact `fname` of the architecture `arch` (`sm_90a` is the hardware `sm_90`) as warpline's facts state it: its value and the one citation it carries."""
+    hardware = re.fullmatch(r"(sm_\d+)a?", arch).group(1)
+    file = warpline_facts_dir() / "architectures" / f"{hardware}.json"
+    doc = _read(file)
+    if doc.get("format") != WARPLINE_FACTS_FORMAT:
+        raise RegistryError(f"{file}: format {doc.get('format')!r}, which this registry does not read ({WARPLINE_FACTS_FORMAT})")
+    record = doc.get("facts", {}).get(fname)
+    if not isinstance(record, dict) or "value" not in record:
+        raise RegistryError(f"{path}: fact {fname} is read from warpline's facts, and {file.name} states no {fname}")
+    return record
+
+
 def _parts_base(kernel: str | None, root: Path) -> Path:
     return root / "parts" if kernel is None else root / KERNELS / kernel / "parts"
 
@@ -184,7 +234,12 @@ def part(name: str, root: Path = ROOT, kernel: str | None = None) -> dict:
     stated = data.get("facts")
     if not isinstance(stated, dict) or not stated:
         raise RegistryError(f"{path}: a part states facts")
-    for fname, record in stated.items():
+    for fname, record in list(stated.items()):
+        if shared and record == {"from": WARPLINE_FACTS}:
+            arch = data.get("arch")
+            if not isinstance(arch, str) or not re.fullmatch(r"sm_\d+a?", arch):
+                raise RegistryError(f"{path}: a device part names the architecture it is built as (`arch`: `sm_90a`)")
+            stated[fname] = record = _from_warpline(path, arch, fname)
         if not isinstance(record, dict) or "value" not in record:
             raise RegistryError(f"{path}: fact {fname} is {{\"value\", <provenance>}}")
         cited = [k for k in PROVENANCE if k in record]

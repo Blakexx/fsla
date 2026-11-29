@@ -190,7 +190,7 @@ among them: it is a report, on demand ([below](#census)).
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
 - THE SASS GATE (KERNEL_STANDARDS section 20, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
-  (`@warpline//:checker.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
+  (`@warpline//:defs.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
   and `cu++filt` (`@cuda_tools`, the pinned toolkit): the checker's manifest of every function and of the units' ptxas notices
   (a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)); and a PTX image
   refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#graph)).

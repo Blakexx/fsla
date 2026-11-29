@@ -24,7 +24,7 @@ warpline/floor.py, at the commit MODULE.bazel pins).
 ## A kernel's gate
 
     load("//bazel:floor.bzl", "kernel_floor")
-    kernel_floor(name = "decode_step", cell = "<a central cell>", rates = "@warpline//:warpline/rates/h100-80gb-hbm3.json",
+    kernel_floor(name = "decode_step", cell = "<a central cell>", rates = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json",
                  runs = ["<the stamped run's run.manifest.json>", "<the profiled run's run.manifest.json>"])
 
 A kernel's WORK is a FUNCTION of its cell (Blake, 2026-11-28: "so we convert to real function"): `measure/floors/<name>_work.py`'s

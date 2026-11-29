@@ -11,10 +11,11 @@ package(default_visibility = ["//visibility:public"])
 #: this package's part of the tree the checks read
 tree_part()
 
-#: every file of the registry: the shared table's schema and parts, each kernel's schema, parts and descriptors, and the modules that expand them
+#: every file of the registry: the shared table's schema and parts, each kernel's schema, parts and descriptors, the modules that expand them, and warpline's
+#: hardware facts (`@warpline//:facts_files`), which the device parts' architecture facts are read from (`registry.warpline_facts_dir`)
 filegroup(
     name = "registry",
-    srcs = glob([
+    srcs = ["@warpline//:facts_files"] + glob([
         "*.py",
         "*.json",
         "parts/**/*.json",

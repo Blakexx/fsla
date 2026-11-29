@@ -186,6 +186,8 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",
@@ -225,8 +227,10 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
-        #: the card's rates the perf-cell run's floor reads by default (`tools/perf_run.py`'s `RATES`)
-        "@warpline//:warpline/rates/h100-80gb-hbm3.json",
+        #: warpline's hardware facts: the card's rates the perf-cell run's floor reads by default (`tools/perf_run.py`'s `RATES`), and the architectures
+        #: the registry's device parts read
+        "@warpline//:facts",
+        "@warpline//:facts_files",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",
@@ -242,6 +246,8 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",
@@ -258,6 +264,8 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
+        #: the registry reads the device parts' architecture facts from warpline's (`hardware/registry.py`'s `warpline_facts_dir`)
+        "@warpline//:facts_files",
     ],
     device = True,
     tests = ["tests/oracle"],
@@ -269,6 +277,8 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
+        #: the registry reads the device parts' architecture facts from warpline's (`hardware/registry.py`'s `warpline_facts_dir`)
+        "@warpline//:facts_files",
     ],
     device = True,
     tests = ["tests/integration"],

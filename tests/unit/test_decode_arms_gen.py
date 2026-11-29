@@ -47,6 +47,7 @@ def _contract_with(tmp_path: Path, parts: dict | None = None, levels=None, **cal
     `levels` replaces the depth: the contract is then the depth-1 descriptor alone, its part's `levels` the given value."""
     root = tmp_path / "registry"
     shutil.copytree(registry.ROOT, root, ignore=shutil.ignore_patterns("__pycache__", "*.py", "BUILD.bazel"))
+    (root / "parts" / "device" / "hopper_sm90a.json").write_text(json.dumps(registry.part("device/hopper_sm90a")))
     if levels is not None:
         for path in (root / "kernels" / "decode" / "descriptors").glob("*.json"):
             if path.stem != "hopper_decode_d1":

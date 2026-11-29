@@ -91,13 +91,14 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
     (`warpline.floor.metrics`), called with the cell's facts (`fsla_devtools.cells.facts`, the object `kernel_floor` hands it)."""
     sys.path[:0] = [_warpline(), str(WORKS)]
     from fsla_devtools.cells import facts
+    from warpline import facts as hardware
     from warpline import floor
 
     found = facts()
     if cell not in found:
         raise SystemExit(f"perf_run: no central cell {cell!r}")
     try:
-        return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), floor.rates_of(rates), found[cell]))
+        return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell]))
     except (ValueError, floor.FloorError) as e:
         raise SystemExit(f"perf_run: {work}'s floor does not price {cell}: {e} (`--metrics` names a run's metrics)") from None
 

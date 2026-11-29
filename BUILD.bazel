@@ -445,7 +445,8 @@ tree_test(
     name = "lint_standards",
     size = "small",
     cmd = ["python3", "tools/lint/lint_standards.py"],
-    data = [":tree"],
+    #: warpline's hardware facts: the registry's device parts read their architecture's facts from them (`hardware/registry.py`)
+    data = [":tree", "@warpline//:facts_files"],
     git = True,
     #: the rates' check reads the lab records the measured rates name, in the pinned data
     repos = {"@fsla_data//:records": "FSLA_DATA"},
@@ -553,7 +554,7 @@ tree_test(
     name = "rules_table",
     size = "small",
     cmd = ["python3", "tools/lint/rules_table.py"],
-    data = [":tree", "@warpline//:shared", "@warpline//:checker"],
+    data = [":tree", "@warpline//:facts", "@warpline//:facts_files", "@warpline//:shared", "@warpline//:checker"],
 )
 
 tree_test(

@@ -60,7 +60,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
     exec(compile(build, str(WIRING / "BUILD.bazel"), "exec"),  # noqa: S102 -- the tree's own BUILD file
          {"kernel_floor": namespace["kernel_floor"], "test_suite": lambda **_: None, "tree_part": lambda **_: None,
-          "py_library": lambda **_: None, "glob": lambda _: []})
+          "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "glob": lambda _, **__: []})
     return namespace, bounds, tests, cells
 
 
@@ -73,6 +73,13 @@ def warpline():
         sys.path.insert(0, root)
     from warpline import checkers, declare, floor, manifest
     return checkers, declare, floor, manifest
+
+
+@pytest.fixture(scope="module")
+def hardware(warpline):
+    """warpline's hardware facts (`warpline.facts`), the module the floor prices over."""
+    from warpline import facts as hardware
+    return hardware
 
 
 def named(calls: list[dict], name: str) -> dict:
@@ -121,14 +128,14 @@ def test_the_decode_steps_work_is_its_routings_sides_by_grain(warpline):
         decode_step_work.counts(_cell("carry-alt-k4-256x256-T1024-dv128"))
 
 
-def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(warpline):
+def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(warpline, hardware):
     checkers, declare, floor, manifest = warpline
     _namespace, bounds, _tests, _cells = evaluate()
     bound = named(bounds, "wiring_bound")
     cell = _cell("carry-alt-k4-16x16-T64")
     work = floor.work_of(bound["work_function"], cell)
     assert work.kernel == wiring_work.work(cell)["kernel"]
-    result = floor.floor(work, floor.load_rates((WIRING / "wiring.rates.json").read_text()), cell)
+    result = floor.floor(work, hardware.load_rates((WIRING / "wiring.rates.json").read_text()), cell)
     assert result.ns == pytest.approx(64 * 1048576 / 10)
     text = declare.joined([json.dumps(floor.declarations(result, work.kernel, float(bound["factor"]), bound["figure"])),
                            (WIRING / "coverage.json").read_text()])
@@ -157,7 +164,7 @@ def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_run
     _namespace, bounds, tests, cells = evaluate()
     for name, cell in GATES.items():
         bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
-        assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/rates/h100-80gb-hbm3.json"
+        assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
         assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
         assert test["manifests"] == [f"{name}.stamped.run.manifest.json", f"{name}.profiled.run.manifest.json"]
         assert test["tags"] == ["manual"]
@@ -192,7 +199,7 @@ def _issue(work: dict) -> int:
     return sum(work["phases"][0]["work"]["issue"].values())
 
 
-def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline):
+def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell("layer-alt-entmax1.5-64x64-T2048")
     forward = factor_forward_work.work(cell)
@@ -208,7 +215,7 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline):
     softmax_back = softmax_backward_work.work(cell)
     assert _issue(softmax_back) == CTAS * 4 * (255 + 8 * 54 + 7 * 49)
     assert softmax_back["phases"][0]["work"]["hbm"] == {"read": 2 * PLANE, "write": PLANE}
-    rates = floor.rates_of("h100-80gb-hbm3")
+    rates = hardware.rates_of("h100-80gb-hbm3")
     for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
         result = floor.floor(floor.load_work(module.work(cell)), rates, cell)
         assert result.ns == pytest.approx(_issue(module.work(cell)) / (3.18056 * 132 * 2.04), rel=1e-4)   # issue binds each
@@ -223,7 +230,7 @@ def test_mask_prepares_carve_is_the_references():
                 assert groups[:2] == (reference.read_groups, reference.write_groups), (widths, read, write)
 
 
-def test_mask_prepares_work_on_its_perf_cell_by_hand(warpline):
+def test_mask_prepares_work_on_its_perf_cell_by_hand(warpline, hardware):
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell("carry-alt-k4-256x256-T65536")
     #: each side lists one level of 256 digits, k4: byte (2 * 255 * 4 + 256) // 512 = 4, 5 256ths, a group of 4 digits,
@@ -235,7 +242,7 @@ def test_mask_prepares_work_on_its_perf_cell_by_hand(warpline):
     assert work["l2"] == [{"pattern": "own", "bytes": ctas * (line + 4 * 32)}]
     assert work["shared"] == {"write": ctas * (2 * 32 + 6) * 128, "read": ctas * (32 * 2 + 2 * 37) * 128}
     assert sum(work["issue"].values()) == ctas * (32 * 78 + 8 * 21 + 2 * 660 + 2 * 503 + 1877) == 878_976
-    result = floor.floor(floor.load_work(mask_prepare_work.work(cell)), floor.rates_of("h100-80gb-hbm3"), cell)
+    result = floor.floor(floor.load_work(mask_prepare_work.work(cell)), hardware.rates_of("h100-80gb-hbm3"), cell)
     assert result.binding.family == "hbm"                                       # the masks' and the blocks' bytes bind
     with pytest.raises(ValueError, match="no counted path"):
         mask_prepare_work.work(_cell("carry-alt-k16-256x256-T1024"))

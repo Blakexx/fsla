@@ -8,7 +8,7 @@ load("@fsla_devtools//bazel:defs.bzl", "python_inputs", _environment = "environm
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
-load("@warpline//:checker.bzl", "WARPLINE_CHECK_ATTRS", "warpline_check_actions")
+load("@warpline//:defs.bzl", "WARPLINE_CHECK_ATTRS", "warpline_check_actions")
 load(":common.bzl", "VENV_ATTRS", "cuda_settings", "parameters", "setting_attrs", "setting_value")
 
 def _archs_transition_impl(settings, _attr):

@@ -79,6 +79,9 @@ _LAUNCHLESS = {
     "intra_build_stamp": "returns a compiled-in stamp",
     "fsla_decode_build_stamp": "returns a compiled-in stamp",
     "csrc_build_stamp": "returns a compiled-in stamp",
+    "fsla_trace_bind": "binds the stamped variant's rows to the trace (common/trace.h); the stamped variant's, no kernel is launched",
+    "fsla_trace_launches": "lists the launches the stamped variant recorded (common/trace.h); no device work",
+    "fsla_trace_write": "writes a launch's rows, held on the host, into the run's record (common/trace.h); no device work",
     "device_card": "admits the device's card (the closed-world checks, common/select.cu) and reads it; no device work",
 }
 
