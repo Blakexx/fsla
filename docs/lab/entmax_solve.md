@@ -5,7 +5,9 @@ Mirrors `measure/lab/experiments/entmax_solve.cu`, an experiment of the lab
 
 Which method solves the producer's entmax-1.5 threshold fastest on a `wgmma` m64n256 accumulator, held to fp64's
 outputs? The solve's method is a free axis (Blake, 2026-11-28: any method, chosen by measured speed, held to the
-producer's accuracy class against the fp64 oracle). Today's is Newton from the left (the producer's interleaved form: from -2, the settled count a second pass); it is this
+producer's accuracy class against the fp64 oracle). This tree's library threshold sorts the row (`threshold` in
+`csrc/fsla/src/entmax/entmax.cuh`); the producer's design solved it by Newton from the left (its 2026-11-27 decision, which that ruling supersedes), and that
+form -- from -2, the settled count a second pass, both of a thread's tokens in one interleaved pass -- is this
 experiment's own `today` arm, the baseline every other arm's cycles are read against. The experiment times it beside the other arms on
 the same tokens: a one-pass support test, Halley, two better starts, the SUPPORT-FIRST solve, and the hill climb's five
 from start 8, the first run's fastest ([the climb](#the-climb)): Halley from it, THE JUMP from it, the jump from the
@@ -85,7 +87,7 @@ A TOKEN STALLS AT fp32's RESOLUTION (found on the desk, `python measure/lab/desk
 start): a value 4e-7 below `tau*` stays a member, `F` rounds to 0, Newton's step no longer moves, and neither the least
 test nor today's count passes -- the token reached the cap with its threshold 1.5 off. Every one-pass arm also settles
 where `F <= 0`: the bound is then within rounding of `tau*` and the stalled member's level is ~0 on either side.
-Today's form, kept as it is in the producer, has the same latent stall; its -2 start does not meet one on these tokens.
+The `today` arm keeps that decision's form without the settle, as the baseline; its -2 start meets no stall on these tokens.
 
 ## The floor, by class
 

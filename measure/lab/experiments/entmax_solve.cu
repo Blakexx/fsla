@@ -42,7 +42,7 @@ namespace entmax_solve {
 constexpr int kWidth = 256, kBlockRows = 64, kValues = 128, kCap = 16, kWG = 2;
 enum Kind : int { kRandom = 0, kNear, kCollapsed, kLarge, kKinds };
 const char* kKindName[kKinds] = {"random", "near the boundary", "a collapsed support", "five times the scale"};
-//: THE ARMS: today's Newton (the producer's interleaved form: from -2, the settled count a second pass); Newton with the
+//: THE ARMS: today's Newton (the producer design's 2026-11-27 form: from -2, the settled count a second pass); Newton with the
 //: least test (one pass a step); Halley, bracketed, with the least test; Newton from the threshold of each lane's top 1 or
 //: top 2 (4 or 8 candidates a row); the support-first solve on each lane's top 4 or top 8 (16 or 32 candidates a row)
 //: THE CLIMB'S ARMS (from start 8, the first run's fastest): Halley from the 8 candidates; THE JUMP from the 8
@@ -444,7 +444,7 @@ __global__ void __launch_bounds__(128 * kWG, 1)
     for (int step = skip ? kCap : 0; step < kCap; ++step) {
       bool settled = true;
       if constexpr (ARM == kNewton) {
-        //: TODAY'S PASS (the producer's interleaved form): both rows' sums in one pass, two chains a sum, the six sums'
+        //: TODAY'S PASS (that form, interleaved): both rows' sums in one pass, two chains a sum, the six sums'
         //: shuffles together, then both rows' settled counts in a second pass
         float n[2][2] = {}, P[2][2] = {}, Q[2][2] = {};
 #pragma unroll
