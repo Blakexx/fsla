@@ -172,7 +172,9 @@ def _compile_database_impl(ctx):
     commands = depset(transitive = [info.commands for info in infos]).to_list()
     out = ctx.actions.declare_file("compile_commands.json")
     #: the build makes what the commands name (the generated headers and the CUDA root), and the action reads them where
-    #: they are: outside the sandbox, so the paths it writes are the editor's -- which is why its output is never cached
+    #: they are: outside the sandbox, so the paths it writes are the editor's -- which is why its output is never cached.
+    #: No hermetic form resolves in clangd (tools/hermetic.json's `file:bazel/private/lints.bzl` holds the finding): its
+    #: `directory` and each `file` must be the checkout's absolute path, which a sandboxed or remote action cannot know
     built = depset(ctx.files._cuda_root + [ctx.file._anchor], transitive = [info.inputs for info in infos])
     ctx.actions.run(
         executable = ctx.file._python,

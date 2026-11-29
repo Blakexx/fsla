@@ -262,7 +262,12 @@ incident.
 <a id="compile-commands"></a>**The compile database.** `bazel build //:compile_commands` makes `compile_commands.json`
 under `.bazel/bin` for an editor, which the tracked `.clangd` names (`CompilationDatabase: .bazel/bin`): each unit's
 clang command, as the unit lints run it, for the first built architecture, every path absolute (an unsandboxed,
-uncached action: the paths are the editor's own).
+uncached action: the paths are the editor's own). It is a declared opt-out of the hermetic check
+(`tools/hermetic.json`, `file:bazel/private/lints.bzl`), because no hermetic form resolves in clangd (23.1.0 and
+14.0.0, tested 2026-11-29): a relative `directory` resolves against clangd's own working directory, never the
+database's folder, and a relative `file` then matches no source, so each entry needs the checkout's absolute path,
+which a sandboxed or remote action cannot know; a `compile_flags.txt` resolves against its own folder but is one flag
+set for every file, and the units mix `-x cuda --cuda-host-only` with `-x c++` and carry per-unit `-I` and `-D`.
 
 <a id="device-profile"></a>The device profile runs clang's CUDA frontend `--cuda-host-only` on the compile's own include roots (the
 toolkit's `include/cccl` among them, which nvcc's profile adds and clang does not), and a compiler error anywhere

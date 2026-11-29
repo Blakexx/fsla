@@ -373,7 +373,8 @@ names one).
    machine's mounts); an action that runs anything else declares it. The mount set is in every action's cache key (the
    front door's `--remote_default_exec_properties=fsla-sandbox=<digest>`), so a change to it misses every old result.
    The named opt-outs -- the test tiers and device lanes, the checks of the commit, the doc references, the editor's
-   compile database (`tools/hermetic.json`'s `file:bazel/private/lints.bzl`) -- and a `bazel
+   compile database (`tools/hermetic.json`'s `file:bazel/private/lints.bzl`, whose why holds the finding that no hermetic
+   `compile_commands.json` resolves in clangd: [`internals/tools/lint.md`](internals/tools/lint.md#compile-commands)) -- and a `bazel
    run` keep the machine's own `/bin` and `/usr`: their one host dependency.
 5. A GPU TEST'S RESULT IS ITS PLATFORM'S: its key carries the exec properties of the execution platform it ran on (its
    architecture and grants; this machine's also its devices, each one's name, UUID, driver and compute capability, the

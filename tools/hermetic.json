@@ -16,6 +16,6 @@
   "environment": {},
   "tools": {},
   "opt_outs": {
-    "file:bazel/private/lints.bzl": "the editor's compile database (`compile_database`, `//:compile_commands`) runs outside the sandbox, never remotely and never cached: it reads the generated headers and the CUDA root where the build left them, so the paths it writes are the editor's (`.bazel/bin/compile_commands.json`, which `.clangd` names)"
+    "file:bazel/private/lints.bzl": "the editor's compile database (`compile_database`, `//:compile_commands`) runs outside the sandbox, never remotely and never cached, because no hermetic compile_commands.json resolves in clangd (23.1.0 and 14.0.0, tested 2026-11-29, from the checkout and from another working directory): a relative `directory` resolves against clangd's own working directory, never the database's folder, and an entry whose `file` is relative then matches no source (clangd falls back to its generic command), so each entry needs the checkout's absolute path, which a sandboxed or remote action cannot know; a compile_flags.txt resolves against its own folder but is one flag set for every file, and the units mix `-x cuda --cuda-host-only` with `-x c++` and carry per-unit -I and -D. The action reads the generated headers and the CUDA root where the build left them and writes the editor's own paths (`.bazel/bin/compile_commands.json`, which `.clangd` names)"
   }
 }
