@@ -9,6 +9,8 @@ of the kernel's fp32 deposit, one step and a chain. No CUDA: nothing here launch
 """
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 import torch
 
@@ -150,7 +152,7 @@ def _gate(gen, steps, leaves=256, d_v=64):
 def test_a_written_leaf_is_inside_the_derived_allowance_and_an_unwritten_one_exact(steps):
     """The model of the kernel's fp32 deposit lands within its derived allowance of the mirrored oracle on every slot,
     over one step and a chain, while against the UNROUNDED oracle the store's half quantum alone outgrows the clauses'
-    absolute floor on a near-zero slot."""
+    own allowance on a near-zero slot."""
     gen = torch.Generator().manual_seed(steps)
     kernel, run, allowance, raw = _gate(gen, steps)
     err = (kernel.double() - run.state).abs()[:, :-1]
@@ -159,6 +161,7 @@ def test_a_written_leaf_is_inside_the_derived_allowance_and_an_unwritten_one_exa
     assert bool((err[held == 0] == 0).all()), "a leaf no step wrote keeps its stored value exactly"
     assert_planted_errors_fail(kernel, run.state, output=DECODE_STATE, envelope=run.state_envelope,
                                derived_atol=allowance, what="the deposit model, mirrored")
-    floor = min(atol for _rtol, atol in DECODE_STATE.clauses if atol > 0)
+    #: graded against the unrounded oracle by the clauses alone, the store's rounding fails a near-zero slot
+    clauses, _ = allowances(raw, dataclasses.replace(DECODE_STATE, rtol=None))
     tiny = raw.abs() < 1e-6
-    assert bool(((kernel.double() - raw).abs()[tiny] > floor).any()), "the draw reaches the near-zero class"
+    assert bool(((kernel.double() - raw).abs() > clauses)[tiny].any()), "the draw reaches the near-zero class"

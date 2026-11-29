@@ -53,8 +53,8 @@ One decode step's `y` reads a random-signed entry state over up to
 65536 leaves, so its terms cancel to about a fortieth of their sizes and that
 step alone sees only a uniform error above 41%; the same gate's state sees 1%.
 The decode rows above were measured against the unrounded oracle; the gates grade
-the state through the declared store (`fixtures.stored_step`), and their
-re-measurement under it is owed (see `DECODE_STATE`).
+the state through the declared store (`fixtures.stored_step`), and the state's
+clauses are measured under it (see `DECODE_STATE`: worst 0.436 of its allowance).
 The TEETH are planted on the kernels' own outputs: the decode step's y and stored
 state (`test_the_rule_fails_planted_errors_on_the_kernels_own_output`, in
 `tests/oracle/test_decode_vs_oracle.py`) and the projection logits each have the
@@ -138,11 +138,13 @@ PREFILL_STATE = Owed("prefill state", kernel="prefill")
 #: hardware change, and tightening is always the safe direction. MEASURED 2026-09-15 on RTX 3080 Ti (sm_86), the oracle,
 #: integration and entmax tiers: 2,700 comparisons.
 DECODE_Y = Output("decode y", rtol=BF16_RTOL, clauses=((0.0, 3.52e-3), (1.0, 1.25e-3), (1e2, 3.35e-4)))
-#: The int8 state's error grows as one rounding per write (sqrt of the writes per leaf; decay adds roundings): re-measured
-#: 2026-10-10 over the decode battery and g6 at widths (64, 64), seeds 64-79, with and without decay: 2 x 1.013e-6.
-#: The gates grade against the mirrored store, whose derived allowance already charges that rounding
-#: (`fixtures.stored_step`), so these clauses charge it a second time: their re-measurement under it is owed.
-DECODE_STATE = Output("decode state", rtol=BF16_RTOL, clauses=((0.0, 2.027e-6), (1e-2, 7.80e-9), (1e-1, 0.0)))
+#: The gates grade the state against the mirrored store (`fixtures.stored_step`), whose derived allowance charges the
+#: int8 store's rounding, and these clauses are measured under it (Blake, 2026-11-29): the oracle tier on an H100 (sm_90a),
+#: `//measure:store_oracle_tier` sample 20261129T183121Z-846385-d33fb2b3 at 42bd040e
+#: (data:records/fsla/measure/store_oracle_tier/20261129T183121Z-846385-d33fb2b3/output.json), 38 passing comparisons over
+#: 129,049,600 slots (the planted ones excluded, every planted slot failed): the frontier 1.431e-6 past rel 0, 2.384e-7
+#: past 1e-2, 0 past 1e-1, so twice each; worst 0.436 of the allowance.
+DECODE_STATE = Output("decode state", rtol=BF16_RTOL, clauses=((0.0, 2.862e-6), (1e-2, 4.768e-7), (1e-1, 0.0)))
 PROJECTION_LOGITS = Output("projection logits", rtol=U_BF16, clauses=((0.0, 1.32e-1), (1.0, 6.42e-2), (1e1, 0.0)))
 ENTMAX_VALUES = Output("entmax values", clauses=((0.0, 8.34e-2), (ENTMAX_RTOL, ENTMAX_ATOL)))
 ENTMAX_GRADIENTS = Output("entmax gradients", clauses=((0.0, 5.96e-5), (ENTMAX_GRAD_RTOL, ENTMAX_GRAD_ATOL)))
