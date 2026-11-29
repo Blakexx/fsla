@@ -7,8 +7,8 @@ cell. The lone-warp supply (416 threads) as an UNVERIFIED option. Desk only; reg
 Run: python3 refine.py   (prints every cell's row as JSON)
 
 PRICES BEYOND desk.py'S:
-- A STAGED CHUNK: the supply copies a listed token's bytes on a tile in 16-byte cp.async.cg chunks (smem_rates: 0.50 port
-  cycles a 128 B; the 4- and 8-byte copies are cp.async.ca, 5.34, never used): a chunk a level (a tile range of at most
+- A STAGED CHUNK: the supply copies a listed token's bytes on a tile in 16-byte cp.async.cg chunks (desk.LAND, sm_86's
+  0.50 port cycles a 128 B; the 4- and 8-byte copies are cp.async.ca, never used): a chunk a level (a tile range of at most
   16 digits lies in one aligned chunk of the tile-major row; past 16, ceil(t / 16)) and one for the token's scales.
 - A STAGED READ is an ld.shared INSTRUCTION, a wavefront each: a fold warp's instruction serves 4 listed tokens (the
   lanes t = 0..3; the 8 lanes g broadcast), a b32 or v4 of the chunk that holds the warp's piece on a level, and the

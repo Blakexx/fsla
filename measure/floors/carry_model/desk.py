@@ -37,10 +37,10 @@ from carve import prefill_carve  # noqa: E402
 CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
 STEP = 384.11148 / 12          # wgmma_rate: an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
 B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
-LAND = 0.50                    # smem_rates: cp.async.cg into shared memory, L2 hits: 0.50 pipe cycles a 128 bytes
-LDG_SECTOR_LOW = 1.58 / 4      # smem_rates: ld.global.cg, L2 hits: 1.58 pipe cycles a 128 B -> a 32 B sector
+LAND = 0.50                    # sm_86's smem_rates row (the branch ampere's), cp.async.cg, L2 hits; the H100's 0.26 is owed (carry_work.md#rates)
+LDG_SECTOR_LOW = 1.58 / 4      # sm_86's smem_rates row, ld.global.cg, L2 hits, a 128 B -> a 32 B sector; the H100's 1.18 is owed
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
-STMATRIX = 1.0                 # smem_rates: a 16-byte-a-lane store, a cycle a wavefront (128 B)
+STMATRIX = 1.0                 # smem_rates (H100): a 16-byte-a-lane store, a cycle a wavefront (128 B)
 ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM
 DRAIN = 19.2 / 256             # drain_rate: a 256-byte fp32 line of adds 19.2 cycles into a CTA's own rows (a floor)
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
@@ -197,7 +197,7 @@ def fold_tile_cost(cell: Cell, t, coef="high", mask="per_level"):
     c["smem"] += steps * B_READ + tiles * En * LAND
     sec = sectors(t)
     lines = row_lines(t, P)
-    # the coefficient rows into register A through L1 (smem_rates: a load from L2 passes the banks): a wavefront a
+    # the coefficient rows into register A through L1 (sm_86's smem_rates counters: a load from L2 passes the banks): a wavefront a
     # distinct line a warp load touches (ESTIMATED). "high": each of the warpgroup's 4 warps loads the tokens its
     # fragments hold (the same tokens: leaves are on M); "low": one warp loads, the others take them by shuffles
     # (the shuffles' cost on the port UNVERIFIED, priced as issue only)

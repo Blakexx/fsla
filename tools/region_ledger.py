@@ -184,8 +184,8 @@ def counted(csv_path: Path) -> list[tuple[int, int, int, dict]]:
     return [(r.address, r.executed, r.samples, r.stalls) for r in checked.source_page(csv_path).rows]
 
 
-#: a shared-memory instruction's kind for the census: a load, a write (a store or an atomic: the pipe twice a 32-bit
-#: wavefront), an asynchronous copy (its column the global lines it touched, `detailed`), the rest
+#: a shared-memory instruction's kind for the census: a load, a write (a store or an atomic: the pipe 1.17-1.45 cycles a
+#: 32-bit wavefront), an asynchronous copy (its column the global lines it touched, `detailed`), the rest
 def _wave_kind(op: str) -> str:
     if op.startswith(("LDS", "LDSM")):
         return "loads"
