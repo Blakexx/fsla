@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The lab's TIMED ROWS as timing entries (docs/internals/tools/lab.md#timed): the entry executor (`measure/lab/entry.py`)
-serves a row from its experiment's server and refuses a row the server does not reach or whose outputs are not checked; the
-lab's check refuses a host stopwatch in an experiment's source (`tools/lab.py`'s `host_stopwatch`); a record's timed rows are
+serves a row from its experiment's server and refuses a binary whose timed rows are not its BUILD's count, or a row the plain
+run would refuse (a failed check of the experiment, a row no check covers); the lab's check refuses a host stopwatch in an experiment's source (`tools/lab.py`'s `host_stopwatch`); a record's timed rows are
 read from the session of its commit (`measure/data.py`'s `timed_rows`). A FIXTURE: a stand-in server -- a script that speaks
 `Bench::serve`'s protocol -- and synthetic records stored as the lab and the session program store them; no device."""
 import json
