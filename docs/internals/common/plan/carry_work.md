@@ -27,7 +27,11 @@ the window from `window_of_cc` (no copy of its own); from warpline's card rows t
 the four `l2.shared` rows; from the lab's records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
 32.009 cycles, [`wgmma_rate`](../../../lab/wgmma_rate.md), [`wgmma_width`](../../../lab/wgmma_width.md)), the shared-memory port's 128
 bytes a cycle, a landed 128-byte line (0.50), an L2-hit sector (1.58 / 4) and line (1.0, ESTIMATED), a `stmatrix` wavefront (1.0)
-([`smem_rates`](../../../lab/smem_rates.md)) and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)).
+and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)). THE GAP: the landed line's 0.50 and the
+sector's 1.58 / 4 are sm_86's (the branch `ampere`'s `smem_rates` record), not this card's: the H100's record
+([`smem_rates`](../../../lab/smem_rates.md)) prices a `cp.async.cg` line at 0.26 and an `ld.global.cg` line at 1.18, which
+the desk (`measure/floors/carry_model/desk.py`'s `LAND`, `LDG_SECTOR_LOW`) and this accessor take together, re-pricing the
+carry's floors; the `stmatrix` wavefront's 1.0 is the H100's.
 
 ## <a id="cell"></a>The cell and the arm
 
