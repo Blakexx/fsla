@@ -1088,7 +1088,7 @@ def store_record(name: str, arch: str, body: dict, *, kind: str, provenance: dic
     for i, text in enumerate(profiles):
         parts[f"profile/launch{i}.run.manifest.json"] = staged / f"launch{i}.run.manifest.json"
         parts[f"profile/launch{i}.run.manifest.json"].write_text(text)
-    root = scratch_store() / "records" if no_store else store_root
+    root = scratch_store() / "records" if no_store else store_root or _dev_config().stored_root()
     lab = Store(HANDED["label"], root, scratch=no_store)
     sample = lab.put(data.lab_semantics(name, arch, kind=kind, blocks=blocks, variant=variant), output_file=output,
                      parts=parts or None,

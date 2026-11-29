@@ -356,8 +356,8 @@ A question about the machine itself, rather than a shipped kernel, is a lab expe
 Every measuring tool stores what it measured through one library, fsla-devtools' `fsla_devtools.results`, into the
 data repository, fsla-results, which holds data and no code: `store.root` in the dev config (`bazel run //:init` names
 the `fsla-results` checkout beside the checkouts), its `records/` the store's backend. A result measured in any
-worktree of a machine lands in that one checkout, visible to every other at once; the devbox container has its own
-clone (`docs/setup.md#the-devbox-image`), whose records reach another machine's by git (`bazel run //:results --
+worktree of a machine lands in that one checkout, visible to every other at once; the devbox container clones none
+(`docs/setup.md#the-devbox-image`): a developer who stores inside it clones fsla-results at `store.root`, whose records reach another machine's by git (`bazel run //:results --
 commit`, then a push and a pull). The store refuses a sample whose stored output or provenance holds a home
 directory's path (`/home/<user>`, `/Users/<user>`, `/root`, a Windows user's directory), and a timing sample whose
 provenance does not name, for every checkout it ran, that checkout's commit (`checkouts.<owner>.git_sha`).

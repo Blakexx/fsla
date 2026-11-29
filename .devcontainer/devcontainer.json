@@ -1,9 +1,9 @@
 {
   // THE DEV CONTAINER (docs/setup.md#the-devbox-image, KERNEL_STANDARDS §23): the devbox image (`//:image`) on the
   // devbox's own volumes -- its home (/root: the pinned tools, Bazel's caches, the environment store) and its
-  // workspace (/workspace: the checkouts, cloned inside) -- with the host's locks and, under WSL, the driver's
+  // workspace (/workspace: this checkout, cloned inside) -- with the host's locks and, under WSL, the driver's
   // libraries. `bazel run //:container_compose` hands the image to Docker and writes `compose.local.yaml` (not
-  // committed). Inside, the host's loop: clone the checkouts into /workspace, then `python3 bazel/bazel --bootstrap`,
+  // committed). Inside, the host's loop: clone this checkout into /workspace/fsla, then `python3 bazel/bazel --bootstrap`,
   // `bazel run //:init` and `bazel run //:dev_env` in /workspace/fsla.
   "name": "fsla-devbox",
   "initializeCommand": "bazel run //:container_compose",

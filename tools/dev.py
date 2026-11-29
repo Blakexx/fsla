@@ -329,15 +329,7 @@ def cmd_check(a) -> int:
         row(ok, what, fix)
     ghz = dev_config.get("clock.ghz")
     row(True, f"clock: {'locks at ' + str(ghz) + ' GHz' if ghz else 'unlocked (rows carry their measured clock)'}")
-    suite = Path(dev_config.get("workspace.suite"))
-    row((suite / "measure" / "BUILD.bazel").is_file() and (suite / "fsla_bench").is_dir(),
-        f"workspace.suite holds the measurement suite: {suite}",
-        "point workspace.suite at a fsla-bench checkout carrying its measure/ package")
     row(Path(dev_config.get("workspace.worktrees")).is_dir(), f"workspace.worktrees: {dev_config.get('workspace.worktrees')}")
-    store = dev_config.get("store.root")
-    row(store is not None and (Path(store) / "records").is_dir(),
-        f"store.root is a checkout of the data repository (records/): {store}",
-        "clone fsla-results to store.root, or point store.root at a checkout (`bazel run //:init` names the sibling one)")
     #: the checkout's own venv (its hooks, `container`) imports the devtools its front door runs: its pin's checkout
     if readable and own is not None:
         python, pinned_root = own / "bin" / "python", devtools(ROOT)
@@ -571,9 +563,7 @@ def _mounts() -> list[str]:
     return mounts + ([f"{Path(wsl_lib).parent}:{Path(wsl_lib).parent}:ro"] if wsl_lib else [])
 
 
-#: the checkouts a container clones, by the dev config key that names each on the host, and the folder it clones into
-#: (beside the checkout, where the reader's defaults look); this checkout's own is `CONTAINER_CHECKOUT`
-CLONED = {"workspace.devtools": "fsla-devtools", "store.root": "fsla-results", "workspace.suite": "fsla-bench"}
+#: the one checkout a container clones: this one (docs/internals/tools/dev.md, `container`)
 CONTAINER_CHECKOUT = Path("/workspace/fsla")
 #: the checkout's venv in the container, by the rule a host's follows
 CONTAINER_PYTHON = dev_venv(CONTAINER_CHECKOUT) / "bin" / "python"
@@ -582,13 +572,12 @@ CONTAINER_PYTHON = dev_venv(CONTAINER_CHECKOUT) / "bin" / "python"
 #: its own, each step timed. init's own check runs before the checkout's venv exists, so its gate row is the one red it
 #: may report (any other fails the step); `check`, after `dev_env`, is the verdict on the machine.
 CONTAINER_LOOP = {
-    "clone the checkouts": f"""set -e
+    "clone the checkout": f"""set -e
 git config --global --add safe.directory '*'
 mkdir -p {CONTAINER_CHECKOUT.parent}/worktrees
-for name in {' '.join([*CLONED.values(), CONTAINER_CHECKOUT.name])}; do
-  git clone -q "/mnt/git/$name" "{CONTAINER_CHECKOUT.parent}/$name"
-  git -C "{CONTAINER_CHECKOUT.parent}/$name" checkout -q "$(cat "/mnt/git/$name.sha")"
-done
+name={CONTAINER_CHECKOUT.name}
+git clone -q "/mnt/git/$name" "{CONTAINER_CHECKOUT.parent}/$name"
+git -C "{CONTAINER_CHECKOUT.parent}/$name" checkout -q "$(cat "/mnt/git/$name.sha")"
 if [ -s /mnt/git/{CONTAINER_CHECKOUT.name}.staged ]; then
   git -C {CONTAINER_CHECKOUT} apply --index /mnt/git/{CONTAINER_CHECKOUT.name}.staged
 fi""",
@@ -626,20 +615,20 @@ bazel run //:library --//:archs=$arch --//:contract=decode_d32_l2
 {CONTAINER_PYTHON} -c 'import fsla; from fsla_cu13._build_config import BUILD_CONFIG as c; print("built", c["archs"])'""",
 }
 #: the steps a fresh machine takes before it can work: the cold start a rented box pays
-COLD_START = ("clone the checkouts", "bootstrap", "init", "dev_env")
+COLD_START = ("clone the checkout", "bootstrap", "init", "dev_env")
 
 
 def _git_mounts(staging: Path) -> list[str]:
-    """Each checkout's git directory, read-only, for the container to clone from, its commit beside it; this checkout's
+    """This checkout's git directory, read-only, for the container to clone from, its commit beside it, and its
     staged change too, so the container's tree is the commit as git will write it."""
     mounts = []
-    for name, path in [*((folder, Path(dev_config.get(key))) for key, folder in CLONED.items()), (CONTAINER_CHECKOUT.name, ROOT)]:
-        common = subprocess.run(["git", "-C", str(path), "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                                capture_output=True, text=True, check=True).stdout.strip()
-        sha = subprocess.run(["git", "-C", str(path), "rev-parse", "HEAD"], capture_output=True, text=True,
-                             check=True).stdout.strip()
-        (staging / f"{name}.sha").write_text(sha + "\n")
-        mounts.append(f"{common}:/mnt/git/{name}:ro")
+    name = CONTAINER_CHECKOUT.name
+    common = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--path-format=absolute", "--git-common-dir"],
+                            capture_output=True, text=True, check=True).stdout.strip()
+    sha = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True,
+                         check=True).stdout.strip()
+    (staging / f"{name}.sha").write_text(sha + "\n")
+    mounts.append(f"{common}:/mnt/git/{name}:ro")
     staged = subprocess.run(["git", "-C", str(ROOT), "diff", "--cached", "--binary"], capture_output=True, check=True)
     (staging / f"{CONTAINER_CHECKOUT.name}.staged").write_bytes(staged.stdout)
     for entry in sorted(staging.iterdir()):
@@ -650,6 +639,9 @@ def _git_mounts(staging: Path) -> list[str]:
 def _container_check(digest: str, tag: str) -> int:
     from fsla_devtools.results import Store, checkout, portable
 
+    #: the check stores its result in the data repository's checkout: found, and checked, before a run that would end
+    #: unable to record itself
+    records = dev_config.stored_root()
     volumes = {f"{CHECK_VOLUMES}-home": "/root", f"{CHECK_VOLUMES}-work": str(CONTAINER_CHECKOUT.parent)}
     for volume in volumes:
         subprocess.run(["docker", "volume", "rm", "-f", volume], capture_output=True)
@@ -669,7 +661,7 @@ def _container_check(digest: str, tag: str) -> int:
         try:
             for what, script in CONTAINER_LOOP.items():
                 start = time.monotonic()
-                done = subprocess.run(["docker", "exec", "-w", "/" if what == "clone the checkouts" else str(CONTAINER_CHECKOUT),
+                done = subprocess.run(["docker", "exec", "-w", "/" if what == "clone the checkout" else str(CONTAINER_CHECKOUT),
                                        CHECK_VOLUMES, "bash", "-c", script], capture_output=True, text=True)
                 seconds = round(time.monotonic() - start, 1)
                 tail = [portable(line, ROOT) for line in (done.stdout + done.stderr).strip().splitlines()[-3:]]
@@ -685,7 +677,7 @@ def _container_check(digest: str, tag: str) -> int:
     ok = len(rows) == len(CONTAINER_LOOP) and all(r["ok"] for r in rows)
     cold = round(sum(r["seconds"] for r in rows if r["step"] in COLD_START), 1)
     result = {"image": tag, "steps": rows, "cold_start_seconds": cold}
-    store = Store(RESULTS_ENVIRONMENT)
+    store = Store(RESULTS_ENVIRONMENT, records)
     if ok:
         store.put({"image_digest": digest}, output=result, provenance={"checkouts": {"fsla": checkout(ROOT)}})
         #: a green run's volumes are its own and go with it; a red run's stay for a look until the next run
@@ -730,8 +722,11 @@ def _container_gate() -> int:
         return json.loads(blob.stdout)["digest"] if blob.returncode == 0 else None
 
     staged = named("")
-    checks = Store(RESULTS_ENVIRONMENT).samples(record_key({"image_digest": staged}))
-    if staged != named("HEAD") and not any(s["ok"] for s in checks):
+    if staged == named("HEAD"):
+        return 0
+    #: the store is read only here, for a commit that changes the image: a commit that leaves it alone needs no store
+    checks = Store(RESULTS_ENVIRONMENT, dev_config.stored_root()).samples(record_key({"image_digest": staged}))
+    if not any(s["ok"] for s in checks):
         print(f"§23 (3): the commit changes the devbox image to {str(staged)[:19]}, which has no passing container check: "
               f"bazel run //:container_check")
         return 1

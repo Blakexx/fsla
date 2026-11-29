@@ -53,8 +53,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - The build's limit holds (fsla-devtools' `build_limit` rows).
 - `host.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../../setup.md#the-devices)); red prints the line to set.
 - The clock is set, or the host is marked unlocked.
-- The worktrees folder exists; `store.root` is a checkout of the data repository (fsla-results: `records/`, `lab/`),
-  and `fsla_devtools` imports in the checkout's own venv from the devtools its front door runs (`devtools`: its pin's
+- The worktrees folder exists; `fsla_devtools` imports in the checkout's own venv from the devtools its front door runs (`devtools`: its pin's
   checkout under the build cache, or the dev config's `workspace.devtools` override).
 
 <a id="action-hooks"></a>
@@ -100,10 +99,11 @@ worktree's venv (`venv-<name>`) is left beside it; a worktree made again under t
 image's OCI layout (`//:image`), whose manifest digest is the image's identity, and `check` and `compose` the image as
 Docker loads it (`//:image_tarball`), tagged `fsla-devbox:<digest[:12]>`.
 - `check` (`bazel run //:container_check`) is the clean room: `CONTAINER_LOOP` run step by step by `docker exec` in a
-  container on fresh volumes of its own, which clones the checkouts from their git directories mounted read-only
-  (`CLONED`, this checkout with its staged change), each step timed; `COLD_START` names the steps a fresh machine pays
+  container on fresh volumes of its own, which clones this checkout from its git directory mounted read-only
+  (at its commit, with its staged change; fsla-devtools is the pin's, fsla-results the graph's data pin and fsla-bench consumes this tree, none
+  cloned beside it), each step timed; `COLD_START` names the steps a fresh machine pays
   before it can work. It stores the result through `fsla_devtools.results` at `environment`, one record per image digest, and
-  a green check removes its volumes; the digest the tree names is the graph's (`bazel run //:devbox_image_update` writes
+  a green check removes its volumes (it needs `store.root`'s checkout to store into, and refuses at its start without one); the digest the tree names is the graph's (`bazel run //:devbox_image_update` writes
   `tools/devbox_image.json`, `//:devbox_image` holds it).
 - `compose` (`bazel run //:container_compose`) writes `.devcontainer/compose.local.yaml`: the image's tag, the
   devbox's own volumes and the host's mounts (`_mounts`: the lock directory at the one lock path, the WSL
@@ -113,7 +113,8 @@ Docker loads it (`//:image_tarball`), tagged `fsla-devbox:<digest[:12]>`.
   Docker.
 
 **The measurements store** (`store.root`, a checkout of the data repository, fsla-results, which `init` names: the
-sibling `fsla-results`) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
+sibling `fsla-results`; read, and checked, by the commands that store -- the lab's `run` and `counters`, the container
+check -- never by `check`, which reads only what every developer needs) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
 `init` links into each checkout's own venv (it names the environment's site-packages as a plain path, which reads none
 of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own pin's devtools, and `dev-env` links
 each venv it writes. The store's own command

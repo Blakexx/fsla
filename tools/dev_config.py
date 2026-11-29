@@ -65,14 +65,14 @@ SCHEMA: dict[str, dict[str, Key]] = {
     },
     **MACHINE,
     "workspace": {
-        "suite": Key("path", str(SIBLINGS / "fsla-bench"),
-                     "the fsla-bench checkout that measures this tree across commits (its measure/ sessions over "
-                     "this tree's bundles)"),
-        "devtools": Key("path", str(SIBLINGS / "fsla-devtools"),
+        "suite": Key("path?", None,
+                     "a fsla-bench checkout the machine's workspace file may name, for the checkouts on this machine that "
+                     "read it; fsla-bench consumes this tree and nothing here runs it. A loader refuses a key it does "
+                     "not declare, so it stays declared while machine files carry it"),
+        "devtools": Key("path?", None,
                         "the fsla-devtools checkout every front door runs and every venv links in place of its checkout's "
                         "pin (bazel/front_door.py's `devtools`), for developing fsla-devtools; unset in a dev config, "
-                        "each checkout runs and links its pin's checkout under the build cache. The default names the "
-                        "sibling a container clones (`CLONED`); the stub reads no default"),
+                        "each checkout runs and links its pin's checkout under the build cache"),
         "worktrees": Key("path", str(ROOT.parent / "worktrees") if ROOT.parent.name != "worktrees" else str(ROOT.parent),
                          "the one folder every worktree and its venv live in"),
         "hook_roots": Key("argv?", None,
@@ -134,6 +134,16 @@ def reload() -> None:
 def get(dotted: str) -> Any:
     section, name = dotted.split(".", 1)
     return load()[section][name][0]
+
+
+def stored_root() -> Path:
+    """The records directory a command that stores writes: `records/` of `store.root`, a checkout of the data repository
+    (fsla-results). Checked here, where such a command reads it, never by `bazel run //:check`."""
+    store = get("store.root")
+    if store is None or not (Path(store) / "records").is_dir():
+        raise SystemExit(f"store.root is not a checkout of the data repository (records/): {store}; clone fsla-results "
+                         "there, or `bazel run //:init` names the sibling one")
+    return Path(store) / "records"
 
 
 @cache

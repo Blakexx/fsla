@@ -150,8 +150,7 @@ bazel run //:container_check
 ```
 
 is the clean room: the host's own loop, step by step, in the image on fresh volumes of its own, each step timed. The
-container clones the checkouts from their git directories, mounted read-only: fsla-devtools, fsla-results and
-fsla-bench at their commits, and this checkout at its commit with its staged change applied, so its tree is the commit
+container clones this checkout from its git directory, mounted read-only, at its commit with its staged change applied, so its tree is the commit
 as git will write it. Inside it then runs `python3 bazel/bazel --bootstrap`, `bazel run //:init`, `bazel run //:dev_env`,
 `bazel run //:check` (init's own check runs before the checkout's venv exists, so its gate row is red by design; this
 one is the verdict) and the commit gate; then the GPU and a call through torch's flash backend, a lock the HOST holds
@@ -175,8 +174,8 @@ container's checkouts, tools, caches and environment are its own, a second copy 
 `.devcontainer/compose.local.yaml` (never committed): the image's tag, the devbox's volumes and the mounts above. The
 `fsla` service of `.devcontainer/compose.yaml` then runs on the devbox's own volumes, once a machine: `fsla-devbox-home`
 at `/root` (the pinned tools, Bazel's caches, the bundles' checkouts) and `fsla-devbox-work` at `/workspace` (the
-checkouts). Inside, clone the checkouts into `/workspace` (fsla beside fsla-devtools, fsla-results and fsla-bench, where
-the reader's defaults look), then run the host's loop in `/workspace/fsla`.
+checkouts). Inside, clone this checkout into `/workspace/fsla` (fsla-devtools is the pin's, fsla-results the graph's data pin and fsla-bench
+consumes this tree, none cloned beside it), then run the host's loop there.
 
 **Without an editor:** `bazel run //:container_compose`, then
 `docker compose -f .devcontainer/compose.yaml -f .devcontainer/compose.local.yaml run --rm fsla bash`.
