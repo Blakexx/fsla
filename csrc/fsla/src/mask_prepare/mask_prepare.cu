@@ -39,6 +39,7 @@ void check_operand(const Tensor& t, Dtype dtype, int device, const char* name) {
 template <class Bt>
 void launch_at(const Args& args, const Tensor& density, Tensor& workspace) {
   auto stream = current_stream();
+  trace::bind(stream, "mask_prepare_kernel", dim3(args.first_cta[kSides]), kThreads);
   mask_prepare_kernel<Bt><<<args.first_cta[kSides], kThreads, Smem<Bt>::bytes, stream>>>(
       args, static_cast<const std::uint8_t*>(density.data_ptr()),
       static_cast<std::uint8_t*>(workspace.data_ptr()));

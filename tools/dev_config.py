@@ -107,6 +107,8 @@ HANDOFFS = {
     "FSLA_WARPLINE_PYTHON": "the directory that holds the `warpline` package (the reader of the lab's traced rows), "
                             "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `lab_run` and gate action, "
                             "bazel/lab.bzl's validation action)",
+    "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package (`//:library_stamped`), "
+                            "which `bazel run //tools:perf_run` hands in (bazel/defs.bzl's `lab_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
             "`bazel` past it)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
@@ -166,6 +168,12 @@ def warpline_python() -> str | None:
     if not found and os.environ.get("TEST_SRCDIR"):
         found = str(Path(os.environ["TEST_SRCDIR"]) / "warpline+")
     return found
+
+
+def stamped_library() -> str | None:
+    """The directory that holds the library's stamped variant laid out as the plugin's package (`<dir>/fsla_cu13/_C.abi3.so`,
+    `//:library_stamped`), which `bazel run //tools:perf_run` hands in (`FSLA_STAMPED_LIBRARY`); None outside that run."""
+    return os.environ.get("FSLA_STAMPED_LIBRARY")
 
 
 def cuda_bin(tool: str) -> str:

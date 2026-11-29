@@ -49,12 +49,16 @@ include_root(
         "src/common/plan/mask_prepare_layout.h",
         "src/common/plan/rules.h",
         "src/common/plan/segments.h",
+        "src/common/trace.h",
     ],
     roots = [
         "src",
         "src/common",
     ],
-    deps = [":hardware"],
+    deps = [
+        ":hardware",
+        ":trace_switch",
+    ],
 )
 
 #: THE HEADERS THE LAB'S HARNESS INCLUDES (`measure/lab/lab.cuh`): every experiment depends on these alone, so an edit to a kernel's
@@ -99,6 +103,21 @@ cc_library(
     name = "stamp",
     hdrs = [":stamp_header"],
     includes = ["stamp"],
+)
+
+#: THE STAMPED VARIANT'S SWITCH (`--//:stamped`, the root package's flag): every unit compiles with `FSLA_STAMPED` 1 or 0, which
+#: `common/trace.h` turns into the library kernels' launch edges or into nothing, and warpline's in-kernel and host headers they
+#: are written with (docs/internals/common/trace.md)
+cc_library(
+    name = "trace_switch",
+    defines = select({
+        "//:stamped_build": ["FSLA_STAMPED=1"],
+        "//conditions:default": ["FSLA_STAMPED=0"],
+    }),
+    deps = [
+        "@warpline//:host",
+        "@warpline//:stamp",
+    ],
 )
 
 _DEPS = [

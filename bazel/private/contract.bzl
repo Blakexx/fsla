@@ -1,5 +1,6 @@
-"""THE FULL CONTRACT: a test that needs the full contract build (`full_contract_test`) and a target built under it
-(`with_contract`)."""
+"""THE FULL CONTRACT AND THE STAMPED VARIANT: a test that needs the full contract build (`full_contract_test`), a target built
+under a narrowed contract (`with_contract`), and the library built as its stamped variant beside the shipped build
+(`stamped_library`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 
@@ -44,4 +45,31 @@ with_contract = rule(
         "contract": attr.string(mandatory = True, doc = "the narrowed contract (`hardware/kernels/<kernel>/descriptors/dev/<name>.json`) the target is built under"),
     },
     doc = "A target's files as a build under a narrowed contract (`--//:contract=<contract>`) makes them, beside the default build's: the tests' way to read a narrowed build's tools and arm list on CPU.",
+)
+
+def _stamped_transition_impl(_settings, _attr):
+    return {str(Label("//:stamped")): True}
+
+_stamped_transition = transition(
+    implementation = _stamped_transition_impl,
+    inputs = [],
+    outputs = [str(Label("//:stamped"))],
+)
+
+def _stamped_library_impl(ctx):
+    outs = []
+    for f in ctx.attr.library[0][DefaultInfo].files.to_list():
+        out = ctx.actions.declare_file("%s/fsla_cu13/%s" % (ctx.label.name, f.basename))
+        ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaStamped")
+        outs.append(out)
+    return [DefaultInfo(files = depset(outs), runfiles = ctx.runfiles(files = outs))]
+
+stamped_library = rule(
+    implementation = _stamped_library_impl,
+    attrs = {
+        "library": attr.label(mandatory = True, cfg = _stamped_transition, doc = "the library (`//:library`), built under `--//:stamped`"),
+    },
+    doc = "THE STAMPED VARIANT beside the shipped build: the library's files as `--//:stamped` builds them, its gates' verdicts among " +
+          "them, laid out as the plugin's package (`<name>/fsla_cu13/`) so a process can import it in place of the shipped one: " +
+          "a stamped run's binary (`tools/perf_run.py`, docs/internals/common/trace.md#the-stamped-variant).",
 )

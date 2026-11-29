@@ -14,6 +14,7 @@
 #include "common/select.cuh"
 #include "common/smem_layout.cuh"
 #include "common/state_page.cuh"
+#include "common/trace.cuh"
 #include "decode.cuh"
 #include "decode_api.cuh"
 #include "decode_selection.inc"
@@ -35,6 +36,7 @@ using Smem = SmemLayout<Bt, 1, One<Visit, int>>;
 template <class Bt, int D_V, int LEVELS, bool DECAY, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
+  trace::edge<warpline::kLaunchBegin>();
   constexpr int kCols = D_V + 1;
   int* const visit = Smem<Bt>::template get<Visit>();
   int32_t* const cursor = p.queue + 3 * p.bh_w;
@@ -66,6 +68,7 @@ __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_ste
     cursor[0] = 0;
     cursor[1] = 0;
   }
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 //: THE STEP'S OWN FOOTPRINT, recompiled with this translation unit, so a test that reads it proves the binary is the
@@ -142,6 +145,7 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
         STD_TORCH_CHECK(launch.args.threads == DecodePlan<kB>::kThreads, "the descriptor's CTA is ",
                         launch.args.threads, " threads, the step's compiled plan ",
                         DecodePlan<kB>::kThreads);
+        trace::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads);
         detail::decode_step_kernel<::denseref::arch::BuildTag<kB>, kDv, kLevels, kDecay, kGroup>
             <<<dim3(p.ctas), launch.args.threads, 0, stream>>>(p);
       }

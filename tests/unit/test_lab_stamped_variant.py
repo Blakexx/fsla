@@ -1,0 +1,108 @@
+# Copyright 2026 Blake Bottum
+# SPDX-License-Identifier: Apache-2.0
+"""THE STAMPED VARIANT (docs/internals/common/trace.md): the library kernels' launch edges compiled in by `--//:stamped` alone, the
+clock gate that holds the shipped build to no clock read but the clock instrument's and the stamped variant to both clocks in each
+stamped kernel (`bazel/clock_gate.py`), and the perf-cell run's stamped half (`tools/perf_run.py`): a stamped launch placed at the
+profiled launch of its function and ordinal, its twin the two binaries' medians. No device: the gate reads listings written here, and
+perf_run's pure parts are called on names and spans."""
+import re
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "bazel"))
+import clock_gate  # noqa: E402
+import kernels  # noqa: E402
+import perf_run  # noqa: E402
+
+DECODE = "void fsla::decode::detail::decode_step_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)900}>, (int)32, (int)1, (bool)0, (int)1>(fsla::decode::DecodeParams)"
+CLOCK = "fsla::clockdet::sm_clock_kernel(long long, unsigned long long *)"
+OTHER = "void fsla::carry::detail::carry_kernel<(int)4>(fsla::carry::Params)"
+
+
+def listing(functions: dict[str, list[str]]) -> list[str]:
+    """A `cuobjdump -sass` listing of one architecture: each function's header (a stand-in mangled name, `_Z<i>`), then its
+    instruction lines."""
+    out = ["\tarch = sm_90a"]
+    for i, body in enumerate(functions.values()):
+        out.append(f"\t\tFunction : _Z{i}")
+        out += [f"        /*{16 * j:04x}*/                   {line} ;" for j, line in enumerate(body)]
+    return out
+
+
+def judged(functions: dict[str, list[str]], stamped: bool) -> list[str]:
+    """The gate's refusals on `functions` (demangled name: instruction lines), each named by its demangled name."""
+    found = clock_gate.reads(listing(functions))
+    return clock_gate.verdict(found, {f"_Z{i}": name for i, name in enumerate(functions)}, stamped)
+
+
+STAMPED_EDGES = ["CS2R R2, SR_CLOCKLO", "S2UR UR4, SR_GLOBALTIMERLO", "@P0 STG.E.64 desc[UR6][R4.64], R2"]
+
+
+def test_the_shipped_build_reads_no_clock_but_the_clock_instruments():
+    assert judged({DECODE: ["IADD3 R1, R1, 0x1, RZ"], CLOCK: ["CS2R R2, SR_CLOCKLO", "S2R R4, SR_GLOBALTIMERLO"]}, stamped=False) == []
+    refused = judged({DECODE: STAMPED_EDGES, CLOCK: ["CS2R R2, SR_CLOCKLO"]}, stamped=False)
+    assert len(refused) == 1 and "decode_step_kernel" in refused[0] and "the shipped build" in refused[0]
+    assert "SR_CLOCKLO" in refused[0] and "SR_GLOBALTIMERLO" in refused[0]
+
+
+def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_elsewhere():
+    every = {f"void fsla::x::{k}<(int)1>(P)": STAMPED_EDGES for k in clock_gate.STAMPED_KERNELS}
+    assert judged({**every, CLOCK: ["CS2R R2, SR_CLOCKLO"], OTHER: ["NOP"]}, stamped=True) == []
+    #: a stamped kernel the switch did not reach: its edges are not compiled in
+    half = dict(every, **{f"void fsla::x::{clock_gate.STAMPED_KERNELS[0]}<(int)1>(P)": ["CS2R R2, SR_CLOCKLO"]})
+    refused = judged(half, stamped=True)
+    assert len(refused) == 1 and "SR_GLOBALTIMERLO" in refused[0] and "not compiled in" in refused[0]
+    #: a clock read outside the stamped kernels, and a stamped kernel the binary lacks
+    refused = judged({**every, OTHER: ["CS2R R2, SR_CLOCKLO"]}, stamped=True)
+    assert any("carry_kernel" in r and "outside its stamped kernels" in r for r in refused)
+    del every[f"void fsla::x::{clock_gate.STAMPED_KERNELS[-1]}<(int)1>(P)"]
+    assert any(f"carries no {clock_gate.STAMPED_KERNELS[-1]}" in r for r in judged(every, stamped=True))
+
+
+def test_each_stamped_kernel_is_a_kernel_of_the_source_that_stamps_its_edges():
+    """The gate's list is the source's: each name is a kernel `tools/kernels.py` finds, defined in a unit that stamps its launch's
+    edges (`trace::edge<warpline::kLaunchBegin>` and `kLaunchEnd`) and binds its rows before its launch (`trace::bind`)."""
+    source = {k.name: k for k in kernels.kernels()}
+    for name in clock_gate.STAMPED_KERNELS + clock_gate.CLOCK_KERNELS:
+        assert name in source, name
+    for name in clock_gate.STAMPED_KERNELS:
+        text = (ROOT / source[name].path).read_text()
+        assert "trace::edge<warpline::kLaunchBegin>()" in text and "trace::edge<warpline::kLaunchEnd>()" in text, name
+    units = "".join(p.read_text() for p in (ROOT / "csrc" / "fsla" / "src").rglob("*.cu"))
+    bound = set(re.findall(r'trace::bind\(stream, "(\w+)"', units))
+    assert bound == set(clock_gate.STAMPED_KERNELS)
+
+
+def test_the_switch_is_the_builds_flag_and_every_unit_compiles_with_it():
+    build = (ROOT / "csrc" / "fsla" / "BUILD.bazel").read_text()
+    assert '"//:stamped_build": ["FSLA_STAMPED=1"]' in build and '"//conditions:default": ["FSLA_STAMPED=0"]' in build
+    header = (ROOT / "csrc" / "fsla" / "src" / "common" / "trace.cuh").read_text()
+    #: the device half compiles to nothing in the shipped build: every stamp sits under the build's define, no run-time branch
+    assert header.count("#if FSLA_STAMPED") == 3
+
+
+def test_a_stamped_launch_is_placed_at_the_profiled_launch_of_its_function_and_ordinal():
+    profiled = [f"void fsla::entmax::detail::factor_forward_kernel<(int){w}>(P)" for w in (16, 32)] + [OTHER, DECODE]
+    stamped = perf_run.by_function(["factor_forward_kernel", "factor_forward_kernel", "decode_step_kernel"])
+    assert stamped == [("factor_forward_kernel", 0), ("factor_forward_kernel", 1), ("decode_step_kernel", 0)]
+    assert perf_run.placed(stamped, profiled) == [profiled[0], profiled[1], DECODE]
+    with pytest.raises(SystemExit, match="not the profiled run's"):
+        perf_run.placed([("mask_prepare_kernel", 0)], profiled)
+
+
+def test_a_twin_is_the_two_binaries_medians_of_one_launch():
+    spans = [(DECODE, 10.0), (OTHER, 1.0), (DECODE, 30.0), (OTHER, 2.0), (DECODE, 20.0), (OTHER, 3.0)]
+    assert perf_run.medians(spans, reps=3) == {"decode_step_kernel#0": 20.0, "carry_kernel#0": 2.0}
+    #: two launches of one function a call: each ordinal its own median
+    assert perf_run.medians([(DECODE, 1.0), (DECODE, 5.0), (DECODE, 3.0), (DECODE, 7.0)], reps=2) == {
+        "decode_step_kernel#0": 2.0, "decode_step_kernel#1": 6.0}
+    with pytest.raises(SystemExit, match="not the same launches each call"):
+        perf_run.medians([(DECODE, 1.0), (DECODE, 2.0), (DECODE, 3.0)], reps=2)
+    plain, stamped = {"decode_step_kernel#0": 20.0}, {"decode_step_kernel#0": 21.0}
+    assert perf_run.twins(plain, stamped, [("decode_step_kernel", 0)]) == [(20.0, 21.0)]
+    with pytest.raises(SystemExit, match="not timed by the shipped build"):
+        perf_run.twins({}, stamped, [("decode_step_kernel", 0)])

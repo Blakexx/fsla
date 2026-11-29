@@ -1,36 +1,52 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A LIBRARY KERNEL'S PERF-CELL RUN THROUGH WARPLINE (docs/internals/tools/floor.md#the-runs): one arm's launch on a central
-cell, run by `warpline run` and written as warpline's run manifests, a launch each -- what the kernel's floor gate
-(`kernel_floor`'s `runs`) judges.
+"""A LIBRARY KERNEL'S PERF-CELL RUNS THROUGH WARPLINE (docs/internals/tools/floor.md#the-runs): one arm's launch on a central
+cell, run by `warpline run` profiled (the shipped build) and stamped (its stamped variant, timed beside the shipped build in the
+same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s `runs`)
+judges.
 
-    bazel run //tools:perf_run -- run decode_step <cell> -o DIR [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...]
-    python tools/perf_run.py launch decode_step <cell>         # the task `run` starts under the runner
+    bazel run //tools:perf_run -- run decode_step <cell> -o DIR [--work STEM] [--rates h100-80gb-hbm3 | --metrics M,...] [--reps N]
+    python tools/perf_run.py launch decode_step <cell>                       # the profiled task
+    python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
+    python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
-`run`, THE PROFILED RUN: `warpline run --profile <metrics> -o DIR -- <this file> launch ARM CELL`, the metrics those the
-kernel's floor on the cell expects (`warpline.floor.metrics` of its work function, `measure/floors/<stem>_work.py`'s `work`,
-the stem the arm's own or `--work`'s, a kernel of an arm that launches several: `entmax_solve`'s `factor_forward`,
-on the cell's facts at the card's rates: every everywhere stream's and those its work declares; a cell the work function
-does not price is refused in its words, and `--metrics` names the metrics instead); then each launch the
-region captured is written as its run manifest, `DIR/launch<i>.run.manifest.json` (`warpline run-manifest --place K
---launch I`: the kernel's name as the profiler printed it and its ordinal among that kernel's launches), and printed.
+`run`, in one session on the machine's device, in this order:
+1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the shipped
+   build, the metrics those the kernel's floor on the cell expects (`warpline.floor.metrics` of its work function,
+   `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several:
+   `entmax_solve`'s `factor_forward`, on the cell's facts at the card's rates; a cell the work function does not price is refused in
+   its words, and `--metrics` names the metrics instead); then each launch the region captured is written as its run manifest,
+   `DIR/profiled/launch<i>.run.manifest.json` (`warpline run-manifest --place K --launch I`: the kernel's name as the profiler
+   printed it and its ordinal among that kernel's launches).
+2. THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`: `time` on the shipped build.
+3. THE STAMPED RUN, `DIR/stamped`: `warpline run --stamps -o DIR/stamped -- <this file> stamped ARM CELL ...` on the stamped variant
+   (`//:library_stamped`, handed in as `FSLA_STAMPED_LIBRARY`): each stamped launch's record, `DIR/stamped/records/launch<i>.record.json`
+   (`fsla_trace_write`: the launch's warps' edges, its `twin` the plain and the stamped kernel's times), and its run manifest,
+   `DIR/stamped/launch<i>.run.manifest.json` (`warpline run-manifest --record R --place K`), placed at the profiled launch of the same
+   function and ordinal, so the floor gate judges the two as one kernel. warpline judges the twin; this file compares nothing.
 
-`launch`, THE TASK: the arm built on the cell as a timing entry builds it (`measure.provider.timed`), reset, launched once
-outside the region (its first launch: the extension's load, the allocator's first blocks), reset, and launched once inside
-it -- `cudaProfilerStart` and `cudaProfilerStop` through torch, the device synchronized at both ends: warpline's region,
-whose launches a profiled run captures and no other (docs/run-layer.md of the pinned warpline).
+`launch`, THE PROFILED TASK: the arm built on the cell as a timing entry builds it (`measure.provider.timed`), reset, launched once
+outside the region (its first launch: the extension's load, the allocator's first blocks), reset, and launched once inside it --
+`cudaProfilerStart` and `cudaProfilerStop` through torch, the device synchronized at both ends: warpline's region, whose launches a
+profiled run captures and no other (docs/run-layer.md of the pinned warpline).
 
-A STAMPED RUN of a library kernel is not made here: no kernel of the library carries warpline's stamps, so the floor's time
-figure (`launch/grid_ns`, bazel/floor.bzl's `FIGURE`) has no run that writes it until one does."""
+`time`, THE TWIN'S TIMES (`times`): the arm on the cell, launched once, then `--reps` times under torch's profiler, reset before each;
+each kernel's device time by its function's name and its ordinal among that function's launches in a call (`tools/kernels.py`'s
+`function_name`), the median over the calls, in nanoseconds.
+
+`stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows zeroed and
+bound, each stamped launch's record written into the run with its twin: the plain kernel's median (`--plain`) and the stamped
+kernel's, one unit, measured in this session; the launches it recorded are written to `--launches`."""
 from __future__ import annotations
 
 import argparse
 import csv
 import json
 import os
+import statistics
 import subprocess
 import sys
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).absolute().parents[1]
@@ -38,6 +54,11 @@ ROOT = Path(__file__).absolute().parents[1]
 WORKS = ROOT / "measure" / "floors"
 #: the card the floor's metrics are read at by default: the descriptor warpline ships for the perf cells' card
 RATES = "h100-80gb-hbm3"
+#: the calls the twin's times are the median of, in each binary
+REPS = 20
+#: the rows a stamped call binds before it knows its launches (a warp a row of `common/trace.h`'s `kCap` entries, 32 bytes): its
+#: own launches then size the rows its recorded call binds
+ROWS = 1 << 22
 
 
 def _dev_config():
@@ -57,6 +78,14 @@ def _warpline() -> str:
     return found
 
 
+def _stamped_library() -> str:
+    """The directory that holds the stamped variant as the plugin's package, which the run target hands in."""
+    found = _dev_config().stamped_library()
+    if not found:
+        raise SystemExit("perf_run: the stamped variant is not here: run it as `bazel run //tools:perf_run`")
+    return found
+
+
 def metrics(work: str, cell: str, rates: str) -> list[str]:
     """The metrics a profiled run on `cell` collects: those the floor of the work function `<work>_work:work` expects
     (`warpline.floor.metrics`), called with the cell's facts (`fsla_devtools.cells.facts`, the object `kernel_floor` hands it)."""
@@ -73,8 +102,11 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
         raise SystemExit(f"perf_run: {work}'s floor does not price {cell}: {e} (`--metrics` names a run's metrics)") from None
 
 
-def _warpline_env(profiled: bool) -> dict:
-    env = {**os.environ, "PYTHONPATH": os.pathsep.join([_warpline(), str(ROOT)])}
+def _env(profiled: bool, stamped: bool) -> dict:
+    """A task's environment: warpline's package and this tree, and the stamped variant first where the task is stamped (its plugin
+    package precedes the shipped build's, and the task's provider refuses a binary whose record says otherwise)."""
+    path = ([_stamped_library()] if stamped else []) + [_warpline(), str(ROOT)]
+    env = {**os.environ, "PYTHONPATH": os.pathsep.join(path)}
     if profiled:
         #: the pinned Nsight Compute, which warpline's runner finds by `CUDA_HOME` (`ncu` at its root)
         env["CUDA_HOME"] = str(Path(_dev_config().ncu()).parent)
@@ -94,34 +126,113 @@ def launches(details: Path) -> list[tuple[str, int]]:
     return out
 
 
-def run(arm: str, cell: str, out: Path, rates: str, given: list[str] | None, work: str | None) -> int:
-    """THE PROFILED RUN of `arm` on `cell` into `out` (the metrics of `work`'s floor, the arm's own by default, or `given`),
-    and a run manifest a launch it captured."""
-    env = _warpline_env(profiled=True)
-    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join(given or metrics(work or arm, cell, rates)), "-o", str(out),
-               "--", sys.executable, str(Path(__file__).absolute()), "launch", arm, cell]
-    done = subprocess.run(command, env=env)
-    if done.returncode:
-        return done.returncode
-    for i, (kernel, launch) in enumerate(launches(out / "details.csv")):
-        path = out / f"launch{i}.run.manifest.json"
-        done = subprocess.run([sys.executable, "-m", "warpline", "run-manifest", "--profile", str(out / "details.csv"),
+def by_function(names: list[str]) -> list[tuple[str, int]]:
+    """Each launch's function (`tools/kernels.py`'s `function_name` of its name) and its ordinal among that function's launches, in
+    order: how a profiled launch, a timed one and a stamped one of one call are told to be the same launch."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import kernels
+
+    seen: Counter = Counter()
+    out = []
+    for name in names:
+        function = kernels.function_name(name)
+        out.append((function, seen[function]))
+        seen[function] += 1
+    return out
+
+
+def placed(stamped: list[tuple[str, int]], profiled: list[str]) -> list[str]:
+    """The profiled launch's kernel name each stamped launch is placed at: the one of the same function and ordinal. A stamped launch
+    the profiled run has no such launch of is refused: the two runs are not one call's."""
+    at = dict(zip(by_function(profiled), profiled))
+    missing = [key for key in stamped if key not in at]
+    if missing:
+        raise SystemExit(f"perf_run: the stamped run's launches {missing} are not the profiled run's ({sorted(at)}): not one call's")
+    return [at[key] for key in stamped]
+
+
+def twins(plain: dict, stamped: dict, launched: list[tuple[str, int]]) -> list[tuple[float, float]]:
+    """Each stamped launch's twin, `(plain, recorded)` nanoseconds: the medians the two binaries' times gave the launch's function and
+    ordinal. A launch either binary did not time is refused."""
+    out = []
+    for function, ordinal in launched:
+        name = f"{function}#{ordinal}"
+        if name not in plain or name not in stamped:
+            raise SystemExit(f"perf_run: {name} is not timed by {'the shipped build' if name not in plain else 'the stamped variant'}")
+        out.append((plain[name], stamped[name]))
+    return out
+
+
+def medians(spans: list[tuple[str, float]], reps: int) -> dict[str, float]:
+    """`{<function>#<ordinal>: median ns}` over `reps` calls' kernels in the order they ran (`(name, ns)`): a function that did not
+    run the same number of times in each call is refused."""
+    found: dict[str, list[float]] = defaultdict(list)
+    for (function, _), (_, ns) in zip(by_function([name for name, _ in spans]), spans):
+        found[function].append(ns)
+    out = {}
+    for function, each in found.items():
+        if len(each) % reps:
+            raise SystemExit(f"perf_run: {function} ran {len(each)} times in {reps} calls: not the same launches each call")
+        per_call = len(each) // reps
+        for j in range(per_call):
+            out[f"{function}#{j}"] = statistics.median(each[j::per_call])
+    return out
+
+
+def run(arm: str, cell: str, out: Path, rates: str, given: list[str] | None, work: str | None, reps: int) -> int:
+    """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of each run."""
+    out.mkdir(parents=True, exist_ok=False)
+    me = str(Path(__file__).absolute())
+    env = _env(profiled=True, stamped=False)
+    profiled = out / "profiled"
+    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join(given or metrics(work or arm, cell, rates)),
+               "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell]
+    if subprocess.run(command, env=env).returncode:
+        return 1
+    found = launches(profiled / "details.csv")
+    for i, (kernel, launch) in enumerate(found):
+        path = profiled / f"launch{i}.run.manifest.json"
+        done = subprocess.run([sys.executable, "-m", "warpline", "run-manifest", "--profile", str(profiled / "details.csv"),
                                "--place", kernel, "--launch", str(launch), "-o", str(path)], env=env)
         if done.returncode:
             return done.returncode
         print(json.dumps({"manifest": str(path), "kernel": kernel, "launch": launch}))
+
+    plain = out / "plain.times.json"
+    if subprocess.run([sys.executable, me, "time", arm, cell, "--reps", str(reps), "--out", str(plain)],
+                      env=_env(profiled=False, stamped=False)).returncode:
+        return 1
+
+    stamped, recorded = out / "stamped", out / "stamped.launches.json"
+    env = _env(profiled=False, stamped=True)
+    if subprocess.run([sys.executable, "-m", "warpline", "run", "--stamps", "-o", str(stamped), "--", sys.executable, me, "stamped",
+                       arm, cell, "--plain", str(plain), "--reps", str(reps), "--launches", str(recorded)], env=env).returncode:
+        return 1
+    launched = [(function, ordinal) for function, ordinal in json.loads(recorded.read_text())]
+    for i, kernel in enumerate(placed(launched, [k for k, _ in found])):
+        path = stamped / f"launch{i}.run.manifest.json"
+        done = subprocess.run([sys.executable, "-m", "warpline", "run-manifest", "--record",
+                               str(stamped / "records" / f"launch{i}.record.json"), "--place", kernel, "-o", str(path)], env=env)
+        if done.returncode:
+            return done.returncode
+        print(json.dumps({"manifest": str(path), "kernel": kernel, "stamped": True}))
     return 0
 
 
-def launch(arm: str, cell: str) -> int:
-    """THE TASK: the arm on the cell, its first launch outside the region and one launch inside it."""
+def _built(arm: str, cell: str, stamped: bool):
     sys.path.insert(0, str(ROOT))
-    import torch
     from fsla_devtools.cells import build, central
 
     from measure.provider import timed
 
-    built = timed(build(central().cell(cell)), {"arm": arm})
+    return timed(build(central().cell(cell)), {"arm": arm, "stamped": stamped})
+
+
+def launch(arm: str, cell: str) -> int:
+    """THE PROFILED TASK: the arm on the cell, its first launch outside the region and one launch inside it."""
+    import torch
+
+    built = _built(arm, cell, stamped=False)
     for inside in (False, True):
         if built.reset is not None:
             built.reset()
@@ -135,22 +246,96 @@ def launch(arm: str, cell: str) -> int:
     return 0
 
 
+def _rows(n: int):
+    """The stamped variant's rows, zeroed: `n` warps' rows of `common/trace.h`'s `kCap` entries, two int32 words each."""
+    import torch
+
+    return torch.zeros((n, 8), dtype=torch.int32, device="cuda")
+
+
+def _call(built, rows=None) -> None:
+    """One call of the arm, reset first; the stamped variant's rows bound before it, where given."""
+    import torch
+
+    if built.reset is not None:
+        built.reset()
+    if rows is not None:
+        torch.ops.fsla.fsla_trace_bind(rows)
+    built.call()
+    torch.cuda.synchronize()
+
+
+def times(built, reps: int, rows=None) -> dict[str, float]:
+    """THE TWIN'S TIMES: each kernel's median device time over `reps` calls, in nanoseconds, by `<function>#<ordinal>`."""
+    from torch.autograd import DeviceType
+    from torch.profiler import ProfilerActivity, profile
+
+    _call(built, rows)
+    with profile(activities=[ProfilerActivity.CUDA]) as prof:
+        for _ in range(reps):
+            _call(built, rows)
+    ran = sorted((e for e in prof.events() if e.device_type == DeviceType.CUDA), key=lambda e: e.time_range.start)
+    return medians([(e.name, 1000.0 * (e.time_range.end - e.time_range.start)) for e in ran], reps)
+
+
+def time_task(arm: str, cell: str, reps: int, out: Path) -> int:
+    """THE PLAIN TWIN'S TIMES, of the shipped build, into `out`."""
+    out.write_text(json.dumps(times(_built(arm, cell, stamped=False), reps), indent=1, sort_keys=True) + "\n")
+    return 0
+
+
+def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path) -> int:
+    """THE STAMPED TASK: the stamped variant's times, then one call recorded, a record a stamped launch with its twin."""
+    import torch
+
+    built = _built(arm, cell, stamped=True)
+    mine = times(built, reps, _rows(ROWS))
+    listed = [line.split() for line in torch.ops.fsla.fsla_trace_launches().splitlines()]
+    rows = _rows(sum(int(blocks) * int(warps) for _, _, blocks, warps in listed))
+    _call(built, rows)
+    launched = by_function([line.split()[0] for line in torch.ops.fsla.fsla_trace_launches().splitlines()])
+    host = rows.cpu()
+    for i, (twin_plain, twin_stamped) in enumerate(twins(json.loads(plain.read_text()), mine, launched)):
+        if not torch.ops.fsla.fsla_trace_write(host, i, f"launch{i}", twin_plain, twin_stamped):
+            raise SystemExit("perf_run: the stamped task wrote no record: run it under `warpline run --stamps`")
+    recorded.write_text(json.dumps(launched) + "\n")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="the profiled run, and a run manifest a launch")
+    r = sub.add_parser("run", help="the profiled run, the twin's times and the stamped run, and a run manifest a launch")
     r.add_argument("arm")
     r.add_argument("cell")
-    r.add_argument("-o", "--out", required=True, type=Path, help="the run's directory (warpline's: made, refused when not empty)")
+    r.add_argument("-o", "--out", required=True, type=Path, help="the runs' directory (made, refused when it exists)")
     r.add_argument("--work", help="the work function's stem whose floor names the metrics (default: the arm)")
     r.add_argument("--rates", default=RATES, help=f"the card's rates the floor's metrics are read at (default {RATES})")
     r.add_argument("--metrics", type=lambda text: text.split(","),
                    help="the metrics to collect, a comma list, in place of the floor's (a cell its work function does not price)")
-    t = sub.add_parser("launch", help="the task the runner starts")
+    r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
+    t = sub.add_parser("launch", help="the profiled task the runner starts")
     t.add_argument("arm")
     t.add_argument("cell")
+    m = sub.add_parser("time", help="the plain twin's times, of the shipped build")
+    m.add_argument("arm")
+    m.add_argument("cell")
+    m.add_argument("--reps", type=int, default=REPS)
+    m.add_argument("--out", required=True, type=Path)
+    s = sub.add_parser("stamped", help="the stamped task the runner starts")
+    s.add_argument("arm")
+    s.add_argument("cell")
+    s.add_argument("--plain", required=True, type=Path, help="the shipped build's times (`time`)")
+    s.add_argument("--reps", type=int, default=REPS)
+    s.add_argument("--launches", required=True, type=Path, help="where the launches it recorded are written")
     a = parser.parse_args()
-    return run(a.arm, a.cell, a.out, a.rates, a.metrics, a.work) if a.cmd == "run" else launch(a.arm, a.cell)
+    if a.cmd == "run":
+        return run(a.arm, a.cell, a.out, a.rates, a.metrics, a.work, a.reps)
+    if a.cmd == "launch":
+        return launch(a.arm, a.cell)
+    if a.cmd == "time":
+        return time_task(a.arm, a.cell, a.reps, a.out)
+    return stamped_task(a.arm, a.cell, a.plain, a.reps, a.launches)
 
 
 if __name__ == "__main__":

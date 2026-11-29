@@ -68,6 +68,8 @@ f-string prefixes resolved) and shell expansions.
   - The root of fsla-devtools' module a test tier hands its tests, whose `pins/` they read (`FSLA_DEVTOOLS`).
   - The directory that holds warpline's Python package, which the `lab` run target hands the lab and the lab's graph
     actions carry (`FSLA_WARPLINE_PYTHON`).
+  - The directory that holds the library's stamped variant as the plugin's package, which the `perf_run` run target hands
+    its stamped task (`FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../common/trace.md#the-stamped-variant)).
   - pytest-xdist's worker id.
   - The agent harness's campaign directory.
   - The login name printed into the sudoers rule `bazel run //:clock` suggests (`USER`).

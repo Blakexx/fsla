@@ -7,6 +7,7 @@
 #include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
 #include "common/structure_switch.cuh"
+#include "common/trace.cuh"
 #include "plan/leaf_groups.h"
 #include "plan/levels.h"
 #include "plan/mask_prepare_layout.h"
@@ -321,10 +322,12 @@ template <class Bt>
 __global__ __launch_bounds__(kThreads, 1) void mask_prepare_kernel(const __grid_constant__ Args a,
                                                                    const std::uint8_t* density,
                                                                    std::uint8_t* workspace) {
+  trace::edge<warpline::kLaunchBegin>();
   //: the window is the card's: a constant of the build
   mask_prepare_cta<kWindowWords<Bt>>(a, density, workspace, static_cast<int>(blockIdx.x),
                                      Smem<Bt>::template get<Handed>(),
                                      Smem<Bt>::template get<Formed>());
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 //: the grid a side needs: a CTA a (batch-head, window)

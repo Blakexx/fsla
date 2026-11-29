@@ -19,6 +19,7 @@
 #include "common/select.cuh"
 #include "common/smem_layout.cuh"
 #include "common/arm_switch.cuh"
+#include "common/trace.cuh"
 #include "entmax.cuh"
 #include "factor.cuh"
 #include "factor_backward_selection.inc"
@@ -61,6 +62,7 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
                       OutT* __restrict__ values_second, int32_t* __restrict__ support_words,
                       int tokens, int heads, LevelTable table, Strides sz, Strides sv, Strides sv2,
                       Strides ssup) {
+  trace::edge<warpline::kLaunchBegin>();
   constexpr int LOGICAL_PER_BLOCK = BLOCK_THREADS / LW;
   constexpr int ITERS = (WORD_TOKENS + LOGICAL_PER_BLOCK - 1) / LOGICAL_PER_BLOCK;
 
@@ -152,6 +154,7 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
                     + (support_base + col) * ssup.col] = (int32_t)acc;
     }
   }
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 //: A LOGICAL WARP'S SUM, in every one of its lanes: a butterfly over the lane bits below `LW`, the whole warp shuffling -- see docs/internals/entmax/factor.md#backward-stages
@@ -237,6 +240,7 @@ factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restric
 
   //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/internals/entmax/factor.md#backward-stages
   if (logical >= WORD_TOKENS) return;
+  trace::edge<warpline::kLaunchBegin>();
 
   //: THE SUPPORT WORDS of the block's 32 tokens, a column each, read once -- see docs/internals/entmax/factor.md#backward-stages
   uint32_t wword[IPT];
@@ -299,6 +303,7 @@ factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restric
     rz += LOGICAL_PER_BLOCK * sdz.token;
     token += LOGICAL_PER_BLOCK;
   }
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 // ---------------------------------------------------------------------------
@@ -309,6 +314,7 @@ __global__ __launch_bounds__(BLOCK_THREADS, EntmaxPlan<Bt::build>::kMinBlocks) v
 softmax_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ values,
                        OutT* __restrict__ values_second, int tokens, int heads, LevelTable table,
                        Strides sz, Strides sv, Strides sv2) {
+  trace::edge<warpline::kLaunchBegin>();
   constexpr int LOGICAL_PER_BLOCK = BLOCK_THREADS / LW;
   constexpr int ITERS = (WORD_TOKENS + LOGICAL_PER_BLOCK - 1) / LOGICAL_PER_BLOCK;
   using WarpRedF = cub::WarpReduce<float, LW>;
@@ -365,6 +371,7 @@ softmax_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ val
         store_value(values_second, addr(sv2, stream, token, value_base + col), p);
     }
   }
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 template <class Bt, int LW, int IPT, typename LogitT, typename OutT>
@@ -393,6 +400,7 @@ softmax_backward_kernel(const OutT* __restrict__ values, const OutT* __restrict_
 
   //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/internals/entmax/factor.md#backward-stages
   if (logical >= WORD_TOKENS) return;
+  trace::edge<warpline::kLaunchBegin>();
 
   //: A STAGE AHEAD: a trip takes its token's terms from what the last trip loaded, issues the next token's loads, then reduces and stores -- see docs/internals/entmax/factor.md#backward-stages
   const int t0 = word * WORD_TOKENS;
@@ -436,6 +444,7 @@ softmax_backward_kernel(const OutT* __restrict__ values, const OutT* __restrict_
     rz += LOGICAL_PER_BLOCK * sdz.token;
     token += LOGICAL_PER_BLOCK;
   }
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 // ---------------------------------------------------------------------------
@@ -463,6 +472,7 @@ void launch_factor_forward_at(const Tensor& logits, Tensor& values,
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
   const auto kernel = factor_forward_kernel<Bt, LW, IPT, ALPHA15, LogitT, OutT>;
+  trace::bind(stream, "factor_forward_kernel", grid, BLOCK_THREADS);
   kernel<<<grid, BLOCK_THREADS, ForwardSmem<Bt, LW, IPT>::bytes, stream>>>(
       (const LogitT*)logits.data_ptr(), (OutT*)values.data_ptr(), ptr_or_null<OutT>(values_second),
       support.mutable_data_ptr<int32_t>(), tokens, heads, table, five_logits(logits, heads),
@@ -501,6 +511,7 @@ void launch_factor_backward_at(const Tensor& values, const Tensor& support, cons
   const int n_streams = d_logits.size(0) * heads, tokens = d_logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
+  trace::bind(stream, "factor_backward_kernel", grid, BLOCK_THREADS);
   factor_backward_kernel<Bt, LW, IPT, ALPHA15, LogitT, OutT><<<grid, BLOCK_THREADS, 0, stream>>>(
       (const OutT*)values.data_ptr(), support.mutable_data_ptr<int32_t>(),
       (const OutT*)d_values.data_ptr(), ptr_or_null<const OutT>(d_values_second),
@@ -540,6 +551,7 @@ void launch_softmax_forward_at(const Tensor& logits, Tensor& values,
   const int n_streams = logits.size(0) * heads, tokens = logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
+  trace::bind(stream, "softmax_forward_kernel", grid, BLOCK_THREADS);
   softmax_forward_kernel<Bt, LW, IPT, LogitT, OutT><<<grid, BLOCK_THREADS, 0, stream>>>(
       (const LogitT*)logits.data_ptr(), (OutT*)values.data_ptr(), ptr_or_null<OutT>(values_second),
       tokens, heads, table, five_logits(logits, heads), five(values), five_or_zero(values_second));
@@ -574,6 +586,7 @@ void launch_softmax_backward_at(const Tensor& values, const Tensor& d_values,
   const int n_streams = d_logits.size(0) * heads, tokens = d_logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
+  trace::bind(stream, "softmax_backward_kernel", grid, BLOCK_THREADS);
   softmax_backward_kernel<Bt, LW, IPT, LogitT, OutT><<<grid, BLOCK_THREADS, 0, stream>>>(
       (const OutT*)values.data_ptr(), (const OutT*)d_values.data_ptr(),
       ptr_or_null<const OutT>(d_values_second), (LogitT*)d_logits.data_ptr(), tokens, heads, table,

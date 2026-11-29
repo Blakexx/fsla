@@ -159,7 +159,7 @@ def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_run
         bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
         assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/rates/h100-80gb-hbm3.json"
         assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
-        assert test["manifests"] == [f"{name}.run.manifest.json", f"{name}.profiled.run.manifest.json"]
+        assert test["manifests"] == [f"{name}.stamped.run.manifest.json", f"{name}.profiled.run.manifest.json"]
         assert test["tags"] == ["manual"]
         assert not (WIRING / test["manifests"][0]).exists()
 

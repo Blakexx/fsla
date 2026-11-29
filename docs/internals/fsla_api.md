@@ -45,6 +45,7 @@ reaches into the module itself.
 | the planner's descriptor | `fsla_call_facts`, `fsla_descriptor`, `fsla_owed_kernels` |
 | the segments of a call | `fsla_segment_plan` (`fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]`: the steps and the tokens a step, and a head block's sequences and write heads, a maximum 0 no limit), `fsla_step_bytes` (`fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]`: a step's workspace and operand bytes), `fsla_step_policy` (`fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]`: a step's most tokens and most write heads under `limit` bytes, 0 for no limit); [`common/plan/segments.md`](common/plan/segments.md#entries) |
 | the T=1 decode path | `fsla_decode_forward`, `fsla_decode_launch`, `fsla_decode_build_stamp`, `fsla_decode_arms` |
+| the stamped variant's rows and records (`--//:stamped` alone: the shipped build registers none) | `fsla_trace_bind`, `fsla_trace_launches`, `fsla_trace_write` ([`common/trace.md`](common/trace.md#ops)) |
 
 Every operator that launches a kernel opens with `check_arch_table()`, the closed-world refusal of an architecture the
 binary was never measured on ([`common/arch_runtime.md`](common/arch_runtime.md)). A schema names every argument, so

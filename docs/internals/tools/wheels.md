@@ -8,7 +8,8 @@ runfiles.
 ## The refusals
 
 A wheel names a commit, so the tool refuses before it packages anything: a tree with changes (`_clean_commit`); and a
-record that is not this version's build under this toolchain, or is an iteration build (`_verify`).
+record that is not this version's build under this toolchain, or is an iteration build, or is the stamped variant
+(`--//:stamped`, a measurement's binary: [`common/trace.md`](../common/trace.md#the-stamped-variant)) (`_verify`).
 
 ## The packages
 

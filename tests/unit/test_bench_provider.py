@@ -34,7 +34,7 @@ def binary(monkeypatch):
     monkeypatch.setattr(provider, "_declared_families", lambda: ["decode"])
     monkeypatch.setattr(provider, "_declared", lambda family: declared_decode)
     #: a full-contract build's record, planted as the tables are
-    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "ptxas": "x"})
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": False, "ptxas": "x"})
     return tables
 
 
@@ -67,6 +67,17 @@ def test_a_binary_built_under_a_narrowed_contract_is_refused_though_its_own_tabl
     monkeypatch.setattr(provider, "_build_config", lambda: {})
     with pytest.raises(RuntimeError, match="no build record"):
         provider.arms(by_name(DECODE_CELL))
+
+
+def test_a_timing_entry_times_the_shipped_build_and_a_stamped_task_the_stamped_variant(binary, monkeypatch):
+    #: the stamped variant (`--//:stamped`) is a measurement's binary: a timing entry refuses it, a stamped run's task asks for it
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": True})
+    with pytest.raises(RuntimeError, match="is the stamped variant.*a timing entry times the shipped build"):
+        provider.arms(by_name(DECODE_CELL))
+    assert "decode_step" in provider.arms(by_name(DECODE_CELL), stamped=True)
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": False})
+    with pytest.raises(RuntimeError, match="is the shipped build.*a stamped run times the stamped variant"):
+        provider.arms(by_name(DECODE_CELL), stamped=True)
 
 
 def test_a_subject_applies_by_the_cells_facts_never_its_name():

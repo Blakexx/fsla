@@ -57,14 +57,35 @@ that is also profiled is timed under the profiler's conditions, so the two are s
 Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
 stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
-A library kernel's PROFILED run on a perf cell is `bazel run //tools:perf_run -- run <arm> <cell> -o DIR`
-([`tools/perf_run.py`](../../../tools/perf_run.py)): the arm built on the central cell as a timing entry builds it
-(`measure.provider.timed`), its first launch outside the region and one launch inside it (`cudaProfilerStart` and
-`cudaProfilerStop` through torch), under `warpline run --profile` with the metrics the kernel's floor on the cell expects
-(`warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or `--work`'s: `entmax_solve`'s
-`factor_forward`); each launch the region captured is written as its run manifest, `DIR/launch<i>.run.manifest.json`
-(`run-manifest --place K --launch I`), and the gate's `<name>.profiled.run.manifest.json` is its kernel's launch's. Its STAMPED run has no maker yet: no kernel of the library carries warpline's stamps,
-so no run of one writes `launch/grid_ns`. Decode's step has a further gap: its work function prices a routing of fixed live
+A library kernel's runs on a perf cell are one `bazel run //tools:perf_run -- run <arm> <cell> -o DIR`
+([`tools/perf_run.py`](../../../tools/perf_run.py)), in one session on the card. The arm is built on the central cell as a
+timing entry builds it (`measure.provider.timed`). The command makes three things, in order:
+- THE PROFILED RUN, of the shipped build, in `DIR/profiled`. The arm's first launch runs outside the region and one launch inside
+  it (`cudaProfilerStart` and `cudaProfilerStop` through torch), under `warpline run --profile`. The metrics are those the
+  kernel's floor on the cell expects: `warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or
+  `--work`'s (`entmax_solve`'s `factor_forward`). Each launch the region captured is written as its run manifest,
+  `DIR/profiled/launch<i>.run.manifest.json` (`run-manifest --place K --launch I`).
+- THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`. Each kernel's median device time over `--reps` calls of the shipped build,
+  read from torch's profiler.
+- THE STAMPED RUN, of the stamped variant, in `DIR/stamped`. The stamped variant is `//:library_stamped`, the library built
+  under `--//:stamped`, which compiles in each library kernel's launch edges
+  ([`common/trace.md`](../common/trace.md#the-stamped-variant)). The production build carries none, and its clock gate refuses
+  any clock read but the clock instrument's (Blake, 2026-11-29: "i thought they are supposed to generally eb controlled by a
+  compile flag so in actual prod they arent used"). The run is made by `warpline run --stamps`. Its task first takes the
+  stamped variant's own times over the same calls, then makes one call with the rows bound. Each stamped launch's record,
+  `DIR/stamped/records/launch<i>.record.json`, is written by warpline's host writer. Its `twin` holds the plain kernel's time
+  and the stamped kernel's, measured in this session. Its run manifest, `DIR/stamped/launch<i>.run.manifest.json`
+  (`run-manifest --record R --place K`), is placed at the profiled launch of the same function and ordinal, so the gate judges
+  the two runs as one kernel. That manifest's `launch/grid_ns` is the figure the bound is on.
+
+A gate's `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json` are its kernel's launch's two manifests.
+warpline judges the twin, and fsla compares nothing. One gap is warpline's at the pinned commit: a twin is read by `merge`
+(which flags it) and by `summary` over several records, but not by `run-manifest`, so a kernel's floor gate does not see its
+stamped run's twin. The library kernels' records carry only the launch's edges, with no window, and `python -m warpline set`
+compares variants by their windows, so it cannot take them either. Until a run manifest carries the twin as a figure a bound
+names, the twin is in the stored record and nothing judges it.
+
+Decode's step has a further gap: its work function prices a routing of fixed live
 digits (`k<N>`), and the central cells the step runs on (a layer cell with decode steps) are entmax and softmax routings,
 which it refuses, so its profiled run there takes `--metrics` and no bound judges it until a cell both hold exists.
 
@@ -89,7 +110,7 @@ work function ([`measure/floors/decode_step_work.py`](../../../measure/floors/de
 (`factor_forward_work.py`, `factor_backward_work.py`, `softmax_forward_work.py`, `softmax_backward_work.py`, their launches on a
 cell `entmax_plan.py`'s, on `layer-alt-entmax1.5-64x64-T2048`) and the mask-preparation pass (`mask_prepare_work.py`, on
 `carry-alt-k4-256x256-T65536`) have their work functions and their gates, `manual` while the run manifests they name are owed
-(one H100 hold, the kernels stamped): each declares its bytes and its warp instructions by class, read block by block from its
+(one H100 hold: `perf_run`'s runs, the stamped variant's among them): each declares its bytes and its warp instructions by class, read block by block from its
 arm's SASS (`bazel build //csrc/fsla:<unit>_sass`) on the path the cell takes, since warpline's counters hold
 `sm__inst_executed.sum` on every profiled run, and each refuses a cell or an arm it has no counted path for. Each states its
 L2-residency risk: at those cells a launch's bytes fit the H100's L2. The three stamp and clock kernels are exempt: one tiny

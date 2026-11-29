@@ -7,11 +7,11 @@
     bazel run //:ratify -- --census             # every shipped instantiation's registers and spills (docs/ratification.md)
 """
 
-load("@bazel_skylib//rules:common_settings.bzl", "string_flag", "string_list_flag")
+load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "string_list_flag")
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TOOLCHAIN", "TORCH", "TORCH_CUDA")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
-load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "tool_run", "tool_test", "tree_part", "tree_test")
+load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
@@ -43,6 +43,22 @@ string_flag(
     visibility = ["//visibility:public"],
 )
 
+#: THE STAMPED VARIANT (warpline's guide section 2: a compile-time switch, never a run-time branch): `--//:stamped` compiles each
+#: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (`tools/perf_run.py`); the
+#: default, the shipped build, carries none, and its clock gate refuses any clock read but the clock kernel's
+#: (docs/internals/common/trace.md#the-stamped-variant)
+bool_flag(
+    name = "stamped",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "stamped_build",
+    flag_values = {":stamped": "true"},
+    visibility = ["//visibility:public"],
+)
+
 fsla_extension(
     name = "library",
     cxx11_abi = CXX11_ABI,
@@ -65,6 +81,14 @@ fsla_extension(
         "//csrc/fsla:stamp_unit",
         "//csrc/fsla:units",
     ],
+)
+
+#: THE STAMPED VARIANT beside the shipped build (`bazel build //:library_stamped`): `//:library` under `--//:stamped`, laid out as the
+#: plugin's package, the binary of a perf-cell run's stamped task (`//tools:perf_run`, docs/internals/tools/floor.md#the-runs)
+stamped_library(
+    name = "library_stamped",
+    library = ":library",
+    visibility = ["//tools:__pkg__"],
 )
 
 #: the `fsla` package and the plugin package's source half (`fsla_cu13/__init__.py`; the library is its built half), as

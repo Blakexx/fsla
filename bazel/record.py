@@ -34,6 +34,8 @@ def main() -> int:
     ap.add_argument("--archs", required=True)
     ap.add_argument("--table", action="append", default=[], metavar="FAMILY=PATH", help="a family's generated table")
     ap.add_argument("--contract", default="full", help="the build's contract: `full`, or the narrowed contract it names")
+    ap.add_argument("--stamped", required=True, choices=("True", "False"),
+                    help="the stamped variant (`--//:stamped`): the library kernels' launch edges compiled in, for measurement alone")
     ap.add_argument("--torch", required=True, help="the environment's torch version")
     ap.add_argument("--torch-cuda", required=True, help="the CUDA release the environment's torch was built for")
     ap.add_argument("--cxx11-abi", required=True, choices=("True", "False"))
@@ -53,6 +55,7 @@ def main() -> int:
     a.out.write_text(build_record.render(build_record.config(
         version=build_record.version(ROOT / "fsla" / "__init__.py"), archs=archs,
         iteration=arms.is_iteration(a.contract, archs, built),
+        stamped=a.stamped == "True",
         toolchain=toolchain.name,
         ptxas=ptxas, torch=a.torch, cxx11_abi=a.cxx11_abi == "True",
         cutlass_pin=cutlass)))

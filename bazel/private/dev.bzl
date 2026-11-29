@@ -49,8 +49,8 @@ _LAB_RUN = """\
 #!/bin/bash
 # a tool that reads compiled code through warpline or the lab's records, as a run target (bazel/defs.bzl's lab_run): {tool} in the checkout, on the
 # checkout's own venv, handed the pinned data's root (`FSLA_DATA`, measure/data.py), the directory that holds the `warpline` package (the checker, and
-# the library that reads the traced rows) and, for an experiment's run, the directory its build lies in and the workspace's stamp, each by its
-# resolved path (the runfiles' links do not outlive the run)
+# the library that reads the traced rows), for an experiment's run the directory its build lies in and the workspace's stamp, and for a
+# stamped run the directory of the library's stamped variant, each by its resolved path (the runfiles' links do not outlive the run)
 set -euo pipefail
 checkout="${{BUILD_WORKSPACE_DIRECTORY:?run through bazel run}}"
 data="$(dirname "$(readlink -f {data})")"
@@ -61,7 +61,7 @@ if [ ! -x "$venv/bin/python" ]; then
 fi
 cd "$checkout"
 export FSLA_DATA="$data"
-{warpline}exec "$venv/bin/python" {tool} {experiment}"$@"
+{warpline}{stamped}exec "$venv/bin/python" {tool} {experiment}"$@"
 """
 
 def _lab_run_impl(ctx):
@@ -79,6 +79,13 @@ def _lab_run_impl(ctx):
         label = "@%s//%s:%s" % (ctx.attr.workspace, ctx.label.package, ctx.label.name)
         experiment = '--built "$built" --stamp "$stamp" --label %s %s ' % (shell.quote(label), shell.quote(name))
         files = files + ctx.files.experiment + [ctx.file.stamp]
+    stamped = ""
+    if ctx.attr.stamped:
+        library = [f for f in ctx.files.stamped if f.basename == "_C.abi3.so"]
+        if len(library) != 1:
+            fail("%s: `stamped` is the stamped variant's package (`stamped_library`), which holds one `_C.abi3.so`" % ctx.label)
+        stamped = 'export FSLA_STAMPED_LIBRARY="$(dirname "$(dirname "$(readlink -f %s)")")"\n' % shell.quote(library[0].short_path)
+        files = files + ctx.files.stamped
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, _LAB_RUN.format(
         tool = shell.quote(ctx.attr.tool),
@@ -87,6 +94,7 @@ def _lab_run_impl(ctx):
         warpline = 'export FSLA_WARPLINE_PYTHON="$(dirname "$(dirname "$package")")"\n' if package else "",
         built = built,
         experiment = experiment,
+        stamped = stamped,
     ), is_executable = True)
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files + [ctx.file.data]))]
 
@@ -99,6 +107,7 @@ lab_run = rule(
         "tool": attr.string(default = "tools/lab.py", doc = "the tree's tool that reads compiled code through the checker, or the lab's records"),
         "experiment": attr.label(doc = "an experiment's target (`lab_experiment`): its build, in the runfiles, is what the lab runs and reads"),
         "stamp": attr.label(allow_single_file = True, doc = "the workspace's stamp (`workspace_stamp`), the commit an experiment's run is stored against"),
+        "stamped": attr.label(doc = "the stamped variant's package (`stamped_library`): the directory that holds it is handed in as `FSLA_STAMPED_LIBRARY`, the binary a stamped run's task imports"),
         "workspace": attr.string(doc = "the repository's module name (`native.module_name()`): an experiment's run stores its samples at `@<workspace>//<package>:<name>`, its own label"),
     },
     doc = "The lab (`tools/lab.py`, or `tool`: the floor model) run by `bazel run` in the checkout, handed the " +

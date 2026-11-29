@@ -143,6 +143,30 @@ def _sass_gate(ctx, so, stem):
     )
     return [c.report for c in checks] + [ptx], [c.manifest for c in checks]
 
+def _clock_gate(ctx, so, stem):
+    """THE CLOCK GATE on the linked library `so` (`bazel/clock_gate.py`, docs/internals/common/trace.md#the-clock-gate): the shipped
+    build reads no clock but the clock instrument's, and the stamped variant (`--//:stamped`) reads both clocks in each stamped kernel.
+    A refusal fails its action, so the library's build. Returns the verdict (`<stem>.txt`)."""
+    verdict = ctx.actions.declare_file(stem + ".txt")
+    args = ctx.actions.args()
+    args.add(ctx.file._clock_gate)
+    args.add("--cuobjdump", ctx.file._cuobjdump)
+    args.add("--nvdisasm", ctx.file._nvdisasm)
+    args.add("--cuxxfilt", ctx.file._cuxxfilt)
+    args.add("--so", so)
+    args.add("--stamped", str(setting_value(ctx, "_stamped")))
+    args.add("--out", verdict)
+    ctx.actions.run(
+        executable = ctx.file._python,
+        arguments = [args],
+        inputs = python_inputs(ctx.attr._python, [so, ctx.file._clock_gate] + ctx.files._gate_sources),
+        tools = [ctx.file._cuobjdump, ctx.file._nvdisasm, ctx.file._cuxxfilt],
+        outputs = [verdict],
+        mnemonic = "FslaClockGate",
+        progress_message = "The clock gate on %{label}'s library",
+    )
+    return verdict
+
 #: the SASS gate's inputs, every library rule's: warpline's check (`WARPLINE_CHECK_ATTRS`), the graph's disassemblers, and what the
 #: declarations are written from
 _SASS_GATE_ATTRS = WARPLINE_CHECK_ATTRS | {
@@ -187,7 +211,11 @@ def _extension_impl(ctx):
 
     #: THE BINARY GATES, on the linked library: the SASS gate (with rule 2), and the arm table with its coverage sweep (the binary
     #: asked what it carries)
-    sass_verdicts, manifests = _sass_gate(ctx, so, "fsla_cu13/sass_gate")
+    #: the stamped variant (`--//:stamped`) is a measurement's binary, not the shipped one: the SASS gate's declarations are the shipped
+    #: kernels' and its manifests the shipped build's, so it is not run there; the stamps' cost is its twin's to judge
+    #: (docs/internals/common/trace.md#the-stamped-variant)
+    sass_verdicts, manifests = ([], []) if setting_value(ctx, "_stamped") else _sass_gate(ctx, so, "fsla_cu13/sass_gate")
+    clock_verdict = _clock_gate(ctx, so, "fsla_cu13/clock_gate")
     arm_verdict = ctx.actions.declare_file("fsla_cu13/arm_gate.txt")
     headers = {family: [f for f in ctx.files._headers if f.basename == "%s_selection.inc" % family][0] for family in ARM_FAMILIES}
     stub = [f for f in ctx.files._runtime_libs if f.path.endswith("stubs/libcuda.so")][0]
@@ -212,7 +240,7 @@ def _extension_impl(ctx):
         progress_message = "The arm table and its coverage sweep on %{label}'s library",
     )
 
-    verdicts = sass_verdicts + [arm_verdict]
+    verdicts = sass_verdicts + [clock_verdict, arm_verdict]
     install = ctx.actions.declare_file(ctx.label.name + "_install.sh")
     installed = [f for f in ctx.files._headers if f.extension in ("inc", "py")]
     ctx.actions.write(install, _INSTALL.format(headers = " ".join([f.short_path for f in installed])), is_executable = True)
@@ -250,6 +278,7 @@ fsla_extension = rule(
         "_record_sources": attr.label(default = "//bazel:record_sources"),
         "_sources": attr.label(default = "//bazel:generator_sources"),
         "_arm_gate": attr.label(default = "//bazel:gates.py", allow_single_file = True),
+        "_clock_gate": attr.label(default = "//bazel:clock_gate.py", allow_single_file = True),
         "_headers": attr.label(default = "//csrc/fsla:generated"),
         "_cc_toolchain": attr.label(default = "@rules_cc//cc:current_cc_toolchain"),
         "_allowlist_function_transition": attr.label(default = "@bazel_tools//tools/allowlists/function_transition_allowlist"),

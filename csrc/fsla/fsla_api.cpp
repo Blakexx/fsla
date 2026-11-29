@@ -18,6 +18,7 @@
 #include "common/build_stamp.cuh"
 #include "common/select.cuh"
 #include "common/torch_seam.cuh"
+#include "common/trace.h"
 #include "plan/prefill_launch.h"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
@@ -39,6 +40,31 @@ std::tuple<int64_t, std::string, int64_t> device_card_op(int64_t device) {
   return {c.cc, denseref::arch::kFamilyNames[static_cast<int>(c.traits.family)],
           fsla::plan::prefill_window(facts)};
 }
+
+#if FSLA_STAMPED
+//: THE STAMPED VARIANT'S OPS (`common/trace.h`): its rows bound, its launches listed, a launch's record written into the run
+//: -- see docs/internals/common/trace.md#ops
+void trace_bind_op(Tensor& rows) {
+  STD_TORCH_CHECK(rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
+                      && rows.dim() == 2 && rows.size(1) == 2 * fsla::trace::kCap,
+                  "the stamp rows are a contiguous CUDA int32 [rows, ", 2 * fsla::trace::kCap,
+                  "] tensor, got ", fsla::shape(rows.sizes()));
+  fsla::trace::bind_rows(reinterpret_cast<warpline::Entry*>(rows.mutable_data_ptr()), rows.size(0));
+}
+
+std::string trace_launches_op() { return fsla::trace::launches(); }
+
+bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double plain,
+                    double recorded) {
+  STD_TORCH_CHECK(!rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
+                      && rows.dim() == 2 && rows.size(0) == fsla::trace::bound().capacity
+                      && rows.size(1) == 2 * fsla::trace::kCap,
+                  "the rows are the bound buffer's host copy, int32 [",
+                  fsla::trace::bound().capacity, ", ", 2 * fsla::trace::kCap, "]");
+  return fsla::trace::write_record(reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()),
+                                   launch, name, plain, recorded);
+}
+#endif
 
 }  // namespace
 
@@ -99,6 +125,13 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("fsla_decode_build_stamp() -> int");
   m.def("fsla_decode_launch(int[] descriptor, int device) -> int[]");
   m.def("fsla_decode_arms() -> int[][]");
+
+#if FSLA_STAMPED
+  // ---- the stamped variant's rows and records (--//:stamped alone) ---------
+  m.def("fsla_trace_bind(Tensor(a!) rows) -> ()");
+  m.def("fsla_trace_launches() -> str");
+  m.def("fsla_trace_write(Tensor rows, int launch, str name, float plain, float recorded) -> bool");
+#endif
 }
 
 STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
@@ -128,6 +161,11 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));
+#if FSLA_STAMPED
+  m.impl("fsla_trace_bind", TORCH_BOX(&trace_bind_op));
+  m.impl("fsla_trace_launches", TORCH_BOX(&trace_launches_op));
+  m.impl("fsla_trace_write", TORCH_BOX(&trace_write_op));
+#endif
 }
 
 // THE MODULE OBJECT: importing `fsla_cu13._C` loads this library, whose static registrations above run on load. The module

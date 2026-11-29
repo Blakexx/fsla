@@ -407,6 +407,8 @@ _PROFILER = clause("a", "THE PROFILER, on the host that grants its counters")
 ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("bazel/cuda_compile.py", "main", "nvcc"): _CUDA_UNIT,
     ("bazel/cuda_compile.py", "main", "temporary directory"): _CUDA_UNIT,
+    ("bazel/clock_gate.py", "main", "cuobjdump"): rule("bazel/private/extension.bzl `_clock_gate`, whose action is this script, on the graph's cuobjdump",
+                                                       "THE CLOCK GATE on a linked library (bazel/private/extension.bzl's `_clock_gate`)"),
     ("tools/lab_facts.py", "main", "cuobjdump"): _LAB,
     ("tools/lab_facts.py", "main", "nvdisasm"): _LAB,
     ("tools/lab_facts.py", "main", "nvcc"): _LAB,

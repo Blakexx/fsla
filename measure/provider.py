@@ -36,8 +36,9 @@ CHECKOUT = Path(os.path.abspath(__file__)).parents[1]
 
 def timed(cell, params):
     """A TIMING ENTRY'S EXECUTOR: the arm `params["arm"]` names, on the cell; a cell this tree runs no such arm on is
-    refused, naming the arms it runs there."""
-    offered = arms(cell)
+    refused, naming the arms it runs there. `params["stamped"]`, true only in a perf-cell run's stamped task
+    (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it."""
+    offered = arms(cell, stamped=bool(params.get("stamped", False)))
     if params["arm"] not in offered:
         raise LookupError(f"{cell.name}: this tree runs no arm {params['arm']} there; it runs {sorted(offered)}")
     return offered[params["arm"]]()
@@ -51,11 +52,12 @@ def read_clock() -> float | None:
     return carry.sm_clock_ghz()
 
 
-def arms(data) -> dict:
-    """Every arm this checkout runs on a cell's data, each as a builder; raises to refuse the cell."""
+def arms(data, stamped: bool = False) -> dict:
+    """Every arm this checkout runs on a cell's data, each as a builder; raises to refuse the cell. `stamped`: the binary
+    must be the stamped variant (`--//:stamped`); by default it must be the shipped build."""
     from measure.subjects import SUBJECTS, applicable
 
-    _refuse_an_iteration_binary()
+    _refuse_an_iteration_binary(stamped)
     _refuse_a_partial_binary()
     if data.kind not in ("carry", "layer"):
         raise TypeError(f"fsla's runner takes a central carry cell or layer cell, got a {data.kind} cell")
@@ -99,9 +101,11 @@ def _build_config() -> dict:
     return BUILD_CONFIG
 
 
-def _refuse_an_iteration_binary() -> None:
+def _refuse_an_iteration_binary(stamped: bool) -> None:
     """A binary built under a non-default `--//:contract` (or other than the built architectures) is refused: its generated
-    arm table is its own narrowed one, so the declared-against-built comparison below cannot see that it is partial."""
+    arm table is its own narrowed one, so the declared-against-built comparison below cannot see that it is partial. A binary
+    whose record's `stamped` is not the one asked for is refused: a timing entry times the shipped build, never the stamped
+    variant, and a stamped run's task never times the shipped one in its place."""
     record = _build_config()
     if not record:
         raise RuntimeError("this binary carries no build record (fsla_cu13/_build_config.py), so it cannot state that it was built "
@@ -110,6 +114,10 @@ def _refuse_an_iteration_binary() -> None:
         raise RuntimeError("this binary is an iteration build (its build record's `iteration` is set: a narrowed --//:contract or "
                            "other architectures than the built set), a subset of the tree; measure a build under the full contract "
                            "(`bazel run //:library`, no --//:contract)")
+    if record.get("stamped", True) != stamped:
+        raise RuntimeError(f"this binary is {'the stamped variant' if record.get('stamped', True) else 'the shipped build'} (its build "
+                           f"record's `stamped`), and {'a stamped run' if stamped else 'a timing entry'} times "
+                           f"{'the stamped variant (`--//:stamped`)' if stamped else 'the shipped build (no --//:stamped)'}")
 
 
 def _carried(family: str) -> tuple:

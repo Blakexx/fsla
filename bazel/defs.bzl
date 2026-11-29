@@ -3,13 +3,13 @@
 (`headers.bzl`), the library with its SASS and arm gates (`extension.bzl`, docs/build-graph.md#compile), ratify's census
 and run (`ratify.bzl`), the wheels (`wheels.bzl`), the committed files (`committed.bzl`), the checkout's run targets
 (`dev.bzl`), the unit lints and the compile database (`lints.bzl`, docs/build-graph.md#checks), the full contract
-(`contract.bzl`) and fsla-devtools' rules bound to this workspace (`wrappers.bzl`: the checks, the tiers, the timing
+and the stamped variant (`contract.bzl`) and fsla-devtools' rules bound to this workspace (`wrappers.bzl`: the checks, the tiers, the timing
 entries and sessions, the instruments and the records' stores, docs/measurement.md). The CUDA rule (`cuda.bzl`), the arm
 families (`arms.bzl`), the lab (`lab.bzl`) and the floor (`floor.bzl`) are their own files beside this one."""
 
 load("//bazel/private:committed.bzl", _committed_file = "committed_file", _lock_update = "lock_update")
 load("//bazel/private:common.bzl", _warpline_root = "warpline_root")
-load("//bazel/private:contract.bzl", _full_contract_test = "full_contract_test", _with_contract = "with_contract")
+load("//bazel/private:contract.bzl", _full_contract_test = "full_contract_test", _stamped_library = "stamped_library", _with_contract = "with_contract")
 load("//bazel/private:dev.bzl", _dev_run = "dev_run", _lab_run = "lab_run")
 load("//bazel/private:extension.bzl", _fsla_extension = "fsla_extension")
 load(
@@ -82,6 +82,7 @@ unit_lints = _unit_lints
 
 full_contract_test = _full_contract_test
 with_contract = _with_contract
+stamped_library = _stamped_library
 
 checkout_test = _checkout_test
 device_lane = _device_lane
