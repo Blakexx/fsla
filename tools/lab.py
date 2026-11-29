@@ -1256,13 +1256,6 @@ def timed(name: str, opts) -> int:
     if wrong:
         print(f"lab: {name}'s outputs are not verified, not recorded:", *wrong, sep="\n  ")
         return 1
-    why = untraced(name, (EXPERIMENTS / f"{name}.cu").read_text(), device)
-    if why:
-        print(f"lab: {name} measures a COMPOSED kernel with no traced row, not recorded (KERNEL_STANDARDS #stepped):",
-              *why, sep="\n  ")
-        print("  fix: stamp the kernel's phases through its tracer (warpline's stamps, `lab::Trace`) and record a traced "
-              "twin of its rows with `Bench::trace` (docs/internals/tools/lab.md#trace); the timeline names where its time goes")
-        return 1
     #: warpline's `check` on each traced row's record (a device run is `warpline run`'s, so warpline's package is here): a
     #: record with findings is not recorded
     if device.get("_traces"):
@@ -1302,7 +1295,8 @@ def sample(name: str, opts) -> int:
     the counted action's counters -- gated against the budgets -- or, where the row DECLARES a host that grants none
     (`--//measure/lab:no_counters=HOST`, KERNEL_STANDARDS section 16 addendum 4), the written exception naming that host;
     written as the sample directory `opts.out` (`write_row`), its provenance the stamp, the binary's digest and the
-    machine's facts as the timed action read them."""
+    machine's facts as the timed action read them. A COMPOSED kernel's row with no traced row is refused here
+    (`untraced`, KERNEL_STANDARDS #stepped): the action is handed the library's sources and the budgets it reads."""
     measured = json.loads((opts.timed / TIMED).read_text())
     arch = measured["arch"]
     exp = build(name, arch, "sample")
@@ -1314,6 +1308,14 @@ def sample(name: str, opts) -> int:
     noticed = notice_report(exp)
     if noticed:
         print("lab: toolkit notices the ledger reports (not blocking):", *noticed, sep="\n")
+    traces = _read_all(opts.timed, "trace/row", ".json")
+    why = untraced(name, (EXPERIMENTS / f"{name}.cu").read_text(), {"_traces": traces})
+    if why:
+        print(f"lab: {name} measures a COMPOSED kernel with no traced row, not recorded (KERNEL_STANDARDS #stepped):",
+              *why, sep="\n  ")
+        print("  fix: stamp the kernel's phases through its tracer (warpline's stamps, `lab::Trace`) and record a traced "
+              "twin of its rows with `Bench::trace` (docs/internals/tools/lab.md#trace); the timeline names where its time goes")
+        return 1
 
     raw, refused, profiles, launches = {}, None, [], []
     if opts.no_counters:
@@ -1341,7 +1343,7 @@ def sample(name: str, opts) -> int:
     if launches:
         body["launches"] = launches
     write_row(opts.out, name, arch, body, kind="run", run=measured["run"], blocks=measured["blocks"],
-              traces=_read_all(opts.timed, "trace/row", ".json"), profiles=profiles, variant=opts.variant,
+              traces=traces, profiles=profiles, variant=opts.variant,
               provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
                           "toolkit": body["toolkit"], "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(),
                           "inputs": measured["inputs"]})

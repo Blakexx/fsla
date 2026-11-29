@@ -283,7 +283,7 @@ def _lab_sample_impl(ctx):
     extra += ["--blocks", str(_setting(ctx, "_blocks"))] + (["--force"] if _setting(ctx, "_force") else [])
     if _setting(ctx, "_variant"):
         extra += ["--variant", _setting(ctx, "_variant")]
-    _row_action(ctx, "sample", out, extra, inputs)
+    _row_action(ctx, "sample", out, extra, inputs + ctx.files._composed)
     return [DefaultInfo(files = depset([out]))]
 
 _lab_sample = rule(
@@ -291,6 +291,7 @@ _lab_sample = rule(
     attrs = _row_attrs() | {
         "timed": attr.label(mandatory = True, doc = "the row's timed action (`<name>.timed`)"),
         "counted": attr.label(doc = "the row's counted action (`<name>.counted`); none where the row declares a host that grants no counters"),
+        "_composed": attr.label(default = "//tools:lab_composed", doc = "the library's sources and the budgets, which tell a composed kernel's row (KERNEL_STANDARDS #stepped)"),
     },
     doc = "A lab row's record (`lab.py sample`): the checks again, the budgets over the counted action's counters, and the record " +
           "as a SAMPLE DIRECTORY (fsla-devtools' store_step), at the label `record` names, which the store step stores.",

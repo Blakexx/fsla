@@ -114,8 +114,3 @@ warpline's floor is 101.9 us, `hbm.write` binding. Its `kernel_floor` waits on t
 
 [`tools/budgets/produce.json`](../../../tools/budgets/produce.json) states each component's warp instructions a CTA at the
 cell -- its trips times the SASS price of its trip, read from the built kernel -- its registers, and each phase's cycles.
-
-## The blackwell form
-
-NOT STATED: the roles, the ring and the tickets carry over; the steps become `tcgen05` into tensor memory. Designed when
-blackwell is built (ARCHITECTURE.md §9).

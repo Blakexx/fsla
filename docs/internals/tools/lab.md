@@ -276,8 +276,9 @@ the exception.
 
 <a id="composed"></a>A COMPOSED kernel's rows are read by its timeline (KERNEL_STANDARDS [#stepped](../../KERNEL_STANDARDS.md#stepped)): an experiment
 that compiles a library header whose kernel has a `tools/budgets/<k>.json`, or one defining more than one role (`<name>_role(`
-functions), is not recorded unless it holds a traced row (`untraced`, `tests/unit/test_lab_stepped.py`); the refusal names the
-header and the fix, a traced twin through the kernel's tracer and `Bench::trace`.
+functions), is not recorded unless it holds a traced row (`untraced`, `tests/unit/test_lab_stepped.py`): its `<name>.run` action,
+handed the library's sources and the budgets (`//tools:lab_composed`), refuses it, naming the header and the fix, a traced twin
+through the kernel's tracer and `Bench::trace`.
 
 An experiment that reads data -- a cell's routing, say -- has a `<name>.inputs.py` beside it whose `write(directory)`
 writes the files and returns their names. A row's device actions call it first (in the action's own directory), pass the binary

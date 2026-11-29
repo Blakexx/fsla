@@ -8,9 +8,9 @@
 // B 1, T 65,536, H_w 4, G 1, d_v 64): four level-sides' 16 KB row tiles, two masked rows' 2 KB of words, four
 // level-sides' 64 scales of 4 bytes, and 64 tokens' 128 bytes of values. ROWS: THE SLICE, a share's bytes one
 // contiguous run (the floor's form at the producer's grid); WHOLE SECTORS, the producer's regions with each scale plane
-// head-major (a share's 64 scales one 256-byte run, every 32-byte sector whole); THE PRODUCER'S OWN, its regions as
-// `docs/api.md#tile-major` lays them out (the scales token-major over the heads: a share's scale a 4-byte word every 16
-// bytes, each 32-byte sector shared by the four heads' CTAs). THE SIDE WORK, two rows more of the producer's own: the
+// head-major (a share's 64 scales one 256-byte run, every 32-byte sector whole); THE PRODUCER'S OWN, its rows as
+// `docs/api.md#tile-major` lays them out and its scales token-major over the heads (a share's scale a 4-byte word every
+// 16 bytes, each 32-byte sector shared by the four heads' CTAs). THE SIDE WORK, two rows more of the producer's own: the
 // library's stores alone (`produce_skeleton`) took 17 us more than its address pattern, so these add what that CTA does
 // beside its stores -- each share's growth part (d_v atomic adds into its write head's sums) and the CTA's tickets (the
 // masked rows' counts, its write head's sequence ticket, the launch's ticket and the density) -- once in THE LIBRARY'S
