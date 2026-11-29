@@ -18,13 +18,14 @@ NOT BUILT against this one.
   carry's operands](#fold-operands)).
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
   value, a value width other than 64, and calls of depth 3 and 4.
-- <a id="supply-open"></a>THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake: "i remember why we wanted the
-  supply warpgroup, its becasue we did not have enough registers even with the leaf-group mask pass"). The
-  mask-preparation pass stays as built: it won every shape the held experiment on the carry's mask form measured. But
-  the fold's operand code, about 105 to 110 registers, does not fit beside its 128 accumulator registers even with the
-  pass, so the accumulators are not yet set aside
-  ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)); a supply warpgroup holding that code measured
-  about four times slower, spilling at 88 registers. How the fold's supply is held is not settled.
+- <a id="supply-open"></a>THE MASK PASS STAYS AS BUILT, AND THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake:
+  "i already said keep the mask pass", and on the supply warpgroup: "i remember why we wanted the supply warpgroup, its
+  becasue we did not have enough registers even with the leaf-group mask pass"). The fold's operand code, about 105 to
+  110 registers, does not fit beside its 128 accumulator registers even with the pass, so the accumulators are not yet
+  set aside ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)). How the fold's supply is held is not
+  settled. NOT IN THE REPO: the held experiment on the carry's mask form, in which the pass as built won every measured
+  shape and a supply warpgroup holding the fold's code ran about four times slower, spilling at 88 registers -- it has
+  no lab page or record here.
 - MEASURED (an H100, cycles a window a CTA, the median): a call of no tokens 810, its hand-offs and phases stamped 1,750
   ([`lab/carry_skeleton.md`](../lab/carry_skeleton.md)); the supply and coefficients after the held climb, timed: the
   cell 4,666, the write side masked on both levels 4,291, whole on both 23,659, one digit a token on each level 4,760,
@@ -181,8 +182,9 @@ prepared leaf groups' lines ([the mask-preparation pass](mask-preparation.md#the
 | DRAIN warps, four | 32 each | TODAY 56; TARGET 88 -- what the file leaves the other two (`Registers<Bt, FOLD, READ>::kDrain`) | a batch of the panel's lines; a reader's output line is the CTA's lists' |
 
 THE REGISTERS, ONE STATEMENT: TODAY is the lab kernel's split, the one the library's code is compiled at
-(`kFoldRegs = 176, kReadRegs = 104` in the lab's experiments; [what it does today](#today)); the TARGET is the design's
-estimate, 160 a fold thread, 104 a readout thread and 88 a drain thread, the fold's accumulators set aside first; the
+(`kFoldRegs = 176, kReadRegs = 104` in the lab's experiments; [what it does today](#today)); the TARGET is the split the lab's
+least composed window was MEASURED at ([`lab/carry_window.md`](../lab/carry_window.md)), 160 a fold thread, 104 a
+readout thread and 88 a drain thread, the fold's accumulators set aside first; the
 kernel's own is the climb's, the listing included.
 
 A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. A hand-off

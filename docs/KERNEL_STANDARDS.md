@@ -76,14 +76,17 @@ D=4 8-warp arm; compile 5 → 50 min/arch; cicc at 6 GB segfaulting. Per-leaf it
 grain is a defect, not a style choice.
 
 ## <a id="s2"></a>2. Reuse an accumulator as the next GEMM's operand by RELAYOUT, not by data movement
-The fp32 accumulator of one GEMM becomes the A operand of the next by reinterpreting its layout in place
-and narrowing the type — no store, no shuffle.
+Where one GEMM's fp32 accumulator is the next GEMM's A operand IN THE SAME WARPGROUP, it becomes it by reinterpreting
+its layout in place and narrowing the type — no store, no shuffle. Where the next GEMM is another role's, the
+accumulator is narrowed as it is stored to shared memory, and the other role reads it there through the step's
+descriptor: never moved between roles in registers. (The rule's two cases are the two kernels': the intra's P, relaid
+in place as its value step's A -- RULED 2026-11-29, the intra follows FA3; and the carry, every operand of whose steps
+is in shared memory -- RULED 2026-11-29, `docs/architecture/hopper-carry.md#fold-operands`.)
 - FA2: `flash_fwd_kernel.h:378-380` (`make_tensor(rP.data(), convert_layout_acc_Aregs<TiledMma>(rP.layout()))` → `gemm_rs`); the layout math `utils.h:199-211`.
 - FA3: `hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:1156-1160` (same, plus an explicit register permute for fp8, and a documented fallback through SMEM when the register-sourced GMMA is unavailable, `:1161-1162`).
-FSLA: no accumulator becomes the next step's operand in registers -- every operand of the carry's steps is in shared
-memory, read through the step's descriptor (RULED 2026-11-29: `docs/architecture/hopper-carry.md#fold-operands`), so the
-readout reads the image the fold publishes there; the fold's fp32 accumulators are narrowed to bf16 as they are
-published (`docs/ARCHITECTURE.md`, section 9) -- unbuilt. `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
+FSLA: the intra's P is the first case -- unbuilt; the carry is the second: the fold's fp32 accumulators narrowed to
+bf16 as they are published as the image in shared memory, which the readout reads through the step's descriptor
+(`docs/ARCHITECTURE.md`, section 9) -- unbuilt. `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
 `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`): wgmma's `m64n16` accumulator is its register operand A's layout, so
 the narrowing is one instruction a bf16 pair with no relayout -- four a thread a step, truncated or rounded at the same
 110 cycles a fold-and-readout step; a phase change that moves state is the transfer the design names, never an ad-hoc copy.

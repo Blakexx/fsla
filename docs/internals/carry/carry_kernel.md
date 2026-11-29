@@ -11,76 +11,23 @@ hand-offs ([`../../lab/carry_skeleton.md`](../../lab/carry_skeleton.md)). The su
 groups ([`carry_groups.md`](carry_groups.md)); the coefficients are a round's bytes staged and expanded
 ([`carry_coefs.md`](carry_coefs.md)).
 
-- <a id="today"></a>THE CODE TODAY, END TO END, every claim a string to search for (the design's account of it,
+- <a id="today"></a>WHAT THE CODE DOES TODAY, beyond the roles, registers and hand-offs below (the design's account,
   what is built and why: [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#today)):
-  - NO CALLER REACHES IT. `fsla.ops.carry.carry` raises `KernelNotBuilt` ("No carry kernel is built on this line",
-    `fsla/ops/carry.py`), and so do `fsla.ops.prefill.prefill` and its workspace builder (`not_built("prefill")`,
-    `fsla/ops/prefill.py`). The device code under `csrc/fsla/src/carry/` is compiled only by the lab:
-    `carry_skeleton.cu` and `carry_supply.cu` call `carry_cta`; `carry_list.cu` and `carry_fetch.cu` call its
-    `listing_of` beside the lab's own select (`carry_select.cuh`) and copies (`measure/lab/`). No carry arm family is
-    declared ([`DELETIONS.md`](../DELETIONS.md), "THE EMPTY CARRY FAMILY"): the only arms are the fold's
-    classes below and `carry_cta`'s two register counts.
-  - THE CTA (`carry_cta<Bt, FOLD, READ, Tr>`, `carry/carry_kernel.cuh`): 512 threads (`kThreads = kDrainAt + kGroup`) --
-    two FOLD warpgroups (`kFolds = 2`), then the READOUT warpgroup (`kReadAt`), then four DRAIN warps (`kDrainAt`). Each
-    role's registers are set once at the head of its branch: `registers_up<FOLD>`, `registers_down<READ>`, and the drain
-    what the file leaves, `Registers<Bt, FOLD, READ>::kDrain` (`regs_per_sm - kFolds * kGroup * FOLD - kGroup * READ`
-    over 128, at least 24 and a multiple of 8). The one split compiled is the lab's, `kFoldRegs = 176, kReadRegs = 104`
-    (`carry_skeleton.cu`, `carry_supply.cu`), which leaves a drain thread 56 of an H100 multiprocessor's 65,536. THE FOLD'S ACCUMULATORS
-    ARE NOT SET ASIDE: `kStateRegisters` (256 leaves by 64 channels over 128 threads, 128 a thread) is only asserted to
-    leave 24 (`FOLD - kStateRegisters >= 24`), and the code says why ("THE ACCUMULATORS' REGISTERS ARE NOT YET SET ASIDE:
-    the fold's code does not fit what they leave"; the counts: [`carry_kernel.md`](#registers)).
-  - THE HAND-OFFS are named barriers, the producer arriving (`hand`, `rendezvous_arrive`) and the waiter syncing (`take`,
-    `rendezvous_group`): barrier 0 the CTA's, one a fold (`kFoldId`), the readout's (`kReadId`), a tile group's two of
-    four (`kTilesReadyId`, `kTilesReadId`; `kChunks = 4`) and a panel's two of two (`kPanelReadyId`, `kPanelFreedId`;
-    `kPanels = 2`) -- all sixteen (`kPanelFreedId + kPanels <= 16`). THE READOUT AND THE DRAIN ARE THESE HAND-OFFS AND
-    NOTHING ELSE: every body is a `NOT BUILT` line in `read_role` and `drain_role` (the readers' coefficients, the pass's
-    steps, "the pass's sums stored once into panel `g`", "the panel's lines added at their tokens' output lines"), and a
-    fold publishes no image ("NOT BUILT: tile group `k` of the state's image").
-  - THE FOLD, ONCE A CALL (`fold_role`): the carve from the densities, on the device (`carve_of`, through
-    `plan::prefill_carve<plan::PrefillPolicy>`; "the call hands one read head's densities"); the CTA's place -- its
-    head, its 64-channel slice and its index along each level (`place_of`); the fold's levels (`fold_levels`), its
-    positions and class (`fold_positions`, `fold_class_from`); the write side's leaf groups and the fold's first
-    (`plan::leaf_groups(c, false, 0)`, `plan::leaf_group_of`); a trap where a head's value lines reach 4 GB or a level's
-    rows 2 GB; then ONE SWITCH on the class (`uniform_switch<kFoldClassCount>`) to `fold_windows` compiled for it. THE
-    CLASSES are 24 (`kFoldClasses`, `carry/carry_coefs.cuh`): a call of one level or two, a step of 16, 32 or 64
-    columns split over its positions, a set of one, two or four chunks of 64 columns. A call of depth 3 or 4 has no
-    class, and a class the table lacks traps (`uniform_switch`'s `__trap()`, `common/structure_switch.cuh`).
-  - A FOLD WARP'S WINDOW (`fold_windows`). ITS SETS: its share of its fold's sets (`first_set`, `shared_bits`), warps
-    that share a set splitting a word's bits (`shared_part`). A SET IS ONE LEAF GROUP OF THE WRITE SIDE, its line read
-    from the workspace the mask-preparation pass wrote (`leaf_lines<kWords>(o, kWriteSide, ...)`), a lane one of the
-    window's 32 mask words (`static_assert(kWords == ops::kBallotLanes`; a window of 1,024 tokens on hopper,
-    `plan::window_of_cc`), loaded a set ahead (`load_global_u32_if`); "A line holds the call's own tokens alone, so
-    nothing is masked here". ITS LIST: `listing_of` (a popcount, an inclusive prefix, the total from the last lane) and
-    `lay_tokens`, which lays the set's live tokens in order as `uint16` indices into the warp's list in shared memory,
-    `kNoToken` to the end of the last round (`carry/carry_list.cuh`); the counts the pass writes are not read. ITS
-    ROUNDS, 32 places each, while a vote says tokens remain (`lane_ballot(kWords * round < s.total)`): the round's value
-    lines copied asynchronously by token index (`fetch_round<kChannels>`, `stage_tile_if`, a dead place zero-filled) into
-    the warp's rows, each token's 128 bytes a row in the step's 128-byte swizzle (`step_row_piece`), on a 1,024-byte
-    boundary (`kRowsAlign`), two rounds held (`kHeld = 2`); the round's coefficient bytes copied the same way into the
-    warp's staging area (`stage_plan`, `stage_bytes`, `fold_staged`), as many chunks a stage as fit (`stage_chunk_bits`),
-    each stage issuing the next one's copies and then waiting for its own (`stage_commit`, `stage_wait<kHeld - 1>`); then
-    each chunk expanded (`expand_round`): a lane its token's bytes as fp32 (`position_floats`), multiplied out over the
-    step's columns, rounded to bf16 pairs (`pack_bf16x2`) and stored a 16-byte brick at a time into the warp's
-    coefficient tile, a place with no token zeros. NO TENSOR STEP IS ISSUED: after each chunk "NOT BUILT: the fold's meet
-    and the chunk's steps", after a window's sets "NOT BUILT: the groups' steps", and no `step_n16` or `step_n64` is
-    called under `csrc/fsla/src/carry/`.
-  - THE STEP'S OPERANDS, as the source's operand helpers fix them for the steps not yet issued: THE VALUES ARE A, channels
-    on M -- `kChannels = 64` is "FIXED by the tensor step's M", and `round_step` hands a round's 16 rows as the
-    shared-memory operand of rows (`step_operand_rows`, "each one K entry's 64 values in 128 bytes", `common/atoms/tensor.cuh`),
-    K the 16 tokens (`kStepTokens`); THE COEFFICIENT TILE IS B, 16 tokens by up to 64 of the set's leaves on N
-    (`coef_step`, `kStepColumnBits = 6`); the accumulators are the 256 leaves by 64 channels of `kStateRegisters`. A
-    value is 64 channels only (`static_assert(kRowBytes<CHANNELS> == 128`); a wider one is CTAs over 64-channel slices
-    (`p.slice`), whose launch does not exist.
-  - SHARED MEMORY (`Smem<Bt>`): the fold warps' rows (`FoldRows`, 64 KB: eight warps, two rounds of 32 rows of 128
-    bytes), their lists (`FoldTokens`, 16.5 KB), their coefficient tiles (`FoldCoefs`, 32 KB: a round's two steps at 64
-    columns) and their staged bytes (`FoldStaged`, 40 KB: two stages of `kStageMost`) -- 152.5 KB, and nothing for the
-    image, the readout's tiles or the panels.
-  - THE MASK-PREPARATION PASS IS BUILT, its own kernel (`csrc/fsla/src/mask_prepare/`; [the
-    pass](../../architecture/mask-preparation.md#the-mask-preparation-pass)). For each side, batch-head and window it writes A COUNT AND A
-    LINE A LEAF GROUP: a `uint16` live count, then the window's mask words, a bit a token, the AND of the side's listed
-    levels' group words cut to the call's own tokens (`lay_trips`: "THE CALL'S OWN TOKENS of the word", `w &=`). It
-    writes a bit per token for every leaf group; it does not enumerate a token's live groups. THE READ SIDE shapes the
-    carve and is read nowhere else: `leaf_lines` is called with `kWriteSide` alone.
+  - NO CALLER REACHES IT: `fsla.ops.carry.carry` and `fsla.ops.prefill.prefill` raise `KernelNotBuilt`, and only the
+    lab compiles `carry_cta` (`carry_skeleton.cu`, `carry_supply.cu`); no carry arm family is declared
+    ([`DELETIONS.md`](../DELETIONS.md), "THE EMPTY CARRY FAMILY"), so the arms are the fold's 24 classes
+    (`kFoldClasses`: depth 1 or 2; a call of depth 3 or 4 has no class and traps in `uniform_switch`) and the two
+    register counts.
+  - BUILT: the fold's supply and coefficients ([below](#supply)). NOT BUILT, each a `NOT BUILT` line where it goes: the
+    tensor steps (no `step_n16` or `step_n64` is called under `csrc/fsla/src/carry/`), the image, the readout's and the
+    drain's bodies -- those two roles are their hand-offs alone.
+  - THE OPERANDS the steps will take are fixed by the helpers already here: a round's value rows are A, the 64 channels
+    on M (`round_step`, `step_operand_rows`), and the coefficient tile is B, the set's leaves on N (`coef_step`); a
+    value is 64 channels only (`static_assert(kRowBytes<CHANNELS> == 128`).
+  - WHAT IT READS of the mask-preparation pass's output: the write side's leaf groups' lines alone (`leaf_lines` with
+    `kWriteSide`); the counts are not read, and the read side shapes the carve and nothing else.
+  - SHARED MEMORY: the fold's four tenants ([below](#smem)), 152.5 KB, and nothing yet for the image, the readout's tiles
+    or the panels.
 - <a id="roles"></a>THE ROLES. A CTA is 512 threads, four warpgroups of 128 (a warpgroup is the tensor step's unit):
   two FOLD warpgroups (`kFolds`), the READOUT's (`kReadAt`), and the DRAIN's four warps (`kDrainAt`).
 - <a id="registers"></a>THE REGISTERS. A fold thread's and a readout thread's counts are the arm's (`FOLD`, `READ`,
