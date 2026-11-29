@@ -3,7 +3,7 @@ architecture) and the editor's compile database (`compile_database`)."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
-load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
+load("@fsla_devtools//bazel:defs.bzl", "PythonStdlibInfo", "python_inputs")
 load("//bazel:flags.bzl", "BUILT_ARCHS")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
@@ -149,7 +149,9 @@ def _unit_lint_test_impl(ctx):
     words = [shell.quote(v.short_path) for v in verdicts]
     expect = " ".join(["--expect " + shell.quote(pattern) for pattern in ctx.attr.expect])
     ctx.actions.write(script, _UNIT_LINT_TEST.format(python = shell.quote(ctx.file._python.short_path), tool = shell.quote(ctx.file._tool.short_path), expect = expect, verdicts = " ".join(words)), is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = verdicts + [ctx.file._python, ctx.file._tool]))]
+    #: the interpreter's files beside its binary (`interpreter`'s), so the test has them wherever it runs
+    runfiles = ctx.runfiles(files = verdicts + [ctx.file._python, ctx.file._tool], transitive_files = ctx.attr._python[PythonStdlibInfo].files)
+    return [DefaultInfo(executable = script, runfiles = runfiles)]
 
 unit_lint_test = rule(
     implementation = _unit_lint_test_impl,
@@ -158,7 +160,7 @@ unit_lint_test = rule(
         "units": attr.label_list(mandatory = True, cfg = _each_built_arch, aspects = [unit_lints], doc = "the library, or a fixture's unit"),
         "lint": attr.string(mandatory = True, values = ["device", "host", "warnings"], doc = "which verdicts it reads"),
         "expect": attr.string_list(doc = "a fixture's: the findings (patterns) each of its verdicts holds exactly"),
-        "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True),
+        "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, providers = [PythonStdlibInfo]),
         "_tool": attr.label(default = "//tools/lint:unit_lints.py", allow_single_file = True),
     },
     doc = "A unit lint over every unit the library links, for each built architecture: red on any unit's finding " +

@@ -252,7 +252,7 @@
   "moduleExtensions": {
     "@@fsla_devtools+//bazel:extensions.bzl%environment": {
       "general": {
-        "bzlTransitiveDigest": "m/gqzutsRdHUgWmZ7gCcmSPd/xBswG+WLuggQYnNlQY=",
+        "bzlTransitiveDigest": "8lqOPY3sNmEzgK3RHQtGxHRDLnpbR79cGxS7x43aWQg=",
         "usagesDigest": "zkx5M6HlsCdp0zhWJxvwxXL4Nln2CYrN9pmg6VUH1vM=",
         "recordedInputs": [
           "REPO_MAPPING:,fsla_devtools fsla_devtools+",

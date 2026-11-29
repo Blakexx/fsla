@@ -34,6 +34,7 @@ Usage (no GPU required):
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import subprocess
 from pathlib import Path
@@ -89,10 +90,11 @@ def opcode_families(sass_text: str) -> dict[str, int]:
     return counts
 
 
-def disassemble(obj: Path, cuobjdump: Path) -> dict[str, dict[str, dict[str, int]]]:
+def disassemble(obj: Path, cuobjdump: Path, nvdisasm: Path) -> dict[str, dict[str, dict[str, int]]]:
     """The object's SASS by architecture and function, each as its opcode families: a count never leaks across probe
-    kernels sharing one object."""
-    sass = subprocess.run([str(cuobjdump), "-sass", str(obj)], capture_output=True, text=True, check=True).stdout
+    kernels sharing one object. cuobjdump runs nvdisasm, found on the search path: the graph's, put first."""
+    env = {**os.environ, "PATH": f"{nvdisasm.absolute().parent}{os.pathsep}{os.environ.get('PATH', '')}"}
+    sass = subprocess.run([str(cuobjdump), "-sass", str(obj)], capture_output=True, text=True, check=True, env=env).stdout
     per_function: dict[str, dict[str, list[str]]] = {}
     arch = function = None
     for line in sass.splitlines():
@@ -115,12 +117,13 @@ def main() -> int:
                                   formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--object", type=Path, required=True, help="the probe's object, the graph's compile of it")
     ap.add_argument("--cuobjdump", type=Path, required=True, help="the graph's cuobjdump")
+    ap.add_argument("--nvdisasm", type=Path, required=True, help="the graph's nvdisasm, which cuobjdump runs")
     ap.add_argument("-v", "--verbose", action="store_true",
                     help="print every cell's measured opcode families, not just failures")
     args = ap.parse_args()
 
     ok = True
-    by_arch = disassemble(args.object, args.cuobjdump)
+    by_arch = disassemble(args.object, args.cuobjdump, args.nvdisasm)
     if not by_arch:
         raise SystemExit(f"primitives_census: {args.object} holds no SASS")
     for arch, by_function in sorted(by_arch.items()):

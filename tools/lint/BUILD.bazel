@@ -165,7 +165,8 @@ test_suite(
 )
 
 #: THE PRIMITIVES CENSUS (docs/internals/tools/lint.md#primitives-census): the probe kernels are compiled by the graph's CUDA
-#: rule for the build's architectures, and the census is a test over the object's SASS, read with the graph's cuobjdump
+#: rule for the build's architectures, and the census is a test over the object's SASS, read with the graph's cuobjdump (which
+#: runs the graph's nvdisasm, handed in beside it)
 cuda_unit(
     name = "primitives_census_probe",
     srcs = ["primitives_census_probe.cu"],
@@ -182,11 +183,14 @@ tool_test(
         "$(rootpath :primitives_census_probe)",
         "--cuobjdump",
         "$(rootpath @cuda_tools//:bin/cuobjdump)",
+        "--nvdisasm",
+        "$(rootpath @cuda_tools//:bin/nvdisasm)",
         "-v",
     ],
     data = [
         ":primitives_census_probe",
         "@cuda_tools//:bin/cuobjdump",
+        "@cuda_tools//:bin/nvdisasm",
     ],
     tool = "primitives_census.py",
 )
