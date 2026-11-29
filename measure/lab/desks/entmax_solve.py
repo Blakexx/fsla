@@ -1,0 +1,213 @@
+"""THE DESK OF `entmax_solve` (measure/lab/experiments/entmax_solve.cu, docs/lab/entmax_solve.md): the experiment's seven arms in
+numpy float32, as the device runs them, on the experiment's own tokens (`gen` is the host `fixture`'s generator, bit for bit).
+`python measure/lab/desks/entmax_solve.py passes [rows]` prints each arm's passes a token, a warp (16 tokens' vote) and a block
+(4 warps' most), the tokens with no pass, the threshold against fp64's and the levels off the stored values' clause, and writes
+`desk_arms_<rows>.json`; `... accuracy [rows]` grades each arm's float32 levels against the tree's fp64 entmax
+(`fsla.routing.entmax.reference.entmax`) under `tests/oracle/tolerances.py`'s ENTMAX_VALUES clauses and the u8 digits
+`rint(255 p / max)` against fp64's. Halley as the device: settled at F4 >= -1e-3, its step min(max(halley, newton), tau) where
+F4 >= 0, else Newton."""
+import json
+import pathlib
+import re
+import sys
+
+import numpy as np
+
+W = 256
+M64 = (1 << 64) - 1
+f32 = np.float32
+CAP = 16
+KINDS = ["random", "near", "collapsed", "five"]
+
+
+def _arm_names():
+    """the arms, from the experiment's own `enum Arm` (the one declaration): kNewton -> newton, kSupport16 -> support16"""
+    src = (pathlib.Path(__file__).parent.parent / "experiments" / "entmax_solve.cu").read_text()
+    body = re.search(r"enum Arm : int \{([^}]*)\}", src).group(1)
+    return [m.group(1).lower() for m in re.finditer(r"\bk([A-Z]\w*)", body) if m.group(1) != "Arms"]
+
+
+def arm_parameters(name):
+    """(candidates a lane, Halley, the free test skips a warp's passes): the N of `startN` and `supportN` is the candidates a token, a lane's share a quarter"""
+    digits = int("".join(ch for ch in name if ch.isdigit()) or 0)
+    if name.startswith("start"):
+        return digits // 4, False, False
+    if name.startswith("support"):
+        return digits // 4, False, True
+    return 0, name == "halley", False
+
+
+def gen(kind, rows):
+    """the stress kinds of the experiment's `fixture`: one seeded generator, 256 columns a token"""
+    s = (0x9e3779b97f4a7c15 * (kind + 17)) & M64
+    out = np.empty((rows, W), np.float32)
+
+    def nxt():
+        nonlocal s
+        s = (s + 0x9e3779b97f4a7c15) & M64
+        z = s
+        z = ((z ^ (z >> 30)) * 0xbf58476d1ce4e5b9) & M64
+        z = ((z ^ (z >> 27)) * 0x94d049bb133111eb) & M64
+        return ((z ^ (z >> 31)) >> 11) * (1.0 / 9007199254740992.0)
+
+    for r in range(rows):
+        top = int(nxt() * W) % W
+        for c in range(W):
+            u1 = nxt()
+            u2 = nxt()
+            base = np.sqrt(-2.0 * np.log(1.0 - u1)) * np.cos(6.283185307179586 * u2)
+            v = base
+            if kind == 1:
+                u1 = nxt()
+                u2 = nxt()
+                v = np.round(base * 2) / 2 + 1e-4 * np.sqrt(-2.0 * np.log(1.0 - u1)) * np.cos(6.283185307179586 * u2)
+            if kind == 2:
+                v = 20.0 if c == top else -20.0
+            if kind == 3:
+                v = 5 * base
+            out[r, c] = v
+    return out
+
+
+def oracle(x):
+    """fp64 sorted closed form of entmax 1.5 on the shifted tokens x (z units): the threshold in x units and the support size"""
+    x = x.astype(np.float64)
+    s = -np.sort(-x, -1) / 2
+    k = np.arange(1, W + 1)
+    mean = np.cumsum(s, -1) / k
+    sq = np.cumsum(s * s, -1) / k
+    delta = np.maximum((1 - k * (sq - mean ** 2)) / k, 0)
+    cand = mean - np.sqrt(delta)
+    ok = cand <= s
+    idx = W - 1 - np.argmax(ok[:, ::-1], -1)
+    return 2 * cand[np.arange(len(x)), idx], idx + 1
+
+
+def lane_topm(x, m):
+    """each of the 4 lanes' top m values (lane t holds the columns with (c >> 1) & 3 == t), lane-major"""
+    cols = np.arange(W)
+    out = []
+    for t in range(4):
+        v = x[:, ((cols >> 1) & 3) == t]
+        out.append(-np.sort(-v, -1)[:, :m])
+    return np.concatenate(out, -1)
+
+
+def candidate_tau(c):
+    """the exact threshold of the candidates c [tokens, K]: the support is {s_j : f_C(s_j) < 0} from the prefix sums (no root
+    a candidate), its threshold one closed form"""
+    s = -np.sort(-c, -1)
+    K = c.shape[1]
+    P = np.cumsum(s, -1, dtype=f32)
+    Q = np.cumsum(s * s, -1, dtype=f32)
+    n = np.arange(1, K + 1, dtype=f32)
+    inside = (Q - 2 * P * s + n * s * s) / 4 - 1 < 0
+    k = inside.sum(-1).astype(f32)
+    Pk = np.where(inside, s, 0).sum(-1, dtype=f32)
+    Qk = np.where(inside, s * s, 0).sum(-1, dtype=f32)
+    return ((Pk - np.sqrt(np.maximum(Pk * Pk - k * (Qk - 4), 0))) / k).astype(f32)
+
+
+def passes(x, lo0, halley=False):
+    """from the bound lo0: each pass the support {x > lo}'s n, P, Q and least member, the closed form t; a token settles at
+    the pass where t <= its least member or F <= 0; returns the pass each settled at (0: not by the cap) and its threshold"""
+    rows = len(x)
+    lo = lo0.astype(f32).copy()
+    first = np.zeros(rows, int)
+    tau = np.zeros(rows, f32)
+    for step in range(CAP):
+        m = x > lo[:, None]
+        n = m.sum(-1).astype(f32)
+        P = np.where(m, x, 0).sum(-1, dtype=f32)
+        Q = np.where(m, x * x, 0).sum(-1, dtype=f32)
+        least = np.where(m, x, 0).min(-1)
+        t = ((P - np.sqrt(np.maximum(P * P - n * (Q - 4), 0))) / n).astype(f32)
+        F4 = (Q - 2 * P * lo + n * lo * lo - 4).astype(f32)
+        G = (P - n * lo).astype(f32)
+        newton = (lo + F4 / (2 * G)).astype(f32)
+        ok = (t <= least) | (F4 <= 0)
+        if halley:
+            ok = ok & (F4 >= -1e-3)
+            with np.errstate(all="ignore"):
+                hal = (lo + 2 * F4 * G / (4 * G * G - F4 * n)).astype(f32)
+            hal = np.where(np.isnan(hal), newton, hal)
+            nxt = np.where(F4 >= 0, np.minimum(np.maximum(hal, newton), t), newton)
+        else:
+            nxt = newton
+        newly = (first == 0) & ok
+        tau = np.where(newly, t, tau)
+        first = np.where(newly, step + 1, first)
+        lo = np.where(first == 0, nxt, lo).astype(f32)
+        if (first > 0).all():
+            break
+    return first, tau
+
+
+def arm_run(x, m, halley, free, rows):
+    """one arm on the shifted tokens x: its start, the warps the free test skips, its passes and threshold"""
+    if m == 0:
+        return (*passes(x, np.full(rows, -2, f32), halley), np.zeros(rows, bool), np.full(rows, -2, f32))
+    c = lane_topm(x, m)
+    lo = candidate_tau(c)
+    fr = (c.reshape(-1, 4, m)[:, :, m - 1] <= lo[:, None]).all(-1)
+    skipw = fr.reshape(-1, 16).all(-1) if free else np.zeros(rows // 16, bool)
+    first, tau = passes(x, lo, halley)
+    skip = np.repeat(skipw, 16)
+    return first, tau, skip, lo
+
+
+def passes_table(rows):
+    out = {}
+    for kind, kname in enumerate(KINDS):
+        z = gen(kind, rows)
+        x = (z - z.max(-1, keepdims=True)).astype(f32)
+        t64, _ = oracle(x)
+        for name in _arm_names():
+            m, hal, free = arm_parameters(name)
+            first, tau, skip, lo = arm_run(x, m, hal, free, rows)
+            first = np.where(skip, 0, first)
+            tau = np.where(skip, lo, tau)
+            warp = first.reshape(-1, 16).max(-1)
+            block = warp.reshape(-1, 4).max(-1)
+            lev = np.maximum((x - tau[:, None]) / 2, 0) ** 2
+            lev64 = np.maximum((x.astype(np.float64) - t64[:, None]) / 2, 0) ** 2
+            off = int((np.abs(lev - lev64) > np.maximum(2e-5 * lev64, 2e-6)).sum())
+            r = dict(row=float(first.mean()), most=int(first.max()), warp=float(warp.mean()), block=float(block.mean()),
+                     nopass_rows=int((first == 0).sum()), tau_err=float(np.abs(tau - t64).max()), off=off,
+                     capped=int(((first == 0) & ~skip).sum()))
+            out[f"{name},{kname}"] = r
+            print(f"{kname:9s} {name:10s} row {r['row']:.3f} (most {r['most']}) warp {r['warp']:.3f} block {r['block']:.3f} "
+                  f"no-pass rows {r['nopass_rows']} |tau-t64| {r['tau_err']:.2e} off {off} capped {r['capped']}", flush=True)
+    with open(f"desk_arms_{rows}.json", "w") as f:
+        json.dump(out, f, indent=1)
+
+
+def accuracy_table(rows):
+    import torch
+
+    from fsla.routing.entmax.reference import entmax as ref_entmax
+    from tests.oracle.tolerances import ENTMAX_VALUES
+
+    print(f"ENTMAX_VALUES clauses {ENTMAX_VALUES.clauses}")
+    for kind, kname in enumerate(KINDS):
+        z = gen(kind, rows)
+        p64 = ref_entmax(torch.from_numpy(z.astype(np.float64)), 1.5, dim=-1).numpy()
+        allowance = np.min([np.maximum(r * np.abs(p64), a) for r, a in ENTMAX_VALUES.clauses], axis=0)
+        x = (z - z.max(-1, keepdims=True)).astype(f32)
+        for name in _arm_names():
+            m, hal, free = arm_parameters(name)
+            _, tau, skip, lo = arm_run(x, m, hal, free, rows)
+            tau = np.where(skip, lo, tau)
+            base = np.maximum(np.float32(0.5) * x - np.float32(0.5) * tau[:, None], 0).astype(f32)
+            lev = (base * base).astype(np.float64)
+            off = int((np.abs(lev - p64) > allowance).sum())
+            d = np.rint(255 * lev / lev.max(-1, keepdims=True))
+            d64 = np.rint(255 * p64 / p64.max(-1, keepdims=True))
+            print(f"{kname:9s} {name:13s} levels off ENTMAX_VALUES {off:3d} of {lev.size}; digits differing {int((d != d64).sum())} "
+                  f"(more than one off {int((np.abs(d - d64) > 1).sum())}); mask bits differing "
+                  f"{int(((d != 0) != (d64 != 0)).sum())}; worst level error {np.abs(lev - p64).max():.2e}", flush=True)
+
+
+if __name__ == "__main__":
+    table = {"passes": passes_table, "accuracy": accuracy_table}[sys.argv[1]]
+    table(int(sys.argv[2]) if len(sys.argv) > 2 else 16896)

@@ -3,6 +3,7 @@ read by the graph's disassemblers, checked by the lab's checks as the target's v
 `bazel build //measure/lab:<name>`; `bazel run //measure/lab:<name>.run`, which measures it and stores its record in the data
 repository (at its run target's label)."""
 
+load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "include_root", "tree_part", "workspace_stamp")
 load("//bazel:lab.bzl", "lab_checked_test", "lab_experiment")
 
@@ -36,6 +37,7 @@ _DEPS = {
     "carry_skeleton": ["//csrc/fsla:headers"],
     "carry_supply": ["//csrc/fsla:headers"],
     "decode_ring": ["//csrc/fsla:headers"],
+    "entmax_solve": ["//csrc/fsla:headers"],
     "mask_prepare_time": ["//csrc/fsla:headers"],
 }
 
@@ -56,4 +58,12 @@ _KERNEL_UNITS = {}
 lab_checked_test(
     name = "checked",
     experiments = [":" + src[len("experiments/"):-len(".cu")] for src in glob(["experiments/*.cu"])],
+)
+
+#: THE DESKS of the experiments (`desks/<name>.py`): an experiment's arms in numpy as the device runs them, on its own fixtures, the
+#: passes and accuracy its page's prediction rests on (`python measure/lab/desks/<name>.py`)
+py_library(
+    name = "desks",
+    srcs = glob(["desks/*.py"]),
+    imports = ["desks"],
 )

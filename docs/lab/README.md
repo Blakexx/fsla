@@ -65,6 +65,7 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`gather_group`](gather_group.md) | experiment |
 | [`step_rolled`](step_rolled.md) | experiment |
+| [`entmax_solve`](entmax_solve.md) | experiment |
 
 ## The carry's experiments: evidence and history
 
