@@ -22,13 +22,6 @@ def test_every_implemented_op_has_a_definition_and_the_reverse():
     assert not defs - impls, f"defined but never implemented: {sorted(defs - impls)}"
 
 
-def test_the_mask_preparation_pass_registers_its_two_ops_with_their_schemas():
-    #: a schema written over several string literals is one string
-    text = re.sub(r'"\s*\n\s*"', "", API.read_text())
-    assert '"mask_prepare(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, Tensor density, Tensor(a!) workspace) -> ()");' in text
-    assert '"mask_prepare_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");' in text
-
-
 def test_the_segment_plan_and_a_steps_bytes_and_policy_register_with_their_schemas():
     text = re.sub(r'"\s*\n\s*"', "", API.read_text())
     assert '"fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]");' in text

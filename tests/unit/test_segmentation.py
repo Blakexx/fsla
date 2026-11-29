@@ -410,7 +410,7 @@ def test_a_steps_workspace_on_the_card_is_the_size_its_allocation_is_made_by():
     widths, masked, heads, _ = _shape(context)
     for tokens in (1, window, 3 * window + 1):
         workspace, operands = step_bytes(context, tokens)
-        assert workspace == int(extension().mask_prepare_bytes(widths, masked, heads, tokens, 0))
+        assert workspace == int(extension().carry_plan_bytes(widths, masked, heads, tokens, 0))
         assert operands == _operands(context, -(-tokens // window), window)
 
 
@@ -423,7 +423,10 @@ def test_the_memory_handle_takes_whole_windows_of_every_head_first_then_write_he
     window, context = window_of(), _context(**_GROUPED)
     one = sum(step_bytes(context, window))
     head = sum(step_bytes(_context(**{**_GROUPED, "batch": 1, "write_heads": 1, "query_heads": 2}), window))
-    assert one == 6 * head and sum(step_bytes(context, 3 * window)) == 3 * one and step_bytes(context, 1) == step_bytes(context, window)
+    #: the workspace's record is a step's once (`kPlanHeadBytes`), every other byte a head's and a window's
+    record = 256
+    assert one - record == 6 * (head - record) and sum(step_bytes(context, 3 * window)) - record == 3 * (one - record)
+    assert step_bytes(context, 1) == step_bytes(context, window)
     for windows in (1, 3, 7):
         for spare in (0, one - 1):
             assert fsla.max_memory(windows * one + spare)(context) == SegmentPolicy(max_tokens=windows * window)
@@ -432,6 +435,6 @@ def test_the_memory_handle_takes_whole_windows_of_every_head_first_then_write_he
     with pytest.raises(RuntimeError, match="no segmentation serves a memory limit") as refused:
         fsla.max_memory(head - 1)(context)
     assert f"needs {head} bytes" in str(refused.value) and "one write head" in str(refused.value)
-    #: a level-side that can hold no mask has no leaf groups of its own and no mask words: both parts are smaller
+    #: a level-side that can hold no mask has no range words and no mask words: both parts are smaller
     bare = step_bytes(_context(masked=(0, 0)), window)
     assert bare[0] < step_bytes(_context(), window)[0] and bare[1] < step_bytes(_context(), window)[1]

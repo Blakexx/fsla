@@ -231,7 +231,6 @@ def test_several_read_heads_are_parties_of_the_one_rule_over_a_fixed_sample():
             assert out["read_sets"][head] * out["read_set_leaves"][head] == out["cta_leaves"], call
             assert all(g >= s for g, s in zip(out["read_group_bits"][head], out["read_size_bits"][head], strict=True)), call
             assert out["read_set_leaves"][head] >= min(16, out["cta_leaves"]), call
-            assert out["read_leaf_one_to_one"][head] is True, call
             #: a head's set is raised along ITS OWN densest level with room, whatever the heads together are densest on
             own = sorted(range(len(widths)), key=lambda level, head=head: (out["read_density"][head][level], level))
             assert out["read_group_bits"][head] == _raised(own, out["carve_bits"], out["read_size_bits"][head]), call

@@ -1,26 +1,26 @@
 # The carry's entry (`csrc/fsla/src/carry/carry_entry.cuh`)
 
 THE CARRY AS THE PLANNING LAUNCH'S DEPENDENT: its arguments, its prologue as the design states it, each role's head (its registers, the wait for the plan's
-grid, the plan's read) and the dependent launch. THE BODY IS A STUB: the carry is not built (its build lands its body in this entry); the lab's
-[`carry_plan`](../../lab/carry_plan.md) gives it a body that checks the plan it read, so the planning launch's cost behind the carry's prologue is
-measurable before the carry exists. Nothing in the library instantiates it.
+grid, the plan's read) and the dependent launch. ITS BODY IS THE CARRY'S CTA ([`carry_kernel.md`](carry_kernel.md#the-cta): `carry_cta` passes `roles`
+each role's whole body); the lab's [`carry_plan`](../../lab/carry_plan.md) gives it a body of its own that checks the plan it read, so the planning
+launch's cost behind the carry's prologue is measured apart from the carry's work.
 
 ## <a id="args"></a>The arguments
 
 `CarryArgs`, the carry's whole signature, one `__grid_constant__` parameter: the workspace (the plan's record first, then the range words at the layout's
-regions, [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md)) and its layout; the values (bf16 `[B, T, H_w, d_v]`); each side's routing
-bytes (`row_bytes` a token) and their fp32 scales; the state's planes in and out and its per-channel bound (`max|S|` a (batch-head, channel)) with the
+regions, [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md)) and its layout; the values (bf16 `[B, T, H_w, d_v]`); each level-side's routing
+bytes (u8 `[B, T, H_side, width]`, a row unit-max: the bundle's rows) and its rows' fp32 scales (`[B, T, H_side]`); the state's planes in and out and its per-channel bound (`max|S|` a (batch-head, channel)) with the
 producer's growth ([the bound](../../architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line)); the output's `num` and `den`; the call's
-sizes (tokens, windows, write and read heads, `d_v`, the arm's channel share and slices, levels and widths, a CTA's leaves, the CTAs a head). The fields
+sizes (tokens, windows, write and read heads a batch and the read heads a write head, `d_v`, the arm's channel share and slices, levels and widths, a CTA's leaves; the grid is (box, write head, batch)). The fields
 are the design's operands; which of them the built carry reads, and how, is the carry's build's.
 
 ## <a id="prologue"></a>The prologue
 
 WHAT A CARRY CTA DOES BEFORE IT READS ANYTHING THE PLAN'S GRID WRITES (`prologue`): the slots' barriers made -- a full and an empty `mbarrier` a
 (consumer, slot), the two folds' and the readout's, two slots each ([`../../lab/carry_roles.md`](../../lab/carry_roles.md)'s composed CTA; the rings'
-depths are NOT DESIGNED), the full ones counted by the supply's four warps, the empty ones by a consumer warpgroup's 128 threads -- the asynchronous
-proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 176, the readout down to 104, the supply
-down to 40: [the CTA](../../architecture/hopper-carry.md#the-cta)), then `griddepcontrol.wait` in every thread
+depths are NOT DESIGNED), a full one a (ring, slot) counted by its supply warp's lanes twice, each lane's copies landed and its stores released (`kFullArrivals`, 64), an empty one a (consumer, slot) by the consumer warpgroup's 128 threads -- the asynchronous
+proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 176, the readout down to 88, the supply
+down to 72: [the supply's registers](carry_supply.md#registers)), then `griddepcontrol.wait` in every thread
 ([`dependency_wait`](../common/atoms/barrier.md#dependent-launch)), then the plan's record read (`read_plan`: the box, both tiles, the output line).
 EVERYTHING ELSE THE DESIGN'S CTA DOES READS THE PLAN: the box's state load at entry (the box's shape is the plan's), the tiles' lists (the range words
 and the tiles are the plan's), the output line's format (`kmax`, the carve's). So the prologue the search can hide behind is the barriers and the

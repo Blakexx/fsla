@@ -98,8 +98,8 @@ channel extent. Decode has no box of its own: its leaves are the state's, in the
 storage-innermost level, [`internals/state.md#level-order`](internals/state.md#level-order)), and the touched set of a
 token is enumerated over that order as an exact mixed radix.
 
-**Widths have a floor.** Every level is at least 16 wide (`B_l` a power of two ≥ 16), and every side's leaf group at
-least 16 leaves where its box holds as many (R10), a group raised after the carve and never past a share (R20), so no
+**Widths have a floor.** Every level is at least 16 wide (`B_l` a power of two ≥ 16), and the box's storage-innermost level
+holds at least 16 digits (R20), so no
 narrow-level case exists in any kernel's addressing.
 
 **Routing is per head, and its shapes are one family.** Every routing weight, kernel and reference carries the head
@@ -205,7 +205,7 @@ plane IS its entry plane.
 **The carry's work is partitioned by ONE descriptor, the carve**
 ([`internals/engine/rules.md#carve`](internals/engine/rules.md#carve); the CTA's carve is the kernels' own, one function of the level widths and the call's densities: [`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md), `open-work.md` row A-f):
 a CARVE — an extent a level and a channel extent — and each side's OPERATION PLAN. A side's sparse levels are its LISTS
-(their live digits a window, read from the leaf groups' mask words the mask-preparation pass prepares -- section 6.2) and its dense levels are its OPERAND (their slices form the MMA
+(their live digits a window, read from the planning launch's range words -- section 6.2) and its dense levels are its OPERAND (their slices form the MMA
 operand, in level order); every side has a dense level, so every side has an operand. The dense level is SUPPORT
 SYMMETRY by construction: the read-write overlap factorizes over levels (`Σ_n R[t,n] Wt[s,n]` is the product over `l`
 of the levels' inner products), and a full-support factor at every level makes each factor strictly positive, so every
@@ -213,7 +213,7 @@ read overlaps every write -- an exact-zero pair, with its exact-zero gradient, c
 hard sparsity the kernels compact. A fold warp's tile is its side's lists by its operand rows; a readout warp holds
 every leaf for its channels, so where the two sides' carves differ the state reaches the readout through an image
 (on hopper where they are equal too, the image then laid along the fold's own lists: MEASURED 1.3% over the divergent cell's window, [`carry_window`](lab/carry_window.md); a readout on the fold's own registers is not built). Every kernel that
-depends on the geometry derives the carve with the one rule (`cta_carve.h`) from the level widths and the call's densities -- the mask-preparation pass groups its words by it, the carry groups its lists by it and addresses by it -- so the kernels of a call agree by
+depends on the geometry reads the carve the carry's one cost model chooses (`carry_work.h`) from the level widths and the call's densities -- the planning launch computes it once a call and every carry CTA reads it from the plan -- so the kernels of a call agree by
 construction and none states a rule of its own. The density is the one measured statistic a kernel keys on
 (CONSTITUTION R9): it chooses a layout among exact forms once a call and never a result, and the rule can change with
 every kernel still working for whatever it returns.
@@ -242,7 +242,6 @@ The compiled key is the family's own:
 | decode | `DV × D × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
 | intra | the depth, one or two levels | each level's width in 16-digit granules |
 | producer (skeleton, `produce/produce.cuh`) | the lo plane (written exactly when a gradient is on, the owner's 2026-11-27 ruling) and the CTAs an SM (the ring's depth from the card's budget) | every width, kind, job and offset, from the plan |
-| mask-preparation pass | none: the build tag alone, one arm a card; the group is no compiled key | each level-side's group, switched on the device from its density byte (`uniform_switch` over the eight prepared group sizes), and its place, from the layout |
 | entmax solves, each kernel its own family | the padded width class (its lane width and items a thread), alpha (not the softmax kernels), the two operand dtypes (`csrc/fsla/src/entmax/arms.bzl`) | the level table |
 
 The window `W`, the warp counts and the register budgets are constants. **Structure is branched on, never a
@@ -260,14 +259,14 @@ the tenant's capacity at the seam, as a refusal (the prefill's and the producer'
 
 ## 6. The kernels
 
-Four kernel families and one pass, in one call's order: the producer writes the bundle; the mask-preparation pass (its own
-kernel, built, section 6.2) reads its masks once and writes each side's leaf groups' mask words and counts the
+Four kernel families and one launch, in one call's order: the producer writes the bundle; the planning launch (its own
+kernel, built, section 6.2) runs the carve's search and writes the plan and each masked level-side's range words the
 carry's CTAs read, and the carry's CTAs make everything else they use (section 6.2); the carry and the intra compute the two halves of the recurrence into the same outputs; decode is the
 `T = 1` step. They share the window grid, the descriptor and the atom, and no code path that could make a wrong
 convention agree with itself.
 
 A buffer is judged by its LIFETIME before its size (Blake, 2026-10-15: two structures -- lifetimes pay for the
-primitives, which stay purposeful): the bundle and the prepared leaf groups' lines and counts are working memory, one layer at a time and
+primitives, which stay purposeful): the bundle and the planning launch's range words are working memory, one layer at a time and
 bounded by the segment and the heads in flight, where attention's KV cache is permanent. That pays for per-token bytes
 an attention layer does not have; it does not license waste, so a primitive's bytes are cut only where its purpose
 survives.
@@ -282,24 +281,18 @@ its hopper form: section 9), its stores and its solve built (`produce/solve.cuh`
 ([`internals/entmax/entmax.md`](internals/entmax/entmax.md)), and the torch composition behind the same call is the
 fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 
-### 6.2 The mask-preparation pass
+### 6.2 The planning launch
 
-Under the carry's 2026-11-29 form the mask form is the PLANNING LAUNCH (RULED 2026-11-29): one launch a call runs the carve's search and writes the
-plan and the per-level range words, with no leaf groups, and the carry launches dependent on it
-([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass), [`internals/carry_plan/carry_plan.md`](internals/carry_plan/carry_plan.md));
-what follows is the leaf-group pass as built, which the carry's skeleton still reads.
-
-On hopper the MASK-PREPARATION PASS, run by the op before its carry, reads the call's masks and writes into the op's own
-workspace, for each side, each LEAF GROUP's mask words (a line, a bit a token: the leaf group's live tokens, the call's own tokens only) and its live count a window, a
-side that lists no level being one leaf group of the call's own tokens; the carry's CTAs read
-those blind, and the mask's format is plain bits
-([`architecture/mask-preparation.md`](architecture/mask-preparation.md#the-mask-preparation-pass)). THERE IS NO GATHER KERNEL
-(RULED 2026-11-25): a carry CTA makes everything it uses, on both sides -- its lists from the prepared leaf groups' lines
-(a fold's set is one line, the side's masked levels' group words already ANDed) counted inline; its value lines, fetched by token index straight into shared
-memory; its coefficients, each token's row loaded by its index and expanded in registers
-([`architecture/hopper-carry.md`](architecture/hopper-carry.md#what-a-cta-makes)). A mask bit of 0 is the caller's guarantee that the entry's row is zero and a 1 guarantees nothing: the pass reads no
-row to decide what to skip. The mask-preparation pass is its own kernel, built and exact on an H100 (graded by `tests/oracle/test_mask_prepare.py` against its host reference; [`internals/mask_prepare/mask_prepare.md`](internals/mask_prepare/mask_prepare.md), its layout [`internals/common/plan/mask_prepare_layout.md`](internals/common/plan/mask_prepare_layout.md)). Where the factor
-products and the tile unions come from is open ([`open-work.md`](open-work.md), row A-e).
+THE MASK FORM IS THE PLANNING LAUNCH (RULED 2026-11-29): one launch a call, between the producer and the carry, runs the carve's search and
+writes the plan's record (the box, each side's execution tile, the output line's choice) and the per-level range words at the plan's tiles into
+the op's workspace; the carry launches dependent on it and runs no search
+([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass), [`internals/carry_plan/carry_plan.md`](internals/carry_plan/carry_plan.md)).
+There are no leaf groups. THERE IS NO GATHER KERNEL (RULED 2026-11-25): a carry CTA makes everything it uses, on both sides -- its tiles'
+lists from the range words, compacted by its light supply; its value lines, fetched by token index straight into shared memory; its
+coefficients' raw bytes and scales, staged and expanded by the consumers
+([`architecture/hopper-carry.md`](architecture/hopper-carry.md#what-a-cta-makes)). A mask bit of 0 is the caller's guarantee that the
+entry's row is zero and a 1 guarantees nothing: the launch reads no row to decide what to skip. Where the factor products and the tile
+unions come from is open ([`open-work.md`](open-work.md), row A-e).
 
 ### 6.3 The carry — the inter-window term
 
@@ -393,7 +386,6 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | the output's sum | fp32 inside a CTA; across CTAs fp32 or one f16 line a CTA a token at a coarse state-carried bound, as the plan states (R17). `red.global` a token: a carry's rows are not contiguous |
 | shared memory under pressure | a continuum, never a refusal short of the degenerate floor: the buffers' depths give way first (the supply's ring slots, two to one), and only when no depth is left is the box shrunk, whose image and pools scale with its leaves; the card's shared-memory size is read where the kernel is entered (R8), never by a planner on the host. A shrunk box leaves fold registers unused: accepted, it is the failure case and no part of the `wgmma` family is short of shared memory (a CTA may take 227 KB of a multiprocessor's 228). The image is never ringed: it is a snapshot of the state at the window's top, which the fold's steps then mutate |
 | the box grain | one CTA per multiprocessor, a box a CTA the budget-filling shape the carry's one cost model prices least -- the leaf budget the folds' accumulators over `d_v`, 512 leaves at `d_v` 64 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) -- two fold warpgroups holding half each, one readout warpgroup over both halves' images and a light supply (R20); no cluster -- its sum, its state transfer and its multicast each measured as a loss ([`cluster_sum`](lab/cluster_sum.md), [`state_move`](lab/state_move.md), [`value_cast`](lab/value_cast.md)) |
-| the mask-preparation pass | global loads of a window's masks, each listed level's group words formed in shared memory behind CTA barriers (a warp shuffle across a group's lanes), ANDed a leaf group and stored as its line and count; no tensor core ([`internals/mask_prepare/mask_prepare.md`](internals/mask_prepare/mask_prepare.md); its time has no record) |
 | decode's walk and combine | per-lane-group gathers, a work queue of visits, global atomics into a head's sums |
 | the producer | one launch a call: a CTA a sequence's 128-token tile and a write head, two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of `mbarrier`s (its depth from the card's budget), a loader warpgroup (its registers traded to the math warpgroups by `setmaxnreg`), the job table a `__grid_constant__` plan, tickets joining the density and the growth ([`internals/produce/produce.md`](internals/produce/produce.md); its lab rows MEASURED) |
 | the closed world | the declared targets and the per-build gates, device stamp |
@@ -418,7 +410,6 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | the digits and the row alignment law | [`internals/facts/liveness_contract.md`](internals/facts/liveness_contract.md) |
 | decode: the step, the walk, capture | [`internals/decode/decode.md`](internals/decode/decode.md), [`internals/decode/decode_floor.md`](internals/decode/decode_floor.md) |
 | the segments of a long prefill: the plan and the handles | [`internals/common/plan/segments.md`](internals/common/plan/segments.md), [`api.md`](api.md) section 4.2 |
-| the mask-preparation pass and its layout | [`internals/mask_prepare/mask_prepare.md`](internals/mask_prepare/mask_prepare.md), [`internals/common/plan/mask_prepare_layout.md`](internals/common/plan/mask_prepare_layout.md) |
 | the entmax solves | [`internals/entmax/entmax.md`](internals/entmax/entmax.md), [`internals/entmax/factor.md`](internals/entmax/factor.md) |
 | the architecture capability table and the per-product rates | [`internals/common/arch_caps.md`](internals/common/arch_caps.md), [`internals/common/hardware.md`](internals/common/hardware.md) |
 | the laws and the constitution | [`KERNEL_STANDARDS.md`](KERNEL_STANDARDS.md) |

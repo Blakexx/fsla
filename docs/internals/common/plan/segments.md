@@ -56,7 +56,7 @@ value channel); the library's entries and `plan_tool --step` and `--policy` all 
 
 | part | function | what sizes the real thing |
 |---|---|---|
-| the op's workspace, at the most leaf groups the shape allows | `workspace_bytes(shape, windows, window)` | `prepared_layout` ([`mask_prepare_layout.md`](mask_prepare_layout.md)), the function `mask_prepare_bytes` allocates the workspace by: the same code |
+| the op's workspace, the planning launch's | `workspace_bytes(shape, windows, window)` | `carry_plan_layout` ([`carry_plan.md`](carry_plan.md#layout)), the function `carry_plan_bytes` allocates the workspace by: the same code |
 | the projected operands | `operand_bytes(shape, windows, window)` | the op's operand formats: a route digit a byte and a scale an fp32 a level a side, a mask word an int32 of 32 tokens of one digit on each masked level-side, a value channel a bf16 and the values' scale an fp32 on the write side. PyTorch allocates these from the producer's formats, so this figure is a statement of them, tied to a real bundle's tensors by `tests/unit/test_segmentation.py` |
 
 `step_bytes` is their sum. Every part is a window's bytes a window and a batch-head's bytes a batch-head of its side, so a step's bytes are
@@ -89,4 +89,4 @@ compute capability ([`levels.md`](levels.md)).
   `plan_tool --policy widths/masked/heads/value_width/limit/window` ([`plan_tool.md`](plan_tool.md)) print the plan, a step's bytes and its policy
   as JSON, with no device: `tests/unit/test_segmentation.py` runs the cases above and a sweep of both axes through the first, checks the operand
   bytes against the tensors a producer makes through the second, and the policy against the second's bytes through the third; on a card it checks the
-  library's plan, the workspace against `mask_prepare_bytes` and `fsla.max_memory` against `step_bytes`.
+  library's plan, the workspace against `carry_plan_bytes` and `fsla.max_memory` against `step_bytes`.

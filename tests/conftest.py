@@ -62,7 +62,7 @@ def one_read_head(out: dict) -> dict:
     field as a list, an entry a read head (`read_heads` of them)."""
     assert out["read_heads"] == 1, out["read_heads"]
     per_head = {"read_density", "read_size_bits", "read_group_bits", "read_set_leaves", "read_sets"}
-    return {key: value[0] if key in per_head or key.startswith("read_leaf_") else value for key, value in out.items()}
+    return {key: value[0] if key in per_head else value for key, value in out.items()}
 
 
 def reference_produce(layer, x):

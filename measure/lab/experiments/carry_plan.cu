@@ -335,7 +335,6 @@ int main(int argc, char** argv) {
       args[k].write_heads = 1;
       args[k].read_heads = n.heads;
       args[k].cta_leaves = carry_leaf_budget(n.dv);
-      args[k].ctas_a_head = ctas;
     }
     for (const bool alone : {false, true}) {
       for (const bool graphed : {false, true}) {

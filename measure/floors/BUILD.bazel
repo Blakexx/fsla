@@ -100,16 +100,3 @@ perf_run(
     cell = "layer-alt-entmax1.5-64x64-T2048",
     work = "factor_forward",
 )
-
-#: the mask-preparation pass on the long alternating carry cell (each side one level of 256 digits at 4 live a token)
-kernel_floor(
-    name = "mask_prepare",
-    size = "small",
-    cell = "carry-alt-k4-256x256-T65536",
-    rates = H100,
-    runs = [
-        "mask_prepare.stamped.run.manifest.json",
-        "mask_prepare.profiled.run.manifest.json",
-    ],
-    tags = ["manual"],
-)

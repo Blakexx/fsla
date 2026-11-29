@@ -9,7 +9,7 @@ record's tiles into the call's workspace; the carry launches dependent on it (pr
 
 Symbols: a call's `levels` levels, level `l` `w_l` digits (`width_bits[l]` its log2); a side's tile `t_l` digits on it; `T` tokens a head; a WORD 32
 tokens, `words` a range's token words; `G` the read heads a write head; a level-side's SLOT `side * 4 + level`, the read side first (the density's row 0,
-the masks' order, as the mask-preparation pass's).
+the masks' order).
 
 ## <a id="record"></a>The record
 

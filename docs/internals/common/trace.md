@@ -28,7 +28,7 @@ clock gate and warpline's check run on every build of either variant (Blake, 202
 declarations). The stamped variant's counts are not the shipped kernels'. The asm stamp is a compiler fence, so the
 compiler cannot share a 64-bit address multiply computed on one side of it with the other side. Built at this commit
 (sm_90a, ptxas 13.5), the entmax arms' own `expansion_wide_integer` findings rise by 1 to 5 an arm, in 22 of their 48 arms,
-and one `factor_backward` arm loses its one `expansion_float_sqrt`. Decode's step and the mask-preparation pass are unchanged. Those counts are declared once, in the producer family's
+and one `factor_backward` arm loses its one `expansion_float_sqrt`. Decode's step is unchanged. Those counts are declared once, in the producer family's
 `_STAMPED_EXPANSIONS` (`csrc/fsla/src/entmax/arms.bzl`), as `stamped_declarations`. An arm family's declarations rule
 (`bazel/arms.bzl`'s `arm_declarations`) puts each one in place of the shipped declaration of the same rule, arms and
 architecture, and only under `--//:stamped` (an `allow` of 0 declares neither). What the stamps cost the kernel's time is its twin's to show.
@@ -47,7 +47,7 @@ store, no branch. The stamped kernels are:
 - decode's step (`decode_step_kernel`);
 - the producer's four solves (`factor_forward_kernel`, `factor_backward_kernel`, `softmax_forward_kernel`,
   `softmax_backward_kernel`);
-- the mask-preparation pass (`mask_prepare_kernel`).
+- the carry's planning launch (`carry_plan_kernel`).
 
 The two backward solves first return the warps their word has no tokens for (`if (logical >= WORD_TOKENS) return;`). In
 those two kernels the begin stamp comes after that return, so a warp that leaves at its entry stamps nothing and is no lane

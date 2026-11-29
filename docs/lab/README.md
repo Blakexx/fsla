@@ -35,15 +35,14 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`call_pair`](call_pair.md) | experiment |
 | [`facts_lists`](facts_lists.md) | experiment |
 | [`mask_prep`](mask_prep.md) | experiment |
-| [`mask_prepare_time`](mask_prepare_time.md) | experiment |
 | [`gather_pass`](gather_pass.md) | experiment |
 | [`cast_cluster`](cast_cluster.md) | experiment |
 | [`value_gather`](value_gather.md) | experiment |
 | [`value_fetch`](value_fetch.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
+| [`carry_supply`](carry_supply.md) | experiment |
 | [`carry_list`](carry_list.md) | experiment |
 | [`carry_fetch`](carry_fetch.md) | experiment |
-| [`carry_supply`](carry_supply.md) | experiment |
 | [`step_swizzle`](step_swizzle.md) | experiment |
 | [`carry_roles`](carry_roles.md) | do the 2026-11-29 form's four roles -- two folds with register A, the readout with its own adds, a light 4-warp supply -- fit a 512-thread CTA's registers under `setmaxnreg` | CURRENT EVIDENCE | the form's register pool ([`hopper-carry.md`](../architecture/hopper-carry.md#the-cta)) |
 | [`wgmma_selfpipe`](wgmma_selfpipe.md) | does a self-pipelined warpgroup, its next register A expanded under the running step, reach the tensor pipe's rate; do a readout's adds from registers overlap its next block's steps | CURRENT EVIDENCE | the form's no-ping-pong and the adds' overlap ([`hopper-carry.md`](../architecture/hopper-carry.md#no-ping-pong), [`#output-adds`](../architecture/hopper-carry.md#output-adds)) |
@@ -80,15 +79,15 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 
 ## The carry's experiments
 
-<a id="carry"></a>Twenty experiments measure the carry's components. The library's carry code is what
+<a id="carry"></a>Nineteen experiments measure the carry's components. The library's carry code is what
 [`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states, and the design it is built toward is
 the rest of that page; each row names the form an experiment measures and what cites its record.
 
 | experiment | the question it answers, of the form it measures | what cites its record |
 |---|---|---|
-| [`carry_skeleton`](carry_skeleton.md) | does the library's skeleton -- three roles with drain warps over leaf groups, their registers and hand-offs -- run every window on every SM, and what is a window of hand-offs alone | [`carry_kernel.md`](../internals/carry/carry_kernel.md), KERNEL_STANDARDS, hopper-carry's today |
-| [`carry_supply`](carry_supply.md) | does the library's fold supply -- each fold warp's own, over leaf groups, its coefficients expanded into a tile in shared memory -- list, land and expand exactly from real operands, and what does a window cost | hopper-carry's today |
-| [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`, a group's tokens listed in the fold's warps) cost by live tokens and ANDed words | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`), and the library lays its tokens as `carry_supply` measures |
+| [`carry_skeleton`](carry_skeleton.md) | does the library's skeleton in the ruled form -- two folds, the readout and the light supply at their registers, their rings' slots and the image's edges, every component a stub -- run every window on every SM, and what is a window of slots and edges alone | [`carry_kernel.md`](../internals/carry/carry_kernel.md), hopper-carry's today |
+| [`carry_supply`](carry_supply.md) | does the library's light supply hand each consumer every (tile, window)'s live tokens from the range words, 64 a slot, with their value lines and staged rows exactly, and what does a window cost | [`carry_supply.md`](../internals/carry/carry_supply.md) |
+| [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`, a (tile, window)'s tokens listed by the supply) cost by live tokens and ANDed words | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`), and the library's supply lays its tokens by `lay` |
 | [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
 | [`carry_token`](carry_token.md) | the token-stream carry as a packet contract with a gather: a window's cost, which role waits on which, the registers' split | hopper-carry, CONSTITUTION, KERNEL_STANDARDS, open-work, for its rates and its register split (176 and 104, the split the library compiles at and the desk model's fold and readout at depth 2) |
 | [`carry_window`](carry_window.md) | the roles measured apart -- values on M, a panel and drain warps -- run together under one CTA of the lab's composing: a window's cost and its waits | hopper-carry, ARCHITECTURE, CONSTITUTION, [`carry_floor.md`](../internals/tools/carry_floor.md), for its waits and the den's 5 to 6% |
@@ -98,12 +97,11 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`bulk_drain`](bulk_drain.md) | a panel's leave by one bulk reduction a panel or a span, against the warps' own reductions | `drain_rate`'s page |
 | [`fold_forms`](fold_forms.md) | the fold's step by where its coefficients are, a shared-memory tile or the warpgroup's registers with tokens on M by classes (the register form runs 1.40 to 1.80 times the tile form) | the lab tool's index |
 | [`fold_stream`](fold_stream.md) | a box folded from one pass over the tokens with no list, by the step's width | the lab tool's index |
-| [`gather_pass`](gather_pass.md) | the re-arrangement of live (token, digit) pairs through shared memory in a gather kernel | [`mask-preparation.md`](../architecture/mask-preparation.md), for why the library has no gather kernel |
-| [`gather_group`](gather_group.md) | the gather of a sparse block's window in the grouped digit stream's plainest form | mask-preparation.md, `carry_token`'s page |
+| [`gather_pass`](gather_pass.md) | the re-arrangement of live (token, digit) pairs through shared memory in a gather kernel | [`ARCHITECTURE.md` section 6.2](../ARCHITECTURE.md#62-the-planning-launch), for why the library has no gather kernel |
+| [`gather_group`](gather_group.md) | the gather of a sparse block's window in the grouped digit stream's plainest form | `carry_token`'s page |
 | [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `gather_group`'s and `decode_ring`'s pages |
 | [`value_gather`](value_gather.md) | a 128-byte value by a warp's own scattered load, beside the bulk engine's request | KERNEL_STANDARDS section 33, [`budgets.md`](../internals/tools/budgets.md) |
-| [`mask_prep`](mask_prep.md) | a group's word and its live tokens' counts from a level-side's mask, the lab's own kernel | mask-preparation.md |
-| [`mask_prepare_time`](mask_prepare_time.md) | what the library's mask-preparation pass costs a token, writing a side's leaf groups' lines and counts; its record is of a pass writing a level-side's group words and totals, and this pass's time has none | mask-preparation.md, the pass's internals page, open-work |
+| [`mask_prep`](mask_prep.md) | a group's word and its live tokens' counts from a level-side's mask, the lab's own kernel | the planning launch's writers' form ([`ARCHITECTURE.md` section 6.2](../ARCHITECTURE.md#62-the-planning-launch)) |
 | [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
 | [`reg_five`](reg_five.md) | a CTA of five warpgroups trading registers among its roles | budgets.md, carry_window |
 

@@ -37,5 +37,5 @@ holds; a table it cannot hold is NOT MEASURED here (the copies alone: 3.79 again
 Record: `data:records/fsla/measure/lab/carry_fetch.run/20261125T053037Z-4d67ac68/output.json`.
 
 SINCE THE RECORD: the select (`listed_token`) is the lab's own code (`measure/lab/carry_select.cuh`, shared with `carry_list`) and the copies it feeds are this experiment's. The library's supply lays a set's
-tokens in a list ([`internals/carry/carry_list.md`](../internals/carry/carry_list.md#lay)), which
-[`carry_supply`](carry_supply.md) measures; the rows above are of the select.
+tokens in a list ([`internals/carry/carry_list.md`](../internals/carry/carry_list.md#lay)), which the leaf-group supply's experiment
+measured (`data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json`); the rows above are of the select.

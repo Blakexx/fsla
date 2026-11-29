@@ -3,45 +3,29 @@
 Mirrors `measure/lab/experiments/carry_skeleton.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-Does the LIBRARY's carry skeleton ([`internals/carry/carry_kernel.md`](../internals/carry/carry_kernel.md)) -- its
-three roles at their registers, their hand-offs and their order of work -- run a call's windows to the end on every
-multiprocessor, and what does a window of nothing but its hand-offs cost? THE CALL HAS NO TOKENS -- two levels of 256 digits, whole on both sides, a fold's class needing the call's levels
-([`internals/carry/carry_coefs.md`](../internals/carry/carry_coefs.md#class)) -- so each side is one leaf group whose line, in every window, is zero (a workspace of zeros stands for the pass's output), the folds' supply lists nothing
-and no coefficient is expanded. A window is then a line's load and its hand-offs. The call of no levels the experiment first handed has no arm in the fold's switch on its class.
+Does the LIBRARY's carry skeleton in the ruled form ([`internals/carry/carry_kernel.md`](../internals/carry/carry_kernel.md)) -- the
+CTA's four roles at their registers, their rings' full and empty barriers, the image's two edges and their order of work -- run a call's
+windows to the end on every multiprocessor, at both of the folds' shares of the tiles
+([`internals/carry/carry_form.md`](../internals/carry/carry_form.md#share)), and what does a window of nothing but its slots and
+edges cost? THE CALL HAS NO TOKENS: the supply (built) lists none, so each (tile, window) is one slot of no token, handed to its consumers
+and released; the other components are stubs.
 
-THE FORM. This file compiles the library's device code and puts a clock around `carry_cta`: a CTA an SM of 512
-threads, a call 256 windows. Every warp adds its windows to its CTA's word when its role has returned; a CTA that
-hangs or leaves early fails the check. Its second row stamps every warp's hand-offs and windows through the kernel's
-tracer (64 windows), and the record holds two CTAs' timelines of it.
+THE FORM. This file compiles the library's device code and puts a clock around `carry_cta`: a CTA an SM of 512 threads, a call 256
+windows, the plan's record written by the host into the workspace (the dependency wait returns at once: nothing launches before the
+kernel). The kernel's tracer counts each consumer thread's slots, and every warp adds its count to its CTA's word: a CTA that hangs,
+leaves early or takes a slot more or less than its tiles a window fails the check. ROWS: the design cell's plan (two levels of 256 digits,
+the box 32 x 16, the fold tile 4 x 16 -- one block, the folds alternating the tiles, eight a window, each fold four from its own ring --
+and the read tile 32 x 4, four a window), and the same with a fold tile of 16 x 16 (four blocks, two a fold, two tiles a window from one
+ring both folds read).
 
-MEASURED (NVIDIA H100 80GB HBM3, 132 SMs, a Nebius instance, driver 580.196.07; 2026-11-25, the experiment at
-7e069c61; 7 repetitions, every warp of all 132 CTAs returning in both rows; cycles a window a CTA, the median):
+ITS BUILD (sm_90a, `bazel build //measure/lab:carry_skeleton`): no stack frame; no step; the slots' waits wrapped in convergence regions
+inside the role loops, at most 16 declared (`LOOP_CONVERGENCE`).
 
-| the carry on a call of no tokens | cycles |
-|---|---:|
-| as the library compiles it, its tracer nothing | 810 |
-| every warp's hand-offs and phases stamped | 1750 |
+NOT RUN: no H100 row exists. PREDICTED, before a run (no timeline model of the carry exists, so this is the per-primitive reading, a
+bound and not a model: KERNEL_STANDARDS section 32 item 2): a window is the image's two named-barrier hand-offs (about 33 cycles each,
+the earlier skeleton's 528 for 16) and each ring's slots, two in flight, a slot's turn the supply's wait for its release and the
+consumer's wait for its 64 arrivals, a shared barrier's arrival-to-observation about 50 to 100 cycles each way: four slots a ring a window
+in the first row, two round trips, and the readout's four in the second. Both rows 400 to 900 cycles a window a CTA, every CTA's slots
+counted as the host's.
 
-PREDICTED, before the run: the plain row 780 to 840 and the stamped row 1,690 to 1,810, about a held reading of the
-same code (810 and 1,749) -- BOTH HELD. The row was 749 at 0691c521: a fold's hand-offs now stand behind its first
-set's listing ([`internals/carry/carry_kernel.md`](../internals/carry/carry_kernel.md#fold)), and a call of no tokens
-lists an empty set before them. NOT EXPLAINED: the 89 cycles of the call's two whole levels over the call of no
-levels (660 at 05b6fec2). A
-STAMPED ROW OF THIS CALL IS A TIMELINE'S ORDER, NOT ITS DURATIONS: on a window that is nothing but 16 hand-offs the
-stamps are the larger cost.
-
-THE HAND-OFF'S FORM was chosen on the experiment at 819a33c0, which held two (the same card, the same day): a
-window's 16 hand-offs 849 cycles as shared barriers (`mbarrier`) with suspending waits, 528 as named barriers of the
-two roles' threads. The suspending row's prediction held (760 to 940); the named row's missed (650 to 1,050): it took
-[`carry_window`](carry_window.md)'s finding, a fold warp's wait at its own warpgroup's rendezvous the same in both
-forms, for a hand-off between roles, where the shared barrier's waiter is suspended and woken. The kernel holds the
-named form and not the other (the owner, 25 November 2026: "I don't want to maintain two forms, so we need
-to pick one after the barrier result comes in"). A WAIT THAT SPINS was not run (the owner, the same day: "the spinning
-will look free until it contends with real work, so probably the only worth doing now for sure if it's better is
-named barriers, and otherwise just keep spin in mind as something we can try if we see barriers as a problem in the
-final kernel").
-
-WHAT IT IS NOT: a floor for the built kernel -- there a role arrives while the one that waits on it is still at
-work, and the waits overlap that work.
-
-Record: `data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json`.
+WHAT IT IS NOT: a floor for the built kernel -- there a slot's wait overlaps the consumer's steps on the slot before.

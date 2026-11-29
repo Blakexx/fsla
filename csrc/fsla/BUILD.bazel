@@ -46,9 +46,7 @@ include_root(
         "src/common/plan/carry_plan.h",
         "src/common/plan/carry_work.h",
         "src/common/plan/cta_carve.h",
-        "src/common/plan/leaf_groups.h",
         "src/common/plan/levels.h",
-        "src/common/plan/mask_prepare_layout.h",
         "src/common/plan/rules.h",
         "src/common/plan/segments.h",
         "src/common/trace.h",
@@ -144,10 +142,6 @@ cuda_unit(
     deps = _DEPS,
 )
 
-#: the mask-prepare kernel's expansion findings, declared at today's count when the expansion rule landed (2026-11-28)
-_MASK_PREPARE_KERNEL = "^void fsla::mask_prepare::detail::mask_prepare_kernel<"
-_MASK_PREPARE_REASON = "found when the expansion rule landed (2026-11-28); owed to the expansion sweep, fixed or justified site by site"
-
 #: the planning launch's findings: the work function's 64-bit counts (`carry_product`'s leaves, the binomial's trials), the one text the host's search shares,
 #: two at two levels, up to eight at three and four; and the writers' spin on the search's flag, a load read in its own trip by construction
 _CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
@@ -158,9 +152,6 @@ cuda_unit(
     name = "units",
     srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
     declarations = [
-        declaration(_MASK_PREPARE_KERNEL, "expansion_integer_division", 1, _MASK_PREPARE_REASON, arch = "sm_90a"),
-        declaration(_MASK_PREPARE_KERNEL, "expansion_slow_call", 1, _MASK_PREPARE_REASON, arch = "sm_90a"),
-        declaration(_MASK_PREPARE_KERNEL, "expansion_wide_integer", 9, _MASK_PREPARE_REASON, arch = "sm_90a"),
         declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)2>", "expansion_wide_integer", 2, _CARRY_PLAN_WIDE, arch = "sm_90a"),
         declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[34]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
         declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
@@ -190,8 +181,6 @@ cc_library(
     hdrs = glob(["src/common/plan/*.h"]),
     includes = ["src/common"],
     deps = [
-        "//hardware:mask_prepare_contract",
-        "//hardware:mask_prepare_facts",
         "//hardware:prefill_contract",
         "//hardware:prefill_facts",
     ] + [

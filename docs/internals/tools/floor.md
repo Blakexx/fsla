@@ -114,8 +114,7 @@ anchor) is what the run manifest would need for the check to refuse a declared o
 work function ([`measure/floors/decode_step_work.py`](../../../measure/floors/decode_step_work.py), read in
 [`decode_floor.md`](../decode/decode_floor.md)) and no stored run manifests on a perf cell. The entmax family's four solves
 (`factor_forward_work.py`, `factor_backward_work.py`, `softmax_forward_work.py`, `softmax_backward_work.py`, their launches on a
-cell `entmax_plan.py`'s, on `layer-alt-entmax1.5-64x64-T2048`) and the mask-preparation pass (`mask_prepare_work.py`, on
-`carry-alt-k4-256x256-T65536`) have their work functions and their gates, `manual` while the run manifests they name are owed
+cell `entmax_plan.py`'s, on `layer-alt-entmax1.5-64x64-T2048`) have their work functions and their gates, `manual` while the run manifests they name are owed
 (one H100 hold: `perf_run`'s runs, the stamped variant's among them): each declares its bytes and its warp instructions by class, read block by block from its
 arm's SASS (`bazel build //csrc/fsla:<unit>_sass`) on the path the cell takes, since warpline's counters hold
 `sm__inst_executed.sum` on every profiled run, and each refuses a cell or an arm it has no counted path for. Each states its
@@ -130,6 +129,5 @@ a stamped run inside the line (`wiring.run.manifest.json`) and a profiled run wh
 (`wiring.profiled.run.manifest.json`); `tests/unit/test_floor_gate.py` evaluates the macro file as Bazel does and holds its
 arguments (the cell's facts, the work function, the factor, the figure, the test's manifests), decode's work function on its
 cells (`decode_floor.md`'s table), each library kernel's gate (its work function, its perf cell, its owed runs, `manual`),
-the entmax family's plan and work and the pass's work on their perf cells counted by hand, the pass's carve against the host
-reference's (`tests/oracle/mask_prepare_reference.py`), and, through warpline's floor and checkers, that a run over the line
+the entmax family's plan and work on their perf cell counted by hand, and, through warpline's floor and checkers, that a run over the line
 (`wiring.over.run.manifest.json`), a run under the floor and a run that counts twice the bytes the work declares are refused.

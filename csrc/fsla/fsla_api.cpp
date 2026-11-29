@@ -26,7 +26,6 @@
 #include "src/decode/decode_api.cuh"
 #include "src/entmax/entmax.cuh"
 #include "src/entmax/factor.cuh"
-#include "src/mask_prepare/mask_prepare.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -94,14 +93,6 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "routing_softmax_backward(Tensor values, Tensor d_values, Tensor? d_values_second, Tensor(a!) d_logits, "
       "int[] logit_offsets, int[] value_offsets, int[] widths, int heads) -> ()");
 
-  // ---- the prefill's mask-preparation pass ---------------------------------
-  m.def(
-      "mask_prepare(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, "
-      "Tensor density, Tensor(a!) workspace) -> ()");
-  m.def(
-      "mask_prepare_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> "
-      "int");
-
   // ---- the carry's planning launch -------------------------------------------
   m.def(
       "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
@@ -162,8 +153,6 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("entmax_factor_backward", TORCH_BOX(&fsla::entmax::factor_backward));
   m.impl("routing_softmax_forward", TORCH_BOX(&fsla::entmax::softmax_forward));
   m.impl("routing_softmax_backward", TORCH_BOX(&fsla::entmax::softmax_backward));
-  m.impl("mask_prepare", TORCH_BOX(&fsla::mask_prepare::mask_prepare));
-  m.impl("mask_prepare_bytes", TORCH_BOX(&fsla::mask_prepare::mask_prepare_bytes));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
   m.impl("entmax_max_levels", TORCH_BOX(&fsla::entmax::max_levels));

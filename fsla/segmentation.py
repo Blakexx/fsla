@@ -183,7 +183,7 @@ def max_tokens(tokens: int) -> SegmentPolicy:
 
 def max_memory(limit_bytes: int) -> SegmentHandle:
     """A handle that allows a step whose bytes are at most ``limit_bytes``: the op's workspace at its worst case (the
-    prepared masks of the most leaf groups the call's shape allows) and the step's projected inputs (:func:`step_bytes`).
+    planning launch's record and range words at a region's most ranges) and the step's projected inputs (:func:`step_bytes`).
     Tokens first: the most whole windows whose step of every head fits; only where one window of every head does not
     fit, one window of the most write heads that fit. The state, the same however the call is cut, and the call's output,
     assembled whole, are beside it. Where one window of one write head does not fit, the call is refused."""

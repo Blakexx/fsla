@@ -94,6 +94,12 @@ __device__ __forceinline__ void store_shared_f32x2(SmemAddr a, float x, float y)
 }
 
 //: THE WORD AND THE PAIR PREDICATED on `live`, as `store_shared_f32_if`. -- see docs/internals/common/atoms/memory.md#store-shared-f32-if
+__device__ __forceinline__ void store_shared_u16_if(SmemAddr a, uint32_t v, bool live) {
+  asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.shared.u16 [%0], %1;\n}\n" ::"r"(a),
+               "h"(static_cast<uint16_t>(v)), "r"(static_cast<int>(live))
+               : "memory");
+}
+
 __device__ __forceinline__ void store_shared_u32_if(SmemAddr a, uint32_t v, bool live) {
   asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p st.shared.u32 [%0], %1;\n}\n" ::"r"(a),
                "r"(v), "r"(static_cast<int>(live))

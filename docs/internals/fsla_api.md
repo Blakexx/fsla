@@ -17,7 +17,7 @@ writes).
 
 Registration is host-only. Left inside a `.cu` it is recompiled once per `-gencode` target for no benefit, and every
 architecture added to the built set multiplies that cost. Every declaration it names is a host header
-(`src/decode/decode_api.cuh`, `src/common/plan/plan_api.cuh`, `src/entmax/entmax.cuh`, `src/entmax/factor.cuh`, `src/mask_prepare/mask_prepare.cuh`,
+(`src/decode/decode_api.cuh`, `src/common/plan/plan_api.cuh`, `src/entmax/entmax.cuh`, `src/entmax/factor.cuh`,
 `common/arm_switch.cuh`), so no device body is in scope.
 
 ## <a id="one-library"></a>2. One library, registered here only
@@ -40,7 +40,6 @@ reaches into the module itself.
 |---|---|
 | build, card and clock facts | `csrc_build_stamp`, `device_card`, `sm_clock_ghz`, `l2_fetch_grain`, `set_l2_fetch_grain` |
 | the producer's solves | `entmax_factor_forward`, `entmax_factor_backward`, `routing_softmax_forward`, `routing_softmax_backward` |
-| the prefill's mask-preparation pass | `mask_prepare`, `mask_prepare_bytes` (`mask_prepare(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, Tensor density, Tensor(a!) workspace) -> ()`; `mask_prepare_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int`, `device` the card's index: the op derives the card's window) |
 | the planner's descriptor | `fsla_call_facts`, `fsla_descriptor`, `fsla_owed_kernels` |
 | the segments of a call | `fsla_segment_plan` (`fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]`: the steps and the tokens a step, and a head block's sequences and write heads, a maximum 0 no limit), `fsla_step_bytes` (`fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]`: a step's workspace and operand bytes), `fsla_step_policy` (`fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]`: a step's most tokens and most write heads under `limit` bytes, 0 for no limit); [`common/plan/segments.md`](common/plan/segments.md#entries) |
 | the T=1 decode path | `fsla_decode_forward`, `fsla_decode_launch`, `fsla_decode_build_stamp`, `fsla_decode_arms` |

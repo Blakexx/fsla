@@ -26,14 +26,12 @@ import decode_step_work  # noqa: E402
 import entmax_plan  # noqa: E402
 import factor_backward_work  # noqa: E402
 import factor_forward_work  # noqa: E402
-import mask_prepare_work  # noqa: E402
 import softmax_backward_work  # noqa: E402
 import softmax_forward_work  # noqa: E402
 import wiring_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
 
-from tests.oracle import mask_prepare_reference  # noqa: E402
 
 MACROS = ROOT / "bazel" / "floor.bzl"
 WIRING = ROOT / "measure" / "floors"
@@ -91,8 +89,7 @@ def named(calls: list[dict], name: str) -> dict:
 
 #: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell; their runs are owed, so each is manual
 GATES = {"factor_forward": "layer-alt-entmax1.5-64x64-T2048", "factor_backward": "layer-alt-entmax1.5-64x64-T2048",
-         "softmax_forward": "layer-alt-entmax1.5-64x64-T2048", "softmax_backward": "layer-alt-entmax1.5-64x64-T2048",
-         "mask_prepare": "carry-alt-k4-256x256-T65536"}
+         "softmax_forward": "layer-alt-entmax1.5-64x64-T2048", "softmax_backward": "layer-alt-entmax1.5-64x64-T2048"}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -238,32 +235,3 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
     for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
         result = floor.floor(floor.load_work(module.work(cell)), rates, cell)
         assert result.ns == pytest.approx(_issue(module.work(cell)) / (3.18056 * 132 * 2.04), rel=1e-4)   # issue binds each
-
-
-def test_mask_prepares_carve_is_the_references():
-    for widths in ([8, 8], [8, 4], [4, 4, 4], [6, 2, 5, 3]):
-        for read in ([256] * len(widths), [5] + [256] * (len(widths) - 1), [1, 64, 200, 17][:len(widths)]):
-            for write in ([256] * len(widths), [256] * (len(widths) - 1) + [5], [33, 2, 256, 9][:len(widths)]):
-                reference = mask_prepare_reference.carve_groups(widths, read, write)
-                groups = mask_prepare_work.carve(widths, read, write)
-                assert groups[:2] == (reference.read_groups, reference.write_groups), (widths, read, write)
-
-
-def test_mask_prepares_work_on_its_perf_cell_by_hand(warpline, hardware):
-    _checkers, _declare, floor, _manifest = warpline
-    cell = _cell("carry-alt-k4-256x256-T65536")
-    #: each side lists one level of 256 digits, k4: byte (2 * 255 * 4 + 256) // 512 = 4, 5 256ths, a group of 4 digits,
-    #: 64 leaf groups; 2,048 words in 64 windows, a CTA a window a side
-    assert [(s["listed"], s["group_bits"], s["bits"]) for s in mask_prepare_work.sides(cell)] == [([1], [8, 2], 6), ([0], [2, 8], 6)]
-    work = mask_prepare_work.work(cell)["phases"][0]["work"]
-    ctas, line = 2 * 64, 64 * 32 * 4
-    assert work["hbm"] == {"read": 2 * 2048 * 256 * 4, "write": ctas * (64 * 2 + line)}
-    assert work["l2"] == [{"pattern": "own", "bytes": ctas * (line + 4 * 32)}]
-    assert work["shared"] == {"write": ctas * (2 * 32 + 6) * 128, "read": ctas * (32 * 2 + 2 * 37) * 128}
-    assert sum(work["issue"].values()) == ctas * (32 * 78 + 8 * 21 + 2 * 660 + 2 * 503 + 1877) == 878_976
-    result = floor.floor(floor.load_work(mask_prepare_work.work(cell)), hardware.rates_of("h100-80gb-hbm3"), cell)
-    assert result.binding.family == "hbm"                                       # the masks' and the blocks' bytes bind
-    with pytest.raises(ValueError, match="no counted path"):
-        mask_prepare_work.work(_cell("carry-alt-k16-256x256-T1024"))
-    with pytest.raises(ValueError, match="neither"):
-        mask_prepare_work.work(_cell("layer-alt-entmax1.5-64x64-T2048"))

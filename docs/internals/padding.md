@@ -55,7 +55,7 @@ in a backward pass, and no parameter reads a pad column, so its gradient is exac
   ([`../architecture/hopper-carry.md`](../architecture/hopper-carry.md)). THE LEVELS PAD AS THE DESCRIPTOR HAS THEM
   (CONSTITUTION R13): every level to `fsla.routing.topology.padded_level_width`, the next power of two at or above 16,
   a padded digit dead; the prefill's contract declares that floor (`hardware/kernels/prefill/parts/`, a level's width
-  bits from 4). The carry's carve and the mask-preparation pass would take a narrower level, and the contract hands
+  bits from 4). The carry's carve and the planning launch would take a narrower level, and the contract hands
   them none.
 * **decode** (`fsla.ops.decode.step`) pads ONLY
   `d_v` -> the `DV` of the arm the planner's launch function

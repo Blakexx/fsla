@@ -51,8 +51,8 @@ agreed: yes. A call carries ALL ITS INPUTS and nothing else: the rows, the value
 mathematics. Each call builds its own DESCRIPTOR -- the validated run-time context, every device fact and every call fact, checked against the
 contract before any launch -- from what it is handed: the bundles' extents and declaration, whether a decay and a state are handed, and the
 operands' device (`fsla.ops.produce`'s memoized builders). The WORKSPACE is internal, sized by the call's descriptor and passed between the
-call's steps: the prefill's holds the leaf groups' mask words and counts the
-mask-preparation pass prepares ([`architecture/mask-preparation.md`](architecture/mask-preparation.md#the-mask-preparation-pass)), and its layout is [`mask_prepare_layout.h`](internals/common/plan/mask_prepare_layout.md); decode needs
+call's steps: the prefill's holds the plan's record and the range words the planning launch writes
+([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass)), and its layout is [`carry_plan.h`](internals/common/plan/carry_plan.md#layout); decode needs
 none. The state is its own argument, in and out. None of these changes the mathematical output, at most rounding within the oracle's tolerance.
 
 `decode_step` has no host participation after a sequence's first step and is capturable in a CUDA graph: it reads and updates the state's plane in place and returns
@@ -686,8 +686,8 @@ fsla.segment_plan(length, policy, batch=B, heads=H) # the plan: its head blocks,
 - **`max_memory` bounds what a step holds beside the state**: the op's workspace at its WORST CASE and the step's projected inputs
   (the owner, 2026-11-26: "why wouldnt it? thats also part of the memory usage"). Both are functions of the call's shape alone (its
   levels' digits, which levels each side can hold a mask on, its batch-heads, its value width), so the bound holds whatever the data
-  and no density is read: the workspace is the prepared masks of the most leaf groups the shape allows, a sixteenth of its leaves a
-  side ([`internals/common/plan/leaf_groups.md`](internals/common/plan/leaf_groups.md#most)), and the inputs are each side's rows and
+  and no density is read: the workspace is the planning launch's, each masked level-side's range words at a region's most ranges
+  ([`internals/common/plan/carry_plan.md`](internals/common/plan/carry_plan.md#layout)), and the inputs are each side's rows and
   scales, the masks and the values. One function of the descriptor's facts sums them, each part from the function that sizes it
   ([`internals/common/plan/segments.md`](internals/common/plan/segments.md#step)). TOKENS FIRST: the handle's policy is the most whole windows
   whose step of every head fits; only where one window of every head does not fit, one window and the most write heads whose one-window step

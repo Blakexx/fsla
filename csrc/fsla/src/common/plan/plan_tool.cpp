@@ -11,8 +11,6 @@
 #include "plan/cta_carve.h"
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
-#include "plan/leaf_groups.h"
-#include "plan/mask_prepare/contract.h"
 #include "plan/planner.h"
 #include "plan/prefill/contract.h"
 #include "plan/carry_plan.h"
@@ -233,8 +231,8 @@ StepText parse_step(const std::string& text, const char* flag, const char* form)
     part.push_back(parse_widths(text.substr(at, end - at)));
     at = end + 1;
   }
-  const bool sized = part.size() == 6 && part[1].size() == kCarveSides
-                     && part[2].size() == kCarveSides && part[3].size() == 1 && part[4].size() == 1
+  const bool sized = part.size() == 6 && part[1].size() == kPlanSides
+                     && part[2].size() == kPlanSides && part[3].size() == 1 && part[4].size() == 1
                      && part[5].size() == 1;
   if (!sized) refuse(std::string(flag) + " takes " + form);
   const StepShape s = step_shape(part[0].data(), static_cast<std::int64_t>(part[0].size()),
@@ -534,65 +532,6 @@ void print_cta_carve(const std::string& widths_text, const std::string& write_te
               static_cast<long long>(p.ctas_per_head),
               static_cast<long long>(p.ctas_per_head / c.unit_ctas));
 
-  //: the write side's leaf groups and each read head's, and the most a shape allows: a level is masked here where its density is under the whole. A read field is a list, an entry a head
-  struct Leaf {
-    std::string bits, inner_bits, inner, inner_at, outer, outer_at, most, one_to_one;
-  };
-
-  const auto leaf_of = [&](bool is_read, int head) {
-    const LeafGroups g = leaf_groups(c, is_read, head);
-    int masked = 0;
-    for (int l = 0; l < c.levels; ++l) {
-      const int density = is_read ? c.read_density[head][l] : c.write_density[l];
-      masked |= density < kWholeDensity ? 1 << l : 0;
-    }
-    //: a leaf group's index is its levels' groups, one to one: every leaf group up to 65,536 of them, an odd stride over more
-    bool one_to_one = true;
-    const std::int64_t count = std::int64_t{1} << g.bits;
-    const std::int64_t stride = count > 65536 ? (count >> 16) | 1 : 1;
-    for (std::int64_t at = 0; at < count && one_to_one; at += stride) {
-      const int leaf = static_cast<int>(at);
-      int group[kCarveMaxLevels] = {};
-      leaf_group_levels(g, leaf, group);
-      one_to_one = leaf_group_of(g, group) == leaf;
-    }
-    return Leaf{std::to_string(g.bits),
-                std::to_string(g.inner_bits),
-                json_list(g.inner, c.levels),
-                json_list(g.inner_at, c.levels),
-                json_list(g.outer, c.levels),
-                json_list(g.outer_at, c.levels),
-                std::to_string(leaf_group_bits_most(c.levels, c.width_bits, masked)),
-                one_to_one ? "true" : "false"};
-  };
-  const auto print_leaf = [](const char* name, const Leaf& f) {
-    std::printf(
-        ", \"%s_leaf_bits\": %s, \"%s_leaf_inner_bits\": %s, \"%s_leaf_inner\": %s, "
-        "\"%s_leaf_inner_at\": %s, \"%s_leaf_outer\": %s, \"%s_leaf_outer_at\": %s, "
-        "\"%s_leaf_bits_most\": %s, \"%s_leaf_one_to_one\": %s",
-        name, f.bits.c_str(), name, f.inner_bits.c_str(), name, f.inner.c_str(), name,
-        f.inner_at.c_str(), name, f.outer.c_str(), name, f.outer_at.c_str(), name, f.most.c_str(),
-        name, f.one_to_one.c_str());
-  };
-  print_leaf("write", leaf_of(false, 0));
-  Leaf reads;
-  for (int h = 0; h < c.read_heads; ++h) {
-    const Leaf f = leaf_of(true, h);
-    const char* const sep = h ? ", " : "[";
-    reads.bits += sep + f.bits;
-    reads.inner_bits += sep + f.inner_bits;
-    reads.inner += sep + f.inner;
-    reads.inner_at += sep + f.inner_at;
-    reads.outer += sep + f.outer;
-    reads.outer_at += sep + f.outer_at;
-    reads.most += sep + f.most;
-    reads.one_to_one += sep + f.one_to_one;
-  }
-  for (std::string* field : {&reads.bits, &reads.inner_bits, &reads.inner, &reads.inner_at,
-                             &reads.outer, &reads.outer_at, &reads.most, &reads.one_to_one}) {
-    *field += "]";
-  }
-  print_leaf("read", reads);
   std::printf("}\n");
 }
 
@@ -695,7 +634,7 @@ int main(int argc, char** argv) {
   const bool alone = !cta_carve_text.empty() || planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
-        "usage: plan_tool --kernel decode|prefill|mask_prepare|<entmax kernel> --device name=v,... --call name=v,... [--model text] "
+        "usage: plan_tool --kernel decode|prefill|<entmax kernel> --device name=v,... --call name=v,... [--model text] "
         "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
         "levels' widths; --call takes several calls, `;` between them) | "
         "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
@@ -808,19 +747,8 @@ int main(int argc, char** argv) {
     const auto call = fsla::plan::describe<Prefill>(device.descriptor, call_facts, model);
     if (!call.ok()) refuse(call.refusal);
     std::printf("descriptor: %s\n", fsla::plan::spell<Prefill>(call.descriptor).c_str());
-  } else if (kernel == fsla::plan::mask_prepare::Kernel::name) {
-    using MaskPrepare = fsla::plan::mask_prepare::Kernel;
-    if (!launch_text.empty()) {
-      refuse("--launch is the prefill's");
-    }
-    const auto device = fsla::plan::device_descriptor<MaskPrepare>(device_facts, model);
-    if (!device.ok()) refuse(device.refusal);
-    const auto call = fsla::plan::describe<MaskPrepare>(device.descriptor, call_facts, model);
-    if (!call.ok()) refuse(call.refusal);
-    std::printf("descriptor: %s\n", fsla::plan::spell<MaskPrepare>(call.descriptor).c_str());
   } else {
-    refuse("no kernel '" + kernel
-           + "': the kernels are decode, prefill, mask_prepare and the entmax kernels");
+    refuse("no kernel '" + kernel + "': the kernels are decode, prefill and the entmax kernels");
   }
   return 0;
 }

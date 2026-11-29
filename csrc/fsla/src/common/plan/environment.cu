@@ -13,7 +13,6 @@
 #include "plan/factor_backward/contract.h"
 #include "plan/factor_forward/contract.h"
 #include "plan/levels.h"
-#include "plan/mask_prepare/contract.h"
 #include "plan/plan_api.cuh"
 #include "plan/prefill/contract.h"
 #include "plan/segments.h"
@@ -53,7 +52,6 @@ DeviceFacts read_device(int device) {
   settle_device<factor_backward::Kernel>(facts);
   settle_device<softmax_forward::Kernel>(facts);
   settle_device<softmax_backward::Kernel>(facts);
-  settle_device<mask_prepare::Kernel>(facts);
   return facts;
 }
 
@@ -145,7 +143,6 @@ template softmax_forward::Kernel::Descriptor descriptor_of<softmax_forward::Kern
                                                                                     const Named&);
 template softmax_backward::Kernel::Descriptor descriptor_of<softmax_backward::Kernel>(int,
                                                                                       const Named&);
-template mask_prepare::Kernel::Descriptor descriptor_of<mask_prepare::Kernel>(int, const Named&);
 
 namespace {
 
@@ -159,7 +156,7 @@ int window_of_device(int64_t device) {
 //: A STEP'S SHAPE from an entry's arguments (`plan::step_shape`), a part outside the op's refused
 StepShape shape_of(const std::vector<int64_t>& widths, const std::vector<int64_t>& masked,
                    const std::vector<int64_t>& heads, int64_t value_width) {
-  STD_TORCH_CHECK(masked.size() == kCarveSides && heads.size() == kCarveSides,
+  STD_TORCH_CHECK(masked.size() == kPlanSides && heads.size() == kPlanSides,
                   "a step has each side's masked levels and batch-heads");
   const StepShape s = step_shape(widths.data(), static_cast<int64_t>(widths.size()), masked.data(),
                                  heads.data(), value_width);

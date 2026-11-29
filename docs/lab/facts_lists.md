@@ -4,8 +4,8 @@ Mirrors `measure/lab/experiments/facts_lists.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
 A sparse level's liveness is RULED to be a mask the op is handed, a bit a digit a token, used blindly; the design's
-carry reads the group words the mask-preparation pass prepares and tests no row's value
-([`ARCHITECTURE.md`](../ARCHITECTURE.md#62-the-mask-preparation-pass)). This
+carry reads the range words the planning launch writes and tests no row's value
+([`ARCHITECTURE.md`](../ARCHITECTURE.md#62-the-planning-launch)). This
 lab prices the ruled form beside the access that tests the rows' values. The mask says, for a token, which digits are live; a
 carry CTA needs the opposite each window -- for each of its digits, WHICH TOKENS are live on it, the data it pulls.
 What does turning one into the other cost a token on hopper, and what does the value test it replaces cost beside
@@ -19,9 +19,9 @@ counting sort of the window's live (token, digit) pairs by digit, in token order
 - a thread stores each of its live digits' ENTRY at its digit's offset, the count before its warp and the lanes
   before it in its warp's word. AN ENTRY IS THE TOKEN, with no byte: this
   lab's pass turns the mask around and reads no row, and writes its lists to global memory; it is not the design's
-  pass. In the design no pass hands the carry a list: a carry CTA lists its own sets' live tokens from the
-  prepared leaf groups' lines
-  (KERNEL_STANDARDS 29, item 5; [`mask-preparation.md`](../architecture/mask-preparation.md#no-gather-kernel)).
+  pass. In the design no pass hands the carry a list: a carry CTA's supply lists each tile's live tokens from the
+  planning launch's range words
+  (KERNEL_STANDARDS 29, item 5; [`ARCHITECTURE.md` section 6.2](../ARCHITECTURE.md#62-the-planning-launch)).
 Two forms find a token's live digits: the mask's 32 bytes as handed, or a value test of the token's 256 bytes read
 from the tile-major rows the bundle holds. A call is the window's COUNTS alone -- what sizes its lists before they
 are written -- or the LISTS too. Each is timed with every table in cache (a call's 16 rounds over the same

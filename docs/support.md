@@ -26,12 +26,6 @@ fails if it drifts): change the contract, not the table.
 |---|---|---|---|---|---|---|---|---|---|
 | `sm_90a` | H100 | 2..256 | 1..16 | 15, 20 | 1 | 1 | `cu13` | ptxas 13.5.37 | built |
 
-**`mask_prepare`**
-
-| Compute capability | GPUs | width | levels | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..256 | 1..4 | `cu13` | ptxas 13.5.37 | built |
-
 **`softmax_backward`**
 
 | Compute capability | GPUs | width | levels | logit_dtype | value_dtype | Toolchain | Assembler | Status |

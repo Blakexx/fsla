@@ -265,8 +265,7 @@ steps, a source with no TIMELINE. A reader of the whole experiment (`lab.Built`)
 module on the device, so a parted experiment holds no `__device__` variable: each unit would hold its own copy. Two linkage facts
 of linking units into one binary: whole-program nvcc gives a template kernel's host stub internal linkage, so a parted
 experiment's units compile with `--static-global-template-stub=false` (`_UNIT_COPTS`); and a header's `__device__` function that
-is not `inline` (`__noinline__` excludes it) has a host-side definition in every unit, so it is `static`
-(`hand_leaf_groups`).
+is not `inline` (`__noinline__` excludes it) has a host-side definition in every unit, so it is `static`.
 
 `--//measure/lab:blocks=N` (a row's) holds the grid to N CTAs, a lighter load on the card, a record of its own. `--//measure/lab:no_counters=HOST` is the caller's DECLARATION that the named host grants no profiler counters: the record
 then carries the written exception in their place (`counters_exception`: the host, what stands in --
@@ -352,7 +351,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
 - THE TIMED RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
-  `carry_skeleton`, `carry_supply`, `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
+  `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
@@ -519,15 +518,14 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="call-pair"></a>[`call_pair`](../../lab/call_pair.md)
 - <a id="facts-lists"></a>[`facts_lists`](../../lab/facts_lists.md)
 - <a id="mask-prep"></a>[`mask_prep`](../../lab/mask_prep.md)
-- <a id="mask-prepare-time"></a>[`mask_prepare_time`](../../lab/mask_prepare_time.md)
 - <a id="gather-pass"></a>[`gather_pass`](../../lab/gather_pass.md)
 - <a id="cast-cluster"></a>[`cast_cluster`](../../lab/cast_cluster.md)
 - <a id="value-gather"></a>[`value_gather`](../../lab/value_gather.md)
 - <a id="value-fetch"></a>[`value_fetch`](../../lab/value_fetch.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
+- <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
 - <a id="carry-fetch"></a>[`carry_fetch`](../../lab/carry_fetch.md)
-- <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="step-swizzle"></a>[`step_swizzle`](../../lab/step_swizzle.md)
 - <a id="readout-role"></a>[`readout_role`](../../lab/readout_role.md)
 - <a id="value-cast"></a>[`value_cast`](../../lab/value_cast.md)

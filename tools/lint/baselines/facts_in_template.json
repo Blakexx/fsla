@@ -180,12 +180,6 @@
    "message": "kForwardRegs is the number 64: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "4782c5d0644b2d19",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/mask_prepare/mask_prepare_kernel.cuh",
-   "message": "kThreads is the number 1024: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "5ef1c4bb050deb1a",
-   "count": 1
   }
  ]
 }

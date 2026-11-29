@@ -98,21 +98,6 @@
     "owed": "work function written; run manifests owed: measure/floors/factor_forward_work.py on its perf cell layer-alt-entmax1.5-64x64-T2048, its gate `//measure/floors:factor_forward_floor` manual in measure/floors/BUILD.bazel, the runs it names (factor_forward.run.manifest.json, factor_forward.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
    }
   },
-  "mask_prepare_kernel": {
-   "oracle": "tests/oracle/test_mask_prepare.py",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it"
-   },
-   "budget": {
-    "owed": "no budget line"
-   },
-   "phases": {
-    "owed": "books no phase ledger"
-   },
-   "floor": {
-    "owed": "work function written; run manifests owed: measure/floors/mask_prepare_work.py on its perf cell carry-alt-k4-256x256-T65536, its gate `//measure/floors:mask_prepare_floor` manual in measure/floors/BUILD.bazel, the runs it names (mask_prepare.run.manifest.json, mask_prepare.profiled.run.manifest.json) not stored: one H100 hold through `warpline run --stamps` (the kernel stamped, the launch's tied edges in every CTA) and `warpline run --profile` with the floor's metrics; then the gate leaves `manual` and this row points at it"
-   }
-  },
   "sm_clock_kernel": {
    "oracle": {
     "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"

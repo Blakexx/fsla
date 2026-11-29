@@ -140,7 +140,7 @@ struct TotalSaving {
   }
 };
 
-//: THE PREFILL'S POLICY: the one its kernels, the mask-preparation pass and the tool are compiled with
+//: THE PREFILL'S POLICY: the one the tool is compiled with
 using PrefillPolicy = TotalSaving;
 
 //: THE CTA'S CARVE of `levels` levels (docs/internals/common/plan/cta_carve.md): the carve bits of each, from the widths' bits and each party's sizes a level (the group its density gives, as log2), the write side's and `read_heads` read heads' (`read_bits[h][l]`).

@@ -16,7 +16,10 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   completes a phase at `count` arrivals and flips its parity. A thread's own arrive releases its
   prior shared stores; a wait acquires. `mbar_wait` is a `test_wait` spin, cheap when the phase is already complete,
   which is the case a design arranges. `mbar_test` asks once, for a loop that does other work while copies have not
-  landed (its answer voted over the warp before it steers a branch).
+  landed (its answer voted over the warp before it steers a branch). `mbar_arrive_landed` arrives when the thread's
+  asynchronous copies issued before it land (`cp.async.mbarrier.arrive.noinc`): it does not raise the pending count, so
+  the barrier's `count` includes it, and it releases no plain store -- a word stored beside the copies goes behind a
+  plain `mbar_arrive` of its own thread.
 
 - <a id="suspended"></a>`mbar_wait_suspended`: the same wait by `try_wait`, which may suspend the thread until the
   phase completes or the system's time limit passes, where `mbar_wait`'s `test_wait` issues every trip it waits: the

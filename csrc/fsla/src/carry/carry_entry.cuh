@@ -23,8 +23,8 @@ struct CarryArgs {
   const std::uint8_t* workspace;
   plan::CarryPlanLayout layout;
   const __nv_bfloat16* values;
-  const std::uint8_t* rows[plan::kPlanSides];
-  const float* scales[plan::kPlanSides];
+  const std::uint8_t* rows[plan::kPlanSides][plan::kCarryMaxLevels];
+  const float* scales[plan::kPlanSides][plan::kCarryMaxLevels];
   const __nv_bfloat16* state_in;
   __nv_bfloat16* state_out;
   float* bound;
@@ -33,26 +33,26 @@ struct CarryArgs {
   float* den;
   std::int64_t tokens;
   int windows;
-  int write_heads, read_heads;
+  int write_heads, read_heads, group;
   int d_v, dv, slices;
   int levels;
   int width_bits[plan::kCarryMaxLevels];
-  int row_bytes[plan::kPlanSides];
   int cta_leaves;
-  int ctas_a_head;
 };
 
 //: FIXED by the CTA's layout (docs/architecture/hopper-carry.md#the-cta): two fold warpgroups, the readout warpgroup, the supply's four warps; each role's
 //: registers a thread, set once at its head
 constexpr int kGroup = 128;
 constexpr int kThreads = 4 * kGroup;
-constexpr int kFoldRegisters = 176, kReadRegisters = 104, kSupplyRegisters = 40;
+constexpr int kFoldRegisters = 176, kReadRegisters = 88, kSupplyRegisters = 72;
 static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * kSupplyRegisters
                   <= 65536,
               "the roles' registers fit the multiprocessor's file");
-//: THE SLOTS' BARRIERS (docs/lab/carry_roles.md's composed CTA; the rings' depths are NOT DESIGNED): a full and an empty barrier a (consumer, slot), the two
-//: folds' and the readout's, two slots each
+//: THE SLOTS' BARRIERS (docs/lab/carry_roles.md's composed CTA; the rings' depths are NOT DESIGNED): a full barrier a (ring, slot) and an empty one a
+//: (consumer, slot), the two folds' and the readout's, two slots each; a full one counts its supply warp's lanes twice (each lane's copies landed, and
+//: its stores into the slot released), an empty one its consumer warpgroup's threads
 constexpr int kConsumers = 3, kSlots = 2, kBarriers = 2 * kConsumers * kSlots;
+constexpr int kFullArrivals = 2 * 32;
 constexpr int kLevels = plan::kCarryMaxLevels;
 
 //: a slot barrier's word: the full ones first, a consumer's slots together
@@ -66,7 +66,7 @@ __device__ __forceinline__ void prologue(std::uint64_t* barriers) {
   const int tid = static_cast<int>(threadIdx.x);
   const ops::SmemAddr base = ops::smem_addr(barriers);
   if (tid < kConsumers * kSlots) {
-    ops::mbar_init(barrier_at(base, 0, tid / kSlots, tid % kSlots), 4);
+    ops::mbar_init(barrier_at(base, 0, tid / kSlots, tid % kSlots), kFullArrivals);
     ops::mbar_init(barrier_at(base, 1, tid / kSlots, tid % kSlots), kGroup);
   }
   ops::async_fence();

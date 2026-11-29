@@ -23,6 +23,10 @@ __device__ __forceinline__ void mbar_arrive(SmemAddr a) {
   asm volatile("{\n.reg .b64 st;\nmbarrier.arrive.shared.b64 st, [%0];\n}\n" ::"r"(a) : "memory");
 }
 
+__device__ __forceinline__ void mbar_arrive_landed(SmemAddr a) {
+  asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];\n" ::"r"(a) : "memory");
+}
+
 __device__ __forceinline__ void mbar_wait(SmemAddr a, uint32_t parity) {
   asm volatile(
       "{\n.reg .pred p;\n"

@@ -6,7 +6,8 @@
 #include <climits>
 #include <cstdint>
 
-#include "mask_prepare_layout.h"
+#include "carry_plan.h"
+#include "cta_carve.h"
 
 namespace fsla::plan {
 
@@ -52,8 +53,8 @@ inline constexpr int kMaskWordTokens = kMaskWordBytes * CHAR_BIT;
 struct StepShape {
   int levels;
   int width_bits[kCarveMaxLevels];
-  int masked[kCarveSides];
-  std::int64_t heads[kCarveSides];
+  int masked[kPlanSides];
+  std::int64_t heads[kPlanSides];
   int value_width;
 };
 
@@ -67,12 +68,12 @@ constexpr StepShape step_shape(const std::int64_t* widths, std::int64_t levels,
     s.width_bits[l] = carve_width_bits(widths[l]);
     if (s.width_bits[l] < 0) return StepShape{};
   }
-  for (int side = 0; side < kCarveSides; ++side) {
+  for (int side = 0; side < kPlanSides; ++side) {
     if (heads[side] < 1) return StepShape{};
     s.masked[side] = static_cast<int>(masked[side]);
     s.heads[side] = heads[side];
   }
-  if (heads[0] % heads[kWriteSide] != 0) return StepShape{};
+  if (heads[0] % heads[kPlanWrite] != 0) return StepShape{};
   s.value_width = static_cast<int>(value_width);
   s.levels = static_cast<int>(levels);
   return s;
@@ -81,31 +82,31 @@ constexpr StepShape step_shape(const std::int64_t* widths, std::int64_t levels,
 //: ONE WRITE HEAD of a step's shape, with every query head that reads it: the unit a step's bytes are a multiple of
 constexpr StepShape write_head_of(const StepShape& s) {
   StepShape one = s;
-  one.heads[0] = s.heads[0] / s.heads[kWriteSide];
-  one.heads[kWriteSide] = 1;
+  one.heads[0] = s.heads[0] / s.heads[kPlanWrite];
+  one.heads[kPlanWrite] = 1;
   return one;
 }
 
 //: THE PROJECTED OPERANDS of `windows` windows of `window` tokens, in bytes: each side's rows and scale a level, each masked level-side's mask words, and the write side's values and their scale
 constexpr std::int64_t operand_bytes(const StepShape& s, std::int64_t windows, int window) {
   std::int64_t bytes = 0;
-  for (int side = 0; side < kCarveSides; ++side) {
+  for (int side = 0; side < kPlanSides; ++side) {
     std::int64_t token = 0, word = 0;
     for (int l = 0; l < s.levels; ++l) {
       const std::int64_t width = std::int64_t{1} << s.width_bits[l];
       token += width * kRouteDigitBytes + kScaleBytes;
       if ((s.masked[side] >> l & 1) != 0) word += width * kMaskWordBytes;
     }
-    if (side == kWriteSide) token += s.value_width * kValueChannelBytes + kScaleBytes;
+    if (side == kPlanWrite) token += s.value_width * kValueChannelBytes + kScaleBytes;
     bytes += s.heads[side] * windows * (token * window + word * (window / kMaskWordTokens));
   }
   return bytes;
 }
 
-//: THE OP'S WORKSPACE of those windows, in bytes, at the most leaf groups the shape allows: the prepared layout, the function its allocation is sized by
+//: THE OP'S WORKSPACE of those windows, in bytes: the planning launch's, its record and the range words at a region's most ranges -- the function its allocation is
+//: sized by
 constexpr std::int64_t workspace_bytes(const StepShape& s, std::int64_t windows, int window) {
-  return prepared_layout(s.levels, s.width_bits, s.masked, s.heads, windows,
-                         window / kMaskWordTokens)
+  return carry_plan_layout(s.levels, s.width_bits, s.masked, s.heads, windows * window, window)
       .bytes;
 }
 
@@ -171,8 +172,11 @@ constexpr std::int64_t kOne = step_bytes(kShape, 1, 1024);
 constexpr std::int64_t kHead = step_bytes(write_head_of(kShape), 1, 1024);
 static_assert(operand_bytes(kShape, 1, 32) == 12 * (32 * 520 + 2048) + 6 * (32 * 652 + 1024),
               "rows, scales and mask words a side, and the write side's values");
-static_assert(step_bytes(kShape, 7, 1024) == 7 * kOne, "a step is a window's bytes a window");
-static_assert(kOne == 6 * kHead, "a step is a write head's bytes a write head");
+//: the workspace's record is a step's once; every other byte is a window's and a write head's
+static_assert(step_bytes(kShape, 7, 1024) - kPlanHeadBytes == 7 * (kOne - kPlanHeadBytes),
+              "a step is a window's bytes a window");
+static_assert(kOne - kPlanHeadBytes == 6 * (kHead - kPlanHeadBytes),
+              "a step is a write head's bytes a write head");
 static_assert(step_tokens_within(kShape, 3 * kOne + 1, 1024) == 3 * 1024, "those that fit");
 static_assert(step_tokens_within(kShape, kOne - 1, 1024) == 0, "none where one does not fit");
 static_assert(step_policy_within(kShape, 3 * kOne + 1, 1024).tokens == 3 * 1024

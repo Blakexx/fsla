@@ -91,7 +91,7 @@ def test_a_stamped_launch_is_placed_at_the_profiled_launch_of_its_function_and_o
     assert stamped == [("factor_forward_kernel", 0), ("factor_forward_kernel", 1), ("decode_step_kernel", 0)]
     assert perf_run.placed(stamped, profiled) == [profiled[0], profiled[1], DECODE]
     with pytest.raises(SystemExit, match="not the profiled run's"):
-        perf_run.placed([("mask_prepare_kernel", 0)], profiled)
+        perf_run.placed([("softmax_forward_kernel", 0)], profiled)
 
 
 def test_a_twin_is_the_two_binaries_medians_of_one_launch():

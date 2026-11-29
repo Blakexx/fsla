@@ -116,7 +116,7 @@ RULE: overlap requires two stages in flight in ANY form: the second stage is a s
 stage), or registers where the operand is register-resident. Sync carries exactly two facts, "landed" and "drained",
 by mbarrier: a stage's full and empty barriers (`docs/CONSTITUTION.md#r21`); or, where the fact is one role's
 hand-off to another and both are whole warps of the CTA, by a NAMED BARRIER of the two roles' threads, the producer
-arriving and the waiter syncing (`[MACHINE]` MEASURED, H100, 2026-11-25, `docs/lab/carry_skeleton.md`: an idle window's
+arriving and the waiter syncing (`[MACHINE]` MEASURED, H100, 2026-11-25, the leaf-group skeleton, `data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json`: an idle window's
 16 hand-offs 528 cycles so against 849 as shared barriers with suspending waits). A copy's landing stays the copy's own. No pipeline state is implicit in loop
 parity without a comment naming the invariant.
 
@@ -970,12 +970,12 @@ three cut conflicts from 1.6-2.1 an MMA to 0.02-0.03 and wavefronts 25%, with no
 6. CONFLICTS ARE PRICED ACROSS DENSITIES: dense, sparse and the W = 1024 lists each, since a data-dependent conflict
    rate moves with the distribution (CONSTITUTION §R10).
 7. THE ONE EXCEPTION, THE OWNER'S: a store whose places the data picks stands only where he accepts it and its page states its table. It is the carry's
-   token list (`lay_tokens`, [`internals/carry/carry_list.md`](internals/carry/carry_list.md#lay); Blake, 2026-11-26: "list as built seems fine then right? the conflicts are minor, its not a lot of traffic, and a small portion of the window? ok, fine").
+   token list (`lay`, [`internals/carry/carry_list.md`](internals/carry/carry_list.md#lay); Blake, 2026-11-26: "list as built seems fine then right? the conflicts are minor, its not a lot of traffic, and a small portion of the window? ok, fine").
    Each lane stores a token of its mask word at the token's rank, a trip a token of the fullest word, so a trip's places are
    the data's and at worst 16 lanes meet on a bank. Its conflict-free forms store 32 consecutive places an instruction and
    cost more instructions: a lane a place (each lane finding its place's token, about 65 instructions a lane a round) or a
    word a trip (a trip a non-empty word). MEASURED against the first on one call: the cell's window 2,655 cycles a CTA with the list
-   ([`lab/carry_supply.md`](lab/carry_supply.md)), 3,323 with the select (that experiment at b64785d8). NOT RECORDED: a word a trip. NOT MEASURED: its wavefronts.
+   (the leaf-group supply's experiment, `data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json`), 3,323 with the select (that experiment at b64785d8). NOT RECORDED: a word a trip. NOT MEASURED: its wavefronts.
 Measured: `read_image`, `read_w1024` (sm_86, the branch's); the model: docs/internals/tools/bank_model.md.
 
 ## <a id="first-run"></a>NEW DEVICE CODE RUNS FIRST UNDER A KILL TIMEOUT (law, 2026-10-07, after a hang froze the host)

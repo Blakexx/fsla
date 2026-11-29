@@ -1,7 +1,7 @@
 # The liveness contract: the digits and the row alignment law
 
 Mirror doc for the liveness the masks state. The Hopper design reads
-the digits in its mask-preparation pass (`docs/architecture/mask-preparation.md#the-mask-preparation-pass`); this page holds the digits' statement and the row
+the digits in its planning launch (`docs/architecture/hopper-carry.md#mask-pass`); this page holds the digits' statement and the row
 alignment law. No per-atom activity byte is folded from the masks: the state is the dense plane and every atom is resident ([`../state.md`](../state.md#dense-state)).
 
 Vocabulary, defined here and used unqualified below: `D` = routing depth;

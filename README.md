@@ -29,7 +29,7 @@ measured in the lab before it is written into the library.
 | fp64 oracle, routing declaration, activations, the layer's modules | built, tested against the oracle |
 | decode (the `T = 1` step, over the dense fixed-size state) | its skeleton: every arm launches and writes `y = 0`, the fold, the lists and the walk not yet built |
 | entmax / softmax row solves, the dense state | built |
-| prefill: the mask-preparation pass | built (a kernel and its op, `fsla.ops.mask_prepare.prepare_masks`) and writing each side's leaf groups' mask words and counts; exact on an H100 against its host reference (`tests/oracle`), its time's record owed ([`docs/lab/mask_prepare_time.md`](docs/lab/mask_prepare_time.md)) ([`docs/internals/mask_prepare/mask_prepare.md`](docs/internals/mask_prepare/mask_prepare.md)) |
+| prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored ([`docs/lab/carry_plan.md`](docs/lab/carry_plan.md)) |
 | prefill: the carry, the intra, the producer kernel | **not built.** Designed and measured in [`docs/lab/`](docs/lab/README.md); `fsla.prefill` refuses every prefill call by name until the carry exists |
 | backward | **not built.** `fsla.prefill` refuses any call that carries a gradient; there is no training path yet |
 | depth three and four, state in and out of a prefill | **not built** (owed: [`docs/open-work.md`](docs/open-work.md)) |
@@ -141,7 +141,6 @@ Every fact of every kernel's contract, value by value, is [`docs/support.md`](do
 | `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
 | `factor_backward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | entmax 1.5, entmax 2 | CUDA 13.5 | built |
 | `factor_forward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | entmax 1.5, entmax 2 | CUDA 13.5 | built |
-| `mask_prepare` | H100 (`sm_90a`) | 1 to 4 | 2 to 256 | -- | -- | CUDA 13.5 | built |
 | `prefill` | -- | -- | -- | -- | -- | -- | not built |
 | `softmax_backward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | -- | CUDA 13.5 | built |
 | `softmax_forward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | -- | CUDA 13.5 | built |
