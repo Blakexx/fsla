@@ -467,8 +467,8 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     const int side = tid / kCarryFactors & 1, b = tid % kCarryFactors;
 #pragma unroll
     for (int l = 0; l < kCarryMaxLevels; ++l) {
-      *or_spare(in, &s.factors[side * kFactorSide + l * kCarryFactors + b], s) =
-          carry_side_factor(cell, side, l, b);
+      store_if(&s.factors[side * kFactorSide + l * kCarryFactors + b],
+               carry_side_factor(cell, side, l, b), in);
     }
   }
   __syncthreads();
@@ -600,7 +600,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 }
 
-//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's
+//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`)
 constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
 constexpr int kRowsBytes = kRowWords * 4;
 //: FIXED by the widest level: an item's 32 rows are 8,192 words, 16 a thread
@@ -654,12 +654,14 @@ __device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, i
   return a.mask[k.slot] + ((k.head * a.mask_words + k.block * kItemWords) << bits);
 }
 
-//: AN ITEM'S ROWS STAGED in two halves (the next item's loads in flight under this item's ORs), a trip's lanes on 32 banks -- see
+//: AN ITEM'S ROWS STAGED in two halves (the next item's loads in flight under this item's ORs), the loads a warp's contiguous words -- see
 //: docs/internals/carry_plan/carry_plan_kernel.md#access
-__device__ inline void item_word(int i, int bits, int* row, int* digit) {
-  const bool wide = bits >= 5;
-  *row = wide ? i >> bits : i & (kItemWords - 1);
-  *digit = wide ? i & ((1 << bits) - 1) : i >> 5;
+//: A ROW'S WORD in the staged rows: at 32 digits or more at row stride `width + 1`; below, at stride `width`, the digit rotated by the row's place among the
+//: rows that share its banks, so both the stores and the ORs' reads fall on 32 banks
+__device__ inline int staged_at(int row, int digit, int bits) {
+  const int width = 1 << bits;
+  return bits >= 5 ? row * (width + 1) + digit
+                   : row * width + ((digit + (row >> (5 - bits))) & (width - 1));
 }
 
 __device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v, int tid) {
@@ -668,23 +670,20 @@ __device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v,
   const int words = kItemWords << bits, first = k.block * kItemWords;
 #pragma unroll
   for (int t = 0; t < kStageTrips; ++t) {
-    int row = 0, digit = 0;
-    item_word(t * kThreads + tid, bits, &row, &digit);
-    const bool live = (t * kThreads + tid < words) & (first + row < a.mask_words);
-    v[t] = ops::load_global_u32_if(from + (live ? (row << bits) + digit : 0), live, 0u);
+    const int i = t * kThreads + tid;
+    const bool live = (i < words) & (first + (i >> bits) < a.mask_words);
+    v[t] = ops::load_global_u32_if(from + (live ? i : 0), live, 0u);
   }
 }
 
 __device__ inline void store_item(const Args& a, const Walk& k, const std::uint32_t* v,
                                   std::uint32_t* rows, int tid) {
-  const int bits = a.width_bits[k.slot % kCarryMaxLevels], width = 1 << bits,
-            words = kItemWords << bits;
+  const int bits = a.width_bits[k.slot % kCarryMaxLevels], words = kItemWords << bits;
 #pragma unroll
   for (int t = 0; t < kStageTrips; ++t) {
-    int row = 0, digit = 0;
-    item_word(t * kThreads + tid, bits, &row, &digit);
-    ops::store_shared_u32_if(ops::smem_addr(rows + row * (width + 1) + digit), v[t],
-                             t * kThreads + tid < words);
+    const int i = t * kThreads + tid;
+    ops::store_shared_u32_if(
+        ops::smem_addr(rows + staged_at(i >> bits, i & ((1 << bits) - 1), bits)), v[t], i < words);
   }
 }
 
@@ -698,10 +697,10 @@ __device__ inline void write_item(const Args& a, const Walk& k, const std::uint3
   const int words = a.region_words;
 #pragma unroll 1
   for (int r = tid >> 5; __any_sync(kFull, r < ranges); r += kWarps) {
-    const std::uint32_t* const row = rows + lane * (width + 1) + r * extent;
     std::uint32_t w = 0;
 #pragma unroll 1
-    for (int j = 0; __any_sync(kFull, j < extent); ++j) w |= row[j];
+    for (int j = 0; __any_sync(kFull, j < extent); ++j)
+      w |= rows[staged_at(lane, r * extent + j, bits)];
     out[(k.head * ranges + r) * words + k.block * kItemWords + lane] = w;
   }
 }

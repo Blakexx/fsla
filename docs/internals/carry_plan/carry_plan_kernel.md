@@ -56,13 +56,16 @@ launch leaves of it is [`launch_gap`](../../lab/launch_gap.md)'s question, its r
 flag's one acquire and the writers' SMs held through the search ([`carry_plan.md`](carry_plan.md#writers)). Safe only because the grid is cooperative (CTA 0 is resident whatever
 the writers do).
 
-<a id="access"></a>THE WRITERS' SHARED ACCESSES (KERNEL_STANDARDS section 30), an item's rows at row stride `w_l + 1` words:
+<a id="access"></a>THE WRITERS' ACCESSES (KERNEL_STANDARDS sections 20 and 30). An item's rows are loaded as a warp's contiguous words (a load a
+lane, 32 consecutive words of the mask: one 128-byte line). They are staged (`staged_at`) at row stride `w_l + 1` at 32 digits or more; below, at stride
+`w_l`, a row's digits rotated by its place among the `w_l` rows that share its banks (`row >> (5 - log2 w_l)`), so:
 
 | instruction | lanes | address (words) | banks |
 |---|---|---|---|
-| STS.32, a row's stage at `w_l` of 32 or more | 32 consecutive digits of one row | `row (w_l + 1) + digit` | consecutive words: 32 banks |
-| STS.32, a row's stage below 32 digits | one digit of the 32 rows | `lane (w_l + 1) + digit` | `w_l + 1` odd: a bijection, 32 banks |
-| LDS.32, a range's OR | the 32 rows, at one digit of the range | `lane (w_l + 1) + r t_l + j` | `w_l + 1` odd: 32 banks |
+| LDG.32, a stage's load | 32 consecutive words of the item's rows | `row w_l + digit` | one 128-byte line |
+| STS.32, a stage's store, `w_l` 32 or more | 32 consecutive digits of one row | `row (w_l + 1) + digit` | consecutive: 32 banks |
+| STS.32, a stage's store, below 32 digits | the `32 / w_l` rows a warp's words span, each its `w_l` digits | `row w_l + (digit + row >> (5 - log2 w_l)) mod w_l`, the rotation one value in the warp | each row its own `w_l` banks: 32 banks |
+| LDS.32, a range's OR | the 32 rows, at one digit of the range | `staged_at(lane, digit)` | stride `w_l + 1` odd, or below 32 digits a bank class's `w_l` rows each rotated apart: 32 banks |
 | STG.32, a range's words | the 32 token words of one range | `region + (head ranges + r) words + word` | one 128-byte line |
 
 A stage's trip past a narrower item's words stores nothing (a predicated store).
@@ -74,7 +77,7 @@ gathers (section 30.2), their spread the codes':
 |---|---|---|---|
 | the items' words (ratio, span, chunks, first chunk, slot), the table's share and binomial at an item, an entry's five streams, the chunks' sums, a key's binomial at its slot (STS.32 / STS.64) | 32 consecutive items, codes, chunks or slots | the lane's index in its array (the table a row at a time over every item, so an instruction's items are consecutive doubles) | consecutive: conflict-free (a 64-bit store two wavefronts) |
 | the same instructions' lanes whose store is not real (`or_spare`) | the others | the spare line's word in the real address's bank | the real lanes' banks: conflict-free |
-| the factors (STS.64) | 18 lanes: a side's 9 extents at a level | `side x 41 + level x 9 + extent` | each half-warp's 16 lanes on 16 double-banks (the second side 9 past a line) |
+| the factors (STS.64, predicated: the other lanes store nothing) | 18 lanes: a side's 9 extents at a level | `side x 41 + level x 9 + extent` | each half-warp's lanes on distinct double-banks (the second side 9 past a line) |
 | the claims (a slot's item and first chunk, a box's code) and one lane's records (a box's cycles, tiles, stream; the scan's warp sum) | the claiming lanes, or lane 0 / 31 | the lane's place in the scan's count | predicated: the others store nothing; the claims' places consecutive |
 | a warp's lattice words (STS) | 32 nodes of a slot | `slot x 32 + lane` | consecutive: conflict-free |
 | GATHERS: an item's key's share and binomial, a node's tile's streams, the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 items, chunks, keys or nodes | the lane's key, probe, chunk or node | DATA-DEPENDENT (the codes' spread), as the lab measured them |
@@ -100,7 +103,7 @@ launch's own cost unmeasured.
 ## <a id="sass"></a>As compiled (sm_90a)
 
 No local memory; 83 registers live at the search's hot loop (the gate's `loop_held`). The SASS gate's findings this kernel keeps, DECLARED beside its
-unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: two at two levels, seven at three and four -- `carry_product`'s
+unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: two at two levels, up to eight at three and four -- `carry_product`'s
 leaves and the binomial's trials, the one text with the host's search, a few a box) and the writers' spin on the flag (`load_in_trip` 1: the load is the
 wait). The form keeps the gate's other rules by construction: the device divides by nothing at run time (the leaf budget is the host's, a writer's item
 walk adds and wraps, `carry_scales`' reciprocals are `carry_rcp`'s), the writers' offsets are 32-bit (the op checks a mask holds fewer than 2^31 words), and

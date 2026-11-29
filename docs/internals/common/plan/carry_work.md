@@ -132,7 +132,7 @@ OF THE SEARCH and takes the least binding cycles, the first in code order on a t
 shape -- an extent's bits a level, level 0 the most significant, the order `itertools.product` walks -- whose extents fill the
 box's leaves and which holds the storage-innermost level at 16 digits or its whole width (R20; the state's hard rule). Every one of
 them takes a PRICER, a tile's work by side and code: `CarryDirect` calls the work function (the host); `CarryTable` reads THE TABLE
-the device's threads fill, an entry a side's code (`carry_table_at`: eight rows, laid out a row at a time over every item so a warp's stores are
+the device's threads fill, an entry a side's code (`carry_table_at`: seven rows, laid out a row at a time over every item so a warp's stores are
 consecutive -- the five streams, the tile's share and, at a key's
 code, its binomial; `CarryItem`, `CarryKeySum` and `carry_entry` are its items; `kMask` compiles one mask form's entry in, the
 device's). On the host the two give the same search on every cell, bit for bit (`plan_tool`'s `tables_agree`).
