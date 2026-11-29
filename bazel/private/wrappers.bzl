@@ -113,14 +113,17 @@ _TIER_TOOLKIT = {
 }
 _ANCHOR = {"anchor": Label("//:MODULE.bazel")}
 
+#: a device test's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's headers
+_DEVICE = {"python_headers": Label("//bazel:python_headers")}
+
 def pytest_tier(name, needs = [], **kwargs):
     """A test tier as one target: it takes the machine's locks itself (tests/conftest.py). A device tier declares what it
     needs of its execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the
     machine's platforms that has it and keys its pass on that platform; it takes the server's GPU (`resources:gpu:1`),
     and a machine none of whose platforms has it skips it."""
-    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | ({} if needs else _ANCHOR) | kwargs))
+    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | (_DEVICE if needs else _ANCHOR) | kwargs))
 
 def device_lane(name, cmd, needs, **kwargs):
     """A device lane: a command over the tree and the library on a device, as a device tier runs (routed by its `needs`,
     keyed on its platform), never part of a suite a commit runs (`manual`)."""
-    _device_lane(name = name, cmd = cmd, venv = VENV, needs = needs, **(_TIER_TOOLKIT | kwargs))
+    _device_lane(name = name, cmd = cmd, venv = VENV, needs = needs, **(_TIER_TOOLKIT | _DEVICE | kwargs))

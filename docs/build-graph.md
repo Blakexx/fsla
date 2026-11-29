@@ -275,7 +275,7 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. A CPU tier reads the machine's dev config
   (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment; a
   device tier reads its platform's backend's, an input (on this machine the locks' keys of its config, on a remote
-  pool's the defaults) and no path of the checkout. Every tier hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
+  pool's the defaults) and no path of the checkout. A device tier's JIT (Triton compiles its driver's C when a kernel first runs) uses the graph's tools too: `CC` is the registered C toolchain's compiler, `CPATH` the pinned CPython's headers (`//bazel:python_headers`), `TRITON_LIBCUDA_PATH` its backend's driver directory, all inputs or environment of the tier, no compiler, header or `ldconfig` of the machine. Every tier hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,
   `bazel/defs.bzl`'s `device_lane`, `manual`) runs as a device tier does, passing the toolkit's own compute-sanitizer
   and the built library's extension by their paths, both inputs ([`testing.md`](testing.md#the-sanitizer-lane)).
