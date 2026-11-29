@@ -8,8 +8,7 @@ the call's floor with its wave tail. It is the desk model ([`measure/floors/carr
 ([below](#reference)). THE PLANNING LAUNCH RUNS ITS SEARCH ON THE DEVICE once a call ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search)),
 `plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) on the host, and the lab's [`carry_carve`](../../../lab/carry_carve.md) times the device's.
 NOT BUILT: the matcher's comparison of arms on the host ([`prefill_launch.md`](prefill_launch.md#arm)), the carry's read of the plan (its entry reads the
-record, [`carry_entry.md`](../../carry/carry_entry.md); its body is not built), the floor gate pricing the same function through warpline. The carry's
-skeleton still takes [`cta_carve.h`](cta_carve.md)'s carve.
+record, [`carry_entry.md`](../../carry/carry_entry.md); its body is not built), the floor gate pricing the same function through warpline.
 
 Symbols: `W` the window, the card's (`CarryRates::window`, `kCarryCardWindow`: the tree's one statement of it, [`levels.h`](levels.md)'s `window_of_cc`, 1,024 tokens on hopper); a TILE is `t[l]` digits a level, `L` its leaves, a power of two a level; the
 BOX is the CTA's extent a level, its leaves `min(N, budget)` (`carry_box_leaves`, `N` the state's leaves); `p[l]` a side's density on
@@ -144,7 +143,7 @@ device's). The table holds the streams alone, so a solve takes its readout's out
 pricer (`carry_read_line`, the work function's own). On the host the two give the same search on every cell, bit for bit, output line
 included (`plan_tool`'s `tables_agree`).
 
-<a id="register-shaped"></a>REGISTER-SHAPED (as [`cta_carve.h`](cta_carve.md#register-shaped)): what the device calls is straight code.
+<a id="register-shaped"></a>REGISTER-SHAPED: what the device calls is straight code.
 A loop over levels, a chunk's 16 terms or a prefix's levels is unrolled
 (`FSLA_CARRY_UNROLL`) and every choice in it a select, a conjunction or a blend, never an index chosen at run time (the compiler turns
 `l == inner ? a[l] : x` back into `a[inner]`, a stack frame) and never a short-circuit or a ternary around an expensive arm (a branch
@@ -167,7 +166,7 @@ head's carry at `d_v` 32 holds half the card). The matcher compares arms by this
 cell of `desk.cells()` and refine.py's cell at `d_v` 32 in six forms with the per-level pass (self, self low, staged at caps 64 and 256,
 refined square and line: 72 searches) and the refined square and line with no pass (24 more): the search's box, the folds' half, both
 tiles and the binding stream are the desk's exactly, and the binding cycles, every stream and every count of every side within a
-relative 1e-9; and on the same cells today's carve's box, the low coefficients and no mask pass solved on a given box, and
+relative 1e-9; and on the same cells a box the search does not pick (the first), the low coefficients and no mask pass solved on a given box, and
 test_desk.py's tiles and three more priced in both mask forms. The largest relative difference over all of it is 5.8e-12, the
 binomial's (`python test_carry_work.py <plan_tool>` prints the table). The desk holds the box rule too (`desk.boxes`,
 `desk.storage_inner`).

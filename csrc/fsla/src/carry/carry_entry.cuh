@@ -44,7 +44,7 @@ struct CarryArgs {
 //: registers a thread, set once at its head
 constexpr int kGroup = 128;
 constexpr int kThreads = 4 * kGroup;
-constexpr int kFoldRegisters = 176, kReadRegisters = 88, kSupplyRegisters = 72;
+constexpr int kFoldRegisters = 176, kReadRegisters = 96, kSupplyRegisters = 64;
 static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * kSupplyRegisters
                   <= 65536,
               "the roles' registers fit the multiprocessor's file");

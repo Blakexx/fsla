@@ -27,6 +27,17 @@ namespace fsla::plan {
 inline constexpr int kCarryMaxLevels = 4;
 //: FIXED by the interface, as `kCarryMaxLevels`
 inline constexpr int kCarryMaxWidthBits = 8;
+//: FIXED by the interface: a write head has at most 8 read heads, a group's query heads
+inline constexpr int kCarryMaxReadHeads = 8;
+
+//: A LEVEL'S DIGITS AS ITS WIDTH BITS, -1 where they are no power of two from 2 to the widest
+constexpr int carry_width_bits(std::int64_t width) {
+  for (int bits = 1; bits <= kCarryMaxWidthBits; ++bits) {
+    if (width == std::int64_t{1} << bits) return bits;
+  }
+  return -1;
+}
+
 //: FIXED by the rates' form: the L2's shared rows are four footprints (warpline's `l2.shared`)
 inline constexpr int kCarryL2Rows = 4;
 //: FIXED by the arms: a CTA's channel share, the step's N, is 8, 16, 32 or 64

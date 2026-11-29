@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """THE DESK MODEL OF THE CARRY UNDER THE EXECUTION CARVE (docs/architecture/hopper-carry.md, the owner's rulings of 2026-11-29). Desk only.
 
-From a cell (level widths, each side's density per level, G read heads, T tokens, d_v 64): the CTA's box (today's
-carve, carve.py, ported from cta_carve.h; and the box re-derived without groups: the box of the least binding total),
+From a cell (level widths, each side's density per level, G read heads, T tokens, d_v 64): the CTA's box (the box of
+the least binding total),
 each side's execution tile by the rule, and per window per CTA every stream's cycles -- the tensor pipe, the
 shared-memory pipe (value landings, B reads, the image's publish, the coefficient loads' passes through the banks),
 the issue slots, the output adds -- the L2 and HBM bytes, the lists, the registers a thread, the mask's two forms (a per-level
 pass or none, OPEN: docs/architecture/hopper-carry.md#mask-pass).
 
-Run: python3 desk.py   (prints every cell's row as JSON; tests: test_desk.py, test_carve.py, the gate's
+Run: python3 desk.py   (prints every cell's row as JSON; tests: test_desk.py, the gate's
 //measure/floors:carry_model)
 
 SYMBOLS. W the window (1,024 tokens); a (CTA, window) is the unit every per-CTA figure is a sum over. p_l a side's
@@ -31,7 +31,6 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-from carve import prefill_carve  # noqa: E402
 
 # ------------------------------------------------------------------------------------------------ rates (the lab's records and warpline's H100 rows)
 CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
@@ -398,13 +397,6 @@ def solve(cell, box, coef="high", mask="per_level"):
             "binding": binding(tot, cell)}
 
 
-def todays_box(cell):
-    to256 = lambda p: [max(1, min(256, round(x * 256))) for x in p]  # noqa: E731
-    wb = [w.bit_length() - 1 for w in cell.widths]
-    c = prefill_carve(wb, to256(cell.wp), [to256(cell.rp)] * cell.G)
-    return [1 << b for b in c["carve_bits"]], c
-
-
 def storage_inner(cell):
     """The state's storage-innermost level (docs/internals/state.md#level-order, `fsla/_state.py`'s `level_order`): the
     level the most parties -- the write side and the G read heads -- read dense, a tie the later declared level."""
@@ -581,23 +573,20 @@ def cells():
 
 
 def run():
-    """Every cell's row: the box the cost model picks against today's carve's box, the tiles, the call's microseconds,
+    """Every cell's row: the box the cost model picks, the tiles, the call's microseconds,
     the window's streams, the registers and the mask's two forms (no pass solved on the best box)."""
     rows = []
     for name, cell, kind in cells():
-        tb, _ = todays_box(cell)
-        s_today = solve(cell, tb)
         s_best = best_box(cell)
         s_low = solve(cell, s_best["box"], coef="low")
         s_np = solve(cell, s_best["box"], mask="no_pass")
         mf = mask_forms(cell, s_best)
-        cu, cu_today_box, cu_low, cu_np = call_us(cell, s_best), call_us(cell, s_today), call_us(cell, s_low), call_us(cell, s_np)
+        cu, cu_low, cu_np = call_us(cell, s_best), call_us(cell, s_low), call_us(cell, s_np)
         rows.append({
             "cell": name, "T": cell.T, "G": cell.G, "widths": cell.widths,
-            "todays_carve_box": tb, "best_box": s_best["box"], "fold_box": s_best["fold_box"],
+            "best_box": s_best["box"], "fold_box": s_best["fold_box"],
             "fold_tile": s_best["fold_tile"], "read_tile": s_best["read_tile"],
-            "todays_box_tiles": (s_today["fold_tile"], s_today["read_tile"]),
-            "carry_us": cu, "carry_us_todays_box": cu_today_box["us"], "carry_us_coef_low": cu_low["us"],
+            "carry_us": cu, "carry_us_coef_low": cu_low["us"],
             "carry_us_no_pass": cu_np["us"],
             "cta_window": {k: round(v, 1) for k, v in s_best["total"].items() if isinstance(v, float)},
             "fold": {k: round(v, 2) for k, v in s_best["fold"].items() if isinstance(v, (int, float))},

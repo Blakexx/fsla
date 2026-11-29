@@ -8,7 +8,6 @@
 
 #include "plan/arm_family.h"
 #include "plan/carry_work.h"
-#include "plan/cta_carve.h"
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
 #include "plan/planner.h"
@@ -69,59 +68,6 @@ void print_launch_fields(const fsla::plan::PrefillLaunch& p, const char* separat
   std::printf("\"leaf_budget\": %s%s", n(p.leaf_budget).c_str(), separator);
   std::printf("\"cta_leaves\": %s%s", n(p.cta_leaves).c_str(), separator);
   std::printf("\"ctas_per_head\": %s", n(p.ctas_per_head).c_str());
-}
-
-//: the carve's fields from `levels` to `unit_ctas` as JSON members, `separator` between them
-void print_carve_fields(const fsla::plan::PrefillCarve& c, const char* separator) {
-  const auto list = [&](const int* v) { return json_list(v, c.levels); };
-  const auto n = [](std::int64_t v) { return std::to_string(v); };
-  bool first = true;
-  const auto line = [&](const std::string& key, const std::string& value) {
-    std::printf("%s\"%s\": %s", first ? "" : separator, key.c_str(), value.c_str());
-    first = false;
-  };
-  line("levels", n(c.levels));
-  line("width_bits", list(c.width_bits));
-  //: A READ FIELD IS A LIST, an entry a read head: `of(h)` each head's entry
-  const auto heads = [&](const auto& of) {
-    std::string out = "[";
-    for (int h = 0; h < c.read_heads; ++h) out += (h ? ", " : "") + of(h);
-    return out + "]";
-  };
-
-  line("read_heads", n(c.read_heads));
-  line("write_density", list(c.write_density));
-  line("read_density", heads([&](int h) { return list(c.read_density[h]); }));
-  //: a level's size, the group its density gives before a set's least raises it
-  int write_size[fsla::plan::kCarveMaxLevels] = {};
-  for (int l = 0; l < c.levels; ++l) {
-    write_size[l] = fsla::plan::prefill_group_bits(c.write_density[l], c.width_bits[l]);
-  }
-  line("write_size_bits", list(write_size));
-  line("read_size_bits", heads([&](int h) {
-         int size[fsla::plan::kCarveMaxLevels] = {};
-         for (int l = 0; l < c.levels; ++l) {
-           size[l] = fsla::plan::prefill_group_bits(c.read_density[h][l], c.width_bits[l]);
-         }
-         return list(size);
-       }));
-
-  line("write_group_bits", list(c.write_group_bits));
-  line("read_group_bits", heads([&](int h) { return list(c.read_group_bits[h]); }));
-  line("write_order", list(c.write_order));
-  line("read_order", list(c.read_order));
-  line("carve_bits", list(c.carve_bits));
-  line("cta_leaves", n(c.cta_leaves));
-  line("split_level", n(c.split_level));
-  line("folds", n(c.folds));
-  line("fold_bits", list(c.fold_bits));
-  line("fold_leaves", n(c.fold_leaves));
-  line("fold_set_leaves", n(c.fold_set_leaves));
-  line("fold_sets", n(c.fold_sets));
-  line("read_set_leaves", heads([&](int h) { return n(c.read_set_leaves[h]); }));
-  line("read_sets", heads([&](int h) { return n(c.read_sets[h]); }));
-  line("unit_bits", list(c.unit_bits));
-  line("unit_ctas", n(c.unit_ctas));
 }
 
 //: the launch of a prefill call as JSON, from the facts given: the planner's verdict on the call (held,
@@ -290,7 +236,7 @@ void print_carry_plan(const std::string& text) {
   const int levels = static_cast<int>(part[0].size());
   int bits[kCarryMaxLevels] = {};
   for (int l = 0; l < levels; ++l) {
-    bits[l] = carve_width_bits(part[0][static_cast<std::size_t>(l)]);
+    bits[l] = carry_width_bits(part[0][static_cast<std::size_t>(l)]);
     if (bits[l] <= 0) refuse("--carry-plan: a level's width is a power of two from 2 to 256");
   }
   const int masked[kPlanSides] = {static_cast<int>(part[1][0]), static_cast<int>(part[1][1])};
@@ -358,7 +304,7 @@ void print_carry_carve(const std::string& text) {
   c.budget = static_cast<int>(part[3][3]);
   c.inner = static_cast<int>(part[3][6]);
   if (carry_step_index(c.dv) < 0) refuse("--carry-carve: a channel share is 8, 16, 32 or 64");
-  if (c.heads < 1 || c.heads > kCarveMaxReadHeads)
+  if (c.heads < 1 || c.heads > kCarryMaxReadHeads)
     refuse("--carry-carve: a write head has 1 to 8 read heads (the interface's)");
   if (c.inner < 0 || c.inner >= c.levels)
     refuse("--carry-carve: the innermost level is one of the levels");
@@ -479,62 +425,6 @@ void print_carry_carve(const std::string& text) {
       agree ? "true" : "false");
 }
 
-//: THE CARVE of one call: the levels' width bits, the write side's densities and each read head's (comma lists of one length, the read heads' apart by `/`), as one JSON object of the carve's fields and the launch's counts of its widths
-void print_cta_carve(const std::string& widths_text, const std::string& write_text,
-                     const std::string& read_text) {
-  using namespace fsla::plan;
-  const auto bits = [&](const std::string& text, const char* flag) {
-    const std::vector<std::int64_t> v = parse_widths(text);
-    if (v.empty() || v.size() > kCarveMaxLevels) {
-      refuse(std::string(flag) + " takes 1 to " + std::to_string(kCarveMaxLevels)
-             + " numbers, a comma list");
-    }
-    return v;
-  };
-  const auto width = bits(widths_text, "--cta-carve");
-  const auto write = bits(write_text, "--write-density");
-  std::vector<std::vector<std::int64_t>> read;
-  for (std::size_t at = 0; at <= read_text.size();) {
-    std::size_t end = read_text.find('/', at);
-    if (end == std::string::npos) end = read_text.size();
-    read.push_back(bits(read_text.substr(at, end - at), "--read-density"));
-    at = end + 1;
-  }
-  if (read.size() > kCarveMaxReadHeads) {
-    refuse("--read-density takes 1 to " + std::to_string(kCarveMaxReadHeads)
-           + " read heads, apart by /");
-  }
-  bool one_a_level = write.size() == width.size();
-  for (const auto& head : read) one_a_level = one_a_level && head.size() == width.size();
-  if (!one_a_level) {
-    refuse(
-        "--cta-carve, --write-density and each read head of --read-density take one number a level");
-  }
-
-  const int levels = static_cast<int>(width.size());
-  int w[kCarveMaxLevels] = {};
-  int density_write[kCarveMaxLevels] = {};
-  int density_read[kCarveMaxReadHeads][kCarveMaxLevels] = {};
-  const int read_heads = static_cast<int>(read.size());
-  for (int l = 0; l < levels; ++l) {
-    w[l] = static_cast<int>(width[l]);
-    density_write[l] = static_cast<int>(write[l]);
-    for (int h = 0; h < read_heads; ++h) density_read[h][l] = static_cast<int>(read[h][l]);
-  }
-  //: the carve is total (a density is clamped into 1..256); the CTAs a head are the launch's, `units_per_head` their quotient by the carve's unit CTAs
-  const PrefillCarve c =
-      prefill_carve<PrefillPolicy>(levels, w, density_write, density_read, read_heads);
-  //: the carve's CTA is a 64-channel share's (`kCtaLeaves`, carry_leaf_budget(64))
-  const PrefillLaunch p = prefill_launch_of(c.width_bits, c.levels, 64);
-  std::printf("{");
-  print_carve_fields(c, ", ");
-  std::printf(", \"ctas_per_head\": %lld, \"units_per_head\": %lld",
-              static_cast<long long>(p.ctas_per_head),
-              static_cast<long long>(p.ctas_per_head / c.unit_ctas));
-
-  std::printf("}\n");
-}
-
 //: ONE ENTMAX KERNEL ON A DEVICE AND A CALL: the descriptor, the arm and the launch; `widths` (the levels' widths of the launch) are held to the launch's one width class
 template <typename K>
 void print_entmax(const Named& device_facts, const Named& call_facts, const std::string& model,
@@ -590,14 +480,11 @@ void print_entmax_kernel(const std::string& kernel, const Named& device_facts,
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string kernel, device_text, call_text, model, launch_text, widths_text, cta_carve_text,
-      write_density_text, read_density_text, segments_text, step_text, policy_text, carry_text,
-      carry_plan_text;
+  std::string kernel, device_text, call_text, model, launch_text, widths_text, segments_text,
+      step_text, policy_text, carry_text, carry_plan_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
-    if (flag == "--cta-carve") {
-      cta_carve_text = argv[i + 1];
-    } else if (flag == "--carry-carve") {
+    if (flag == "--carry-carve") {
       carry_text = argv[i + 1];
     } else if (flag == "--carry-plan") {
       carry_plan_text = argv[i + 1];
@@ -607,10 +494,6 @@ int main(int argc, char** argv) {
       step_text = argv[i + 1];
     } else if (flag == "--policy") {
       policy_text = argv[i + 1];
-    } else if (flag == "--write-density") {
-      write_density_text = argv[i + 1];
-    } else if (flag == "--read-density") {
-      read_density_text = argv[i + 1];
     } else if (flag == "--kernel") {
       kernel = argv[i + 1];
     } else if (flag == "--device") {
@@ -631,13 +514,12 @@ int main(int argc, char** argv) {
   const bool launch_given = !kernel.empty() && !device_text.empty() && !call_text.empty();
   const bool planned = !segments_text.empty() || !step_text.empty() || !policy_text.empty()
                        || !carry_text.empty() || !carry_plan_text.empty();
-  const bool alone = !cta_carve_text.empty() || planned;
+  const bool alone = planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
         "usage: plan_tool --kernel decode|prefill|<entmax kernel> --device name=v,... --call name=v,... [--model text] "
         "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
         "levels' widths; --call takes several calls, `;` between them) | "
-        "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
         "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --carry-plan widths/masked/heads/tokens/window;... (the planning launch's workspace of a call, no device) | "
@@ -685,32 +567,6 @@ int main(int argc, char** argv) {
   if (!segments_text.empty()) {
     if (argc != 3) refuse("--segments stands alone");
     print_segments(segments_text);
-    return 0;
-  }
-
-  if (!cta_carve_text.empty()) {
-    if (!kernel.empty() || !device_text.empty() || !call_text.empty()) {
-      refuse("--cta-carve stands alone");
-    }
-    //: calls, `;` between them: one line of JSON each
-    const auto calls = [](const std::string& text) {
-      std::vector<std::string> out;
-      std::size_t at = 0;
-      while (at <= text.size()) {
-        std::size_t end = text.find(';', at);
-        if (end == std::string::npos) end = text.size();
-        out.push_back(text.substr(at, end - at));
-        at = end + 1;
-      }
-      return out;
-    };
-    const auto widths = calls(cta_carve_text);
-    const auto writes = calls(write_density_text);
-    const auto reads = calls(read_density_text);
-    if (writes.size() != widths.size() || reads.size() != widths.size()) {
-      refuse("--cta-carve, --write-density and --read-density take the same number of calls");
-    }
-    for (std::size_t i = 0; i < widths.size(); ++i) print_cta_carve(widths[i], writes[i], reads[i]);
     return 0;
   }
 

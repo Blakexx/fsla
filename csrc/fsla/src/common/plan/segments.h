@@ -7,7 +7,7 @@
 #include <cstdint>
 
 #include "carry_plan.h"
-#include "cta_carve.h"
+#include "plan/carry_work.h"
 
 namespace fsla::plan {
 
@@ -52,7 +52,7 @@ inline constexpr int kMaskWordTokens = kMaskWordBytes * CHAR_BIT;
 //: A STEP'S SHAPE: its levels' widths as log2, each side's masked levels (a bit a level) and batch-heads (the read side first: the query side, a whole number of the write side's), and the values' channels
 struct StepShape {
   int levels;
-  int width_bits[kCarveMaxLevels];
+  int width_bits[kCarryMaxLevels];
   int masked[kPlanSides];
   std::int64_t heads[kPlanSides];
   int value_width;
@@ -63,9 +63,9 @@ constexpr StepShape step_shape(const std::int64_t* widths, std::int64_t levels,
                                const std::int64_t* masked, const std::int64_t* heads,
                                std::int64_t value_width) {
   StepShape s{};
-  if (levels < 1 || levels > kCarveMaxLevels || value_width < 1) return s;
+  if (levels < 1 || levels > kCarryMaxLevels || value_width < 1) return s;
   for (int l = 0; l < levels; ++l) {
-    s.width_bits[l] = carve_width_bits(widths[l]);
+    s.width_bits[l] = carry_width_bits(widths[l]);
     if (s.width_bits[l] < 0) return StepShape{};
   }
   for (int side = 0; side < kPlanSides; ++side) {

@@ -179,8 +179,8 @@ PROPOSED.
   - THE FORMAT: `K_max`, how many CTAs' pieces one token's line can sum, against the switch point (about 150). An
     intra item adds a reader's line once, so THE INTRA IS ONE PIECE A TOKEN, and the count both kernels compute must
     include it (PROPOSED; the count's formula without groups is OWED by the carry). The carry's term comes from its
-    carve, so the intra evaluates the carve's work function -- one C++ text compiled for host and device, as
-    `cta_carve.h` is -- on the call's densities. OPEN: that evaluation's price in an intra CTA, measured once the work
+    carve, so the intra evaluates the carve's work function -- one C++ text compiled for host and device,
+    `carry_work.h` -- on the call's densities. OPEN: that evaluation's price in an intra CTA, measured once the work
     function's C++ exists.
   - THE SCALE: a channel's power of two from `max|S_entry, ch| + growth[ch]`, the state's per-channel max and the
     producer's growth input; the intra reads both. OPEN, A HAZARD FOR THE CARRY'S DESIGN: the state advances in place

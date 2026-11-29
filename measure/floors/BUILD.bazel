@@ -26,8 +26,8 @@ py_library(
 )
 
 #: THE CARRY'S DESK MODEL (docs/architecture/hopper-carry.md, "DESK MODEL"): the cells, the box the one cost model picks and
-#: each side's execution tile (`desk.py`), the CTA's layout (`refine.py`), the two supply layouts (`layouts.py`) and today's
-#: carve ported for comparison (`carve.py`); the reference the carve's C++ work function reproduces cell for cell
+#: each side's execution tile (`desk.py`), the CTA's layout (`refine.py`) and the two supply layouts (`layouts.py`); the
+#: reference the carve's C++ work function reproduces cell for cell
 py_library(
     name = "carry_model",
     srcs = glob(
@@ -38,8 +38,7 @@ py_library(
     visibility = ["//visibility:public"],
 )
 
-#: the desk model's checks, a member of the gate (`//:gate`): the port of today's carve against the header's proofs and the
-#: unit tests' hand cases (`test_carve.py`); the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`);
+#: the desk model's checks, a member of the gate (`//:gate`): the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`);
 #: the carve's C++ work function, `plan_tool --carry-carve`, against the desk cell for cell in every form (`test_carry_work.py`)
 pytest_tier(
     name = "carry_model_test",

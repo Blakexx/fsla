@@ -26,36 +26,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/common/plan/cta_carve.h",
-   "message": "kCarveMaxLevels is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "226354cf80cf02c4",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/cta_carve.h",
-   "message": "kCarveMaxWidthBits is the number 8: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "2f5ec92c1ee3b4cf",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/cta_carve.h",
-   "message": "kCtaLeafBits is the number 9: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "b5be8e25348ac73e",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/cta_carve.h",
-   "message": "kLeastDensity is the number 1: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "1b7b2d0f39803308",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/cta_carve.h",
-   "message": "kWholeDensity is the number 256: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "a36ca3a3fe52976b",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/plan/decode_launch.h",
    "message": "kDecodeMaxLevels is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "1b6a9cacb61a8678",

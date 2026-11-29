@@ -16,7 +16,7 @@ takes -- its word, its places, its staged rows and its value rows -- into a log 
 from the masks and the operands and compares every byte. ROWS: the checked call (4 windows, the log on) and the same call timed with the
 log off (256 windows, unchecked: its slots are the checked schedule's).
 
-ITS BUILD (sm_90a): no stack frame at the supply's 72 registers; the supply's loops and the slots' waits wrapped in convergence regions
+ITS BUILD (sm_90a): no stack frame at the supply's 64 registers; the supply's loops and the slots' waits wrapped in convergence regions
 (`LOOP_CONVERGENCE` at most 90 plain, 110 with the log); its loop bodies are the supply's SASS price
 ([`internals/carry/carry_supply.md`](../internals/carry/carry_supply.md#budget)).
 

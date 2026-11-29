@@ -323,7 +323,7 @@ is the multiple rule, which we can guarantee via padding"): the CTAs inside one 
 see one token schedule and are taken together. A smaller carve is the last resort under shared memory ("A box need not be 256 leaves we will scale
 them down if we are forced to"). What a split along another level would share, and what uneven halves cost, are not
 measured. The rule is one function the kernels call on the call's densities
-([`cta_carve.md`](internals/common/plan/cta_carve.md), [`prefill_launch.md`](internals/common/plan/prefill_launch.md); the
+([`carry_work.md`](internals/common/plan/carry_work.md), [`prefill_launch.md`](internals/common/plan/prefill_launch.md); the
 kernels are owed: [`open-work.md`](open-work.md#the-surface), row A-f). A CTA loads and stores its carve at entry and
 exit, so its read-side warps' union and its write-side warps' union are the same leaves; the CTA's carve is the SM's at one
 CTA per SM, the goal (R15). Where the accumulator lives (registers, tensor memory) changes how a warp touches its

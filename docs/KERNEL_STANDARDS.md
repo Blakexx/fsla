@@ -858,9 +858,10 @@ method is a procedure with a gate, not a memory.
    and stages their rows' bytes by it (`docs/lab/value_fetch.md`). There are no leaf groups and no sets (RULED
    2026-11-29, `docs/architecture/hopper-carry.md#no-groups`). A coefficient is one carry CTA's alone, and that
    CTA forms it where it stages its step's operands (Blake, 2026-11-15: "the expansion is unique to each final cta,
-   not something shared. each final cta should own it"). Where the factor products
-   and the tile unions then come from is OPEN. RULED AND NOT BUILT: the pass this tree builds emits the heading's
-   form (`docs/open-work.md`, row A-e).
+   not something shared. each final cta should own it"). The tile unions are the planning
+   launch's range words, the one pass before the carry and BUILT (2026-11-29-p87-the-mask-form-is-the-planning-launch-re-examined;
+   `docs/internals/carry_plan/carry_plan.md`): the data's alone, the heading's form (`docs/open-work.md`, row A-e). Where
+   the factor products come from is OPEN.
 6. `[MACHINE]` CONVERSIONS RUN ON THE FMA PIPE: an fp32 to integer conversion is one FFMA adding 1.5 x 2^23 (the
    rounded integer in the low bits), a pair packed by one PRMT; the conversion unit (F2I/I2F/F2F/MUFU) never in a step. ON HOPPER (amended 2026-11-13) a step's trip keeps a conversion instruction
    where a lab row on the card measures it against the float-pipe form, and declares it: an integer under 2^24 made

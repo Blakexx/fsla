@@ -17,8 +17,8 @@ NOT BUILT against this one.
   64 a slot, each read head's in turn, the value lines and staged rows copied -- its part harness written
   ([`lab/carry_supply.md`](../lab/carry_supply.md)). ITS SASS PRICE is 5.7 warp instructions a listed token on the read ring
   and 7.0 on the fold's, 1.9 and 1.45 times its line restated from the price list (the first line, 2.2, priced a copy at about 3) -- THE GATE NOT MET, its rest the (tile, window)'s bookkeeping at the cell's
-  one slot a (tile, head) ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 72 registers a thread, the readout
-  at 88, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
+  one slot a (tile, head) ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 64 registers a thread beside the
+  readout's 96, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
@@ -45,8 +45,7 @@ concept of groups"): no groups, an execution tile a side, the coefficients regis
 image B. The code [today](#today) is not yet this form; the internals pages walk the code as it is. Every form says what it
 stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
 (priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
-and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, `carve.py` today's carve for
-comparison, held by `test_desk.py` and `test_carve.py` in the gate, and reproduced by the C++ work function, `test_carry_work.py`;
+and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, held by `test_desk.py` in the gate, and reproduced by the C++ work function, `test_carry_work.py`;
 its counts ESTIMATED, no H100 row yet), PROPOSED or TO TRY (the owner's direction, not a ruling), or OPEN.
 
 What the carry computes is [`ARCHITECTURE.md` section 6.3](../ARCHITECTURE.md#63-the-carry--the-inter-window-term): a
@@ -59,8 +58,7 @@ then the fold of the window's writes into the state.
   tells you the average change in the number of tensor steps per minor loop ... and cant you apply this same heuristic
   to reaodut, in terms of balencing tokens into its M=64 granularity"). No side has a group size, a leaf group, a set
   or a least set: a CTA owns a BOX, and each side executes it by its own [execution tile](#the-execution-tile). The
-  code's last groups are the leaf-group carve's, which no kernel reads and only the tool prints (`prefill_group_bits`,
-  [`cta_carve.md`](../internals/common/plan/cta_carve.md)).
+  code holds no group.
 - <a id="box"></a>THE BOX (RULED 2026-11-29): each CTA owns a carve of the state, an extent a level, in its fold
   warpgroups' accumulator registers for the call. The state is leaves x `d_v`, so THE LEAF BUDGET IS THE ACCUMULATORS
   OVER `d_v`: at `d_v` 64 the two folds' 2 x 128 threads x 128 accumulator registers are 512 leaves, at `d_v` 32 they
@@ -71,7 +69,7 @@ then the fold of the window's writes into the state.
   better"): an exhaustive search over the budget-filling box shapes -- the extents' product the leaf budget, the
   storage-innermost level at least 16 digits -- each priced with its sides' execution tiles by the carry's WORK
   FUNCTION on the card's rates, the least floor taken, the wave tail included. The work function is ONE C++ text,
-  compiled for host and device as `cta_carve.h` is; the carve is computed on the device once a call into the
+  compiled for host and device (`carry_work.h`); the carve is computed on the device once a call into the
   workspace; the floor gate prices the same function through warpline, so the floor tests keep the model honest and a
   measured miss corrects the carve and the floor together. The desk model's Python (`desk.py`'s `best_box`) is the reference the C++
   reproduces cell for cell. BUILT: the work function and its search, `csrc/fsla/src/common/plan/carry_work.h`, the search run on the
@@ -173,7 +171,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   indices, 2 bytes each, the one list datum its adds need. If the fold's coefficient has a per-token positional term (a
   decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
   supply is 1 to 6% busy on its four warps; its lists alone built at 32 to 40 registers a thread
-  ([`lab/carry_roles.md`](../lab/carry_roles.md)), and with its copies it builds at 72 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
+  ([`lab/carry_roles.md`](../lab/carry_roles.md)), and with its copies it builds at 64 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
   the RAW routing bytes and scales in shared memory once, and the consumers' warps read and expand them there (the
   one-load-many-readers effect); "no coefficient touches shared memory" means the EXPANDED coefficients only. The fold
   supplying itself is the form this is priced against ([the registers](#fold-registers)), and the desk model (`layouts.py`,
@@ -219,10 +217,10 @@ COMPILED by [`lab/carry_roles.md`](../lab/carry_roles.md) (ptxas, sm_90a, at dep
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
 | a FOLD warpgroup, two | 128 each | 176 (128 the box's accumulators, 8 the den's sums, 40 the rest) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
-| the READOUT warpgroup | 128 | 88 (the build's; 96 to 104 compiled by the roles' lab) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
-| the SUPPLY, four warps | 128 | 72 (the build's, its copies included; 32 to 40 its lists alone) | [the schedule](#supply): the range words, the compacted lists, every copy |
+| the READOUT warpgroup | 128 | 96 (the build's, the least the roles' lab compiled it at: 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
+| the SUPPLY, four warps | 128 | 64 (the build's, its copies included; 32 to 40 its lists alone) | [the schedule](#supply): the range words, the compacted lists, every copy |
 
-THE POOL: the build's 176 / 88 / 72 is the 65,536; 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
+THE POOL: the build's 176 / 96 / 64 is the 65,536; 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
 both mappings; 168 a fold thread spills, and a ones-column den would need 184 (MEASURED by compile,
 [`lab/carry_roles.md`](../lab/carry_roles.md)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
 the mapping of a fold warp's rows -- SQUARE (a 4 x 4 piece of the tile) or LINE (along the tile's inner level) -- is an

@@ -161,7 +161,7 @@ StepShape shape_of(const std::vector<int64_t>& widths, const std::vector<int64_t
   const StepShape s = step_shape(widths.data(), static_cast<int64_t>(widths.size()), masked.data(),
                                  heads.data(), value_width);
   STD_TORCH_CHECK(
-      s.levels > 0, "a step has 1 to ", kCarveMaxLevels,
+      s.levels > 0, "a step has 1 to ", kCarryMaxLevels,
       " levels, each a power of two from 2 to 256 wide, a batch-head or more a side "
       "(the read side's a whole number of the write side's) and a value channel or more");
   return s;

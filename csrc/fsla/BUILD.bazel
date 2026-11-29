@@ -45,7 +45,6 @@ include_root(
     hdrs = glob(["src/**/*.cuh"]) + [
         "src/common/plan/carry_plan.h",
         "src/common/plan/carry_work.h",
-        "src/common/plan/cta_carve.h",
         "src/common/plan/levels.h",
         "src/common/plan/rules.h",
         "src/common/plan/segments.h",

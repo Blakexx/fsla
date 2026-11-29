@@ -158,13 +158,14 @@ def test_the_search_is_the_desks_best_box_on_every_cell(supply, mapping, cap, ma
 
 
 def test_a_given_box_is_solved_as_the_desk_solves_it():
-    """desk.run()'s other rows: today's carve's box, the low coefficients and no mask pass on the best box."""
+    """A box the search does not pick (its first), and desk.run()'s other rows: the low coefficients and no mask pass on
+    the best box."""
     specs, want = [], []
     for name, cell, dv in CELLS[:-1]:
         with form("self", "square", dv, None) as cap:
-            today, _ = desk.todays_box(cell)
+            first = list(next(iter(desk.boxes(cell))))
             best = desk.best_box(cell)["box"]
-            for supply, mask, box in (("self", "per_level", today), ("self_low", "per_level", best), ("self", "no_pass", best)):
+            for supply, mask, box in (("self", "per_level", first), ("self_low", "per_level", best), ("self", "no_pass", best)):
                 want.append((cell, desk.solve(cell, box, coef=COEF[supply], mask=mask)))
                 specs.append(spec(cell, dv, supply, "square", mask, cap, box=box))
     for (cell, py), cc in zip(want, run(specs)):

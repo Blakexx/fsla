@@ -14,7 +14,7 @@
 #include "common/smem_layout.cuh"
 #include "common/state_page.cuh"
 #include "decode.cuh"
-#include "plan/cta_carve.h"
+#include "plan/carry_work.h"
 
 namespace fsla {
 namespace decode {
@@ -105,12 +105,12 @@ struct Leaf {
 //: THE LIST LENGTHS' INVERSES, `ceil(2^32 / n)`'s low word for every length a list holds (`2 <= n <= 256`; 0 below),
 //: made at compile time and read once a visit a term's level: the exact mixed radix's (docs/internals/decode/decode_kernel.md#exact)
 struct Inverses {
-  uint32_t m[(1 << plan::kCarveMaxWidthBits) + 1];
+  uint32_t m[(1 << plan::kCarryMaxWidthBits) + 1];
 };
 
 constexpr Inverses make_inverses() {
   Inverses t{};
-  for (int n = 2; n <= (1 << plan::kCarveMaxWidthBits); ++n)
+  for (int n = 2; n <= (1 << plan::kCarryMaxWidthBits); ++n)
     t.m[n] = 0xffffffffu / static_cast<uint32_t>(n) + 1u;
   return t;
 }
@@ -142,8 +142,8 @@ struct Step {
   static constexpr int kLanes = plan::decode_leaf_lanes(DV), kGroups = plan::decode_lane_groups(DV);
   //: the write side and the G read heads
   static constexpr int kSides = 1 + GROUP;
-  //: a level's widest: the one bound both contracts hold (`plan::kCarveMaxWidthBits`, one admission law)
-  static constexpr int kWidth = 1 << plan::kCarveMaxWidthBits;
+  //: a level's widest: the one bound both contracts hold (`plan::kCarryMaxWidthBits`, one admission law)
+  static constexpr int kWidth = 1 << plan::kCarryMaxWidthBits;
   //: a side's digits and mask words at the widest call
   static constexpr int kRows = LEVELS * kWidth, kWords = LEVELS * kWidth / 32;
   static constexpr int kTerms = LEVELS + 1, kCols = DV + 1;

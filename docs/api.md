@@ -540,8 +540,8 @@ to the nearest 256th, a half up, in integer arithmetic (the library's rule): wit
 the batch and the side's heads, `b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1`, no float entering, so a level all live
 gives exactly 255 and a level with one in 256 or fewer live 0 (zero density is unreachable: every token is live on a digit of every level). The prefill's kernels read a
 byte `b` as the integer `b + 1` in 256ths of the level (so every byte is a valid
-density, and the kernels need no clamp, no rounding and no NaN case): the carve clamps an integer outside 1..256 into the range
-([`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md)). The producer's `produce_prefill` returns the density beside its masks, from `density_of_masks` after the
+density, and the kernels need no clamp, no rounding and no NaN case): the planning launch's search reads it so
+([`internals/common/plan/carry_plan.md`](internals/common/plan/carry_plan.md)). The producer's `produce_prefill` returns the density beside its masks, from `density_of_masks` after the
 solve, and the layer hands it to `prefill`. <a id="mask-bit"></a>THE PRODUCER'S MASK BIT SAYS THE U8 DIGIT IS NONZERO: it ballots the
 quantized digit in the same epilogue that writes it, so a 0 is written exactly where the digit the op reads is 0 and the density counts the
 work there really is; the solve's support, a looser superset, is not the mask. A 1 over a zero stays legal, as every mask's is (wasted work,

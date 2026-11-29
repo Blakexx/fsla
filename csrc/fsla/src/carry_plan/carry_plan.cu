@@ -13,7 +13,6 @@
 #include "common/arch_runtime.cuh"
 #include "common/select.cuh"
 #include "plan/carry_plan.h"
-#include "plan/cta_carve.h"
 #include "plan/levels.h"
 
 namespace fsla {
@@ -36,7 +35,7 @@ void check_operand(const Tensor& t, Dtype dtype, int device, const char* name) {
 
 //: a level's digits as log2: a power of two from 2 to 256
 int width_bits_of(std::int64_t width) {
-  const int bits = plan::carve_width_bits(width);
+  const int bits = plan::carry_width_bits(width);
   STD_TORCH_CHECK(bits > 0, "a level's width is a power of two from 2 to 256");
   return bits;
 }
