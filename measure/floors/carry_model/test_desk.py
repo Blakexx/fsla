@@ -63,9 +63,25 @@ def test_the_plan_is_the_per_level_pass_with_the_search_moved_into_its_launch():
     plan, lv = m["plan"], m["per_level"]
     assert plan["launches"] == 1 and plan["carry_search_us"] == 0.0 and lv["carry_search_us"] == 2.0
     assert plan["supply"] == lv["supply"] and plan["workspace_MB"] == lv["workspace_MB"]
-    assert plan["plan_us"] == desk.PLAN_LAUNCH_US + 2.0 + lv["pass_us"]
+    assert plan["after_search_us"] == max(plan["writers"]["tail_us"], lv["pass_us"])
+    assert plan["plan_us"] == desk.PLAN_LAUNCH_US + 2.0 + plan["after_search_us"]
     # the launch is launch_gap's measured gap of a programmatic launch, not an estimate
     assert desk.PLAN_LAUNCH_US == 0.77
+
+
+def test_the_default_writers_hold_the_fewest_items_a_writer_with_the_fewest_writers():
+    """The device's rule (`default_writers`): the items over the SMs but the search's, rounded up, then the fewest writers at that count."""
+    assert [desk.plan_writers(n) for n in (0, 32, 128, 256, 576, 1152)] == [0, 32, 128, 128, 116, 128]
+    _, cell, _ = next(c for c in desk.cells() if c[0].startswith("(256,256) sparse 64K, 8"))
+    w = desk.writers_tail(cell)
+    #: 1,152 items: 512 a read level of 8 heads, 64 a write level; nine a writer at 128 writers, the walk's slowest writer nine of 1.3 us
+    assert (w["items"], w["writers"], w["items_a_writer"]) == (1152, 128, 9)
+    assert w["tail_us"] == desk.PLAN_TAIL_US + 9 * desk.PLAN_ITEM_US[64]
+    assert w["one_more_item"]["writers"] == 116 and w["one_more_item"]["tail_us"] > w["tail_us"]
+    #: the lab's second row, a quarter of the SMs: the design four items a writer, as the stored record's 33 writers took
+    _, design, _ = desk.cells()[0]
+    q = desk.writers_tail(design, writers=33)
+    assert (q["writers"], q["items_a_writer"]) == (33, 4) and q["tail_us"] == desk.PLAN_TAIL_US + 4 * desk.PLAN_ITEM_US[64]
 
 
 def test_no_pass_reads_a_masked_level_by_hand():

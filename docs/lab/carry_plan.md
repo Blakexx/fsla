@@ -9,7 +9,7 @@ carry see when it is launched dependent on it -- eager and in a CUDA graph, agai
 
 THE FORM. The production launch ([`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md)) on the desk's twelve cells (as
 [`carry_carve`](carry_carve.md)'s), each masked level-side's mask random at its density (a bit live at `4 / w`): ALONE, its device span by events,
-at the default writers (a quarter of the SMs) and at every SM but the search's, each beside THE SAME GRID IDLE (a kernel of its grid, threads and shared
+at the default writers (the fewest items a writer, [`carry_plan.md`](../internals/carry_plan/carry_plan.md#writers)) and at a quarter of the SMs, each beside THE SAME GRID IDLE (a kernel of its grid, threads and shared
 bytes that does nothing, launched as the planning launch is: the launch's own cost from an idle card). THE PAIR, at the default writers, at the design cell and the longest search's
 (four sparse levels of 16): a chain of eight (plan, carry) pairs on one stream, the carry the carry's entry
 ([`carry_entry.md`](../internals/carry/carry_entry.md): the carry's arguments, its prologue as designed, the roles' registers, the wait, the plan's read)
@@ -19,51 +19,63 @@ its prologue's end and its wait's return) its prologue and its wait past the pro
 its CTAs. The plan's visible cost is the pair's span less the carry's alone. Checked: the record against the host's search of the same cell (the same
 header's), every range word against the host's OR of the masks at the record's tiles, the flag words cleared, every carry thread's read of the box.
 
-MEASURED, the run of 2026-11-29 on an H100 at fsla 181d5a77, the medians of 7 -- not stored: six of its 36 plan-alone checks failed on the record's
-output line alone (every other field, the range words and the flags the host's), so the lab stored no record; the record is owed:
+MEASURED, stored: sample `20261129T184120Z-011567-0540838d` (`@fsla//measure/lab:carry_plan.run`, timed and counted), an H100 at fsla ee4f83f2, the
+medians of 7, every one of its 36 checks passing; the writers were then a quarter of the SMs (33) and every SM but the search's (128 or 131); the search
+alone is [`carry_carve`](carry_carve.md)'s sample `20261129T184046Z-772263-22500115`:
 
-| cell | plan alone, 33 writers | plan alone, 128 or 131 | the search alone ([`carry_carve`](carry_carve.md), cycles) |
-|---|---|---|---|
-| design: (256,256) alt 64K, 1 read head | 22.1 us | 16.1 | 14,373 (7.26 us) |
-| (256,256) alt, 8 read heads | 65.6 | 29.3 | 15,544 |
-| (256,256) sparse, 1 read head | 62.7 | 32.5 | 13,346 |
-| (256,256) sparse, 8 read heads | 227.3 | 71.6 | 15,582 |
-| (256,256) dense (no writers) | 11.2 | -- | 10,684 |
-| (16,16,16,16) alt | 29.7 | 24.9 | 33,862 |
-| the design at 256K | 47.7 | 22.2 | 14,371 |
+| cell | alone, 33 writers | alone, 128 or 131 | predicted (33 / 128-131) | the search alone (cycles) |
+|---|---|---|---|---|
+| design: (256,256) alt 64K, 1 read head | 19.52 us | 15.58 | 17.9-19.5 / 15.0-15.4 | 14,331 |
+| (256,256) alt, 8 read heads | 61.98 | 28.22 | -- | 15,571 |
+| (256,256) sparse, 1 read head | 28.51 | 18.66 | 21.3-24.4 / 15.5-16.3: MISSED | 13,353 |
+| (256,256) sparse, 8 read heads | 95.01 | 40.19 | 49-62 / 23-27: MISSED | 15,486 |
+| (256,256) dense (no writers) | 11.30 | 10.91 | 11.1-11.3 | 10,708 |
+| (64,64,16) alt / sparse | 20.38 / 30.14 | 16.70 / 20.74 | -- | 16,308 / 20,011 |
+| (16,16,16,16) alt | 27.68 | 24.83 | 26.8-27.9 / 24.6-24.9 | 34,253 |
+| (16,16,16,16) sparse | 41.41 | 30.34 | -- | 36,449 |
+| the design at 16K (32 writers both) | 15.39 | 14.98 | -- | 14,329 |
+| the design at 256K | 33.89 | 19.74 | 30-36 / 17.9-19.5 | 14,328 |
+| the design at `d_v` 32 | 20.54 | 15.71 | -- | 14,233 |
 
-The pair at the design: a pair's span 23.0 us eager plain, 21.1 eager programmatic, 20.4 a graph plain, 19.3 a graph programmatic; the carry alone 4.67
-eager and 3.66 in a graph; the carry's prologue 416 ns; its wait past the prologue 15.5 to 16.1 us programmatic, 0.45 to 0.54 plain. THE SEARCH DOES
-NOT HIDE, as predicted; the plan's span was 2 to 2.5 times its prediction.
+The grid idle 4.96 to 6.75 us (predicted 5.3 to 6.0). The pair at the design, 33 writers: a pair's span 20.57 us eager plain, 18.37 eager programmatic,
+17.56 a graph plain, 16.46 a graph programmatic; the carry alone 4.84 eager, 3.62 a graph; its prologue 416 ns; its wait past the prologue 13.22 us eager
+and 12.74 a graph programmatic (predicted 11.6 to 13.2), 0.54 and 0.45 plain. At (16,16,16,16) sparse: 42.60, 40.37, 39.78, 38.49 us; the wait 35.23
+and 34.72.
 
-<a id="attribution"></a>WHERE THE SPAN WENT (at the design, 33 writers, 22.1 us). The launch's own cost, about 5.8 us: the dense cell has no writer and
-spans 11.2 us around a search of 5.4, and a chain's pairs do not pay it (a graph's pair, 20.4 us, is the carry's 3.66, the plan's work and the graph's gap
-of about 0.8). The search, 7.26 us (its line held: the prediction took 6.9). The writers' tail past the search, 9.0 us: fitted as a fixed part and an
-item a writer over the two writer counts, about 1.0 us and 2.0 us an item at the design's tiles (2.1 at 256K, 2.4 at `d_v` 32), 1.6 us at 16 digits
-an item (2 KB) -- the item's cost hardly its bytes -- and about 9.5 us at a tile of a whole level (the sparse cells' read and write level 1: one range,
-one warp's serial walk of 256 digits). From the SASS the item was ISSUE-BOUND: about 710 instructions a warp, 2,840 issue cycles over four schedulers
-(1.4 us) where the budget priced 180 (its loads and stores at 12 to 13 instructions each, a guarded 64-bit address and a branch a trip, where it counted
-one); the miss's price is named in [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget). The writer count's effect is the item
-count a writer: 33 to 128 writers took the design from four items a writer to one (22.1 to 16.1 us), the sparse 8-head cell from 35 to 9 (227 to 72).
+<a id="attribution"></a>WHERE THE SPAN WENT. A span alone is the launch's own cost, about 5.9 us (the dense cell, no writers: 10.9 to 11.3 us around a
+search of 5.4), the search, and the writers' tail past it: about 1.1 us fixed and an item's price for each item the slowest writer takes (writer `w`
+the items `w, w + W, ...`). Fitted over the two writer counts, an item cost 1.3 us at the design's tiles (four digits a range: the cut's prediction
+held), 0.93 to 0.97 at 16 digits and 1.0 to 1.2 at (64,64,16). THE SPARSE CELLS MISSED by their narrow tiles: their level 0 is tiled at one digit (the
+fold) and one or two (the read), 256 or 128 ranges an item, and those items took about 15,100 warp instructions (the counted launches,
+`smsp__inst_executed`, less the search's and the writers' spin) against the design's 6,800 -- 2.9 us an item -- because the ORs went a trip a range,
+about 43 instructions a one-digit range ([`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget): the missed price, named). At
+8 read heads 576 of the 1,152 items are such, and the 131-writer row ran some 7 us past its issue price besides, its 38 MB of masks and 19 MB of range
+words near the card's memory floor (the HBM floor of the pass about 15 us). The writer count is the other half of every row: 33 to 128 writers took
+the design from four items a writer to one (19.5 to 15.6 us) and the sparse 8-head cell from 35 to 9 (95.0 to 40.2).
 
-<a id="prediction"></a>PREDICTED for the next run (the writers' items split over every warp and their accesses a base and an immediate, 2026-11-29),
-resting on the run above: the search's medians, the launch's 5.8 us, the tail's fixed 1.0 us, and an item at its issue price times the measured 1.4 --
-1.0 to 1.4 us at 256 digits, any tile, 0.7 to 1.0 at 16:
+<a id="prediction"></a>PREDICTED for the next run (2026-11-29: a range of one or two digits ORed four digits a trip, `or_narrow`; the default writers
+the fewest items a writer, so 128 at most cells -- 116 at 8 read heads alt, 32 at 16K -- and the second row a quarter of the SMs), resting on the
+record above: the launch's 5.9 us, the search's medians, the tail's 1.1 us and 1.3 us an item (0.95 at 16 digits) at every tile, the desk model's
+`writers_tail` (`measure/floors/carry_model/desk.py`), and where the pass's HBM floor is above the writers' issue, that floor:
 
-| row | predicted |
-|---|---|
-| the planning launch's grid idle, any cell | 5.3 to 6.0 us |
-| the planning launch alone, the design cell, 33 writers | 17.9 to 19.5 us (the plan's work 12.1 to 13.7) |
-| the same, 128 writers | 15.0 to 15.4 us |
-| (256,256) sparse, 1 read head, 33 / 131 writers | 21.3 to 24.4 / 15.5 to 16.3 us |
-| (256,256) sparse, 8 read heads, 33 / 131 writers | 49 to 62 / 23 to 27 us (at 131 the masks' 36 MB near the card's memory floor, about 12 us) |
-| (16,16,16,16) alt, 33 / 128 writers | 26.8 to 27.9 / 24.6 to 24.9 us |
-| the design at 256K, 33 / 131 writers | 30 to 36 / 17.9 to 19.5 us |
-| the dense cell | 11.1 to 11.3 us, its check now passing |
-| the pair at the design, programmatic: the carry's wait past its prologue | 11.6 to 13.2 us (the plan's work less the prologue) |
-| the pair, plain: the carry's wait past its prologue | 0.45 to 0.55 us, as measured |
+| row | default writers | 33 writers |
+|---|---|---|
+| the planning launch's grid idle, any cell | 5.0 to 6.8 us | 5.0 to 6.8 us |
+| design: (256,256) alt 64K, 1 read head | 15.0 to 16.0 (128) | 18.9 to 19.9 |
+| (256,256) alt, 8 read heads | 21 to 27 (116; the pass's floor 11.0 us) | 37 to 42 |
+| (256,256) sparse, 1 read head | 15.8 to 17.3 (128) | 23.0 to 25.5 |
+| (256,256) sparse, 8 read heads | 26 to 33 (128; the pass's floor 14.8 us) | 59 to 67 |
+| (256,256) dense | 10.9 to 11.4 | 10.9 to 11.4 |
+| (64,64,16) alt / sparse | 16.2 to 17.0 / 20.0 to 21.3 (128) | 19.9 to 20.9 / 29.5 to 31.5 |
+| (16,16,16,16) alt / sparse | 24.5 to 25.5 / 28.5 to 30.5 (128) | 27.3 to 28.5 / 39.5 to 42 |
+| the design at 16K | 14.8 to 15.8 (32) | the same (32) |
+| the design at 256K | 18.9 to 20.0 (128) | 33.5 to 35.5 |
+| the design at `d_v` 32 | 15.2 to 16.0 (128) | 18.9 to 20.0 (its fold tile two digits: below the record's 20.54) |
 
-THE SEARCH STILL DOES NOT HIDE: the plan's work is at least its search, 7.26 us at the design and 17.1 at four alt levels of 16, against a prologue of
-0.42 us; with the writers at their issue price the plan's visible cost at the design is about 12 to 14 us of work and the launch gap.
+THE PAIR, at the default writers: the design's plan does about 4 us less work (one item a writer, not four), so a pair's span 16.1 to 17.1 us eager
+plain, 13.1 to 14.1 a graph plain, and programmatic 14.0 to 16.3 eager and 12.0 to 13.8 a graph; but 128 writers leave the carry 3 SMs, so its
+median CTA enters after the plan ends and its wait past the prologue is the plain launch's, 0.4 to 0.6 us, programmatic too. At (16,16,16,16) sparse
+(four items a writer, not 16, some 12 us less): 29.9 to 31.4 us eager plain, 25.5 to 27 a graph programmatic. Every check passing.
 
-NOT YET STORED: the rows' records are owed (`bazel build //measure/lab:carry_plan.store`, its `.store` needing its `.counted`).
+THE SEARCH STILL DOES NOT HIDE: the plan's work is at least its search, 7.24 us at the design and 17.3 at four alt levels of 16, against a prologue of
+0.42 us.

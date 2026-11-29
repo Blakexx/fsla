@@ -153,17 +153,17 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   [`launch_gap`](../lab/launch_gap.md)'s H100 record, sample `20261129T160255Z-875986-2955c04e`: a programmatic consumer's first read of the plan
   0.77 us after the producer ends eager, 0.51 in a graph, its prologue hidden behind the search): THE SEARCH DOES NOT HIDE (the pair's rows below,
   whose checks passed: the carry's prologue 0.42 us), so it is on the plan form's path and on no pass's alike, and the plan form's call is no pass's
-  less the no-pass carry and plus the per-level carry, its pass's floor and 0.77 us -- lower on five of the 12 desk cells, the four sparse ones and
-  the design at 16K (-0.14 to -124.7 us: (256,256) sparse at 8 read heads), higher by 0.77 to 8.4 us on the seven others, the design +2.4 us. The
-  writers measured above their pass floor (below), which adds their tail past it to the plan form's call. The ruling owed this check; the search
-  not hiding, its cost is the owner's to re-examine.
-  BUILT AND RUN on an H100 (2026-11-29, not stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
+  less the no-pass carry and plus the per-level carry, 0.77 us and past the search the writers' tail or its pass's floor, the larger (`desk.py`'s
+  `writers_tail`: the default writers from the items, an item 1.3 us) -- lower on the four sparse cells of the 12 (-3.1 to -124.7 us: (256,256)
+  sparse at 8 read heads), higher by 0.77 to 8.4 us on the others, the design +3.2 us and the design at 16K +1.9. The ruling owed this check; the
+  search not hiding, its cost is the owner's to re-examine.
+  BUILT AND RUN on an H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
   range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
   ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only
   in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
-  nanoseconds, against the search's 5.4 to 17.5 us on the H100 run above -- MEASURED: the prologue 416 ns, the carry's wait past it 15.5 to 16.1 us at
-  the design under the programmatic launch, the plan's work about 16 us there (the search 7.26, its writers' tail 9.0, since cut: predicted 12.1 to 13.7
-  in all). NOT BUILT: the
+  nanoseconds, against the search's 5.4 to 18.4 us on the H100 -- MEASURED (the stored record): the prologue 416 ns, the carry's wait past it 12.7 to
+  13.2 us at the design under the programmatic launch at 33 writers, the plan's work about 13.6 us there (the search 7.24, the writers' tail 6.4); at
+  the default writers since (one item a writer) predicted about 9.6. NOT BUILT: the
   supply's reading of the range words.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping

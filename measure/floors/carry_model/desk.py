@@ -50,6 +50,15 @@ L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.
 #: programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
 PLAN_LAUNCH_US = 0.77
+#: THE PLANNING LAUNCH'S WRITERS (docs/lab/carry_plan.md#attribution; the stored record 20261129T184120Z-011567-0540838d, H100, its counted
+#: launches): an ITEM (a masked level-side's batch-head over 32 token words) is about 6,800 warp instructions at every tile once a tile of one or two
+#: digits ORs four digits a trip (it was about 15,100 at one digit), at the record's 1.52 times its issue price over four schedulers: 1.3 us at a
+#: level of 64 digits or more; 0.95 us at 16 (the four-level cells' two writer counts); the tail's fixed part past the search (the flag's hand-off,
+#: the last item's barrier, the exit) about 1.1 us -- MEASURED basis, the items' prices after the cut PREDICTED
+PLAN_ITEM_US = {16: 0.95, 64: 1.3}
+PLAN_TAIL_US = 1.1
+#: an item's token words (`kItemWords`): a lane a word, a warp's 32 words one 128-byte store
+PLAN_ITEM_WORDS = 32
 PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512
@@ -466,9 +475,8 @@ def mask_forms(cell, s, search_us=None):
     device search's predicted microseconds, docs/lab/carry_carve.md: one CTA, its boxes a warp each) and writes the plan
     (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
     search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
-    gap to the carry's first read (PLAN_LAUNCH_US, launch_gap's record), the search and the pass's HBM floor, serial (the range words need the
-    plan) -- the planning launch measured on the H100 (docs/lab/carry_plan.md#attribution, not stored) as its search and its writers' tail past it,
-    the pass's HBM floor below the writers' issue -- against
+    gap to the carry's first read (PLAN_LAUNCH_US, launch_gap's record), the search and past it the writers' tail or the pass's HBM floor, the
+    larger (`writers_tail`: the default writers from the items, docs/lab/carry_plan.md#attribution), serial (the range words need the plan) -- against
     which the per-level and no-pass carries each run the search themselves (`carry_search_us`) and the per-level pass's
     own launch overhead is not priced."""
     f, r = s["fold_tile"], s["read_tile"]
@@ -495,10 +503,61 @@ def mask_forms(cell, s, search_us=None):
     #: the plan: the per-level pass's range words and supply, the search moved from the carry into the plan's launch
     out["per_level"]["carry_search_us"] = out["no_pass"]["carry_search_us"] = search_us
     lv = out["per_level"]
+    writers = writers_tail(cell)
+    after = max(writers["tail_us"], lv["pass_us"])
     out["plan"] = {"launches": 1, "launch_us": PLAN_LAUNCH_US, "search_us": search_us, "carry_search_us": 0.0,
                    "workspace_bytes_a_token": lv["workspace_bytes_a_token"], "workspace_MB": lv["workspace_MB"],
-                   "pass_us": lv["pass_us"], "supply": lv["supply"],
-                   "plan_us": None if search_us is None else PLAN_LAUNCH_US + search_us + lv["pass_us"]}
+                   "pass_us": lv["pass_us"], "supply": lv["supply"], "writers": writers, "after_search_us": after,
+                   "plan_us": None if search_us is None else PLAN_LAUNCH_US + search_us + after}
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the planning launch's writers
+def plan_items(cell):
+    """THE WRITERS' ITEMS in the walk's order (the level-sides by slot, the read side's first, each its batch-heads' 32-word blocks in turn): each
+    item's level width. A write head's read side has G batch-heads, its write side one; a dense level-side has no mask and no items."""
+    blocks = math.ceil(math.ceil(cell.T / 32) / PLAN_ITEM_WORDS)
+    out = []
+    for heads, ps in ((cell.G, cell.rp), (1, cell.wp)):
+        for w, p in zip(cell.widths, ps):
+            if p < 1.0:
+                out += [w] * (heads * blocks)
+    return out
+
+
+def plan_writers(items, sms=SMS):
+    """THE DEFAULT WRITERS, the device's (`default_writers`, csrc/fsla/src/carry_plan/carry_plan_kernel.cuh): the fewest items a writer the card
+    allows beside the search's CTA, and the fewest writers that hold it, so the SMs no writer needs are the carry's to enter on."""
+    if items <= 0 or sms < 2:
+        return 0
+    most = math.ceil(items / (sms - 1))
+    return math.ceil(items / most)
+
+
+def item_us(width):
+    return PLAN_ITEM_US[16] if width <= 16 else PLAN_ITEM_US[64]
+
+
+def writers_tail(cell, writers=None):
+    """THE WRITERS' TAIL PAST THE SEARCH at `writers` (the default's by `plan_writers`): writer `w` takes the items `w, w + W, ...` (the device's
+    walk), each at its level's price (`item_us`), the slowest writer's sum and the fixed part (`PLAN_TAIL_US`); with the SMs it leaves the carry
+    (the card's less the writers and the search's) against the carry's CTAs a write head, and the writers at one more item a writer, which would
+    leave more of them, at its price: the trade the writer count is (the carry's entry on a free SM is unmeasured, so the default takes the fewer
+    items)."""
+    items = plan_items(cell)
+    W = plan_writers(len(items)) if writers is None else min(writers, len(items))
+    if W == 0:
+        return {"items": 0, "writers": 0, "items_a_writer": 0, "tail_us": 0.0, "sms_left_to_carry": SMS - 1, "carry_ctas": cell.ctas}
+
+    def slowest(n):
+        return max(sum(item_us(w) for w in items[k::n]) for k in range(n))
+
+    out = {"items": len(items), "writers": W, "items_a_writer": math.ceil(len(items) / W),
+           "tail_us": PLAN_TAIL_US + slowest(W), "sms_left_to_carry": SMS - 1 - W, "carry_ctas": cell.ctas}
+    more = math.ceil(len(items) / (out["items_a_writer"] + 1))
+    if more < W:
+        out["one_more_item"] = {"writers": more, "sms_left_to_carry": SMS - 1 - more,
+                                "tail_us": PLAN_TAIL_US + slowest(more)}
     return out
 
 

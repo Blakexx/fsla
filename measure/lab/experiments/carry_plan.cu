@@ -2,7 +2,7 @@
 // writers, one cooperative grid -- alone, and how much of it does the carry see when the carry is launched dependent on it (programmatic dependent
 // launch: its CTAs enter and run their prologue before the plan's grid ends, each thread's wait holding its first read of the plan), eager and in a CUDA
 // graph, against the same pair launched plainly? METHOD: the production launch (csrc/fsla/src/carry_plan/carry_plan_launch.cuh) on the desk's cells, its
-// masks random at the cells' densities: alone, its device span by events, at the default writers (a quarter of the SMs) and at every SM but the search's,
+// masks random at the cells' densities: alone, its device span by events, at the default writers (the fewest items a writer) and at a quarter of the SMs,
 // each beside the same grid launched the same way doing nothing (the launch's own cost from an idle card); then a chain of eight (plan, carry) pairs on
 // one stream, the carry the carry's entry (csrc/fsla/src/carry/carry_entry.cuh: the carry's arguments, its prologue as designed, the roles' registers,
 // the wait, the plan's read) with a stub body, at the carry's grid, four ways (eager or a graph; the carry's programmatic attribute off or on), and the
@@ -271,8 +271,9 @@ int main(int argc, char** argv) {
     LAB_CHECK(cudaMemcpyToSymbol(g_workspaces, ws.data(), sizeof(const std::uint8_t*) * kPairs));
     LAB_CHECK(cudaMemcpyToSymbol(g_want, want.box, sizeof(int) * kCarryMaxLevels));
     const int defaults = cp::default_writers(b.sms, static_cast<int>(layout.items));
-    //: THE PLANNING LAUNCH ALONE, at the default writers and at every SM but the search's
-    for (const int writers : {defaults, std::min<int>(b.sms - 1, static_cast<int>(layout.items))}) {
+    //: THE PLANNING LAUNCH ALONE, at the default writers (the fewest items a writer, from the items) and at a quarter of the SMs (the default it replaced:
+    //: the tail's second point, more items a writer)
+    for (const int writers : {defaults, std::min<int>(std::max(1, b.sms / 4), static_cast<int>(layout.items))}) {
       const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
                                      writers, smem, m.slot);
       const lab::Samples s = b.variant(

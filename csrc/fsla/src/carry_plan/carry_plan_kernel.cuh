@@ -733,6 +733,30 @@ __device__ inline Ranges ranges_of(const Args& a, const Walk& k, int extent,
   return g;
 }
 
+//: THE ORS OF A WARP'S SHARE WHERE A RANGE IS ONE OR TWO DIGITS (a share of four digits or more: a level of 64 or more, its rows unrotated): four
+//: digits a trip from one base, as `or_run`, and the trip's `4 >> extent_bits` ranges stored in it -- where a range its own trip would issue a vote, a
+//: branch and three or two predicated-off loads a range, the item's cost at a tile of one or two digits (docs/internals/carry_plan/carry_plan_kernel.md#budget)
+__device__ inline void or_narrow(const Ranges& g, const std::uint32_t* row) {
+  const int share = 1 << g.share_bits;
+  std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
+  const int step = (4 >> g.extent_bits) * g.at;
+#pragma unroll 1
+  for (int d = 0; __any_sync(kFull, g.busy & (d < share)); d += 4) {
+    const ops::SmemAddr at = ops::smem_addr(row + g.from + d);
+    std::uint32_t w = 0;
+#pragma unroll
+    for (int u = 0; u < 4; ++u) {
+      w |= ops::load_shared_u32_if(at + 4 * u, g.busy);
+      //: a range's last digit: its OR stored, the next range's begun
+      if (((u + 1) & ((1 << g.extent_bits) - 1)) == 0) {
+        if (g.busy) out[(u >> g.extent_bits) * g.at] = w;
+        w = 0;
+      }
+    }
+    out += step;
+  }
+}
+
 //: THE ORS OF A WARP'S SHARE: each run's OR stored where it is a range, else the share's partial
 __device__ inline void or_item(const Args& a, const Walk& k, const Ranges& g,
                                const std::uint32_t* rows, std::uint32_t* partial, int tid) {
@@ -740,6 +764,10 @@ __device__ inline void or_item(const Args& a, const Walk& k, const Ranges& g,
   //: the lane's row, once an item: its base, its rotation and the digits' mask (no rotation and every digit at 32 digits or more), as `staged_at`
   const bool narrow = bits < 5;
   const std::uint32_t* const row = rows + lane * (narrow ? width : width + 1);
+  if (g.direct & (g.extent_bits < 2) & (g.share_bits >= 2)) {
+    or_narrow(g, row);
+    return;
+  }
   const int rot = narrow ? lane >> (5 - bits) : 0, mask = narrow ? width - 1 : -1;
   //: a direct run is a range, the next run the next range: its words `at` on
   std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
@@ -911,12 +939,13 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* mas
   return a;
 }
 
-//: THE WRITERS a call takes by default on a card of `sms` multiprocessors: a quarter of them, the others free for the carry's CTAs to enter their prologue
-//: beside the search; never more than the items or than the card holds beside the search's CTA -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
+//: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
+//: see docs/internals/carry_plan/carry_plan.md#writers
 inline int default_writers(int sms, int items) {
-  int w = sms / 4 > 0 ? sms / 4 : 1;
-  w = w < sms - 1 ? w : sms - 1;
-  return items > 0 ? (w < items ? w : items) : 0;
+  if (items <= 0 || sms < 2) return 0;
+  const int most = (items + sms - 2) / (sms - 1);
+  return (items + most - 1) / most;
 }
 
 }  // namespace detail

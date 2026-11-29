@@ -203,7 +203,7 @@ def mask_rows(cell):
     #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, docs/lab/carry_plan.md): the search on both paths (mask_forms'
     #: `search_us` and `carry_search_us`), so the per-level carry and mask_forms' plan launch and pass against the no-pass carry
     plan = out["plan"]
-    out["plan_over_no_pass_us"] = plan["us"] + plan["launch_us"] + plan["pass_us"] - out["no_pass"]["us"]
+    out["plan_over_no_pass_us"] = plan["us"] + plan["launch_us"] + plan["after_search_us"] - out["no_pass"]["us"]
     out["no_pass_over_per_level"] = out["no_pass"]["us"] / out["per_level"]["us"]
     out["no_pass_over_per_level_and_pass"] = out["no_pass"]["us"] / (out["per_level"]["us"] + out["per_level"]["pass_us"])
     return out

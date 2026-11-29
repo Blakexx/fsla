@@ -10,11 +10,11 @@ the launch's facts from the call's shape, the launch) `carry_plan.cu`; what it w
 memory, the writers' rows staged in shared memory; no tensor core. The Python face is `fsla/ops/carry_plan.py` (`plan_carry`, `read_plan`).
 
 STATUS: COMPILED for the hopper card, the SASS gate's rules held (no local memory; its declared findings
-[`carry_plan_kernel.md`](carry_plan_kernel.md#sass)). NOT RUN on a card: `tests/unit/test_carry_plan.py`'s device cases (the record against the host's
-search, every range word against the masks' ORs, the flag words left zero, a second call the same, the refusals) and the lab's rows
-([`../../lab/carry_plan.md`](../../lab/carry_plan.md)) are owed to an H100. The carry it precedes is not built
-([`../carry/carry_entry.md`](../carry/carry_entry.md): its entry, with a stub body); nothing in the library's call path launches it yet
-(`fsla.ops.prefill.prefill` refuses by name).
+[`carry_plan_kernel.md`](carry_plan_kernel.md#sass)). RUN on an H100 (2026-11-29, at 42bd040e and ee4f83f2): `tests/unit/test_carry_plan.py`'s device
+cases passed (in `//tests:unit_cuda`), the sanitizer lane's memcheck and synccheck of the lab's launch passed, and the lab's rows are stored
+([`../../lab/carry_plan.md`](../../lab/carry_plan.md)); the narrow tiles' ORs and the writers from the items came after that run, their device rows
+owed. The carry it precedes is not built ([`../carry/carry_entry.md`](../carry/carry_entry.md): its entry, with a stub body); nothing in the library's
+call path launches it yet (`fsla.ops.prefill.prefill` refuses by name).
 
 ## <a id="entry"></a>The entry
 
@@ -30,8 +30,13 @@ without the chunks' count (the chunks go in batches, [`carry_plan_kernel.md`](ca
 
 ## <a id="writers"></a>The writers
 
-THE DEFAULT IS A QUARTER OF THE CARD'S SMs (`default_writers`), capped by the items and by the SMs but the search's: a writer holds its SM through the
+THE DEFAULT FOLLOWS THE ITEMS (`default_writers`): the fewest items a writer the card allows beside the search's CTA (`ceil(items / (SMs - 1))`), and
+the fewest writers that hold that many (`ceil(items / it)`), so every SM no writer needs is left to the carry's CTAs. A writer holds its SM through the
 search (its CTA must be resident before the carry's CTAs may enter, and a carry CTA takes a whole SM), so the writers' SMs are the ones the carry's
-prologue cannot overlap the search on. More writers shorten the range words' tail after the search; fewer leave more SMs to the carry's CTAs. The trade
-is a FREE AXIS, priced in [`carry_plan_kernel.md`](carry_plan_kernel.md#budget) and measured at two points by the lab
+prologue cannot overlap the search on; more writers shorten the range words' tail after the search. THE TRADE, priced (the desk model's
+`writers_tail`, `measure/floors/carry_model/desk.py`): an item a writer is about 1.3 us of tail (0.95 at 16 digits; [`carry_plan_kernel.md`](carry_plan_kernel.md#budget)), and what a free SM buys the
+carry is its CTA's entry and prologue under the plan, 0.42 us of prologue on the H100 and an entry not measured apart. At the desk's cells a carry
+of 128 CTAs a write head finds an SM for each of its CTAs only at three writers or fewer (43 items a writer at the design, some 55 us of tail), so no
+writer count between the two ends buys the carry's entry for less than the tail it adds, and the default takes the fewer items; a call with few items (the design at 16K: 32) leaves
+the carry most of the card by the same rule. The lab measures the default and a quarter of the SMs
 ([`../../lab/carry_plan.md`](../../lab/carry_plan.md)).
