@@ -15,10 +15,11 @@ write head (the product of the `B_l`); an **atom** is 16 leaves, the state's pag
 
 ## <a id="build-order"></a>What is built, and what is not
 
-The step is built at `G = 1`: the visits and the work queue, the PROLOGUE (the stage, the lists, the terms), the WALK
-(update first, then read, a ring a warp over the touched pages) and the FINISH. At `G > 1` the arms compile the same
-prologue and finish over the read union and a stub walk that walks nothing, and the entry refuses such a call by name
-until the walk's grouped oracle cells land with it.
+The step is built at `G` 1, 2 and 4: the visits and the work queue, the PROLOGUE (the stage, the lists, the terms), the
+WALK (update first, then read, a ring a warp over the touched pages, one load of a leaf for the `G` heads of the read
+union) and the FINISH. At `G = 8` the arms compile the same prologue and finish and a stub walk that walks nothing, and
+the entry refuses such a call by name: the walk's `G` accumulators and its own state pass a lane's 128 registers
+([`decode_kernel.md#registers`](decode_kernel.md#registers)), so its register shape is the owner's to choose.
 
 | component | state | lands |
 |---|---|---|
@@ -29,7 +30,8 @@ until the walk's grouped oracle cells land with it.
 | the prologue: the write side's and the `G` read heads' digits staged and balloted, the read union | built ([the stage](decode_kernel.md#stage)) | step 3 |
 | the lists and the term table: the touched set as exact mixed radix over the state's level order | built ([the lists](decode_kernel.md#lists), [the terms](decode_kernel.md#terms)) | step 3 |
 | the walk at `G = 1`: update first, then read, a ring a warp over the touched pages | built ([the walk](decode_kernel.md#walk)) | step 3 |
-| the walk at `G > 1`: the union's `G` accumulators and outputs, gated by grouped oracle cells | a stub (the host refuses) | step 7 |
+| the walk at `G` 2 and 4: each claimed atom loads the OR of its heads' own masks, `G` accumulators and outputs; grouped oracle cells | built ([resolve](decode_kernel.md#resolve)) | step 7 |
+| the walk at `G = 8` | a stub (the host refuses): its register shape is owed ([`decode_kernel.md#registers`](decode_kernel.md#registers)) | step 7 |
 
 The step's design is the decode design's, in the ruled forms: the state's order is the state's level order
 ([`../state.md#level-order`](../state.md#level-order)); the step takes no masks (it ballots its own digits); `G` is
@@ -131,7 +133,7 @@ group)`, `build_switch` picks the card's build, and the kernel launches on one w
 `fsla_decode_forward` checks every operand against the descriptor's launch before it builds the block: the levels against the
 arm, `G * H_w == H`, the padded value width, the state's page extents (`[B H_w, N / 16, page bytes]`), the sums and the queue,
 that the stored levels are a permutation of the call's levels (`decode_order_lawful`), and the step's 32-bit bound
-([`#offsets`](#offsets)).
+([`#offsets`](#offsets)); and it refuses a call at `G = 8` by name ([`#build-order`](#build-order)).
 
 ## <a id="decodestampkernel"></a>`decode_stamp_kernel`
 

@@ -19,6 +19,6 @@ DECODE_DECLARATIONS = [
     arm_declaration("loop_convergence", 14, "every site's cause read on the desk (docs/internals/decode/decode_kernel.md#convergence): the two takes, the visit's first and the walk's (2 each: " +
                                             "the assembler branches around a one-lane global atomic predicated in the instruction), the whole atom's two trip loops " +
                                             "(2 each), and once a visit the lone visit's finish (2), the CTA's sums past its threads (2 a trip of 512) and the head's join (2); " +
-                                            "at G > 1 8 to 12"),
+                                            "the arms of G 1, 2 and 4; 6 to 10 at G 8, whose walk is a stub"),
     arm_declaration("load_in_trip", 2, "once a head, its last visit: the finish reads its query heads' sums after the join, one round trip"),
 ]

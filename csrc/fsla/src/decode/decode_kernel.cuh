@@ -26,8 +26,16 @@ namespace sp = ::fsla::state_page;
 //: a list's kind, the digits a term walks on a level: the write side's mask `W`, the read union's `U`, or their products
 enum Kind { kW = 0, kUW = 1, kUnW = 2, kU = 3, kKinds = 4 };
 
-//: a visit's parts, as a tracer marks them
-enum Phase { kPhasePrologue = 0, kPhaseWalk = 1, kPhaseFinish = 2 };
+//: a visit's parts, as a tracer marks them (the prologue's three, the walk, the finish's three)
+enum Phase {
+  kPhasePrologue = 0,
+  kPhaseWalk = 1,
+  kPhaseFinish = 2,
+  kPhaseLists = 3,
+  kPhaseTerms = 4,
+  kPhaseJoin = 5,
+  kPhaseOutputs = 6
+};
 
 //: THE KERNEL'S TRACER: it marks nothing
 struct NoPhases {
@@ -37,15 +45,8 @@ struct NoPhases {
 //: a slot's kind word: a unit present, written, whole
 enum : uint32_t { kPresent = 1u, kWritten = 2u, kWhole = 4u };
 
-//: A UNIT'S ENTRY in a slot's header: its page, its leaf's row (a whole atom: the inner level's first row), its write
-//: weight and its G read weights (a whole atom: the outer levels' products)
-template <int GROUP>
-struct Entry {
-  uint8_t* page;
-  int row;
-  float w;
-  float r[GROUP];
-};
+//: A UNIT'S ENTRY in a slot's header, words at a shared address: its page's number, its row, its weights
+enum : uint32_t { kEntryPage = 0, kEntryRow = 4, kEntryW = 8, kEntryR = 12 };
 
 //: A TERM of the touched set: on each storage level its list (offset into the lists), on each split level (`s > 0`,
 //: at `s - 1`; D 1 has none and keeps one slot) its length and the length's inverse `ceil(2^32 / n)` as a low word and
@@ -76,22 +77,21 @@ struct Control {
   int full[kKinds];
 };
 
-//: A UNIT RESOLVED: its page, its live leaves (its term's 16-bit kind mask on its run), its inner level's first row, and
-//: the outer levels' amplitude products (the write side's, each read head's)
+//: A UNIT RESOLVED: its page's number, its live leaves, its inner level's first row, its outer amplitude products
 template <int GROUP>
 struct Unit {
-  uint8_t* page;
+  uint32_t page;
   uint32_t live;
   int base;
   float w;
   float r[GROUP];
 };
 
-//: THE ACCUMULATORS a lane: its eight channels of each head, and each head's mass
-template <int GROUP>
+//: THE ACCUMULATORS a lane: its eight channels of each head, and the masses its place in its group holds
+template <int GROUP, int MASSES>
 struct Acc {
   float ch[GROUP][8];
-  float m[GROUP];
+  float m[MASSES];
 };
 
 //: A LEAF AS A LANE HOLDS IT: its eight channels' hi and lo words, its group's exponent, its mass
@@ -129,6 +129,7 @@ struct Lists;
 struct Value;
 struct Terms;
 struct Ctl;
+struct Cursors;
 struct Ring;
 
 //: THE STEP at an arm `(DV, LEVELS, GROUP)` on the build `Bt`: its shape, its shared memory and its components --
@@ -146,8 +147,14 @@ struct Step {
   //: a side's digits and mask words at the widest call
   static constexpr int kRows = LEVELS * kWidth, kWords = LEVELS * kWidth / 32;
   static constexpr int kTerms = LEVELS + 1, kCols = DV + 1;
+  //: a lane's mass accumulators: head `g`'s mass is lane `g mod kLanes`'s of the group, at slot `g / kLanes`
+  static constexpr int kMasses = (GROUP + kLanes - 1) / kLanes;
+  using Sums = Acc<GROUP, kMasses>;
+  //: a lane group's unit row (decode_kernel.md#registers), strided so a warp's groups reach distinct banks
+  static constexpr int kCursor = GROUP + 3;
   //: a leaf's hi line and lo line, its exponents
   static constexpr uint32_t kHiLine = 2 * DV, kLoLine = DV, kExpLeaf = DV / 32;
+  static constexpr int kLineChunks = static_cast<int>(kHiLine / 16);
   //: A SCATTERED LEAF'S PIECE of a slot: its hi line, its lo line (written), its exponents' and its mass's 16-byte
   //: chunks, strided 64 past a multiple of 128 so two lane groups' lines share no bank (decode_ring's PIECES rows)
   static constexpr uint32_t kPieceBytes = 3 * DV + 32;
@@ -176,10 +183,12 @@ struct Step {
   using Smem =
       SmemLayout<Bt, 1, Fixed<Amps, float, kSides * kRows>, Fixed<Masks, uint32_t, kSides * kWords>,
                  Fixed<Lists, uint8_t, kKinds * kRows>, Fixed<Value, float, DV>,
-                 Fixed<Terms, Term<LEVELS>, kTerms>, One<Ctl, Control<LEVELS>>, Rest<Ring, uint4>>;
+                 Fixed<Terms, Term<LEVELS>, kTerms>, One<Ctl, Control<LEVELS>>,
+                 Fixed<Cursors, float, kWarps * kGroups * kCursor>, Rest<Ring, uint4>>;
 
   //: A RING a warp: a slot is a unit's bytes and its header; its depth is what the budget leaves, at most 8
-  static constexpr uint32_t kHeader = (16 + kGroups * sizeof(Entry<GROUP>) + 15) / 16 * 16;
+  static constexpr uint32_t kEntry = kEntryR + 4 * GROUP;
+  static constexpr uint32_t kHeader = (16 + kGroups * kEntry + 15) / 16 * 16;
   static constexpr uint32_t kSlot = (kData + kHeader + 127) / 128 * 128;
   static constexpr int64_t kRingBytes = Smem::template count<Ring> * 16;
   static constexpr int kFit = static_cast<int>(kRingBytes / (kWarps * kSlot));
@@ -195,6 +204,7 @@ struct Step {
   float* value;
   Term<LEVELS>* terms;
   Control<LEVELS>* ctl;
+  float* cursors;
   uint8_t* rings;
   int warp, lane, k, j;
 
@@ -206,6 +216,7 @@ struct Step {
         value(Smem::template get<Value>()),
         terms(Smem::template get<Terms>()),
         ctl(Smem::template get<Ctl>()),
+        cursors(Smem::template get<Cursors>()),
         rings(reinterpret_cast<uint8_t*>(Smem::template get<Ring>())),
         warp(ops::uniform_warp<kWarps>()),
         lane(static_cast<int>(threadIdx.x) & 31),
@@ -439,9 +450,21 @@ struct Step {
       }
     }
     atom += run;
-    out.base = p.row_offsets[p.stored[LEVELS - 1]] + 16 * run;
+
+    const int inner = p.stored[LEVELS - 1];
+    out.base = p.row_offsets[inner] + 16 * run;
+    if constexpr (GROUP > 1) {
+      //: a read term's live leaves: the OR of the live heads' own bits under the kind mask (#resolve)
+      const uint32_t* const word = masks + ctl->word_off[inner] + run / 2;
+      const int half = 16 * (run & 1);
+      uint32_t heads = 0;
+#pragma unroll
+      for (int g = 0; g < GROUP; ++g)
+        heads |= out.r[g] != 0.0f ? word[(1 + g) * kWords] >> half : 0u;
+      out.live = t == 0 ? out.live : out.live & heads;
+    }
     //: the page's number in 32 bits (the entry's bound), its byte address one 32-by-32 wide multiply
-    out.page = p.state + static_cast<uint32_t>(head * p.atoms + atom) * uint64_t{Page::kBytes};
+    out.page = static_cast<uint32_t>(head * p.atoms + atom);
     return out;
   }
 
@@ -452,12 +475,21 @@ struct Step {
     return ops::atom_global_inc_if(word, 0x7fffffff, live && lane == 0, held);
   }
 
-  //: THE WARP'S CURSOR: the position it issues from, its term, whether its atoms are whole and written, and this lane
-  //: group's unit of it (a whole atom: every lane's the same)
+  //: THE WARP'S CURSOR: its position's modes and this lane group's unit's live leaves; the rest is the unit row
   struct Cursor {
     bool valid, whole, written;
-    Unit<GROUP> unit;
+    uint32_t live;
   };
+
+  //: the lane group's unit row: its write and G read products, its inner row, its page's number
+  __device__ __forceinline__ float* unit_row() const {
+    return cursors + (warp * kGroups + k) * kCursor;
+  }
+
+  //: a page's bytes by its number: one 32-by-32 wide multiply
+  __device__ __forceinline__ uint8_t* page_at(uint32_t number) const {
+    return p.state + number * uint64_t{Page::kBytes};
+  }
 
   //: position `pos` opened: its term (the terms before it counted), its unit for this lane group
   __device__ __forceinline__ void open(Cursor& c, int pos, int head) const {
@@ -472,18 +504,24 @@ struct Step {
     const int q = pos - term.first;
     const uint32_t u = static_cast<uint32_t>(c.whole ? q : q * kGroups + k);
     const bool held = u < static_cast<uint32_t>(term.units);
-    c.unit = resolve(t, held ? u : 0u, head);
-    if (!held) c.unit.live = 0u;
+    const Unit<GROUP> unit = resolve(t, held ? u : 0u, head);
+    c.live = held ? unit.live : 0u;
+    //: every lane of the group stores the same words, and reads its own
+    float* const cw = unit_row();
+    cw[0] = unit.w;
+#pragma unroll
+    for (int g = 0; g < GROUP; ++g) cw[1 + g] = unit.r[g];
+    reinterpret_cast<int*>(cw)[GROUP + 1] = unit.base;
+    reinterpret_cast<uint32_t*>(cw)[GROUP + 2] = unit.page;
   }
 
   //: A UNIT'S COPIES ISSUED into a slot: a whole atom by every lane (a written page whole; a read atom's hi plane and
   //: tail), or each lane group's next live leaf's pieces; and the slot's header -- see docs/internals/decode/decode_kernel.md#issue
-  __device__ __forceinline__ void issue(Cursor& c, uint8_t* slot) const {
-    const uint32_t at = ops::smem_addr(slot);
-    Entry<GROUP>* const head = reinterpret_cast<Entry<GROUP>*>(slot + kData + 16);
+  __device__ __forceinline__ void issue(Cursor& c, uint32_t at) const {
     //: the modes as votes (the warp's branches); every lane of a unit stores its header entry, the same words
     if (__any_sync(0xffffffffu, c.whole)) {
-      const uint8_t* const page = c.unit.page;
+      const float* const cw = unit_row();
+      uint8_t* const page = page_at(reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
       const bool written = __any_sync(0xffffffffu, c.written);
       if (written) {
         //: unpredicated: past the page a lane copies its last chunk again (the same bytes to the same place)
@@ -493,32 +531,43 @@ struct Step {
           ops::stage_tile(at + 16 * ch, page + 16 * ch);
         }
       } else {
-        //: unpredicated: past the atom a copy reads nothing, zero-filling unread bytes of the slot
+        //: unpredicated: a copy past the atom, of a hi line no head reads or of a dead atom zero-fills
 #pragma unroll
         for (int i = 0; i < kReadTrips; ++i) {
           const int ch = 32 * i + lane;
-          const bool real = ch < kHiChunks + kTailChunks;
+          const bool inside = ch < kHiChunks + kTailChunks;
+          bool real = inside;
+          if constexpr (GROUP > 1)
+            real = inside
+                   && (ch < kHiChunks ? ((c.live >> (ch / kLineChunks)) & 1u) != 0u : c.live != 0u);
           const uint8_t* const src = page
                                      + (ch < kHiChunks ? 16 * ch
-                                        : real         ? Page::kExp + 16 * (ch - kHiChunks)
+                                        : inside       ? Page::kExp + 16 * (ch - kHiChunks)
                                                        : 0);
           ops::stage_tile_if(at + 16 * ch, src, real);
         }
       }
-      head[0].page = c.unit.page;
-      head[0].row = c.unit.base;
-      head[0].w = c.unit.w;
+      const uint32_t entry = at + kData + 16;
+      ops::store_shared_u32(entry + kEntryPage, reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
+      ops::store_shared_u32(entry + kEntryRow, reinterpret_cast<const uint32_t*>(cw)[GROUP + 1]);
+      ops::store_shared_f32(entry + kEntryW, cw[0]);
 #pragma unroll
-      for (int g = 0; g < GROUP; ++g) head[0].r[g] = c.unit.r[g];
-      *reinterpret_cast<uint32_t*>(slot + kData) = kPresent | kWhole | (written ? kWritten : 0u);
+      for (int g = 0; g < GROUP; ++g) ops::store_shared_f32(entry + kEntryR + 4 * g, cw[1 + g]);
+      //: a dead atom's slot holds no unit; a read atom's live leaves ride above the kind bits
+      const bool present = GROUP == 1 || written || c.live != 0u;
+      ops::store_shared_u32(at + kData,
+                            present ? kPresent | kWhole | (written ? kWritten : c.live << 16) : 0u);
       return;
     }
 
     const bool written = __any_sync(0xffffffffu, c.written);
-    const bool live = c.unit.live != 0u;
-    const int row = live ? __ffs(static_cast<int>(c.unit.live)) - 1 : 0;
-    c.unit.live &= c.unit.live - 1u;
-    const uint8_t* const page = c.unit.page;
+    const bool live = c.live != 0u;
+    const int row = live ? __ffs(static_cast<int>(c.live)) - 1 : 0;
+    c.live &= c.live - 1u;
+    const float* const cw = unit_row();
+    const int base = reinterpret_cast<const int*>(cw)[GROUP + 1];
+    const uint32_t number = reinterpret_cast<const uint32_t*>(cw)[GROUP + 2];
+    const uint8_t* const page = page_at(number);
     const uint32_t piece = at + k * kPiece;
     //: THE PIECE'S CHUNKS, unpredicated: lane `j` copies chunk `j` (hi) and `kLanes + j` (lo, exponents, masses), a
     //: dead copy zero-filling its chunk of the piece -- see docs/internals/decode/decode_kernel.md#issue
@@ -530,42 +579,44 @@ struct Step {
                                   : j == lo ? ex
                                             : ms;
     ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo + 1);
-    head[k].page = c.unit.page;
-    head[k].row = live ? row : -1;
-    head[k].w = live && written ? c.unit.w * amps[c.unit.base + row] : 0.0f;
+    const uint32_t entry = at + kData + 16 + k * kEntry;
+    ops::store_shared_u32(entry + kEntryPage, number);
+    ops::store_shared_u32(entry + kEntryRow, static_cast<uint32_t>(live ? row : -1));
+    ops::store_shared_f32(entry + kEntryW, live && written ? cw[0] * amps[base + row] : 0.0f);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g)
-      head[k].r[g] = live ? c.unit.r[g] * amps[(1 + g) * kRows + c.unit.base + row] : 0.0f;
-    *reinterpret_cast<uint32_t*>(slot + kData) = kPresent | (written ? kWritten : 0u);
+      ops::store_shared_f32(entry + kEntryR + 4 * g,
+                            live ? cw[1 + g] * amps[(1 + g) * kRows + base + row] : 0.0f);
+    ops::store_shared_u32(at + kData, kPresent | (written ? kWritten : 0u));
   }
 
   //: an empty slot: no unit, its header says so (every lane stores the word)
-  __device__ __forceinline__ void issue_none(uint8_t* slot) const {
-    *reinterpret_cast<uint32_t*>(slot + kData) = 0u;
+  __device__ __forceinline__ void issue_none(uint32_t at) const {
+    ops::store_shared_u32(at + kData, 0u);
   }
 
-  //: A LEAF READ by every head: the hi plane at `2^(e + 8)`, the mass by the lane group's first lane
-  __device__ __forceinline__ static void read_leaf(const Leaf& s, const float (&r)[GROUP],
-                                                   bool lead, Acc<GROUP>& acc) {
+  //: A LEAF READ by every head: the hi plane at `2^(e + 8)`; head `g`'s weight `r(g)` formed at its use
+  template <class Weight>
+  __device__ __forceinline__ void read_leaf(const Leaf& s, const Weight& r, Sums& acc) const {
     float f[8];
 #pragma unroll
     for (int ch = 0; ch < 8; ++ch) f[ch] = static_cast<float>(sp::hi8(s.hi, ch));
     const float scale = sp::pow2(s.e + 8);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
-      const float ws = r[g] * scale;
+      const float rg = r(g), ws = rg * scale;
 #pragma unroll
       for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = fmaf(f[ch], ws, acc.ch[g][ch]);
-      acc.m[g] = fmaf(lead ? r[g] : 0.0f, s.mass, acc.m[g]);
+      acc.m[g / kLanes] = fmaf(j == g % kLanes ? rg : 0.0f, s.mass, acc.m[g / kLanes]);
     }
   }
 
   //: A LEAF WRITTEN, THEN READ: the deposit `S + w [v, 1]` re-rounded to its group's exponent (four lanes a group),
   //: stored from registers into its page where `live`, then read by every head from the stored value (update first,
   //: then read) -- see docs/internals/decode/decode.md#update-then-read
+  template <class Weight>
   __device__ __forceinline__ void write_leaf(const Leaf& s, uint8_t* page, int row, bool live,
-                                             float w, const float (&r)[GROUP],
-                                             Acc<GROUP>& acc) const {
+                                             float w, const Weight& r, Sums& acc) const {
     const float kept = sp::pow2(s.e);
     float sv[8];
     float amax = 0.0f;
@@ -590,11 +641,11 @@ struct Step {
     const float scale = sp::pow2(en);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
-      const float ws = r[g] * scale;
+      const float rg = r(g), ws = rg * scale;
 #pragma unroll
       for (int ch = 0; ch < 8; ++ch)
         acc.ch[g][ch] = fmaf(static_cast<float>(m[ch]), ws, acc.ch[g][ch]);
-      acc.m[g] = fmaf(j == 0 ? r[g] : 0.0f, mnew, acc.m[g]);
+      acc.m[g / kLanes] = fmaf(j == g % kLanes ? rg : 0.0f, mnew, acc.m[g / kLanes]);
     }
   }
 
@@ -611,50 +662,56 @@ struct Step {
 
   //: AN ITEM COMPUTED from its slot: a whole atom's sixteen leaves a lane group a trip, or each lane group's leaf --
   //: see docs/internals/decode/decode_kernel.md#consume
-  __device__ __forceinline__ void consume(uint8_t* slot, Acc<GROUP>& acc) const {
-    const uint32_t word = *reinterpret_cast<const uint32_t*>(slot + kData);
+  __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
+    const uint32_t word = ops::load_shared_u32(at + kData);
     if (!__any_sync(0xffffffffu, (word & kPresent) != 0u)) return;
     const bool written = __any_sync(0xffffffffu, (word & kWritten) != 0u);
-    const uint32_t at = ops::smem_addr(slot);
-    const Entry<GROUP>* const head = reinterpret_cast<const Entry<GROUP>*>(slot + kData + 16);
     //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
-    const Entry<GROUP>& atom = head[0];
+    const uint32_t atom = at + kData + 16;
     if (__any_sync(0xffffffffu, (word & kWhole) != 0u && (word & kWritten) != 0u)) {
+      uint8_t* const page = page_at(ops::load_shared_u32(atom + kEntryPage));
+      const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
 #pragma unroll 1
       for (int tr = 0; tr < 16 / kGroups; ++tr) {
         const int row = tr * kGroups + k;
-        float r[GROUP];
-#pragma unroll
-        for (int g = 0; g < GROUP; ++g) r[g] = atom.r[g] * amps[(1 + g) * kRows + atom.row + row];
+        const auto r = [&](int g) {
+          return ops::load_shared_f32(atom + kEntryR + 4 * g) * amps[(1 + g) * kRows + first + row];
+        };
         const Leaf s =
             leaf_at(at + Page::kHi + row * kHiLine + 16 * j, at + Page::kLo + row * kLoLine + 8 * j,
                     at + Page::kExp + row * kExpLeaf + (j >> 2), at + Page::kMass + 4 * row, true);
-        write_leaf(s, atom.page, row, true, atom.w * amps[atom.row + row], r, acc);
+        write_leaf(s, page, row, true, ops::load_shared_f32(atom + kEntryW) * amps[first + row], r,
+                   acc);
       }
       return;
     }
     if (__any_sync(0xffffffffu, (word & kWhole) != 0u)) {
       const uint32_t tail = at + 16 * kHiLine;
+      const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
 #pragma unroll 1
       for (int tr = 0; tr < 16 / kGroups; ++tr) {
+        //: a trip of no live leaf skipped
+        if constexpr (GROUP > 1)
+          if (!__any_sync(0xffffffffu,
+                          ((word >> (16 + tr * kGroups)) & ((1u << kGroups) - 1u)) != 0u))
+            continue;
         const int row = tr * kGroups + k;
-        float r[GROUP];
-#pragma unroll
-        for (int g = 0; g < GROUP; ++g) r[g] = atom.r[g] * amps[(1 + g) * kRows + atom.row + row];
+        const auto r = [&](int g) {
+          return ops::load_shared_f32(atom + kEntryR + 4 * g) * amps[(1 + g) * kRows + first + row];
+        };
         const Leaf s = leaf_at(at + row * kHiLine + 16 * j, 0u, tail + row * kExpLeaf + (j >> 2),
                                tail + (Page::kMass - Page::kExp) + 4 * row, false);
-        read_leaf(s, r, j == 0, acc);
+        read_leaf(s, r, acc);
       }
       return;
     }
 
-    const Entry<GROUP>& e = head[k];
-    const bool live = e.row >= 0;
-    const int row = live ? e.row : 0;
+    const uint32_t e = at + kData + 16 + k * kEntry;
+    const int held = static_cast<int>(ops::load_shared_u32(e + kEntryRow));
+    const bool live = held >= 0;
+    const int row = live ? held : 0;
     const uint32_t piece = at + k * kPiece;
-    float r[GROUP];
-#pragma unroll
-    for (int g = 0; g < GROUP; ++g) r[g] = e.r[g];
+    const auto r = [&](int g) { return ops::load_shared_f32(e + kEntryR + 4 * g); };
 
     //: a lane group with no leaf this item holds none: its exponent and mass made zero, its weights zero
     if (written) {
@@ -663,13 +720,14 @@ struct Step {
                        piece + 3 * DV + 16 + ((4 * row) & 15), true);
       s.e = live ? s.e : 0;
       s.mass = live ? s.mass : 0.0f;
-      write_leaf(s, e.page, row, live, e.w, r, acc);
+      write_leaf(s, page_at(ops::load_shared_u32(e + kEntryPage)), row, live,
+                 ops::load_shared_f32(e + kEntryW), r, acc);
     } else {
       Leaf s = leaf_at(piece + 16 * j, 0u, piece + kHiLine + ((row * kExpLeaf) & 15u) + (j >> 2),
                        piece + kHiLine + 16 + ((4 * row) & 15), false);
       s.e = live ? s.e : 0;
       s.mass = live ? s.mass : 0.0f;
-      read_leaf(s, r, j == 0, acc);
+      read_leaf(s, r, acc);
     }
   }
 
@@ -677,9 +735,8 @@ struct Step {
   //: ring K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
   //: sync -- no CTA barrier inside it -- see docs/internals/decode/decode_kernel.md#walk
   //: @barrier-free
-  __device__ __forceinline__ void walk(int head, int* claimed, int taken, Acc<GROUP>& acc) const {
-    uint8_t* const ring = rings + static_cast<uint32_t>(warp * K) * kSlot;
-    const int block = ctl->block, blocks = ctl->blocks, end = ctl->end[kTerms - 1];
+  __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
+    const uint32_t ring = ops::smem_addr(rings) + static_cast<uint32_t>(warp * K) * kSlot;
 
     //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
     //: may hold a position, so every take is read before the walk ends (the head's reset follows them all)
@@ -690,15 +747,17 @@ struct Step {
 #pragma unroll 1
     for (;;) {
       const int ci = si == K - 1 ? 0 : si + 1;
-      uint8_t* const slot = ring + si * kSlot;
+      const uint32_t slot = ring + si * kSlot;
       if (__any_sync(0xffffffffu, next)) {
         if (__any_sync(0xffffffffu, left == 0)) {
+          const int block = ctl->block, blocks = ctl->blocks, end = ctl->end[kTerms - 1];
           const int t = __shfl_sync(0xffffffffu, taken, 0);
           const bool whole_block = t < blocks;
           pos = whole_block ? t * block : blocks * (block - 1) + t;
           left = whole_block ? block : 1;
-          const bool more = __any_sync(0xffffffffu, pos + left < end);
-          taken = take(claimed, more ? taken : end, more);
+          //: a head of no more positions than its warps: their first takes are its every take (#claim)
+          const bool more = end > p.visits * kWarps && __any_sync(0xffffffffu, pos + left < end);
+          taken = take(p.queue + head, more ? taken : end, more);
         }
         open(c, pos, head);
         ++pos;
@@ -707,7 +766,7 @@ struct Step {
       if (__any_sync(0xffffffffu, c.valid)) {
         issue(c, slot);
         //: the next item: this position's next leaves, or the next position
-        next = !__any_sync(0xffffffffu, !c.whole && c.unit.live != 0u);
+        next = !__any_sync(0xffffffffu, !c.whole && c.live != 0u);
       } else {
         //: the claims ran out: no later claim is a position
         issue_none(slot);
@@ -732,7 +791,8 @@ struct Step {
   //: THE FINISH: the warp's sums over its lane groups, a fold row a warp in the rings' bytes, the CTA's G (DV + 1)
   //: sums added into the head's `yacc` once a visit; the visit that completes the head writes its G outputs, zeroes
   //: their sums and resets the head's words -- see docs/internals/decode/decode.md#queue-finish
-  __device__ __forceinline__ void finish(int head, int b, int hw, Acc<GROUP>& acc) const {
+  template <class Tracer>
+  __device__ __forceinline__ void finish(int head, Sums& acc, const Tracer& tracer) const {
 #pragma unroll
     for (int x = kLanes; x < 32; x <<= 1) {
 #pragma unroll
@@ -740,27 +800,34 @@ struct Step {
 #pragma unroll
         for (int ch = 0; ch < 8; ++ch)
           acc.ch[g][ch] += __shfl_xor_sync(0xffffffffu, acc.ch[g][ch], x);
-        acc.m[g] += __shfl_xor_sync(0xffffffffu, acc.m[g], x);
       }
+#pragma unroll
+      for (int m = 0; m < kMasses; ++m) acc.m[m] += __shfl_xor_sync(0xffffffffu, acc.m[m], x);
     }
 
     //: every warp's walk is done: the rings' bytes are the fold's (the issue edge of its tenancy)
     __syncthreads();
-    //: the fold row: every lane of a channel's lanes stores its sums (the same words), the first its mass
+    //: the fold row: every lane of a channel's lanes stores its sums (the same words), a mass its holder
     const uint32_t fold = ops::smem_addr(rings);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
       const uint32_t row = fold + 4 * (warp * GROUP + g) * kCols;
 #pragma unroll
       for (int ch = 0; ch < 8; ++ch) ops::store_shared_f32(row + 4 * (8 * j + ch), acc.ch[g][ch]);
-      ops::store_shared_f32_if(row + 4 * DV, acc.m[g], j == 0);
+    }
+#pragma unroll
+    for (int m = 0; m < kMasses; ++m) {
+      const int g = m * kLanes + j;
+      ops::store_shared_f32_if(fold + 4 * ((warp * GROUP + g) * kCols + DV), acc.m[m], g < GROUP);
     }
     __syncthreads();
 
-    const int q0 = b * p.heads + hw * GROUP;
+    //: the head's first query head, `b H + hw G` (`H = H_w G`)
+    const int q0 = head * GROUP;
     //: A HEAD OF ONE VISIT: the CTA's sums are the head's, so its outputs come from the fold's rows -- no sums in L2,
     //: no join -- and only its claimed word is reset (docs/internals/decode/decode.md#queue-finish)
     if (p.visits == 1) {
+      tracer.phase(kPhaseOutputs);
 #pragma unroll
       for (int r = 0; r < kOutTrips; ++r) {
         const int i = static_cast<int>(threadIdx.x) + r * kThreads;
@@ -797,12 +864,14 @@ struct Step {
     }
 
     //: THE HEAD'S JOIN: every thread's adds fenced, the CTA met, then thread 0 counts the visit done
+    tracer.phase(kPhaseJoin);
     ops::device_fence();
     __syncthreads();
     //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
     int done = 0;
     if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
     if (!__syncthreads_or(threadIdx.x == 0 && done == p.visits - 1)) return;
+    tracer.phase(kPhaseOutputs);
     ops::device_fence();
     //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
 #pragma unroll 1
@@ -844,29 +913,32 @@ struct Step {
       //: the ticket's write head, sequence and head by the host's divisors: no device division
       const int w = ticket - static_cast<int>(divide(ticket, p.by_bh_w)) * p.bh_w;
       const int b = static_cast<int>(divide(w, p.by_write_heads)), hw = w - b * p.write_heads;
-      //: each warp's first take, its round trip under the prologue (no walk at G > 1, so no take)
-      const int taken = take(p.queue + w, 0, GROUP == 1);
+      //: each warp's first take, its round trip under the prologue (at G 8 no walk, so no take)
+      const int taken = take(p.queue + w, 0, GROUP < 8);
 
       tracer.phase(kPhasePrologue);
       stage(b, hw);
       __syncthreads();
+      tracer.phase(kPhaseLists);
       make_lists();
       __syncthreads();
+      tracer.phase(kPhaseTerms);
       make_terms();
       __syncthreads();
 
-      //: the walk at G > 1 is a stub that walks nothing (the host refuses such a call: decode.md#build-order)
       tracer.phase(kPhaseWalk);
-      Acc<GROUP> acc;
+      Sums acc;
 #pragma unroll
       for (int g = 0; g < GROUP; ++g) {
 #pragma unroll
         for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] = 0.0f;
-        acc.m[g] = 0.0f;
       }
-      if constexpr (GROUP == 1) walk(w, p.queue + w, taken, acc);
+#pragma unroll
+      for (int m = 0; m < kMasses; ++m) acc.m[m] = 0.0f;
+      //: the walk at G 8 a stub: its registers pass 128 (the host refuses it: decode.md#build-order)
+      if constexpr (GROUP < 8) walk(w, taken, acc);
       tracer.phase(kPhaseFinish);
-      finish(w, b, hw, acc);
+      finish(w, acc, tracer);
       if (!queued) break;
       if (warp == 0)
         ops::store_shared_u32_if(

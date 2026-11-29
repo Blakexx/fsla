@@ -37,15 +37,17 @@ missed, the price that was wrong is corrected in the price list and the miss is 
 | `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~27 (a run's word stored: its number above its kind mask) | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
 | `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table; none for the outermost, which takes no split), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
 | `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits and its address one 32-by-32 wide multiply ~4: ~45 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): ~51 | issue |
-| `take` | lane 0, a block of positions, a block ahead ([below](#claim)) | 1 a block (4 positions at the reference cell's 64 heads); ~3 a trip, the block's vote and count | 1 global atomic (`atom.inc` with a limit, predicated on lane 0: not aggregated, a branch region), its shuffle at the next block; the block's first position and the next take ~15 | latency: one round trip a block, under the block's trips |
+| `open`'s unit row | every lane, a position | 1 | the unit's write product, its `G` read products, its inner row and its page's number stored to the lane group's row (`G + 3` shared stores, the same words by its lanes), each item's issue reading them back (`G + 3` loads): the registers the accumulators take at `G` 4 ([below](#registers)), a re-derivation priced here (`#s32` item 3) | issue |
+| `resolve`'s live leaves, `G > 1` | every lane, a unit | 1 | the run's `G` mask words (`G` shared loads off one address, ~3), a shift, a compare of the head's outer product to zero and an OR each: ~4G + 4; the write term keeps its list's mask (one select) | issue |
+| `take` | lane 0, a block of positions, a block ahead ([below](#claim)) | 1 a block (4 positions at the reference cell's 64 heads); ~3 a trip, the block's vote and count | 1 global atomic (`atom.inc` with a limit, predicated on lane 0: not aggregated, a branch region), its shuffle at the next block; the block's first position and the next take ~15; the block's words read where it opens | latency: one round trip a block, under the block's trips; a head of no more positions than its warps none past its first |
 | `issue`, whole written | every lane, an atom | `ceil(198 / 32)` = 7 copies | 7 unpredicated `LDGSTS` + ~2 address each (past the page's chunks a lane copies its last chunk again), the header by every lane (~6 shared stores) | HBM: 3,168 B read |
-| `issue`, whole read | every lane, an atom | `ceil(134 / 32)` = 5 copies | 5 unpredicated `LDGSTS` + ~3 address each (the tail's select; past the atom's chunks a copy reads nothing and zero-fills unread bytes), the header | HBM: 2,208 B |
+| `issue`, whole read | every lane, an atom | `ceil(134 / 32)` = 5 copies | 5 unpredicated `LDGSTS` + ~3 address each (the tail's select; past the atom's chunks a copy reads nothing and zero-fills unread bytes), the header; at `G > 1` a copy's leaf bit from the live leaves, ~2 a copy (a hi line no head reads zero-filled, a dead atom's every copy) | HBM: 2,208 B; at `G > 1` the live hi lines and the tail |
 | `issue`, pieces | every lane, an item of `kGroups` leaves | 1 round | FLO/POPC for the next leaf, 2 unpredicated `LDGSTS` a lane (chunk `j`, the hi line; chunk `kLanes + j`, the lo line or the exponents' or the masses' 16 bytes, a dead copy zero-filling the piece's padding), ~12 address, the entry by every lane of the group (`2 + G` amplitude loads and multiplies, ~8 shared stores) | HBM: 272 B a read leaf, 427 + 249 a written leaf (64-byte grain) |
 | `consume`, whole written | every lane, an atom | `16 / kGroups` = 4 trips | ~115 a trip: 4 shared loads (hi, lo, exponent, mass), 2 amplitude loads; the deposit 8 `PRMT` + 8 I2F + 8 `FFMA`; the group's max 8 `FMNMX` + 2 `SHFL`; the exponent 4; 8 x (`FMUL`, `F2I`, 2 clamps); the pack 6 `PRMT`; 2-4 stores; the read 8 I2F + `G` x 9 `FFMA` | the copy stream: 6,336 B an atom at 2,899 GB/s |
-| `consume`, whole read | every lane, an atom | 4 trips | ~30 a trip: 3 shared loads, 1 amplitude load, 8 I2F, 1 exponent build, `G` x 9 `FFMA` | HBM: 2,208 B at 3,218 GB/s |
+| `consume`, whole read | every lane, an atom | 4 trips | ~30 a trip: 3 shared loads, 1 amplitude load, 8 I2F, 1 exponent build, `G` x 9 `FFMA` (a head's weight, 2 shared loads and an `FMUL`, formed at its use); at `G > 1` a trip none of whose `kGroups` leaves lives skipped by a vote on the atom's live leaves (the header word's top half): a dead trip ~5 | HBM: 2,208 B at 3,218 GB/s |
 | `consume`, pieces | every lane, an item | 1 | read ~35, written ~120 (the trip's above, one leaf a lane group) | as `issue`'s |
 | the walk's loop | every lane, an item | 1 | commit, wait, 2 `__syncwarp`, slot rotation, the exit vote: ~12 | none |
-| `finish` | every warp, a visit | `log2(kGroups)` = 2 rounds | `2 x 9 G` shuffles; the fold row's `9 G` shared stores by every lane (a channel's lanes the same words); `G (DV + 1) / 512` threads' 16 shared loads and 1 `RED` (unrolled over the CTA's trips, predicated past the sums); the join (fence, barrier, warp 0's atomic, its first lane's add); the head's last visit `G d_v / 512` outputs (`__fdividef`, the store predicated) | latency: after the CTA's slowest walk, two barriers, and a head of several visits three round trips in turn (the adds' fence, the join's atomic, the last visit's fence and its reads); a head of one visit writes from the fold's rows, none |
+| `finish` | every warp, a visit | `log2(kGroups)` = 2 rounds | `2 x (8 G + ceil(G / kLanes))` shuffles (a head's mass held by one lane of the group, [below](#registers)); the fold row's `9 G` shared stores by every lane (a channel's lanes the same words); `G (DV + 1) / 512` threads' 16 shared loads and 1 `RED` (unrolled over the CTA's trips, predicated past the sums); the join (fence, barrier, warp 0's atomic, its first lane's add); the head's last visit `G d_v / 512` outputs (`__fdividef`, the store predicated) | latency: after the CTA's slowest walk, two barriers, and a head of several visits three round trips in turn (the adds' fence, the join's atomic, the last visit's fence and its reads); a head of one visit writes from the fold's rows, none |
 
 AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against the SM's issue at the unit's bytes:
 - a WHOLE WRITTEN ATOM: ~55 (open) + 3 (the take) + 20 (issue) + 460 (consume) + 12 (loop) = ~550 warp instructions for
@@ -64,13 +66,15 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
 
 ONE `SmemLayout` (`Step::Smem`), every tenant sized at compile time from the card's budget (R12): the amplitudes
 (`S x D x 256` fp32), the mask words (`S x D x 8`), the lists (`4 x D x 256` bytes, a kind and a storage level each),
-the value (`DV` fp32), the term table (`D + 1` terms), the control words (each term's end, the last the head's positions;
+the value (`DV` fp32), the term table (`D + 1` terms), the lane groups' UNIT ROWS (`G + 3` words a lane group: the open
+unit's weights, inner row and page number, [below](#registers)), the control words (each term's end, the last the head's positions;
 the call's geometry -- each level's first mask word, each storage level's atom stride -- the ticket, the lists' lengths
 and fullness), and THE RINGS in what the budget leaves
 (`Rest`): a ring a warp of `K` slots, `K` the slots the rest holds over the 16 warps, at most 8 (decode_ring's
 measured form) and at least 2. A slot is a unit's bytes -- a page (the widest item, 3,168 B at `DV` 64) -- and a
-header: a kind word (present, written, whole) and an ENTRY a lane group (the page, the leaf's row, its write weight and
-its `G` read weights). At `(64, 2, 1)` on the H100, `K` = 4; at `G = 8, D = 4`, 3. A wide call runs a shallower ring,
+header: a kind word (present, written, whole) and an ENTRY a lane group (the page's number, the leaf's row, its write
+weight and its `G` read weights), words at a 32-bit shared address. At `(64, 2, 1)` on the H100, `K` = 4 (7 at `d_v`
+32); at `G = 8`, 3 (6 at `d_v` 32). A wide call runs a shallower ring,
 never a fallback. Every tenant states its two edges (R21): the tables are written in the prologue and read after its
 barriers; a slot's COMPLETION edge is the warp's copy-group wait `K - 1` items after its issue, its ISSUE edge the
 warp's own `__syncwarp` after its last read, before the next copy into it (the ring is the warp's own); the fold's rows
@@ -134,8 +138,14 @@ term's level: the path has no device division (a visit's head and sequence are s
 
 RESOLVED, a unit is its page (`plane + (head x atoms + atom) x page_bytes`, the page's number in 32 bits), its LIVE leaves (the term's 16-bit kind
 mask on its run: `W`, `U`, or `U & ~W` for the last read term, read with the run from the inner list's word), its inner level's first row and its outer levels'
-amplitude products (the write side's and each read head's). A leaf's weight is that product times its inner digit's
-amplitude: zero for a head whose digit is dead, so a dead leaf of the union costs a multiply and no byte.
+amplitude products (the write side's and each read head's). At `G > 1` a read term's live leaves are that mask under
+the OR of each head's own 16 bits on the run, over the heads whose outer product is not zero (the ruled first form,
+Blake, 2026-11-28: each claimed atom loads only the OR of the heads' exact masks): a leaf of the union's product that no
+head reads is copied by no lane, and a unit none of whose leaves a head reads -- a DEAD ATOM, where the heads' sparse
+levels disagree -- is claimed and dropped with no load (a whole read atom's dead hi lines and a dead atom's every copy
+zero-fill; its slot holds no unit). The write term writes its every listed leaf whatever the heads read. A leaf's weight is
+the unit's product times its inner digit's amplitude: zero for a head whose digit is dead. `tests/unit/test_decode_terms.py`
+holds the loads, on the host, to exactly the written and read leaves at `G` 1, 2 and 4.
 
 <a id="accesses"></a>THE SHARED ACCESSES of the lists and the terms (`docs/KERNEL_STANDARDS.md#s30`), each list 256 bytes on
 a 256-byte boundary in its tenant:
@@ -161,7 +171,7 @@ its header, commits a copy group, and once `n >= K -
 1` waits the group of item `n - K + 1`, syncs the warp, CONSUMES that item from shared memory and syncs the warp again
 (the slot's issue edge). Consuming: a whole written atom's sixteen leaves (a lane group a leaf, `16 / kGroups` trips
 of its own loop, a whole read atom's another) are each deposited, re-rounded to their group's exponent, stored from registers into the page and read by every head
-([update first, then read](decode.md#update-then-read)); a whole read atom's leaves are read from the hi plane; a pieces item's
+([update first, then read](decode.md#update-then-read)); a whole read atom's leaves are read from the hi plane (at `G > 1` its trips with no live leaf skipped); a pieces item's
 lane groups compute their own leaf, a lane group with none made inert (its exponent and mass zero, its weights zero, its
 stores predicated off in the instruction). When the takes run out the warp commits empty items until its last real one is consumed.
 
@@ -170,7 +180,9 @@ stores predicated off in the instruction). When the takes run out the warp commi
 `blocks`, past them the one position `blocks (b - 1) + t`. `make_terms` sets the block `b` from the head's positions `P`
 and its warps `V x 16` (`V` its visits): 4 where `P >= 32 V 16` (each warp takes 8 blocks or more), 2 where `P >= 16 V 16`,
 else 1; and `blocks = (P - 2 V 16) / b`, so the head's last two positions a warp are taken one at a time and its warps end
-within a trip or two of each other. A visit's every warp takes before the prologue (that round trip under it); a block's
+within a trip or two of each other. A head of no more positions than its warps (`P <= 16 V`) takes nothing past the
+warps' first takes: they hand out exactly `[0, 16 V)`, which covers its positions, so no warp waits a round trip for a
+take that can hold none (the setup's slowest walk, [`../../lab/decode_step.md#third-run`](../../lab/decode_step.md#third-run)). A visit's every warp takes before the prologue (that round trip under it); a block's
 first trip reads the take made when the block before it opened and takes the next -- a round trip a block, under the
 block's trips -- unless the block reaches the head's end, so every take is read before the walk ends and the head's
 reset follows them all. THE FORM THE ASSEMBLER ALLOWS: a one-lane `atom.add`, or an `inc` without a limit (`-1`), is
@@ -180,24 +192,24 @@ loop carries (the atom's `old` operand), so the only wait on its scoreboard is t
 SASS, `timed<64, 2, 0>`: one `SHFL.IDX` in the walk's loop waits on the take's scoreboard, which nothing else in the loop
 writes).
 
-The walk at `G = 1` is the one built ([`decode.md#build-order`](decode.md#build-order)); the arms of `G > 1` compile
-the prologue and the finish over the read union and a stub walk.
+The walk is built at `G` 1, 2 and 4 ([`decode.md#build-order`](decode.md#build-order)); the arms of `G = 8` compile
+the prologue and the finish over the read union and a stub walk ([below](#registers)).
 
 ## <a id="run"></a>The composition, `run`
 
 `Step::run(tracer)` is the step's body: the kernel `decode_step_kernel` is its launch's two edges around it, and the
 lab's `decode_step` runs it under a clock. Each visit's parts -- the prologue, the walk, the finish (`Phase`) -- are
-marked by `tracer.phase(part)`: the kernel's tracer (`NoPhases`) marks nothing, the lab's stamps a warp's timeline, so
-the lab times the library's composition itself. The visits' loop, the queue's words and the exit are
+marked by `tracer.phase(part)` -- the prologue's three (the stage, the lists, the terms), the walk and the finish's three
+(the fold and its adds, the head's join, the outputs) -- the kernel's tracer (`NoPhases`) marks nothing, the lab's
+stamps a warp's timeline, so the lab times the library's composition itself. The visits' loop, the queue's words and the exit are
 [`decode.md#queue`](decode.md#queue)'s.
 
 ## <a id="sass-read"></a>The SASS, read on the desk
 
 The arm `(64, 2, 1)` as built (`bazel build //csrc/fsla:decode_sass` and `//:static_manifest`, sm_90a, the pinned
 toolkit; the components by the inline line marks of the lab's build of the same composition, `bazel build
-//measure/lab:decode_step`): 1,653 instructions, 110 registers, no spill and no stack at any of the 32 arms (the `G > 1`
-arms' walk is a stub: its `G` accumulators and its cursor's `G` weights are owed their register budget). A loop's count
-is static (a loop's instructions, not its trips).
+//measure/lab:decode_step`): 1,747 instructions, 105 registers, no spill and no stack at any of the 32 arms (the `G = 8`
+arms' walk a stub, [below](#registers)). A loop's count is static (a loop's instructions, not its trips).
 
 | component | read | the budget's line |
 |---|---|---|
@@ -205,13 +217,13 @@ is static (a loop's instructions, not its trips).
 | the lists' chunk | 8 chunks unrolled, ~19 a chunk executed (209 static over the outer and inner forms) | ~17: held (1.1x) |
 | the terms | 51, with the take's block and its blocks (6) | ~8 a level: held |
 | open and resolve | 54 (one site; 57 at `d_v` 32): the validity's load, compare, vote and branch 4; the term's compares and select 6; the term's words 3 loads and an address; the mode votes 4; the unit's number and hold 5; the inner split 4, its list word 3 and its unpacking 2; the outer level's digit 2, its row, stride and amplitudes 7; the inner row 2; the page 4; the shared window's base (the terms', the lists') 6; the next region's mark 1 | ~51, the tenants' bases at their price (the ledger's row, [`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)): held (1.06x) |
-| the walk's item loop (issue, consume and the cursor, every mode) | 691 | -- |
+| the walk's item loop (issue, consume and the cursor, every mode) | 769 (1,103 at `G = 4`): the unit row's stores and loads, the page's number made an address at each use | -- |
 | the take, a block | the vote on the block's count, its number shuffled, the block's first position and count, the vote on the head's end, the take and its branch region: ~18, a trip's share ~3 at a block of 4 | ~15: held |
-| a whole written atom's trip (a leaf a lane group) | 153 (its own loop; the read atom's 39) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
+| a whole written atom's trip (a leaf a lane group) | 161 (its own loop; the read atom's 39; at `G = 4` 194 and 78) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
 | the finish's fold sum | unrolled over the CTA's trips (16 shared loads, the adds, 1 `RED` a sum); the head's last visit's output loop 34; a lone visit's outputs unrolled over its trips (32 shared loads, the adds, the division, the store: ~75) | ~20 a column: held |
 
-THE SASS GATE'S DECLARATIONS (`arms.bzl`, the largest count over the arms): `loop_convergence` 14 (the `G = 1` arms; 8
-to 12 at `G > 1`, [below](#convergence)) and `load_in_trip` 2 (the head's last visit reads its sums after the join, one
+THE SASS GATE'S DECLARATIONS (`arms.bzl`, the largest count over the arms): `loop_convergence` 14 (the arms of `G` 1, 2
+and 4; 6 to 10 at `G = 8`'s stub, [below](#convergence)) and `load_in_trip` 2 (the head's last visit reads its sums after the join, one
 round trip a head). No expansion is declared: the views' strides and the page's number are 32-bit
 ([`decode.md#offsets`](decode.md#offsets)), the inverses a table and the ticket's split the host's divisors, the
 output's division `__fdividef` (2 ulp, inside its bf16 rounding); `load_behind_load` holds at 0.
@@ -227,7 +239,7 @@ finish's sums and its zeroing unrolled over the CTA's trips (bounded by the warp
 and an arm a stack frame); the head's last visit's output loop is bounded by the warp's index, its two loads the loop's
 own (the `load_in_trip` declared). A one-lane atomic in inline assembly, predicated or added by every lane, is
 branched by the assembler as an `if` around `atomicAdd` is (and aggregated, but an `inc` with a limit, [above](#claim)).
-LEFT, 14 at `G = 1`, each a convergence region the assembler places:
+LEFT, 14 at `G` 1, 2 and 4, each a convergence region the assembler places:
 
 | site | count | cause |
 |---|---|---|
@@ -239,3 +251,28 @@ LEFT, 14 at `G = 1`, each a convergence region the assembler places:
 
 The step's time and phase timeline are `decode_step`'s rows ([`../../lab/decode_step.md`](../../lab/decode_step.md)):
 measured on the H100 at the composition before the takes and the lone visit, and owed again at this one.
+
+## <a id="registers"></a>The registers a lane holds, by `G`
+
+THE LINE (`docs/KERNEL_STANDARDS.md#s32` item 3, a lane at the walk's peak, 128 the cap at 512 threads): `8 G` channel
+sums and `ceil(G / kLanes)` masses (head `g`'s mass is lane `g mod kLanes` of its group's, so a group's lanes split the
+heads' masses rather than each holding all), a leaf's working set (~16: its hi and lo words, its exponent and mass, eight
+converted channels), the cursor's live leaves and modes (~4), the loop's own (~10: the position, the block's count, the
+take, the slot, the trip counts) and the item's addresses and an issue's or a resolve's transients. The cursor's weights,
+inner row and page number live in the lane group's unit row in shared memory, read back at each item's issue (the line's
+re-derivation, priced in [the components](#components)); a head's weight is formed at its use; the block's words are
+read where a block opens.
+
+| `G` | the line's sums | measured registers over the arms (`//:static_manifest`) |
+|---|---|---|
+| 1 | 9 | 105 to 112 |
+| 2 | 17 | 104 to 119 |
+| 4 | 33 | 123 to 126 |
+| 8 | 65 | over 128: the walk spills 16 to 48 bytes at every arm |
+
+AT `G = 8` the walk does not fit: with no consume at all its open, resolve and issue hold ~114 registers beside the
+sums, and the whole written atom's deposit then passes the cap. Its arms compile a stub walk and the entry refuses the
+call by name. The register shape at `G = 8` is the owner's choice, each a measured trade: 384 threads at `G = 8` (170
+registers a lane; twelve warps, so the lists' sixteen warps at `D = 4` take two rounds), four channels a lane at `G = 8`
+(a leaf over `DV / 4` lanes, half the leaves a warp holds at once), a declared spill of a few words a lane in L1, or a
+producer warp feeding consumers that hold the sums alone (the design's decision 5 (c)).

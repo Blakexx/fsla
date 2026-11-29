@@ -34,10 +34,12 @@ def _split(q: int, n: int) -> tuple[int, int]:
 
 
 def _touched(widths, w_sides, r_sides):
-    """Every (atom, leaf) the terms enumerate, with the term each came from. `widths`, `w_sides[k]` and `r_sides[g][k]`
-    are by storage level (outermost first); a unit is an outer digit tuple and an inner run, the inner list a word a run
-    (its number above its 16-bit kind mask, `Step::make_lists`), the unit's live leaves that mask. A unit is split
-    innermost first, `D - 1` splits: the outermost level's digit is the quotient left."""
+    """Every (atom, leaf) the terms enumerate and load, with the term each came from. `widths`, `w_sides[k]` and
+    `r_sides[g][k]` are by storage level (outermost first); a unit is an outer digit tuple and an inner run, the inner
+    list a word a run (its number above its 16-bit kind mask, `Step::make_lists`). A unit is split innermost first,
+    `D - 1` splits: the outermost level's digit is the quotient left. Its live leaves (`Step::resolve`): the write
+    term's the list's mask; a read term's that mask under the OR of each head's own 16 bits on the run, over the heads
+    whose outer digits all live -- so a dead atom of the union's product loads nothing."""
     D = len(widths)
     u_sides = [set().union(*(r[k] for r in r_sides)) for k in range(D)]
     out = []
@@ -59,6 +61,12 @@ def _touched(widths, w_sides, r_sides):
             digits = [lists[k][idx[k]] for k in range(D - 1)]
             word = lists[D - 1][idx[D - 1]]
             run, live = word >> 16, word & 0xFFFF
+            if t > 0:
+                heads = 0
+                for r in r_sides:
+                    if all(digits[k] in r[k] for k in range(D - 1)):
+                        heads |= sum(1 << x for x in range(16) if run * 16 + x in r[D - 1])
+                live &= heads
             for leaf in range(16):
                 if live >> leaf & 1:
                     out.append((t, (*digits, run * 16 + leaf)))
@@ -86,6 +94,7 @@ def test_the_terms_cover_the_union_of_supports_exactly_once(seed):
     union = {leaf for leaf in itertools.product(*(set(range(b)) for b in widths))
              if all(leaf[k] in (w_sides[k] | set().union(*(r[k] for r in r_sides))) for k in range(D))}
     assert written | read <= set(leaves) <= union
+    assert set(leaves) == written | read, "a unit loads exactly the leaves its heads read or its write side writes"
     assert {leaf for t, leaf in got if t == 0} == written, "the write term is the written leaves, and only it writes"
 
 
@@ -163,7 +172,8 @@ def _walked(positions: int, warps: int, order: list[int]) -> list[int]:
         pos = t * block if t < blocks else blocks * (block - 1) + t
         left = block if t < blocks else 1
         seen += [p for p in range(pos, pos + left) if p < positions]
-        if pos + left < positions:
+        #: a head of no more positions than its warps takes no second time: the first takes cover it
+        if pos + left < positions and positions > warps:
             taken[w], word = word, word + 1
         else:
             done.add(w)
@@ -171,7 +181,7 @@ def _walked(positions: int, warps: int, order: list[int]) -> list[int]:
 
 
 @pytest.mark.parametrize("positions,warps", [(0, 32), (1, 16), (100, 32), (1024, 32), (1216, 32), (4096, 32), (512, 32),
-                                             (1216, 1024), (3, 16), (4096 * 4, 2048)])
+                                             (1216, 1024), (3, 16), (16, 16), (17, 16), (4096 * 4, 2048)])
 def test_the_takes_claim_every_position_exactly_once(positions, warps):
     """Whatever order the warps take in, the takes' blocks and single positions cover the head's positions once each,
     and no warp takes past a block that reaches the end (every take is read before the walk ends)."""

@@ -1,10 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DECODE STEP AGAINST THE ORACLE, at G = 1 (docs/internals/decode/decode_kernel.md#walk): one `fsla.decode_step` on a seeded
+"""THE DECODE STEP AGAINST THE ORACLE, at G = 1, 2 and 4 (docs/internals/decode/decode_kernel.md#walk): one `fsla.decode_step` on a seeded
 state -- its y and its advanced state -- against `naive_fsla` from the same entry, over sparse, dense, mixed and
 empty supports, one to four levels, both stored widths and a padded `d_v`, the state's level order the declared one and
-a permuted one; the state byte-for-byte the same under every forced CTA count; the head's published positions
-the touched set's, as the host enumerates it; and 64 chained steps against one oracle run. The read-only leaves
+a permuted one; grouped steps whose read heads agree and disagree; the state byte-for-byte the same under every forced
+CTA count; the head's published positions the touched set's, as the host enumerates it over the read union; and 64
+chained steps against one oracle run; a step at G = 8 refused by name. The read-only leaves
 are read from the hi plane and the written ones from the stored value, which the declared bands hold
 (`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE). The state is graded against the oracle's through the declared
 store, each leaf a step writes allowed the store's derived rounding and an unwritten one the clauses alone
@@ -39,15 +40,15 @@ pytestmark = [
 DEVICE = "cuda"
 
 
-def _topology(widths, order_flipped=False):
+def _topology(widths, order_flipped=False, group=1):
     """A routing of `widths` whose level order is the declared one, or (two levels) the reverse: the level the most
-    parties read dense goes innermost (docs/internals/state.md#level-order)."""
+    parties read dense goes innermost (docs/internals/state.md#level-order); `group` read heads a write head."""
     D = len(widths)
     if order_flipped:
         assert D == 2
-        return Topology(widths=widths, write=(softmax(), entmax(1.5)), read=((softmax(), softmax()),))
+        return Topology(widths=widths, write=(softmax(), entmax(1.5)), read=((softmax(), softmax()),) * group)
     return Topology(widths=widths, write=tuple(entmax(1.5) if level == 0 else softmax() for level in range(D)),
-                    read=(tuple(softmax() if level == 0 else entmax(1.5) for level in range(D)),))
+                    read=(tuple(softmax() if level == 0 else entmax(1.5) for level in range(D)),) * group)
 
 
 def _levels(shape_prefix, widths, live, gen):
@@ -74,10 +75,16 @@ def _seed(state, routes, d_v, gen):
     return plane
 
 
-def _cell(widths, write_live, read_live, *, d_v=64, B=2, H_w=2, flipped=False, seed=0):
+def _cell(widths, write_live, read_live, *, d_v=64, B=2, H_w=2, flipped=False, seed=0, group=1, odd_live=None):
+    """A seeded cell; `group` read heads a write head, each its own draw of `read_live`, the odd ones of `odd_live`
+    where it is given (heads sparse on different levels)."""
     gen = torch.Generator(device=DEVICE).manual_seed(seed)
-    topology = _topology(widths, flipped)
-    read = _levels((B, 1, H_w), widths, read_live, gen)
+    topology = _topology(widths, flipped, group)
+    read = _levels((B, 1, H_w * group), widths, read_live, gen)
+    if odd_live is not None:
+        odd = _levels((B, 1, H_w * group), widths, odd_live, gen)
+        read = tuple(torch.where((torch.arange(H_w * group, device=DEVICE) % 2 == 1)[:, None], o, r)
+                     for r, o in zip(read, odd, strict=True))
     write = _levels((B, 1, H_w), widths, write_live, gen)
     routes = RouteFactors.from_levels(topology, read, write)
     values = torch.randn((B, 1, H_w, d_v), generator=gen, device=DEVICE).to(torch.bfloat16)
@@ -178,11 +185,13 @@ def _positions(routes, state, d_v):
     order = fmt.order
     D = len(order)
     read, write = routes.read_rows, routes.write_rows
+    G = routes.heads // routes.write_heads
     out = []
     for bh in range(routes.batch * routes.write_heads):
         b, hw = divmod(bh, routes.write_heads)
         w = [set(torch.nonzero(write[l][b, 0, hw]).flatten().tolist()) for l in order]
-        u = [set(torch.nonzero(read[l][b, 0, hw]).flatten().tolist()) for l in order]
+        #: the read union over the write head's G query heads (the ruled first form)
+        u = [set(torch.nonzero(read[l][b, 0, hw * G:(hw + 1) * G].amax(0)).flatten().tolist()) for l in order]
         total = 0
         for t in range(D + 1):
             units, whole = 1, True
@@ -246,12 +255,54 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output(name):
                                envelope=run.state_envelope, derived_atol=allowance)
 
 
-def test_a_grouped_step_is_refused_by_name_until_its_walk_lands():
-    topology = Topology(widths=(16, 16), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),) * 2)
-    gen = torch.Generator(device=DEVICE).manual_seed(0)
-    routes = RouteFactors.from_levels(topology, _levels((1, 1, 2), (16, 16), (None, 3), gen),
-                                      _levels((1, 1, 1), (16, 16), (3, None), gen))
-    values = torch.randn((1, 1, 1, 64), generator=gen, device=DEVICE).to(torch.bfloat16)
-    state = fsla.dense_state(topology, batch=1, write_heads=1, d_v=64, device=DEVICE)
-    with pytest.raises(RuntimeError, match="G > 1"):
+#: GROUPED CELLS (decode_kernel.md#resolve): (widths, write live, read live, the odd read heads' live or None)
+GROUPED = {
+    "alternating 1/16 at (256, 256), heads alike": ((256, 256), (16, None), (None, 16), None),
+    "sparse both sides at (64, 64), each head its draw": ((64, 64), (3, 5), (7, 2), None),
+    "heads disagreeing at (64, 64)": ((64, 64), (4, None), (None, 4), (4, None)),
+    "four levels, heads disagreeing": ((16, 16, 16, 16), (2, None, 3, None), (None, 2, None, 5), (3, None, 2, None)),
+    "nothing read": ((64, 64), (4, None), (0, 0), None),
+}
+
+
+@pytest.mark.parametrize("name", sorted(GROUPED))
+@pytest.mark.parametrize("group", [2, 4])
+@pytest.mark.parametrize("d_v", [64, 32])
+def test_a_grouped_step_is_the_oracles_step(name, group, d_v):
+    widths, write_live, read_live, odd_live = GROUPED[name]
+    topology, routes, values, state = _cell(widths, write_live, read_live, d_v=d_v, group=group, odd_live=odd_live)
+    run, allowance = _oracle(topology, routes, values, state.materialize().double())
+    y, _ = fsla.decode_step(routes, values, state)
+    what = f"{name}, G {group}, d_v {d_v}"
+    assert_slots_close(y.float(), run.y.float(), output=DECODE_Y, what=f"decode y, {what}", envelope=run.y_envelope)
+    assert_slots_close(state.materialize(), run.state, output=DECODE_STATE, what=f"decode state, {what}",
+                       envelope=run.state_envelope, derived_atol=allowance)
+
+
+@pytest.mark.parametrize("name", sorted(GROUPED))
+def test_a_grouped_heads_positions_are_the_unions_touched_set(name):
+    widths, write_live, read_live, odd_live = GROUPED[name]
+    _t, routes, values, state = _cell(widths, write_live, read_live, group=4, odd_live=odd_live)
+    launch, held = _launch(routes, values, state)
+    bodies.step(launch)
+    bh_w = routes.batch * routes.write_heads
+    assert held.queue[2 * bh_w:3 * bh_w].tolist() == _positions(routes, state, 64)
+
+
+def test_a_grouped_state_is_the_same_bytes_under_every_cta_count():
+    widths, write_live, read_live, odd_live = GROUPED["heads disagreeing at (64, 64)"]
+    planes = []
+    for ctas in (None, 1, 3, 7, 200):
+        _t, routes, values, state = _cell(widths, write_live, read_live, B=3, H_w=2, seed=5, group=4,
+                                          odd_live=odd_live)
+        launch, _ = _launch(routes, values, state)
+        bodies.step(launch, ctas=ctas)
+        planes.append(state._entry(routes, d_v=64).clone())
+    for plane in planes[1:]:
+        assert bytes_equal(plane, planes[0])
+
+
+def test_a_step_at_g_8_is_refused_by_name_until_its_walk_lands():
+    _t, routes, values, state = _cell((16, 16), (3, None), (None, 3), B=1, H_w=1, group=8)
+    with pytest.raises(RuntimeError, match="G = 8"):
         fsla.decode_step(routes, values, state)

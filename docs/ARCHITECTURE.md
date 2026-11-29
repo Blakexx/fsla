@@ -340,8 +340,8 @@ At `T = 1` every tiling decision is degenerate, so decode is its own kernel, one
 level order, its operands read from the bundle's own views by the step itself (no masks: the step ballots its digits). One wave of resident CTAs VISITS write heads from a work queue: a visit
 stages its write head's and its `G` read heads' digits, enumerates the touched set (the union of the write and the read supports), and walks the touched pages update-then-read — the
 deposit lands before the readout reads the row, which IS the semantics — and a head's finish writes its `G` query heads' `y`. A read-only leaf pulls the hi plane alone (§3.2). The step
-updates the state's plane in place. BUILT at `G = 1`: the surface, the arms, the visits, the queue, the prologue, the lists, the walk and the finish; NOT BUILT: the walk at
-`G > 1`, whose call is refused by name ([`internals/decode/decode.md#build-order`](internals/decode/decode.md#build-order)).
+updates the state's plane in place. BUILT at `G` 1, 2 and 4: the surface, the arms, the visits, the queue, the prologue, the lists, the walk and the finish; NOT BUILT: the walk at
+`G = 8`, whose call is refused by name ([`internals/decode/decode.md#build-order`](internals/decode/decode.md#build-order)).
 
 ---
 

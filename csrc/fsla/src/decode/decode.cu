@@ -162,11 +162,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   " levels; the descriptor's arm serves ", launch.arm.levels);
   STD_TORCH_CHECK(launch.arm.group * H_w == H, "the descriptor's arm reads ", launch.arm.group,
                   " query heads a write head; the call's bundle has ", H, " over ", H_w);
-  //: THE WALK AT G > 1 is a stub, refused here: docs/internals/decode/decode.md#build-order
+  //: THE WALK AT G 8 is a stub, refused here: docs/internals/decode/decode.md#build-order
   STD_TORCH_CHECK(
-      launch.arm.group == 1,
-      "the decode walk at G > 1 is not built (docs/internals/decode/decode.md#build-order); ",
-      "this call reads ", launch.arm.group, " query heads a write head");
+      launch.arm.group < 8,
+      "the decode walk at G = 8 is not built: its accumulators and its walk's state pass a lane's ",
+      "128 registers (docs/internals/decode/decode.md#build-order); this call reads ",
+      launch.arm.group, " query heads a write head");
   STD_TORCH_CHECK(d_v + launch.args.pad == launch.arm.d_v, "v is ", d_v,
                   " channels wide; the descriptor's arm serves ", launch.arm.d_v, " padded by ",
                   launch.args.pad);

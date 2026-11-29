@@ -3,7 +3,7 @@
 Mirrors `measure/lab/experiments/decode_step.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-What does the LIBRARY's decode step -- its prologue, its walk at `G = 1` and its finish, composed as the library
+What does the LIBRARY's decode step -- its prologue, its walk at `G` 1, 2 and 4 and its finish, composed as the library
 composes them ([`../internals/decode/decode_kernel.md#components`](../internals/decode/decode_kernel.md#components)) -- cost a step
 on the H100, against the step's floor and against the prediction its components' measured prices make? The file
 compiles the library's device code (`decode/decode_kernel.cuh`) and runs `Step::run`, the composition -- the body
@@ -16,8 +16,10 @@ wrote byte for byte. A row is the launch's time by events, in microseconds a ste
 and with every warp's phases stamped (its twin, the stamps' own cost); and the LAUNCH alone, the step's launch shape with
 an empty body, at one CTA and at the 64-head cells' grid.
 
-RUN ONCE, at the composition before the takes and the lone visit (fsla `848479eb`, [below](#measured)); the composition
-as it is now is desk-built and its rows are owed to the next H100 session ([the second run](#second-run)).
+RUN TWICE: at the composition before the takes and the lone visit (fsla `848479eb`, [below](#measured)), and with them
+(fsla `42bd040e`, [the second run](#second-run)); the composition as it is now -- the walk at `G` 2 and 4, a head of few
+positions taking once, the prologue's and the finish's parts stamped -- is desk-built and its rows are owed to the next
+H100 session ([the third run](#third-run)).
 
 ## The rows, their floors, and the prices each prediction rests on (the first run's predictions)
 
@@ -150,10 +152,83 @@ not the claim: its chain is then the next price to stamp (the walk's trip phases
 not DENSE. A missed SETUP with its stamped finish over ~1,000 cycles names the finish's fences (the acquire-release
 fence's price); with its walk over ~5,500 the written pieces' items.
 
+<a id="second-run-measured"></a>MEASURED (NVIDIA H100 80GB HBM3, driver 580.196.07, 2026-11-29, fsla `42bd040e`, 7 repetitions, every
+row's check exact; the timed and stamped run sample `20261129T183250Z-235395-c7d6fff2`, the DRAM bytes sample
+`20261129T183318Z-734520-8add206a`): EVERY PREDICTION HELD.
+
+| row | predicted | measured (stamped twin) |
+|---|---|---|
+| LAUNCH, one CTA / the 64-head grid | 4 / 4.2 us | 3.94 / 3.62 us |
+| SETUP, `d_v` 64 / 32 | 8.8 us | 8.90 (9.41) / 9.47 (9.63) us |
+| SCATTERED READS, `d_v` 64 / 32 | 39 / 37 us | 41.60 (41.86) / 38.24 (38.08) us |
+| ALTERNATING 1/16, 64 heads, `d_v` 64 / 32 | 80 / 60 us | 79.26 (79.46) / 56.22 (56.61) us |
+| DENSE, `d_v` 64 / 32 | 662 / 390 us | 601.0 (608.3) / 330.4 (327.4) us |
+| ALTERNATING 1/16, one head, `d_v` 64 / 32 | 12.6 / 11.7 us | 11.26 (11.68) / 11.10 (11.39) us |
+
+<a id="fixed-cost"></a>WHERE THE SPARSE CELLS' ~19 US OVER THE FLOOR GO (the stamped twins, a phase's span over the
+stamped CTAs from its first warp's start to its last warp's end, at the record's 1.98 GHz; the outside share the
+events less the stamped CTAs' span):
+
+| part | SCATTERED `d_v` 64 | SCATTERED `d_v` 32 | ALTERNATING `d_v` 64 |
+|---|---|---|---|
+| the floor | 22.2 | 17.6 | 56.6 |
+| outside the stamps: the launch (the LAUNCH row 3.6) and the unstamped CTAs' later ends | 4.8 | 6.2 | 8.0 |
+| entry to the prologue (the constants, the first take's issue) | 0.6 | 0.6 | 0.6 |
+| the prologue | 2.2 | 2.3 | 2.2 |
+| the walk beyond its bytes at the read stream (the walk 31.9, 26.5, 65.3) | 9.7 | 8.9 | 8.7 |
+| the finish after the slowest walk (the head's last visit: the join's three round trips in turn) | 2.3 | 2.3 | 2.5 |
+| the measured step | 41.6 | 38.2 | 79.3 |
+
+So HALF the gap is fixed work (~10 us: the launch 3.6, the outside tail 1.2 to 2.6, the entry, the prologue and the
+finish ~5) and HALF is the walk running BELOW its stream: the walk's time tracks its bytes, not its items (`d_v` 64: 32
+items a warp of 1,088 bytes in 31.9 us; `d_v` 32: 16 items of 1,720 bytes in 26.5 us -- 1.58x the bytes an item, 1.65x
+the time), so it runs at 2.23 and 2.13 TB/s, 0.69 and 0.66 of the read stream, against `decode_ring`'s READ_ONE PIECES
+0.80 (its bound `mio_throttle`). The prologue's 64-head span (4.4K cycles) is ~1K over the one-head rows' (3.4K): the
+64-head rows' 71 to 830 MB walk evicts the routing rows from L2 between repetitions, the one-head row's 1.2 MB does not --
+a lab-form cost (a producer leaves its rows in L2 the moment before the step). The join's three round trips are the
+sums' path through L2 for a head of two visits: a release by one thread or a designated waiter leaves the same three on
+the path. No stored row splits the prologue or the finish into its parts: the third run stamps them.
+
+## <a id="third-run"></a>The third run: the grouped walk, the single take and the parts stamped, predicted
+
+THE CHANGES (desk-built; [`../internals/decode/decode_kernel.md`](../internals/decode/decode_kernel.md)): (1) the walk at
+`G` 2 and 4 -- each claimed atom loads the OR of its heads' own masks, a dead atom none, a whole read atom's trips with
+no live leaf skipped ([#resolve](../internals/decode/decode_kernel.md#resolve)); (2) the registers the sums take
+([#registers](../internals/decode/decode_kernel.md#registers)): the cursor's unit in its lane group's shared row, a
+head's mass in one lane of the group, the slot's header by 32-bit shared words -- at `G = 1` 94 instructions more over
+the arm (the walk's loop 691 to 769), 5 registers fewer; (3) a head of no more positions than its warps takes once
+([#claim](../internals/decode/decode_kernel.md#claim)); (4) the prologue's parts (stage, lists, terms) and the finish's
+(fold, join, outputs) stamped. The `G = 1` walk is bound by its bytes (a scattered item ~150 of its 351 issue slots,
+0.43), so the changes move no `G = 1` row but the setup's.
+
+| row | measured (second run) | floor | predicted | band | rests on |
+|---|---|---|---|---|---|
+| SETUP, `d_v` 64 / 32 | 8.90 / 9.47 us | the launch | 8.5 / 9.1 us | 7.5-9.8 | the second run less the slowest warp's waited second take (~700 cycles) |
+| SCATTERED READS, `d_v` 64 / 32 | 41.60 / 38.24 us | 22.2 / 17.6 | 41.6 / 38.2 us | 38-46 / 35-42 | the second run: bytes bind, the instructions an item move no time |
+| ALTERNATING 1/16, 64 heads, `d_v` 64 / 32 | 79.26 / 56.22 us | 56.6 / 34.8 | 79.3 / 56.2 us | 72-87 / 51-62 | the same |
+| DENSE, `d_v` 64 / 32 | 601.0 / 330.4 us | 573 / 292 | 601 / 330 us | 585-620 / 320-345 | the same |
+| ALTERNATING 1/16, one head, `d_v` 64 / 32 | 11.26 / 11.10 us | 1.8 | 11.3 / 11.1 us | 10-12.5 | the same (1,216 positions over 1,024 warps: no single take) |
+| ALTERNATING 1/16, 64 heads, G 2 and G 4, `d_v` 64 | -- | 56.6 | 80 / 82 us | at most 87 (1.1x of G 1) | the same bytes (the heads read the same digits: the union exact); the issue a scattered item ~150 + 18 a head (0.58 at G 4) and a written atom's ~776 of 2,284 slots (0.34): bytes still bind |
+| the same, `d_v` 32 | -- | 34.8 | 57 / 58 us | at most 62 | the same |
+| HEADS DISAGREEING, G 4, `d_v` 64 | -- | 65.3 | 80 us | 70-100 | its bytes (written 256 atoms; read 256 whole atoms and 3,584 one-leaf hi lines and tails a head: 1.48 MB against the alternating cell's 1.04); its 3,840 whole positions a head (a pieces position held 4 atoms) at ~245 issue each with three dead trips skipped: ~60 us of the SM's issue beside its written atoms' 14 -- issue and bytes near even |
+| SCATTERED READS, one visit a head (64 CTAs), `d_v` 64 | 41.60 us at 128 CTAs | 22.2 | 55 us | 46-70 | no join (the finish 2.3 to ~0.6 us), its bytes over half the SMs: the walk 1.3 to 2x of the 31.9 at 52 KB in flight an SM -- a row DECIDING whether one visit a head ever pays where `B H_w` reaches half the SMs (predicted: no) |
+| SCATTERED READS, the L2 fetch grain 32 bytes, `d_v` 64 | 41.60 us at 64 | 15.6 (192 B a leaf) | 36 us | 33-39 | `decode_ring`'s grain-32 rows: PIECES' READ_ONE 1.15-1.30x the leaves a second; the fixed parts the second run's |
+| SCATTERED READS, every CTA stamped (traced alone), `d_v` 64 | -- | -- | each CTA's end within 2.6 us of the first's | -- | the outside share's tail: which CTAs end the step |
+
+THE STAMPED PARTS, predicted at SCATTERED `d_v` 64 (cycles, the span over the stamped CTAs): the stage ~2.0K (one
+global round trip from DRAM, the rows evicted), the lists ~0.4K, the terms ~0.5K (a constant-table read a split level);
+the fold ~0.5K, the join ~1.6K (two round trips), the outputs ~1.6K (the fence, one round trip, the zeroing) at the
+head's last visit. A part over 1.3x its line is the price the next cut names.
+
+WHAT A MISS STOPS: LAUNCH and SETUP as the second run's. A grouped row missed with its bytes the counters' (within 1%
+of the work function's) names the grouped walk's issue (its walk's trips stamped against the G 1 twin's); it stops the
+other grouped rows, never a G 1 row. HEADS DISAGREEING rests on the whole read atom's issue price alone: its miss stops
+nothing else. The one-visit and grain rows are independent of every other row.
+
 THE DEVICE ROWS OWED (the next H100 session; none run here):
 
 | target | what it measures | the card's minutes, predicted |
 |---|---|---|
-| `bazel build //measure/lab:decode_step.store` | the 22 rows above, timed and stamped, stored | 10 (the build from the cache, then 22 rows of 7 repetitions) |
-| `bazel build //measure/lab:decode_step.counters.store` | every launch's DRAM bytes: the walk's bytes unchanged (within 1% of the first run's) | 6 |
-| `bazel test //tests:oracle` | the composition's correctness on the card: `tests/oracle/test_decode_vs_oracle.py` (forced CTA counts 1, 3, 7, 200 run the cursor's and the one-wave paths, a lone visit and a head of several; the queue's words reset) | 15 |
+| `bazel build //measure/lab:decode_step.store` | the rows above, timed and stamped, stored (38 rows of 7 repetitions and the every-CTA trace) | 14 (the build from the cache, then the rows) |
+| `bazel build //measure/lab:decode_step.counters.store` | every launch's DRAM bytes: the G rows' within 1% of the work function's, the disagreeing row's 1.48 MB a head read | 8 |
+| `bazel test //tests:oracle` | the composition's correctness on the card: `tests/oracle/test_decode_vs_oracle.py`, its grouped cells at G 2 and 4 (heads alike and disagreeing, forced CTA counts 1, 3, 7, 200) and the G 8 refusal beside the G 1 cells | 18 |

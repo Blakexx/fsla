@@ -930,7 +930,7 @@ class Bench {
   //: name; `legend` names the sites. A cycle of the record is relative to its CTA's first, a nanosecond to the record's
   //: first tie, both unwrapped past their 32-bit words. Run any other way than `warpline run --stamps` (an experiment that
   //: does not state `traces`) it writes nothing and the run stops: a traced row is never lost.
-  void trace(const std::string& variant, const unsigned long long* rows, int warps, std::initializer_list<int> ctas,
+  void trace(const std::string& variant, const unsigned long long* rows, int warps, const std::vector<int>& ctas,
              const std::vector<std::string>& roles, const std::vector<std::pair<uint32_t, std::string>>& legend) const {
     constexpr int kRow = Trace<true>::kRow;
     std::vector<std::vector<unsigned long long>> host;
@@ -941,7 +941,7 @@ class Bench {
     }
     char name[16];
     std::snprintf(name, sizeof name, "row%03d", traced_++);
-    if (!trace_record(variant, std::vector<int>(ctas), host, warps, roles, legend).write_to_run(name)) {
+    if (!trace_record(variant, ctas, host, warps, roles, legend).write_to_run(name)) {
       std::fprintf(stderr, "lab: a traced row outside `warpline run --stamps`: the experiment states `traces` (Bench::traces) "
                    "and the lab runs it so\n");
       std::exit(4);
