@@ -9,7 +9,6 @@
 // pass). The chunks and the joins, a batch of keys whose chunks fit the shared part's room (one batch at every cell here): a thread a chunk, then a thread a
 // key with a sum, four chunks a trip. The entries: a thread a side's code. The boxes: a warp a box. The least: one warp's shuffles. The record: one thread.
 // see docs/lab/carry_carve.md
-#include <cmath>
 #include <cstdint>
 #include <random>
 
@@ -97,17 +96,6 @@ CarrySolve host_search(const Named& n) {
   return carry_search(c, rates, form, direct, nullptr, nullptr, nullptr);
 }
 
-//: the record against the host's search: the box, the folds' half, both tiles and the binding stream exactly, its cycles within 1e-9
-bool record_is(const CarryPlan& got, const CarrySolve& want) {
-  bool ok = got.stream == want.stream && std::abs(got.cycles - want.cycles) <= 1e-9 * want.cycles
-            && (got.f16 != 0) == want.read.f16;
-  for (int l = 0; l < kCarryMaxLevels; ++l) {
-    ok = ok && got.box[l] == want.box[l] && got.fold_box[l] == want.fold_box[l] && got.fold_tile[l] == want.fold_tile[l]
-         && got.read_tile[l] == want.read_tile[l];
-  }
-  return ok;
-}
-
 template <int LEVELS>
 lab::Samples launch(const lab::Bench& b, const cp::Args& a, const std::uint8_t* density, std::uint8_t* workspace) {
   const int bytes = static_cast<int>(cp::Smem<Bt>::bytes);
@@ -149,7 +137,7 @@ int main(int argc, char** argv) {
     const std::string variant = std::string(n.name) + ", the whole search";
     CarryPlan got{};
     LAB_CHECK(cudaMemcpy(&got, workspace, sizeof got, cudaMemcpyDeviceToHost));
-    b.check(variant, record_is(got, host_search(n)),
+    b.check(variant, carry_plan_is(got, host_search(n)),
             "the record's box, folds' half, both tiles, stream and output line the host's search's, its cycles within 1e-9");
     b.record(variant, "cycles a call's carve", s);
   }

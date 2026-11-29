@@ -14,7 +14,6 @@
 // stamp, each role's registers and wait, the wait's stamp, the plan's read and its check.
 // see docs/lab/carry_plan.md
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <random>
 #include <string>
@@ -173,16 +172,6 @@ CarrySolve host_search(const Named& n) {
   return carry_search(c, rates, form, direct, nullptr, nullptr, nullptr);
 }
 
-bool record_is(const CarryPlan& got, const CarrySolve& want) {
-  bool ok = got.stream == want.stream && std::abs(got.cycles - want.cycles) <= 1e-9 * want.cycles
-            && (got.f16 != 0) == want.read.f16;
-  for (int l = 0; l < kCarryMaxLevels; ++l) {
-    ok = ok && got.box[l] == want.box[l] && got.fold_box[l] == want.fold_box[l] && got.fold_tile[l] == want.fold_tile[l]
-         && got.read_tile[l] == want.read_tile[l];
-  }
-  return ok;
-}
-
 //: every range word of the workspace against the host's OR of the masks at the record's tiles; the words past the masks' token words zero
 long long range_misses(const Named& n, const Masks& m, const cp::Args& a, const std::vector<std::uint8_t>& ws, const CarryPlan& plan) {
   long long bad = 0;
@@ -281,7 +270,7 @@ int main(int argc, char** argv) {
       const std::uint32_t* const flags = reinterpret_cast<const std::uint32_t*>(host.data() + kPlanReadyAt);
       const long long misses = range_misses(n, m, a, host, got);
       const std::string name = std::string(n.name) + ", the planning launch alone, " + std::to_string(a.writers) + " writers";
-      b.check(name, record_is(got, want) && misses == 0 && flags[0] == 0 && flags[1] == 0,
+      b.check(name, carry_plan_is(got, want) && misses == 0 && flags[0] == 0 && flags[1] == 0,
               "the record the host's search's (its cycles within 1e-9), " + std::to_string(misses)
                   + " range words not the host's OR of the masks at its tiles, the flag words cleared");
       b.record(name + ": its device span", "microseconds", s);

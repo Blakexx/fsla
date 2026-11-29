@@ -415,7 +415,8 @@ void print_carry_carve(const std::string& text) {
   std::int64_t grows = 0;
   bool agree = true;
   const auto same = [](const CarrySolve& a, const CarrySolve& b) {
-    bool out = a.cycles == b.cycles && a.stream == b.stream;
+    bool out = a.cycles == b.cycles && a.stream == b.stream && a.read.kmax == b.read.kmax
+               && a.read.f16 == b.read.f16;
     for (int l = 0; l < kCarryMaxLevels; ++l) {
       out = out && a.box[l] == b.box[l] && a.fold_tile[l] == b.fold_tile[l]
             && a.read_tile[l] == b.read_tile[l];

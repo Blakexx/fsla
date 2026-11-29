@@ -28,6 +28,19 @@ struct CarryPlan {
   std::int32_t read_heads;
 };
 
+//: THE RECORD AS A SOLVE'S: the box, the folds' half, both tiles, the binding stream and the output line exactly, the cycles within 1e-9 (the device's
+//: reciprocals are `carry_rcp`'s)
+inline bool carry_plan_is(const CarryPlan& got, const CarrySolve& want) {
+  const double off = got.cycles - want.cycles;
+  bool ok = got.stream == want.stream && (off < 0 ? -off : off) <= 1e-9 * want.cycles
+            && got.kmax == want.read.kmax && (got.f16 != 0) == want.read.f16;
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    ok = ok && got.box[l] == want.box[l] && got.fold_box[l] == want.fold_box[l]
+         && got.fold_tile[l] == want.fold_tile[l] && got.read_tile[l] == want.read_tile[l];
+  }
+  return ok;
+}
+
 //: FIXED by the record's readers: it is read as whole 16-byte words, and the flag words after it share no line with it
 inline constexpr int kPlanRecordBytes = 128;
 static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 == 0,
