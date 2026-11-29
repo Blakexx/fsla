@@ -42,10 +42,12 @@ run, never in a build, which holds the quiet lock, and so does a diff over a sid
 bazelisk runs `bazel/bazel` (`bazel/front_door.py`; the wrapper directory `.bazeliskrc` names, in place of
 bazelisk's default `tools/`) in place of the Bazel it downloaded, so every Bazel command
 in a checkout -- typed, or run by a tool -- goes through it. It runs under the machine's `python3` before any venv
-exists: a stub of the standard library that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA
-repository's) from the machine's fsla-devtools checkout -- the dev config's `workspace.devtools`, else the `fsla-devtools`
-checkout beside this one -- and, run by `python3` before `bazel` exists, its bootstrap (`python3 bazel/bazel
---bootstrap`).
+exists: fsla-devtools' stub (every FSLA repository's `bazel/bazel` is a copy of fsla-devtools' own), a stub of the
+standard library that runs fsla-devtools' front door (`fsla_devtools.graph.front_door`, every FSLA repository's) from
+THE COMMIT `MODULE.bazel` PINS (its `git_override` of `fsla_devtools`, checked out once under the build cache's
+`devtools/<commit>`), so this checkout runs the devtools its lock was written against -- the dev config's
+`workspace.devtools` the explicit override, for developing fsla-devtools -- and, run by `python3` before `bazel`
+exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
 
 - THE LAB'S IN-KERNEL STAMP AND ITS CHECKER ARE WARPLINE'S MODULE: `MODULE.bazel` pins it at a public commit (`git_override`, the one pin
   of warpline), and `bazel run //tools:lab` (bazel/defs.bzl's `lab_run`) hands `tools/lab.py` the directory of the `warpline` Python package
@@ -343,10 +345,11 @@ names one).
 4. <a id="hermetic"></a>EVERY TOOL AN ACTION RUNS IS PINNED, and the machine gives only what an allowlist names with its
    reason: the CUDA toolkit, the C++ toolchain (compiler, binutils and sysroot, nvcc's host compiler too), the linker,
    the analyzer, the Python and its packages are each a release by its digest, and no action, script or output names a
-   machine path (the environment by label, never the store's path). What the machine gives by design: `/bin/bash` and
-   the coreutils on Bazel's fixed action path (plumbing: redirection, copies, literals), git for the tree and the stamp,
-   the devices and their driver for a device test, the C runtime a built binary loads, and the dev config a test that
-   takes the machine's locks reads through the checkout's `.bazel/dev-config` (never a test's environment). A
+   machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
+   and the stamp, the devices and their driver for a device test, and the dev config a test that takes the machine's
+   locks reads through the checkout's `.bazel/dev-config` (never a test's environment); `/bin/bash`, `/bin/sh`, `env`,
+   the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are THE SHELL
+   LAYER's, not the machine's (below). A
    toolchain is never a header: a compile drops a declared header it did not read from its key (by its dependency
    file), so a toolchain's files are never prunable -- every compile takes them whole. THE MECHANISM is `//:hermetic`
    (fsla-devtools' `hermetic_test`, in the gate): every action under the gate's targets, the library, the test lane and
@@ -360,7 +363,16 @@ names one).
    `measure/__init__.py` was found emptied after a test phase). THE HERMETIC SANDBOX (only an action's declared inputs
    and the allowlist's mounts visible, no network) builds the gate's targets at no measured cost (2026-11-28: 316 s
    against the plain sandbox's 330 s, one clean build each); the rc carries it, and the hermetic check reads its flags,
-   its mounts and every opt-out tag (`hermetic_test(sandbox = True)`).
+   its mounts and every opt-out tag (`hermetic_test(sandbox = True)`). Its mounts are THE SHELL LAYER, never the
+   machine's (fsla-devtools' `fsla_devtools.shell_layer`, README#the-shell-layer): exact files of the pinned dev box
+   base (fsla-devtools' `pins/devbox_base_pin.json`, the same image as `devbox_base` here) -- the programs its allowlist
+   names (bash, sh, env, the coreutils; the C and C++ runtimes' packages) and the loader and libraries they load,
+   closed over, nothing else -- composed by the front door at a fixed path every machine shares, so the rc's lines are
+   static and a local action runs on one shell and one glibc (2.35) on any host OS (Ubuntu 26.04's coreutils broke the
+   machine's mounts); an action that runs anything else declares it. The mount set is in every action's cache key (the
+   front door's `--remote_default_exec_properties=fsla-sandbox=<digest>`), so a change to it misses every old result.
+   The named opt-outs -- the test tiers and device lanes, the checks of the commit, the doc references -- and a `bazel
+   run` keep the machine's own `/bin` and `/usr`: their one host dependency.
 5. A GPU TEST'S RESULT IS THE MACHINE'S: its key carries the devices' identity (`@host_gpu`: each one's name, UUID,
    driver and compute capability, the dev config's `host.devices`), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
    every worktree runs its own server.

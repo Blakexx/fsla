@@ -78,6 +78,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import checked  # noqa: E402
 import dev_config  # noqa: E402
+import kernels  # noqa: E402
 
 from hardware import registry  # noqa: E402 -- the architectures' own names
 
@@ -174,8 +175,7 @@ def by_signature(bodies_by_key: dict[str, str], drop_builds: bool) -> dict[str, 
     the rename rule of a kernel templated on its build: the dropped argument must be its own image's (cc == XX),
     since a build's kernels are compiled in its image alone (docs/internals/common/hardware.md#builds-renamed)."""
     keys = sorted(bodies_by_key)
-    text = subprocess.run(["c++filt"], input="\n".join(k.split(":", 1)[1] for k in keys), capture_output=True,
-                          text=True, check=True).stdout.splitlines()
+    text = kernels.demangle([k.split(":", 1)[1] for k in keys])
     out = {}
     for key, sig in zip(keys, text):
         arch = key.split(":", 1)[0]

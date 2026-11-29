@@ -30,14 +30,20 @@ test --test_env=PYTHONDONTWRITEBYTECODE=1 --test_env=RUFF_NO_CACHE=true
 
 # THE HERMETIC SANDBOX (fsla-devtools' `hermetic.SANDBOX_FLAGS`, which the hermetic check's `sandbox = True` reads here): an
 # action sees only its declared inputs and these mounts -- each named with why in fsla-devtools' allowlist
-# (bazel/hermetic.json's `mounts`): Bazel's fixed action path, the dynamic loader and the C library -- and no network; a
-# target tagged out of the sandbox (an allowlist's `opt_outs`) runs locally
+# (bazel/hermetic.json's `mounts`) -- and no network; a target tagged out of the sandbox (an allowlist's `opt_outs`) runs
+# locally, on the machine's own /bin and /usr, its one host dependency.
+# THE SHELL LAYER, never the machine's, and exact files: these directories hold only the shell, coreutils, sed, grep, find
+# and git of the pinned dev box base (fsla-devtools' pins/devbox_base_pin.json: buildpack-deps:jammy by digest; the
+# programs its bazel/hermetic.json's `mounts` names), its C and C++ runtimes, and the loader and libraries they load --
+# composed by the front door at this fixed path, the same on every machine, named by the set's key
+# (fsla_devtools.shell_layer; `python3 -m fsla_devtools.shell_layer --lines` prints these lines); the hermetic check holds
+# each line to the key, and the front door puts the mount set into every action's cache key
+# (`--remote_default_exec_properties=fsla-sandbox=<digest>`)
 build --experimental_use_hermetic_linux_sandbox
 build --sandbox_default_allow_network=false
 build --spawn_strategy=linux-sandbox,local
-build --sandbox_add_mount_pair=/bin
-build --sandbox_add_mount_pair=/usr/bin
-build --sandbox_add_mount_pair=/usr/local/bin
-build --sandbox_add_mount_pair=/lib64
-build --sandbox_add_mount_pair=/lib/x86_64-linux-gnu
-build --sandbox_add_mount_pair=/usr/lib/x86_64-linux-gnu
+build --sandbox_add_mount_pair=/var/tmp/fsla-shell/c7cf74b00fb3fbc730c8d4edc041cad3703c9a07da5a220780cfbf28852d8f86/bin:/bin
+build --sandbox_add_mount_pair=/var/tmp/fsla-shell/c7cf74b00fb3fbc730c8d4edc041cad3703c9a07da5a220780cfbf28852d8f86/usr/bin:/usr/bin
+build --sandbox_add_mount_pair=/var/tmp/fsla-shell/c7cf74b00fb3fbc730c8d4edc041cad3703c9a07da5a220780cfbf28852d8f86/lib64:/lib64
+build --sandbox_add_mount_pair=/var/tmp/fsla-shell/c7cf74b00fb3fbc730c8d4edc041cad3703c9a07da5a220780cfbf28852d8f86/lib/x86_64-linux-gnu:/lib/x86_64-linux-gnu
+build --sandbox_add_mount_pair=/var/tmp/fsla-shell/c7cf74b00fb3fbc730c8d4edc041cad3703c9a07da5a220780cfbf28852d8f86/usr/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu

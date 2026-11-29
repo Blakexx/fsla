@@ -42,8 +42,7 @@ except ImportError as missing:
                      "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/setup.md)") from missing
 
 ROOT = Path(__file__).resolve().parents[1]
-#: THE DIRECTORY THE CHECKOUTS SHARE: a worktree's checkout sits in the worktrees folder, beside the others' parent (the
-#: front door's stub, bazel/front_door.py, finds fsla-devtools beside it the same way)
+#: THE DIRECTORY THE CHECKOUTS SHARE: a worktree's checkout sits in the worktrees folder, beside the others' parent
 SIBLINGS = (ROOT.parent if ROOT.parent.name == "worktrees" else ROOT).parent
 
 SCHEMA: dict[str, dict[str, Key]] = {
@@ -109,6 +108,9 @@ HANDOFFS = {
                             "which `bazel run //tools:perf_run` hands in (bazel/defs.bzl's `lab_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
             "`bazel` past it)",
+    "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
+                           "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
+                           "`ratify_run`, `lab_run`, a check's `repos`)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
                  "a stored record (bazel/defs.bzl's `lab_run`, a check's or a tier's `repos`; measure/data.py)",
 }
@@ -166,6 +168,12 @@ def warpline_python() -> str | None:
     if not found and os.environ.get("TEST_SRCDIR"):
         found = str(Path(os.environ["TEST_SRCDIR"]) / "warpline+")
     return found
+
+
+def host_toolchain() -> str | None:
+    """The pinned C++ toolchain's root (`@host_toolchain`), whose `c++filt` demangles: what the graph hands a tool that
+    demangles (`FSLA_HOST_TOOLCHAIN`); None outside the graph's targets."""
+    return os.environ.get("FSLA_HOST_TOOLCHAIN")
 
 
 def stamped_library() -> str | None:

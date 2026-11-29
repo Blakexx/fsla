@@ -25,15 +25,15 @@ source, and `bazel run //:init` links the `workspace.devtools` checkout into eve
 <a id="bootstrap"></a>**Before the reader is importable.** The graph's front door (`bazel/front_door.py`, a stub of the
 standard library over `fsla_devtools.graph.front_door`) runs under the machine's `python3`, before any venv exists. It
 reads one value the standard-library way -- `workspace.devtools`, from `workspace.json` in the directory the reader's
-own rule names, else the `fsla-devtools` checkout beside this one -- and imports the front door, the reader and the
-locks from that checkout. Run by `python3` (`python3 bazel/bazel --bootstrap`), it is the machine's one step outside
+own rule names, else the fsla-devtools commit `MODULE.bazel` pins, checked out under the build cache -- and imports the
+front door, the reader and the locks from that checkout. Run by `python3` (`python3 bazel/bazel --bootstrap`), it is the machine's one step outside
 the graph: fsla-devtools' bootstrap (`fsla_devtools.pinned`), the pinned bazelisk and the `bazel` link (`host.bazel`),
 since nothing can `bazel run` before `bazel` exists; `--bootstrap --bin-dir` prints the link's directory, for a PATH
 that lacks it (CI's runner, `.github/actions/graph`, which clones fsla-devtools beside the checkout at the commit
 `MODULE.bazel` pins first). Every tool pin, bazelisk's among them, is fsla-devtools' (`pins/`), read and found by its
 `fsla_devtools.pinned` (`read_pin`, `installed`); this tree holds none. The sibling checkouts' location (`SIBLINGS`,
-the default of `store.root`, `workspace.suite` and `workspace.devtools`) is defined in `tools/dev_config.py`, by the
-rule the stub reads with.
+the default of `store.root`, `workspace.suite` and `workspace.devtools`) is defined in `tools/dev_config.py`; the stub
+reads no sibling (it runs the pinned commit, or `workspace.devtools` where the dev config sets it).
 
 Each key's type, default and meaning are declared in `SCHEMA`. `bazel run //:show` prints every
 resolved value and the file it came from ([dev.md](dev.md)).
@@ -69,6 +69,9 @@ f-string prefixes resolved) and shell expansions.
     actions carry (`FSLA_WARPLINE_PYTHON`).
   - The directory that holds the library's stamped variant as the plugin's package, which the `perf_run` run target hands
     its stamped task (`FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../common/trace.md#the-stamped-variant)).
+  - The pinned C++ toolchain's root, whose `c++filt` a tool that demangles runs (`tools/kernels.py`'s `demangle`), never the
+    machine's: the census checks, `ratify_run`, the `lab_run` targets and the demangling lint's fixtures hand it
+    (`FSLA_HOST_TOOLCHAIN`).
   - pytest-xdist's worker id.
   - The agent harness's campaign directory.
   - The login name printed into the sudoers rule `bazel run //:clock` suggests (`USER`).

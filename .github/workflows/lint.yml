@@ -19,11 +19,10 @@ concurrency:
 
 jobs:
   gate:
-    # THE RUNNER'S IMAGE IS PINNED, the one the hermetic sandbox's mounts are named for (.bazelrc, fsla-devtools'
-    # bazel/hermetic.json `mounts`): Ubuntu 24.04's coreutils are GNU's, files in /usr/bin. 26.04's (what `ubuntu-latest`
-    # gave on 2026-11-29) are uutils, /usr/bin's links into /usr/lib/cargo/bin/coreutils, which no mount holds, so
-    # `#!/usr/bin/env bash` (rules_python's launcher, rules_oci's scripts) fails in the sandbox with ENOENT
-    runs-on: ubuntu-24.04
+    # ANY RUNNER IMAGE: the hermetic sandbox mounts no file of the runner's, only the shell layer (.bazelrc: the pinned dev
+    # box base's exact files, which the front door composes), so 26.04's uutils coreutils (what `ubuntu-latest` gives since
+    # 2026-11-29) reach no action
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/graph

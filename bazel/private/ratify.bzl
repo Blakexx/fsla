@@ -4,7 +4,7 @@ census as a test (`census_test`) and ratify's run in the checkout (`ratify_run`)
 load("//bazel:cuda.bzl", "CudaUnitInfo")
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@fsla_devtools//bazel:defs.bzl", _environment = "environment", _venv_line = "venv_line")
-load(":common.bzl", "VENV_ATTRS", "setting_attrs", "setting_value", "warpline_root")
+load(":common.bzl", "HOST_TOOLCHAIN_ATTRS", "VENV_ATTRS", "host_toolchain_export", "setting_attrs", "setting_value", "warpline_root")
 
 def _unit_sass_impl(ctx):
     found = [u for u in ctx.attr.library[CudaUnitInfo].units.to_list() if u.source.rsplit("/", 1)[-1].removesuffix(".cu") == ctx.attr.unit]
@@ -62,7 +62,7 @@ _CENSUS_TEST = """\
 # a tool on the graph's census (bazel/defs.bzl's census_test): `tools/{script}` in a copy of the tree, so a tool that
 # resolves a path reads the copy (rule 14); the census record's paths are relative to the runfiles
 set -euo pipefail
-{venv}tree="$TEST_TMPDIR/tree"
+{venv}{toolchain}tree="$TEST_TMPDIR/tree"
 cp -rL "$TEST_SRCDIR/_main" "$tree"
 rm -f "$tree/$TEST_BINARY"
 cd "$tree"
@@ -73,19 +73,21 @@ exec python3 tools/{script} --graph {census} --runfiles "$TEST_SRCDIR/_main" {ar
 def _census_test_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     env = _environment(ctx, ctx.attr._venv)
+    toolchain, toolchain_files = host_toolchain_export(ctx)
     ctx.actions.write(script, _CENSUS_TEST.format(
         venv = _venv_line(env),
+        toolchain = toolchain,
         script = ctx.attr.script,
         census = shell.quote(ctx.file.census.short_path),
         args = " ".join([shell.quote(arg) for arg in ctx.attr.args_]),
     ), is_executable = True)
-    runfiles = ctx.runfiles(files = ctx.files.data).merge_all([env.runfiles, ctx.attr.census[DefaultInfo].default_runfiles])
+    runfiles = ctx.runfiles(files = ctx.files.data + toolchain_files).merge_all([env.runfiles, ctx.attr.census[DefaultInfo].default_runfiles])
     return [DefaultInfo(executable = script, runfiles = runfiles)]
 
 census_test = rule(
     implementation = _census_test_impl,
     test = True,
-    attrs = VENV_ATTRS | {
+    attrs = VENV_ATTRS | HOST_TOOLCHAIN_ATTRS | {
         "script": attr.string(mandatory = True, doc = "the tool under tools/ that reads the census (`--graph`, `--runfiles`)"),
         "args_": attr.string_list(doc = "its other arguments"),
         "census": attr.label(mandatory = True, allow_single_file = True, doc = "the census record (`ratify_census`)"),
@@ -101,19 +103,22 @@ _RATIFY = """\
 # census record's paths are relative to the runfiles, where `bazel run` starts
 set -euo pipefail
 runfiles="$PWD"
-{venv}cd "${{BUILD_WORKSPACE_DIRECTORY:?run through bazel run}}"
+{venv}{toolchain}cd "${{BUILD_WORKSPACE_DIRECTORY:?run through bazel run}}"
 exec "$venv/bin/python3" tools/ratify.py --graph "$runfiles/{census}" --runfiles "$runfiles" "$@"
 """
 
 def _ratify_run_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     env = _environment(ctx, ctx.attr._venv)
-    ctx.actions.write(script, _RATIFY.format(venv = _venv_line(env), census = ctx.file.census.short_path), is_executable = True)
-    return [DefaultInfo(executable = script, runfiles = env.runfiles.merge(ctx.attr.census[DefaultInfo].default_runfiles))]
+    toolchain, toolchain_files = host_toolchain_export(ctx)
+    ctx.actions.write(script, _RATIFY.format(venv = _venv_line(env), toolchain = toolchain, census = ctx.file.census.short_path),
+                      is_executable = True)
+    runfiles = ctx.runfiles(files = toolchain_files).merge_all([env.runfiles, ctx.attr.census[DefaultInfo].default_runfiles])
+    return [DefaultInfo(executable = script, runfiles = runfiles)]
 
 ratify_run = rule(
     implementation = _ratify_run_impl,
     executable = True,
-    attrs = VENV_ATTRS | {"census": attr.label(mandatory = True, allow_single_file = True, doc = "the census record (`ratify_census`)")},
+    attrs = VENV_ATTRS | HOST_TOOLCHAIN_ATTRS | {"census": attr.label(mandatory = True, allow_single_file = True, doc = "the census record (`ratify_census`)")},
     doc = "`bazel run` the census on the graph's build in the checkout: its arguments are ratify's (`--census`, `--json PATH`).",
 )

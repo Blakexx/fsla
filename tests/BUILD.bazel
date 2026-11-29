@@ -208,8 +208,10 @@ pytest_tier(
     #: the pinned data (MODULE.bazel's `environment.data`): the H100 lab records the floor model and the rates read
     repos = {
         "@fsla_data//:records": "FSLA_DATA",
-        #: fsla-devtools' shared pins (the toolkit pin tests/unit/test_cuda_toolkit_pin.py reads)
+        #: fsla-devtools' shared pins (the toolkit pin tests/unit/test_cuda_toolkit_pin.py reads, the shell layer's image
+        #: tests/unit/test_devbox_base.py holds `devbox_base` to)
         "@fsla_devtools//pins:cuda_toolkit_pin.json": "FSLA_DEVTOOLS",
+        "@fsla_devtools//pins:devbox_base_pin.json": "FSLA_DEVTOOLS",
     },
     shard_count = 4,
     tests = ["tests/" + f for f in glob(

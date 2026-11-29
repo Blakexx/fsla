@@ -121,12 +121,24 @@ def units_of(kernel: Kernel) -> list[Path]:
     return [u for u in units() if kernel.path in closure(u)]
 
 
-def demangled_names(mangled: list[str]) -> list[str]:
-    """The unqualified function name of each mangled symbol."""
+def demangle(mangled: list[str]) -> list[str]:
+    """Each mangled symbol's signature, by the pinned binutils' `c++filt` (`@host_toolchain`'s, whose root the graph hands
+    in: `dev_config.host_toolchain`), never the machine's: the demangled names are what a check compares."""
     if not mangled:
         return []
-    text = subprocess.run(["c++filt"], input="\n".join(mangled), capture_output=True, text=True, check=True).stdout
-    return [function_name(sig) for sig in text.splitlines()]
+    import dev_config  # here, not at the top: the graph's actions that import this module declare it alone
+
+    root = dev_config.host_toolchain()
+    if not root:
+        raise SystemExit("kernels: no FSLA_HOST_TOOLCHAIN: the pinned toolchain's c++filt demangles, which the graph's "
+                         "target hands in (`@host_toolchain//:binaries`); run it through its target")
+    return subprocess.run([str(Path(root) / "bin" / "c++filt")], input="\n".join(mangled), capture_output=True,
+                          text=True, check=True).stdout.splitlines()
+
+
+def demangled_names(mangled: list[str]) -> list[str]:
+    """The unqualified function name of each mangled symbol."""
+    return [function_name(sig) for sig in demangle(mangled)]
 
 
 def function_name(signature: str) -> str:

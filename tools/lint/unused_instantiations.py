@@ -23,7 +23,7 @@ METHOD for `__global__` (heuristic, not a real C++ parser -- see LIMITS below):
      the next `void <name>(` or `<type> <name>(` token to get the function's UNQUALIFIED name, and check the ~15 lines
      above it for a `template <` line -- only templates are in scope (a non-template kernel is either always present or
      is a one-off entry point this check does not classify).
-  2. Read the census's entry functions, run `c++filt` once over the whole batch, and check whether the demangled
+  2. Read the census's entry functions, run the pinned toolchain's `c++filt` once over the whole batch (`kernels.demangle`), and check whether the demangled
      signature contains `<name>` as a whole identifier (namespace nesting is not reconstructed; a name collision across
      two `fsla::` sub-namespaces would under-report, which is why this is a LINT a reviewer rules on, not a silent
      deletion).
@@ -42,11 +42,14 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+
+import kernels  # noqa: E402 -- the path insert above must precede it
+
 CSRC = ROOT / "csrc" / "fsla"
 
 GLOBAL_RE = re.compile(r"__global__")
@@ -92,8 +95,7 @@ def demangled(mangled: list[str]) -> list[str]:
     """The demangled signature of each mangled entry-function name."""
     if not mangled:
         return []
-    proc = subprocess.run(["c++filt"], input="\n".join(mangled), capture_output=True, text=True)
-    return proc.stdout.splitlines()
+    return kernels.demangle(mangled)
 
 
 def name_present(name: str, demangled: list[str]) -> bool:

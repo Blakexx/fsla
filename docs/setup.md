@@ -25,7 +25,8 @@ Every setup command is a `bazel run` target but one: `python3 bazel/bazel --boot
 installs the pinned bazelisk and links `bazel` to it, since nothing can `bazel run` before `bazel` exists (fsla-devtools'
 bootstrap, run by this tree's front door stub). The bootstrap and the
 graph's front door import the dev config's reader (`fsla_devtools.config`, which also holds the machine's locks) from
-the fsla-devtools checkout beside this tree, where `workspace.devtools` points by default: clone it there first. The
+the fsla-devtools commit `MODULE.bazel` pins, which the stub fetches once under the build cache (`devtools/<commit>`;
+the dev config's `workspace.devtools` the explicit override, for developing fsla-devtools): nothing to clone first. The
 targets run on the graph environment's interpreter, which carries fsla-devtools from its module (`MODULE.bazel`'s pin, or
 the checkout the front door overrides it with). A
 fresh machine runs on the reader's defaults until `init` writes its config.

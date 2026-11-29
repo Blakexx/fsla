@@ -39,3 +39,17 @@ def warpline_root(ctx, target):
     if len(package) != 1:
         fail("%s: %s names %d `warpline/__init__.py`, not one" % (ctx.label, target.label, len(package)))
     return package[0], files
+
+#: THE PINNED TOOLCHAIN'S ROOT for a tool that demangles (tools/kernels.py's `demangle`: its `c++filt`, never the
+#: machine's): a rule takes it as `_host_toolchain`
+HOST_TOOLCHAIN_ATTRS = {"_host_toolchain": attr.label(default = "@host_toolchain//:binaries")}
+
+def host_toolchain_export(ctx):
+    """The line that exports `FSLA_HOST_TOOLCHAIN`, the pinned toolchain's root by its resolved path (from the runfiles'
+    root, where a test and a run start), and the files it holds."""
+    files = ctx.files._host_toolchain
+    demangler = [f for f in files if f.short_path.endswith("/bin/c++filt") and "/root/" not in f.short_path]
+    if len(demangler) != 1:
+        fail("%s: @host_toolchain//:binaries holds %d `bin/c++filt`, not one" % (ctx.label, len(demangler)))
+    line = 'export FSLA_HOST_TOOLCHAIN="$(dirname "$(dirname "$(readlink -f %s)")")"\n' % demangler[0].short_path
+    return line, files

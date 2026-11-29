@@ -17,7 +17,7 @@ bazel_dep(name = "tar.bzl", version = "0.7.0")
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "5b93751b4a5ae01bee7351b9afb5fa1ceeece0cc",
+    commit = "b6ae42e0eacc0252c234429a8aad9fc0d922a204",
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
@@ -128,7 +128,8 @@ use_repo(pip, "fsla_pypi")
 register_toolchains("@host_toolchain//:toolchain")
 
 #: THE DEVBOX IMAGE (docs/setup.md#the-devbox-image): a thin wrapper around the bootstrap. Its base carries what a host
-#: supplies itself before the graph -- Ubuntu 22.04 with git, gcc, python3 and curl -- a Docker Official Image by digest
+#: supplies itself before the graph -- Ubuntu 22.04 with git, gcc, python3 and curl -- a Docker Official Image by digest,
+#: the hermetic sandbox's shell layer too (fsla-devtools' pins/devbox_base_pin.json, tests/unit/test_devbox_base.py)
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 oci.pull(
     name = "devbox_base",

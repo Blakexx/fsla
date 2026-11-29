@@ -21,8 +21,7 @@ concurrency:
 
 jobs:
   repro:
-    # the gate's pinned image (lint.yml): the hermetic sandbox's mounts are named for it
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4

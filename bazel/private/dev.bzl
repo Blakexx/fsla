@@ -3,7 +3,7 @@ warpline or the lab's records (`lab_run`)."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@fsla_devtools//bazel:defs.bzl", _environment = "environment", _venv_line = "venv_line")
-load(":common.bzl", "VENV_ATTRS", "warpline_root")
+load(":common.bzl", "HOST_TOOLCHAIN_ATTRS", "VENV_ATTRS", "host_toolchain_export", "warpline_root")
 
 _DEV_RUN = """\
 #!/bin/bash
@@ -54,7 +54,7 @@ _LAB_RUN = """\
 set -euo pipefail
 checkout="${{BUILD_WORKSPACE_DIRECTORY:?run through bazel run}}"
 data="$(dirname "$(readlink -f {data})")"
-{package}{built}venv="$(git -C "$checkout" config --get fsla.venv || true)"
+{package}{built}{toolchain}venv="$(git -C "$checkout" config --get fsla.venv || true)"
 if [ ! -x "$venv/bin/python" ]; then
   echo "$checkout has no venv of its own (git config fsla.venv)" >&2
   exit 1
@@ -86,8 +86,11 @@ def _lab_run_impl(ctx):
             fail("%s: `stamped` is the stamped variant's package (`stamped_library`), which holds one `_C.abi3.so`" % ctx.label)
         stamped = 'export FSLA_STAMPED_LIBRARY="$(dirname "$(dirname "$(readlink -f %s)")")"\n' % shell.quote(library[0].short_path)
         files = files + ctx.files.stamped
+    toolchain, toolchain_files = host_toolchain_export(ctx)
+    files = files + toolchain_files
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(script, _LAB_RUN.format(
+        toolchain = toolchain,
         tool = shell.quote(ctx.attr.tool),
         data = shell.quote(ctx.file.data.short_path),
         package = 'package="$(readlink -f %s)"\n' % shell.quote(package.short_path) if package else "",
@@ -101,7 +104,7 @@ def _lab_run_impl(ctx):
 lab_run = rule(
     implementation = _lab_run_impl,
     executable = True,
-    attrs = {
+    attrs = HOST_TOOLCHAIN_ATTRS | {
         "library": attr.label(doc = "warpline's modules the tool reads (`@warpline//:recorder`, `@warpline//:checker`, or both: `@warpline//:warpline`); none for a tool that reads records only"),
         "data": attr.label(default = "@fsla_data//:root", allow_single_file = True, doc = "the pinned data, by its root's BUILD file (MODULE.bazel's `environment.data`)"),
         "tool": attr.string(default = "tools/lab.py", doc = "the tree's tool that reads compiled code through the checker, or the lab's records"),
@@ -111,6 +114,7 @@ lab_run = rule(
         "workspace": attr.string(doc = "the repository's module name (`native.module_name()`): an experiment's run stores its samples at `@<workspace>//<package>:<name>`, its own label"),
     },
     doc = "The lab (`tools/lab.py`, or `tool`: the floor model) run by `bazel run` in the checkout, handed the " +
-          "pinned data's root as `FSLA_DATA` and the directory of warpline's `warpline` package as `FSLA_WARPLINE_PYTHON`; " +
+          "pinned data's root as `FSLA_DATA`, the directory of warpline's `warpline` package as `FSLA_WARPLINE_PYTHON` and " +
+          "the pinned toolchain's root (its `c++filt`) as `FSLA_HOST_TOOLCHAIN`; " +
           "with `experiment`, the experiment's build and the stamp: its arguments follow `--`.",
 )

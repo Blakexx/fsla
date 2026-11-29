@@ -105,7 +105,13 @@ tree_test(
     name = "unused_instantiations_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/unused_instantiations.py", "--test-fixtures"],
-    data = [":tracked"],
+    data = [
+        ":tracked",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+    ],
+    #: the pinned toolchain's root, whose c++filt the check demangles with (tools/kernels.py's `demangle`)
+    repos = {"@host_toolchain//:binaries": "FSLA_HOST_TOOLCHAIN"},
 )
 
 tree_test(
