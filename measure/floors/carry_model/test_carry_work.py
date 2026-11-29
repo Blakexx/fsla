@@ -209,6 +209,16 @@ def test_the_ruled_box_holds_the_storage_innermost_level_16_digits():
     assert moved["box"][1] >= 16 and moved["search"]["boxes"] == 5
 
 
+def test_a_digit_by_its_magic_is_exact():
+    """carry_work.h's codes (`carry_digits`, `carry_magic`): a digit is `(n x magic) >> 16`; for every radix 1 to 9 its
+    magic ceil(2^16 / radix) -- and one past it, the device's where the radix is a power of two -- gives every quotient
+    below 2^16 / 8 (a code is below 9^4, a lattice's node below 3^4)."""
+    for radix in range(1, 10):
+        magic = -(-(1 << 16) // radix)
+        for m in (magic, magic + 1) if radix & (radix - 1) == 0 else (magic,):
+            assert all((n * m) >> 16 == n // radix for n in range((1 << 16) // 8)), (radix, m)
+
+
 def match_table():
     """The model-match table: a row a (form, cell) of the search (SEARCHES), the desk's best box and binding against the tool's, the
     largest relative difference of any number, the call's microseconds (the desk's spread, the tool's in waves)."""

@@ -56,6 +56,16 @@ def test_the_per_level_pass_is_additive_and_no_pass_needs_none():
     assert m["no_pass"]["launches"] == 0 and m["no_pass"]["workspace_MB"] == 0 and m["no_pass"]["pass_us"] == 0
 
 
+def test_the_plan_is_the_per_level_pass_with_the_search_moved_into_its_launch():
+    _, cell, _ = desk.cells()[0]
+    s = desk.best_box(cell)
+    m = desk.mask_forms(cell, s, search_us=2.0)
+    plan, lv = m["plan"], m["per_level"]
+    assert plan["launches"] == 1 and plan["carry_search_us"] == 0.0 and lv["carry_search_us"] == 2.0
+    assert plan["supply"] == lv["supply"] and plan["workspace_MB"] == lv["workspace_MB"]
+    assert plan["plan_us"] == desk.LAUNCH_US + 2.0 + lv["pass_us"]
+
+
 def test_no_pass_reads_a_masked_level_by_hand():
     """The design cell's fold tile [4, 16]: level 0 masked (4 digits: one 16-byte load a lane, two three-input ORs, the 32 token
     words' rows of 1,024 bytes each its own line, a sector each), level 1 dense (priced as the per-level pass's word)."""

@@ -46,6 +46,9 @@ DRAIN = 19.2 / 256             # drain_rate: a 256-byte fp32 line of adds 19.2 c
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
 HBM_WRITE = (12.4698, 1.9782)
 L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
+#: A LAUNCH'S OWN OVERHEAD in us: ESTIMATED, not measured for any launch this model prices -- the lower end of the 4 to 8 us gaps
+#: measured between dependent launches on one stream (docs/lab/facts_two.md, H100); the plan form's (mask_forms) launch is priced at it
+LAUNCH_US = 4.0
 PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512
@@ -449,8 +452,8 @@ def call_us(cell, s):
 
 
 # ------------------------------------------------------------------------------------------------ the mask's two forms
-def mask_forms(cell, s):
-    """The mask's two forms on a solve's tiles (docs/architecture/hopper-carry.md#mask-pass): THE PASS each needs -- the
+def mask_forms(cell, s, search_us=None):
+    """The mask's two forms on a solve's tiles (docs/architecture/hopper-carry.md#mask-pass), and a third, THE PLAN: THE PASS each needs -- the
     per-level pass, a launch that reads the producer's masks and writes a range word a (masked level, range) of the tile,
     sum_l w_l / t_l bits a token a side (a read head each) over the masked levels, its workspace and its HBM floor (no
     launch where no level-side is masked); no pass, none -- and THE SUPPLY'S
@@ -458,7 +461,13 @@ def mask_forms(cell, s):
     (the loads, the ORs, the levels' ANDs; the popc, scan and compaction after them are the same in both), the
     shared-memory pipe's cycles of the loads (L1), the L2 bytes. A form's list instructions in the tile costs are these
     and one more a level, the same in both (fold_tile_cost, refine.fold_cost); a dense level's word is priced in both
-    (no_pass_reads)."""
+    (no_pass_reads). THE PLAN: a launch between the producer and the carry runs the carve's search once (`search_us`, the
+    device search's predicted microseconds, docs/lab/carry_carve.md: one CTA, its boxes a warp each) and writes the plan
+    (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
+    search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
+    overhead (LAUNCH_US, ESTIMATED), the search and the pass's HBM floor, serial (the range words need the plan), against
+    which the per-level and no-pass carries each run the search themselves (`carry_search_us`) and the per-level pass's
+    own launch overhead is not priced."""
     f, r = s["fold_tile"], s["read_tile"]
     wm, rm = [p < 1.0 for p in cell.wp], [p < 1.0 for p in cell.rp]     # the masked level-sides: a dense one has none
     masks_in = (sum(w for w, m in zip(cell.widths, wm) if m) + cell.G * sum(w for w, m in zip(cell.widths, rm) if m)) / 8
@@ -479,6 +488,14 @@ def mask_forms(cell, s):
         more, smem, l2 = no_pass_reads(cell, t, p)
         sup[side] = {"warp_instr": cell.D + ands + more, "pipe_cycles": smem, "l2_bytes": l2}
     out["no_pass"] = {"launches": 0, "workspace_bytes_a_token": 0.0, "workspace_MB": 0.0, "pass_us": 0.0, "supply": sup}
+
+    #: the plan: the per-level pass's range words and supply, the search moved from the carry into the plan's launch
+    out["per_level"]["carry_search_us"] = out["no_pass"]["carry_search_us"] = search_us
+    lv = out["per_level"]
+    out["plan"] = {"launches": 1, "launch_us": LAUNCH_US, "search_us": search_us, "carry_search_us": 0.0,
+                   "workspace_bytes_a_token": lv["workspace_bytes_a_token"], "workspace_MB": lv["workspace_MB"],
+                   "pass_us": lv["pass_us"], "supply": lv["supply"],
+                   "plan_us": None if search_us is None else LAUNCH_US + search_us + lv["pass_us"]}
     return out
 
 

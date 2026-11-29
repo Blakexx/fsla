@@ -80,7 +80,19 @@ order); `carry_below` asks only whether a work binds below a value, every stream
 levels of one density have one factor function. A tile's KEY (`carry_key_tile`) drops its dense levels' extents and sorts its extents
 among the levels of one density; `carry_p_tile` multiplies the key's factors in the levels' order, so every tile of a key has the
 key's `P` bitwise and a side prices a density product once -- 18 sums at the design cell for its 98 entries, 85 at four sparse levels
-of 16 for 790. A factor `1 - (1 - p)^t` is taken by squaring (`t` a power of two; `carry_live_share`), no `pow`.
+of 16 for 790. A factor `1 - (1 - p)^t` is taken by squaring (`t` a power of two; `carry_live_share`), no `pow`. THE FACTOR TABLE
+(`carry_side_factors`, `carry_side_factor`): a side's factor at each level and extent `2^b`, b 0 to 8 (`kCarryFactors`), 72 numbers a
+call for both sides, each taken by squaring once; `carry_p_key` multiplies a key's factors from it in the levels' order, the same
+numbers in the same order as `carry_p_tile`, so the two are bitwise one (`plan_tool`'s table takes its shares from the table and
+`tables_agree` holds on every cell). A table item (`carry_item`) reads its share there.
+
+<a id="codes"></a>THE CODES (`CarryCodes`, `carry_codes_of`): a shape's code is its extents' bits a level in mixed radices, level 0
+the most significant, a level's radix its width's bits and one (at most 9), its weight the radices after it. A DIGIT IS TAKEN BY A
+MULTIPLY AND A SHIFT (`carry_digits`): `(n x magic) >> 16`, `magic` = ceil(2^16 / radix) (`carry_magic`), exact for every `n` below
+2^16 / 8 -- a code is below 9^4, a lattice's node below 3^4 -- where a division by a radix chosen at run time is a slow sequence on
+the device. The device's magic is 2^16 times the reciprocal's approximation rounded up: the ceiling, or one past it where the radix
+is a power of two, and both take every digit below 2^16 / 8 exactly (`test_carry_work.py` checks every number, radix and magic).
+A cell's codes are taken once a call (the lab's kernel takes them as a parameter).
 
 <a id="binomial"></a>THE BINOMIAL, `carry_e_ceil(n, p, k)` = `E[ceil(X / k)]` for `X ~ Binomial(n, p)`, `k` the step's granule (16 a
 fold step's rows, 64 a readout step's): THE SPAN (`carry_e_ceil_span`) is eight deviations a side and seven terms more above, for a
@@ -97,28 +109,38 @@ denominator at most `(n + 1)^16`, about 1e63 at eight read heads, its weights' r
 ## <a id="tile-rule"></a>The tile rule and the search
 
 [The execution tile's rule](../../../architecture/hopper-carry.md#the-execution-tile) as `desk.py`'s `grow` states it, a box's tiles
-as `desk.py`'s `solve` grows them, taken a ROUND at a time (`CarrySolver`, `carry_solver_round`): six grows, the readout's first
-against the image alone, then the fold's over the folds' half (`carry_fold_box`), each against the image and the other side's latest
-tile. A grow starts from its side's FREE TILE (`carry_free_tile`: doubled along the first level in the side's density order with room
-while within the step's granularity -- a fold tile below 64 leaves, a readout tile below 16 or whose next doubling still holds at most
-64 readers), the box's alone, so taken once a box a side. A round prices the stage's tile and every level's doubling with room and
-takes the first in the side's order (`carry_density_ranks`: densest first, a tie the higher level) that lowers the CTA's binding total
--- the tile one doubling at a time would take -- and a grow ends where none does. A grow whose input (the other side's tile) is the
-one its side's previous grow saw would repeat it, and the grows after it would repeat theirs, so the solve ends there: at most 17
-rounds a box on the desk's cells (`plan_tool`'s `most_rounds`), 4 grows at most. `carry_search` solves EVERY BOX OF THE SEARCH and
-takes the least binding cycles, the first in code order on a tie. A box of the search (`carry_box_at`) is a code's shape -- an extent's
-bits a level, level 0 the most significant, the order `itertools.product` walks -- whose extents fill the box's leaves and which
-holds the storage-innermost level at 16 digits or its whole width (R20; the state's hard rule). Every one of them takes a PRICER, a
-tile's work by side and code: `CarryDirect` calls the work function (the host); `CarryTable` reads THE TABLE the device's threads fill,
-an entry a side's code (`carry_table_at`: 64 bytes, the five streams, the tile's share and, at a key's code, its binomial; `CarryItem`,
-`CarryKeySum` and `carry_entry` are its items). On the host the two give the same search on every cell, bit for bit (`plan_tool`'s
-`tables_agree`).
+as `desk.py`'s `solve` grows them, a GROW at a time (`CarrySolver`): six grows, the readout's first against the image alone, then the
+fold's over the folds' half (`carry_fold_box`), each against the image and the other side's latest tile (`carry_solve` runs them as
+three pairs, a readout's and a fold's; `carry_solver_grown<SIDE>` moves the solve on). A grow starts from its side's FREE TILE
+(`carry_free_tile`): the PREFIX of its first K doublings (`carry_prefix`: the k-th prefix fills the levels in the side's density
+order, `carry_density_ranks`, densest first, a tie the higher level, each to its extent -- the tile k doublings of the first level
+in the order with room make), K the prefixes free from the first within the side's room (`carry_side_room`: its extents' bits and its
+cap's) -- a fold's first 6 (below 64 leaves), a readout's while below 16 leaves or its doubling still holds at most 64 readers, each
+prefix's test apart from the others (`carry_read_free_at`; the device's a lane each and a ballot), the box's alone, so taken once a
+box a side. THE GROW IS A WALK ON ITS TILE LATTICE (`CarryLattice`, `carry_lattice`): the tiles between the free tile and the side's box
+within its cap, a node's offsets a level past the free tile (`span` the most), numbered in mixed radices; every node's BINDING
+(`carry_node_binding`: the CTA's binding cycles with the node's tile's work and the other side's latest) is priced at once, each
+node's NEXT (`carry_node_next`) is its first doubling in the side's order with room whose binding is lower -- one round of the rule:
+every stream below a binding is the largest below it, so the round's test is the bindings' -- else the node, and three jumps
+(`kCarryJumps`, each node's next replaced by its next's next) take the free tile to the walk's end, which a readout reaches in at
+most 8 doublings past its free tile and a fold in 5 (`kCarryGrowDepth`): THE TILE ONE DOUBLING AT A TIME WOULD TAKE, WHATEVER ITS
+ROUNDS (`carry_grow`; at most 81 nodes, `kCarryNodes`, 4 to 18 on the desk's cells). A grow whose input (the other side's tile)
+is the one its side's previous grow saw would repeat it, and the grows after it would repeat theirs, so the solve ends there: 3 or
+4 grows a box on the desk's cells (`plan_tool`'s `most_grows`; `most_nodes` the largest lattice). `carry_search` solves EVERY BOX
+OF THE SEARCH and takes the least binding cycles, the first in code order on a tie. A box of the search (`carry_box_at`) is a code's
+shape -- an extent's bits a level, level 0 the most significant, the order `itertools.product` walks -- whose extents fill the
+box's leaves and which holds the storage-innermost level at 16 digits or its whole width (R20; the state's hard rule). Every one of
+them takes a PRICER, a tile's work by side and code: `CarryDirect` calls the work function (the host); `CarryTable` reads THE TABLE
+the device's threads fill, an entry a side's code (`carry_table_at`: 64 bytes, the five streams, the tile's share and, at a key's
+code, its binomial; `CarryItem`, `CarryKeySum` and `carry_entry` are its items; `kMask` compiles one mask form's entry in, the
+device's). On the host the two give the same search on every cell, bit for bit (`plan_tool`'s `tables_agree`).
 
 <a id="register-shaped"></a>REGISTER-SHAPED (as [`cta_carve.h`](cta_carve.md#register-shaped)): what the device calls is straight code.
-A loop over levels, a chunk's 16 terms or a free tile's doublings (6 the fold's, 12 the readout's, `kCarryMaxLeafBits`) is unrolled
+A loop over levels, a chunk's 16 terms or a prefix's levels is unrolled
 (`FSLA_CARRY_UNROLL`) and every choice in it a select, a conjunction or a blend, never an index chosen at run time (the compiler turns
 `l == inner ? a[l] : x` back into `a[inner]`, a stack frame) and never a short-circuit or a ternary around an expensive arm (a branch
-and a join); a power of two's log2 is the count of its leading zeros on the device; a division by a power of two a shift. The lab's kernels keep no stack
+and a join); a power of two's log2 is the count of its leading zeros on the device; a division by a power of two a shift, by a
+radix a multiply-shift; a grow's side a template argument, so neither lattice is chosen at run time. The lab's kernels keep no stack
 frame and no convergence instruction in a loop ([`carry_carve`](../../../lab/carry_carve.md)).
 
 ## <a id="call"></a>The call's floor
@@ -143,12 +165,15 @@ binomial's (`python test_carry_work.py <plan_tool>` prints the table). The desk 
 
 ## <a id="device"></a>On the device
 
-The lab's [`carry_carve`](../../../lab/carry_carve.md) runs the search in one CTA of 512 threads, the table in shared memory: the keys
-(a thread a side's code: its share, a key's span; the chunks and the boxes claimed in thread order by one scan of the CTA), the chunks
-(a thread a chunk), the joins (a thread a key), the entries (a thread a side's code), the free tiles (a thread a box's side), then a
-lane a box, a round at a time until a vote says every solve has ended, and the least by one warp's shuffles; checked against the
-host's search. ITS COST IS PREDICTED, NOT MEASURED, from the SASS of the build before the no-pass reads, its re-read owed ([the page](../../../lab/carry_carve.md#prediction)): about
-7,500 cycles a call at the design cell (2.5% of its desk floor), 4,800 to 18,500 over the desk's cells -- within 3% of the floor at 6 of
-the 12 and 3.1 to 9.8% at the other six. The boxes' rounds are the most of it (a lane a box: 173 to 250 instructions a round); OPEN,
-the next cuts: a box's candidates across lanes or pointer-jumping over its tile lattice, the shares from a factor table, the code's
-digits by a multiply-shift.
+The lab's [`carry_carve`](../../../lab/carry_carve.md) runs the search in one CTA of 512 threads, the table in shared memory: the
+factor tables (a thread a side's extent), the keys (a thread a side's code: its share from the factors, a key's span; the chunks, the
+keys with a sum and the boxes claimed in thread order by one 64-bit scan of the CTA), the chunks (a thread a chunk, its key found by a
+search of the keys' first chunks), the joins (a thread a key with a sum, four chunks a trip), the entries (a thread a side's code,
+the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
+bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
+search. ITS COST IS PREDICTED, NOT MEASURED, from this build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about 4,900
+cycles a call at the design cell (1.6% of its desk floor; the cut before it about 7,500), 3,500 to 15,000 over the desk's cells --
+within 3% of the floor at 8 of the 12 and 4.0 to 6.5% at the other four (the design at 16K tokens, the three sparse cells). What is
+left: at two levels the boxes (a grow about 430 cycles, a box's free tiles, lattices and end about 500), at three and four levels the
+keys and the entries a side's code each, at the sparse cells the chunks. OPEN, the next cuts: the boxes' prologue (a lattice's
+fields from the host, the ranks once a call), the keys and the entries fused or enumerated from the keys alone.

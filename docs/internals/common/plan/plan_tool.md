@@ -32,6 +32,6 @@ storage-innermost level; the form as numbers (`CarrySupply`, `CarryMapping`, `Ca
 solved; with tiles too, those tiles priced in it. One line of JSON a call (`;` between them): the box, the folds' half, both tiles, the binding stream and its cycles,
 each side's work and the total (`tensor`, `smem`, `issue`, `drain`, `l2` and the counts), the call's floor (`us`, its row, every row, the CTAs, the waves, the windows)
 and `search`, the device's loop counts -- the codes, the table's entries, its keys (a density product a side) and those with a binomial's sum, their 16-term
-chunks and the most a key holds, the boxes, the rounds over them and the most a box takes -- and `tables_agree`, the search over the table built as the device
+chunks and the most a key holds, the boxes, the grows over them (`grows`), the most a box takes (`most_grows`) and the most nodes a grow's tile lattice holds (`most_nodes`) -- and `tables_agree`, the search over the table built as the device
 builds it against the work function's own. A write head has 1 to 8 read heads. `measure/floors/carry_model/test_carry_work.py` drives it
 against the desk model.

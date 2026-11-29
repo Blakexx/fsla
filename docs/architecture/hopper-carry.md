@@ -81,9 +81,9 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
-  from the cut search's SASS before the no-pass reads (its re-read owed): about 7,500 cycles a call at the design cell (2.5% of the carry's desk floor), within 3% of the floor
-  at 6 of the 12 desk cells and 3.1 to 9.8% at the other six (the design at 16K tokens the most: its floor is a quarter of the
-  design's, the search's work the design's). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
+  from the build's SASS: about 4,900 cycles a call at the design cell (1.6% of the carry's desk floor; the cut before it 7,500),
+  within 3% of the floor at 8 of the 12 desk cells and 4.0 to 6.5% at the other four (the design at 16K tokens the most: its
+  floor is a quarter of the design's, the search's work the design's; then the sparse cells' keys, entries and chunks). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
   facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
   the function through warpline; the code's kernels apportion 512 leaves (`kCtaLeaves`) by doublings
   ([`cta_carve.md`](../internals/common/plan/cta_carve.md)).
@@ -155,7 +155,13 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   tiles at the same floor, 148.3 us, so no pass is ahead by the pass. Over the 12 desk cells, the per-level pass's floor
   added to its carry's: no pass ahead on 6 (0.03 to 1.8%), the dense cell the same (no masks), behind on 5 -- the design
   at 16K by 2.4% (L2-bound) and the four sparse cells by 6 to 75%, whose wide masked ranges read `t_l / 8` bytes a token
-  a level where a range word is `1 / 8`. NOT BUILT: either form.
+  a level where a range word is `1 / 8`. A THIRD FORM IS PRICED BESIDE THEM, A PLANNING LAUNCH (desk model only, `mask_forms`'
+  `plan`): a launch between the producer and the carry runs the carve's search once and writes the plan (each side's tile
+  ranges a level) and the per-level range words for exactly those ranges, so the carry runs no search and its supply ANDs one
+  range word a level. It costs a launch's overhead (`LAUNCH_US`, 4 us, ESTIMATED: the low end of the 4 to 8 us launch gaps
+  [`facts_two`](../lab/facts_two.md) measured), the search (its predicted 1.7 to 7.4 us, one CTA: the boxes share the table) and
+  the pass, serial, against the search the carry runs itself in the other two: with the per-level pass's own launch unpriced, it is
+  the per-level form plus the launch, 0.3 to 10% over it on the 12 cells. NOT BUILT: any form.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
   -- in the per-level form's case the range words ANDed a tile (with no pass, the masks read and ANDed, [the mask choice](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY

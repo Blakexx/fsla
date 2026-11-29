@@ -185,16 +185,20 @@ def mask_rows(cell):
     """THE MASK'S TWO FORMS at the square mapping (docs/architecture/hopper-carry.md#mask-pass), each its own search: its
     box and tiles, the call's floor and binding, the supply's busy share, the supply's mask reads a (tile, window) and the
     pass it needs (desk.mask_forms); `no_pass_over_per_level` the no-pass carry's floor over the per-level one's, and
-    `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced)."""
+    `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced). THE PLAN
+    (`plan`): the per-level form's box, tiles and floor, its search moved into a launch of its own (desk.mask_forms; the
+    search's microseconds are the device's, docs/lab/carry_carve.md, not this model's)."""
     out = {}
     for mask in desk.MASK_FORMS:
         s = desk.best_box(cell, coef="staged", mask=mask)
         cu = desk.call_us(cell, s)
         _k, cyc, _rows = desk.binding(s["total"], cell)
         sup = s["fold"]["supply_issue"] + s["read"]["supply_issue"]
-        mf = desk.mask_forms(cell, s)[mask]
+        forms = desk.mask_forms(cell, s)
         out[mask] = {"box": s["box"], "fold_tile": s["fold_tile"], "read_tile": s["read_tile"], "us": cu["us"],
-                     "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | mf
+                     "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | forms[mask]
+        if mask == "per_level":
+            out["plan"] = {k: out[mask][k] for k in ("box", "fold_tile", "read_tile", "us", "binding")} | forms["plan"]
     out["no_pass_over_per_level"] = out["no_pass"]["us"] / out["per_level"]["us"]
     out["no_pass_over_per_level_and_pass"] = out["no_pass"]["us"] / (out["per_level"]["us"] + out["per_level"]["pass_us"])
     return out

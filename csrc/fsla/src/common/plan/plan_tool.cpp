@@ -319,8 +319,14 @@ void print_carry_carve(const std::string& text) {
   const CarryRates r = carry_card_rates();
   const CarryDirect direct{&c, &r, &f};
 
-  //: the device's table, built as its threads build it: each side's keys' shares and binomials (their chunks counted), then every priced code's entry at its key's
-  const int codes = carry_codes(c);
+  //: the device's table, built as its threads build it: each side's factor table, its keys' shares (from it) and binomials (their chunks counted), then every
+  //: priced code's entry at its key's
+  const CarryCodes k = carry_codes_of(c);
+  const int codes = k.count;
+  double factors[2][kCarryMaxLevels * kCarryFactors];
+  for (int side = kCarryFold; side <= kCarryRead; ++side) {
+    for (int b = 0; b < kCarryFactors; ++b) carry_side_factors(c, side, b, factors[side]);
+  }
   std::vector<double> cells(static_cast<std::size_t>(2) * kCarryEntry * codes, 0.0);
   const auto row = [&](int side, int which, int code) -> double& {
     return cells[static_cast<std::size_t>(carry_table_at(codes, side, code, which))];
@@ -329,19 +335,19 @@ void print_carry_carve(const std::string& text) {
   for (int side = kCarryFold; side <= kCarryRead; ++side) {
     const std::int64_t n = carry_side_n(c, r, side);
     for (int code = 0; code < codes; ++code) {
-      const CarryItem it = carry_item(c, f, side, code);
+      const CarryItem it = carry_item(c, f, k, factors[side], side, code);
       if (!it.priced || it.key != code) continue;
       const double P = it.p;
-      const CarryKeySum k = carry_key_sum(n, P);
+      const CarryKeySum sum = carry_key_sum(n, P);
       row(side, kCarryRowP, code) = P;
       row(side, kCarryRowE, code) = carry_e_ceil(n, P, carry_side_k(side));
       ++keys;
-      sums += k.chunks > 0 ? 1 : 0;
-      chunks += k.chunks;
-      most_chunks = k.chunks > most_chunks ? k.chunks : most_chunks;
+      sums += sum.chunks > 0 ? 1 : 0;
+      chunks += sum.chunks;
+      most_chunks = sum.chunks > most_chunks ? sum.chunks : most_chunks;
     }
     for (int code = 0; code < codes; ++code) {
-      const CarryItem it = carry_item(c, f, side, code);
+      const CarryItem it = carry_item(c, f, k, factors[side], side, code);
       if (!it.priced) continue;
       const double P = row(side, kCarryRowP, it.key), E = row(side, kCarryRowE, it.key);
       const CarryWork w = carry_entry(c, r, f, side, it.t, P, E);
@@ -353,8 +359,8 @@ void print_carry_carve(const std::string& text) {
   const CarryTable table{cells.data(), codes};
 
   CarrySolve s{};
-  int boxes = 1, most_rounds = 0;
-  std::int64_t rounds = 0;
+  int boxes = 1, most_grows = 0, most_nodes = 0;
+  std::int64_t grows = 0;
   bool agree = true;
   const auto same = [](const CarrySolve& a, const CarrySolve& b) {
     bool out = a.cycles == b.cycles && a.stream == b.stream;
@@ -380,16 +386,17 @@ void print_carry_carve(const std::string& text) {
   } else if (part.size() == 6) {
     int box[kCarryMaxLevels] = {1, 1, 1, 1};
     for (std::size_t l = 0; l < levels; ++l) box[l] = static_cast<int>(part[5][l]);
-    s = carry_solve(c, r, f, direct, box);
-    const CarrySolve t = carry_solve(c, r, f, table, box);
-    rounds = most_rounds = t.rounds;
+    s = carry_solve(c, r, f, k, direct, box);
+    const CarrySolve t = carry_solve(c, r, f, k, table, box);
+    grows = most_grows = t.grows;
+    most_nodes = t.nodes;
     agree = same(s, t);
   } else {
-    s = carry_search(c, r, f, direct, &boxes, nullptr);
-    const CarrySolve t = carry_search(c, r, f, table, nullptr, &most_rounds);
+    s = carry_search(c, r, f, direct, &boxes, nullptr, nullptr);
+    const CarrySolve t = carry_search(c, r, f, table, nullptr, &most_grows, &most_nodes);
     for (int code = 0; code < codes; ++code) {
       int box[kCarryMaxLevels];
-      if (carry_box_at(c, code, box)) rounds += carry_solve(c, r, f, table, box).rounds;
+      if (carry_box_at(c, k, code, box)) grows += carry_solve(c, r, f, k, table, box).grows;
     }
     agree = same(s, t);
   }
@@ -407,7 +414,8 @@ void print_carry_carve(const std::string& text) {
       "\"cycles\": %.17g, \"fold\": %s, \"read\": %s, \"publish\": %s, \"total\": %s, "
       "\"call\": {\"us\": %.17g, \"binding\": \"%s\", \"rows\": {%s}, \"ctas\": %lld, \"waves\": %lld, "
       "\"windows\": %lld}, \"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"keys\": %lld, "
-      "\"sums\": %lld, \"chunks\": %lld, \"most_chunks\": %lld, \"rounds\": %lld, \"most_rounds\": %d, "
+      "\"sums\": %lld, \"chunks\": %lld, \"most_chunks\": %lld, \"grows\": %lld, \"most_grows\": %d, "
+      "\"most_nodes\": %d, "
       "\"tables_agree\": %s}}\n",
       json_list(s.box, L).c_str(), json_list(s.fold_box, L).c_str(),
       json_list(s.fold_tile, L).c_str(), json_list(s.read_tile, L).c_str(),
@@ -416,7 +424,7 @@ void print_carry_carve(const std::string& text) {
       rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
       static_cast<long long>(fl.windows), boxes, codes, static_cast<long long>(entries),
       static_cast<long long>(keys), static_cast<long long>(sums), static_cast<long long>(chunks),
-      static_cast<long long>(most_chunks), static_cast<long long>(rounds), most_rounds,
+      static_cast<long long>(most_chunks), static_cast<long long>(grows), most_grows, most_nodes,
       agree ? "true" : "false");
 }
 
