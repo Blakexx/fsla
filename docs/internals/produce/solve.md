@@ -27,18 +27,21 @@ compiles once.
 <a id="entmax"></a>
 ## The entmax solve: bins 16 jump
 
-1. THE START. Each lane takes the maxima of its four bins (each bin `V / 4` consecutive values, one FMNMX a value), and
-   those 16 candidates per row are sorted by a bitonic network and merged across the quad. The quad's maximum is the
-   row's, so the row is shifted by it. The candidates' exact threshold comes from their prefix sums and one closed
-   form. The threshold of any subset of a row is at most the row's, so this start lies at or left of `tau*`.
-2. THE PASSES. A pass is one sweep of a thread's `2 V` values: predicated adds of the count, the sum and (at entmax
-   1.5) the square, plus one side's neighbour, shuffled across the quad. The closed form of `{x > lo}` is `tau*`
-   exactly when no value lies between the bound and it. On even passes the LEAST MEMBER tests that from the left; on
-   odd passes the GREATEST NON-MEMBER tests it from the right. Each test counts only where the bound is on its side.
-   The next bound is the JUMP: at entmax 1.5, from the left it is the closed form (Newton's step where the root is
-   not real); from the right it is the larger of Newton's step and the closed form. At entmax 2 the piece is linear,
-   so the closed form `(P - 1) / n` is Newton's step from either side.
-3. THE VOTE. A warp passes until all 16 of its rows settle, or until the cap (`kCap`, 16 passes).
+WHY THIS FORM. A block pays its slowest token: a warp passes until its 16 rows settle, and a block's four warps wait
+on the most. So the method aims at FEW PASSES A BLOCK at a cheap start, not at the fewest operations a row.
+
+1. THE START is a SUBSET's exact threshold, which is never past `tau*` (dropping a member only lowers `f`). A lane's
+   four bins' maxima cost one FMNMX a value, the row max's own price, and still place the start in or next to the
+   support's piece; a lane's true top values would cost a sorting network for the same start (the climb's start 8).
+   The quad's merge orders the 16 candidates so that their support is a prefix test, and that test yields their
+   threshold in one closed form.
+2. THE PASSES test a bound from EITHER SIDE. The closed form of `{x > lo}` is `tau*` exactly when no value lies
+   between the bound and it. From the left, the least member says so; from the right, the greatest non-member does.
+   The jump's bounds alternate sides, so a pass tests the side its parity names, and that stays five instructions a
+   value. A row off its pass's side steps once more. The jump itself is the closed form, an upper bound from the left
+   (Newton's step where its root is not real), and the larger of the two lower bounds from the right. At entmax 2
+   the piece is linear, so the closed form is Newton's step from either side.
+3. THE VOTE ends a warp's passes when its rows settle, or at the cap (`kCap`).
 
 The candidates' test is `Q_j + s_j (n_j s_j - 2 P_j) < 4` at entmax 1.5 and `1 + n_j s_j - P_j > 0` at entmax 2. The
 SCALE is the level's max, the row's max's level: `tau^2 / 4` and `-tau`.

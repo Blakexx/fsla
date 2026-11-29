@@ -1,5 +1,5 @@
 // measure/lab/experiments/produce_skeleton.cu -- QUESTION: does the LIBRARY's producer skeleton -- its grid, its two
-// math warpgroups and loader warp, its ring's two edges, its job table and its tickets -- write every element of every
+// math warpgroups and loader warpgroup, its ring's two edges, its job table, its solve and its tickets -- write every element of every
 // output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`) into one kernel a (lo plane, CTAs an SM,
 // trace) variant: the library holds the CTA, the lab its launch. The CTA's solve is built (`produce/solve.cuh`) on the
@@ -13,8 +13,8 @@
 // (`layer-alt-entmax1.5-256x256-T65536-h4`: B 1, T 65,536, H_w 4, G 1, hidden 256, d_v 64): the launch; the launch at
 // hidden 0 (no ring stage); each beside its twin with every warp's phases stamped (two CTAs' timelines); the launch
 // with the lo plane; and THE STORES ALONE (`stores_only`: the library's epilogues and tickets over the same items, the
-// scales the solve's, no ring, no solve and no reserved shared memory) at three CTAs an SM. One CTA an SM alone: the
-// solve's 128 accumulators at the 256-wide class need more registers than two CTAs' 288 threads leave a thread.
+// scales the solve would make, no ring, no solve and no reserved shared memory) at two CTAs an SM. The CTA runs one an
+// SM alone: at two, its 384 threads' share of the register file leaves a math thread under the solve's registers.
 // TIMELINE: no MMA and no staged bytes. The loader's trip a stage: its slot's EMPTY edge, a FULL arrival; a math warp's
 // trip a stage: the FULL edge, lane 0's EMPTY arrival; a level job's solve on the stub's accumulators; a job's end its
 // epilogue's stores (the scales, every other output's zeros, 16 bytes a store where whole); the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.

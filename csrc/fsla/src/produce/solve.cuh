@@ -133,10 +133,8 @@ __device__ __forceinline__ float keep(bool hi, float a, float b) {
   return hi ? fmaxf(a, b) : fminf(a, b);
 }
 
-//: THE QUAD'S MERGE: the four lanes' descending runs into one descending order, lane `t` holding positions `t M` to
-//: `t M + M - 1`. The pairs (t, t ^ 1) first (the lower lane keeps the larger half), then the two pairs' halves (lane t
-//: against t ^ 3, element i against M - 1 - i, lanes 0 and 1 keep the larger), then the half-cleaner across the pair
-//: and within each lane
+//: THE QUAD'S MERGE: the four lanes' descending runs made one descending order, lane `t` holding positions `t M` on --
+//: see docs/internals/produce/solve.md#entmax
 template <int M>
 __device__ __forceinline__ void quad_merge(float (&A)[M], int t) {
   float B[M];
@@ -156,10 +154,8 @@ __device__ __forceinline__ void quad_merge(float (&A)[M], int t) {
   clean(A);
 }
 
-//: THE CANDIDATES' EXACT THRESHOLD, `s` the quad's descending order shifted by the row's max (lane `t` its positions
-//: `t M` on), `n_j`, `P_j`, `Q_j` the count, sum and sum of squares of the positions up to `j`: at entmax 1.5 `s_j` is in
-//: the candidates' support when `Q_j + s_j (n_j s_j - 2 P_j) < 4`, at entmax 2 when `1 + n_j s_j - P_j > 0`; the support's
-//: one closed form
+//: THE CANDIDATES' EXACT THRESHOLD from the quad's shifted descending order `s`: their support by its prefix test, then
+//: its closed form -- see docs/internals/produce/solve.md#entmax
 template <int M, int A>
 __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
   constexpr bool kSq = A == kEntmax15;
@@ -250,10 +246,8 @@ __device__ __forceinline__ void accumulate_greatest(float x, float lo, float& n,
 //: THE JUMP PASS'S SIDE: the least member tests a bound left of `tau*`, the greatest non-member one right of it
 enum JumpSide : int { kLeft = 0, kRight };
 
-//: THE JUMP'S PASS: both rows' sums past their bounds and the side's neighbour, two chains each, the shuffles together:
-//: `r[5 j]` to `r[5 j + 4]` the row's count, sum, sum of squares (entmax 1.5), least member and greatest non-member (the
-//: side's alone meaningful). The least starts at 0, the row's max, a member of every support; the greatest below every
-//: value
+//: THE JUMP'S PASS: both rows' sums past their bounds and the side's neighbour, quad-reduced, `r[5 j]` on row `j`'s;
+//: the least member starts at the max (a member of every support), the greatest non-member below every value
 template <int V, int A, int SIDE>
 __device__ __forceinline__ void jump_sums(const float (&d)[2 * V], const float (&lo)[2],
                                           float (&r)[10]) {

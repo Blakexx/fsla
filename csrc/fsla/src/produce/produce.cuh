@@ -34,11 +34,24 @@ constexpr int kMathThreads = 2 * kGroupThreads;
 constexpr int kMathWarps = kMathThreads / 32;
 //: the loader is a warpgroup, so its registers move to the math warpgroups (`setmaxnreg` trades whole warpgroups)
 constexpr int kThreads = kMathThreads + kGroupThreads;
-//: FIXED by the register file: a thread's registers at entry (64K over the CTA's 384 threads, as ptxas rounds them),
-//: the loader's after the trade and each math thread's -- see docs/internals/produce/produce.md#roles
-constexpr int kEntryRegisters = 168, kLoaderRegisters = 40, kMathRegisters = 232;
-static_assert(2 * kMathRegisters + kLoaderRegisters == 3 * kEntryRegisters,
-              "the trade gives what it takes");
+//: FIXED by the loader's one thread of work: its warpgroup's registers a thread after the trade
+constexpr int kLoaderRegisters = 40;
+//: FIXED by the solve: the widest class's 128 accumulators and the solve's working set (its lab arms: 163-212)
+constexpr int kSolveRegisters = 200;
+//: FIXED by the ISA: the most registers a thread holds (255), by `setmaxnreg`'s eights
+constexpr int kMostRegisters = 248;
+
+//: THE REGISTER TRADE: a math thread's share of the card's file -- see docs/internals/produce/produce.md#roles
+template <class Bt, int CTAS>
+struct Registers {
+  static constexpr int kLeft =
+      (Bt::traits.caps.regs_per_sm / CTAS - kGroupThreads * kLoaderRegisters) / kMathThreads / 8
+      * 8;
+  static constexpr int kMath = kLeft < kMostRegisters ? kLeft : kMostRegisters;
+  static_assert(kMath >= kSolveRegisters,
+                "the solve's registers fit one CTA an SM on this card, not CTAS of them");
+};
+
 //: FIXED by the plan's parameter: the levels a plan holds (its `__grid_constant__` arrays)
 constexpr int kMaxLevels = 4;
 //: FIXED by the plan's parameter: the read heads a write head a plan holds
@@ -282,8 +295,7 @@ __device__ __forceinline__ void project(float (&d)[2 * V], unsigned zero) {
   for (int i = 0; i < kValues; ++i) asm volatile("mov.b32 %0, %1;" : "=f"(d[i]) : "r"(zero));
 }
 
-//: A LEVEL JOB'S SOLVE on a math thread's two tokens (`mine` its thread in the warpgroup): its width class's
-//: accumulators (the projection's stub), the pads, the job's activation; each token's scale -- see
+//: A LEVEL JOB'S SOLVE on a math thread's two tokens' accumulators: each token's scale -- see
 //: docs/internals/produce/produce.md#solve
 __device__ __forceinline__ void solve_job(const Plan& p, const Job& job, int mine, unsigned zero,
                                           float (&scale)[2]) {
@@ -432,7 +444,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
     }
   __syncthreads();
   if (tid < kMathThreads) {
-    ops::registers_up<kMathRegisters>();
+    ops::registers_up<Registers<Bt, CTAS>::kMath>();
     math_role<kDepth, LO>(p, share_of(p, it, tid), full, empty, tid % kGroupThreads, live, tr);
   } else {
     ops::registers_down<kLoaderRegisters>();
