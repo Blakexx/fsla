@@ -13,6 +13,10 @@ inputs:
 runs:
   using: composite
   steps:
+    # the runner's received bytes so far (the system's counter, as the transfer action reads it): what checkout cost
+    - name: bytes received so far, after checkout
+      shell: bash
+      run: awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received so far (checkout and job setup): " r " bytes"}' /proc/net/dev
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
     - name: room for the graph's environment
       shell: bash
@@ -53,3 +57,6 @@ runs:
                 "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
         (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))
         PY
+    - name: bytes received so far, after the graph's setup
+      shell: bash
+      run: awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received so far (through the graph action): " r " bytes"}' /proc/net/dev

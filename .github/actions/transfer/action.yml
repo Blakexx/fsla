@@ -20,3 +20,13 @@ runs:
                     sent, recv = int(stats.get("bytesSent", 0)), int(stats.get("bytesRecv", 0))
         print(f"transfer: sent {sent} bytes, received {recv} bytes")
         PY
+    # BY SOURCE: what the fetches are, as the disk holds them -- the repository cache (every downloaded archive, by hash),
+    # each fetched repository's extracted size, and the pinned tools the front door fetches
+    - name: bytes by source
+      shell: bash
+      run: |
+        awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received by the job so far: " r " bytes"}' /proc/net/dev
+        echo "-- repository cache"; du -sb ~/.cache/bazel/_bazel_runner/cache/repos 2>/dev/null
+        echo "-- fsla's tool cache"; du -sb ~/.cache/fsla/build/* ~/.cache/fsla/build/*/* 2>/dev/null | sort -rn | head -15
+        echo "-- fetched repositories (extracted), largest"; du -sb ~/.cache/bazel/_bazel_runner/*/external/* 2>/dev/null | sort -rn | head -30
+        echo "-- largest archives in the repository cache"; find ~/.cache/bazel/_bazel_runner/cache/repos -type f -printf '%s %p\n' 2>/dev/null | sort -rn | head -20
