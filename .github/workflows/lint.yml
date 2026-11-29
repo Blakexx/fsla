@@ -29,7 +29,7 @@ jobs:
       - uses: actions/checkout@v4
       # THE REMOTE EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on the
       # runner). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
-      # test that runs on the runner reads (a tier tagged no-remote-exec) is downloaded as its inputs, and nothing else
+      # test that runs on the runner reads (a check of the commit, tagged local) is downloaded as its inputs, and nothing else
       - uses: ./.github/actions/graph
         with:
           remote_executor: ${{ secrets.REMOTE_EXECUTOR }}
@@ -48,7 +48,7 @@ jobs:
       - uses: actions/checkout@v4
       # THE REMOTE EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on the
       # runner). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
-      # test that runs on the runner reads (a tier tagged no-remote-exec) is downloaded as its inputs, and nothing else
+      # test that runs on the runner reads (a check of the commit, tagged local) is downloaded as its inputs, and nothing else
       - uses: ./.github/actions/graph
         with:
           remote_executor: ${{ secrets.REMOTE_EXECUTOR }}

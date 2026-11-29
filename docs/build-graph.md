@@ -267,15 +267,15 @@ and a remote executor's one equal, which a local and a remote build's logs compa
 - THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all five, with `//tests:lab`; `bazel/defs.bzl`'s
   `pytest_tier`; `//tests:lab`, the lab's and the dev config's unit tests on their own, is in the gate, its checker the
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
-  built library copied into a real tree, a CPU tier outside the sandbox on this machine (its quiet lock lives in `/tmp`), a
+  built library copied into a real tree, a CPU tier in the hermetic sandbox here or on the remote executor, a
   device tier in the hermetic sandbox on every platform (fsla-devtools' README.md#the-local-sandbox). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
   device tier takes the server's GPU (`resources:gpu:1`) and the machine's GPU lock itself; it declares its needs (`sm_90a`),
   which route it to an execution platform that has them and key its pass on that platform ([`testing.md`](testing.md#running-it)).
-  `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. A CPU tier reads the machine's dev config
-  (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment; a
-  device tier reads its platform's backend's, an input (on this machine the locks' keys of its config, on a remote
-  pool's the defaults) and no path of the checkout. A device tier's JIT (Triton compiles its driver's C when a kernel first runs) uses the graph's tools too: `CC` is the registered C toolchain's compiler, `CPATH` the pinned CPython's headers (`//bazel:python_headers`), `TRITON_LIBCUDA_PATH` its backend's driver directory, all inputs or environment of the tier, no compiler, header or `ldconfig` of the machine. Every tier hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
+  `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. A CPU tier reads the machine's dev
+  config, an input (the locks' keys of its config, fsla-devtools' `//platforms:dev_config`), never a path of the checkout
+  or of its environment; a device tier reads its platform's backend's, an input (on this machine the same file, on a
+  remote pool's the defaults) and no path of the checkout. A device tier's JIT (Triton compiles its driver's C when a kernel first runs) uses the graph's tools too: `CC` is the registered C toolchain's compiler, `CPATH` the pinned CPython's headers (`//bazel:python_headers`), `TRITON_LIBCUDA_PATH` its backend's driver directory, all inputs or environment of the tier, no compiler, header or `ldconfig` of the machine. Every tier hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,
   `bazel/defs.bzl`'s `device_lane`, `manual`) runs as a device tier does, passing the toolkit's own compute-sanitizer
   and the built library's extension by their paths, both inputs ([`testing.md`](testing.md#the-sanitizer-lane)).
@@ -352,8 +352,8 @@ names one).
    machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
    and the stamp, the devices and their driver for a device test (mounted into its sandbox on this machine, each mount a
    `host:` entry of fsla-devtools' allowlist with why, with the lock directory it takes the GPU lock in), and the dev
-   config a CPU tier or a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
-   environment; a device tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
+   config a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
+   environment; a test tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
    the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are THE SHELL
    LAYER's, not the machine's (below). A
    toolchain is never a header: a compile drops a declared header it did not read from its key (by its dependency
@@ -393,9 +393,9 @@ names one).
 9. WORKSPACES AND OUTPUT BASES LIVE ON THE LINUX DISK, never under `/mnt` (WSL's Windows mounts: slow, and file
    watching is undefined there).
 10. THE SANDBOX STAYS ON: Bazel 9's hermetic `/tmp` keeps nvcc's temporary files apart, so nothing runs
-    `--spawn_strategy=local` to dodge it. Two kinds of work leave it: the
-    checks of the commit, whose input is the checkout itself (rule 15); and the test
-    tiers, which take the machine's locks in `/tmp`, a sandbox's own.
+    `--spawn_strategy=local` to dodge it. One kind of work leaves it: the
+    checks of the commit, whose input is the checkout itself (rule 15). The test tiers stay in it: the sandbox mounts the
+    lock directory they take the machine's locks in.
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and

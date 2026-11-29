@@ -104,14 +104,13 @@ def tree_part(parts = {}):
     _tree_part(TRACKED, parts)
 
 #: THE TEST TIERS (docs/testing.md#running-it): each tier one target, as pytest runs it, on the environment with the
-#: pinned toolkit the tests compile with (an input, so a new one reruns them); a CPU tier also with the anchor that
-#: resolves to the checkout, where the front door linked the machine's dev config its locks are read from (a device
-#: tier's dev config is its platform's backend's, an input: fsla-devtools' README.md#the-local-sandbox)
+#: pinned toolkit the tests compile with (an input, so a new one reruns them); a tier's dev config is an input, never a path
+#: of the checkout: a CPU tier's the machine's (the locks' keys), a device tier's its platform's backend's
+#: (fsla-devtools' README.md#the-local-sandbox)
 _TIER_TOOLKIT = {
     "nvcc": Label("@cuda_tools//:bin/nvcc"),
     "toolkit": Label("@cuda_tools//:toolkit"),
 }
-_ANCHOR = {"anchor": Label("//:MODULE.bazel")}
 
 #: a device test's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's headers
 _DEVICE = {"python_headers": Label("//bazel:python_headers")}
@@ -121,7 +120,7 @@ def pytest_tier(name, needs = [], **kwargs):
     needs of its execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the
     machine's platforms that has it and keys its pass on that platform; it takes the server's GPU (`resources:gpu:1`),
     and a machine none of whose platforms has it skips it."""
-    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | (_DEVICE if needs else _ANCHOR) | kwargs))
+    _pytest_tier(name = name, venv = VENV, needs = needs, **(_TIER_TOOLKIT | (_DEVICE if needs else {}) | kwargs))
 
 def device_lane(name, cmd, needs, **kwargs):
     """A device lane: a command over the tree and the library on a device, as a device tier runs (routed by its `needs`,
