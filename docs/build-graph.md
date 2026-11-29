@@ -269,7 +269,8 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
   built library copied into a real tree, outside the sandbox (the machine's locks live in `/tmp`). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
-  device tier takes the server's GPU (`resources:gpu:1`), takes the machine's GPU lock itself, and has the devices' identity among its inputs (`@host_gpu`).
+  device tier takes the server's GPU (`resources:gpu:1`), takes the machine's GPU lock itself, and has the devices' identity among its inputs (`@host_gpu`);
+  it declares its needs (`sm_90a`), which route it to an execution platform that has them ([`testing.md`](testing.md#running-it)).
   `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. Every tier reads the machine's dev config
   (its locks) through the checkout's `.bazel/dev-config`, the front door's link, never a path in its environment, and hands its tests the graph's copy of the pinned toolkit (`@cuda_tools`, an input of the tier, so a
   new toolkit reruns it) as `FSLA_CUDA_HOME`, which `dev_config.cuda_home()` returns; outside a tier it asks the graph for the same repository (`bazel query --output=location @cuda_tools//:bin/nvcc`). The sanitizer lane (`//tests:sanitizer`,

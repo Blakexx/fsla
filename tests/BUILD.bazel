@@ -35,6 +35,11 @@ filegroup(
 _PROBE_ARCHS = ["compute_%s:sm_%s" % (arch, arch) for arch in BUILT_ARCHS]
 _PROBE_COPTS = ["-O3", "--expt-relaxed-constexpr"]
 
+#: WHAT A DEVICE TIER NEEDS of its execution platform (fsla-devtools' README.md#gpu-routing): the build's architecture
+#: (`BUILT_ARCHS`, the hopper's `sm_90a` alone), so each runs on the first of the machine's platforms that has one and
+#: fails its analysis, naming the need, on a machine that has none
+_DEVICE_NEEDS = ["sm_%s" % arch for arch in BUILT_ARCHS]
+
 #: the two SASS probes are read, never run, and built for the build's architectures as the others are
 [cuda_unit(
     name = name + "_probe",
@@ -257,6 +262,7 @@ pytest_tier(
     ],
     device = True,
     marks = "cuda",
+    needs = _DEVICE_NEEDS,
     tests = ["tests/unit"],
 )
 
@@ -270,6 +276,7 @@ pytest_tier(
         "@warpline//:facts_files",
     ],
     device = True,
+    needs = _DEVICE_NEEDS,
     tests = ["tests/oracle"],
 )
 
@@ -283,6 +290,7 @@ pytest_tier(
         "@warpline//:facts_files",
     ],
     device = True,
+    needs = _DEVICE_NEEDS,
     tests = ["tests/integration"],
 )
 
@@ -314,6 +322,7 @@ device_lane(
         "//:library",
         "//:tree",
     ],
+    needs = _DEVICE_NEEDS,
     #: the toolkit's own sanitizer, and fsla-devtools' toolkit pin that names its version text
     tools = {
         "@cuda_tools//:compute_sanitizer": "compute-sanitizer",

@@ -299,6 +299,13 @@ refuses one on a command line. A tier runs outside the sandbox, since the locks 
 tier takes the server's GPU (`resources:gpu:1`; the GPU lock holds the machine), and each shard of a CPU tier holds the
 quiet lock shared, as an xdist worker does, so none runs beside a measurement.
 
+**A device tier declares what it needs, never where** (`needs`, fsla-devtools' README.md#gpu-routing): the build's
+architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,
+`integration`, the sanitizer lane and the lab's sanitizer lanes. Each runs on the first of the machine's execution
+platforms that has it: this machine's own device (`host.devices`) first, then a remote GPU pool the dev config declares
+(`host.gpu_platforms`, while `host.remote_executor` is set). On a machine with none (the desk's sm_86, CI's no device)
+the tier fails its analysis naming its need and the machine's platforms; the CPU tiers run anywhere.
+
 **THE `cuda` MARKER IS NOT THE LOCK'S QUESTION.** The marker's job is *collection-time deselection* — it lets the first
 tier avoid initializing a CUDA context at all. It is **not** a device partition: `tests/integration` carries rows that
 launch kernels without being `cuda`-marked, because in that tier a device is the premise rather than a property of a row. So the

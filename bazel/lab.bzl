@@ -216,6 +216,8 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
         device_lane(
             name = "%s.%s" % (name, tool),
             timeout = "long",
+            #: the experiment's architecture: the lane runs on an execution platform that has it
+            needs = [_ARCH],
             cmd = ["python3", "-m", "fsla_devtools.locks.gpu", "--", "{compute-sanitizer}", "--tool", tool,
                    "--error-exitcode", "1", "--show-backtrace", "device", "{%s.%s}" % (name, _ARCH), "--reps", "1"] +
                   (["--blocks", "1"] if tool == "racecheck" else []),

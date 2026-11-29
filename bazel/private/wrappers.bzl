@@ -111,14 +111,18 @@ _TIER_TOOLKIT = {
     "toolkit": Label("@cuda_tools//:toolkit"),
 }
 
-def pytest_tier(name, device = False, **kwargs):
+def pytest_tier(name, device = False, needs = [], **kwargs):
     """A test tier as one target, outside the sandbox: it takes the machine's locks itself (tests/conftest.py); a device
-    tier is keyed on the devices' identity and takes the server's GPU (`resources:gpu:1`)."""
+    tier is keyed on the devices' identity, takes the server's GPU (`resources:gpu:1`) and declares what it needs of its
+    execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the machine's
+    platforms that has it."""
+    if device and not needs:
+        fail("%s: a device tier declares its needs (`needs = [\"sm_90a\"]`)" % name)
     _pytest_tier(name = name, venv = VENV, devices = Label("@host_gpu//:identity.txt") if device else None,
-                 **(_TIER_TOOLKIT | kwargs))
+                 needs = needs, **(_TIER_TOOLKIT | kwargs))
 
-def device_lane(name, cmd, **kwargs):
-    """A device lane: a command over the tree and the library on the machine's device, as a device tier runs, never
-    part of a suite a commit runs (`manual`)."""
-    _device_lane(name = name, cmd = cmd, venv = VENV, devices = Label("@host_gpu//:identity.txt"),
+def device_lane(name, cmd, needs, **kwargs):
+    """A device lane: a command over the tree and the library on the machine's device, as a device tier runs (routed by
+    its `needs`), never part of a suite a commit runs (`manual`)."""
+    _device_lane(name = name, cmd = cmd, venv = VENV, devices = Label("@host_gpu//:identity.txt"), needs = needs,
                  **(_TIER_TOOLKIT | kwargs))
