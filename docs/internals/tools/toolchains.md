@@ -32,10 +32,6 @@ toolkit the checking host has.
 `fsla_cu13/_build_config.py` records the toolchain's name beside its `ptxas`, and `tools/supported.py` writes one README row
 per (toolchain, built architecture).
 
-`built_extension(root)` is the binary a checkout's build produced, `.bazel/bin/fsla_<toolchain>/_C.*so`, inside the binary
-plugin the toolchain's build ships as ([`../../build.md#wheels`](../../build.md#wheels)). It refuses a checkout with none
-or with more than one toolchain's, and the tools that fingerprint or disassemble the binary take it from here.
-
 `sass(cuobjdump, nvdisasm, object)` is the one way a tool reads an object's SASS text: `cuobjdump -sass` with the graph's `nvdisasm` first
 on the search path (cuobjdump runs the disassembler it finds there), so the listing is the pin's, never the machine's; the clock gate,
 the primitives census, the lab's facts and the unit `_sass` targets all read through it.

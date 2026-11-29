@@ -94,8 +94,9 @@ WSL_LIB = "/usr/lib/wsl/lib"
 #: Environment variables one of the tree's processes sets for a child it starts. Never a setting: the parent resolved
 #: the value (from this config or from its own state) and the child must use exactly that value.
 HANDOFFS = {
-    POINTER: "which config directory a child reads (set by a test tier and a check of the commit from the checkout's "
-             "`.bazel/dev-config`, the front door's link, or by a test; never by a setting)",
+    POINTER: "which config directory a child reads (set by a CPU tier and a check of the commit from the checkout's "
+             "`.bazel/dev-config`, the front door's link; by a device tier to its platform's backend's config, an "
+             "input; or by a test; never by a setting)",
     "PYTEST_XDIST_WORKER": "pytest-xdist's worker id",
     "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
                             "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",

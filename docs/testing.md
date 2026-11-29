@@ -373,8 +373,8 @@ publication read before its join, an inner join standing in for an outer one, a 
 `bazel test //tests:sanitizer` runs `tools/sanitize_oracle.py`, passing it the toolkit's own `compute-sanitizer`
 (`@cuda_tools`, the release the library is built by; the script refuses any whose `--version` is not the toolchain
 record's `sanitizer`, and takes none from PATH) and the built library's extension (`//:library`'s `_C.abi3.so`, an
-input, whose toolchain the script holds to the pin's: never the checkout's `.bazel/bin`, which a remote executor's
-input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
+input, whose toolchain the script holds to the pin's, and which it refuses to run without: never the checkout's
+`.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
 a family declared ABSENT (the carry over a whole call: no carry kernel is built) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, under the GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is

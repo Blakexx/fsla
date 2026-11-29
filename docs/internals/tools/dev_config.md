@@ -61,8 +61,10 @@ resolved value and the file it came from ([dev.md](dev.md)).
 `tools/lint/lint_standards.py` enforces this: it checks Python reads through the syntax tree (constants and
 f-string prefixes resolved) and shell expansions.
 - `HANDOFFS`: values one of the tree's own processes passes to a child it starts.
-  - `FSLA_DEV_CONFIG` itself: a test tier and a check of the commit set it from the checkout's `.bazel/dev-config`, the
-    front door's link to the directory it ran with, so no test's key carries the machine's config path.
+  - `FSLA_DEV_CONFIG` itself: a CPU tier and a check of the commit set it from the checkout's `.bazel/dev-config`, the
+    front door's link to the directory it ran with, so no test's key carries the machine's config path; a device tier
+    sets it to its platform's backend's config, an input (on this machine the locks' keys of its config, on a remote
+    pool's none: the defaults), and reads no path of the checkout.
   - The graph's copy of the pinned toolkit a test tier hands its tests (`FSLA_CUDA_HOME`).
   - The root of fsla-devtools' module a test tier hands its tests, whose `pins/` they read (`FSLA_DEVTOOLS`).
   - The directory that holds warpline's Python package, which the `lab` run target hands the lab and the lab's graph
