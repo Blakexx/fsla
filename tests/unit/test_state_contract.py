@@ -14,6 +14,7 @@ through `format_of` and checks it through `StateFormat.check` (asserted structur
 from __future__ import annotations
 
 import inspect
+import types
 
 import pytest
 import torch
@@ -89,6 +90,29 @@ def test_construction_fixes_the_format_and_a_zeroed_plane():
     assert s.format == format_of(ALTERNATING_G4, batch_heads=6, d_v=40)
     assert s.format.DV == 64 and s.format.order == (1, 0) and s.shape == (2, 3, 256, 41)
     assert s._plane.shape == (6, 16, s.format.page_bytes) and not s._plane.any()
+
+
+def test_a_state_is_on_its_planes_device_as_torch_resolved_it(monkeypatch):
+    """A state made on ``"cuda"`` is on its plane's ``cuda:0`` -- the device a call's routing carries -- so the seam's
+    device check admits the routing on the state's own device and still refuses another (no CUDA: the plane's
+    allocation stands in, resolving ``"cuda"`` as torch does on device 0)."""
+    from fsla.engine.facts import planes
+
+    asked = []
+
+    class _Plane:
+        def __init__(self, device):
+            asked.append(device)
+            self.device = torch.device("cuda", 0) if device == torch.device("cuda") else device
+
+    monkeypatch.setattr(planes, "dense_plane", lambda bh, atoms, page_bytes, *, device: _Plane(device))
+    s = fsla.dense_state(ALTERNATING_G4, batch=2, write_heads=3, d_v=40, device="cuda")
+    assert asked == [torch.device("cuda")] and s.device == torch.device("cuda", 0)
+    routes = types.SimpleNamespace(topology=ALTERNATING_G4, batch=2, write_heads=3, device=torch.device("cuda", 0))
+    assert s._entry(routes, d_v=40) is s._plane
+    with pytest.raises(ValueError, match="this state is on cuda:0; the call's routing is on cuda:1"):
+        s._entry(types.SimpleNamespace(**{**vars(routes), "device": torch.device("cuda", 1)}), d_v=40)
+    assert fsla.dense_state(ALTERNATING_G4, batch=1, write_heads=1, d_v=32, device="cpu").device == torch.device("cpu")
 
 
 def test_materialize_undoes_the_storage_order_alone():

@@ -19,7 +19,7 @@ implementation per form, which each takes whatever parameters it needs). The int
 
 | a caller may ask | |
 |---|---|
-| `format`, `shape`, `device` | the descriptor, `[B, H_w, N, cols]`, the state's device |
+| `format`, `shape`, `device` | the descriptor, `[B, H_w, N, cols]`, the state's device: its plane's, as torch resolved it (`"cuda"` is `cuda:0` on device 0, the device a call's tensors carry) |
 | `materialize()`, `clone()` | the logical tensor for the oracle and a test; an eager deep copy |
 
 and the seam the ops take the plane in through, private to the library: `_entry(routes, *, d_v)` checks the call's routing, write heads and value width against the state's

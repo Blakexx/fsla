@@ -168,9 +168,8 @@ def dense_state(routing, *, batch: int, write_heads: int, d_v: int, device) -> D
         if type(value) is not int or value < 1:
             raise ValueError(f"a state's {name} is a positive exact int, got {value!r}")
     fmt = format_of(topology, batch_heads=batch * write_heads, d_v=d_v)
-    device = torch.device(device)
-    plane = dense_plane(batch * write_heads, fmt.atoms_per_bh, fmt.page_bytes, device=device)
-    return DenseState(fmt, (batch, write_heads, fmt.N, d_v + 1), device, plane)
+    plane = dense_plane(batch * write_heads, fmt.atoms_per_bh, fmt.page_bytes, device=torch.device(device))
+    return DenseState(fmt, (batch, write_heads, fmt.N, d_v + 1), plane)
 
 
 class FSLAState(ABC):
@@ -220,16 +219,17 @@ class DenseState(FSLAState):
     """The dense state: one ``[B H_w, N/16, page_bytes]`` plane of the stored page format, mutated in place.
 
     The plane is the whole leaf space, every page resident, zeroed at construction: a call advances it IN PLACE and
-    returns THIS object (docs/internals/state.md#the-dense-continuation). It is made by :func:`dense_state`."""
+    returns THIS object (docs/internals/state.md#the-dense-continuation). It is made by :func:`dense_state`. Its
+    device is its plane's, as torch resolved it (``"cuda"`` made on device 0 is ``cuda:0``, which a call's tensors
+    carry), so a state compares equal to the call's routing on the device it lives on."""
 
-    __slots__ = ("_format", "_shape", "_device", "_plane", "__weakref__")
+    __slots__ = ("_format", "_shape", "_plane", "__weakref__")
 
-    def __init__(self, fmt: StateFormat, shape: tuple[int, int, int, int], device: torch.device,
-                 plane: torch.Tensor) -> None:
-        self._format, self._shape, self._device, self._plane = fmt, shape, device, plane
+    def __init__(self, fmt: StateFormat, shape: tuple[int, int, int, int], plane: torch.Tensor) -> None:
+        self._format, self._shape, self._plane = fmt, shape, plane
 
     def __repr__(self) -> str:
-        return f"DenseState(shape={self._shape}, order={self._format.order}, device={self._device})"
+        return f"DenseState(shape={self._shape}, order={self._format.order}, device={self._plane.device})"
 
     @property
     def format(self) -> StateFormat:
@@ -241,7 +241,7 @@ class DenseState(FSLAState):
 
     @property
     def device(self) -> torch.device:
-        return self._device
+        return self._plane.device
 
     def materialize(self) -> torch.Tensor:
         """`[B, H_w, N, d_v + 1]`, the leaves in the declared level order: the storage order's permutation is undone here
@@ -257,15 +257,15 @@ class DenseState(FSLAState):
         return declared.reshape(self._shape)
 
     def clone(self) -> DenseState:
-        return DenseState(self._format, self._shape, self._device, self._plane.clone())
+        return DenseState(self._format, self._shape, self._plane.clone())
 
     def _entry(self, routes, *, d_v: int) -> torch.Tensor:
         """The plane itself, not a copy, which is what makes a kernel's in-place update the state's update; the call's
         routing, write heads and value width are CHECKED against the format first (docs/internals/state.md#format)."""
         if d_v + 1 != self._shape[3]:
             raise ValueError(f"this state holds d_v={self._shape[3] - 1}; the call presents d_v={d_v}")
-        if routes.device != self._device:
-            raise ValueError(f"this state is on {self._device}; the call's routing is on {routes.device}")
+        if routes.device != self._plane.device:
+            raise ValueError(f"this state is on {self._plane.device}; the call's routing is on {routes.device}")
         self._format.check(format_of(routes.topology,
                                      batch_heads=routes.batch * routes.write_heads, d_v=d_v))
         return self._plane
@@ -280,4 +280,4 @@ class DenseState(FSLAState):
                              f"are one contiguous run; got sequences {batch} and heads {heads}")
         first, last = b0 * H + h0, (b1 - 1) * H + h1
         fmt = dataclasses.replace(self._format, ids=(last - first) * self._format.atoms_per_bh)
-        return DenseState(fmt, (b1 - b0, h1 - h0, N, cols), self._device, self._plane[first:last])
+        return DenseState(fmt, (b1 - b0, h1 - h0, N, cols), self._plane[first:last])
