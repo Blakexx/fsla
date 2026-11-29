@@ -16,6 +16,7 @@
 
 #include "common/arch_runtime.cuh"
 #include "common/build_stamp.cuh"
+#include "common/l2_grain.cuh"
 #include "common/select.cuh"
 #include "common/torch_seam.cuh"
 #include "common/trace.h"
@@ -73,6 +74,8 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("device_card(int device) -> (int, str, int)");
   m.def("csrc_build_stamp() -> int");
   m.def("sm_clock_ghz(int spin_cycles=20000000) -> float");
+  m.def("l2_fetch_grain(int device) -> int");
+  m.def("set_l2_fetch_grain(int bytes, int device) -> ()");
 
   // ---- the producer's solves -----------------------------------------------
   m.def(
@@ -146,6 +149,8 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
 
   m.impl("csrc_build_stamp", TORCH_BOX(&fsla::csrc_build_stamp));
   m.impl("sm_clock_ghz", TORCH_BOX(&fsla::sm_clock_ghz));
+  m.impl("l2_fetch_grain", TORCH_BOX(&fsla::l2_fetch_grain));
+  m.impl("set_l2_fetch_grain", TORCH_BOX(&fsla::set_l2_fetch_grain));
   m.impl("entmax_factor_forward", TORCH_BOX(&fsla::entmax::factor_forward));
   m.impl("entmax_factor_backward", TORCH_BOX(&fsla::entmax::factor_backward));
   m.impl("routing_softmax_forward", TORCH_BOX(&fsla::entmax::softmax_forward));

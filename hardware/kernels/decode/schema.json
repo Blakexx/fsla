@@ -29,6 +29,13 @@
       "doc": "G = H / H_w, the query heads reading each write head (grouped queries): a compiled axis of the arm, the register shape a lane's accumulators take (docs/CONSTITUTION.md#r12)"
     },
     {
+      "name": "l2_fetch_grain",
+      "type": "int",
+      "unit": "bytes",
+      "read": "CALL",
+      "doc": "the L2 fetch grain in force on the call's device when its descriptor is made (fsla.l2_fetch_grain; the caller's process-wide opt-in is fsla.set_l2_fetch_grain): no arm and no launch argument reads it: the descriptor states it so the step's floor and prediction price its bytes at the grain the device fetches at (Blake, 2026-11-29)"
+    },
+    {
       "name": "width_bits_1",
       "type": "int",
       "unit": "log2 of a level's width (0: the call has no such level)",

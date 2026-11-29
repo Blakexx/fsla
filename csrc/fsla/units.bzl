@@ -4,6 +4,7 @@ selection that every kernel's host side calls. The library links them. `tests/un
 
 RUNTIME_UNITS = [
     "src/common/arch_runtime.cu",
+    "src/common/l2_grain.cu",
     "src/common/plan/environment.cu",
     "src/common/select.cu",
 ]

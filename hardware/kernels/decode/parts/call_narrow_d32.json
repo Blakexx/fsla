@@ -24,6 +24,13 @@
         8
       ],
       "declared_by": "the owner, 2026-11-27 (decode decision 3): the group axis is compiled, G in {1, 2, 4, 8}, matching the carry's"
+    },
+    "l2_fetch_grain": {
+      "value": {
+        "lo": 32,
+        "hi": 128
+      },
+      "declared_by": "the owner, 2026-11-29 (docs/api.md#l2-fetch-grain): the grain is 32, 64 or 128 bytes, the caller's process-wide opt-in (fsla.set_l2_fetch_grain refuses any other); one context, since no arm reads it"
     }
   }
 }

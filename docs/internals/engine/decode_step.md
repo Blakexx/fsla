@@ -53,8 +53,9 @@ added to the call that reads a device value, or allocates per step, fails there 
 ## <a id="the-scratch"></a>4. The descriptor and the scratch, and why the scratch is held the way it is
 
 THERE IS NO DECODE PLAN. The decode op builds the validated `Descriptor` itself (`descriptor_of`, over `fsla.ops.produce._decode_descriptor`: every device fact and every call fact,
-immutable, hashable; the key of the scratch), and what the call derives is the descriptor's or the launch function's: the widths, the state's level order and `d_v` are call facts the
-descriptor states and `plan::decode_launch` ([`decode_launch.md`](../common/plan/decode_launch.md)) reads; the per-level row offsets are the launch function's output (the widths'
+immutable, hashable; the key of the scratch), and what the call derives is the descriptor's or the launch function's: the widths, the state's level order and `d_v`
+are call facts the descriptor states and `plan::decode_launch` ([`decode_launch.md`](../common/plan/decode_launch.md)) reads; the L2 fetch grain in force (`fsla.l2_fetch_grain`,
+[`../../api.md#l2-fetch-grain`](../../api.md#l2-fetch-grain)) is a call fact the descriptor states and nothing in the launch reads, the step's floor pricing a cell at it; the per-level row offsets are the launch function's output (the widths'
 prefix sums); `eps` is data and `ctas` a private keyword of the internal `step`. None of that is a derived axis.
 
 `scratch` holds its buffers in one module-level `WeakKeyDictionary` keyed on the sequence's state object, each value a dict keyed by the descriptor; the terminal values beside it

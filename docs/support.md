@@ -10,9 +10,9 @@ fails if it drifts): change the contract, not the table.
 <!-- BEGIN GENERATED: tools/supported.py --contract -->
 **`decode`**
 
-| Compute capability | GPUs | d_v | levels | batch_heads | group | width_bits_1 | width_bits_2 | width_bits_3 | width_bits_4 | stored_level_1 | stored_level_2 | stored_level_3 | stored_level_4 | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..64 | 1, 2, 3, 4 | 1..536870911 | 1, 2, 4, 8 | 4..8 | 0, 4..8 | 0, 4..8 | 0, 4..8 | 1, 1..2, 1..3, 1..4 | 0, 1..2, 1..3, 1..4 | 0, 1..3, 1..4 | 0, 1..4 | `cu13` | ptxas 13.5.37 | built |
+| Compute capability | GPUs | d_v | levels | batch_heads | group | l2_fetch_grain | width_bits_1 | width_bits_2 | width_bits_3 | width_bits_4 | stored_level_1 | stored_level_2 | stored_level_3 | stored_level_4 | Toolchain | Assembler | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `sm_90a` | H100 | 2..64 | 1, 2, 3, 4 | 1..536870911 | 1, 2, 4, 8 | 32..128 | 4..8 | 0, 4..8 | 0, 4..8 | 0, 4..8 | 1, 1..2, 1..3, 1..4 | 0, 1..2, 1..3, 1..4 | 0, 1..3, 1..4 | 0, 1..4 | `cu13` | ptxas 13.5.37 | built |
 
 **`factor_backward`**
 

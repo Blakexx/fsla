@@ -19,7 +19,7 @@ from hardware import registry  # noqa: E402
 #: the largest B times H a decode step serves (docs/api.md#batch-heads)
 BATCH_HEADS_MAX = 536870911
 
-DECODE_CALL = ("d_v", "levels", "batch_heads", "group", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
+DECODE_CALL = ("d_v", "levels", "batch_heads", "group", "l2_fetch_grain", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
                "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")
 PREFILL_CALL = ("d_v", "levels", "decay", "tokens", "batch_heads", "stateful", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
                 "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")

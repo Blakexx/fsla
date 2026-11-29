@@ -25,7 +25,7 @@ FULL_PLAN = ROOT / "csrc" / "fsla" / "decode_plan"
 TOOL = ROOT / "csrc" / "fsla" / "plan_tool_narrowed" / "plan_tool"
 HOPPER = ",".join(f"{k}={v}" for k, v in registry.device_point().items())
 #: the call's facts beside `d_v` and `levels`: a decode step over one batch-head, and the widths and level order of a depth-2 call
-REST = ("batch_heads=1,group=1,width_bits_1=4,width_bits_2=5,width_bits_3=0,width_bits_4=0,"
+REST = ("batch_heads=1,group=1,l2_fetch_grain=64,width_bits_1=4,width_bits_2=5,width_bits_3=0,width_bits_4=0,"
         "stored_level_1=1,stored_level_2=2,stored_level_3=0,stored_level_4=0")
 
 

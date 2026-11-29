@@ -36,7 +36,7 @@ inline constexpr int kDecodeMaxLevels = 4;
 
 //: what the launch takes besides the arm: the compute capability of the build to launch, the CTA's threads, the zero
 //: columns the call's value width is padded by, the device's SMs, each declared level's width (0 beyond the call's
-//: `levels`) and its offset into the flattened per-level rows (the prefix sums of the widths), and the state's level
+//: `levels`) and its offset into the flattened per-level rows (the prefix sums of the widths), the state's level
 //: order: `stored[k]` the declared level (0-based) the state stores at position `k` from the outermost
 struct DecodeArgs {
   int cc;

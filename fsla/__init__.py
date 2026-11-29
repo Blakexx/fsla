@@ -39,6 +39,7 @@ and the op decides how it runs, inside the call.
 | layer | `FSLA`, `LayerContinuation` | STABLE |
 | state | `dense_state(...)`, `FSLAState` | STABLE |
 | segmentation | `SegmentPolicy(max_tokens, max_heads)`, `max_tokens(n)`, `max_memory(bytes)`, `segment_plan(length, policy, *, batch, heads)` | STABLE |
+| the L2 fetch grain | `set_l2_fetch_grain(bytes)`, `l2_fetch_grain(device=None)`: the caller's process-wide opt-in | STABLE |
 | configuration | `Topology`, `softmax()`, `entmax(alpha)`, `tied()` | STABLE |
 | oracle | `naive_fsla` | STABLE signature, EXACT semantics — it is the definition |
 """
@@ -50,6 +51,7 @@ __version__ = "0.1.0.dev0"
 from fsla._state import FSLAState, dense_state
 from fsla.engine.decode_step import decode_step
 from fsla.interface import prefill
+from fsla.l2_grain import l2_fetch_grain, set_l2_fetch_grain
 from fsla.layer import FSLA, LayerContinuation
 from fsla.ops.naive import naive_fsla
 from fsla.routing.decay import ConstantDecay, DecaySource, LearnedDecay
@@ -97,6 +99,9 @@ __all__ = [
     "max_tokens",
     "max_memory",
     "segment_plan",
+    # the L2 fetch grain: the caller's process-wide opt-in, read into decode's descriptor (fsla/l2_grain.py)
+    "set_l2_fetch_grain",
+    "l2_fetch_grain",
     # oracle — ships in the wheel; it is the definition (docs/testing.md)
     "naive_fsla",
     # configuration

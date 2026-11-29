@@ -128,6 +128,24 @@ def test_the_decode_steps_work_is_its_routings_sides_by_grain(warpline):
         decode_step_work.counts(_cell("carry-alt-k4-256x256-T1024-dv128"))
 
 
+def test_the_decode_steps_work_is_priced_at_the_cells_l2_fetch_grain():
+    """A cell that states no grain runs at the device's 64 bytes; at the caller's 32 a scattered leaf moves its sectors
+    alone and a whole atom what it moved; a grain no record measured is refused."""
+    def hbm(cell):
+        return {p["phase"]: p["work"]["hbm"] for p in decode_step_work.work(cell)["phases"]}
+
+    g1 = _cell("carry-alt-k16-256x256-T1024")
+    streams = g1["B"] * g1["H"]
+    assert hbm(g1) == hbm({**g1, "l2_fetch_grain": 64})
+    at32 = hbm({**g1, "l2_fetch_grain": 32})
+    assert at32["phase.write_atoms"] == hbm(g1)["phase.write_atoms"]
+    assert at32["phase.read_leaves"] == {"read": streams * 3840 * 192}
+    g8 = _cell("carry-alt-k16-256x256-T1024", group=8, l2_fetch_grain=32)
+    assert hbm(g8)["phase.write_leaves"] == {"read": streams * 4096 * 316, "write": streams * 4096 * 249}
+    with pytest.raises(ValueError, match="grain 128"):
+        decode_step_work.work({**g1, "l2_fetch_grain": 128})
+
+
 def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(warpline, hardware):
     checkers, declare, floor, manifest = warpline
     _namespace, bounds, _tests, _cells = evaluate()

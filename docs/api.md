@@ -199,6 +199,23 @@ op, never a side effect of a call. See
 No carry kernel is built (`fsla.ops.carry.carry` raises `KernelNotBuilt`), so a prefill does not run
 ([`docs/open-work.md`](open-work.md)).
 
+### <a id="l2-fetch-grain"></a>1.4 The L2 fetch grain: the caller's opt-in, set once
+
+```python
+fsla.set_l2_fetch_grain(bytes: int) -> None      # 32, 64 or 128: every visible device, process-wide
+fsla.l2_fetch_grain(device=None) -> int          # the grain in force on a device, in bytes
+```
+
+The device's L2 fetches from memory in blocks of `cudaLimitMaxL2FetchGranularity` bytes, 64 by default. A decode step's
+scattered leaves are a few bytes each, and each moves its whole block: at a 32-byte grain a scattered read leaf moves 192
+bytes against 272 at 64, which at serving batch is about 12% (`G = 1`) to 14% (`G = 8`) of a step's bytes
+([`internals/decode/decode_floor.md`](internals/decode/decode_floor.md)). THE LIMIT IS PROCESS-WIDE: every kernel the
+process launches on the device after it fetches at that grain, fsla's and every other library's. So NO OP EVER SETS IT
+(Blake, 2026-11-29): a caller opts in once, `fsla.set_l2_fetch_grain(32)`, which sets it on every visible device and refuses any
+grain but 32, 64 or 128. Decode's step reads the grain in force (`fsla.l2_fetch_grain()`, a driver query that touches
+no device memory) into its descriptor as the `l2_fetch_grain` fact, which no arm reads: the step's floor and prediction
+price its bytes at that grain (`measure/floors/decode_step_work.py`).
+
 ## 2. The feature map
 
 ### 2.1 The bundle IS the contract, and it is THE INTERNAL FORMAT

@@ -82,6 +82,8 @@ _LAUNCHLESS = {
     "fsla_trace_bind": "binds the stamped variant's rows to the trace (common/trace.h); the stamped variant's, no kernel is launched",
     "fsla_trace_launches": "lists the launches the stamped variant recorded (common/trace.h); no device work",
     "fsla_trace_write": "writes a launch's rows, held on the host, into the run's record (common/trace.h); no device work",
+    "l2_fetch_grain": "reads a device's L2 fetch grain, a driver limit (common/l2_grain.cu); no device work",
+    "set_l2_fetch_grain": "sets a device's L2 fetch grain, a driver limit (common/l2_grain.cu); no device work",
     "device_card": "admits the device's card (the closed-world checks, common/select.cu) and reads it; no device work",
 }
 

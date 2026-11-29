@@ -15,7 +15,10 @@ of them).
 A written leaf is read, deposited, re-rounded and stored, then read by every head. A read-only leaf is read. Each is in
 a WHOLE ATOM (its page's 16 leaves all touched, the page moved whole) or SCATTERED (one leaf of its page touched, its
 pieces moved alone). The measured costs, by the PIECES ring (the walk's form), at the device's fetch granularity (64
-bytes) and held to 32 bytes (`cudaLimitMaxL2FetchGranularity`, a limit the step sets):
+bytes) and held to 32 bytes (`cudaLimitMaxL2FetchGranularity`, the caller's process-wide opt-in
+`fsla.set_l2_fetch_grain(32)`, which no op sets: Blake, 2026-11-29). The work function prices a cell at the grain it
+states (`l2_fetch_grain`, the fact decode's descriptor reads from the grain in force, `fsla.l2_fetch_grain()`), the
+device's 64 bytes where it states none:
 
 | touched | bytes a unit, 64-byte grain | at the 32-byte grain |
 |---|---|---|
@@ -91,7 +94,7 @@ hi and lo):
 WHICH REGIME FAVOURS WHICH:
 
 - Small batch (1 to ~10 streams), any G: no layout moves a step by more than about 3%. Split stands.
-- Serving batch (~100 to ~1,000 streams): the step setting the 32-byte fetch granularity takes most of what a record
+- Serving batch (~100 to ~1,000 streams): the caller's 32-byte fetch grain takes most of what a record
   would buy, on split's own page: 12% of a G = 1 step's bytes and 14% of a G = 8 step's, against a record's further 2%
   (G 1) and 7% (G 8, the 144-byte record). Without it, a record saves 8% (G 1) and 14% (G 8). Folded is neutral at
   G 1 and costs up to 3% at G 8. Where the scattered leaves bind, these byte shares are upper bounds on time: the walk

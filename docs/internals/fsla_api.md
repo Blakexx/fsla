@@ -38,7 +38,7 @@ reaches into the module itself.
 
 | group | operators |
 |---|---|
-| build, card and clock facts | `csrc_build_stamp`, `device_card`, `sm_clock_ghz` |
+| build, card and clock facts | `csrc_build_stamp`, `device_card`, `sm_clock_ghz`, `l2_fetch_grain`, `set_l2_fetch_grain` |
 | the producer's solves | `entmax_factor_forward`, `entmax_factor_backward`, `routing_softmax_forward`, `routing_softmax_backward` |
 | the prefill's mask-preparation pass | `mask_prepare`, `mask_prepare_bytes` (`mask_prepare(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, Tensor density, Tensor(a!) workspace) -> ()`; `mask_prepare_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int`, `device` the card's index: the op derives the card's window) |
 | the planner's descriptor | `fsla_call_facts`, `fsla_descriptor`, `fsla_owed_kernels` |

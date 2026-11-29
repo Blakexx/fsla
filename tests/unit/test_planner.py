@@ -25,11 +25,11 @@ HOPPER = registry.device_point()
 
 def _full(call: str, kernel: str = "decode") -> str:
     """The call with the facts it does not name given a lawful value: a call over one batch-head, 16-wide levels
-    (`width_bits_k` 4) for the levels it has, stored in the declared order (`stored_level_k` k), one query head a write head (decode's `group`); the prefill's call also has one token and a state."""
+    (`width_bits_k` 4) for the levels it has, stored in the declared order (`stored_level_k` k), one query head a write head (decode's `group`) at the device's own L2 fetch grain (decode's `l2_fetch_grain`); the prefill's call also has one token and a state."""
     named = dict(cell.split("=") for cell in call.split(",") if "=" in cell)
     levels = int(named.get("levels", 0))
     rest = {"batch_heads": 1,
-            **({"tokens": 1, "stateful": 1} if kernel == "prefill" else {"group": 1}),
+            **({"tokens": 1, "stateful": 1} if kernel == "prefill" else {"group": 1, "l2_fetch_grain": 64}),
             **{f"width_bits_{k}": 4 if k <= levels else 0 for k in (1, 2, 3, 4)},
             **{f"stored_level_{k}": k if k <= levels else 0 for k in (1, 2, 3, 4)}}
     return ",".join([call, *(f"{k}={v}" for k, v in rest.items() if k not in named)])
