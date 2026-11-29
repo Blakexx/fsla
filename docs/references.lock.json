@@ -1583,7 +1583,7 @@
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "b461173bc761", "reviewed": true, "sha256": "a4d371714fb4bc69", "target": "docs/build-graph.md#compile"},
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "f2a6f018b375", "reviewed": true, "sha256": "73bc90c61c771bc2", "target": "docs/internals/common/trace.md#the-stamped-variant"},
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "fd50388906a8", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"},
-  {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "267b09934ee0e177", "target": "docs/internals/tools/dev_config.md#bootstrap"},
+  {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "4fedb30f6792", "reviewed": true, "sha256": "ae8f0fc22cd4aad7", "target": "docs/internals/tools/dev_config.md#bootstrap"},
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "07d120f28493", "reviewed": true, "sha256": "bb00888a53c22ef2", "target": "docs/internals/tools/lab.md#graph"},
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "411518f7dc2639c3", "target": "docs/setup.md#the-build-limit"},
   {"doc": "docs/internals/tools/dev_config.md", "pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "", "target": "measure"},
