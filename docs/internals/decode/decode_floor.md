@@ -55,8 +55,10 @@ step's bytes. Evidence for the order's rule; the rule is ruled and not changed h
 ## Whether the step is bandwidth-bound
 
 A step's bytes at the card's read rate are about 0.8 us (G 1) to 1.0 us (G 8) a stream. Its fixed cost, the launch and
-a visit's prologue, is NOT MEASURED on the H100 (about 5.3K cycles a visit's prologue on sm_86, the decode page's
-figure); taken as 3 to 8 us, the bytes equal it at about 4 to 10 streams and are 90% of the step past about 40 to 100.
+a visit's prologue and finish, is MEASURED on the H100 by `decode_step` ([`../../lab/decode_step.md#measured`](../../lab/decode_step.md#measured)):
+13.0 us at the composition that waited its claims and its finish's round trips (4.2 us outside the kernel, a prologue
+of 2,000 to 3,000 cycles), predicted 8.8 us at the composition now (its second run owed); taken as 5 to 13 us, the bytes
+equal it at about 6 to 16 streams and are 90% of the step past about 60 to 160.
 
 - 1 to ~10 streams: the step is bound by its fixed cost and its latency (a stream's 2.7 MB is 20 KB an SM, about one
   ring's flight). The layout moves under a few percent of a step.

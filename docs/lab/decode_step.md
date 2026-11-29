@@ -28,7 +28,7 @@ leaf 272 B. The FLOOR is the written bytes at the copy stream (2,899 GB/s, both 
 the read stream (3,218 GB/s), warpline's `h100-80gb-hbm3` rates. The PREDICTION takes each side at the fraction of its
 floor `decode_ring`'s PIECES rows measured (timing sample `20261128T101237Z-308146-858cf01b`: WRITE_ALL at `G = 1`
 0.89, READ_ONE re-based on 64-byte blocks 0.80), plus a SETUP of 6 us -- a launch and a visit's prologue and finish,
-NOT MEASURED on the H100 (the floor page's 3 to 8 us; the prologue's budget ~1,300 cycles, about 0.7 us: one L2 round
+not measured when this was written (the floor page then took 3 to 8 us; the prologue's budget ~1,300 cycles, about 0.7 us: one L2 round
 trip in the stage, the lists' chunk loads independent, the terms' inverses a table read --
 [`../internals/decode/decode_kernel.md#components`](../internals/decode/decode_kernel.md#components)). The `d_v` 32
 rows' prices are `decode_ring`'s `d_v` 32 rows, measured at `G = 8` alone (WRITE_ALL PIECES 1,570 GB/s, READ_ONE
