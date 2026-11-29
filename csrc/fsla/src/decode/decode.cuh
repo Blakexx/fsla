@@ -60,8 +60,8 @@ inline Divisor divisor_of(int d) {
 struct DecodeParams {
   Span read[kMaxLevels];         // the read side's u8 rows over the H query heads
   Span write[kMaxLevels];        // the write side's over the H_w write heads
-  Span read_scale[kMaxLevels];   // fp32 row maxima, [B, 1, H]
-  Span write_scale[kMaxLevels];  // [B, 1, H_w]
+  Span read_scale[kMaxLevels];   // fp32 row maxima, head-major [B, H, 1]
+  Span write_scale[kMaxLevels];  // [B, H_w, 1]
   Span v;                        // the raw bf16 value, [B, 1, H_w, d_v]
   uint8_t* state;                // [B H_w, atoms, page bytes], in the state's level order
   __nv_bfloat16* y;  // [B H, d_v]: every query head's output, written by its write head's finisher

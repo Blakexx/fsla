@@ -170,7 +170,7 @@ def test_a_grouped_bundle_names_its_query_heads_write_heads_and_group():
     each write head read by H / H_w consecutive query heads."""
     routes = _grouped(4, 2)
     assert (routes.heads, routes.write_heads, routes.group) == (4, 2, 2)
-    assert routes.write[0].scale.shape == (2, 6, 2) and routes.read[0].scale.shape == (2, 6, 4)
+    assert routes.write[0].scale.shape == (2, 2, 6) and routes.read[0].scale.shape == (2, 4, 6)
 
 
 def test_a_grouped_layer_produces_its_read_heads_each_by_its_own_tuple():
@@ -290,7 +290,7 @@ def test_the_value_block_is_the_format_and_its_view_is_the_rounded_projection():
     values = _values(v)
     assert values.data.dtype is torch.bfloat16 and tuple(values.data.shape) == (2, 6, 2, 8)
     assert values.form is quant.VALUES and values.scale.dtype is torch.float32
-    torch.testing.assert_close(values.scale, v.detach().abs().amax(-1).float())
+    torch.testing.assert_close(values.scale, v.detach().abs().amax(-1).float().transpose(1, 2))
     assert values.data.abs().amax(-1).eq(1).all()
     torch.testing.assert_close(values.dequantized().double(), v.detach(), rtol=2.0 ** -8, atol=0)
     values.dequantized().sum().backward()
@@ -399,7 +399,7 @@ def test_the_public_levels_are_the_formats_rows_dequantized():
         assert rows.dtype is torch.uint8 and tuple(rows.shape) == tuple(public.shape)
         assert torch.equal(rows.amax(dim=-1), torch.full_like(rows.amax(dim=-1), 255)), (
             f"level {level}'s rows are not unit-max")
-        assert torch.allclose((rows.float() / 255 * scale.unsqueeze(-1)).to(public.dtype), public.detach()), (
+        assert torch.allclose((rows.float() / 255 * scale.transpose(1, 2).unsqueeze(-1)).to(public.dtype), public.detach()), (
             f"level {level}'s public level is not its rows dequantized")
 
 

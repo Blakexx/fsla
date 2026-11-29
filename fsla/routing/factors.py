@@ -38,7 +38,7 @@ class RouteFactors:
     ``read``/``write``: one :class:`~fsla.routing.quant.ScaledBlock` in the ``ROWS`` form a level, ``[B, T, H, width_l]``
     read and ``[B, T, H_w, width_l]`` write (``H_w`` write heads, each read by ``H / H_w`` consecutive query heads), each
     row UNIT-MAX -- u8 with its largest digit at 255, at every level, a zero a zero -- and its scale the row's max, fp32
-    at its side's prefix. An all-zero row is a dead token at that level. Whatever magnitude a level carries, a
+    head-major ``[B, H, T]`` (``H_w`` on the write side). An all-zero row is a dead token at that level. Whatever magnitude a level carries, a
     producer's gain included, is in its scale; no level need sum to 1 (docs/CONSTITUTION.md#r23). A side's shared scale
     is the product of its levels'. A block's ``source`` is the producer's floating level, held ONLY when it requires a
     gradient -- the straight-through gradient's anchor for :meth:`dequantized` -- so an inference bundle holds the rows
@@ -141,7 +141,7 @@ class RouteFactors:
         return self.side(side)[level].data
 
     def scales(self, side: str) -> tuple[torch.Tensor, ...]:
-        """``side``'s scales, fp32 ``[B, T, H]`` a level."""
+        """``side``'s scales, fp32 ``[B, H, T]`` a level, head-major."""
         return tuple(block.scale for block in self.side(side))
 
     @property

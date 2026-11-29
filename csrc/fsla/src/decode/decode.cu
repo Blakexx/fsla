@@ -77,13 +77,13 @@ Span span_of(const Tensor& t, int64_t B, int64_t heads, int64_t width, const cha
   return span_from(t, {B, heads, width}, {t.stride(0), t.stride(2), t.stride(3)}, name);
 }
 
-//: a `[B, 1, heads]` fp32 scale's view
+//: a head-major `[B, heads, 1]` fp32 scale's view
 Span scale_of(const Tensor& t, int64_t B, int64_t heads, const char* name) {
   STD_TORCH_CHECK(t.is_cuda() && t.scalar_type() == Dtype::Float && t.dim() == 3 && t.size(0) == B
-                      && t.size(1) == 1 && t.size(2) == heads,
-                  name, " must be a CUDA fp32 [", B, ", 1, ", heads, "] tensor, got ",
+                      && t.size(1) == heads && t.size(2) == 1,
+                  name, " must be a CUDA fp32 [", B, ", ", heads, ", 1] tensor (head-major), got ",
                   shape(t.sizes()));
-  return span_from(t, {B, heads, 1}, {t.stride(0), t.stride(2), 0}, name);
+  return span_from(t, {B, heads, 1}, {t.stride(0), t.stride(1), 0}, name);
 }
 
 }  // namespace detail

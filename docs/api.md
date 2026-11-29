@@ -241,7 +241,7 @@ a dead digit). Why this order: a CTA reads a (sequence, head)'s level a tile at 
 a tile is one contiguous run (the intra stages a tile's level as one copy so, against 16 strided ones token-major:
 [`intra_window`](lab/intra_window.md)); a block is the 16 bytes a token's integer step reads; and the producer's warpgroup
 writes one tile, a contiguous run of `ceil(width / 16)` KB, with no word or line shared with another CTA
-([`produce.md`](internals/produce/produce.md#plan)). The scale stays token-major, fp32 `[B, T, H]`. Every level is stored as rows, once (ruled 2026-10-01: the
+([`produce.md`](internals/produce/produce.md#plan)). <a id="head-major-scales"></a>THE SCALES ARE HEAD-MAJOR, fp32 `[B, H, T]` (`H_w` on the write side), a (sequence, head)'s scales one contiguous run (the owner's ruling of 2026-11-28: the scales' layout a free axis, the fastest where no consumer is slower): the producer writes a share's scales as whole 32-byte sectors, ~36 us of its 161 at the cell faster than token-major ([`write_pattern`](lab/write_pattern.md), [`produce_skeleton`](lab/produce_skeleton.md)), and the readout's reader factor reads them no slower, a view of their product ([`reader_factor`](lab/reader_factor.md)); decode reads a token's scale `[B, H, 1]` through its strides. Every level is stored as rows, once (ruled 2026-10-01: the
 intra and decode read rows, and the carry reads rows through the words the masks are prepared into). The bundle carries NO liveness: which
 digits are live is the masks' (§2.6), supplied beside the rows and never derived from them or from the activations.
 NOT BUILT: the bundle's reference path (`fsla/routing/quant.py`'s `aligned_rows`) still holds the rows `[B, T, H, width]`
@@ -249,7 +249,7 @@ token-major; the tile-major form [above](#tile-major) is the producer's
 ([`ARCHITECTURE.md` §1](ARCHITECTURE.md#1-what-the-kernel-computes)), and the bundle takes it with the producer's launch.
 <a id="grouped-queries"></a>
 GROUPED QUERIES: the read side is the `H` query heads' (`heads`), the write side the `H_w` write heads' (`write_heads`):
-its rows and scales (`[B, T, H_w]`), and with it the values, the decay dials and the state. `H_w` divides
+its rows (`[B, T, H_w, width]`) and scales (`[B, H_w, T]`), and with it the values, the decay dials and the state. `H_w` divides
 `H`, and query head `h` reads write head `h // group` (`group = H / H_w`, consecutive: PyTorch SDPA's `enable_gqa`
 order); `H_w = H` is the ungrouped layer. The oracle reads grouped bundles (`tests/oracle/test_oracle_grouped.py`: a
 grouped run is the ungrouped run with each write head's side repeated for its query heads). Query head `w * G + g` is READ HEAD `g` of
@@ -312,7 +312,7 @@ VALUES `v` ARE RAW BF16, `v_proj`'s output as it is: no scale a token and no uni
 class FlashAttention's values have (the owner, 2026-11-28: "everyone uses bf16 right. lets just be simple and use raw
 bf16"). ONE type holds every scaled block, `fsla.ScaledBlock(data, scale, form, source=None)`
 (`fsla/routing/quant.py`): a routing level-side's rows (form `ROWS`), `[B, T, H, width]` rows and
-`[B, T, H]` scales, checked for structure (dtype, shapes, device, the alignment law where the form states it) and never for values. The form
+`[B, H, T]` scales (head-major), checked for structure (dtype, shapes, device, the alignment law where the form states it) and never for values. The form
 is `fsla.routing.quant`'s `Form`, quantizing into and dequantizing out of it written once on it
 (`ScaledBlock.quantize(x, form)`, `ScaledBlock.dequantized()`), and the factory refuses an entry its form does not
 hold -- a negative or non-finite routing level -- with one host read a call. NOT BUILT: the values' `VALUES` form
@@ -509,7 +509,7 @@ Each read head's level is its own: one head's level may be absent and 255 while 
 density byte; a (head, level) that
 can make zeros (entmax, and an opaque level) always gets its mask, however dense its data turns out, and where its count rounds to 255 it is computed
 densely too, which is exact (the owner: "It's fine if we mark something as dense when it's possible it's like 99.99 due to rounding or whatever ... the non zero flag is also data, and in this case there is no mask to disagree with"). The kernels are not built. The oracle multiplies nothing for an absent entry. The rows, scales and values need no conversion: the producer already emits them as the consumers read them
-(u8 `[B, T, H, width_l]` rows and fp32 `[B, T, H]` scales, raw bf16 `[B, T, H_w, d_v]` values).
+(u8 `[B, T, H, width_l]` rows and fp32 `[B, H, T]` scales, raw bf16 `[B, T, H_w, d_v]` values).
 
 **The density is the prefill's own input, beside the masks** (the owner, 2026-11-24: "I almost think weights should be outside the masks? They
 need not be coupled, and are independent variables really. Someone may want to give crazy weights as some experiment. No reason we need to stop

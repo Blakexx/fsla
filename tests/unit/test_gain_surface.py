@@ -97,7 +97,7 @@ def test_the_gain_is_write_level_0s_scale_and_there_is_never_a_read_gain():
     layer = _layer(gain=True)
     gain, with_gain, without = _gain(layer, x)
     assert not hasattr(with_gain, "g_write") and not hasattr(with_gain, "g_read")
-    assert gain.shape == (2, 6, _H) and bool((gain > 0).all()) and float((gain - 1).abs().max()) > 1e-2
+    assert gain.shape == (2, _H, 6) and bool((gain > 0).all()) and float((gain - 1).abs().max()) > 1e-2
     for name in ("rows_read", "rows_write", "scales_read"):
         for level, (a, b) in enumerate(zip(_side(with_gain, name), _side(without, name))):
             assert torch.equal(a, b), f"the gain reached {name}[{level}]"
@@ -145,7 +145,7 @@ def test_the_side_gain_bias_init_places_the_zero_logit_gain():
     with torch.no_grad():
         layer.route_W.zero_()
     gain, _, _ = _gain(layer, torch.randn(1, 3, _HIDDEN, dtype=torch.float64))
-    torch.testing.assert_close(gain, torch.ones(1, 3, _H), rtol=1e-6, atol=1e-6)
+    torch.testing.assert_close(gain, torch.ones(1, _H, 3), rtol=1e-6, atol=1e-6)
 
 
 def test_one_bias_a_column_the_routing_bias_never_reaches_the_gain():
@@ -157,4 +157,4 @@ def test_one_bias_a_column_the_routing_bias_never_reaches_the_gain():
         layer.route_W.zero_()
         layer.route_bias.fill_(3.0)
     gain, _, _ = _gain(layer, torch.randn(1, 3, _HIDDEN, dtype=torch.float64))
-    torch.testing.assert_close(gain, torch.ones(1, 3, _H), rtol=1e-6, atol=1e-6)
+    torch.testing.assert_close(gain, torch.ones(1, _H, 3), rtol=1e-6, atol=1e-6)

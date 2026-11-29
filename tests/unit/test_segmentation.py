@@ -153,7 +153,7 @@ def _routing(sparse: tuple[str | None, str | None] = ("write", "read"), widths: 
 
 
 def _block_tensors(routes, values):
-    """The rows, scales and values a step holds, ``[B, T, H, ...]`` each."""
+    """The rows, scales and values a step holds: the rows and values ``[B, T, H, ...]``, the scales ``[B, H, T]``."""
     return [*routes.read_rows, *routes.write_rows, *routes.scales("read"), *routes.scales("write"), values.data,
             values.scale]
 
@@ -304,13 +304,14 @@ def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_i
 
 def _leaves(bundle, group: int) -> list[tuple[torch.Tensor | None, int, int]]:
     """Every tensor of a ``(routes, values, masks)`` bundle with its head axis and its heads a write head (``group`` on
-    the read side, the query heads'): the rows, scales and values are ``[B, T, H, ...]``, the masks ``[B, H, words,
-    width]``."""
+    the read side, the query heads'): the rows and values are ``[B, T, H, ...]``, the scales ``[B, H, T]`` (head-major)
+    and the masks ``[B, H, words, width]``."""
     routes, values, masks = bundle
     D = routes.topology.D
     tokens = _block_tensors(routes, values)
     per = [group] * D + [1] * D + [group] * D + [1] * D + [1, 1]
-    return ([(t, 2, p) for t, p in zip(tokens, per, strict=True)]
+    axes = [2] * 2 * D + [1] * 2 * D + [2, 1]
+    return ([(t, a, p) for t, a, p in zip(tokens, axes, per, strict=True)]
             + [(m, 1, group) for m in masks.read] + [(m, 1, 1) for m in masks.write])
 
 

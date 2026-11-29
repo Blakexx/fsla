@@ -55,7 +55,10 @@ layout an integer step reads -- since the intra stages a tile's level as one cop
 otherwise ([`intra_window`](lab/intra_window.md)), and the carry reads a level in pieces of at most 16 bytes. The
 VALUES STAY TOKEN-MAJOR, MEASURED on both readers: the carry's producers read a token's values as one run and lose
 most of a window to them tile-major (12,201 cycles a window against 6,590, and 48,903 against 16,385 once-read:
-[`carry_window`](lab/carry_window.md)), where the intra's window moves 5% with their order.
+[`carry_window`](lab/carry_window.md)), where the intra's window moves 5% with their order. A level-side's SCALES ARE
+HEAD-MAJOR, fp32 `[B, H, T]`, MEASURED on the writer and the reader: the producer writes a share's scales as whole
+sectors, ~36 us of its cell faster than token-major ([`write_pattern`](lab/write_pattern.md)), and the readout's reader
+factor reads them no slower ([`reader_factor`](lab/reader_factor.md); [`api.md`](api.md#head-major-scales)).
 
 **Declared arithmetic, per kernel.** Every kernel's arithmetic is declared and mirrored by its gate's reference: every
 accumulation fp32 or an exact integer -- but the output's sum across CTAs, fp32 or f16 as the device chooses a call

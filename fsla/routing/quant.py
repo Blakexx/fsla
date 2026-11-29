@@ -129,7 +129,8 @@ def _described(t) -> str:
 @dataclass(frozen=True, slots=True)
 class ScaledBlock:
     """ONE SCALED BLOCK: ``data`` ``[B, T, H, width]`` unit-max rows in ``form``'s storage type, ``scale`` fp32
-    ``[B, T, H]`` each row's max, and ``source`` the floating original, held ONLY when it requires a gradient (the
+    ``[B, H, T]`` each row's max HEAD-MAJOR (a (sequence, head)'s scales one contiguous run, the producer's form:
+    docs/api.md section 2.1), and ``source`` the floating original, held ONLY when it requires a gradient (the
     straight-through anchor of :meth:`dequantized`), ``None`` otherwise. A routing level's rows on either side (``ROWS``)
     and a token's values (``VALUES``) are each one. ``__post_init__`` checks the structure -- dtype, shapes, one device,
     the alignment law where the form states it -- and never a value: :meth:`quantize` is what refuses an entry the form
@@ -147,9 +148,10 @@ class ScaledBlock:
         if not isinstance(data, torch.Tensor) or data.ndim != 4 or data.dtype is not self.form.dtype:
             raise ValueError(f"ScaledBlock.data is the {self.form.name} form's {self.form.dtype} [B, T, H, width] rows, "
                              f"got {_described(data)}")
+        B, T, H = data.shape[:3]
         if (not isinstance(self.scale, torch.Tensor) or self.scale.dtype is not torch.float32
-                or tuple(self.scale.shape) != tuple(data.shape[:3])):
-            raise ValueError(f"ScaledBlock.scale is the rows' maxima, fp32 [B, T, H]={tuple(data.shape[:3])}, "
+                or tuple(self.scale.shape) != (B, H, T)):
+            raise ValueError(f"ScaledBlock.scale is the rows' maxima head-major, fp32 [B, H, T]={(B, H, T)}, "
                              f"got {_described(self.scale)}")
         if self.source is not None and tuple(self.source.shape) != tuple(data.shape):
             raise ValueError(f"ScaledBlock.source is the rows' floating original, {tuple(data.shape)}, "
@@ -171,12 +173,12 @@ class ScaledBlock:
             raise ValueError(f"a scaled block quantizes a floating [B, T, H, width] tensor, got {_described(x)}")
         data, scale = form.quantize(x, checked=checked)
         source = x if torch.is_grad_enabled() and x.requires_grad else None
-        return cls(data=data, scale=scale, form=form, source=source)
+        return cls(data=data, scale=scale.transpose(1, 2).contiguous(), form=form, source=source)
 
     def dequantized(self) -> torch.Tensor:
         """The block as fp32, ``data / top x scale``, computed at the call; with a ``source`` the original's gradient
         steps straight through the rounding. A consumer still computing on floats calls this at its seam."""
-        exact = self.form.dequantize(self.data, self.scale)
+        exact = self.form.dequantize(self.data, self.scale.transpose(1, 2))
         return exact if self.source is None else straight_through(self.source, exact)
 
     @property

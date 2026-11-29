@@ -38,7 +38,7 @@ can silently disagree about. It is bound because a Python-side recomputation of 
 
 <a id="the-step"></a><a id="note-l43"></a>`fsla_decode_forward` is the single data-plane entry and launches ONE kernel. Its signature is `(read, write,
 read_scale, write_scale, v, state, yacc, queue, ctas, eps, descriptor)`. Its operands are the caller's RAW `[B, 1, H, *]` views — `read`,
-`write` and their scales, and the raw bf16 `v` — because the step takes no masks and has no operand plane to hand its digits through. `heads` is not an
+`write` and the raw bf16 `v` — and their scales' `[B, H, 1]` (head-major, [`api.md` §2.1](../../api.md#head-major-scales)), because the step takes no masks and has no operand plane to hand its digits through. `heads` is not an
 argument: the read rows' own shape carries `H`, `v`'s carries `H_w`. The level widths, their row offsets and the stored levels come from the launch
 function, so the entry takes none of them. Its argument checks are [`decode.md#launch`](decode.md#launch).
 
