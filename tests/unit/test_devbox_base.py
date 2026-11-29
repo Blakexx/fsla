@@ -1,7 +1,7 @@
-"""The pinned devbox_base image is the hermetic sandbox's shell layer (fsla-devtools' pins/devbox_base_pin.json,
-FSLA_DEVTOOLS the module's root; fsla_devtools.shell_layer): MODULE.bazel's `devbox_base` names the image, by the digest
-and for the platform, whose shell, coreutils and C library every sandboxed action runs on, so the remote executor that
-runs an action in it (.github/actions/graph) and the sandbox run on one glibc. No CUDA, no GPU."""
+"""The pinned devbox_base image is every worker's action environment (fsla-devtools' pins/devbox_base_pin.json,
+FSLA_DEVTOOLS the module's root; fsla_devtools.graph.worker): MODULE.bazel's `devbox_base` names the image, by the digest
+and for the platform, whose shell, coreutils and C library every action runs on, on the router's workers and on
+BuildBuddy (.github/actions/graph), so every executor runs on one glibc. No CUDA, no GPU."""
 from __future__ import annotations
 
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_devbox_base_is_the_shell_layer_s_image():
+def test_devbox_base_is_the_action_environment_s_image():
     pin = json.loads((Path(os.environ["FSLA_DEVTOOLS"]) / "pins" / "devbox_base_pin.json").read_text())
     pull = re.search(r'oci\.pull\(\s*name = "devbox_base",(.*?)\n\)', (ROOT / "MODULE.bazel").read_text(), re.S).group(1)
     assert re.search(r'digest = "([^"]+)"', pull).group(1) == pin["digest"]

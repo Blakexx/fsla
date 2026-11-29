@@ -89,8 +89,9 @@ def _pinned():
 #: `@nsight_compute`); empty where the driver runs from `//tools:lab`, which hands no build
 HANDED: dict[str, object] = {}
 
-#: THE MARK of a platform that holds the device for its action (fsla-devtools' `device.bzl` `HELD`): an executor's,
-#: whose resources admit one exclusive step at a time; on this machine's own platform a row's action takes the GPU lock
+#: THE MARK of a step that holds the device for its action (fsla-devtools' `device.bzl` `HELD`): on every platform the
+#: worker's entrypoint holds the card's GPU lock for the row's step (`step`, fsla-devtools' README.md#the-one-worker), so
+#: the row takes no lock of its own
 HELD = "FSLA_GPU_LOCK_HELD"
 
 

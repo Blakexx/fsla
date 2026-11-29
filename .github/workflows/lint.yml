@@ -1,5 +1,5 @@
 # CPU CI: the commit gate's checks, and the CPU test tier, each on a fresh runner, through the graph exactly as a developer's machine runs them
-# (docs/build-graph.md#checks): the pinned bazelisk, then the checks. It needs no GPU and no Docker -- the device tiers need a device.
+# (docs/build-graph.md#checks): the pinned bazelisk, then the checks. It needs no GPU -- the device tiers need a device -- and Docker only for a fork's run, whose router is the runner's own worker.
 #
 # The GPU arm (the tiered suite against a real device, and the build that produces the binary it runs on) is declared
 # here as a CONCURRENCY GROUP and nothing else. This repository has no GPU runner attached, and a job that silently
@@ -20,14 +20,14 @@ concurrency:
 
 jobs:
   gate:
-    # ANY RUNNER IMAGE: the hermetic sandbox mounts no file of the runner's, only the shell layer (.bazelrc: the pinned dev
-    # box base's exact files, which the front door composes), so 26.04's uutils coreutils (what `ubuntu-latest` gives since
-    # 2026-11-29) reach no action
+    # ANY RUNNER IMAGE: every action runs on the router's workers, in the pinned action environment's image (BuildBuddy's,
+    # or the runner's own worker container), never on the runner's files, so 26.04's uutils coreutils (what
+    # `ubuntu-latest` gives since 2026-11-29) reach no action
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # THE REMOTE EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on the
-      # runner). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
+      # THE ROUTER'S EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on
+      # the runner's own worker). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
       # test that runs on the runner reads (a check of the commit, tagged local) is downloaded as its inputs, and nothing else
       - uses: ./.github/actions/graph
         with:
@@ -45,8 +45,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      # THE REMOTE EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on the
-      # runner). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
+      # THE ROUTER'S EXECUTOR AND CACHE: the repository secrets, which a pull request from a fork does not get (it builds on
+      # the runner's own worker). Build without the bytes (`--remote_download_minimal`): only the test results and logs come down; what a
       # test that runs on the runner reads (a check of the commit, tagged local) is downloaded as its inputs, and nothing else
       - uses: ./.github/actions/graph
         with:

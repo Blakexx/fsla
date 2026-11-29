@@ -339,7 +339,7 @@ A STORE TARGET (fsla-devtools' `results_store`) records a build output: `bazel b
 sample at the store target's own label, of the record its semantics key -- the source's label, the file's name, an
 instrument's arguments and the content digest of every input it depends on (an instrument's tool, files and
 environment; the `inputs` it names) -- with the stamped commit as its provenance, through THE STORE STEP, the one action
-that writes into the store: it runs in this machine's hermetic sandbox, where the store's `records/` is mounted at a
+that writes into the store: it runs in Bazel's linux-sandbox on this machine's own platform, where the store's `records/` is mounted at a
 fixed path, the one host directory it writes (fsla-devtools' README.md#the-store-step), and asks the store first: when the record
 already holds this outcome nothing is stored, so a second build stores nothing. A refusal is stored as a failed sample
 naming why. A store target is `manual` (a pattern never stores) and compatible only where the dev config names a store;

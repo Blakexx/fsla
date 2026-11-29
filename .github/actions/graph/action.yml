@@ -5,10 +5,10 @@ name: the graph on a fresh runner
 description: room for the environment, the pinned bazelisk on PATH
 inputs:
   remote_executor:
-    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty (a fork's pull request) builds on the runner
+    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty (a fork's pull request) builds on the runner's own workers
     default: ''
   remote_key:
-    description: the remote executor's API key (the REMOTE_KEY secret); empty builds on the runner
+    description: the remote executor's API key (the REMOTE_KEY secret); empty builds on the runner's own workers
     default: ''
 runs:
   using: composite
@@ -19,23 +19,23 @@ runs:
       run: |
         awk -F'[: ]+' '$2 != "lo" && NF > 10 && $2 ~ /^[a-z]/ {r += $3} END {print "received so far (checkout and job setup): " r " bytes"}' /proc/net/dev
     # THE FETCHES, KEPT IN THE ACTIONS CACHE (never the remote executor's cache): the repository cache's downloaded archives (the
-    # lock's wheels, the toolchains: Bazel finds each by its hash, so a restored archive is never fetched), the shell layer's
-    # image and bazelisk's Bazel binary. One entry a job and lock, so a job restores only what it fetches.
+    # lock's wheels, the toolchains: Bazel finds each by its hash, so a restored archive is never fetched) and bazelisk's
+    # Bazel binary. One entry a job and lock, so a job restores only what it fetches.
     - name: the fetches, from the Actions cache
       uses: actions/cache@v4
       with:
         path: |
           ~/.cache/fsla/build/bazel/repository/content_addressable
-          ~/.cache/fsla/build/shell/image
           ~/.cache/bazelisk
         key: fetches-${{ github.job }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'requirements.lock') }}
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
     - name: room for the graph's environment
       shell: bash
       run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-    # the hermetic sandbox (.bazelrc: linux-sandbox, hermetic) needs unprivileged user namespaces, which Ubuntu's
-    # runner image restricts through AppArmor; without this Bazel registers no `linux-sandbox` strategy
-    - name: unprivileged user namespaces, for the hermetic sandbox
+    # BAZEL'S LINUX-SANDBOX for this machine's own platform's actions (the `local` platform's one strategy) needs
+    # unprivileged user namespaces, which Ubuntu's runner image restricts through AppArmor; without it Bazel registers no
+    # `linux-sandbox` strategy and refuses the platform's rc line
+    - name: unprivileged user namespaces, for the local platform's sandbox
       shell: bash
       run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
     - name: the pinned bazelisk, on PATH
@@ -43,29 +43,40 @@ runs:
       run: |
         python3 bazel/bazel --bootstrap
         python3 bazel/bazel --bootstrap --bin-dir >> "$GITHUB_PATH"
-    # THE REMOTE EXECUTOR AND CACHE, as the desk has them (fsla-devtools' README, "Remote execution and build without the
-    # bytes"): the dev config's `host` section, which the front door reads, with the key as a mode-0600 file the credential
-    # helper hands Bazel, so no key is in an rc, a command line or a log. The address and key are repository secrets and no
-    # file names the service; a pull request from a fork has no secrets and builds on the runner, as before. The executor's
-    # image is the dev box base this tree pins (MODULE.bazel's `devbox_base`), so a remote action and a local one run on one glibc.
-    - name: the remote executor and cache, from the repository secrets
-      if: inputs.remote_executor != '' && inputs.remote_key != ''
+    # THE ROUTER, the one build path (fsla-devtools' README, "The router"): the dev config's `host` section, which the front
+    # door reads. With the repository secrets, BuildBuddy is the router's executor and its last cache tier, the key a
+    # mode-0600 file the credential helper hands Bazel and NativeLink reads through a pipe, so no key is in an rc, a command
+    # line or a log, and no file names the service; the executor's image is the action environment this tree pins
+    # (MODULE.bazel's `devbox_base`). Without them (a fork's pull request) the router is local-only: the runner's own worker,
+    # in the one image's container, the hardened container alone (the runner's AppArmor refuses linux-sandbox's namespaces
+    # in a container without the box's profile)
+    - name: the router, from the repository secrets
       shell: bash
       env:
         REMOTE_EXECUTOR: ${{ inputs.remote_executor }}
         REMOTE_KEY: ${{ inputs.remote_key }}
       run: |
-        echo "::add-mask::$REMOTE_EXECUTOR"
-        echo "::add-mask::$REMOTE_KEY"
-        mkdir -p ~/.config/fsla
-        (umask 077; printf '%s' "$REMOTE_KEY" > "$RUNNER_TEMP/remote.key")
+        mkdir -p ~/.config/fsla ~/.cache/fsla/nativelink
+        if [ -n "$REMOTE_EXECUTOR" ] && [ -n "$REMOTE_KEY" ]; then
+          echo "::add-mask::$REMOTE_EXECUTOR"
+          echo "::add-mask::$REMOTE_KEY"
+          (umask 077; printf '%s' "$REMOTE_KEY" > "$RUNNER_TEMP/remote.key")
+        fi
         python3 -I - <<'PY'
         import json, os, re
         from pathlib import Path
         module = Path("MODULE.bazel").read_text()
         pull = re.search(r'oci\.pull\(\s*name = "devbox_base",\s*digest = "(sha256:[0-9a-f]{64})",\s*image = "([^"]+)"', module)
-        host = {"remote_executor": os.environ["REMOTE_EXECUTOR"],
-                "buildbuddy_key_file": os.path.join(os.environ["RUNNER_TEMP"], "remote.key"),
+        ssd = {"name": "ssd", "path": "~/.cache/fsla/nativelink", "size_gb": 10}
+        if os.environ.get("REMOTE_EXECUTOR") and os.environ.get("REMOTE_KEY"):
+            bb = {"key_file": os.path.join(os.environ["RUNNER_TEMP"], "remote.key"), "endpoint": os.environ["REMOTE_EXECUTOR"]}
+            router = {"cache": [ssd, {"name": "buildbuddy", "buildbuddy": bb}],
+                      "desk": {"reads": ["ssd", "buildbuddy"], "writes": ["ssd"]},
+                      "executors": [{"buildbuddy": bb, "platforms": ["host"], "reads": ["buildbuddy"], "writes": ["buildbuddy"]}]}
+        else:
+            router = {"cache": [ssd], "desk": {"reads": ["ssd"], "writes": ["ssd"], "platforms": ["host"], "sandbox": []},
+                      "executors": []}
+        host = {"router": router,
                 "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
         (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))
         PY

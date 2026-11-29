@@ -300,8 +300,8 @@ No row locks the clock (only warpline's sampled layer and an isolation session d
 figures are the device's own clocks and counters. A device action resolves to a platform whose need set holds its needs and
 nowhere else -- the router places it on a provider's box at dispatch (fsla-devtools' placement) -- and a machine that serves no
 platform for them refuses the row by name (`no_platform_serves_sm_90a+gpu_exclusive`, the front door naming the machine's
-platforms). On an executor's platform the device is the platform's (`FSLA_GPU_LOCK_HELD=platform`); on this machine's own a row
-takes the GPU lock exclusive itself (`fsla_devtools.locks.gpu`, through the host agent). In the hermetic sandbox a row reads the
+platforms). On every platform the row's step holds its card's GPU lock, exclusive where its platform asks the card to
+itself, from the worker's entrypoint (`FSLA_GPU_LOCK_HELD=step`: fsla-devtools' README.md#the-one-worker). In its sandbox a row reads the
 driver's version and the GPU's utilization through the driver's management library (`libnvidia-ml`, which the platform mounts with
 the driver): no `nvidia-smi` is there. Every row action takes the experiment's validation as an input, and each states its timeout
 (the router's `action_timeout_s`: 1200 s timed, 1800 s profiled).

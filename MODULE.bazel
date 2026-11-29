@@ -15,7 +15,7 @@ bazel_dep(name = "rules_oci", version = "2.3.0")
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "03b0f5536c41fea79b4a0af1705f85d61c1fa7bc",
+    commit = "9ffda690c8eb99ef0db38492727347d508cb8dee",
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
@@ -132,8 +132,8 @@ use_repo(pip, "fsla_pypi")
 register_toolchains("@host_toolchain//:toolchain")
 
 #: THE ACTION ENVIRONMENT'S IMAGE, the pinned devbox_base: Ubuntu 22.04 with git, gcc, python3 and curl, a Docker
-#: Official Image by digest -- the hermetic sandbox's shell layer (fsla-devtools' pins/devbox_base_pin.json,
-#: tests/unit/test_devbox_base.py) and the image the remote executor runs an action in (.github/actions/graph)
+#: Official Image by digest -- every worker's action environment (fsla-devtools' pins/devbox_base_pin.json,
+#: tests/unit/test_devbox_base.py), the image the router's workers and BuildBuddy run an action in (.github/actions/graph)
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 oci.pull(
     name = "devbox_base",

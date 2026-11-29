@@ -270,8 +270,8 @@ and a remote executor's one equal, which a local and a remote build's logs compa
 - THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all five, with `//tests:lab`; `bazel/defs.bzl`'s
   `pytest_tier`; `//tests:lab`, the lab's and the dev config's unit tests on their own, is in the gate, its checker the
   `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
-  built library copied into a real tree, a CPU tier in the hermetic sandbox here or on the remote executor, a
-  device tier in the hermetic sandbox on every platform (fsla-devtools' README.md#the-local-sandbox). The CPU tier is
+  built library copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
+  on a card's, each under linux-sandbox in the one image's container: fsla-devtools' README.md#the-one-worker). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
   device tier takes the server's GPU (`resources:gpu:1`) and the machine's GPU lock itself; it declares its needs (`sm_90a`),
   which route it to an execution platform that has them and key its pass on that platform ([`testing.md`](testing.md#running-it)).
@@ -355,8 +355,9 @@ names one).
    each mount a `host:` entry of fsla-devtools' allowlist with why, and the dev
    config a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
    environment; a test tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
-   the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are THE SHELL
-   LAYER's, not the machine's (below). A
+   the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are the action
+   environment's image's (the pinned devbox_base every worker runs an action in), not the machine's (rule 4's router's
+   workers, below). A
    toolchain is never a header: a compile drops a declared header it did not read from its key (by its dependency
    file), so a toolchain's files are never prunable -- every compile takes them whole. THE MECHANISM is `//:hermetic`
    (fsla-devtools' `hermetic_test`, in the gate): every action under the gate's targets, the library, the test lane and
@@ -367,17 +368,12 @@ names one).
    A py_binary starts on its own hermetic runtime (`.bazelrc`'s rules_python script bootstrap), never the machine's
    `python3`, and no package's `__init__.py` is made implicitly (`--incompatible_default_to_explicit_init_py`: an empty
    one in one test's runfiles beside every other test's link to the real file was the suspect when the checkout's
-   `measure/__init__.py` was found emptied after a test phase). THE HERMETIC SANDBOX (only an action's declared inputs
-   and the allowlist's mounts visible, no network) builds the gate's targets at no measured cost (2026-11-28: 316 s
-   against the plain sandbox's 330 s, one clean build each); the rc carries it, and the hermetic check reads its flags,
-   its mounts and every opt-out tag (`hermetic_test(sandbox = True)`). Its mounts are THE SHELL LAYER, never the
-   machine's (fsla-devtools' `fsla_devtools.shell_layer`, README#the-shell-layer): exact files of the pinned dev box
-   base (fsla-devtools' `pins/devbox_base_pin.json`, the same image as `devbox_base` here) -- the programs its allowlist
-   names (bash, sh, env, the coreutils; the C and C++ runtimes' packages) and the loader and libraries they load,
-   closed over, nothing else -- composed by the front door at a fixed path every machine shares, so the rc's lines are
-   static and a local action runs on one shell and one glibc (2.35) on any host OS (Ubuntu 26.04's coreutils broke the
-   machine's mounts); an action that runs anything else declares it. The mount set is in every action's cache key (the
-   front door's `--remote_default_exec_properties=fsla-sandbox=<digest>`), so a change to it misses every old result.
+   `measure/__init__.py` was found emptied after a test phase). EVERY ACTION RUNS ON THE ROUTER'S WORKERS (Blake,
+   2026-11-29: one development path; fsla-devtools' README.md#the-one-worker): the rc's `--spawn_strategy=remote,local`,
+   which the hermetic check reads with every opt-out tag (`hermetic_test(sandbox = True)`); each action in a long-lived
+   container of the pinned action environment (`devbox_base` here, fsla-devtools' `pins/devbox_base_pin.json`), under
+   linux-sandbox with its provider's features (only its declared inputs and the image's /bin and /usr visible, no
+   network), so an action runs on one shell and one glibc (2.35) on any host OS, and its key names that image's digest.
    The named opt-outs -- the checks of the commit, the doc references, the editor's
    compile database (`tools/hermetic.json`'s `file:bazel/private/lints.bzl`, whose why holds the finding that no hermetic
    `compile_commands.json` resolves in clangd: [`internals/tools/lint.md`](internals/tools/lint.md#compile-commands)) -- and a `bazel
@@ -393,10 +389,11 @@ names one).
 8. A RUN TARGET READS `$BUILD_WORKSPACE_DIRECTORY`: `bazel run` starts in the runfiles tree, not the checkout.
 9. WORKSPACES AND OUTPUT BASES LIVE ON THE LINUX DISK, never under `/mnt` (WSL's Windows mounts: slow, and file
    watching is undefined there).
-10. THE SANDBOX STAYS ON: Bazel 9's hermetic `/tmp` keeps nvcc's temporary files apart, so nothing runs
-    `--spawn_strategy=local` to dodge it. One kind of work leaves it: the
-    checks of the commit, whose input is the checkout itself (rule 15). The test tiers stay in it: the sandbox mounts the
-    host agent's directory they take the machine's locks through.
+10. THE SANDBOX STAYS ON: every action runs on a router's worker under linux-sandbox, a fresh TMPDIR its own, which
+    keeps nvcc's temporary files apart, so nothing runs `--spawn_strategy=local` to dodge it. One kind of work leaves
+    it: the checks of the commit, whose input is the checkout itself (rule 15). The test tiers stay on the workers: each
+    step's entrypoint holds the host agent's quiet lock (and a device tier's card lock), and the worker's sandbox reaches
+    the agent at its own path for the locks a tier takes itself (fsla-devtools' README.md#the-one-worker).
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and
