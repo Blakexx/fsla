@@ -11,7 +11,7 @@ judges.
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
-A PERF-CELL RUN IS A ROW (bazel/floor.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): `sample`, the device action routed by
+A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): `sample`, the device action routed by
 its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
 the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the runs as a SAMPLE DIRECTORY
 (fsla-devtools' `store_step`), which the store step stores.

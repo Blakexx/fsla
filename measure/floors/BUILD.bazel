@@ -10,7 +10,8 @@ floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "pytest_tier", "tree_part")
-load("//bazel:floor.bzl", "kernel_floor", "perf_run")
+load("//bazel:floor.bzl", "kernel_floor")
+load("//bazel:perf_run.bzl", "perf_run")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()

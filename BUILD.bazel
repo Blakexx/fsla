@@ -84,7 +84,7 @@ fsla_extension(
 )
 
 #: THE STAMPED VARIANT beside the shipped build (`bazel build //:library_stamped`): `//:library` under `--//:stamped`, laid out as the
-#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/floor.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs)
+#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs)
 stamped_library(
     name = "library_stamped",
     library = ":library",

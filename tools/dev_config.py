@@ -109,7 +109,7 @@ HANDOFFS = {
                             "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `lab_run` and gate action, "
                             "bazel/lab.bzl's validation action)",
     "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package (`//:library_stamped`), "
-                            "which a perf-cell row's action hands its runs (bazel/floor.bzl's `perf_run`) and its stamped task imports",
+                            "which a perf-cell row's action hands its runs (bazel/perf_run.bzl's `perf_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
             "`bazel` past it)",
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "

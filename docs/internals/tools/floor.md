@@ -57,7 +57,7 @@ that is also profiled is timed under the profiler's conditions, so the two are s
 Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
 stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
-A library kernel's runs on a perf cell are one PERF-CELL ROW, a build of a device action (`bazel/floor.bzl`'s `perf_run`:
+A library kernel's runs on a perf cell are one PERF-CELL ROW, a build of a device action (`bazel/perf_run.bzl`'s `perf_run`:
 `bazel build //measure/floors:<name>.perf_run.store`, declared in `measure/floors/BUILD.bazel`). Its needs are sm_90a with the
 device and its counters (`sm_90a`, `gpu_exclusive`, `gpu_counters`: the measurements' rule), so Bazel routes it to a platform
 that serves them and the router places it on a provider; a machine that serves none refuses it by name. The action lays out the

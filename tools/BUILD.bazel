@@ -27,7 +27,7 @@ lab_run(
     library = "@warpline//:warpline",
 )
 
-#: what a perf-cell row's runs read of the tools, in the tree its action lays out (bazel/floor.bzl's `perf_run`): the runner, the
+#: what a perf-cell row's runs read of the tools, in the tree its action lays out (bazel/perf_run.bzl's `perf_run`): the runner, the
 #: functions' names it places launches by and the dev config's reader
 filegroup(
     name = "perf_run_sources",

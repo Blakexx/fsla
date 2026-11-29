@@ -60,7 +60,8 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
     exec(compile(build, str(WIRING / "BUILD.bazel"), "exec"),  # noqa: S102 -- the tree's own BUILD file
          {"kernel_floor": namespace["kernel_floor"], "test_suite": lambda **_: None, "tree_part": lambda **_: None,
-          "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "glob": lambda _, **__: []})
+          "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "perf_run": lambda **_: None,
+          "glob": lambda _, **__: []})
     return namespace, bounds, tests, cells
 
 
