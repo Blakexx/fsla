@@ -57,6 +57,17 @@ that is also profiled is timed under the profiler's conditions, so the two are s
 Each is stored with its run's record and named by the gate from the pinned data. No kernel's run manifests on a perf cell are
 stored yet: each gate is owed until they are ([the obligation](#the-obligation)).
 
+A library kernel's PROFILED run on a perf cell is `bazel run //tools:perf_run -- run <arm> <cell> -o DIR`
+([`tools/perf_run.py`](../../../tools/perf_run.py)): the arm built on the central cell as a timing entry builds it
+(`measure.provider.timed`), its first launch outside the region and one launch inside it (`cudaProfilerStart` and
+`cudaProfilerStop` through torch), under `warpline run --profile` with the metrics the kernel's floor on the cell expects
+(`warpline.floor.metrics` of `measure/floors/<stem>_work.py`, the stem the arm's or `--work`'s: `entmax_solve`'s
+`factor_forward`); each launch the region captured is written as its run manifest, `DIR/launch<i>.run.manifest.json`
+(`run-manifest --place K --launch I`), and the gate's `<name>.profiled.run.manifest.json` is its kernel's launch's. Its STAMPED run has no maker yet: no kernel of the library carries warpline's stamps,
+so no run of one writes `launch/grid_ns`. Decode's step has a further gap: its work function prices a routing of fixed live
+digits (`k<N>`), and the central cells the step runs on (a layer cell with decode steps) are entmax and softmax routings,
+which it refuses, so its profiled run there takes `--metrics` and no bound judges it until a cell both hold exists.
+
 ## <a id="the-idle-check"></a>The idle check
 
 §28.2's phase between barriers that idles the binding stream: the floor writes warpline's `idle` declaration beside the bound,

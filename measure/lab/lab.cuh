@@ -13,6 +13,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <set>
 #include <string>
 #include <utility>
@@ -24,6 +25,7 @@
 #include "common/hardware.cuh"
 #include "common/structure_switch.cuh"
 #include "warpline/host.hpp"
+#include "warpline/run.hpp"
 #include "warpline/stamp.cuh"
 
 //: THE HOST'S UNIT (bazel/lab.bzl's `kernel_units`, docs/internals/tools/lab.md#units): an experiment that parts its kernels out is
@@ -628,10 +630,10 @@ __device__ __forceinline__ void cluster_add_u64(uint32_t a, long long v) {
 //: the skew a rendezvous' wait ends are accepted with, in cycles (docs/internals/tools/lab.md#warpline)
 constexpr uint32_t kRendezvousSkew = 128;
 
-inline std::string trace_record(const std::string& variant, const std::vector<int>& ctas,
-                                const std::vector<std::vector<unsigned long long>>& rows, int warps,
-                                const std::vector<std::string>& roles,
-                                const std::vector<std::pair<uint32_t, std::string>>& legend) {
+inline warpline::host::Record trace_record(const std::string& variant, const std::vector<int>& ctas,
+                                           const std::vector<std::vector<unsigned long long>>& rows, int warps,
+                                           const std::vector<std::string>& roles,
+                                           const std::vector<std::pair<uint32_t, std::string>>& legend) {
   constexpr int kRow = Trace<true>::kRow;
   constexpr uint32_t kNamedLow = 0x8000u, kMarksLow = 0xC000u;
   std::map<uint32_t, std::string> names(legend.begin(), legend.end());
@@ -692,7 +694,7 @@ inline std::string trace_record(const std::string& variant, const std::vector<in
     }
   }
   record.variant(variant);
-  return record.json();
+  return record;
 }
 
 //: A KERNEL'S DEMANGLED NAME AS AN EXPECTATION'S PATTERN: `kernel("tax", {3, 17})` matches
@@ -754,7 +756,11 @@ struct Samples {
 };
 
 //: THE RUNNER. `--expect` prints the declared SASS and runs nothing; otherwise each `variant` warms up once, repeats
-//: `--reps` times, and `record` prints a result as one JSON line `tools/lab.py` reads.
+//: `--reps` times, and `record` prints a result as one JSON line `tools/lab.py` reads. The run is warpline's
+//: (`warpline run`, docs/internals/tools/lab.md#warpline-run): everything the experiment launches after its set-up is inside
+//: one marked region (`warpline::run::Region`, from the end of the constructor to the destructor), so a profiled run
+//: (`warpline run --profile`, the profiler from start off) captures every launch, as a profiler from the start did, and a
+//: traced row is a record of the run (`trace`).
 class Bench {
  public:
   static constexpr int kMaxWarps = 64;
@@ -779,6 +785,13 @@ class Bench {
     LAB_CHECK(cudaGetDeviceProperties(&prop, 0));
     std::printf("{\"lab\": \"device\", \"name\": \"%s\", \"cc\": %d%d, \"sms\": %d}\n", prop.name,
                 prop.major, prop.minor, sms);
+    region_ = std::make_unique<warpline::run::Region>();
+  }
+
+  //: THE EXPERIMENT TRACES (`trace`): stated before `--expect` returns, so the lab runs it under `warpline run --stamps`,
+  //: which gives the run the directory its traced rows are written into and refuses a run that writes none
+  void traces() const {
+    if (expect_only) std::printf("{\"lab\": \"traces\"}\n");
   }
 
   //: a kernel whose demangled name matches `kernel` must hold `op` `count` times (`op` an opcode prefix, `cmp` one of
@@ -892,9 +905,11 @@ class Bench {
     return out;
   }
 
-  //: THE TRACES of a launch's CTAs `ctas`, as one JSON line: the variant's name and its warpline record
-  //: (`trace_record`); `legend` names the sites. A cycle of the record is relative to its CTA's first, a nanosecond to the
-  //: record's first tie, both unwrapped past their 32-bit words.
+  //: THE TRACES of a launch's CTAs `ctas`: a warpline record of the run (`trace_record`, `Record::write_to_run`), named
+  //: `row<i>` by the order the rows ran (three digits, so the runner's order of names is theirs), its `variant` the row's
+  //: name; `legend` names the sites. A cycle of the record is relative to its CTA's first, a nanosecond to the record's
+  //: first tie, both unwrapped past their 32-bit words. Run any other way than `warpline run --stamps` (an experiment that
+  //: does not state `traces`) it writes nothing and the run stops: a traced row is never lost.
   void trace(const std::string& variant, const unsigned long long* rows, int warps, std::initializer_list<int> ctas,
              const std::vector<std::string>& roles, const std::vector<std::pair<uint32_t, std::string>>& legend) const {
     constexpr int kRow = Trace<true>::kRow;
@@ -904,10 +919,13 @@ class Bench {
       LAB_CHECK(cudaMemcpy(host.back().data(), rows + static_cast<size_t>(cta) * warps * kRow, host.back().size() * 8,
                            cudaMemcpyDeviceToHost));
     }
-    std::string quoted;
-    for (char c : variant) quoted += c == '"' || c == '\\' ? std::string("\\") + c : std::string(1, c);
-    const std::string doc = trace_record(variant, std::vector<int>(ctas), host, warps, roles, legend);
-    std::printf("{\"lab\": \"trace\", \"variant\": \"%s\", \"record\": %s}\n", quoted.c_str(), doc.c_str());
+    char name[16];
+    std::snprintf(name, sizeof name, "row%03d", traced_++);
+    if (!trace_record(variant, std::vector<int>(ctas), host, warps, roles, legend).write_to_run(name)) {
+      std::fprintf(stderr, "lab: a traced row outside `warpline run --stamps`: the experiment states `traces` (Bench::traces) "
+                   "and the lab runs it so\n");
+      std::exit(4);
+    }
   }
 
   //: a result, as one JSON line
@@ -917,6 +935,12 @@ class Bench {
     std::printf("{\"lab\": \"result\", \"name\": \"%s\", \"unit\": \"%s\", \"samples\": [%s]}\n",
                 name.c_str(), unit, vals.c_str());
   }
+
+ private:
+  //: the marked region the run's launches are in (null under `--expect`); its end synchronizes and stops the capture
+  std::unique_ptr<warpline::run::Region> region_;
+  //: the traced rows written so far: the next one's number
+  mutable int traced_ = 0;
 };
 
 }  // namespace lab

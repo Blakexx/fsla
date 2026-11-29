@@ -3307,6 +3307,8 @@ inline Buffers buffers(const lab::Bench& b) {
 int main(int argc, char** argv) {
   using namespace carry_window;
   lab::Bench b(argc, argv);
+  //: its rows are traced: the lab runs it under `warpline run --stamps`
+  b.traces();
   for (long long roles : std::initializer_list<long long>{1, 2, 3, 3 | kNoLoads, 3 | kNoAdds, 3 | kNoImage, 2 | kStill, 2 | kSuspend, 3 | kSuspend,
                     3 | kSelf, 1 | kSelf, 2 | kSelf, 3 | kLean, 1 | kLean, 2 | kLean,
                     3 | kFive, 1 | kFive, 2 | kFive, 3 | kSleep, 1 | kSleep, 2 | kSleep, 1 | kNoLoads, 1 | kNoMath,

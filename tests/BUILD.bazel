@@ -225,6 +225,8 @@ pytest_tier(
     data = [
         "//:library",
         "//:tree",
+        #: the card's rates the perf-cell run's floor reads by default (`tools/perf_run.py`'s `RATES`)
+        "@warpline//:warpline/rates/h100-80gb-hbm3.json",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",

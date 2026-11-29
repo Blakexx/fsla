@@ -71,9 +71,9 @@ wait, each arrival and each copy's issue too -- stored as the sample's parts, WA
 the middle one; a one-CTA grid's, its one: a scope `cta<N>` each, a warp a lane `warp<W>`), the timed launches' last. The
 directory is the container because each of warpline's commands (`python -m warpline check|path|window|rates|perfetto
 <record>`) takes one record by its path, so a row's file is what they are pointed at; a variant's name is far longer than a
-file name allows, so it is in the record. `Bench::trace` writes each record (`trace_record`, host code in `lab.cuh`, through
-warpline's `host.hpp`: [below](#warpline)) and prints one line, `{"lab": "trace", "variant", "record"}`, which `tools/lab.py` gathers into the
-directory after warpline's checks on each (a record with any finding is not recorded, with no exemption: a row with no launch
+file name allows, so it is in the record. `Bench::trace` writes each record into the run (`trace_record`, host code in `lab.cuh`, through
+warpline's `host.hpp`: [below](#warpline); `Record::write_to_run`, named `row000`, `row001`, ... in the order the rows ran), and
+`tools/lab.py` gathers the run's records ([warpline's run](#warpline-run)) into the directory after warpline's checks on each (a record with any finding is not recorded, with no exemption: a row with no launch
 exit -- a fine row -- is read by warpline's one rule, its open regions closed at its last stamp and counted as `open_at_end`, which
 is no finding). A record's variant is its field `variant` (`tools/lab_trace.py`'s `variant_of`); a record the lab wrote before the pin
 carried the same string as `source.variant`, which is read where `variant` is absent, so the committed records stay as they were
@@ -275,14 +275,18 @@ writes the files and returns their names. `run` and `ncu` call it first (in the 
 ## The standard counters
 
 `run` reads the standard counter set of [`pipe_counters.py`](pipe_counters.md) for every kernel of the experiment (its
-first launch) and prints, a unit (its MMAs, else its declared `Bench::units`, else a launch an SM), the profiler's own
+first launch's run manifest, [warpline's run](#warpline-run): the counters and, for the instruction budget, the executed
+instructions by opcode, the manifest's `instances/sass__inst_executed_per_opcode/<OPCODE>`) and prints, a unit (its MMAs, else its declared `Bench::units`, else a launch an SM), the profiler's own
 busy share of the issue, integer and FMA pipes, L2 sectors and the three largest stall reasons; the record keeps the
-counters under `counters`. It prices nothing: a count times a rate bounds perfect overlap and full use
+counters under `counters` and every profiled launch's run manifest as a part (`profile/launch<i>.run.manifest.json`, in the
+order the launches ran). It prices nothing: a count times a rate bounds perfect overlap and full use
 (KERNEL_STANDARDS §28, §29 item 14), and what a composed kernel reaches is read from its timeline (KERNEL_STANDARDS `#stepped`).
 
 <a id="warpline"></a>THE STAMP HEADER AND THE RECORD. `measure/lab/lab.cuh` includes `warpline/stamp.cuh` (the in-kernel stamp of the warpline module, pinned in
-`MODULE.bazel`) and `warpline/host.hpp` (its host writer of the native record, plain C++17). the experiments' compile takes them as the dependencies `@warpline//:stamp` and `@warpline//:host` (`bazel/lab.bzl`). The includes are compile-time
-only, so the binary writes the records itself and needs nothing of warpline at run time. Both entries
+`MODULE.bazel`), `warpline/host.hpp` (its host writer of the native record, plain C++17) and `warpline/run.hpp` (the marked
+region, over the CUDA runtime). The experiments' compile takes them as the dependencies `@warpline//:stamp`, `@warpline//:host`
+and `@warpline//:run` (`bazel/lab.bzl`). The includes are compile-time only: the binary writes its records itself, into the
+directory `warpline run --stamps` gives it ([warpline's run](#warpline-run)). Both entries
 hand `tools/lab.py` the directory of warpline's Python package too (`FSLA_WARPLINE_PYTHON`, `@warpline//:warpline`), which
 `tools/lab_trace.py` reads the records with and `lab.py` checks them with (`tools/checked.py` is the one seam to the checker); a run outside Bazel has none, and
 writes the records unchecked (`lab trace` checks them where warpline is).
@@ -296,6 +300,25 @@ issue, declared by `Record::operation`; a named barrier's arrival is not stamped
 `bar.sync` returns, so one phase's wait ends differ by the read's lag -- in `carry_window`'s one-CTA record (its traced rows) by at most 87 cycles,
 median 11, each at least 50 after the phase's last begin; 128 is the next power of two over that, not yet read from a
 full grid's record; any other's count is the warps that arrive at it), and the variant by `Record::variant`.
+
+<a id="warpline-run"></a>THE DEVICE'S RUNS ARE WARPLINE'S (`warpline run`, the pinned module's run layer; `tools/lab.py`'s
+`warpline_run`). `lab.cuh`'s `Bench` holds one marked region (`warpline::run::Region`, `@warpline//:run`) from the end of its
+constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
+the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
+- THE TIMED RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
+  `carry_skeleton`, `carry_supply`, `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
+  --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
+  runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
+  is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
+  at `--timeout` with every process it started (its own session).
+- THE PROFILED RUN (`run`'s counters, `ncu`'s) is `warpline run --profile <the metrics> -o DIR -- <binary> --reps 1 ...`, the
+  pinned Nsight Compute found by `CUDA_HOME`; its details page is printed with each instanced metric's instances (warpline's
+  `ncu.PAGES`), and each launch it captured is read as its own run manifest, `warpline run-manifest --place K --launch I`
+  (the kernel's name as the profiler printed it, its ordinal among that kernel's launches in the order they ran:
+  `tools/perf_run.py`'s `launches`). `run` reads a kernel's first launch's (`counters_of`), `ncu` each kernel's median over
+  its launches (`ncu_counters`); the manifests are the record's `profile/` parts.
+- The run's directory is under the scratch space (`lab/runs/`), read, and removed. `ledger` and the sanitizer lanes run the
+  profiler or the sanitizer themselves, as before.
 
 ## The kit (`measure/lab/lab.cuh`)
 

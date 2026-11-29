@@ -30,14 +30,15 @@ passes `--inputs <directory>`, and records each file's digest.
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime
 import functools
 import hashlib
 import importlib.util
 import json
+import os
 import re
 import shutil
+import signal
 import statistics
 import subprocess
 import sys
@@ -46,6 +47,7 @@ from collections import Counter
 from pathlib import Path
 
 import checked
+import perf_run
 import pipe_counters
 import region_ledger
 
@@ -772,30 +774,30 @@ def _plain(name: str) -> str:
     return re.sub(r"\s+", "", re.sub(r"\((int|bool|unsigned int|long)\)", "", re.sub(r"\b\w+::", "", name)))
 
 
-def counters_of(binary: Path, extra: list[str]) -> dict[str, dict]:
+#: the instanced metric the instruction budget reads: executed instructions by opcode (the run manifest's
+#: `instances/sass__inst_executed_per_opcode/<OPCODE>`)
+PER_OPCODE = "sass__inst_executed_per_opcode"
+
+
+def counters_of(binary: Path, extra: list[str]) -> tuple[dict[str, dict], list[str]]:
     """Per kernel (`_plain` name), its first launch's standard counters (docs/internals/tools/pipe_counters.md):
-    `pipe_counters.short`'s names and `opcodes` (executed instructions by opcode)."""
-    out = subprocess.run([_dev_config().ncu(), "--metrics",
-                          ",".join(["sass__inst_executed_per_opcode", *pipe_counters.metric_names()]),
-                          "--print-metric-instances", "details", "--csv", str(binary), "--reps", "1", *extra],
-                         capture_output=True, text=True, check=True).stdout
-    lines = out.splitlines()
-    start = next(i for i, line in enumerate(lines) if line.startswith('"ID"'))
-    seen: dict[str, dict[str, str]] = {}
-    for row in csv.DictReader(lines[start:]):
-        seen.setdefault(_plain(row["Kernel Name"]), {}).setdefault(row["Metric Name"], row["Metric Value"])
+    `pipe_counters.short`'s names and `opcodes` (executed instructions by opcode), read from its run manifest
+    (`profiled`); and every launch's run manifest, as warpline wrote it. A metric this card or this profiler does not
+    collect is absent from the manifest: `pipe_counters.short` holds it 0, and the launch's `uncollected` names it, so a
+    record and a report tell that zero from a measured one."""
+    metrics = [PER_OPCODE, *pipe_counters.metric_names()]
+    launches = profiled(binary, metrics, ["--reps", "1", *extra])
     found = {}
-    for k, m in seen.items():
-        #: a metric this card or this profiler does not collect reads "n/a": `pipe_counters.short` holds it 0, and
-        #: the launch's `uncollected` names it, so a record and a report tell that zero from a measured one
-        values = {metric: float(v.replace(",", "") or 0) for metric, v in m.items()
-                  if metric != "sass__inst_executed_per_opcode" and v != "n/a"}
+    for kernel, launch, text in launches:
+        if launch or _plain(kernel) in found:
+            continue
+        figures = json.loads(text)["places"][0]["figures"]
+        values = figures.get("counters", {})
         c = pipe_counters.short(values)
-        c["uncollected"] = sorted(metric for metric, v in m.items() if v == "n/a")
-        c["opcodes"] = {op: float(n) for op, n in
-                        re.findall(r"([A-Z][A-Z0-9_]*)\s*[:=]\s*([0-9.]+)", m["sass__inst_executed_per_opcode"])}
-        found[k] = c
-    return found
+        c["uncollected"] = sorted(m for m in metrics if m not in values)
+        c["opcodes"] = {op: float(n) for op, n in figures.get("instances", {}).get(PER_OPCODE, {}).items()}
+        found[_plain(kernel)] = c
+    return found, [text for _, _, text in launches]
 
 
 def executed_classes(raw: dict[str, dict], units: dict[str, float] | None = None) -> dict[str, dict[str, float]]:
@@ -920,20 +922,75 @@ def page(name: str, instance: str) -> int:
     return 0
 
 
-def execute(binary: Path, reps: int, extra: list[str], timeout: int) -> tuple[dict, list[dict]]:
-    """The experiment's device line and its results, each with its samples summarized; killed at `timeout` seconds
-    (KERNEL_STANDARDS: device code runs under a kill timeout). A run that fails or is killed is refused after its own words:
-    what it printed to stderr, and its stdout but the traced rows."""
+def _task(command: list[str], timeout: int | None, what: str, env: dict | None = None) -> str:
+    """A device run's command, its stdout returned; killed at `timeout` seconds with every process it started (its own
+    session: under `warpline run` the experiment is the runner's child). A run that fails or is killed is refused after its
+    own words (`said`)."""
+    proc = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env,
+                            start_new_session=True)
     try:
-        out = subprocess.run([str(binary), "--reps", str(reps), *extra], capture_output=True, text=True, check=True,
-                             timeout=timeout).stdout
-    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
-        said(e.stdout, e.stderr)
-        ended = (f"was killed at {timeout} s" if isinstance(e, subprocess.TimeoutExpired)
-                 else f"exited {e.returncode}")
-        raise SystemExit(f"lab: {binary.name} {ended}") from None
+        out, err = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(proc.pid, signal.SIGKILL)
+        out, err = proc.communicate()
+        said(out, err)
+        raise SystemExit(f"lab: {what} was killed at {timeout} s") from None
+    if proc.returncode:
+        said(out, err)
+        raise SystemExit(f"lab: {what} exited {proc.returncode}")
+    return out
+
+
+def warpline_run(instruments: list[str], binary: Path, args: list[str], timeout: int | None) -> tuple[Path, str]:
+    """THE RUN, warpline's (`warpline run`, docs/internals/tools/lab.md#warpline-run): the experiment's binary run once under
+    the instruments (`--stamps`, `--profile SPEC`), into a run directory of its own under the scratch space; the directory
+    (its records, the profiler's pages) and the experiment's stdout. warpline is the pinned module's package, which the run
+    target hands in (`FSLA_WARPLINE_PYTHON`); the profiler is the pinned Nsight Compute, which warpline finds by `CUDA_HOME`."""
+    package = _dev_config().warpline_python()
+    if package is None:
+        raise SystemExit("lab: a device run is `warpline run`'s, and warpline's package is not here: run the experiment's run "
+                         "target (`bazel run //measure/lab:<name>.run`)")
+    #: a directory of this run's own, which the runner makes (it refuses one that holds anything)
+    out = _dev_config().scratch("lab") / "runs" / f"{binary.name}.{os.getpid()}.{time.time_ns()}"
+    env = {**os.environ, "PYTHONPATH": package}
+    if "--profile" in instruments:
+        env["CUDA_HOME"] = str(Path(_dev_config().ncu()).parent)
+    stdout = _task([sys.executable, "-m", "warpline", "run", *instruments, "-o", str(out), "--", str(binary), *args],
+                   timeout, f"{binary.name} under `warpline run`", env)
+    return out, stdout
+
+
+def run_manifest(out: Path, kernel: str, launch: int) -> str:
+    """A launch's RUN MANIFEST, as warpline writes it (`warpline run-manifest --launch`, docs/internals/tools/lab.md#warpline-run):
+    the profiled run `out`'s details page read as `kernel`'s `launch`-th launch (0 its first)."""
+    env = {**os.environ, "PYTHONPATH": _dev_config().warpline_python()}
+    return _task([sys.executable, "-m", "warpline", "run-manifest", "--profile", str(out / "details.csv"), "--place", kernel,
+                  "--launch", str(launch)], None, f"warpline's run manifest of {kernel[:60]}", env)
+
+
+def profiled(binary: Path, metrics: list[str], args: list[str]) -> list[tuple[str, int, str]]:
+    """THE PROFILED RUN: the experiment under `warpline run --profile <metrics>` (every launch after its set-up is in its
+    region, `lab.cuh`'s `Bench`), and every launch's run manifest: `(kernel name, its ordinal among the kernel's launches,
+    the manifest's text)` in the order the launches ran. The run's directory is removed once they are read."""
+    out, _ = warpline_run(["--profile", ",".join(metrics)], binary, args, None)
+    found = [(kernel, launch, run_manifest(out, kernel, launch)) for kernel, launch in perf_run.launches(out / "details.csv")]
+    shutil.rmtree(out)
+    return found
+
+
+def execute(binary: Path, reps: int, extra: list[str], timeout: int, traces: bool = False) -> tuple[dict, list[dict]]:
+    """The experiment's device line and its results, each with its samples summarized; killed at `timeout` seconds
+    (KERNEL_STANDARDS: device code runs under a kill timeout). An experiment that states `traces` (`Bench::traces`) runs
+    under `warpline run --stamps` (`warpline_run`), and its traced rows are the records it wrote into the run, in the
+    order of their names (`row000`, `row001`, ...: the order they ran); any other runs as itself (a run that writes no
+    record is refused by the runner). A run that fails or is killed is refused after its own words."""
+    args = ["--reps", str(reps), *extra]
+    if traces:
+        out, stdout = warpline_run(["--stamps"], binary, args, timeout)
+    else:
+        out, stdout = None, _task([str(binary), *args], timeout, binary.name)
     device, results = {}, []
-    for line in out.splitlines():
+    for line in stdout.splitlines():
         if not line.startswith('{"lab"'):
             continue
         item = json.loads(line)
@@ -943,18 +1000,21 @@ def execute(binary: Path, reps: int, extra: list[str], timeout: int) -> tuple[di
             results.append({**item, **summarize(item["samples"])})
         elif item["lab"] in ("check", "unchecked"):
             device.setdefault("_checks", []).append(item)
-        elif item["lab"] == "trace":
-            device.setdefault("_traces", []).append(item)
+    if out is not None:
+        for path in sorted((out / "records").glob("*.record.json")):
+            record = json.loads(path.read_text())
+            device.setdefault("_traces", []).append({"variant": record.get("variant"), "record": record})
+        shutil.rmtree(out)
     return device, results
 
 
 def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
-    """A failed run's own words, printed: its stderr whole, and its stdout but its traced rows (a timeline's words, which a refusal
-    does not need). A killed run's output is bytes, whatever the run asked for."""
-    text = [t.decode(errors="replace") if isinstance(t, bytes) else t or "" for t in (stdout, stderr)]
-    kept = [line for line in text[0].splitlines() if not line.startswith('{"lab": "trace"')]
-    for line in kept + text[1].splitlines():
-        print(line)
+    """A failed run's own words, printed: its stdout and its stderr whole. A killed run's output is bytes, whatever the run
+    asked for."""
+    for text in (stdout, stderr):
+        text = text.decode(errors="replace") if isinstance(text, bytes) else text or ""
+        for line in text.splitlines():
+            print(line)
 
 
 def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
@@ -1007,9 +1067,10 @@ def traces_of(device: dict) -> list[str]:
 
 
 def store_record(name: str, arch: str, body: dict, *, kind: str, provenance: dict, blocks: int = 0, traces: list[str] = (),
-          no_store: bool = False, store_root: Path | None = None, variant: str | None = None) -> str:
+          profiles: list[str] = (), no_store: bool = False, store_root: Path | None = None, variant: str | None = None) -> str:
     """THE RECORD STORED (`fsla_devtools.results`): a sample at the run target's own label, its semantics `lab_semantics`,
-    its body the output and each traced row a part (`trace/row<i>.json`); in the store's checkout (`store.root`),
+    its body the output, each traced row a part (`trace/row<i>.json`) and each profiled launch's run manifest a part
+    (`profile/launch<i>.run.manifest.json`, warpline's, in the order the launches ran); in the store's checkout (`store.root`),
     `store_root`, or under `--no-store` the scratch store. Returns the sample's output as a doc cites it once a pushed
     commit holds it."""
     from fsla_devtools.results import Store, run_id
@@ -1024,6 +1085,9 @@ def store_record(name: str, arch: str, body: dict, *, kind: str, provenance: dic
     for i, text in enumerate(traces):
         parts[f"trace/row{i}.json"] = staged / f"row{i}.json"
         parts[f"trace/row{i}.json"].write_text(text)
+    for i, text in enumerate(profiles):
+        parts[f"profile/launch{i}.run.manifest.json"] = staged / f"launch{i}.run.manifest.json"
+        parts[f"profile/launch{i}.run.manifest.json"].write_text(text)
     root = scratch_store() / "records" if no_store else store_root
     lab = Store(HANDED["label"], root, scratch=no_store)
     sample = lab.put(data.lab_semantics(name, arch, kind=kind, blocks=blocks, variant=variant), output_file=output,
@@ -1051,7 +1115,8 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
               "(--force to measure anyway)")
         return 1
 
-    device, results = execute(binary, opts.reps, extra, opts.timeout)
+    device, results = execute(binary, opts.reps, extra, opts.timeout,
+                              traces=any(e["lab"] == "traces" for e in stated(binary)))
     report(name, arch, device, results, opts.reps)
     for c in device.get("_checks", []):
         print(f"  {'checked' if c['lab'] == 'check' else 'unchecked'} {c['variant']}: "
@@ -1073,7 +1138,7 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
             print(f"lab: {name}'s traced rows are not sound records, not recorded:", *unsound, sep="\n  ")
             return 1
 
-    raw, refused = {}, None
+    raw, refused, profiles = {}, None, []
     if opts.no_counters:
         if budgets(binary):
             print(f"lab: {name} has budgeted kernels, whose gate reads executed counts: not recorded on a host "
@@ -1082,7 +1147,7 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
         refused = {"host": opts.no_counters, "instead": "the kernels' own clocks and the SASS's static counts"}
         print(f"lab: no counters on {opts.no_counters}: recorded with the exception, no counters report")
     else:
-        raw = counters_of(binary, extra)
+        raw, profiles = counters_of(binary, extra)
         units = declared(binary, table)
         counters_report(raw, units)
         over = over_budget(binary, table, raw, units)
@@ -1092,7 +1157,8 @@ def measure(name: str, arch: str, binary: Path, table: dict, opts, *, toolkit: s
             return 1
     body = body_of(name, arch, device, results, table, opts.reps, utilization, digests, raw, refused,
                    {"toolkit": toolkit, "git": stamped_git()}, opts.blocks)
-    store_record(name, arch, body, kind="run", blocks=opts.blocks, traces=traces_of(device), no_store=opts.no_store,
+    store_record(name, arch, body, kind="run", blocks=opts.blocks, traces=traces_of(device), profiles=profiles,
+                 no_store=opts.no_store,
                  store_root=opts.store_root, variant=opts.variant,
                  provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
                              "toolkit": body["toolkit"], "binary": hashlib.sha256(binary.read_bytes()).hexdigest(),
@@ -1114,19 +1180,16 @@ def run(name: str, opts) -> int:
     return measure(name, arch, exp.binary, table, opts, toolkit=exp.toolkit())
 
 
-def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> dict[str, dict[str, float]]:
-    """Per kernel (ncu's name), each metric's median over the kernel's launches in one repetition of the experiment."""
-    out = subprocess.run([_dev_config().ncu(), "--metrics", ",".join(metrics), "--csv", str(binary),
-                          "--reps", "1", *extra], capture_output=True, text=True, check=True).stdout
-    lines = out.splitlines()
-    start = next(i for i, line in enumerate(lines) if line.startswith('"ID"'))
+def ncu_counters(binary: Path, metrics: list[str], extra: list[str]) -> tuple[dict[str, dict[str, float]], list[str]]:
+    """Per kernel (ncu's name), each metric's median over the kernel's launches in one repetition of the experiment, read
+    from each launch's run manifest (`profiled`; a metric this card or this ncu does not collect is absent, so its absence
+    shows); and the manifests, as warpline wrote them."""
+    launches = profiled(binary, metrics, ["--reps", "1", *extra])
     seen: dict[str, dict[str, list[float]]] = {}
-    for row in csv.DictReader(lines[start:]):
-        raw = row["Metric Value"].replace(",", "")
-        if raw == "n/a":  # a metric this card or this ncu does not collect: left out, so its absence shows
-            continue
-        seen.setdefault(row["Kernel Name"], {}).setdefault(row["Metric Name"], []).append(float(raw))
-    return {k: {m: statistics.median(v) for m, v in ms.items()} for k, ms in seen.items()}
+    for kernel, _, text in launches:
+        for metric, value in json.loads(text)["places"][0]["figures"].get("counters", {}).items():
+            seen.setdefault(kernel, {}).setdefault(metric, []).append(float(value))
+    return {k: {m: statistics.median(v) for m, v in ms.items()} for k, ms in seen.items()}, [t for _, _, t in launches]
 
 
 def counters(name: str, metrics: list[str], no_store: bool, store_root: Path | None) -> int:
@@ -1138,14 +1201,14 @@ def counters(name: str, metrics: list[str], no_store: bool, store_root: Path | N
         print(f"lab: {name} REFUSED -- its SASS is not what it measures:", *failures, sep="\n  ")
         return 1
     extra, digests = inputs(name)
-    found = ncu_counters(exp.binary, metrics, extra)
+    found, profiles = ncu_counters(exp.binary, metrics, extra)
     width = max(len(k) for k in found)
     for k, ms in found.items():
         print(f"  {k:<{width}}  " + "  ".join(f"{m} {v:,.0f}" for m, v in ms.items()))
     body = {"experiment": name, "question": question(experiments()[name]), "arch": arch, "git": stamped_git(),
             "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"), "metrics": metrics,
             "inputs": digests, "kernels": found}
-    store_record(name, arch, body, kind="counters", no_store=no_store, store_root=store_root,
+    store_record(name, arch, body, kind="counters", profiles=profiles, no_store=no_store, store_root=store_root,
                  provenance={"checkouts": {"fsla": workspace_stamp()},
                              "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(), "inputs": digests})
     return 0

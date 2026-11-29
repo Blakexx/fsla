@@ -33,6 +33,14 @@ lab_run(
     library = "@warpline//:warpline",
 )
 
+#: A LIBRARY KERNEL'S PERF-CELL RUN THROUGH WARPLINE (`tools/perf_run.py`): an arm's launch on a central cell under
+#: `warpline run --profile`, written as a run manifest a launch, the floor gate's runs (docs/internals/tools/floor.md#the-runs)
+lab_run(
+    name = "perf_run",
+    library = "@warpline//:warpline",
+    tool = "tools/perf_run.py",
+)
+
 #: THE CARRY'S FLOOR MODEL, handed the pinned data, whose H100 lab records its measured rates are read from
 lab_run(
     name = "carry_floor",
@@ -45,6 +53,7 @@ filegroup(
     srcs = [
         "checked.py",
         "lab.py",
+        "perf_run.py",
         "pipe_counters.py",
         "region_ledger.py",
     ],

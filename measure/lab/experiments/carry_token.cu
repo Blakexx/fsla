@@ -1843,6 +1843,8 @@ void run(lab::Bench& b, const Buffers& held) {
 int main(int argc, char** argv) {
   using namespace carry_token;
   lab::Bench b(argc, argv);
+  //: its rows are traced: the lab runs it under `warpline run --stamps`
+  b.traces();
   //: the rows' kernels: the plain one, its launch's edges, the coarse row, its five detail rows, every stamp, and
   //: the coarse row with the read side idle
   struct Row { int trace, detail, probe; };

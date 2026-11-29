@@ -110,6 +110,8 @@ void run(lab::Bench& b, int* done, unsigned long long* rows, const uint8_t* dens
 int main(int argc, char** argv) {
   using namespace carry_skeleton;
   lab::Bench b(argc, argv);
+  //: its rows are traced: the lab runs it under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
   constexpr int kWarps = carry::kThreads / 32;
   int* done = nullptr;

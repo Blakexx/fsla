@@ -86,16 +86,16 @@ def test_the_graphs_lab_architecture_is_the_labs_and_the_built_one():
 
 
 def test_a_failed_run_prints_its_own_words_before_it_is_refused(tmp_path, capsys):
-    """`execute`: a run that exits non-zero is refused after what it said -- its stderr, and its stdout but the traced rows -- where
-    the error was held on the exception and printed nowhere."""
+    """`execute`: a run that exits non-zero is refused after what it said -- its stdout and its stderr -- where the error was held
+    on the exception and printed nowhere."""
     binary = tmp_path / "x.sm_90a"
-    binary.write_text("#!/bin/sh\necho '{\"lab\": \"trace\", \"record\": {}}'\necho 'the cell, arm 1'\n"
+    binary.write_text("#!/bin/sh\necho 'the cell, arm 1'\n"
                       "echo 'lab: cudaDeviceSynchronize() failed: an illegal instruction was encountered' >&2\nexit 3\n")
     binary.chmod(0o755)
     with pytest.raises(SystemExit, match="x.sm_90a exited 3"):
         lab.execute(binary, 1, [], 60)
     said = capsys.readouterr().out
-    assert "an illegal instruction was encountered" in said and "the cell, arm 1" in said and '"trace"' not in said
+    assert "an illegal instruction was encountered" in said and "the cell, arm 1" in said
 
 
 def test_a_killed_run_prints_its_own_words_before_it_is_refused(tmp_path, capsys):

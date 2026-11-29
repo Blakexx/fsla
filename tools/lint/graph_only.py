@@ -419,8 +419,6 @@ ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("tools/sanitize_oracle.py", "run_absent", "pytest"): _SANITIZER,
     ("measure/oracle_tier.py", "tier", "pytest"): _ORACLE_TIER,
     ("measure/oracle_tier.py", "tier", "temporary directory"): _ORACLE_TIER,
-    ("tools/lab.py", "counters_of", "ncu"): _PROFILER,
-    ("tools/lab.py", "ncu_counters", "ncu"): _PROFILER,
     ("tools/lab.py", "ledger", "ncu"): _PROFILER,
     ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
     ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),

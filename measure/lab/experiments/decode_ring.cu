@@ -811,6 +811,8 @@ void rows_of(lab::Bench& b, uint8_t* plane, float* sinks, unsigned long long* ro
 int main(int argc, char** argv) {
   using namespace decode_ring;
   lab::Bench b(argc, argv);
+  //: its rows are traced: the lab runs it under `warpline run --stamps`
+  b.traces();
   //: what each form must hold: REG its global loads, BULK and PRODUCER their bulk copies, PIECES its cp.async copies
   b.expect(lab::kernel_family("decode_ring::walk", {kReg}), "LDG", ">=", 1);
   b.expect(lab::kernel_family("decode_ring::walk", {kBulk}), "UBLKCP", ">=", 1);

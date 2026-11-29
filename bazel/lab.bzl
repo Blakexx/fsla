@@ -190,6 +190,7 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0):
                 "//csrc/fsla:harness_headers",
                 ":lab_headers",
                 "@warpline//:host",
+                "@warpline//:run",
                 "@warpline//:stamp",
             ] + deps,
         )

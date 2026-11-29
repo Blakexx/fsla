@@ -578,6 +578,8 @@ void run(lab::Bench& b, unsigned long long* rows, const std::string& name, carry
 int main(int argc, char** argv) {
   using namespace carry_supply;
   lab::Bench b(argc, argv);
+  //: its rows are traced: the lab runs it under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
   unsigned long long* rows = nullptr;
   const size_t trace_words = static_cast<size_t>(b.sms) * (carry::kThreads / 32) * lab::Trace<true>::kRow;
