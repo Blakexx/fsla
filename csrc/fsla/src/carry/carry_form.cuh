@@ -41,9 +41,8 @@ constexpr int kDenColumns = 8, kDenAccumulators = kStepM * kDenColumns / kGroup;
 constexpr int kWidestLevel = 1 << plan::kCarryMaxWidthBits;
 constexpr int kStagedScales = 4 * kLevels;
 constexpr int kStagedBytes = (kWidestLevel + 4 * (kLevels - 1) + kStagedScales + 15) / 16 * 16;
-//: the pitch a 16-byte multiple whose words are 12 past a multiple of the banks: a slot's 32 rows' 16-byte copies fill the banks in 4 wavefronts
-constexpr int kStagedRow = kStagedBytes + 16;
-static_assert(kStagedRow / 4 % 32 == 12, "a staged row's pitch turns the banks by 12 words");
+//: the pitch its bytes: no pitch turns a copy's wavefronts -- see docs/internals/carry/carry_form.md#access
+constexpr int kStagedRow = kStagedBytes;
 constexpr int kStagedScalesAt = kStagedRow - kStagedScales;
 //: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tenant
 constexpr int kAlign = 1024;
@@ -66,8 +65,10 @@ constexpr int kDenPlane = kBoxLeaves * kDenColumns * 2;
 constexpr int kSlots = ce::kSlots;
 constexpr int kFoldRingsAt = 0, kReadRingAt = kFoldRingsAt + kFolds * kSlots * kFoldSlot;
 constexpr int kImageAt = kReadRingAt + kSlots * kReadSlot, kDenAt = kImageAt + kImageRows;
-//: A SUPPLY WARP'S LEVEL TABLE, a (tile)'s copy of each level: its rows' and scales' planes, the width's shift, the tile's first byte and its staged place
-constexpr int kLevelCopyBytes = 32, kTablesAt = kDenAt + kDenPlane;
+//: A SUPPLY WARP'S LEVEL TABLE, a level's 64 bytes at these offsets, its entry 80 bytes on -- see docs/internals/carry/carry_supply.md#table
+constexpr int kScalesAt = 8, kFactsAt = 16, kWordsAt = 32, kRowsBaseAt = 40, kWordsBaseAt = 48,
+              kPlaceAt = 56;
+constexpr int kLevelCopyBytes = 80, kTablesAt = kDenAt + kDenPlane;
 constexpr int kTenants = align_up(kTablesAt + (kFolds + 1) * kLevels * kLevelCopyBytes);
 
 struct Barriers;

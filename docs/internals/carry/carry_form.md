@@ -10,7 +10,7 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
 - <a id="slots"></a>THE SLOTS. A slot is 64 of a (tile, window)'s listed tokens (`kSlotTokens`): four fold steps of 16, or one block of
   64 readers. A FOLD SLOT holds their value lines as the step's B (64 rows of 128 bytes, a token a row, on a 1,024-byte boundary), their
   staged rows and the slot's word; a READ SLOT their staged rows, their places (2 bytes a reader) and the word. A STAGED ROW is a token's
-  routing bytes on the tile's digits a level and its levels' scales (`kStagedRow`, a 304-byte pitch over its 288 bytes ([the access table](#access)): the widest level's 256 digits whole, a word
+  routing bytes on the tile's digits a level and its levels' scales (`kStagedRow`, 288 bytes, its pitch ([the access table](#access)): the widest level's 256 digits whole, a word
   for each other level, the four scales at `kStagedScalesAt`); a level's bytes are its tile's extent, at least a 4-byte word
   (`staged_bytes`), and lie at `Tiling::stage`, the levels of 16 digits or more first, then 8, then 4 or fewer, so each copy lands on its
   size's boundary. A fold slot's LIST (`kFoldListAt`) is the supply's own, 2 bytes a listed token. THE SLOT'S WORD (`SlotWord`) is what the supply tells the consumer beside the copies: the slot's
@@ -18,17 +18,19 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   ([the supply](../../architecture/hopper-carry.md#supply)). A ring is two slots (`kSlots`; the depths are NOT DESIGNED).
 - <a id="access"></a>THE ACCESS TABLE ([`../../KERNEL_STANDARDS.md` section 30](../../KERNEL_STANDARDS.md#s30)), every tenant's writers and readers:
   (i) A SLOT'S VALUE ROWS: the supply's copies write whole 16-byte pieces of 4 rows an instruction, the rows form's turn putting a row's 8
-  pieces on 8 bank groups: conflict-free; the fold's step reads them through its descriptor. (ii) A SLOT'S STAGED ROWS: the supply's copies
-  write a lane a token, 32 rows an instruction at the 304-byte pitch (76 words, 12 past a multiple of the banks), so the rows' first words turn
-  the banks by 12 and 8 rows cover them: a 16-byte copy's instruction is 4 wavefronts, the least; a 4-byte copy's is 4 where the least is 1, the
-  pitch's 16-byte alignment the cause (a 16-byte copy needs it). The consumers' reads of the staged rows are their expansion's, NOT BUILT. (iii) A
-  SLOT'S PLACES: the supply's `lay` stores at the data's ranks, the owner's one exception ([`carry_list.md`](carry_list.md#lay)); the copies read
-  4 consecutive places an instruction (the value lines) and 32 (the staged rows): conflict-free. (iv) THE SLOT'S WORD: one lane's store, a
-  warpgroup's read of one word, a broadcast. (v) THE LEVEL TABLE: lanes 0 to 3 store 32 bytes apart, on distinct banks; every lane reads the
-  same entry, a broadcast. (vi) THE IMAGE: NOT BUILT, its layout is the folds' publish's to design.
+  pieces on 8 bank groups: conflict-free; the fold's step reads them through its descriptor. (ii) A SLOT'S STAGED ROWS: the supply's 4-, 8- and
+  16-byte copies write a lane a token, 32 rows an instruction at the 288-byte pitch; an asynchronous copy's wavefronts are the global lines it
+  reads ([`../../KERNEL_STANDARDS.md` section 22](../../KERNEL_STANDARDS.md#s22) item 8, sm_86's calibration: a line a lane 32 of an ideal 4),
+  so each of these instructions is 32 whatever the pitch or a swizzle, and no pitch buys the supply a wavefront. The pitch is the consumers'
+  reads' to choose, their expansion's, NOT BUILT; until then it is the row's bytes, 16-byte aligned for the 16-byte copies. (iii) A
+  SLOT'S PLACES: the supply's `lay` stores at the data's ranks, the owner's one exception ([`carry_list.md`](carry_list.md#lay)); the slot's close
+  reads 32 consecutive places an instruction (a lane's two tokens' rows, from which the value lines and staged rows are copied):
+  conflict-free. (iv) THE SLOT'S WORD: one lane's store, a
+  warpgroup's read of one word, a broadcast. (v) THE LEVEL TABLE: lanes 0 to 3 load and store their levels' entries 80 bytes (20 words) apart, so
+  their 8- and 16-byte accesses meet on no bank; every copy's and word's read of an entry is the warp's, a broadcast. (vi) THE IMAGE: NOT BUILT, its layout is the folds' publish's to design.
 - <a id="smem"></a>THE CTA'S SHARED MEMORY is one tenant block (`Smem`, [`../common/smem_layout.md`](../common/smem_layout.md), its base
-  the reserved bytes' first 1,024-byte boundary, `tenants`): the two fold rings (28 KB a slot), the readout's ring (20 KB a slot), the
-  image (the box's 512 leaves, a 128-byte row each, 64 KB) and its den plane (8 KB), and the supply's level tables (`kTablesAt`, 128 bytes a ring) -- 225 KB of an H100's 227. The slots' barriers (the entry's
+  the reserved bytes' first 1,024-byte boundary, `tenants`): the two fold rings (27 KB a slot), the readout's ring (19 KB a slot), the
+  image (the box's 512 leaves, a 128-byte row each, 64 KB) and its den plane (8 KB), and the supply's level tables (`kTablesAt`, 320 bytes a ring) -- 219 KB of an H100's 227. The slots' barriers (the entry's
   `kBarriers`) are the layout's other tile (`Barriers`, its own object).
 - <a id="place"></a>THE CTA'S PLACE (`place_of`, after the plan's read): its write batch-head (the grid's z its batch, y its write head) and its box (the grid's x)
   (a level's first digit and extent, the boxes along a level its width over the extent, level 0 the most significant), and each side's

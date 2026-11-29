@@ -68,6 +68,9 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 | a lane-divergent loop | its body x the warp's longest lane | `color_union` |
 | a shared-atomic claim on a digit, withdrawn on failure | ~10 per digit per pass (claim, compare, withdrawal, full mark) | `color_union` |
 | ptxas's additions around `cp.async`: three never-executed `LDS` before each `LDGSTS`, the loop's exit `CALL`, alignment `NOP`s, `UIADD3` fillers between dependent MMAs | as counted | `read_image` |
+| sm_90a: a gathered 16-byte copy by its row (`gather_wide`: the row by its stride on a 64-bit base) | 4: `IMAD.WIDE.U32` and the 64-bit add (`IADD3`, `IMAD.X`; ptxas splits the multiply-add) + `LDGSTS`; by a 128-byte line, `LEA` + `LEA.HI.X` (3) | the carry's supply (`carry_supply`'s SASS, [`../carry/carry_supply.md`](../carry/carry_supply.md#budget)) |
+| sm_90a: ptxas's three never-executed `LDS` before an `LDGSTS` | at a block's first copy after a shared load or a join, not every copy: a run of copies in one block shares them | the carry's supply |
+| sm_90a: a lane-uniform guard on a copy (`if (count > 32)`) inside a slot's copies | a branch and the three `LDS` again after it; compiled as two forms of the copies, none | the carry's supply |
 | a 4-lane reduce-scatter of 4 values (lane `t` ends with value `t`'s max over its quad) | 12: 3 `SHFL` + 6 `SEL` (which value each lane keeps and sends) + 3 `IMNMX` | `post_keys` (production, 2026-11-01) |
 | a per-slot fact handed to the slot's lanes (a lane forms it, a step reads it) | 1 `SHFL` a fact a step + 1 `IADD3` (the step's source lane) | `drain` (production, 2026-11-02) |
 | a 64-bit address from a 32-bit word offset (`word_at`) | 2: `LEA` + `LEA.HI.X` (ptxas turns `mad.wide` by an immediate 4 into the shift-adds) | `drain` (production, 2026-11-02) |

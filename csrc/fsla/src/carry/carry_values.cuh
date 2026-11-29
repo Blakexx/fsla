@@ -25,27 +25,31 @@ constexpr int kRowBytes = 2 * CHANNELS;
 template <int CHANNELS>
 constexpr int kRoundBytes = ops::kBallotLanes * kRowBytes<CHANNELS>;
 
-//: A SLOT'S VALUE LINES: its `count` listed tokens' 128-byte lines (`list` their 2-byte places; `from` the window's first line's byte of `values` and
-//: `stride` a token's bytes on, 32-bit offsets) copied by 8 lanes a line, 4 lines an instruction, each a row of `rows` in the rows form; uncommitted copies of the warp -- see
-//: docs/internals/carry/carry_values.md#copies
-__device__ __forceinline__ void copy_lines(ops::SmemAddr rows, ops::SmemAddr list,
-                                           const void* values, std::uint32_t from,
-                                           std::uint32_t stride, int count) {
-  constexpr int kLines = 64, kLanes = ops::kBallotLanes, kAtOnce = kLanes / 8;
+//: A SLOT'S VALUE LINES: its listed tokens' 128-byte lines (`lines` a lane's two tokens' lines of `values`, the list's at the lane and 32 on, a pad past
+//: the count a real line; the second where `kTwo`, the count past 32) copied by 8 lanes a line, 4 lines an instruction, each a row of `rows` in the rows form:
+//: instruction `m` of a half copies its places `8 g + m` (`g` an 8-lane group), each line its own group's lane's by a shuffle within the group, so a
+//: copy's row turns its piece by `m` alone; uncommitted copies of the warp -- see docs/internals/carry/carry_values.md#copies
+template <bool kTwo>
+__device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32_t (&lines)[2],
+                                           const void* values) {
+  constexpr int kLanes = ops::kBallotLanes, kGroupLanes = 8, kHalves = kTwo ? 2 : 1;
+  constexpr int kRowBytes64 = kRowBytes<64>, kHalf = kLanes * kRowBytes64;
   const int lane = static_cast<int>(threadIdx.x) & (kLanes - 1);
-  const int piece = lane & 7, which = lane >> 3;
-  const std::uint32_t lane_from = from + static_cast<std::uint32_t>(piece * kPieceBytes);
-  //: a copy's place in the rows form formed at the copy: held across the trips, the two places cost the supply's ring a register it does not have
-#pragma unroll 2
-  for (int i = 0; i < kLines / kAtOnce; ++i) {
-    const int place = kAtOnce * i + which;
-    const bool live = place < count;
-    const std::uint32_t token =
-        ops::load_shared_u16(list + static_cast<ops::SmemAddr>(2 * place)) & 0x3FFu;
-    const ops::SmemAddr to =
-        ops::step_row_piece(rows + static_cast<ops::SmemAddr>(place * kRowBytes<64>),
-                            static_cast<std::uint32_t>(piece));
-    ops::stage_run_lanes<16>(to, ops::gather_ptr(values, lane_from + token * stride), live);
+  const int piece = lane & (kGroupLanes - 1), group = lane / kGroupLanes;
+  const void* const from = ops::gather_ptr(values, static_cast<std::uint32_t>(piece * kPieceBytes));
+  //: the group's first row and the lane's piece in it: a row's swizzle is its place's low 3 bits, `m`
+  const ops::SmemAddr at =
+      rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes64 + piece * kPieceBytes);
+#pragma unroll
+  for (int h = 0; h < kHalves; ++h) {
+#pragma unroll
+    for (int m = 0; m < kGroupLanes; ++m) {
+      const ops::SmemAddr to = (at ^ static_cast<ops::SmemAddr>(m * kPieceBytes))
+                               + static_cast<ops::SmemAddr>(h * kHalf + m * kRowBytes64);
+      const auto line = static_cast<std::uint32_t>(
+          __shfl_sync(0xFFFFFFFFu, static_cast<int>(lines[h]), m, kGroupLanes));
+      ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, kRowBytes64), true);
+    }
   }
 }
 

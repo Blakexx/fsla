@@ -27,6 +27,16 @@ __device__ __forceinline__ const void* gather_ptr(const void* base, uint32_t off
   return p;
 }
 
+//: A GATHERED ROW'S ADDRESS BY ITS INDEX: a 64-bit base plus a 32-bit index times a 32-bit stride, one widening multiply-add -- see
+//: docs/internals/common/atoms/address.md#gather-wide
+__device__ __forceinline__ const void* gather_wide(const void* base, uint32_t index,
+                                                   uint32_t stride) {
+  const void* p;
+  asm("mad.wide.u32 %0, %1, %2, %3;" : "=l"(p) : "r"(index), "r"(stride), "l"(base));
+  __builtin_assume(__isGlobal(p));
+  return p;
+}
+
 //: A BASE THE COMPILER MUST KEEP RATHER THAN RE-DERIVE.  The value is unchanged; -- see docs/internals/common/atoms/address.md#t
 template <class T>
 __device__ __forceinline__ T* pin_address(T* p) {
