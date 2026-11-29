@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pathlib
 
-from _banded import PENDING, Claim, write_banded
+from _banded import Claim, write_banded
 
 CELL = "the reader factor at the cell"
 TOKEN = CELL + ", the scales token-major"
@@ -17,7 +17,7 @@ HEAD = CELL + ", the scales head-major"
 #: each run's predictions, in the order they ran
 RUNS = (
     (
-        PENDING,
+        "20261129T004351Z-596153-b7183e5d",
         "2026-11-28",
         "the factor reads two levels' 1 MB of scales and writes 1 MB, ~3 MB at HBM's ~3 TB/s, ~1 us, so a launch is "
         "its fixed cost (~2-3 us of launch and drain) plus that. TOKEN-MAJOR, a warp's 32 tokens of one head are 16 "

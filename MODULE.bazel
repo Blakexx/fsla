@@ -78,9 +78,9 @@ environment.cuda_toolkit(
 #: reads (the lab's pages, the floor model, the rates) is the file at this pin, fixed content by the archive's digest
 environment.data(
     name = "fsla_data",
-    commit = "d3246831c21f9029a92b4ce747fc1e13c6758615",
+    commit = "ca0e079a939abe00ce8a915ccce7984e9f3316c0",
     remote = "https://github.com/Blakexx/fsla-results",
-    sha256 = "ac77f71667164cb0e4a2f46dd0e18ea416fbefcb214e2be9bb17f59349b94b9c",
+    sha256 = "0fd82b629a3bff43e0555d5409a3c1a50686479d57672636e164872fe43db0b4",
 )
 #: every central cell's description as a target (`@fsla_cells//:<cell>`), which a timing entry takes (docs/measurement.md)
 environment.cells(

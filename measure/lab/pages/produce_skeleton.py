@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pathlib
 
-from _banded import PENDING, Claim, write_banded
+from _banded import Claim, write_banded
 
 CELL = "the empty pipeline at the cell"
 NO_STAGES = CELL + ", hidden 0"
@@ -116,7 +116,7 @@ RUNS = (
         ),
     ),
     (
-        PENDING,
+        "20261129T004300Z-430704-7a1c9527",
         "2026-11-28",
         "the eighth run held the plain row (165.1 us) and missed the rest; the stores alone at three CTAs an SM took the "
         "skeleton's 161.4 us, so occupancy was not the gap. write_pattern then priced every part of the stores alone at "

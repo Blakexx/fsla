@@ -7,8 +7,24 @@ Does the prefill readout's reader factor read the producer's scales head-major n
 
 THE FORM. The factor at the cell (B 1, T 65,536, the read side's 4 heads, two levels), a thread a (head, token), the token fastest, its levels' two scales read and their product stored: from the scales token-major (a head's tokens 16 bytes apart) and head-major (a head's tokens contiguous). Every product is checked against the host's exactly.
 
-PREDICTION, the run to come (written 2026-11-28, before it ran; its basis: the factor reads two levels' 1 MB of scales and writes 1 MB, ~3 MB at HBM's ~3 TB/s, ~1 us, so a launch is its fixed cost (~2-3 us of launch and drain) plus that. TOKEN-MAJOR, a warp's 32 tokens of one head are 16 bytes apart, 4 useful bytes a 16 (the other heads' warps read the same sectors from L2); HEAD-MAJOR, a warp reads 128 contiguous bytes. So head-major is no slower: token-major 2.5-8 us, head-major 2-6 us, head-major over token-major 0.6-1.05. A ratio above 1.05 would say a consumer of the head-major form is slower and stop the form):
+PREDICTION, run 20261129T004351Z-596153-b7183e5d (written 2026-11-28, before it ran; its basis: the factor reads two levels' 1 MB of scales and writes 1 MB, ~3 MB at HBM's ~3 TB/s, ~1 us, so a launch is its fixed cost (~2-3 us of launch and drain) plus that. TOKEN-MAJOR, a warp's 32 tokens of one head are 16 bytes apart, 4 useful bytes a 16 (the other heads' warps read the same sectors from L2); HEAD-MAJOR, a warp reads 128 contiguous bytes. So head-major is no slower: token-major 2.5-8 us, head-major 2-6 us, head-major over token-major 0.6-1.05. A ratio above 1.05 would say a consumer of the head-major form is slower and stop the form):
 
 - the reader factor at the cell, the scales token-major: 2.50-8.00 us.
 - the reader factor at the cell, the scales head-major: 2.00-6.00 us.
 - the reader factor at the cell, the scales head-major: over token-major: 0.60-1.05 times.
+
+MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00f60dm9trb16v2d1, driver 580.196.07; 2026-11-29, the experiment at
+ebe508bd, run 20261129T004351Z-596153-b7183e5d; 7 repetitions, the 2 checked variants exact; the median, the widest
+spread of a row 38.1%; the clock as the card left it):
+
+| the figure | measured | the prediction | held |
+|---|---:|---|---|
+| the reader factor at the cell, the scales token-major | 6.21 us | 2.50-8.00 us | held |
+| the reader factor at the cell, the scales head-major | 5.41 us | 2.00-6.00 us | held |
+| the reader factor at the cell, the scales head-major: over token-major | 0.87 times | 0.60-1.05 times | held |
+
+The record's rows:
+- the reader factor at the cell, the scales token-major: 6.21 microseconds a launch.
+- the reader factor at the cell, the scales head-major: 5.41 microseconds a launch.
+
+Record: `data:records/fsla/measure/lab/reader_factor.run/20261129T004351Z-596153-b7183e5d/output.json`.
