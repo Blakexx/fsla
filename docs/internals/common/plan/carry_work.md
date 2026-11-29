@@ -42,11 +42,27 @@ each side's tile from the call's densities, once a call ([the architecture](../.
 
 `CarryForm` names the form a tile is priced in: the SUPPLY (`kRefined`, the light supply's staged layout of
 [the CTA](../../../architecture/hopper-carry.md#the-cta), `refine.py`'s; `kSelf`, `kSelfLow` and `kStaged`, `desk.py`'s coefficient
-forms `high`, `low` and `staged`), the MAPPING of a fold warp's rows (`kSquare` or `kLine`, `refine.py`'s, OPEN), the MASK FORM (1 or 2,
-desk's; the refined form reads the range words, form 2) and the FOLD CAP (a fold tile's leaves at most). `carry_ruled_form(budget)` is
-the form the design names: refined, square, form 2, a cap of half the budget (one fold warpgroup's accumulators). The other forms are
-there because the desk prices them side by side ([`layouts.py`](../../../../measure/floors/carry_model/layouts.py)'s two supply
-layouts), and the floor gate is to price the same.
+forms `high`, `low` and `staged`), the MAPPING of a fold warp's rows (`kSquare` or `kLine`, `refine.py`'s, OPEN), THE MASK'S FORM
+(`CarryMask`, [below](#masks): `kLevelPass` or `kNoPass`, the two of `desk.py`'s `MASK_FORMS`; the choice
+[OPEN](../../../architecture/hopper-carry.md#mask-pass)) and the FOLD CAP (a fold tile's leaves at most).
+`carry_ruled_form(budget, mask)` is the form's ruled parts: refined, square, a cap of half the budget (one fold warpgroup's
+accumulators), and the mask's form the caller's. The other forms are there because the desk prices them side by side
+([`layouts.py`](../../../../measure/floors/carry_model/layouts.py)'s two supply layouts), and the floor gate is to price the same.
+
+<a id="masks"></a>THE MASK'S TWO FORMS are priced in every supply's list, on both sides (a read head's masks as the fold's): what
+differs is how the supply makes a (tile, window)'s 32 list words, a word 32 tokens; the popc, scan and compaction after them are the
+same. WITH A PER-LEVEL PASS (`kLevelPass`) it reads a range word a level (a lane a word: 4 sectors, `ldg_sector` each, 128 L2
+bytes) and ANDs them, 2 instructions a level. WITH NO PASS (`kNoPass`, `carry_no_pass`, `desk.py`'s `no_pass_reads`) it reads the
+producer's masks itself, in their token-packed layout ([`fsla/routing/masks.py`](../../../../fsla/routing/masks.py): int32
+`[B, H, ceil(T / 32), width_l]`, a word 32 tokens at one digit, a token word's digits contiguous): a masked level's tile range is
+`t_l` contiguous words a token word, read along the window's rows, a 16-byte load a lane (`ceil(t_l / 4)` loads); a lane's words
+ORed (a three-input LOP3 a 2 more), past 4 digits ORed across the token word's lanes (a shuffle and a LOP3 a halving) and moved to
+its lane (a shuffle and a select), past 128 digits a lane's loads ORed first; the levels ANDed as the range words are. ESTIMATED: a
+load's shared-pipe cost is the distinct 128-byte lines its lanes touch, `ldg_line` each (a token word's range its own line when its
+row is 128 bytes or more, the rows' lines shared below that); its L2 bytes its sectors, `ceil(t_l / 8)` a token word. A DENSE
+level-side has no mask and neither form reads one; both price it as the per-level pass prices its word, so the forms differ only on
+the masked levels. Not priced in either: tiles sharing a range re-read its words. `CarryMaskReads` is the no-pass reads a
+(tile, window): the list's instructions more than the per-level pass's, the pipe's cycles, the L2 bytes.
 
 ## <a id="fold"></a>A side's work
 
@@ -117,11 +133,13 @@ head's carry at `d_v` 32 holds half the card). The matcher compares arms by this
 ## <a id="reference"></a>Against the desk model
 
 `measure/floors/carry_model/test_carry_work.py` (the gate's `//measure/floors:carry_model_test`) runs `plan_tool --carry-carve` on every
-cell of `desk.cells()` and refine.py's cell at `d_v` 32 in six forms (self, self low, staged at caps 64 and 256, refined square and line):
-the search's box, the folds' half, both tiles and the binding stream are the desk's exactly, and the binding cycles, every stream and
-every count of every side within a relative 1e-9; and on the same cells today's carve's box, the low coefficients and mask form 1 solved
-on a given box, and test_desk.py's tiles priced. The largest relative difference over all of it is 5.8e-12, the binomial's (`python
-test_carry_work.py <plan_tool>` prints the table). The desk holds the box rule too (`desk.boxes`, `desk.storage_inner`).
+cell of `desk.cells()` and refine.py's cell at `d_v` 32 in six forms with the per-level pass (self, self low, staged at caps 64 and 256,
+refined square and line: 72 searches) and the refined square and line with no pass (24 more): the search's box, the folds' half, both
+tiles and the binding stream are the desk's exactly, and the binding cycles, every stream and every count of every side within a
+relative 1e-9; and on the same cells today's carve's box, the low coefficients and no mask pass solved on a given box, and
+test_desk.py's tiles and three more priced in both mask forms. The largest relative difference over all of it is 5.8e-12, the
+binomial's (`python test_carry_work.py <plan_tool>` prints the table). The desk holds the box rule too (`desk.boxes`,
+`desk.storage_inner`).
 
 ## <a id="device"></a>On the device
 

@@ -22,6 +22,8 @@ PRICES BEYOND desk.py'S:
   a value's FFMA 1, a pair's F2FP 1 a 2 values; the den 2 a value. The words a thread holds a token: sum over the
   piece's levels of ceil(piece_l / 4). THE STAGED BYTES a token a tile, summed over the 4 warps' pieces, over the tile's
   own (the duplication), are reported; the port's price is the instructions, not the bytes.
+- THE MASK'S TWO FORMS (OPEN): the supply's list words from a per-level pass's range words or, with no pass, from the
+  producer's masks (desk.no_pass_reads); each cell's row prints both (`mask`, mask_rows).
 """
 from __future__ import annotations
 
@@ -89,7 +91,7 @@ def chunks(t):
 MAPPING = "square"
 
 
-def fold_cost(cell, t, _coef, _mask_form):
+def fold_cost(cell, t, _coef, mask):
     c = desk.zero()
     D = cell.D
     L = math.prod(t)
@@ -102,24 +104,27 @@ def fold_cost(cell, t, _coef, _mask_form):
     ops, _words, _dup, _p = expansion(cell, t, MAPPING)
     c["steps"], c["tensor"] = steps, steps * desk.STEP
     line = 2 * desk.DV
+    # the supply's mask reads: the per-level pass's D range words, or no pass's (desk.no_pass_reads)
+    more, mask_smem, mask_l2 = desk.no_pass_reads(cell, t, cell.wp) if mask == "no_pass" else (0, 0.0, 0)
+    masks = tiles * D * desk.LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * mask_smem
     c["smem"] += (steps * desk.B_READ                                    # B, the value tile
                   + tiles * En * line / 128 * desk.LAND                  # the value lines' landing
                   + tiles * En * 16 * chunks(t) / 128 * desk.LAND        # the routing chunks' landing
                   + tiles * En * (D + 1)                                 # the staged reads: D + 1 wavefronts a token
-                  + tiles * D * desk.LDG_SECTOR_LOW * 4)                 # the supply's range words
+                  + masks)                                               # the supply's mask reads
     supply = (tiles * En * (line / 16 + 2 * line / 16) / 32             # value-line copies: 16 B a lane, 2 address ops
               + tiles * En * chunks(t) * 3 / 32                          # routing chunks: a copy and 2 address ops a lane
-              + tiles * (16 + 2 * D) + steps / mb                        # the list: words, ANDs, popc, scan; a slot's arrive
+              + tiles * (16 + 2 * D + more) + steps / mb                 # the list: words, ANDs, popc, scan; a slot's arrive
               + tiles * En * 2 / 32)                                     # the compaction
     c["supply_issue"] = supply
     c["issue"] += (tiles * En * L * ops / 32 + tiles * En * (D + 1)      # expansion + den; the staged loads (warp instr)
                    + steps * 3 * 4 + Ec * tiles * 4 * 2 + supply)        # the steps; a slot's wait and release a warp
-    c["l2"] += tiles * En * (line + 32 * desk.sectors(t)) + tiles * D * 128
+    c["l2"] += tiles * En * (line + 32 * desk.sectors(t)) + (tiles * D * 128 if mask == "per_level" else tiles * mask_l2)
     c["lists"], c["list_tokens"] = tiles, tiles * En
     return c
 
 
-def read_cost(cell, r, _coef, _mask_form):
+def read_cost(cell, r, _coef, mask):
     c = desk.zero()
     D = cell.D
     L = math.prod(r)
@@ -132,19 +137,21 @@ def read_cost(cell, r, _coef, _mask_form):
     steps = tiles * Em * ks
     c["steps"], c["tensor"] = steps, steps * desk.STEP
     staged_instr = tiles * ER * ks * 1.5 / 8                              # a reader a k-step 1.5 a thread, 2 readers, 16 a warp
+    more, mask_smem, mask_l2 = desk.no_pass_reads(cell, r, cell.rp) if mask == "no_pass" else (0, 0.0, 0)   # a read head's
+    masks = tiles * cell.G * D * desk.LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * cell.G * mask_smem
     c["smem"] += (steps * desk.B_READ + tiles * ER * 16 * chunks(r) / 128 * desk.LAND + staged_instr * 2
-                  + tiles * cell.G * D * desk.LDG_SECTOR_LOW * 4 + tiles * ER * 2 / 128)  # + the token indices' slot words
+                  + masks + tiles * ER * 2 / 128)  # + the token indices' slot words
     kmax = cell.N / L
     f16 = kmax <= desk.F16_KMAX
     line = (desk.DV * 2 + 4) if f16 else (desk.DV * 4 + 4)
     c["drain"] = tiles * ER * line * desk.DRAIN
     c["adds_lines"] = tiles * ER
-    supply = tiles * ER * chunks(r) * 3 / 32 + tiles * cell.G * (16 + 2 * D) + tiles * ER * 3 / 32 + tiles * Em
+    supply = tiles * ER * chunks(r) * 3 / 32 + tiles * cell.G * (16 + 2 * D + more) + tiles * ER * 3 / 32 + tiles * Em
     c["supply_issue"] = supply
     c["issue"] += (tiles * ER * L * desk.VALUE_OPS(D) / 32 + staged_instr + steps * 3 * 4
                    + tiles * ER * (line / 8 / 32 + 1 / 16)               # the adds: red.v2 (8 B a lane), the den
                    + supply)
-    c["l2"] += tiles * ER * (32 * desk.sectors(r) + line) + tiles * cell.G * D * 128
+    c["l2"] += tiles * ER * (32 * desk.sectors(r) + line) + (tiles * cell.G * D * 128 if mask == "per_level" else tiles * cell.G * mask_l2)
     c["lists"], c["list_tokens"], c["kmax"], c["f16"] = tiles * cell.G, tiles * ER, kmax, f16
     return c
 
@@ -174,6 +181,25 @@ def registers(cell, s):
             "launch_regs_416": 65536 // 416 // 8 * 8}
 
 
+def mask_rows(cell):
+    """THE MASK'S TWO FORMS at the square mapping (docs/architecture/hopper-carry.md#mask-pass), each its own search: its
+    box and tiles, the call's floor and binding, the supply's busy share, the supply's mask reads a (tile, window) and the
+    pass it needs (desk.mask_forms); `no_pass_over_per_level` the no-pass carry's floor over the per-level one's, and
+    `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced)."""
+    out = {}
+    for mask in desk.MASK_FORMS:
+        s = desk.best_box(cell, coef="staged", mask=mask)
+        cu = desk.call_us(cell, s)
+        _k, cyc, _rows = desk.binding(s["total"], cell)
+        sup = s["fold"]["supply_issue"] + s["read"]["supply_issue"]
+        mf = desk.mask_forms(cell, s)[mask]
+        out[mask] = {"box": s["box"], "fold_tile": s["fold_tile"], "read_tile": s["read_tile"], "us": cu["us"],
+                     "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | mf
+    out["no_pass_over_per_level"] = out["no_pass"]["us"] / out["per_level"]["us"]
+    out["no_pass_over_per_level_and_pass"] = out["no_pass"]["us"] / (out["per_level"]["us"] + out["per_level"]["pass_us"])
+    return out
+
+
 def run():
     out = []
     cells = [(n, c, k, 64) for n, c, k in desk.cells()]
@@ -196,6 +222,8 @@ def run():
                 "supply_busy_4warps": sup / (4 * cyc), "supply_busy_lone_warp": sup / cyc,
                 "adds_over_mma": adds / max(1.0, s["read"]["steps"] * desk.STEP), "serialized_over_window": (adds + lone) / cyc,
                 "kmax": s["read"]["kmax"], "f16": s["read"]["f16"]}
+        MAPPING = "square"
+        row["mask"] = mask_rows(cell)
         out.append(row)
     set_dv(64)
     return out

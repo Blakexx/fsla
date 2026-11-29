@@ -48,9 +48,24 @@ def test_the_readout_tile_stops_its_free_phase_at_64_readers():
     assert cell.G * desk.W * desk.p_tile(cell.rp, r) <= 64 < cell.G * desk.W * desk.p_tile(cell.rp, [32, 8])
 
 
-def test_mask_form_two_is_additive_form_one_multiplicative():
+def test_the_per_level_pass_is_additive_and_no_pass_needs_none():
     cell = desk.Cell("s", (16, 16, 16, 16), [0.25] * 4, [0.25] * 4, 1, 65536)
     s = {"fold_tile": [1, 1, 4, 16], "read_tile": [1, 1, 16, 16]}
     m = desk.mask_forms(cell, s)
-    assert m["form1"]["bytes_a_token_write"] == 65536 / 64 / 8
-    assert m["form2"]["bytes_a_token_write"] == (16 + 16 + 4 + 1) / 8
+    assert m["per_level"]["bytes_a_token_write"] == (16 + 16 + 4 + 1) / 8 and m["per_level"]["launches"] == 1
+    assert m["no_pass"]["launches"] == 0 and m["no_pass"]["workspace_MB"] == 0 and m["no_pass"]["pass_us"] == 0
+
+
+def test_no_pass_reads_a_masked_level_by_hand():
+    """The design cell's fold tile [4, 16]: level 0 masked (4 digits: one 16-byte load a lane, two three-input ORs, the 32 token
+    words' rows of 1,024 bytes each its own line, a sector each), level 1 dense (priced as the per-level pass's word)."""
+    cell = desk.Cell("a", (256, 256), [4 / 256, 1], [1, 4 / 256], 1, 65536)
+    more, smem, l2 = desk.no_pass_reads(cell, [4, 16], cell.wp)
+    assert more == 1 + 2 - 1
+    assert smem == 4 * desk.LDG_SECTOR_LOW + 32 * desk.LDG_LINE_HIGH and l2 == 128 + 32 * 32
+    # a range of 16 digits: 4 loads, 8 three-input ORs, 4 lanes a token word (2 halvings and the move a load), a line a token word
+    more, smem, l2 = desk.no_pass_reads(cell, [16, 1], cell.wp)
+    assert more == 4 + 8 + 4 * 2 * 3 - 1 and smem == 32 + 4 * desk.LDG_SECTOR_LOW and l2 == 32 * 32 * 2 + 128
+    # a tile of one digit a level reads the range word's own instructions: no pass costs the layout's lines alone
+    cell = desk.Cell("s", (256, 256), [4 / 256] * 2, [4 / 256] * 2, 1, 65536)
+    assert desk.no_pass_reads(cell, [1, 1], cell.wp)[0] == 0

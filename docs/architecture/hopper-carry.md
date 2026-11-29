@@ -140,16 +140,22 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   either choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into
   tokens and async loads for the other warpgroups to consume (readout is the only that needs acutal tokens, the rest
   just read the operands from smem)"). NO MASK PASS: [the light supply](#supply) reads the producer's per-level mask bits
-  itself, one 32-bit word load a level a token, an OR over the tile's range, an AND across the levels; it saves a launch
-  and the pass's workspace. A PER-LEVEL MASK PASS: a pass writes per-level range words, additive over the levels, and the supply ANDs them. Either way the supply turns the result into each tile's
+  itself -- their token-packed words ([`fsla/routing/masks.py`](../../fsla/routing/masks.py): a word 32 tokens at one
+  digit, so a tile's range on a masked level is `t_l` words a 32 tokens) -- an OR over the tile's range, an AND across the
+  levels; it saves a launch and the pass's workspace. A PER-LEVEL MASK PASS: a pass writes per-level range words, additive over the levels, and the supply ANDs them. Either way the supply turns the result into each tile's
   token list and the async copies the other warpgroups consume; the readout alone takes token indices, and the fold and
   the rest read their operands from shared memory. THERE IS NO PASS KEYED BY THE TILE and no line a tile, which grows as
   N / E bits a token (E the tile's leaves); the leaf-group pass the code builds
   ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is not the form. Which of the two is faster is
   a free axis to MEASURE (the supply is 1 to 6% busy, so building lists from the masks fits it). DESK MODEL
-  (`desk.py`'s `mask_forms`, its form 2) prices the per-level form at the design cell: it writes 0.98 MB a call (the
-  pass's HBM floor 2.9 us) and the supply reads 256 bytes and 3 warp instructions a (tile, window). NO PASS is not priced yet:
-  the model has no row for the supply's own reads of the masks. NOT BUILT: either form.
+  (`refine.py`'s `mask_rows`, each form its own search; `desk.py`'s `mask_forms` and `no_pass_reads`, the carve's
+  [`CarryMask`](../internals/common/plan/carry_work.md#masks)): at the design cell the per-level pass writes 1.05 MB a
+  call (its HBM floor 1.6 us) and the supply reads 256 L2 bytes and 3 warp instructions a (tile, window); with no pass
+  it reads 1,152 L2 bytes and 5 warp instructions (32 lines of the masks' rows, ESTIMATED at a cycle each), on the same
+  tiles at the same floor, 148.3 us, so no pass is ahead by the pass. Over the 12 desk cells, the per-level pass's floor
+  added to its carry's: no pass ahead on 6 (0.03 to 1.8%), the dense cell the same (no masks), behind on 5 -- the design
+  at 16K by 2.4% (L2-bound) and the four sparse cells by 6 to 75%, whose wide masked ranges read `t_l / 8` bytes a token
+  a level where a range word is `1 / 8`. NOT BUILT: either form.
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
   -- in the per-level form's case the range words ANDed a tile (with no pass, the masks read and ANDed, [the mask choice](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY

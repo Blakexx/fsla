@@ -9,7 +9,8 @@ tiles, the least binding floor taken ([the carve](../architecture/hopper-carry.m
 the workspace").
 
 THE FORM. One CTA of 512 threads, the table in shared memory (an entry a side's code, 64 bytes: the five streams, the tile's share,
-a key's binomial), the ruled form (the refined supply, the square mapping), the kernel compiled for the call's levels (2, 3 or 4).
+a key's binomial), the ruled form (the refined supply, the square mapping) with the per-level pass's range words (the mask's form is
+[OPEN](../architecture/hopper-carry.md#mask-pass); `CarryMask`), the kernel compiled for the call's levels (2, 3 or 4).
 Seven phases behind barriers: THE KEYS, a thread a side's code -- its key ([`carry_work.md#keys`](../internals/common/plan/carry_work.md#keys)),
 its share by squaring, a key's span -- the chunks and the boxes claimed in thread order by one scan of the CTA; THE CHUNKS, a thread
 a 16-term chunk of a key's span ([the binomial](../internals/common/plan/carry_work.md#binomial)); THE JOINS, a thread a key, its

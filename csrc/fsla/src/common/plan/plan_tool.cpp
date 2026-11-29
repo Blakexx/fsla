@@ -273,7 +273,7 @@ std::string work_json(const fsla::plan::CarryWork& w) {
 
 constexpr const char* kCarryStreamNames[] = {"tensor", "smem", "issue", "drain", "l2", "hbm"};
 
-//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]]`): the
+//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]]`): the
 //: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON
 void print_carry_carve(const std::string& text) {
   using namespace fsla::plan;
@@ -293,7 +293,7 @@ void print_carry_carve(const std::string& text) {
   if (!sized) {
     refuse(
         "--carry-carve takes widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/"
-        "supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
+        "supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
   }
   CarryCell c{};
   c.levels = static_cast<int>(levels);
@@ -312,8 +312,10 @@ void print_carry_carve(const std::string& text) {
     refuse("--carry-carve: a write head has 1 to 8 read heads (the interface's)");
   if (c.inner < 0 || c.inner >= c.levels)
     refuse("--carry-carve: the innermost level is one of the levels");
+  if (part[4][2] != 0 && part[4][2] != 1)
+    refuse("--carry-carve: the mask's form is 0 (a per-level pass) or 1 (no pass)");
   const CarryForm f{static_cast<CarrySupply>(part[4][0]), static_cast<CarryMapping>(part[4][1]),
-                    static_cast<int>(part[4][2]), static_cast<int>(part[4][3])};
+                    static_cast<CarryMask>(part[4][2]), static_cast<int>(part[4][3])};
   const CarryRates r = carry_card_rates();
   const CarryDirect direct{&c, &r, &f};
 
@@ -632,7 +634,7 @@ int main(int argc, char** argv) {
         "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
         "levels' widths; --call takes several calls, `;` between them) | "
         "plan_tool --cta-carve width_bits,... --write-density w,... --read-density w,... (the carve of a call's widths and densities, no device) | "
-        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask_form,fold_cap[/box[/fold_tile/read_tile]];... "
+        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "
         "plan_tool --step widths/masked/heads/value_width/windows/window (a step's bytes, no device) | "

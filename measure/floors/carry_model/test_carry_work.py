@@ -1,7 +1,7 @@
 """THE CARRY'S WORK FUNCTION AGAINST THE DESK MODEL (csrc/fsla/src/common/plan/carry_work.h,
 docs/internals/common/plan/carry_work.md): `plan_tool --carry-carve` runs the C++ search, a box's solve and a tile's
-price on every cell of `desk.cells()` and refine.py's d_v 32 cell, in every form the desk prices, and each answer is the
-desk's: the box, the folds' half, both tiles and the binding stream exactly; the binding cycles, every stream and count of
+price on every cell of `desk.cells()` and refine.py's d_v 32 cell, in every form the desk prices (each supply with the
+per-level pass's range words; the refined supply also with no mask pass), and each answer is the desk's: the box, the folds' half, both tiles and the binding stream exactly; the binding cycles, every stream and count of
 every side within TOLERANCE; the call's floor the desk's `call_us` times the wave tail; the device's tile tables the
 work function's own.
 Run: python3 -m pytest -q test_carry_work.py (the gate's //measure/floors:carry_model_test builds the tool)"""
@@ -31,6 +31,8 @@ TOOL = HERE.parents[2] / "csrc" / "fsla" / "plan_tool"
 TOLERANCE = 1e-9
 SUPPLY = {"self": 0, "self_low": 1, "staged": 2, "refined": 3}
 MAPPING = {"square": 0, "line": 1}
+#: the mask's two forms (desk.MASK_FORMS), `CarryMask`'s numbers
+MASK = {"per_level": 0, "no_pass": 1}
 #: the desk's coefficient form a supply is priced with (refine.py's costs take none)
 COEF = {"self": "high", "self_low": "low", "staged": "staged", "refined": "staged"}
 #: every form the desk prices: desk.py's (its own coefficients, the low and the staged), layouts.py's caps, refine.py's
@@ -54,7 +56,7 @@ CELLS = _cells()
 @contextlib.contextmanager
 def form(supply, mapping, dv, cap):
     """desk priced in a form: refine.py's channel share (the step, B, the budget, the fold cap a half of it), refine's or
-    desk's own tile costs, a fold cap where layouts.py sets one."""
+    desk's own tile costs, a fold cap where layouts.py sets one; the mask's form is `best_box`'s and `solve`'s argument."""
     saved, saved_mapping = {k: getattr(desk, k) for k in _DESK}, refine.MAPPING
     try:
         refine.set_dv(dv)
@@ -77,11 +79,11 @@ def _256ths(p):
     return out
 
 
-def spec(cell, dv, supply, mapping, mask_form, cap, box=None, tiles=None):
+def spec(cell, dv, supply, mapping, mask, cap, box=None, tiles=None):
     """The tool's text of a call: the cell, its arm (one write head of `dv` channels), the form; a box to solve, tiles to
     price."""
     nums = [cell.G, cell.T, dv, desk.CTA, dv, 1, desk.storage_inner(cell)]
-    parts = [cell.widths, _256ths(cell.wp), _256ths(cell.rp), nums, [SUPPLY[supply], MAPPING[mapping], mask_form, cap]]
+    parts = [cell.widths, _256ths(cell.wp), _256ths(cell.rp), nums, [SUPPLY[supply], MAPPING[mapping], MASK[mask], cap]]
     parts += [box] if box is not None else []
     parts += list(tiles) if tiles is not None else []
     return "/".join(",".join(map(str, p)) for p in parts)
@@ -134,13 +136,19 @@ def check_call(cell, py_solve, cc):
     assert rel(call["us"], max(want.values())) <= TOLERANCE
 
 
-@pytest.mark.parametrize("supply, mapping, cap", FORMS)
-def test_the_search_is_the_desks_best_box_on_every_cell(supply, mapping, cap):
+#: the searches the test holds: every form with the per-level pass (the 72, `match_table`), and the refined supply's two
+#: mappings with no pass
+SEARCHES = [(s, m, c, "per_level") for s, m, c in FORMS] + \
+    [(s, m, c, "no_pass") for s, m, c in FORMS if s == "refined"]
+
+
+@pytest.mark.parametrize("supply, mapping, cap, mask", SEARCHES)
+def test_the_search_is_the_desks_best_box_on_every_cell(supply, mapping, cap, mask):
     specs, want = [], []
     for name, cell, dv in CELLS:
         with form(supply, mapping, dv, cap) as fold_cap:
-            want.append((cell, desk.best_box(cell, coef=COEF[supply])))
-            specs.append(spec(cell, dv, supply, mapping, 2, fold_cap))
+            want.append((cell, desk.best_box(cell, coef=COEF[supply], mask=mask)))
+            specs.append(spec(cell, dv, supply, mapping, mask, fold_cap))
     for (cell, py), cc, (name, _, dv) in zip(want, run(specs), CELLS):
         with form(supply, mapping, dv, cap):
             check_solve(cell, py, cc)
@@ -150,33 +158,39 @@ def test_the_search_is_the_desks_best_box_on_every_cell(supply, mapping, cap):
 
 
 def test_a_given_box_is_solved_as_the_desk_solves_it():
-    """desk.run()'s other rows: today's carve's box, the low coefficients and mask form 1 on the best box."""
+    """desk.run()'s other rows: today's carve's box, the low coefficients and no mask pass on the best box."""
     specs, want = [], []
     for name, cell, dv in CELLS[:-1]:
         with form("self", "square", dv, None) as cap:
             today, _ = desk.todays_box(cell)
             best = desk.best_box(cell)["box"]
-            for supply, mask_form, box in (("self", 2, today), ("self_low", 2, best), ("self", 1, best)):
-                want.append((cell, desk.solve(cell, box, coef=COEF[supply], mask_form=mask_form)))
-                specs.append(spec(cell, dv, supply, "square", mask_form, cap, box=box))
+            for supply, mask, box in (("self", "per_level", today), ("self_low", "per_level", best), ("self", "no_pass", best)):
+                want.append((cell, desk.solve(cell, box, coef=COEF[supply], mask=mask)))
+                specs.append(spec(cell, dv, supply, "square", mask, cap, box=box))
     for (cell, py), cc in zip(want, run(specs)):
         check_solve(cell, py, cc)
         assert cc["search"]["tables_agree"]
 
 
+@pytest.mark.parametrize("mask", desk.MASK_FORMS)
 @pytest.mark.parametrize("supply, mapping, cap", FORMS)
-def test_a_tile_is_priced_as_the_desk_prices_it(supply, mapping, cap):
+def test_a_tile_is_priced_as_the_desk_prices_it(supply, mapping, cap, mask):
     """test_desk.py's cells and tiles: the dense cell's fold [1, 256] and readout [2, 256], the four-level sparse cell's
-    fold [1, 1, 4, 16] and readout [1, 1, 16, 16]."""
+    fold [1, 1, 4, 16] and readout [1, 1, 16, 16] (rows of 64 bytes, under a line); the design cell's (one level a side
+    masked), fold [2, 128] and readout [8, 64]; the sparse (256, 256) cell's fold [1, 256] and readout [2, 256] (a masked
+    range past a load's lanes); each in both mask forms."""
     dense = desk.Cell("d", (256, 256), [1, 1], [1, 1], 1, 65536)
     sparse = desk.Cell("s", (16, 16, 16, 16), [0.25] * 4, [0.25] * 4, 1, 65536)
-    cases = [(dense, [2, 256], [1, 256], [2, 256]), (sparse, [1, 2, 16, 16], [1, 1, 4, 16], [1, 1, 16, 16])]
+    alt = desk.Cell("a", (256, 256), [4 / 256, 1], [1, 4 / 256], 1, 65536)
+    wide = desk.Cell("w", (256, 256), [4 / 256] * 2, [4 / 256] * 2, 1, 65536)
+    cases = [(dense, [2, 256], [1, 256], [2, 256]), (sparse, [1, 2, 16, 16], [1, 1, 4, 16], [1, 1, 16, 16]),
+             (alt, [4, 128], [2, 128], [8, 64]), (wide, [2, 256], [1, 256], [2, 256])]
     specs, want = [], []
     with form(supply, mapping, 64, cap) as fold_cap:
         for cell, box, f, r in cases:
             coef = COEF[supply]
-            want.append((desk.fold_tile_cost(cell, f, coef, 2), desk.read_tile_cost(cell, r, coef, 2)))
-            specs.append(spec(cell, 64, supply, mapping, 2, fold_cap, box=box, tiles=(f, r)))
+            want.append((desk.fold_tile_cost(cell, f, coef, mask), desk.read_tile_cost(cell, r, coef, mask)))
+            specs.append(spec(cell, 64, supply, mapping, mask, fold_cap, box=box, tiles=(f, r)))
     for (fold, read), cc in zip(want, run(specs)):
         assert worst(fold, cc["fold"]) <= TOLERANCE and worst(read, cc["read"]) <= TOLERANCE
 
@@ -187,7 +201,7 @@ def test_the_ruled_box_holds_the_storage_innermost_level_16_digits():
     _, cell, _ = CELLS[1]
     assert desk.storage_inner(cell) == 0
     with form("refined", "square", 64, None) as cap:
-        text = spec(cell, 64, "refined", "square", 2, cap).split("/")
+        text = spec(cell, 64, "refined", "square", "per_level", cap).split("/")
         nums = text[3].split(",")
         nums[6] = "1"
         text[3] = ",".join(nums)
@@ -196,17 +210,18 @@ def test_the_ruled_box_holds_the_storage_innermost_level_16_digits():
 
 
 def match_table():
-    """The model-match table: a row a (form, cell) of the search, the desk's best box and binding against the tool's, the
+    """The model-match table: a row a (form, cell) of the search (SEARCHES), the desk's best box and binding against the tool's, the
     largest relative difference of any number, the call's microseconds (the desk's spread, the tool's in waves)."""
     lines = ["| form | cell | box | fold tile | read tile | binding | desk cycles | C++ cycles | max rel diff | desk us | C++ us |",
              "|---|---|---|---|---|---|---|---|---|---|---|"]
-    for supply, mapping, cap in FORMS:
+    for supply, mapping, cap, mask in SEARCHES:
         specs, want = [], []
         for name, cell, dv in CELLS:
             with form(supply, mapping, dv, cap) as fold_cap:
-                want.append((name, cell, dv, desk.best_box(cell, coef=COEF[supply])))
-                specs.append(spec(cell, dv, supply, mapping, 2, fold_cap))
-        label = supply + (f" {mapping}" if supply == "refined" else "") + (f" cap {cap}" if cap else "")
+                want.append((name, cell, dv, desk.best_box(cell, coef=COEF[supply], mask=mask)))
+                specs.append(spec(cell, dv, supply, mapping, mask, fold_cap))
+        label = supply + (f" {mapping}" if supply == "refined" else "") + (f" cap {cap}" if cap else "") + \
+            (" no pass" if mask == "no_pass" else "")
         for (name, cell, dv, py), cc in zip(want, run(specs)):
             with form(supply, mapping, dv, cap):
                 seen = check_solve(cell, py, cc)

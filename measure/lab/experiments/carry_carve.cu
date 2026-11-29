@@ -397,8 +397,8 @@ void run(const lab::Bench& b, const Named& n, Carve* out) {
     b.expect(name, "LOCAL_MEMORY_USED", "<=", 0);
   }
   if (b.expect_only) return;
-  //: the ruled form: the device's table prices the refined supply alone (`carry_fold_at<true>`)
-  const CarryForm form = carry_ruled_form(n.cell.budget);
+  //: the ruled form: the device's table prices the refined supply alone (`carry_fold_at<true>`), here with the per-level pass's range words (the mask's form OPEN)
+  const CarryForm form = carry_ruled_form(n.cell.budget, CarryMask::kLevelPass);
   const Sizes z = sizes_of(n.cell, form);
   const lab::Samples s = n.cell.levels == 2   ? launch<PHASES, 2>(b, n, form, z, out)
                          : n.cell.levels == 3 ? launch<PHASES, 3>(b, n, form, z, out)

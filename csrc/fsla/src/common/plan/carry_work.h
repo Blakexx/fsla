@@ -134,17 +134,21 @@ struct CarryCell {
 //: THE SUPPLY'S FORM a tile is priced in -- see docs/internals/common/plan/carry_work.md#forms
 enum class CarrySupply : int { kSelf = 0, kSelfLow = 1, kStaged = 2, kRefined = 3 };
 enum class CarryMapping : int { kSquare = 0, kLine = 1 };
+//: THE MASK'S FORM, OPEN: a per-level pass's range words the supply reads, or no pass and the producer's masks read by the supply -- see
+//: docs/internals/common/plan/carry_work.md#masks
+enum class CarryMask : int { kLevelPass = 0, kNoPass = 1 };
 
 struct CarryForm {
   CarrySupply supply;
   CarryMapping mapping;
-  int mask_form;
+  CarryMask mask;
   int fold_cap;
 };
 
-//: THE RULED FORM: the light supply's staged layout, the square mapping, the range words, a fold tile within a fold warpgroup's half of the budget
-FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
-  return CarryForm{CarrySupply::kRefined, CarryMapping::kSquare, 2, budget / 2};
+//: THE RULED PARTS OF THE FORM: the light supply's staged layout, the square mapping, a fold tile within a fold warpgroup's half of the budget; the mask's form is the
+//: caller's, the choice between a per-level pass and none OPEN
+FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget, CarryMask mask) {
+  return CarryForm{CarrySupply::kRefined, CarryMapping::kSquare, mask, budget / 2};
 }
 
 enum CarryStream : int {
@@ -412,6 +416,38 @@ FSLA_CARRY_FN inline double carry_fold_ops(const int* t, int levels, CarryMappin
 
 FSLA_CARRY_FN inline CarryWork carry_zero() { return CarryWork{}; }
 
+//: a side's mask reads a (tile, window) with no pass: the list's instructions more than the per-level pass's, the shared pipe's cycles, the L2 bytes
+struct CarryMaskReads {
+  int more;
+  double smem, l2;
+};
+
+//: THE NO-PASS FORM'S READS of a side's masks (densities `p`) a (tile, window): a masked level's range in the producer's token-packed masks, a 16-byte load a lane along
+//: the window's rows, ORed in a lane, across a token word's lanes and to its lane; a dense level-side priced as the per-level pass prices its word -- see
+//: docs/internals/common/plan/carry_work.md#masks
+FSLA_CARRY_FN inline CarryMaskReads carry_no_pass(const CarryCell& c, const CarryRates& r,
+                                                  const int* t, const double* p) {
+  const int words = r.window / 32, warp = 32;
+  CarryMaskReads m{0, 0.0, 0.0};
+  //: every choice below a product by a flag, so the loop is straight code on the device (no join)
+  FSLA_CARRY_UNROLL
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    const int x = t[l], w = c.width[l];
+    const int loads = (words * x + 127) / 128, ors = loads * (x / 2 < 2 ? x / 2 : 2);
+    const int lanes = x / 4 < warp ? x / 4 : warp, spans = x / (4 * warp) > 1 ? x / (4 * warp) : 1;
+    const int one = spans == 1, wide = x >= 8, own = 4 * w >= 128;
+    const int units = words + (loads - words) * one;
+    const int across = wide * (units * 2 * (carry_bits(lanes) + 1) + words * (spans - 1));
+    const int shared = words * 4 * w / 128;
+    const int lines = shared + (words * ((4 * x + 127) / 128) - shared) * own;
+    const int in = l < c.levels, masked = in & (p[l] < 1.0), dense = in & !masked;
+    m.more += masked * (loads + ors + across - 1);
+    m.smem += masked * (lines * r.ldg_line) + dense * (4 * r.ldg_sector);
+    m.l2 += masked * (words * 32.0 * ((x + 7) / 8)) + dense * 128.0;
+  }
+  return m;
+}
+
 FSLA_CARRY_FN inline double carry_b_read(const CarryCell& c, const CarryRates& r) {
   return 16.0 * c.dv * 2 * carry_rcp(r.smem_bytes_a_cycle);
 }
@@ -452,18 +488,22 @@ FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRate
   w.list_tokens = tiles * En;
 
   const double b_read = carry_b_read(c, r), land = r.land_a_line;
+  const bool level = f.mask == CarryMask::kLevelPass;
+  const CarryMaskReads m = carry_no_pass(c, r, t, c.write_p);
+  const int more = level ? 0 : m.more;
   if (kRefined || f.supply == CarrySupply::kRefined) {
     const double line = 2.0 * c.dv, chunks = carry_chunks(t, D);
+    const double masks = level ? tiles * D * r.ldg_sector * 4 : tiles * m.smem;
     w.cost[kCarrySmem] += steps * b_read + tiles * En * line / 128 * land
-                          + tiles * En * 16 * chunks / 128 * land + tiles * En * (D + 1)
-                          + tiles * D * r.ldg_sector * 4;
+                          + tiles * En * 16 * chunks / 128 * land + tiles * En * (D + 1) + masks;
     const double supply = tiles * En * (line / 16 + 2 * line / 16) / 32
-                          + tiles * En * chunks * 3 / 32 + tiles * (16 + 2 * D) + tiles * Ec
+                          + tiles * En * chunks * 3 / 32 + tiles * (16 + 2 * D + more) + tiles * Ec
                           + tiles * En * 2 / 32;
     w.supply_issue = supply;
     w.cost[kCarryIssue] += tiles * En * L * carry_fold_ops(t, D, f.mapping) / 32
                            + tiles * En * (D + 1) + steps * 3 * 4 + Ec * tiles * 4 * 2 + supply;
-    w.cost[kCarryL2] += tiles * En * (line + 32 * carry_sectors(t, D)) + tiles * D * 128;
+    w.cost[kCarryL2] +=
+        tiles * En * (line + 32 * carry_sectors(t, D)) + (level ? tiles * D * 128 : tiles * m.l2);
     return w;
   }
 
@@ -479,14 +519,15 @@ FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRate
     w.cost[kCarrySmem] += tiles * En * (high ? 4 : 1) * carry_row_lines(t, D, P) * r.ldg_line;
     loads = tiles * En * (high ? D + 1.0 : (D + 1) / 4.0 + L / 64);
   }
-  const int words = f.mask_form == 2 ? D : 1;
-  w.cost[kCarrySmem] += tiles * words * r.ldg_sector * 4;
+  const int words = D;
+  w.cost[kCarrySmem] += level ? tiles * words * r.ldg_sector * 4 : tiles * m.smem;
   const double supply =
-      tiles * En * 0.5 + tiles * (20 + 2 * words) + tiles * En * 2 / 32 + supply_copy;
+      tiles * En * 0.5 + tiles * (20 + 2 * words + more) + tiles * En * 2 / 32 + supply_copy;
   w.supply_issue = supply;
   w.cost[kCarryIssue] +=
       tiles * En * L * (carry_value_ops(D) + kCarryDenOps) / 32 + loads + steps * 3 * 4 + supply;
-  w.cost[kCarryL2] += tiles * En * (128 + 32 * carry_sectors(t, D)) + tiles * words * 128;
+  w.cost[kCarryL2] +=
+      tiles * En * (128 + 32 * carry_sectors(t, D)) + (level ? tiles * words * 128 : tiles * m.l2);
   return w;
 }
 
@@ -517,38 +558,44 @@ FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRate
   w.list_tokens = tiles * ER;
 
   const double b_read = carry_b_read(c, r), land = r.land_a_line;
+  //: a read head's masks, as the fold's
+  const bool level = f.mask == CarryMask::kLevelPass;
+  const CarryMaskReads m = carry_no_pass(c, r, t, c.read_p);
+  const int more = level ? 0 : m.more;
   if (kRefined || f.supply == CarrySupply::kRefined) {
     const double chunks = carry_chunks(t, D), staged = tiles * ER * ks * 1.5 / 8;
+    const double masks = level ? tiles * G * D * r.ldg_sector * 4 : tiles * G * m.smem;
     w.cost[kCarrySmem] += steps * b_read + tiles * ER * 16 * chunks / 128 * land + staged * 2
-                          + tiles * G * D * r.ldg_sector * 4 + tiles * ER * 2 / 128;
-    const double supply =
-        tiles * ER * chunks * 3 / 32 + tiles * G * (16 + 2 * D) + tiles * ER * 3 / 32 + tiles * Em;
+                          + masks + tiles * ER * 2 / 128;
+    const double supply = tiles * ER * chunks * 3 / 32 + tiles * G * (16 + 2 * D + more)
+                          + tiles * ER * 3 / 32 + tiles * Em;
     w.supply_issue = supply;
     w.cost[kCarryIssue] += tiles * ER * L * carry_value_ops(D) / 32 + staged + steps * 3 * 4
                            + tiles * ER * (line / 8 / 32 + 1.0 / 16) + supply;
-    w.cost[kCarryL2] += tiles * ER * (32 * carry_sectors(t, D) + line) + tiles * G * D * 128;
+    w.cost[kCarryL2] += tiles * ER * (32 * carry_sectors(t, D) + line)
+                        + (level ? tiles * G * D * 128 : tiles * G * m.l2);
     return w;
   }
 
-  const int words = f.mask_form == 2 ? D : 1;
+  const int words = D;
   const bool staged = f.supply == CarrySupply::kStaged;
   w.cost[kCarrySmem] += steps * b_read;
   if (staged) {
     w.cost[kCarrySmem] +=
         tiles * ER * ((carry_extent_sum(t, D) + 4 * (D + 1)) / 128 * land + (D + 1) / 4.0);
-    w.supply_issue =
-        tiles * ER * ((D + 1) / 32.0 + 0.25) + tiles * G * (20 + 2 * words) + tiles * ER * 2 / 32;
+    w.supply_issue = tiles * ER * ((D + 1) / 32.0 + 0.25) + tiles * G * (20 + 2 * words + more)
+                     + tiles * ER * 2 / 32;
   } else {
     w.cost[kCarrySmem] += tiles * ER * carry_row_lines(t, D, P) * r.ldg_line;
-    w.supply_issue = tiles * G * (20 + 2 * words) + tiles * ER * 2 / 32;
+    w.supply_issue = tiles * G * (20 + 2 * words + more) + tiles * ER * 2 / 32;
   }
-  w.cost[kCarrySmem] += tiles * G * words * r.ldg_sector * 4;
+  w.cost[kCarrySmem] += level ? tiles * G * words * r.ldg_sector * 4 : tiles * G * m.smem;
   w.cost[kCarryIssue] += tiles * ER * L * carry_value_ops(D) / 32 + tiles * ER * (D + 1) / 8
                          + steps * 3 * 4 + tiles * ER * (1 + 1.0 / 16)
-                         + tiles * G * (20 + 2 * words) + tiles * ER * 2 / 32;
+                         + tiles * G * (20 + 2 * words + more) + tiles * ER * 2 / 32;
   if (staged) w.cost[kCarryIssue] += tiles * ER * ((D + 1) / 32.0 + 0.25);
-  w.cost[kCarryL2] +=
-      tiles * ER * 32 * carry_sectors(t, D) + tiles * G * words * 128 + tiles * ER * line;
+  const double masks = level ? tiles * G * words * 128 : tiles * G * m.l2;
+  w.cost[kCarryL2] += tiles * ER * 32 * carry_sectors(t, D) + masks + tiles * ER * line;
   return w;
 }
 
