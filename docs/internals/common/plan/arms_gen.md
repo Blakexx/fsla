@@ -13,9 +13,9 @@ reach over a context and its arm over a point). For every context it walks the f
 <a id="the-contract"></a>
 THE CONTRACT IS GUARANTEED: a context whose reach walk reaches NONE fails the tool with the context's id and the facts the matcher reads, so the build fails; the fix is an arm, or a
 narrower contract in the same commit. A family's contract is its own registry (`hardware/kernels/<family>/`). Decode's: its `call` part and one depth part each of the four hierarchy
-depths beside it (`hardware/kernels/decode/parts`; the registry page names them): `d_v` from 2 (the value width `fsla/_state.py`'s `StateFormat` admits) to 64, one to four `levels`,
-`decay` 0 or 1 (and the level widths, the per-level write walks, `batch_heads` and the rest of the call's facts, which the arm half does not read: the arm key stays `d_v`, `levels`,
-`decay`). The value width is a RANGE because the seam pads any width up to the arm that holds it, and the launch function maps it ([`decode_launch.md`](decode_launch.md)). Each of the
+depths beside it (`hardware/kernels/decode/parts`; the registry page names them): `d_v` from 2 (the value width `fsla/_state.py`'s `StateFormat` admits) to 64, one to four `levels`
+and `group` 1, 2, 4 or 8 (and the level widths, the per-level write walks, `batch_heads` and the rest of the call's facts, which the arm half does not read: the arm key stays
+`d_v`, `levels`, `group`). A decay is no fact of the contract: the step refuses it by name before its descriptor is made ([`../../../api.md`](../../../api.md#3-the-decay-source-slot)). The value width is a RANGE because the seam pads any width up to the arm that holds it, and the launch function maps it ([`decode_launch.md`](decode_launch.md)). Each of the
 six entmax kernels' contract is its `call` part: every width from 2 to 256, both alphas where the kernel has one, bf16 planes, one to sixteen levels
 ([`../../entmax/entmax.md#the-contract`](../../entmax/entmax.md#the-contract)).
 

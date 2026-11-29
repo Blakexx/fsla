@@ -22,14 +22,14 @@ bodies lands; that declaration is OWED, and no component below lands before it.
 
 | component | state | lands |
 |---|---|---|
-| the surface: `fsla.decode_step(routes, values, state, *, decay)`, the constructed state, the contract (`group`, `stored_level_k`) | built | step 1 |
-| the arms: `(d_v, levels, decay, group)`, 64 of them | built | step 1 |
+| the surface: `fsla.decode_step(routes, values, state, *, decay)`, a decay refused by name, the constructed state, the contract (`group`, `stored_level_k`) | built | step 1 |
+| the arms: `(d_v, levels, group)`, 32 of them | built | step 1 |
 | the visits: a CTA takes write heads by the queue's cursor until none is left | built ([the queue](#queue)) | step 2 |
 | the finish: a write head's `G` query heads, `y = sums / (den + eps)` bf16, the sums zeroed | built ([the finish](#queue-finish)) | step 2 |
 | the stubs of the three below, their signatures, tenants and edges (`docs/KERNEL_STANDARDS.md#s19`) | owed | step 3, first |
 | the prologue: every digit of the write side and the `G` read sides staged and balloted, the union masks | not built | step 3 |
 | the lists and the term table: the touched set as an exact mixed radix over the state's level order | not built | step 4 |
-| the walk: update first, then read, a ring a warp over the touched pages ([the semantics](#update-then-read)) | not built | step 5 (`G = 1`), 6 (decay), 7 (`G > 1`) |
+| the walk: update first, then read, a ring a warp over the touched pages ([the semantics](#update-then-read)) | not built | step 5 (`G = 1`), 6 (`G > 1`) |
 
 The step's design is the decode design's, in the ruled forms: the state's order is the state's level order
 ([`../state.md#level-order`](../state.md#level-order)); the step takes no masks (it ballots its own digits); `G` is
@@ -37,8 +37,8 @@ compiled in `{1, 2, 4, 8}`; the values are raw bf16.
 
 ## <a id="arms"></a>The arms
 
-One kernel a call, `decode_step_kernel<Build, D_V, LEVELS, DECAY, GROUP>` (the arm key's names, `DV`, `D` and `G` below): `DV` in `{32, 64}` (the narrowest arm that holds the
-call's `d_v`; the seam pads the rest), `D` in `1..4`, `DECAY` in `{0, 1}` and `G` in `{1, 2, 4, 8}` — 64 arms.
+One kernel a call, `decode_step_kernel<Build, D_V, LEVELS, GROUP>` (the arm key's names, `DV`, `D` and `G` below): `DV` in `{32, 64}` (the narrowest arm that holds the
+call's `d_v`; the seam pads the rest), `D` in `1..4` and `G` in `{1, 2, 4, 8}` — 32 arms. No arm decays: every v1 call refuses a decay ([`../../api.md`](../../api.md#3-the-decay-source-slot)), the step by name in its fast-fail ([`../engine/decode_step.md`](../engine/decode_step.md)).
 `G` is a compiled axis because it is the register shape a lane's accumulators take (`docs/CONSTITUTION.md#r12`). The list is
 data (`arms.bzl`'s key, the generated selection header): a build compiles the arms its contract reaches, and a
 narrowed contract (`--//:contract`) compiles fewer ([`../common/plan/arms_gen.md`](../common/plan/arms_gen.md)). A
@@ -69,7 +69,7 @@ leaves no CTA idle while a head waits.
 
 The parameter block holds every pointer and extent a step needs and copies nothing: the read side's u8 rows over the `H` query
 heads and the write side's over the `H_w` write heads, as the producer left them (a `Span` is a `[B, 1, heads, w]` view's base
-and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the decay's dials or none; the state's plane
+and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the state's plane
 `[B H_w, atoms, page bytes]`, its pages in the state's level order; the output `y [B H, d_v]` bf16; the sums `yacc [B H, DV + 1]`
 fp32 and the work queue; and the per-level widths, row offsets and stored levels (`stored[k]` is the declared level at
 storage position `k`, outermost first: the state's own order). Nothing is derived on the device that the launch function states.
@@ -96,7 +96,7 @@ regime pays for nothing.
 
 ## <a id="launch"></a>The launch
 
-`launch_decode_step` is the one launch site: `arm_switch<DecodeArmSet>` picks the compiled arm of the descriptor's `(d_v, levels, decay,
+`launch_decode_step` is the one launch site: `arm_switch<DecodeArmSet>` picks the compiled arm of the descriptor's `(d_v, levels,
 group)`, `build_switch` picks the card's build, and the kernel launches on one wave of `ctas` CTAs ([`../common/arm_switch.md`](../common/arm_switch.md)).
 `fsla_decode_forward` checks every operand against the descriptor's launch before it builds the block: the levels against the
 arm, `G * H_w == H`, the padded value width, the state's page extents (`[B H_w, N / 16, page bytes]`), the sums and the queue, and that the
@@ -129,8 +129,8 @@ trivially; the walk's gates compare the state bit for bit against itself across 
 ## <a id="update-then-read"></a>Update first, then read the updated row
 
 The semantics, and not an optimization: the survival of a deposit to the token's own read is `1` (inclusive at `j = t`), so at `T = 1` a
-written leaf reads `keep * S + W [v, 1]` — the row AFTER the deposit — and a leaf only read has `keep = 1` and no deposit, so one expression is
-the readout of every touched leaf. Reading before the deposit, or decaying after it, is an `O(1)` error the oracle tier discriminates. The walk
+written leaf reads `S + W [v, 1]` — the row AFTER the deposit (no arm decays, so `keep` is 1) — and a leaf only read has no deposit, so one expression is
+the readout of every touched leaf. Reading before the deposit is an `O(1)` error the oracle tier discriminates. The walk
 reads the STORED value (the row rounded into the page), so the next step reads exactly what this one wrote.
 
 ## <a id="atom-loads"></a>The loads' place is stated, not left to the assembler

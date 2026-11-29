@@ -147,8 +147,8 @@ def _kernel_carried(subject: str, spec) -> bool:
         return False
     if subject == "decode_step":
         rows = decode.arms()
-        padded = [dv for dv, _d, _decay, _g in rows if dv >= spec.dv]
-        return bool(padded) and (min(padded), spec.routing.D, False, spec.group) in rows
+        padded = [dv for dv, _d, _g in rows if dv >= spec.dv]
+        return bool(padded) and (min(padded), spec.routing.D, spec.group) in rows
     return True
 
 

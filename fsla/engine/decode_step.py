@@ -25,11 +25,11 @@ from fsla.ops.produce import _decode_descriptor
 _SCRATCH: WeakKeyDictionary = WeakKeyDictionary()
 
 
-def descriptor_of(routes, values, decay, state):
-    """THE STEP'S DESCRIPTOR, from what the step is handed: the declaration, the value width, the group, whether a decay
-    is handed, the state's level order, ``B H_w`` and the device. Memoized by the call (:func:`fsla.ops.produce._decode_descriptor`):
+def descriptor_of(routes, values, state):
+    """THE STEP'S DESCRIPTOR, from what the step is handed: the declaration, the value width, the group, the state's level
+    order, ``B H_w`` and the device. Memoized by the call (:func:`fsla.ops.produce._decode_descriptor`):
     after a call's first, a host dictionary lookup, no device read and no allocation, which keeps the step capturable."""
-    return _decode_descriptor(routes.topology, values.shape[-1], routes.group, decay is not None, state.format.order,
+    return _decode_descriptor(routes.topology, values.shape[-1], routes.group, state.format.order,
                               routes.batch * routes.write_heads, device_index(routes.device))
 
 
@@ -50,18 +50,15 @@ def backing(state, routes, values):
         return state._entry(routes, d_v=values.shape[-1])
 
 
-def build_launch(descriptor, routes, values, decay, plane, held):
+def build_launch(descriptor, routes, values, plane, held):
     """The launch's three named parts over the bundle's OWN rows and scales and the raw values: the descriptor, the
-    operands and the workspace (:class:`fsla.engine.plan.DecodeLaunch`). The decay arm's dials are derived here: a per-HEAD
-    constant, the one operand the step kernel does not fold (docs/internals/decode/decode.md#build-order)."""
+    operands and the workspace (:class:`fsla.engine.plan.DecodeLaunch`)."""
     with span("build_launch"):
         return DecodeLaunch(
             descriptor=descriptor,
             operands=DecodeOperands(
                 read=routes.read_rows, write=routes.write_rows, read_scale=routes.scales("read"),
-                write_scale=routes.scales("write"),
-                dials=bodies.leaf_rate_dials_for(decay, routes.topology.D, values.device), v=values,
-                state_plane=plane),
+                write_scale=routes.scales("write"), v=values, state_plane=plane),
             workspace=DecodeWorkspace(scratch=held))
 
 
@@ -72,11 +69,16 @@ def step(launch):
 
 
 def validate_context(routes, values, state, decay) -> None:
-    """THE FAST-FAIL, in ONE call: everything a decode step can be refused for before its descriptor is made -- one token,
-    the values' form and extent, the state's type, no gradient. The state's own checks against the call are
+    """THE FAST-FAIL, in ONE call: everything a decode step can be refused for before its descriptor is made -- a decay,
+    one token, the values' form and extent, the state's type, no gradient. The state's own checks against the call are
     :func:`backing`'s, the contract's the descriptor's."""
     from fsla._state import FSLAState
 
+    #: THE DECAY IS REFUSED BY NAME: it stays in the interface and no v1 call runs it (docs/api.md section 3)
+    if decay is not None:
+        raise NotImplementedError(
+            f"decode_step refuses a decay (got {type(decay).__name__}): no FSLA v1 call runs a decaying recurrence -- "
+            "decay is in the interface and outside the first paper's scope (docs/api.md section 3). Pass decay=None.")
     if routes.tokens != 1:
         raise ValueError(f"the decode step consumes exactly one token, got T={routes.tokens}")
     if not isinstance(values, torch.Tensor) or values.dtype != torch.bfloat16:
@@ -91,9 +93,7 @@ def validate_context(routes, values, state, decay) -> None:
     if not isinstance(state, FSLAState):
         raise TypeError(f"the decode step's state is a fsla.FSLAState (fsla.dense_state(...), or a layer's new_state), got "
                         f"{type(state).__name__}")
-    if decay is not None:
-        decay.validate_against(routes.topology)
-    bodies.guard_no_grad((values, *routes.tensors(), *(decay.dials if decay is not None else ())))
+    bodies.guard_no_grad((values, *routes.tensors()))
 
 
 def decode_step(routes, values, state, *, decay=None):
@@ -102,13 +102,14 @@ def decode_step(routes, values, state, *, decay=None):
 
     ``routes`` is the one-token bundle (:class:`~fsla.routing.factors.RouteFactors`: the read side over ``H`` query
     heads, the write side over ``H_w`` write heads, ``G = H / H_w``), ``values`` the raw bf16 ``[B, 1, H_w, d_v]``,
-    ``state`` a :class:`~fsla.FSLAState` over the write heads, ``decay`` the recurrence dial or ``None``. The step takes no
+    ``state`` a :class:`~fsla.FSLAState` over the write heads, ``decay`` the recurrence dial, which v1 refuses unless it is
+    ``None`` (:func:`validate_context`). The step takes no
     masks: it reads every digit it loads (docs/api.md section 1). It builds its own descriptor and scratch; after a
     sequence's first step nothing here reads the device or allocates, so a step is capturable in a CUDA graph.
     """
     validate_context(routes, values, state, decay)
-    descriptor = descriptor_of(routes, values, decay, state)
+    descriptor = descriptor_of(routes, values, state)
     held = scratch(state, descriptor, routes.batch, routes.heads, routes.write_heads,
                    stored_width(values.shape[-1]) + 1, routes.device)
     plane = backing(state, routes, values)
-    return step(build_launch(descriptor, routes, values, decay, plane, held)), state
+    return step(build_launch(descriptor, routes, values, plane, held)), state

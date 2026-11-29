@@ -17,11 +17,10 @@ namespace fsla::plan {
 
 using DecodeDescriptor = decode::Facts;
 
-//: one decode arm, the key of its kernel `decode_step_kernel<Build, d_v, levels, decay, group>`
+//: one decode arm, the key of its kernel `decode_step_kernel<Build, d_v, levels, group>`
 struct DecodeArm {
   int d_v;
   int levels;
-  int decay;
   int group;
 
   constexpr bool operator==(const DecodeArm&) const = default;
@@ -29,7 +28,7 @@ struct DecodeArm {
   constexpr bool operator<(const DecodeArm& o) const {
     if (d_v != o.d_v) return d_v < o.d_v;
     if (levels != o.levels) return levels < o.levels;
-    return decay != o.decay ? decay < o.decay : group < o.group;
+    return group < o.group;
   }
 };
 
@@ -79,7 +78,6 @@ constexpr int decode_threads(std::int64_t regs_per_sm) {
 inline constexpr int kDecodeArmWidths[] = {32, 64};
 
 inline constexpr int kDecodeLevelsUpto[] = {1, 2, 3, 4};
-inline constexpr int kDecodeDecayUpto[] = {0, 1};
 
 //: the read heads a write head the arms are compiled at: the carry's set (Blake, 2026-11-27) -- see docs/internals/decode/decode.md#arms
 inline constexpr int kDecodeGroups[] = {1, 2, 4, 8};
@@ -88,25 +86,19 @@ using DecodeReach = Reach<DecodeArm, kMaxDecodeArms>;
 
 //: the group, an exact member of `kDecodeGroups`: each a leaf of its own, any other value a hole
 constexpr void decode_groups(DecodeReach& r, const DecodeDescriptor& d, int d_v, int levels,
-                             int decay, std::size_t i = 0) {
+                             std::size_t i = 0) {
   if (i == std::size(kDecodeGroups)) {
     r.hole();
     return;
   }
-  const auto here = [&] { r.arm({d_v, levels, decay, kDecodeGroups[i]}); };
-  const auto next = [&] { decode_groups(r, d, d_v, levels, decay, i + 1); };
+  const auto here = [&] { r.arm({d_v, levels, kDecodeGroups[i]}); };
+  const auto next = [&] { decode_groups(r, d, d_v, levels, i + 1); };
   fork(eq(decode::Reader::group(d), kDecodeGroups[i]), here, next);
-}
-
-constexpr void decode_decays(DecodeReach& r, const DecodeDescriptor& d, int d_v, int levels) {
-  const auto hole = [&] { r.hole(); };
-  const auto leaf = [&](std::size_t k) { decode_groups(r, d, d_v, levels, static_cast<int>(k)); };
-  ladder(decode::Reader::decay(d), 0, kDecodeDecayUpto, 2, hole, leaf);
 }
 
 constexpr void decode_levels(DecodeReach& r, const DecodeDescriptor& d, int d_v) {
   const auto hole = [&] { r.hole(); };
-  const auto leaf = [&](std::size_t l) { decode_decays(r, d, d_v, static_cast<int>(l) + 1); };
+  const auto leaf = [&](std::size_t l) { decode_groups(r, d, d_v, static_cast<int>(l) + 1); };
   ladder(decode::Reader::levels(d), 1, kDecodeLevelsUpto, 4, hole, leaf);
 }
 
@@ -209,7 +201,7 @@ inline std::string decode_facts_read(const DecodeDescriptor& d) {
     return v.point() ? std::to_string(v.lo) : std::to_string(v.lo) + ".." + std::to_string(v.hi);
   };
   std::string out = "cc=" + at(decode::Reader::cc(d)) + " d_v=" + at(decode::Reader::d_v(d));
-  out += " levels=" + at(decode::Reader::levels(d)) + " decay=" + at(decode::Reader::decay(d));
+  out += " levels=" + at(decode::Reader::levels(d));
   out += " group=" + at(decode::Reader::group(d));
   return out;
 }

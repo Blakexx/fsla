@@ -433,6 +433,14 @@ def test_a_decay_source_sized_for_another_topology_is_refused_at_construction():
     fsla.FSLA(producer.routing, hidden_size=32, num_heads=2, decay=fsla.LearnedDecay(widths=(4, 4), num_heads=2))
 
 
+def test_a_decode_step_with_a_decay_is_refused_by_name_before_any_operand_is_read():
+    """The decay is in the interface and no v1 call runs it (docs/api.md section 3): the step names it first, reading
+    nothing else, so no operand, device or descriptor is needed to see the refusal."""
+    decay = fsla.ConstantDecay(2 ** -8, widths=(4, 4), num_heads=2)()
+    with pytest.raises(NotImplementedError, match="decode_step refuses a decay .*Pass decay=None"):
+        fsla.decode_step(None, None, None, decay=decay)
+
+
 # ---------------------------------------------------------------------------
 # The quarantine
 # ---------------------------------------------------------------------------

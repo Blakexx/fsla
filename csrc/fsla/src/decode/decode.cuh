@@ -44,7 +44,6 @@ struct DecodeParams {
   Span read_scale[kMaxLevels];   // fp32 row maxima, [B, 1, H]
   Span write_scale[kMaxLevels];  // [B, 1, H_w]
   Span v;                        // the raw bf16 value, [B, 1, H_w, d_v]
-  const float* dials;            // [H_w, total_rows] or nullptr
   uint8_t* state;                // [B H_w, atoms, page bytes], in the state's level order
   __nv_bfloat16* y;  // [B H, d_v]: every query head's output, written by its write head's finisher
   float* yacc;       // [B H, DV + 1]: a query head's sums, zeroed by its finisher

@@ -33,7 +33,7 @@ Each concern of the operations is an atom header under `common/atoms/`, its body
 
 ### Operations that are not here
 
-There is no `warp_reduce`, no `compact` and no publish/acquire pair weaker than a full rendezvous: an operation
+There is no `warp_reduce`, no stream compaction and no publish/acquire pair weaker than a full rendezvous: an operation
 invented before it has a caller cannot be defined by what the algorithm needs, because no algorithm needs it yet.
 
 ### What is deliberately not a capability

@@ -21,7 +21,7 @@ exactly when `hi` is above the rung before it, and its leaf when `lo` is at or b
 the tests on the others (the ranges are a box). It is CONSERVATIVE where one path tests the same fact twice other than as a ladder: nothing narrows a range
 along a path, so `eq(x, 1)` then `eq(x, 2)` ... `hole()` over `x` in 1:2 reaches the hole (the last else is taken as Maybe though no point of 1:2 is left), and `in(x, 1, 32)` then
 `in(x, 33, 64)` over 2:40 reaches the hole for the same reason. A conservative walk reaches an arm (or a hole) no point reaches: the build compiles an arm too many
-(or refuses a contract that is covered), never one too few. Decode's tree is ladders on `d_v`, `levels` and `decay` and one `eq` on `cc`, so it is exact; `tests/unit/test_decode_arms_gen.py`
+(or refuses a contract that is covered), never one too few. Decode's tree is ladders on `d_v` and `levels`, an exact fork on `group` and one `eq` on `cc`, so it is exact; `tests/unit/test_decode_arms_gen.py`
 checks it against every point of seeded ranges. THE POINT GUARANTEE is a `static_assert` in `rules.h`: every primitive on a point Interval or EnumSet is Yes or No, so `all`/`any` of
 them are, a fork takes one branch, and a ladder over a point reaches one leaf.
 

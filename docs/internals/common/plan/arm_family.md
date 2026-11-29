@@ -4,7 +4,7 @@
 `fields` and `key(arm)`, the matcher's `reach` over a context's facts and `arm` over a point's, `matcher` (the file named where a context reaches no arm), `read` (the call's facts as text)
 and `launch_reflects` (whether the launch function's arguments for a point are that point's facts). One specialization is written for each kernel whose arms the build generates:
 
-- decode's is its matcher's own names (`decode_reach`, `decode_arm`, `decode_args_reflect`; [`decode_launch.md`](decode_launch.md)), the key `(d_v, levels, decay)`.
+- decode's is its matcher's own names (`decode_reach`, `decode_arm`, `decode_args_reflect`; [`decode_launch.md`](decode_launch.md)), the key `(d_v, levels, group)`.
 - the four entmax kernels' are one template, `EntmaxFamily<K>`, over [`entmax_launch.md`](entmax_launch.md)'s matcher: the key is the arm's (`lw`, `ipt`, `alpha15` where the kernel has an
   alpha, `logit`, `value`, the dtypes as codes).
 

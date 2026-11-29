@@ -1,6 +1,6 @@
 {
   "name": "call_narrow_d32",
-  "doc": "a development build's subset of the decode `call` part: value widths up to the 32-wide arm, either decay. Composed beside one depth part (descriptors/dev/decode_d32_l2.json: depth 2). It promises less than the full contract (tests/unit/test_hardware_registry.py holds every narrowed context inside a full one).",
+  "doc": "a development build's subset of the decode `call` part: value widths up to the 32-wide arm. Composed beside one depth part (descriptors/dev/decode_d32_l2.json: depth 2). It promises less than the full contract (tests/unit/test_hardware_registry.py holds every narrowed context inside a full one).",
   "facts": {
     "d_v": {
       "value": {
@@ -8,13 +8,6 @@
         "hi": 32
       },
       "declared_by": "a narrowed contract for development builds: the value widths the 32-wide decode arm serves"
-    },
-    "decay": {
-      "value": [
-        0,
-        1
-      ],
-      "declared_by": "docs/internals/common/plan/arms_gen.md#the-contract: the recurrence either decays (1) or not (0)"
     },
     "batch_heads": {
       "value": {

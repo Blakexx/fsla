@@ -108,7 +108,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
       "fsla_decode_forward(Tensor[] read, Tensor[] write, Tensor[] read_scale, Tensor[] write_scale, "
-      "Tensor? dials, Tensor v, Tensor(a!) state, Tensor(b!) yacc, Tensor(c!) queue, int ctas, float eps, "
+      "Tensor v, Tensor(a!) state, Tensor(b!) yacc, Tensor(c!) queue, int ctas, float eps, "
       "int[] descriptor) -> Tensor");
   m.def("fsla_call_facts(str kernel) -> str");
   m.def("fsla_descriptor(str kernel, int device, int[] call) -> int[]");

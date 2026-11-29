@@ -6,12 +6,12 @@ family has no unit of its own (bazel/arms.bzl's `arm_family`, without `unit`).
 
 load("//bazel:arms.bzl", "arm_declaration")
 
-DECODE_KEY = ("d_v", "levels", "decay", "group")
+DECODE_KEY = ("d_v", "levels", "group")
 
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template arguments the key's fields (`@field@`) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
 #: (every arm carried once) and every declaration below is stated over
-DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)@cc@}>, (int)@d_v@, (int)@levels@, (bool)@decay@, (int)@group@>"
+DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)@cc@}>, (int)@d_v@, (int)@levels@, (int)@group@>"
 
 #: the expansion rule's findings, declared at today's count (every arm shares it) when the rule landed (2026-11-28)
 _EXPANSION_REASON = "found when the expansion rule landed (2026-11-28); owed to the expansion sweep, fixed or justified site by site"

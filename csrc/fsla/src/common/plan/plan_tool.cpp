@@ -166,8 +166,7 @@ void print_decode(const Named& device_facts, const Named& call_facts, const std:
   const auto& args = launch.args;
 
   std::printf("descriptor: %s\n", fsla::plan::spell<Decode>(call.descriptor).c_str());
-  std::printf("arm: d_v=%d levels=%d decay=%d group=%d\n", arm.d_v, arm.levels, arm.decay,
-              arm.group);
+  std::printf("arm: d_v=%d levels=%d group=%d\n", arm.d_v, arm.levels, arm.group);
   std::printf("args: cc=%d threads=%d pad=%d sms=%d\n", args.cc, args.threads, args.pad, args.sms);
   std::printf(
       "levels: widths=%s row_offsets=%s stored=%s\n", list_of(args.widths, arm.levels).c_str(),

@@ -137,7 +137,7 @@ on the argv and the content of every input the compiler reported reading.
 
 `csrc/fsla/src/<family>/arms.bzl` declares a family's arms and `bazel/arms.bzl` instantiates them
 ([`build-graph.md#arms`](build-graph.md#arms)); the shipped families are `ARM_FAMILIES` there. The decode's arm is
-`d_v × levels × decay`; the box's per-level extents, the depth and the widths are runtime addressing. A declaration has
+`d_v × levels × group`; the box's per-level extents, the depth and the widths are runtime addressing. A declaration has
 one list, `<FAMILY>_ARMS`: every declared row is built by a default build and shipped.
 
 A binary answers which arms it carries itself (`fsla.ops.decode.arms()`), never the source tree. A launch whose key

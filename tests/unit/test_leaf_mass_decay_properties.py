@@ -31,10 +31,7 @@ Covered:
       exactly, across several split points -- this is the practical form of
       `` o = (A2*A1, A2*B1 + B2)`` since the oracle's own
       state-continuation *is* that composition (the recurrence is affine in
-      ``M``, the "no delta correction" consequence);
-    - the same ``0 <= delta < 1`` invariant re-checked in the dtype the KERNEL
-      consumes: ``fsla.ops.decay.leaf_rate_dials`` casts to fp32, where a
-      value strictly below 1 in fp64 can round to exactly ``1.0f``.
+      ``M``, the "no delta correction" consequence).
 """
 
 from __future__ import annotations
@@ -42,7 +39,6 @@ from __future__ import annotations
 import pytest
 import torch
 
-from fsla.ops.decay import leaf_rate_dials
 from fsla.ops.naive import _leaf_product, naive_fsla
 from fsla.ops.paging import bytes_equal
 from fsla.routing.types import (
@@ -379,42 +375,3 @@ def test_affine_composition_algebra_matches_direct_recurrence():
             f"composed (A,B) at split={split} gives {m_composed}, direct recurrence gives "
             f"{m_direct_full}"
         )
-
-
-# ---------------------------------------------------------------------------
-# 7. The dial invariant AT THE CAST BOUNDARY the kernel reads it across
-#     (`fsla.ops.decay.leaf_rate_dials`; docs/internals/decode/decode.md)
-# ---------------------------------------------------------------------------
-
-
-def test_leaf_rate_dials_rejects_fp64_dial_that_rounds_to_1_0f():
-    """B1 cliff, reject side: an fp64 dial in ``[1 - 3e-8, 1)`` passes
-    ``LeafMassDecay``'s own-dtype check (strictly ``< 1`` in fp64) but rounds to
-    exactly ``1.0f`` under the ``.to(torch.float32)`` cast the kernel consumes,
-    which NaNs the kernel (``log1pf(-1.0f) = -inf``, then ``expf(0 * -inf)`` for
-    any leaf with a zero clock). ``leaf_rate_dials``'s cast-boundary re-check
-    must reject it loudly rather than let it through to the kernel."""
-    widths = (4, 4)
-    topology = _topology(widths)
-    dial_val = 1.0 - 1e-9  # strictly < 1 in fp64
-    assert float(torch.tensor(dial_val, dtype=torch.float64).float()) == 1.0, (
-        "fixture assumption broken: this fp64 value no longer rounds to 1.0f")
-    dials = tuple(torch.full((2, w), dial_val, dtype=torch.float64) for w in widths)
-    decay = LeafMassDecay(dials=dials)  # passes the fp64 __post_init__ check
-    with pytest.raises(ValueError, match="1\\.0f"):
-        leaf_rate_dials(decay, topology.D)
-
-
-def test_leaf_rate_dials_accepts_fp64_dial_that_survives_the_cast():
-    """B1 cliff, survive side: a dial far enough from 1 (``1 - 1e-6``) rounds to
-    a value strictly less than ``1.0f``, so the cast-boundary check must not
-    raise, and the flattened dial tensor must be usable by the kernel."""
-    widths = (4, 4)
-    topology = _topology(widths)
-    dial_val = 1.0 - 1e-6
-    assert float(torch.tensor(dial_val, dtype=torch.float64).float()) < 1.0, (
-        "fixture assumption broken: this fp64 value no longer survives the fp32 cast")
-    dials = tuple(torch.full((2, w), dial_val, dtype=torch.float64) for w in widths)
-    decay = LeafMassDecay(dials=dials)
-    flat = leaf_rate_dials(decay, topology.D)
-    assert torch.all(flat < 1.0)

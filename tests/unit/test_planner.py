@@ -35,7 +35,7 @@ def _full(call: str, kernel: str = "decode") -> str:
     return ",".join([call, *(f"{k}={v}" for k, v in rest.items() if k not in named)])
 
 
-def _plan(device: dict | None = None, call: str = "d_v=64,levels=2,decay=1", *extra: str, kernel: str = "decode"):
+def _plan(device: dict | None = None, call: str = "d_v=64,levels=2", *extra: str, kernel: str = "decode"):
     facts = {**HOPPER, **(device or {})}
     run = subprocess.run([str(TOOL), "--kernel", kernel, "--device", ",".join(f"{k}={v}" for k, v in facts.items()), "--call", _full(call, kernel), *extra],
                          capture_output=True, text=True, timeout=60)
@@ -51,14 +51,14 @@ def test_a_device_of_other_facts_in_the_ranges_plans_with_its_own_numbers():
     for sms in (114, 120, 132):
         out = _lines(_plan({"sm_count": sms}))
         assert out["args"] == f"cc=900 threads=512 pad=0 sms={sms}"
-        assert out["arm"] == "d_v=64 levels=2 decay=1 group=1"
+        assert out["arm"] == "d_v=64 levels=2 group=1"
 
 
 @pytest.mark.parametrize("call, widths, offsets, stored", [
-    ("d_v=64,levels=1,decay=0,width_bits_1=8", "256", "0", "0"),
-    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4", "32,16", "0,32", "0,1"),
-    ("d_v=64,levels=2,decay=1,width_bits_1=5,width_bits_2=4,stored_level_1=2,stored_level_2=1", "32,16", "0,32", "1,0"),
-    ("d_v=64,levels=4,decay=0,width_bits_1=4,width_bits_2=5,width_bits_3=6,width_bits_4=7", "16,32,64,128", "0,16,48,112", "0,1,2,3"),
+    ("d_v=64,levels=1,width_bits_1=8", "256", "0", "0"),
+    ("d_v=64,levels=2,width_bits_1=5,width_bits_2=4", "32,16", "0,32", "0,1"),
+    ("d_v=64,levels=2,width_bits_1=5,width_bits_2=4,stored_level_1=2,stored_level_2=1", "32,16", "0,32", "1,0"),
+    ("d_v=64,levels=4,width_bits_1=4,width_bits_2=5,width_bits_3=6,width_bits_4=7", "16,32,64,128", "0,16,48,112", "0,1,2,3"),
 ])
 def test_the_launch_function_takes_each_levels_width_row_offset_and_stored_position_from_the_calls_facts(call, widths, offsets, stored):
     out = _lines(_plan(None, call))
@@ -66,11 +66,11 @@ def test_the_launch_function_takes_each_levels_width_row_offset_and_stored_posit
 
 
 @pytest.mark.parametrize("call, named", [
-    ("d_v=64,levels=2,decay=1,width_bits_1=3", "width_bits_1=3 (the contract: 4..8)"),
-    ("d_v=64,levels=2,decay=1,width_bits_2=9", "width_bits_2=9 (the contract: 4..8)"),
-    ("d_v=64,levels=2,decay=1,width_bits_3=4", "width_bits_3=4 (the contract: 0)"),
-    ("d_v=64,levels=2,decay=1,group=3", "group=3 (the contract: "),
-    ("d_v=64,levels=2,decay=1,stored_level_1=3", "stored_level_1=3 (the contract: "),
+    ("d_v=64,levels=2,width_bits_1=3", "width_bits_1=3 (the contract: 4..8)"),
+    ("d_v=64,levels=2,width_bits_2=9", "width_bits_2=9 (the contract: 4..8)"),
+    ("d_v=64,levels=2,width_bits_3=4", "width_bits_3=4 (the contract: 0)"),
+    ("d_v=64,levels=2,group=3", "group=3 (the contract: "),
+    ("d_v=64,levels=2,stored_level_1=3", "stored_level_1=3 (the contract: "),
 ])
 def test_a_width_or_an_action_outside_the_contract_is_refused_naming_the_fact(call, named):
     run = _plan(None, call)
@@ -95,24 +95,23 @@ def test_a_device_whose_point_fact_differs_is_refused_naming_it(fact, value):
 
 def test_the_model_key_names_the_device_in_a_refusal_and_is_never_the_match():
     model = "cc=900 pci=0x2330 name=NVIDIA H100 80GB HBM3"
-    run = _plan({"sm_count": 100}, "d_v=64,levels=2,decay=1", "--model", model)
+    run = _plan({"sm_count": 100}, "d_v=64,levels=2", "--model", model)
     assert run.returncode == 1 and f"the device: {model}" in run.stderr
-    assert _plan(None, "d_v=64,levels=2,decay=1", "--model", "a name that matches nothing").returncode == 0
+    assert _plan(None, "d_v=64,levels=2", "--model", "a name that matches nothing").returncode == 0
 
 
 @pytest.mark.parametrize("d_v, arm, pad", [(2, 32, 30), (31, 32, 1), (32, 32, 0), (33, 64, 31), (48, 64, 16), (64, 64, 0)])
 def test_the_launch_function_maps_a_value_width_to_the_arm_that_holds_it(d_v, arm, pad):
-    out = _lines(_plan(None, f"d_v={d_v},levels=3,decay=0"))
-    assert out["arm"] == f"d_v={arm} levels=3 decay=0 group=1"
+    out = _lines(_plan(None, f"d_v={d_v},levels=3"))
+    assert out["arm"] == f"d_v={arm} levels=3 group=1"
     assert f"pad={pad} " in out["args"]
 
 
 @pytest.mark.parametrize("call, named", [
-    ("d_v=65,levels=2,decay=1", "d_v=65 (the contract: 2..64)"),
-    ("d_v=1,levels=2,decay=1", "d_v=1 (the contract: 2..64)"),
-    ("d_v=128,levels=2,decay=1", "d_v=128 (the contract: 2..64)"),
-    ("d_v=64,levels=5,decay=1", "levels=5 (the contract: "),
-    ("d_v=64,levels=2,decay=2", "decay=2 (the contract: "),
+    ("d_v=65,levels=2", "d_v=65 (the contract: 2..64)"),
+    ("d_v=1,levels=2", "d_v=1 (the contract: 2..64)"),
+    ("d_v=128,levels=2", "d_v=128 (the contract: 2..64)"),
+    ("d_v=64,levels=5", "levels=5 (the contract: "),
 ])
 def test_a_call_outside_the_contract_is_refused_before_any_launch_naming_the_fact(call, named):
     run = _plan(None, call)
@@ -121,15 +120,16 @@ def test_a_call_outside_the_contract_is_refused_before_any_launch_naming_the_fac
 
 
 @pytest.mark.parametrize("call, why", [
-    ("d_v=64,levels=2", "the call states no value for 'decay'"),
-    ("d_v=64,d_v=32,levels=2,decay=1", "the call supplies 'd_v' twice"),
-    ("d_v=64,levels=2,decay=1,warps=4", "the call names 'warps', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,cc=900", "the call names 'cc', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,tokens=1", "the call names 'tokens', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,stateful=1", "the call names 'stateful', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,read_listed_1=1", "the call names 'read_listed_1', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,write_listed_1=0", "the call names 'write_listed_1', which is no fact a decode call supplies"),
-    ("d_v=64,levels=2,decay=1,prefill=0", "the call names 'prefill', which is no fact a decode call supplies"),
+    ("d_v=64", "the call states no value for 'levels'"),
+    ("d_v=64,levels=2,decay=0", "the call names 'decay', which is no fact a decode call supplies"),
+    ("d_v=64,d_v=32,levels=2", "the call supplies 'd_v' twice"),
+    ("d_v=64,levels=2,warps=4", "the call names 'warps', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,cc=900", "the call names 'cc', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,tokens=1", "the call names 'tokens', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,stateful=1", "the call names 'stateful', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,read_listed_1=1", "the call names 'read_listed_1', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,write_listed_1=0", "the call names 'write_listed_1', which is no fact a decode call supplies"),
+    ("d_v=64,levels=2,prefill=0", "the call names 'prefill', which is no fact a decode call supplies"),
 ])
 def test_a_call_that_misstates_its_facts_is_refused_by_name(call, why):
     run = _plan(None, call)
@@ -137,9 +137,9 @@ def test_a_call_that_misstates_its_facts_is_refused_by_name(call, why):
 
 
 def test_a_device_read_that_misstates_its_facts_is_refused_by_name():
-    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", "cc=900,regs_per_sm=65536", "--call", "d_v=64,levels=2,decay=1"], capture_output=True, text=True)
+    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", "cc=900,regs_per_sm=65536", "--call", "d_v=64,levels=2"], capture_output=True, text=True)
     assert run.returncode == 1 and "the device read states no value for the schema's fact" in run.stderr
-    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", ",".join(f"{k}={v}" for k, v in {**HOPPER, "d_v": 64}.items()), "--call", "d_v=64,levels=2,decay=1"],
+    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", ",".join(f"{k}={v}" for k, v in {**HOPPER, "d_v": 64}.items()), "--call", "d_v=64,levels=2"],
                          capture_output=True, text=True)
     assert run.returncode == 1 and "the device read names 'd_v', which is no integer fact the device supplies" in run.stderr
 
@@ -153,9 +153,9 @@ def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on(
     constant = int(re.search(r"kDecodeMaxLevels = (\d+);", (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "decode_launch.h").read_text()).group(1))
     facts = [name for name in extension().fsla_call_facts("decode").split(",") if name.startswith("width_bits_")]
     assert facts == [f"width_bits_{k}" for k in range(1, constant + 1)]
-    deepest = _lines(_plan(None, f"d_v=64,levels={constant},decay=0"))
+    deepest = _lines(_plan(None, f"d_v=64,levels={constant}"))
     assert deepest["levels"].startswith(f"widths={','.join(['16'] * constant)} ")
-    assert _plan(None, f"d_v=64,levels={constant + 1},decay=0").returncode == 1
+    assert _plan(None, f"d_v=64,levels={constant + 1}").returncode == 1
 
 
 #: the supported B times H of a decode step (docs/api.md#batch-heads): within what its work queue of 3 B H + 2 int32 counters indexes
@@ -165,10 +165,10 @@ BATCH_HEADS_MAX = 536870911
 def test_the_batch_heads_the_contract_states_plan_at_both_ends_and_one_beyond_either_is_refused():
     """`batch_heads` is a range of the contract: its two ends plan, the point below and the point above are refused naming the fact and the range."""
     for bh in (1, BATCH_HEADS_MAX):
-        out = _lines(_plan(None, f"d_v=64,levels=2,decay=1,batch_heads={bh}"))
-        assert out["arm"] == "d_v=64 levels=2 decay=1 group=1"
+        out = _lines(_plan(None, f"d_v=64,levels=2,batch_heads={bh}"))
+        assert out["arm"] == "d_v=64 levels=2 group=1"
     for bh in (0, BATCH_HEADS_MAX + 1):
-        run = _plan(None, f"d_v=64,levels=2,decay=1,batch_heads={bh}")
+        run = _plan(None, f"d_v=64,levels=2,batch_heads={bh}")
         assert run.returncode == 1 and f"batch_heads={bh} (the contract: 1..{BATCH_HEADS_MAX})" in run.stderr
         assert run.stdout == ""
 

@@ -8,7 +8,7 @@ what the call derives. Everything derived from the descriptor's facts is the pla
 never stored (docs/internals/common/plan/decode_launch.md).
 
 A LAUNCH is one internal bundle per kernel family (:class:`DecodeLaunch`, :class:`PrefillLaunch`), built by the call's launch step (``build_launch`` in ``fsla/engine/decode_step.py``, ``launch`` in ``fsla/engine/prefill_call.py``) and passed to
-the launcher, never public. It holds three named parts: the ``descriptor``, the ``operands`` (the data -- rows, scales, values, masks, dials and the
+the launcher, never public. It holds three named parts: the ``descriptor``, the ``operands`` (the data -- rows, scales, values, masks, the prefill's decay and the
 state -- what the oracle also takes) and the ``workspace`` (what the call derives for itself). The public op takes the operands as arguments;
 the launch is how they and the call's descriptor travel inside it (docs/internals/engine/engine.md).
 """
@@ -53,14 +53,13 @@ class PrefillLaunch:
 @dataclass(frozen=True, slots=True)
 class DecodeOperands:
     """The decode step's data: the bundle's own ``[B, 1, H, width_l]`` read and ``[B, 1, H_w, width_l]`` write unit-max
-    coefficient rows (u8) and their fp32 ``[B, 1, heads]`` maxima, per side; the dials; the raw bf16 value ``[B, 1, H_w,
+    coefficient rows (u8) and their fp32 ``[B, 1, heads]`` maxima, per side; the raw bf16 value ``[B, 1, H_w,
     d_v]`` (docs/CONSTITUTION.md#r17); the state plane. No masks: the step ballots its own digits."""
 
     read: tuple[torch.Tensor, ...]
     write: tuple[torch.Tensor, ...]
     read_scale: tuple[torch.Tensor, ...]
     write_scale: tuple[torch.Tensor, ...]
-    dials: torch.Tensor | None
     v: torch.Tensor
     state_plane: torch.Tensor
 

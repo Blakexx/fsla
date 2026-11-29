@@ -19,7 +19,7 @@ from hardware import registry  # noqa: E402
 #: the largest B times H a decode step serves (docs/api.md#batch-heads)
 BATCH_HEADS_MAX = 536870911
 
-DECODE_CALL = ("d_v", "levels", "decay", "batch_heads", "group", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
+DECODE_CALL = ("d_v", "levels", "batch_heads", "group", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
                "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")
 PREFILL_CALL = ("d_v", "levels", "decay", "tokens", "batch_heads", "stateful", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
                 "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")
@@ -71,19 +71,19 @@ def test_the_hopper_instructions_name_only_what_a_kernel_reads():
     assert "reg_transpose_b16" not in registry.part("device/hopper_sm90a")["facts"]["instructions"]["value"]["set"]
 
 
-def test_the_decode_contract_is_the_value_widths_two_to_sixty_four_at_each_depth_decay_and_group():
+def test_the_decode_contract_is_the_value_widths_two_to_sixty_four_at_each_depth_and_group():
     contexts = registry.contexts("decode")
-    assert len(contexts) == 32
-    assert {tuple(c.facts[n] for n in ("d_v", "levels", "decay", "group")) for c in contexts} == {
-        ((2, 64), (lv, lv), (dc, dc), (g, g)) for lv in (1, 2, 3, 4) for dc in (0, 1) for g in (1, 2, 4, 8)}
+    assert len(contexts) == 16
+    assert {tuple(c.facts[n] for n in ("d_v", "levels", "group")) for c in contexts} == {
+        ((2, 64), (lv, lv), (g, g)) for lv in (1, 2, 3, 4) for g in (1, 2, 4, 8)}
     for c in contexts:
         assert set(c.facts) == set(registry.facts("decode")) and c.kernel == "decode"
-        assert c.alternatives == ("decay", "group")
+        assert c.alternatives == ("group",)
         assert c.facts["sm_count"] == (114, 132)
         assert c.facts["batch_heads"] == (1, BATCH_HEADS_MAX)
         levels = c.facts["levels"][0]
         assert [c.facts[f"stored_level_{k}"] for k in (1, 2, 3, 4)] == [(1, levels)] * levels + [(0, 0)] * (4 - levels)
-    assert len({c.id for c in contexts}) == 32
+    assert len({c.id for c in contexts}) == 16
     assert {c.descriptor for c in contexts} == {f"hopper_decode_d{lv}" for lv in (1, 2, 3, 4)}
 
 
@@ -162,9 +162,9 @@ def test_a_descriptor_composes_exactly_one_device_part(tree):
 def test_the_contexts_text_is_a_line_a_context_the_matchers_tool_reads():
     lines = registry.contexts_text("decode", registry.contexts("decode")).splitlines()
     assert lines.pop(0) == "# contract: full" and lines.pop(0) == "# kernel: decode"
-    assert len(lines) == 32
+    assert len(lines) == 16
     cells = lines[0].split("\t")
-    assert cells[0] == "hopper_decode_d1 decay=0 group=1"
+    assert cells[0] == "hopper_decode_d1 group=1"
     assert "cc=900:900" in cells and "d_v=2:64" in cells and "sm_count=114:132" in cells and "tensor={hmma_bf16_f32,hmma_f16_f32,imma_u8_s8_k32}" in cells
     assert not any(cell.startswith(("prefill=", "tokens=", "stateful=", "read_listed_")) for cell in cells)
 
@@ -186,7 +186,7 @@ def test_the_facts_header_names_each_kernels_call_facts_in_its_schemas_order():
 
 def test_the_contract_header_holds_each_context_and_the_kernels_definition():
     text = registry.contract_header("decode", registry.contexts("decode"), registry.owed("decode"), registry.facts("decode"))
-    assert text.count("out.push_back({\"hopper_decode_d") == 32
+    assert text.count("out.push_back({\"hopper_decode_d") == 16
     assert "f.assign(\"d_v\", Interval{2, 64});" in text and "f.assign(\"sm_count\", Interval{114, 132});" in text
     assert "f.assign(\"tensor\", EnumSet{7});" in text
     assert "struct Kernel {" in text and 'name = "decode"' in text and "OwedContext" in text
@@ -283,8 +283,8 @@ def test_ranges_and_sets_expand_without_crossing(tree):
     data["facts"]["d_v"] = {"value": {"lo": 65, "hi": 128}, "declared_by": "a test"}
     _write(_decode(tree, "parts", "call.json"), data)
     contexts = registry.contexts("decode", tree)
-    assert len(contexts) == 32 and contexts[0].facts["d_v"] == (65, 128)
-    assert contexts[0].id == "hopper_decode_d1 decay=0 group=1"
+    assert len(contexts) == 16 and contexts[0].facts["d_v"] == (65, 128)
+    assert contexts[0].id == "hopper_decode_d1 group=1"
 
 
 def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):

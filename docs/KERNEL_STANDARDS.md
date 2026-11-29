@@ -596,8 +596,8 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
 2. ONE INIT. `tools/dev.py`'s commands, run as the graph's targets of the same name (`bazel run //:init`, `//:check`,
    `//:clock`, `//:dev_env`, `//:worktree`), are the only thing that sets up a host (config, pinned tools, commit gate,
    clock, each checkout's venv, worktrees) and the only thing that checks one (`check`: every dependency a row, exit 1 on
-   a red, the build's own gates reused); outside the graph is only `python3 tools/bootstrap.py`, the pinned bazelisk the
-   targets run under. The devbox container runs the same loop inside. A new machine-dependent value lands as a schema
+   a red, the build's own gates reused); outside the graph is only `python3 bazel/bazel --bootstrap` (fsla-devtools' bootstrap, run by this tree's
+   front-door stub), the pinned bazelisk the targets run under. The devbox container runs the same loop inside. A new machine-dependent value lands as a schema
    key with its `init` detection and its `check` row in the same commit.
 3. THE CONTAINER IS KEPT CURRENT BY A KEYED GATE. The devbox image is a supported environment, not a document: a graph
    target (`//:image`: the pinned base, the pinned OS packages) and a thin wrapper around the bootstrap, whose identity

@@ -3,11 +3,11 @@
 `decode_launch(const DecodeDescriptor&)` returns `{DecodeArm arm; DecodeArgs args; DecodeLayout layout;}`: the arm to launch, the arguments to launch it with and the layout the step's
 parameters carry. The three parts are composed from three functions and stay structurally separate:
 
-- `decode_reach(const DecodeDescriptor&)` is the ARM half, a decision tree in the rule language ([`rules.md`](rules.md)): `cc` 900, then ladders on the value width, `levels` and
-  `decay` and an exact fork on `group`, so it is evaluable and exact over the contract's RANGES ([`rules.md#exact`](rules.md#exact)): the arms the descriptor can reach, and `gap` when
+- `decode_reach(const DecodeDescriptor&)` is the ARM half, a decision tree in the rule language ([`rules.md`](rules.md)): `cc` 900, then ladders on the value width and `levels`
+  and an exact fork on `group`, so it is evaluable and exact over the contract's RANGES ([`rules.md#exact`](rules.md#exact)): the arms the descriptor can reach, and `gap` when
   some point of it reaches no arm. `decode_arm(const DecodeDescriptor&)` is the arm of a point, the same walk: over a point exactly one leaf (compile-time facts in `rules.h`). The
   Hopper build (`cc` 900) serves a call's `d_v` with the narrowest arm that holds it (`kDecodeArmWidths`, 32 and 64: `d_v` 1 to 32 reach the 32 arm, 33 to 64 the 64 arm), one to four
-  `levels`, `decay` 0 or 1 and `group` an exact member of `kDecodeGroups` (1, 2, 4, 8): sixty-four arms (`kMaxDecodeArms`). `arms_gen` ([`arms_gen.md`](arms_gen.md)) walks it over
+  `levels` and `group` an exact member of `kDecodeGroups` (1, 2, 4, 8): thirty-two arms (`kMaxDecodeArms` bounds them). `arms_gen` ([`arms_gen.md`](arms_gen.md)) walks it over
   every context of the contract to collect the arms and to fail the build on a gap.
 - `decode_args(const DecodeDescriptor&, const DecodeArm&)` is the ARGS half, computed from EXACT values only and never evaluated over a range (a range aborts): the compute
   capability of the build to launch, the CTA's threads (`decode_threads(regs_per_sm)`, the register file over `kDecodeRegsPerThread`: `decode_args` calls it on the device's register

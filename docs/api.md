@@ -42,7 +42,7 @@ bf16 as `v_proj` writes it: no scale and no normalization ([§2.2](#values)).
 takes none: it ballots the digits it loads (Blake, 2026-11-27; [`CONSTITUTION.md#r24`](CONSTITUTION.md#r24)). `density` is the prefill's own input (§2.6): a `torch.uint8` `[1 + G, D]` tensor, how full each level is for
 each read head and the write side (255 is every digit live), which chooses how the work
 is laid out; decode takes none ("decode doesn't need it, once again it has its own design", the owner, 2026-11-24).
-`decay` is the recurrence dial (§3): decode has its arm, the prefill refuses it; leave it `None` for a prefill. `y` is
+`decay` is the recurrence dial (§3): it is in the interface and every v1 call refuses it, so leave it `None`. `y` is
 `[B, T, H, d_v]` in bf16 ([§4.1](#output)).
 
 The owner's ruling (2026-11-23): "is it better to just have a decode and prefill producer, have each internal call handle its descriptor stuff
@@ -109,7 +109,7 @@ the no-fallback rule forbids.
 | `d_v` | the intra's value width (`fsla.ops.intra.VALUE_WIDTH`), which the binary's carry arms at the depth must reach | refused |
 | widths | one or two levels, each a whole number of 16-digit granules up to 256, any mix (`fsla.ops.intra.reads`) | refused |
 | `T` | any (a partial last window runs inside the kernels; the layer's segments start on window boundaries, §4.2) | — |
-| `decay` | decode only (§3); outside the first paper's scope | refused |
+| `decay` | none (§3); outside the first paper's scope | refused |
 
 No activation reaches the op: it computes on the factors and the masks the producer made and is agnostic to what
 produced them, so there is no row for an activation here. What a producer supports is its own registry
@@ -118,7 +118,7 @@ produced them, so there is no row for an activation here. What a producer suppor
 A call outside the contract is refused by name when it is made, and the supported configurations are the generated table in the README. The call builds its descriptor after
 validating its operands: a prefill is refused there as `KernelNotBuilt` naming
 `prefill` while no carry is built, operands that are not on a CUDA device are refused there naming the device, and any other call outside the contract
-is refused naming the facts. A call that carries a gradient is refused by name before any of them (`BackwardNotImplemented`).
+is refused naming the facts. A call that carries a gradient is refused by name before any of them (`BackwardNotImplemented`). A decode step handed a decay is refused by name first of all, before it reads any other operand (`NotImplementedError`, §3); a prefill handed one is a call outside its contract.
 
 **A walk is no fact of a call.** Neither call states how a side is walked: the decode step ballots its own digits, and the prefill's per-level densities are the call's own input (§2.6). The prefill's call states no density fact: each side's per-level densities are the call's own input (§2.6), and the prefill's kernels derive their groups and the CTA's carve from them ([`internals/common/plan/prefill_launch.md`](internals/common/plan/prefill_launch.md)).
 
@@ -522,7 +522,7 @@ helpers write from the declaration without reading any data; `density_of_masks` 
 
 ## 3. The decay-source slot
 
-**OUTSIDE THE FIRST PAPER'S SCOPE.** Decode builds a decay arm, checked against the oracle (the walk's decay rows, owed); the prefill has none and refuses a decay (§2). The source classes below are the declared surface.
+**OUTSIDE THE FIRST PAPER'S SCOPE.** Decay stays in the interface and every v1 call refuses it at run time, decode included (the owner, 2026-11-29: "im fine with whatever is easiest to maintain, since v1 isnt going to advertise decay even if its in the interface (refused at runtime"): no kernel has a decay arm, the decode step refuses a decay by name and the prefill as a call outside its contract (§1.1). The oracle holds the recurrence. The source classes below are the declared surface.
 
 Where the recurrence's forgetting rates would come from is a CHOICE, and the recurrence could
 not tell the answers apart:

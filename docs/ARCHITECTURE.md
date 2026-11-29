@@ -36,7 +36,7 @@ Per token `t` and leaf `n`:
 `R[t,n] = Π_l q[t,l,d_l(n)]` and `Wt[t,n] = Π_l k[t,l,d_l(n)]` are the per-leaf products of the per-level routing
 levels — each level a nonnegative row over its `B_l` digits, of any magnitude: no level need sum to 1, and a
 producer's write gain is a factor of write level 0 ([`CONSTITUTION.md` R23](CONSTITUTION.md#r23)) — and `d_l(n)` is
-leaf `n`'s digit at level `l`. `rate` is the per-leaf decay built the same way out of per-level dials (decode builds it; the prefill does not; outside the first paper's scope); the clock `c`
+leaf `n`'s digit at level `l`. `rate` is the per-leaf decay built the same way out of per-level dials (the oracle's; no kernel builds it and every v1 call refuses a decay: outside the first paper's scope); the clock `c`
 is the product of the write levels' SHARES (each level's row over its own sum), detached. There is no query, no key
 and no feature map: the routing IS the addressing.
 
@@ -239,7 +239,7 @@ The compiled key is the family's own:
 | family | compiled key | runtime addressing |
 |---|---|---|
 | carry | not built on this line: no arm is declared | the box's per-level extents, the depth, the widths |
-| decode | `DV × D × decay × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
+| decode | `DV × D × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
 | intra | the depth, one or two levels | each level's width in 16-digit granules |
 | producer (design, not built) | none: one instantiation each | every width, kind and offset, from the plan or the layout |
 | mask-preparation pass | none: the build tag alone, one arm a card; the group is no compiled key | each level-side's group, switched on the device from its density byte (`uniform_switch` over the eight prepared group sizes), and its place, from the layout |
@@ -332,7 +332,7 @@ from -- FA3's CTA, the carry's output plane, its cost by cell and the order of t
 
 ### 6.5 Decode — the `T = 1` step
 
-At `T = 1` every tiling decision is degenerate, so decode is its own kernel, one a call and an arm `(d_v, D, decay, G)`: a sparse gather-GEMV per step over the state's pages in the state's
+At `T = 1` every tiling decision is degenerate, so decode is its own kernel, one a call and an arm `(d_v, D, G)`: a sparse gather-GEMV per step over the state's pages in the state's
 level order, its operands read from the bundle's own views by the step itself (no masks: the step ballots its digits). One wave of resident CTAs VISITS write heads from a work queue: a visit
 stages its write head's and its `G` read heads' digits, enumerates the touched set (the union of the write and the read supports), and walks the touched pages update-then-read — the
 deposit lands before the readout reads the row, which IS the semantics — and a head's finish writes its `G` query heads' `y`. A read-only leaf pulls the hi plane alone (§3.2). The step

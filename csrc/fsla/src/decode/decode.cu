@@ -1,4 +1,4 @@
-// THE T=1 DECODE STEP -- ONE KERNEL a call, an arm `(d_v, D, decay, G)`: resident CTAs visit write heads from a work
+// THE T=1 DECODE STEP -- ONE KERNEL a call, an arm `(d_v, D, G)`: resident CTAs visit write heads from a work
 // queue; a visit's prologue stages its write head's and G read heads' digits, its walk updates the touched atoms of the
 // state in place and reads them, and its finish writes its G query heads' outputs.
 //
@@ -33,7 +33,7 @@ using Smem = SmemLayout<Bt, 1, One<Visit, int>>;
 
 //: THE STEP: a CTA takes write heads by the queue's cursor until none is left, and the last CTA out resets the queue
 //: -- see docs/internals/decode/decode.md#queue
-template <class Bt, int D_V, int LEVELS, bool DECAY, int GROUP>
+template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
   trace::edge<warpline::kLaunchBegin>();
@@ -114,7 +114,7 @@ Span scale_of(const Tensor& t, int64_t B, int64_t heads, const char* name) {
 
 }  // namespace detail
 
-//: THE DECODE ARM SET over the generated selection header: the key `(d_v, levels, decay, group)` -- see docs/internals/common/arm_switch.md#arm-set
+//: THE DECODE ARM SET over the generated selection header: the key `(d_v, levels, group)` -- see docs/internals/common/arm_switch.md#arm-set
 FSLA_DEFINE_ARM_SET(DecodeArmSet, DECODE);
 
 std::vector<std::vector<int64_t>> fsla_decode_arms() { return DecodeArmSet::rows(); }
@@ -135,10 +135,9 @@ int64_t fsla_decode_build_stamp() {
 void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, const DecodeParams& p) {
   const plan::DecodeArm& arm = launch.arm;
   auto stream = current_stream();
-  arm_switch<DecodeArmSet>({{arm.d_v, arm.levels, arm.decay, arm.group}}, [&](auto built) {
+  arm_switch<DecodeArmSet>({{arm.d_v, arm.levels, arm.group}}, [&](auto built) {
     constexpr int kDv = decltype(built)::values[0], kLevels = decltype(built)::values[1];
-    constexpr bool kDecay = decltype(built)::values[2] != 0;
-    constexpr int kGroup = decltype(built)::values[3];
+    constexpr int kGroup = decltype(built)::values[2];
     build_switch(card, [&](auto b) {
       constexpr ::denseref::arch::Build kB = decltype(b)::build;
       if constexpr (in_image(kB)) {
@@ -146,7 +145,7 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
                         launch.args.threads, " threads, the step's compiled plan ",
                         DecodePlan<kB>::kThreads);
         trace::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads);
-        detail::decode_step_kernel<::denseref::arch::BuildTag<kB>, kDv, kLevels, kDecay, kGroup>
+        detail::decode_step_kernel<::denseref::arch::BuildTag<kB>, kDv, kLevels, kGroup>
             <<<dim3(p.ctas), launch.args.threads, 0, stream>>>(p);
       }
     });
@@ -156,9 +155,8 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
 
 Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                            std::vector<Tensor> read_scale, std::vector<Tensor> write_scale,
-                           std::optional<Tensor> dials, Tensor v, Tensor state, Tensor yacc,
-                           Tensor queue, int64_t ctas, double eps,
-                           std::vector<int64_t> descriptor) {
+                           Tensor v, Tensor state, Tensor yacc, Tensor queue, int64_t ctas,
+                           double eps, std::vector<int64_t> descriptor) {
   check_arch_table();
   const int D = static_cast<int>(read.size());
   STD_TORCH_CHECK(
@@ -217,16 +215,6 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   "yacc must be [B H, DV + 1] = [", B * H, ", ", launch.arm.d_v + 1, "]");
   STD_TORCH_CHECK(queue.dim() == 1 && queue.size(0) == 3 * bh_w + 2,
                   "queue must be [3 B H_w + 2] int32");
-  STD_TORCH_CHECK(dials.has_value() == (launch.arm.decay != 0), "the call's dials are ",
-                  dials.has_value() ? "present" : "absent", "; the descriptor's arm is the ",
-                  launch.arm.decay != 0 ? "decaying" : "non-decaying", " one");
-  if (dials) {
-    detail::check_f32(*dials, "dials");
-    STD_TORCH_CHECK(
-        dials->dim() == 2 && dials->size(0) == H_w && dials->size(1) == launch.layout.total_rows,
-        "dials must be [H_w, sum_l width_l]");
-    p.dials = dials->mutable_data_ptr<float>();
-  }
   STD_TORCH_CHECK(ctas == -1 || ctas >= 1,
                   "ctas is -1 (the card's grid) or a gate's forced count of at least 1, got ",
                   ctas);
@@ -250,13 +238,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   return y;
 }
 
-//: THE LAUNCH A DESCRIPTOR MEANS, for the host: the arm's `d_v`, levels, decay and group, the padding of the call's
+//: THE LAUNCH A DESCRIPTOR MEANS, for the host: the arm's `d_v`, levels and group, the padding of the call's
 //: value width, then the level widths and the stored levels (`kDecodeMaxLevels` each, 0 beyond the call's levels)
 std::vector<int64_t> fsla_decode_launch(std::vector<int64_t> descriptor, int64_t device) {
   const auto launch = plan::decode_launch(
       plan::checked_descriptor<plan::decode::Kernel>(descriptor, static_cast<int>(device)));
-  std::vector<int64_t> out = {launch.arm.d_v, launch.arm.levels, launch.arm.decay, launch.arm.group,
-                              launch.args.pad};
+  std::vector<int64_t> out = {launch.arm.d_v, launch.arm.levels, launch.arm.group, launch.args.pad};
   out.insert(out.end(), launch.args.widths, launch.args.widths + plan::kDecodeMaxLevels);
   out.insert(out.end(), launch.args.stored, launch.args.stored + plan::kDecodeMaxLevels);
   return out;

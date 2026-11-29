@@ -15,13 +15,6 @@
       "doc": "the depth of the call's hierarchy (decode's D)"
     },
     {
-      "name": "decay",
-      "type": "int",
-      "unit": "0 or 1",
-      "read": "CALL",
-      "doc": "whether the call's recurrence decays"
-    },
-    {
       "name": "batch_heads",
       "type": "int",
       "unit": "batch times write heads",

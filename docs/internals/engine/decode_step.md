@@ -20,11 +20,11 @@ conditional on a fact the host holds, which is what makes a CUDA graph captured 
 
 ## <a id="the-order"></a>2. The step, read top to bottom
 
-`decode_step(routes, values, state, *, decay=None)` takes its inputs only. It validates (`validate_context`, the fast-fail) and then calls, in this order:
+`decode_step(routes, values, state, *, decay=None)` takes its inputs only. It validates (`validate_context`, the fast-fail, which refuses a decay by name before it reads anything else: no v1 call runs one, [`api.md` §3](../../api.md#3-the-decay-source-slot)) and then calls, in this order:
 
 | step | returns |
 |---|---|
-| `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, whether a decay is handed, the state's level order, `B H_w` and the device |
+| `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, the state's level order, `B H_w` and the device |
 | `scratch` | the per-sequence buffers |
 | `backing` | the state's plane, checked against the call |
 | `build_launch` | the launch |
@@ -35,7 +35,7 @@ Each step runs inside a profiler range under its own name ([`engine.md`](engine.
 **THERE IS NO OPERAND STEP AND NO ADMISSION STEP.** The step's per-token operands are read inside the step kernel, from the producer's own views, so a
 decode step is ALWAYS one launch, and has no stage whose only output is a widened copy of an input or a residency answer for a launch still to come.
 
-`build_launch` derives the decay arm's `dials`: a per-HEAD constant, and the one operand the step does not take from the producer. Everything else on the
+`build_launch` derives nothing: every operand on the
 launch's `operands` is a view the producer already holds; its `descriptor` is the one `descriptor_of` built, and the state plane's leaf order is the descriptor's
 `stored_level_k` facts, the state's own level order ([`state.md#level-order`](../state.md#level-order); [`decode_launch.md`](../common/plan/decode_launch.md)).
 
@@ -65,4 +65,4 @@ allocation, and the once-only initialization of the sums and the queue, above an
 stands between two decode steps ([`decode.md#capture`](../decode/decode.md#capture)). The state is the table's key and never an input of the build, so two scratches built for one
 geometry are interchangeable by construction (`tests/unit/test_decode_scratch.py`).
 
-A call under a different descriptor (the decay arm changing mid-sequence, say) builds and holds a scratch of its own beside the first: the table is keyed by the descriptor, and the first call under each pays its allocation.
+A call under a different descriptor builds and holds a scratch of its own beside the first: the table is keyed by the descriptor, and the first call under each pays its allocation.

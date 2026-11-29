@@ -282,14 +282,9 @@ class LeafMassDecay:
     ``rate_leaf[s] = prod_l delta_l[d_l(s)] < 1`` for every leaf ``s``, so
     ``keep = (1 - rate_leaf) ** c = 0`` is unreachable by construction.
 
-    **This check is necessary but NOT sufficient.** It runs in
-    ``dial``'s own dtype, which may be fp64; the kernel only ever reads an fp32
-    cast of these dials, and an fp64 value within ~3e-8 of 1 is strictly ``< 1``
-    here yet rounds to exactly ``1.0f`` on cast, which NaNs the kernel
-    (``log1pf(-1.0f) = -inf``, then ``expf(0 * -inf)``). The invariant is
-    re-checked in fp32 at the cast boundary in
-    ``fsla/internal/decay.py::leaf_rate_dials`` -- that second check, not this
-    one, is what the kernel's correctness actually depends on.
+    The check runs in ``dial``'s own dtype. No kernel reads the dials: every v1
+    call refuses a decay (docs/api.md section 3), and the oracle reads them in
+    fp64.
     """
 
     dials: tuple[torch.Tensor, ...]
