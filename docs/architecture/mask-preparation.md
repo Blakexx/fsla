@@ -1,6 +1,6 @@
 # The mask-preparation pass
 
-SUPERSEDED BY [the carry's 2026-11-29 form](hopper-carry.md#mask-pass) (2026-11-29): the pass stays, keyed by the carry's execution tile -- a line a tile, or per-level range words the carry ANDs, priced side by side and open -- and there are no leaf groups. This page states the pass as built, over leaf groups.
+SUPERSEDED BY [the carry's 2026-11-29 form](hopper-carry.md#mask-pass) (2026-11-29): the mask choice is open between no mask pass and a per-level mask pass (range words the light supply ANDs), and there are no leaf groups. This page states the pass as built, over leaf groups.
 
 STATUS: THE PASS WRITES each side's LEAF GROUPS' mask words and counts and nothing else. It is exact against its host reference on an H100 (`tests/oracle/test_mask_prepare.py`);
 its time has no record yet ([`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md)). This page holds

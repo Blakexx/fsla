@@ -837,11 +837,10 @@ method is a procedure with a gate, not a memory.
    totals), the per-token factor products -- and nothing of a card's: no exponent, no coefficient in an operand's
    format, no layout offset. What a card's step needs beyond the entry it forms where it expands the byte, once at
    the outermost level its inputs allow (item 2). ON HOPPER (amended 2026-11-13, twice; 2026-11-15; 2026-11-24; 2026-11-29) NO PASS HANDS THE CARRY A LIST OR AN
-   OPERAND: the mask-preparation pass reads each side's masks once and writes, keyed by the carry's execution tile, a
-   line a tile or per-level range words the carry ANDs (the form open; `docs/architecture/hopper-carry.md#mask-pass`),
-   which the carry reads blind, and THERE IS NO GATHER PASS (Blake, 2026-11-25: "if
+   OPERAND: the carry's light supply reads each side's per-level masks itself or per-level range words a mask pass wrote
+   (no pass or a per-level pass, open; `docs/architecture/hopper-carry.md#mask-pass`), and THERE IS NO GATHER PASS (Blake, 2026-11-25: "if
    we can drop the gather that would be great. If it is actually possible to do the in cta scatter loads for both sides
-   it's ideal"): a carry CTA compacts each tile's live tokens of a window itself (proposed: its light supply,
+   it's ideal"): a carry CTA compacts each tile's live tokens of a window itself (ruled 2026-11-29: its light supply,
    `docs/architecture/hopper-carry.md#supply`), fetches their value lines by token index straight into shared memory
    and stages their rows' bytes by it (`docs/lab/value_fetch.md`). There are no leaf groups and no sets (RULED
    2026-11-29, `docs/architecture/hopper-carry.md#no-groups`). A coefficient is one carry CTA's alone, and that

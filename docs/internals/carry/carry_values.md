@@ -1,6 +1,6 @@
 # `carry/carry_values.cuh` — the carry's value lines
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#supply) (2026-11-29): the value lines land in ring slots in list order, the copies issued by a light supply (proposed, the desk model's layout), and are the fold's B. This page states the code, whose fold warps issue their own copies into the value operand A.
+SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#supply) (2026-11-29): the value lines land in ring slots in list order, the copies issued by a light supply (ruled 2026-11-29, the desk model's layout), and are the fold's B. This page states the code, whose fold warps issue their own copies into the value operand A.
 
 Mirrors `csrc/fsla/src/carry/carry_values.cuh`: a fold warp's own supply of its group's value lines
 ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#what-a-cta-makes)), the second of the

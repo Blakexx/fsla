@@ -283,7 +283,7 @@ fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 
 ### 6.2 The mask-preparation pass
 
-The pass stays under the carry's 2026-11-29 form, keyed by its execution tile, with no leaf groups
+Under the carry's 2026-11-29 form the mask choice is open between no pass and a per-level pass, with no leaf groups
 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass)); what follows is the pass as built.
 
 On hopper the MASK-PREPARATION PASS, run by the op before its carry, reads the call's masks and writes into the op's own

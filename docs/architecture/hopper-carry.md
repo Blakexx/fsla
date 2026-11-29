@@ -20,14 +20,12 @@ NOT BUILT against this one.
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
   value, a value width other than 64, and calls of depth 3 and 4. The carve's work function and its search are built and
   held against the desk model ([the carve](#carve)); nothing launches them.
-- <a id="supply-open"></a>THE MASK PASS STAYS AS BUILT, AND THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake:
-  "i already said keep the mask pass", and on the supply warpgroup: "i remember why we wanted the supply warpgroup, its
-  becasue we did not have enough registers even with the leaf-group mask pass"). The fold's operand code, about 105 to
-  110 registers, does not fit beside its 128 accumulator registers even with the pass, so the accumulators are not yet
-  set aside ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)). How the fold's supply is held is not
-  settled. NOT IN THE REPO: the held experiment on the carry's mask form, in which the pass as built won every measured
-  shape and a supply warpgroup holding the fold's code ran about four times slower, spilling at 88 registers -- it has
-  no lab page or record here.
+- <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS, WHICH IS WHY THE SUPPLY IS A WARPGROUP
+  APART (Blake, 2026-11-29: "i remember why we wanted the supply warpgroup, its becasue we did not have enough registers
+  even with the leaf-group mask pass"). The fold's operand code, about 105 to 110 registers, does not fit beside its 128
+  accumulator registers, so the accumulators are not yet set aside
+  ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)); the form that answers it is [the light
+  supply](#supply), which holds the schedule and builds no coefficient.
 - MEASURED (an H100, cycles a window a CTA, the median): a call of no tokens 810, its hand-offs and phases stamped 1,750
   ([`lab/carry_skeleton.md`](../lab/carry_skeleton.md)); the supply and coefficients after the held climb, timed: the
   cell 4,666, the write side masked on both levels 4,291, whole on both 23,659, one digit a token on each level 4,760,
@@ -136,19 +134,25 @@ density tensor alone:
 
 THERE IS NO GATHER KERNEL (Blake, 2026-11-25: "if we can drop the gather that would be great. If it is actually
 possible to do the in cta scatter loads for both sides it's ideal"). A carry CTA makes everything it uses, on both
-sides -- its tiles' token lists, its value lines and its coefficients -- from the bundle's planes and the mask pass's
-output.
+sides -- its tiles' token lists, its value lines and its coefficients -- from the bundle's planes and the masks ([the mask choice](#mask-pass)).
 
-- <a id="mask-pass"></a>THE MASK PASS STAYS, KEYED BY THE TILE (RULED 2026-11-29; Blake: "i already said keep the mask
-  pass"; the groups ruling after it: the pass, kept, feeds the major loop's lists). Its leaf-group lines and counts are
-  the code's ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)); under no groups it has two forms,
-  OPEN, priced side by side -- FORM 1, a line a tile (a bit a token), FORM 2, per-level range words the carry ANDs a
-  tile. DESK MODEL (`desk.py`'s `mask_forms`) at the design cell: form 2 writes 0.98 MB a call (the pass's HBM floor 2.9 us) and the carry reads
-  256 bytes and 3 warp instructions a (tile, window); form 1 writes 8.4 MB (5.2 us) and the carry reads 128 bytes, one
-  instruction. NOT BUILT: either form.
-- <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (PROPOSED 2026-11-29, the owner's direction that the supply
-  keep the schedule in its own registers; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
-  -- the range words ANDed a tile, the live tokens compacted into each (tile, window)'s list -- and issuing EVERY
+- <a id="mask-pass"></a>THE MASK CHOICE IS BETWEEN TWO FORMS, OPEN (RULED 2026-11-29; Blake: "for mask, i recall saying we are
+  either choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into
+  tokens and async loads for the other warpgroups to consume (readout is the only that needs acutal tokens, the rest
+  just read the operands from smem)"). NO MASK PASS: [the light supply](#supply) reads the producer's per-level mask bits
+  itself, one 32-bit word load a level a token, an OR over the tile's range, an AND across the levels; it saves a launch
+  and the pass's workspace. A PER-LEVEL MASK PASS: a pass writes per-level range words, additive over the levels, and the supply ANDs them. Either way the supply turns the result into each tile's
+  token list and the async copies the other warpgroups consume; the readout alone takes token indices, and the fold and
+  the rest read their operands from shared memory. THERE IS NO PASS KEYED BY THE TILE and no line a tile, which grows as
+  N / E bits a token (E the tile's leaves); the leaf-group pass the code builds
+  ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)) is not the form. Which of the two is faster is
+  a free axis to MEASURE (the supply is 1 to 6% busy, so building lists from the masks fits it). DESK MODEL
+  (`desk.py`'s `mask_forms`, its form 2) prices the per-level form at the design cell: it writes 0.98 MB a call (the
+  pass's HBM floor 2.9 us) and the supply reads 256 bytes and 3 warp instructions a (tile, window). NO PASS is not priced yet:
+  the model has no row for the supply's own reads of the masks. NOT BUILT: either form.
+- <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
+  "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
+  -- in the per-level form's case the range words ANDed a tile (with no pass, the masks read and ANDed, [the mask choice](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY
   ASYNCHRONOUS COPY itself, each step's operands landed in list order into ring slots: the value lines (the fold's B)
   and the raw routing bytes and scales (both sides' A, expanded by the consumers). It builds no coefficient and holds
   no accumulator. THE CONSUMERS HOLD NO LIST STATE: the fold takes its slots in order (a slot's barrier; the last
@@ -156,11 +160,11 @@ output.
   indices, 2 bytes each, the one list datum its adds need. If the fold's coefficient has a per-token positional term (a
   decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
   supply is 1 to 6% busy on its four warps; it builds at 32 to 40 registers a thread
-  ([`lab/carry_roles.md`](../lab/carry_roles.md)). TO CONFIRM with the owner: the supply stages
-  the RAW routing bytes in shared memory once and the consumers' warps read them there (the one-load-many-readers
-  effect), which reads the ruled "no coefficient touches shared memory" as the EXPANDED coefficients only. THE FOLD'S
-  SUPPLY IS OTHERWISE OPEN ([today](#supply-open)): the fold supplying itself is the form priced against it, and the
-  desk model (`layouts.py`, layout A) fits no 512-thread CTA with it.
+  ([`lab/carry_roles.md`](../lab/carry_roles.md)). RULED 2026-11-29: the supply stages
+  the RAW routing bytes and scales in shared memory once, and the consumers' warps read and expand them there (the
+  one-load-many-readers effect); "no coefficient touches shared memory" means the EXPANDED coefficients only. The fold
+  supplying itself is the form this is priced against ([the registers](#fold-registers)), and the desk model (`layouts.py`,
+  layout A) fits no 512-thread CTA with it.
 - ITS VALUE LINES. A tile's live tokens' value lines, fetched by token index straight into a ring slot in shared
   memory by asynchronous copies, 8 lanes a line, in list order. MEASURED ALONE
   ([`lab/value_fetch.md`](../lab/value_fetch.md)): 16 warps fetch a scattered line in 2.70 cycles where it lands as
@@ -306,7 +310,7 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT, predicted within 3% of the floor at
    6 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
-2. The mask pass keyed by the tile, in the form the two forms' pricing picks.
+2. The mask choice, no pass or a per-level pass, measured ([the mask choice](#mask-pass)), and the supply's reading of it.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
    lists and copies; the fold's expansion and steps; the image; the readout's expansion, steps and adds -- `num` exact
    at the skeleton's cell; then the scales; then the den.
@@ -357,5 +361,4 @@ Gone with the 2026-11-29 form, each still in the code where [today](#today) says
 ## Blackwell
 
 NOT STATED. No blackwell carry is designed and no blackwell card measured. The 2026-11-29 form's one blackwell line:
-the leaf budget there is tensor memory over `d_v`, and the supply's form is OPEN on hopper because the register wall is
-what this form is priced against.
+the leaf budget there is tensor memory over `d_v`, and whether the supply is the light supply there is NOT STATED.
