@@ -126,7 +126,7 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
 
 def standard_metrics() -> list[str]:
     """WARPLINE'S STANDARD COUNTERS (`warpline.floor.metrics()` with no floor: every stream's counter a profiled run carries
-    everywhere), the metrics of a kernel's run before its work function exists."""
+    everywhere), the metrics of a kernel's run on a cell no work function prices."""
     sys.path[:0] = [_warpline()]
     from warpline import floor
 
@@ -449,7 +449,7 @@ def main() -> int:
     r.add_argument("--work", help="the work function's stem whose floor names the metrics (default: the arm)")
     r.add_argument("--rates", default=RATES, help=f"the card's rates the floor's metrics are read at (default {RATES})")
     r.add_argument("--standard", action="store_true",
-                   help="warpline's standard counters in place of the floor's (a kernel with no work function yet)")
+                   help="warpline's standard counters in place of the floor's (a kernel no work function prices on its cell)")
     r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
     r.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
 
