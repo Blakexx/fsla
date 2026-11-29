@@ -318,7 +318,14 @@ names one).
 
 1. BZLMOD ONLY, PINNED: `MODULE.bazel` and its `MODULE.bazel.lock` are committed with `.bazelversion`; the commit gate
    runs with `--lockfile_mode=error` (`tools/git-hooks/pre-commit`), so a dependency resolved differently from the
-   lock refuses the commit rather than drifts.
+   lock refuses the commit rather than drifts. The lock is a fixed point of its own extensions only if each computes
+   the same facts read back from it: rules_python's pip searches the indexes in parallel by default, and then ranks
+   an index whose root page the lock's facts already hold (pypi.org) ahead of one it must fetch (the toolkit pin's
+   torch index), so a new Bazel server, reading the lock, would look for torch on pypi.org, find no `+cu130` wheel and
+   compute other facts than the ones written -- refused on every fresh server, passing only on the server that wrote
+   the lock. `MODULE.bazel`'s `pip.parse` searches them one at a time in their stated order (`parallel_download =
+   False`, the torch index first), so the facts it computes from the lock are the ones it computes from none: the
+   lock's.
 2. NO MACHINE IN THE CHECKOUT: `.bazelrc` holds the graph's settings and names no path; the machine's come from the dev
    config through the front door. Startup options are never inside a `--config`.
 3. THE DISK CACHE IS BOUNDED, AND ITS BOUND RUNS: `--experimental_disk_cache_gc_max_size` caps the shared cache at

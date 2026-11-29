@@ -110,12 +110,14 @@ use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
 #: lock's hashes and held once in the shared repository cache; torch and its CUDA wheels from the toolkit pin's index
 #: (tools/toolchains/cu13.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
 #: fetch on their hashes); namespace packages as their wheels ship them (`nvidia/`), every wheel's files merged by the
-#: environment (fsla-devtools' `py_environment`)
+#: environment (fsla-devtools' `py_environment`); the indexes searched one at a time, in their order
+#: (`parallel_download = False`, docs/build-graph.md#rules item 1)
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")
 pip.parse(
     enable_implicit_namespace_pkgs = True,
     extra_pip_args = ["--extra-index-url", "https://download.pytorch.org/whl/cu130"],
     hub_name = "fsla_pypi",
+    parallel_download = False,
     python_version = "3.11",
     requirements_lock = "//:requirements.lock",
 )
