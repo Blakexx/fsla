@@ -115,9 +115,14 @@ constexpr std::int64_t step_bytes(const StepShape& s, std::int64_t windows, int 
   return workspace_bytes(s, windows, window) + operand_bytes(s, windows, window);
 }
 
+//: THE MOST OF A STEP'S PARTS under `limit` bytes, `part` a window's or a write head's bytes beside the workspace's record, which a step holds once
+constexpr std::int64_t parts_within(std::int64_t limit, std::int64_t part) {
+  return limit < kPlanHeadBytes ? 0 : (limit - kPlanHeadBytes) / (part - kPlanHeadBytes);
+}
+
 //: THE MOST TOKENS, whole windows, a step of every head may hold under `limit` bytes; 0 where one window does not fit
 constexpr std::int64_t step_tokens_within(const StepShape& s, std::int64_t limit, int window) {
-  return limit / step_bytes(s, 1, window) * window;
+  return parts_within(limit, step_bytes(s, 1, window)) * window;
 }
 
 //: A STEP'S POLICY: the most tokens and the most write heads a step may hold (`heads` kNoMaximum: every head); `tokens == 0`: no step fits
@@ -130,7 +135,7 @@ struct StepPolicy {
 constexpr StepPolicy step_policy_within(const StepShape& s, std::int64_t limit, int window) {
   const std::int64_t tokens = step_tokens_within(s, limit, window);
   if (tokens > 0) return {tokens, kNoMaximum};
-  const std::int64_t heads = limit / step_bytes(write_head_of(s), 1, window);
+  const std::int64_t heads = parts_within(limit, step_bytes(write_head_of(s), 1, window));
   if (heads == 0) return {0, 0};
   return {window, heads};
 }
@@ -185,6 +190,11 @@ static_assert(step_policy_within(kShape, 3 * kOne + 1, 1024).tokens == 3 * 1024
 static_assert(step_policy_within(kShape, 4 * kHead + 5, 1024).tokens == 1024
                   && step_policy_within(kShape, 4 * kHead + 5, 1024).heads == 4,
               "heads only where one window of every head does not fit");
+constexpr std::int64_t kWindowPart = kOne - kPlanHeadBytes, kHeadPart = kHead - kPlanHeadBytes;
+static_assert(step_tokens_within(kShape, kPlanHeadBytes + 3 * kWindowPart, 1024) == 3 * 1024,
+              "the record once: three windows' parts and one record hold three windows");
+static_assert(step_policy_within(kShape, kPlanHeadBytes + 5 * kHeadPart, 1024).heads == 5,
+              "the record once: five write heads' parts and one record hold five write heads");
 static_assert(step_policy_within(kShape, kHead - 1, 1024).tokens == 0,
               "none where one window of one write head does not fit");
 

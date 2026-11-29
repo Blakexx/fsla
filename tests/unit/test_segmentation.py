@@ -231,6 +231,9 @@ def test_a_steps_operand_bytes_are_the_bytes_of_the_tensors_a_producer_makes(spa
     assert _step(context, 2)["operands"] == sum(t.numel() * t.element_size() for t in tensors if t is not None) == _operands(context, 2, W)
 
 
+#: THE WORKSPACE'S RECORD, a step's once (`plan::kPlanHeadBytes`)
+_RECORD = 256
+
 #: a grouped shape, two query heads a write head, read side masked on both levels and the write side on the first
 _GROUPED = {"masked": (3, 1), "batch": 2, "write_heads": 3, "query_heads": 6}
 
@@ -242,14 +245,15 @@ def test_a_steps_bytes_are_a_write_heads_bytes_a_write_head_and_the_policy_takes
     context = _context(**_GROUPED)
     one = sum(_step(context, 1).values())
     head = sum(_step(_context(**{**_GROUPED, "batch": 1, "write_heads": 1, "query_heads": 2}), 1).values())
-    assert one == context.batch * context.write_heads * head
+    #: the workspace's record is a step's once, every other byte a write head's and a window's
+    assert one - _RECORD == context.batch * context.write_heads * (head - _RECORD)
     policy = lambda limit: _tool("--policy", _step_text(context, limit, W))  # noqa: E731
     for windows in (1, 3, 7):
-        for spare in (0, one - 1):
-            assert policy(windows * one + spare) == {"tokens": windows * W, "heads": 0}
+        for spare in (0, one - _RECORD - 1):
+            assert policy(_RECORD + windows * (one - _RECORD) + spare) == {"tokens": windows * W, "heads": 0}
     for heads in (1, 4, 5):
-        for spare in (0, head - 1):
-            assert policy(heads * head + spare) == {"tokens": W, "heads": heads}
+        for spare in (0, head - _RECORD - 1):
+            assert policy(_RECORD + heads * (head - _RECORD) + spare) == {"tokens": W, "heads": heads}
     assert policy(head - 1) == {"tokens": 0, "heads": 0}
 
 
@@ -423,15 +427,17 @@ def test_the_memory_handle_takes_whole_windows_of_every_head_first_then_write_he
     window, context = window_of(), _context(**_GROUPED)
     one = sum(step_bytes(context, window))
     head = sum(step_bytes(_context(**{**_GROUPED, "batch": 1, "write_heads": 1, "query_heads": 2}), window))
-    #: the workspace's record is a step's once (`kPlanHeadBytes`), every other byte a head's and a window's
-    record = 256
-    assert one - record == 6 * (head - record) and sum(step_bytes(context, 3 * window)) - record == 3 * (one - record)
+    #: the workspace's record is a step's once, every other byte a head's and a window's
+    assert one - _RECORD == 6 * (head - _RECORD)
+    assert sum(step_bytes(context, 3 * window)) - _RECORD == 3 * (one - _RECORD)
     assert step_bytes(context, 1) == step_bytes(context, window)
     for windows in (1, 3, 7):
-        for spare in (0, one - 1):
-            assert fsla.max_memory(windows * one + spare)(context) == SegmentPolicy(max_tokens=windows * window)
+        for spare in (0, one - _RECORD - 1):
+            limit = _RECORD + windows * (one - _RECORD) + spare
+            assert fsla.max_memory(limit)(context) == SegmentPolicy(max_tokens=windows * window)
     for heads in (1, 4, 5):
-        assert fsla.max_memory(heads * head + head - 1)(context) == SegmentPolicy(max_tokens=window, max_heads=heads)
+        limit = _RECORD + heads * (head - _RECORD) + head - _RECORD - 1
+        assert fsla.max_memory(limit)(context) == SegmentPolicy(max_tokens=window, max_heads=heads)
     with pytest.raises(RuntimeError, match="no segmentation serves a memory limit") as refused:
         fsla.max_memory(head - 1)(context)
     assert f"needs {head} bytes" in str(refused.value) and "one write head" in str(refused.value)
