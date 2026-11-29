@@ -41,11 +41,16 @@ def graph(tmp_path, monkeypatch):
 
     def write(text: str = manifest()):
         (runfiles / "lib.sm_90a.manifest.json").write_text(text)
+        (runfiles / "cuda_toolkit_pin.json").write_text(json.dumps({
+            "cuda_major": 13, "torch_index": "https://download.pytorch.org/whl/cu130",
+            "version_texts": {"ptxas": "ptxas 13", "cuobjdump": "cuobjdump 13", "nvdisasm": "nvdisasm 13",
+                              "compute-sanitizer": "compute-sanitizer 13"}}))
         census = runfiles / "census.json"
         census.write_text(json.dumps({
             "manifests": {"sm_90a": "lib.sm_90a.manifest.json"},
             "tools": {"ptxas": "../cuda+/bin/ptxas", "cuobjdump": "../cuda_tools+/bin/cuobjdump",
                       "nvdisasm": "../cuda_tools+/bin/nvdisasm"},
+            "toolkit_pin": "cuda_toolkit_pin.json",
             "warpline": str(checked.checker().root),
             "parameters": PARAMETERS}))
         ratify.use_graph(census, runfiles)
