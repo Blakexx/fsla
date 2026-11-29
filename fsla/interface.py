@@ -66,7 +66,7 @@ def prefill(
     and helpers and the density byte 255; a level-side that can make zeros (entmax, an opaque level) always gets its mask, however dense its
     data turns out; an absent entry's density byte is 255 (its supplier's duty, unchecked: the dense flag is the byte), and the call reads nothing back to the host;
 ``density``: a ``torch.uint8`` tensor ``[2, D]`` on the rows' device, row 0 the read side and row 1 the write side, an entry a
-    level -- a byte ``b`` for the share ``b / 255`` of the level's digits a token is live on, 255 every digit and 0 none
+    level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits a token is live on, 255 every digit and 0 one in 256
     (:func:`fsla.masks_and_density` and :func:`fsla.density_of_masks` build it). The call checks its type, shape, dtype and device
     and NOTHING about its values (every byte is a valid density); it is carried with the call's other inputs to where the prefill's kernels will read it, to choose how the work is laid out. The GPU
     prefill is not built (it is refused by name) and the reference path does not use the density: as a fact of the contract, the density

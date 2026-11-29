@@ -3,77 +3,28 @@
 ## What the library does today
 
 <a id="today"></a>THE CARRY'S DEVICE CODE IS A SKELETON WHOSE FOLD SUPPLY IS BUILT, AND NOTHING IN THE LIBRARY LAUNCHES
-IT. This section is the source's state, every claim a string to search for; the sections after it are the design the
-kernel is built toward, each form marked BUILT or NOT BUILT against this one.
+IT: `fsla.ops.carry.carry` raises `KernelNotBuilt`, and only the lab compiles the code. The code is walked end to end,
+every claim a string to search for, on its page ([`carry_kernel.md`](../internals/carry/carry_kernel.md#today)); this
+section is the status, and the sections after it are the design the kernel is built toward, each form marked BUILT or
+NOT BUILT against this one.
 
-- NO CALLER REACHES IT. `fsla.ops.carry.carry` raises `KernelNotBuilt` ("No carry kernel is built on this line",
-  `fsla/ops/carry.py`), and so do `fsla.ops.prefill.prefill` and its workspace builder (`not_built("prefill")`,
-  `fsla/ops/prefill.py`). The device code under `csrc/fsla/src/carry/` is compiled only by the lab:
-  `carry_skeleton.cu` and `carry_supply.cu` call `carry_cta`; `carry_list.cu` and `carry_fetch.cu` call its
-  `listing_of` beside the lab's own select (`carry_select.cuh`) and copies (`measure/lab/`). No carry arm family is
-  declared ([`DELETIONS.md`](../internals/DELETIONS.md), "THE EMPTY CARRY FAMILY"): the only arms are the fold's
-  classes below and `carry_cta`'s two register counts.
-- THE CTA (`carry_cta<Bt, FOLD, READ, Tr>`, `carry/carry_kernel.cuh`): 512 threads (`kThreads = kDrainAt + kGroup`) --
-  two FOLD warpgroups (`kFolds = 2`), then the READOUT warpgroup (`kReadAt`), then four DRAIN warps (`kDrainAt`). Each
-  role's registers are set once at the head of its branch: `registers_up<FOLD>`, `registers_down<READ>`, and the drain
-  what the file leaves, `Registers<Bt, FOLD, READ>::kDrain` (`regs_per_sm - kFolds * kGroup * FOLD - kGroup * READ`
-  over 128, at least 24 and a multiple of 8). The one split compiled is the lab's, `kFoldRegs = 176, kReadRegs = 104`
-  (`carry_skeleton.cu`, `carry_supply.cu`), which leaves a drain thread 56 of an H100 multiprocessor's 65,536. THE FOLD'S ACCUMULATORS
-  ARE NOT SET ASIDE: `kStateRegisters` (256 leaves by 64 channels over 128 threads, 128 a thread) is only asserted to
-  leave 24 (`FOLD - kStateRegisters >= 24`), and the code says why ("THE ACCUMULATORS' REGISTERS ARE NOT YET SET ASIDE:
-  the fold's code does not fit what they leave"; the counts: [`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)).
-- THE HAND-OFFS are named barriers, the producer arriving (`hand`, `rendezvous_arrive`) and the waiter syncing (`take`,
-  `rendezvous_group`): barrier 0 the CTA's, one a fold (`kFoldId`), the readout's (`kReadId`), a tile group's two of
-  four (`kTilesReadyId`, `kTilesReadId`; `kChunks = 4`) and a panel's two of two (`kPanelReadyId`, `kPanelFreedId`;
-  `kPanels = 2`) -- all sixteen (`kPanelFreedId + kPanels <= 16`). THE READOUT AND THE DRAIN ARE THESE HAND-OFFS AND
-  NOTHING ELSE: every body is a `NOT BUILT` line in `read_role` and `drain_role` (the readers' coefficients, the pass's
-  steps, "the pass's sums stored once into panel `g`", "the panel's lines added at their tokens' output lines"), and a
-  fold publishes no image ("NOT BUILT: tile group `k` of the state's image").
-- THE FOLD, ONCE A CALL (`fold_role`): the carve from the densities, on the device (`carve_of`, through
-  `plan::prefill_carve<plan::PrefillPolicy>`; "the call hands one read head's densities"); the CTA's place -- its
-  head, its 64-channel slice and its index along each level (`place_of`); the fold's levels (`fold_levels`), its
-  positions and class (`fold_positions`, `fold_class_from`); the write side's leaf groups and the fold's first
-  (`plan::leaf_groups(c, false, 0)`, `plan::leaf_group_of`); a trap where a head's value lines reach 4 GB or a level's
-  rows 2 GB; then ONE SWITCH on the class (`uniform_switch<kFoldClassCount>`) to `fold_windows` compiled for it. THE
-  CLASSES are 24 (`kFoldClasses`, `carry/carry_coefs.cuh`): a call of one level or two, a step of 16, 32 or 64
-  columns split over its positions, a set of one, two or four chunks of 64 columns. A call of depth 3 or 4 has no
-  class, and a class the table lacks traps (`uniform_switch`'s `__trap()`, `common/structure_switch.cuh`).
-- A FOLD WARP'S WINDOW (`fold_windows`). ITS SETS: its share of its fold's sets (`first_set`, `shared_bits`), warps
-  that share a set splitting a word's bits (`shared_part`). A SET IS ONE LEAF GROUP OF THE WRITE SIDE, its line read
-  from the workspace the mask-preparation pass wrote (`leaf_lines<kWords>(o, kWriteSide, ...)`), a lane one of the
-  window's 32 mask words (`static_assert(kWords == ops::kBallotLanes`; a window of 1,024 tokens on hopper,
-  `plan::window_of_cc`), loaded a set ahead (`load_global_u32_if`); "A line holds the call's own tokens alone, so
-  nothing is masked here". ITS LIST: `listing_of` (a popcount, an inclusive prefix, the total from the last lane) and
-  `lay_tokens`, which lays the set's live tokens in order as `uint16` indices into the warp's list in shared memory,
-  `kNoToken` to the end of the last round (`carry/carry_list.cuh`); the counts the pass writes are not read. ITS
-  ROUNDS, 32 places each, while a vote says tokens remain (`lane_ballot(kWords * round < s.total)`): the round's value
-  lines copied asynchronously by token index (`fetch_round<kChannels>`, `stage_tile_if`, a dead place zero-filled) into
-  the warp's rows, each token's 128 bytes a row in the step's 128-byte swizzle (`step_row_piece`), on a 1,024-byte
-  boundary (`kRowsAlign`), two rounds held (`kHeld = 2`); the round's coefficient bytes copied the same way into the
-  warp's staging area (`stage_plan`, `stage_bytes`, `fold_staged`), as many chunks a stage as fit (`stage_chunk_bits`),
-  each stage issuing the next one's copies and then waiting for its own (`stage_commit`, `stage_wait<kHeld - 1>`); then
-  each chunk expanded (`expand_round`): a lane its token's bytes as fp32 (`position_floats`), multiplied out over the
-  step's columns, rounded to bf16 pairs (`pack_bf16x2`) and stored a 16-byte brick at a time into the warp's
-  coefficient tile, a place with no token zeros. NO TENSOR STEP IS ISSUED: after each chunk "NOT BUILT: the fold's meet
-  and the chunk's steps", after a window's sets "NOT BUILT: the groups' steps", and no `step_n16` or `step_n64` is
-  called under `csrc/fsla/src/carry/`.
-- THE STEP'S OPERANDS, as the source's operand helpers fix them for the steps not yet issued: THE VALUES ARE A, channels
-  on M -- `kChannels = 64` is "FIXED by the tensor step's M", and `round_step` hands a round's 16 rows as the
-  shared-memory operand of rows (`step_operand_rows`, "each one K entry's 64 values in 128 bytes", `common/atoms/tensor.cuh`),
-  K the 16 tokens (`kStepTokens`); THE COEFFICIENT TILE IS B, 16 tokens by up to 64 of the set's leaves on N
-  (`coef_step`, `kStepColumnBits = 6`); the accumulators are the 256 leaves by 64 channels of `kStateRegisters`. A
-  value is 64 channels only (`static_assert(kRowBytes<CHANNELS> == 128`); a wider one is CTAs over 64-channel slices
-  (`p.slice`), whose launch does not exist.
-- SHARED MEMORY (`Smem<Bt>`): the fold warps' rows (`FoldRows`, 64 KB: eight warps, two rounds of 32 rows of 128
-  bytes), their lists (`FoldTokens`, 16.5 KB), their coefficient tiles (`FoldCoefs`, 32 KB: a round's two steps at 64
-  columns) and their staged bytes (`FoldStaged`, 40 KB: two stages of `kStageMost`) -- 152.5 KB, and nothing for the
-  image, the readout's tiles or the panels.
-- THE MASK-PREPARATION PASS IS BUILT, its own kernel (`csrc/fsla/src/mask_prepare/`; [the
-  pass](mask-preparation.md#the-mask-preparation-pass)). For each side, batch-head and window it writes A COUNT AND A
-  LINE A LEAF GROUP: a `uint16` live count, then the window's mask words, a bit a token, the AND of the side's listed
-  levels' group words cut to the call's own tokens (`lay_trips`: "THE CALL'S OWN TOKENS of the word", `w &=`). It
-  writes a bit per token for every leaf group; it does not enumerate a token's live groups. THE READ SIDE shapes the
-  carve and is read nowhere else: `leaf_lines` is called with `kWriteSide` alone.
+- BUILT, AND WHY IN THIS ORDER: the skeleton first ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)) --
+  the CTA's three roles at their registers, their sixteen named barriers and their order of work -- so that each
+  component is built into the shape it will live in; then the fold's supply, exact on a device: each set's leaf-group
+  line listed in the warp, its rounds' value lines and coefficient bytes copied asynchronously into shared memory, the
+  coefficients expanded into the warp's tile. The mask-preparation pass is built beside it and writes, for every leaf
+  group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
+  ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers are in the ruled form ([the
+  carry's operands](#fold-operands)).
+- NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
+  value, a value width other than 64, and calls of depth 3 and 4.
+- <a id="supply-open"></a>THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake: "i remember why we wanted the
+  supply warpgroup, its becasue we did not have enough registers even with the leaf-group mask pass"). The
+  mask-preparation pass stays as built: it won every shape the held experiment on the carry's mask form measured. But
+  the fold's operand code, about 105 to 110 registers, does not fit beside its 128 accumulator registers even with the
+  pass, so the accumulators are not yet set aside
+  ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)); a supply warpgroup holding that code measured
+  about four times slower, spilling at 88 registers. How the fold's supply is held is not settled.
 - MEASURED (an H100, cycles a window a CTA, the median): a call of no tokens 810, its hand-offs and phases stamped 1,750
   ([`lab/carry_skeleton.md`](../lab/carry_skeleton.md)); the supply and coefficients after the held climb, timed: the
   cell 4,666, the write side masked on both levels 4,291, whole on both 23,659, one digit a token on each level 4,760,
@@ -178,10 +129,10 @@ prepared leaf groups' lines ([the mask-preparation pass](mask-preparation.md#the
   is the published image, its channels on M -- and EVERY OPERAND IS IN SHARED MEMORY, read through the step's
   descriptor and never staged into registers ("'the A operand from registers' yeah we arent doing that", 2026-11-28).
   The fold's B is the coefficient tile, the set's leaves on N, the round's tokens the K of both. The role swap, the
-  leaves on M, is no longer a free axis. THE VALUE TILE IS ALWAYS 64 CHANNELS in shared memory (Blake, 2026-11-29:
-  "shouldnt we just have the smem padded to 64 channels, and load only the relevant parts into it"): at a value width
-  of 32 only the live channels are loaded, and the tile's other 32 rows are zeroed once, at the CTA's entry, and never
-  written. Those zero rows are channels, not tokens: a short step is still padded on the coefficient side (below).
+  leaves on M, is no longer a free axis. THE VALUE TILE IS ALWAYS 64 CHANNELS in shared memory (RULED 2026-11-29;
+  Blake: "yes, they are zeroed at the start of the kernel and those zeroes are never overwritten"): only the call's live
+  channels are loaded, and at a value width of 32 the tile's other 32 rows are zeroed at the start of the kernel and
+  never overwritten. Those zero rows are channels, not tokens: a short step is still padded on the coefficient side (below).
   BUILT: the operand helpers in this form ([what the library does
   today](#today)); NOT BUILT: the steps, and the value width of 32. MEASURED
   ([`lab/carry_token.md`](../lab/carry_token.md)): the row's own load 6 to 10%
@@ -225,11 +176,13 @@ prepared leaf groups' lines ([the mask-preparation pass](mask-preparation.md#the
 
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
-| a FOLD warpgroup a box, two | 128 each | 176, the lab's split; the 128 of the accumulators not yet set aside | the box's state, 16 accumulator sets of 8; it lists its groups, issues its value lines' copies, loads and expands its entries' coefficients and steps them |
-| the READOUT warpgroup | 128 | 104, the lab's split | a pass's 8 slots' sums, 64 a thread, and two passes of entries and rows on their way; who lists its readers is the climb's |
-| DRAIN warps, four | 32 each | 56, what the file leaves the other two (`Registers<Bt, FOLD, READ>::kDrain`) | a batch of the panel's lines; a reader's output line is the CTA's lists' |
+| a FOLD warpgroup a box, two | 128 each | TODAY 176 (the 128 of the accumulators not yet set aside); TARGET 160 | the box's state, 16 accumulator sets of 8; it lists its groups, issues its value lines' copies, loads and expands its entries' coefficients and steps them |
+| the READOUT warpgroup | 128 | TODAY 104; TARGET 104 | a pass's 8 slots' sums, 64 a thread, and two passes of entries and rows on their way; who lists its readers is the climb's |
+| DRAIN warps, four | 32 each | TODAY 56; TARGET 88 -- what the file leaves the other two (`Registers<Bt, FOLD, READ>::kDrain`) | a batch of the panel's lines; a reader's output line is the CTA's lists' |
 
-The registers are the lab kernel's split, the one the library's code is compiled at ([what it does today](#today)); the
+THE REGISTERS, ONE STATEMENT: TODAY is the lab kernel's split, the one the library's code is compiled at
+(`kFoldRegs = 176, kReadRegs = 104` in the lab's experiments; [what it does today](#today)); the TARGET is the design's
+estimate, 160 a fold thread, 104 a readout thread and 88 a drain thread, the fold's accumulators set aside first; the
 kernel's own is the climb's, the listing included.
 
 A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. A hand-off
@@ -287,7 +240,8 @@ A CTA loads its boxes from the state's plane at entry and stores what it wrote a
   and its readout is a weighted average of state entries. The values are raw bf16, `v_proj`'s output as it is, with no
   scale ([`api.md`](../api.md#values)). No lab ran on scaled operands: it is built with the kernel and checked against
   the oracle.
-- THE DEN is the same recurrence on ones: the fold's mass by steps whose A is the coefficient tile, a brick more of
+- THE DEN is the same recurrence on ones: the fold's mass by steps in the carry's operand form ([the carry's
+  operands](#fold-operands)) -- A a value tile of ones, B the coefficient tile -- a brick more of
   each image tile, a column more of the readout's step, a word more of a panel row and an add more of the drain.
   MEASURED in the digit form at 5 to 6% of a window ([`lab/carry_window.md`](../lab/carry_window.md)); not in the
   packet form.

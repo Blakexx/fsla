@@ -80,8 +80,10 @@ The fp32 accumulator of one GEMM becomes the A operand of the next by reinterpre
 and narrowing the type — no store, no shuffle.
 - FA2: `flash_fwd_kernel.h:378-380` (`make_tensor(rP.data(), convert_layout_acc_Aregs<TiledMma>(rP.layout()))` → `gemm_rs`); the layout math `utils.h:199-211`.
 - FA3: `hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:1156-1160` (same, plus an explicit register permute for fp8, and a documented fallback through SMEM when the register-sourced GMMA is unavailable, `:1161-1162`).
-FSLA: the fold's fp32 accumulators become the readout's bf16 operand narrowed in place
-(`docs/ARCHITECTURE.md`, section 9) -- unbuilt. `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
+FSLA: no accumulator becomes the next step's operand in registers -- every operand of the carry's steps is in shared
+memory, read through the step's descriptor (RULED 2026-11-29: `docs/architecture/hopper-carry.md#fold-operands`), so the
+readout reads the image the fold publishes there; the fold's fp32 accumulators are narrowed to bf16 as they are
+published (`docs/ARCHITECTURE.md`, section 9) -- unbuilt. `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
 `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`): wgmma's `m64n16` accumulator is its register operand A's layout, so
 the narrowing is one instruction a bf16 pair with no relayout -- four a thread a step, truncated or rounded at the same
 110 cycles a fold-and-readout step; a phase change that moves state is the transfer the design names, never an ad-hoc copy.
