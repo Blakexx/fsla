@@ -67,5 +67,6 @@ answers the finding.
 `tools/git-hooks/pre-push` (`review_gate --push`) refuses a push to the remote's default branch while a pushed commit
 with a change has no landed review (its own or its patch id's; a failed review is none) or a pushed commit's block is
 answered by no pushed message. A push to another branch is not checked: it is not yet anyone's line of work but its
-author's. A branch pushed to a remote with no fetched default branch is refused with the fetch that names it, since
-which branch is the default cannot be told.
+author's. A remote with no fetched default branch (an empty one, a URL) has both names a default can have, master
+and main, checked; the pushed commits are those no remote-tracking ref holds, since a commit already on a remote's
+branch was checked when it was pushed there.

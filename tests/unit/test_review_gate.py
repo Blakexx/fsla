@@ -136,6 +136,11 @@ def test_a_push_to_the_default_branch_with_an_open_block_of_its_own_is_refused(r
         f"UNREVIEWED {fix[:10]}"]
     reviewed(fix)
     assert review_gate.push_refusals("origin", "refs/heads/master", fix, base) == []
-    #: a remote with no fetched default branch cannot say which branch is its default: a branch push is refused
-    git("update-ref", "-d", "refs/remotes/origin/master")
-    assert review_gate.push_refusals("origin", "refs/heads/work", fix, base)[0].startswith("NO DEFAULT BRANCH")
+    #: a remote with no fetched default branch (an empty mirror): `master` and `main` are checked, another branch is
+    #: not, and a commit a remote-tracking ref holds is not pushed anew
+    zero = "0" * 40
+    assert review_gate.push_refusals("mirror", "refs/heads/master", fix, zero) == []
+    unreviewed = commit("a", "3\n", "unreviewed work")
+    assert review_gate.push_refusals("mirror", "refs/heads/main", unreviewed, zero)[0].startswith(
+        f"UNREVIEWED {unreviewed[:10]}")
+    assert review_gate.push_refusals("mirror", "refs/heads/work", unreviewed, zero) == []
