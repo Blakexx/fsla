@@ -60,9 +60,9 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) skeleton(const __grid_cons
 //: shared memory, so the SM holds as many CTAs as their registers allow -- occupancy's own row
 template <int CTAS>
 __global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(const __grid_constant__ pk::Plan p) {
-  __shared__ unsigned live[pk::kMaxRows * pk::kMaxLevels];
+  __shared__ unsigned live[pk::kLiveWords];
   const int tid = static_cast<int>(threadIdx.x);
-  if (tid < pk::kMaxRows * pk::kMaxLevels) live[tid] = 0u;
+  if (tid < pk::kLiveWords) live[tid] = 0u;
   __syncthreads();
   const pk::Item it = pk::item_of(p, static_cast<int>(blockIdx.x));
   if (tid < pk::kMathThreads) {
@@ -71,7 +71,7 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(const __grid_c
     for (int j = 0; j < p.jobs; ++j) pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads);
   }
   __syncthreads();
-  if (tid == 0) pk::tickets(p, live, it.b, it.w, it.tiles);
+  pk::tickets(p, live, it.b, it.w, it.tiles, tid);
 }
 
 //: a read entry: tied to the write side's level, or its own activation

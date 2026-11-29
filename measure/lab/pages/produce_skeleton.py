@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pathlib
 
-from _banded import Claim, write_banded
+from _banded import PENDING, Claim, write_banded
 
 CELL = "the empty pipeline at the cell"
 NO_STAGES = CELL + ", hidden 0"
@@ -113,6 +113,29 @@ RUNS = (
             Claim(TWO, lambda R: R[TWO], 143.0, 161.0, "us"),
             Claim(LO, lambda R: R[LO], 235.0, 259.0, "us"),
             Claim(STORES, lambda R: R[STORES], 102.0, 122.0, "us"),
+        ),
+    ),
+    (
+        PENDING,
+        "2026-11-28",
+        "the eighth run held the plain row (165.1 us) and missed the rest; the stores alone at three CTAs an SM took the "
+        "skeleton's 161.4 us, so occupancy was not the gap. write_pattern then priced every part of the stores alone at "
+        "the cell (runs 20261128T141016Z-962820-c55fb716 and 20261128T220523Z-920449-1961a050, each band held on the "
+        "second): HBM at the store form's rate 105.4 us, the regions a CTA ~1.2, the scales' partial sectors ~35.8 "
+        "(token-major over the heads, each 32-byte sector written in pieces by four CTAs and read back to merge), the "
+        "tickets' serial tail ~12.9 (the last CTA's 64 dependent atomic exchanges after every other CTA's stores), the "
+        "side work ~3.8 and the library's store code ~2.3; its form reproduced the stores alone within 1.5%. THIS "
+        "FORM: the scales head-major (a share's scales one run of whole sectors; the owner's 2026-11-28 ruling, the "
+        "layout a free axis) and the tickets' growth copy a thread a channel. Each row loses the two named prices, "
+        "~48.7 us: the stores alone 161.4 -> ~112.7; the plain launch 165.1 -> ~116.4; hidden 0 170.9 -> ~122.2; two "
+        "CTAs an SM 161.4 -> ~112.7; the lo plane 260.7 -> ~212.0 (its 268 MB more at the store form's rate, its "
+        "scales and tail the same)",
+        (
+            Claim(CELL, lambda R: R[CELL], 110.0, 125.0, "us"),
+            Claim(NO_STAGES, lambda R: R[NO_STAGES], 114.0, 130.0, "us"),
+            Claim(TWO, lambda R: R[TWO], 107.0, 122.0, "us"),
+            Claim(LO, lambda R: R[LO], 200.0, 225.0, "us"),
+            Claim(STORES, lambda R: R[STORES], 107.0, 120.0, "us"),
         ),
     ),
 )

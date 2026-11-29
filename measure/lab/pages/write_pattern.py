@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pathlib
 
-from _banded import PENDING, Claim, write_banded
+from _banded import Claim, write_banded
 
 CELL = "the producer's 323.0 MB at the cell, three CTAs an SM"
 SLICE = CELL + ": a share's bytes one contiguous run"
@@ -45,7 +45,7 @@ RUNS = (
         ),
     ),
     (
-        PENDING,
+        "20261128T220523Z-920449-1961a050",
         "2026-11-28",
         "the first run held three bands (the slice 104.6 us, 97% of HBM's write rate; whole sectors 106.9; the "
         "producer's own 1.38x the slice) and MISSED the producer's own below its band (144.0 against 152-170): the "

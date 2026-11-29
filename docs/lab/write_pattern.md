@@ -14,7 +14,7 @@ PREDICTION, run 20261128T141016Z-962820-c55fb716 (written 2026-11-28, before it 
 - the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out: 152.00-170.00 us.
 - the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out: over the slice: 1.35-1.65 times.
 
-PREDICTION, the run to come (written 2026-11-28, before it ran; its basis: the first run held three bands (the slice 104.6 us, 97% of HBM's write rate; whole sectors 106.9; the producer's own 1.38x the slice) and MISSED the producer's own below its band (144.0 against 152-170): the scales' partial sectors price ~37 us (the hypothesis held; the regions a CTA ~2 us, the rival refuted), but the library's stores alone (161.4 us, produce_skeleton) take 17.4 us more than their own address pattern. THE HYPOTHESIS, NOT A FINDING until these rows name the price: that CTA's side work, and of it the tickets' serial tail -- its write head's last CTA copies the d_v = 64 growth sums by thread 0 alone, each atomic exchange's result stored before the next is issued, ~64 L2 round trips of ~450-650 cycles (~0.25-0.35 us each, ~16-22 us), and the last write head's copy runs after every other CTA's stores, so the launch's end waits on it. So the first three rows repeat (102-108, 104-110, 140-148 us); THE LIBRARY'S FORM lands with the library's stores alone (155-166 us); SPREAD, the copy a thread a channel (one round trip), stays within ~6 us of the producer's own (143-150 us). The rivals: the growth's contended adds (each write head's 64 sums take 1,024 adds each) or the per-CTA barrier and tickets would leave SPREAD with the library's form (above 155 us); the library's form near the producer's own (below 150 us) would say the side work is not the 17 us and name the library's store code (its runtime-shaped runs, the plan's fields read from the grid constant)):
+PREDICTION, run 20261128T220523Z-920449-1961a050 (written 2026-11-28, before it ran; its basis: the first run held three bands (the slice 104.6 us, 97% of HBM's write rate; whole sectors 106.9; the producer's own 1.38x the slice) and MISSED the producer's own below its band (144.0 against 152-170): the scales' partial sectors price ~37 us (the hypothesis held; the regions a CTA ~2 us, the rival refuted), but the library's stores alone (161.4 us, produce_skeleton) take 17.4 us more than their own address pattern. THE HYPOTHESIS, NOT A FINDING until these rows name the price: that CTA's side work, and of it the tickets' serial tail -- its write head's last CTA copies the d_v = 64 growth sums by thread 0 alone, each atomic exchange's result stored before the next is issued, ~64 L2 round trips of ~450-650 cycles (~0.25-0.35 us each, ~16-22 us), and the last write head's copy runs after every other CTA's stores, so the launch's end waits on it. So the first three rows repeat (102-108, 104-110, 140-148 us); THE LIBRARY'S FORM lands with the library's stores alone (155-166 us); SPREAD, the copy a thread a channel (one round trip), stays within ~6 us of the producer's own (143-150 us). The rivals: the growth's contended adds (each write head's 64 sums take 1,024 adds each) or the per-CTA barrier and tickets would leave SPREAD with the library's form (above 155 us); the library's form near the producer's own (below 150 us) would say the side work is not the 17 us and name the library's store code (its runtime-shaped runs, the plan's fields read from the grid constant)):
 
 - the producer's 323.0 MB at the cell, three CTAs an SM: a share's bytes one contiguous run: 102.00-108.00 us.
 - the producer's 323.0 MB at the cell, three CTAs an SM: its regions, every sector whole: 104.00-110.00 us.
@@ -23,20 +23,24 @@ PREDICTION, the run to come (written 2026-11-28, before it ran; its basis: the f
 - the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets spread: 143.00-150.00 us.
 - the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets in the library's form: over spread: 8.00-22.00 us.
 
-MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00we4wmpckd13dvyj, driver 580.196.07; 2026-11-28, the experiment at
-efaf9272, run 20261128T141016Z-962820-c55fb716; 7 repetitions, the 3 checked variants exact; the median, the widest
-spread of a row 3.2%; the clock as the card left it):
+MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00qk5pymttcc15mtx, driver 580.196.07; 2026-11-28, the experiment at
+2098a5c7, run 20261128T220523Z-920449-1961a050; 7 repetitions, the 5 checked variants exact; the median, the widest
+spread of a row 6.0%; the clock as the card left it):
 
 | the figure | measured | the prediction | held |
 |---|---:|---|---|
-| the producer's 323.0 MB at the cell, three CTAs an SM: a share's bytes one contiguous run | 104.58 us | 102.00-115.00 us | held |
-| the producer's 323.0 MB at the cell, three CTAs an SM: its regions, every sector whole | 106.91 us | 104.00-122.00 us | held |
-| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out | 143.97 us | 152.00-170.00 us | MISSED |
-| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out: over the slice | 1.38 times | 1.35-1.65 times | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: a share's bytes one contiguous run | 105.41 us | 102.00-108.00 us | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: its regions, every sector whole | 106.59 us | 104.00-110.00 us | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out | 142.40 us | 140.00-148.00 us | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets in the library's form | 159.14 us | 155.00-166.00 us | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets spread | 146.24 us | 143.00-150.00 us | held |
+| the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets in the library's form: over spread | 12.90 us | 8.00-22.00 us | held |
 
 The record's rows:
-- the producer's 323.0 MB at the cell, three CTAs an SM: a share's bytes one contiguous run: 104.58 microseconds a launch.
-- the producer's 323.0 MB at the cell, three CTAs an SM: its regions, every sector whole: 106.91 microseconds a launch.
-- the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out: 143.97 microseconds a launch.
+- the producer's 323.0 MB at the cell, three CTAs an SM: a share's bytes one contiguous run: 105.41 microseconds a launch.
+- the producer's 323.0 MB at the cell, three CTAs an SM: its regions, every sector whole: 106.59 microseconds a launch.
+- the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out: 142.40 microseconds a launch.
+- the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets in the library's form: 159.14 microseconds a launch.
+- the producer's 323.0 MB at the cell, three CTAs an SM: its regions as the producer lays them out, with the growth and the tickets spread: 146.24 microseconds a launch.
 
-Record: `data:records/fsla/measure/lab/write_pattern.run/20261128T141016Z-962820-c55fb716/output.json`.
+Record: `data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`.

@@ -56,11 +56,15 @@ struct Bars;
 struct Live;
 struct Ring;
 
+//: THE CTA'S LIVE WORDS: a (row, level)'s live digits, then the flag the tickets raise where the CTA is its write head's
+//: sequence's last
+constexpr int kLastSlot = kMaxRows * kMaxLevels, kLiveWords = kLastSlot + 1;
+
 //: THE CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs an SM: the ring takes what the card leaves -- see
 //: docs/internals/produce/produce.md#ring
 template <class Bt, int CTAS>
 using Smem = SmemLayout<Bt, CTAS, Fixed<Bars, uint64_t, 2 * kMaxStages>,
-                        Fixed<Live, unsigned, kMaxRows * kMaxLevels>, Rest<Ring, Stage>>;
+                        Fixed<Live, unsigned, kLiveWords>, Rest<Ring, Stage>>;
 
 //: the ring's stages on the build
 template <class Bt, int CTAS>
@@ -208,9 +212,8 @@ __device__ __forceinline__ void store_level(const Plan& p, const Share& s, int r
       ((static_cast<long long>(s.b) * heads + head) * tiles + s.tile) * tile_bytes(width);
   zero_run(p.rows[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
   if constexpr (LO) zero_run(p.lo[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
-  const long long first = (static_cast<long long>(s.b) * p.tokens + s.t0) * heads + head;
-  zero_tokens(reinterpret_cast<uint8_t*>(p.scales[side][level] + first), s.t1 - s.t0, 4,
-              heads * 4ll, mine);
+  const long long first = (static_cast<long long>(s.b) * heads + head) * p.tokens + s.t0;
+  zero_run(reinterpret_cast<uint8_t*>(p.scales[side][level] + first), (s.t1 - s.t0) * 4, mine);
   if (own_mask && p.masked[row][level]) {
     const int words = (p.tokens + kWordTokens - 1) / kWordTokens, w0 = s.t0 / kWordTokens;
     const int w1 = (s.t1 + kWordTokens - 1) / kWordTokens;
@@ -296,27 +299,34 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
   }
 }
 
-//: THE TICKETS: a write head's sequence's growth by its last CTA, the density by the launch's last --
-//: see docs/internals/produce/produce.md#density
-__device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int b, int w,
-                                        int tiles) {
-#pragma unroll 1
-  for (int row = 0; row <= p.group; ++row)
-#pragma unroll 1
-    for (int l = 0; l < p.levels; ++l)
-      if (p.masked[row][l])
-        atomicAdd(&p.counts[row * kMaxLevels + l],
-                  static_cast<unsigned long long>(live[row * kMaxLevels + l]));
-  __threadfence();
+//: THE TICKETS by the CTA's threads (`tid`) after its stores: thread 0 the masked rows' counts and its write head's
+//: sequence ticket; the sequence's last CTA (the flag at `kLastSlot`) copies the growth a thread a channel; thread 0
+//: the launch's ticket and the density -- see docs/internals/produce/produce.md#density
+__device__ __forceinline__ void tickets(const Plan& p, unsigned* live, int b, int w, int tiles,
+                                        int tid) {
   const long long stream = static_cast<long long>(b) * p.write_heads + w;
-  if (atomicAdd(p.sequence_tickets + stream, 1u) == static_cast<unsigned>(tiles - 1)) {
+  if (tid == 0) {
+#pragma unroll 1
+    for (int row = 0; row <= p.group; ++row)
+#pragma unroll 1
+      for (int l = 0; l < p.levels; ++l)
+        if (p.masked[row][l])
+          atomicAdd(&p.counts[row * kMaxLevels + l],
+                    static_cast<unsigned long long>(live[row * kMaxLevels + l]));
+    __threadfence();
+    live[kLastSlot] =
+        atomicAdd(p.sequence_tickets + stream, 1u) == static_cast<unsigned>(tiles - 1) ? 1u : 0u;
+  }
+  __syncthreads();
+  if (live[kLastSlot] != 0u) {
     __threadfence();
 #pragma unroll 1
-    for (int ch = 0; ch < p.d_v; ++ch)
+    for (int ch = tid; ch < p.d_v; ch += kThreads)
       p.growth[stream * p.d_v + ch] = atomicExch(p.growth_sums + stream * p.d_v + ch, 0.0f);
-    p.sequence_tickets[stream] = 0u;
+    __syncthreads();
+    if (tid == 0) p.sequence_tickets[stream] = 0u;
   }
-  if (atomicAdd(p.ticket, 1u) != gridDim.x - 1) return;
+  if (tid != 0 || atomicAdd(p.ticket, 1u) != gridDim.x - 1) return;
   __threadfence();
 #pragma unroll 1
   for (int row = 0; row <= p.group; ++row)
@@ -345,7 +355,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   unsigned* const live = S::template get<Live>();
   const ops::SmemAddr full = ops::smem_addr(S::template get<Bars>()), empty = full + 8 * kMaxStages;
   tr.phase(kSiteSetup);
-  if (tid < kMaxRows * kMaxLevels) live[tid] = 0u;
+  if (tid < kLiveWords) live[tid] = 0u;
   if (tid == 0)
 #pragma unroll
     for (int s = 0; s < kDepth; ++s) {
@@ -360,7 +370,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   }
   tr.phase(kSiteTicket);
   __syncthreads();
-  if (tid == 0) tickets(p, live, it.b, it.w, it.tiles);
+  tickets(p, live, it.b, it.w, it.tiles, tid);
   tr.phase(kSiteExit);
 }
 

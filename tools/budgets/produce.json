@@ -19,10 +19,10 @@
       "epilogue": 600,
       "load_role": 120,
       "math_role": 1880,
-      "tickets": 150,
+      "tickets": 260,
       "glue": 2001,
-      "zero_run": 3840,
-      "zero_tokens": 5320
+      "zero_run": 6400,
+      "zero_tokens": 1064
     }
   },
   "classes": {
@@ -65,17 +65,17 @@
         "special": 16
       },
       "tickets": {
-        "integer": 87,
-        "control": 21,
-        "barrier": 11,
-        "uniform": 10,
-        "const": 9,
+        "integer": 120,
+        "control": 40,
+        "barrier": 29,
+        "uniform": 20,
+        "const": 18,
+        "shared": 22,
         "atomic": 4,
         "store": 3,
         "float": 2,
         "convert": 1,
-        "special": 1,
-        "shared": 1
+        "special": 1
       },
       "glue": {
         "integer": 1402,
@@ -90,14 +90,14 @@
         "shared": 9
       },
       "zero_run": {
-        "integer": 3120,
-        "store": 480,
-        "control": 240
+        "integer": 5200,
+        "store": 800,
+        "control": 400
       },
       "zero_tokens": {
-        "integer": 4480,
-        "control": 520,
-        "store": 320
+        "integer": 896,
+        "control": 104,
+        "store": 64
       }
     }
   },
@@ -108,10 +108,10 @@
     "epilogue": "~15 a job a warp (the job's kind, its tied bits), 5 jobs x 8 warps",
     "load_role": "the stub's ring one stage a job: 5 stages x ~24 (an EMPTY wait from the fourth on, a FULL arrival), one warp",
     "math_role": "the stub's ring one stage a job: 8 warps x 5 stages x ~27 (a FULL wait's trip, the warp's sync, lane 0's arrival, the loop) and 5 jobs x 20, = 1,880",
-    "tickets": "one thread: the masked rows' counts (2 adds), three fences, the two tickets; the growth's copy by one CTA in 512 and the density by the last: ~150",
+    "tickets": "the CTA's: every warp's barrier, the flag's read and its branch (~12 a warp, 9 warps); thread 0's counts (2 adds), fences, the sequence ticket and the flag's store, and the launch's ticket (~150); the growth's copy a thread a channel by one CTA in 512 and the density by the last: ~260",
     "glue": "~220 a warp (the item's three divisions, 63 instructions; the shares; the barriers' init; two CTA barriers), x 9 warps",
-    "zero_run": "the store component's contiguous runs (built SASS, 8 stores in flight): a trip is eight independent 16-byte stores and their addresses and bounds, ~57 instructions (store 8, integer 46, control 3); a call's lead and tail words and bounds ~23 (integer 19, control 2, store 2). A warp: four level jobs' row tiles and two masked rows' words, a trip each: 6 trips and 6 calls, 480; x 8 warps = 3,840",
-    "zero_tokens": "the store component's token runs (built SASS, 8 tokens in flight, a lane loop where a run is wider than the warpgroup): a trip is eight tokens' stores by consecutive threads, ~120 instructions (store 8, integer 100, control 12); a call's one quotient ~13 (integer 12, control 1). A warp: four level-sides' scales and the values, a trip each: 5 trips and 5 calls, 665; x 8 warps = 5,320"
+    "zero_run": "the store component's contiguous runs (built SASS, 8 stores in flight): a trip is eight independent 16-byte stores and their addresses and bounds, ~57 instructions (store 8, integer 46, control 3); a call's lead and tail words and bounds ~23 (integer 19, control 2, store 2). A warp: four level jobs' row tiles, two masked rows' words and four level-sides' scales (head-major, a share's 64 one 256-byte run), a trip each: 10 trips and 10 calls, 800; x 8 warps = 6,400",
+    "zero_tokens": "the store component's token runs, the values alone (built SASS, 8 tokens in flight, a lane loop where a run is wider than the warpgroup): a trip is eight tokens' stores by consecutive threads, ~120 instructions (store 8, integer 100, control 12); a call's one quotient ~13 (integer 12, control 1). A warp: the values' one trip and call, 133; x 8 warps = 1,064"
   },
   "registers": {
     "glue": 40,

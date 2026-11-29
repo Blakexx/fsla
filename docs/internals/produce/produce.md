@@ -21,7 +21,7 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 | output | layout | why |
 |---|---|---|
 | rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([api.md](../../api.md#tile-major)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
-| scales, a level-side | fp32 `[B, T, H]` | a row's fp32 max |
+| scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 ([write_pattern](../../lab/write_pattern.md)). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower); NOT YET the public form: [api.md](../../api.md#tile-major) states `[B, T, H_w]` until each consumer's row shows it no slower |
 | the lo plane, a level-side | u8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual: `lo = round(255 (r + 0.5))`, `p = (hi + lo / 255 - 0.5) max / 255` (the owner's 2026-11-28 ruling on the lo byte) |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
 | values | bf16 `[B, T, H_w, d_v]`, token-major, raw | no scale a token (the 2026-11-28 values ruling); its readers take a token's values as one run |
@@ -72,8 +72,8 @@ instructions a 16-byte store on the division, and once that was gone the CTA was
 a scheduler, each store's address reused by the next trip of a rolled loop -- with DRAM at half its peak. So a thread
 keeps several independent 16-byte stores in flight, each with its own address, and walks a run with no division; a
 contiguous run (a row tile, a lo tile, a share's mask words) is the warpgroup's in 16-byte chunks, and a share's token
-runs (scales, values) are each walked by consecutive threads so a store instruction covers whole runs, not one token a
-lane. The token runs' stores are 4-byte words at the least: a plan's `d_v` is even (the host refuses an odd one), and a run
+run (the values) is walked by consecutive threads so a store instruction covers whole runs, not one token a lane; a
+share's scales are a contiguous run (head-major). The token runs' stores are 4-byte words at the least: a plan's `d_v` is even (the host refuses an odd one), and a run
 wider than the warpgroup's threads is walked in a lane loop.
 
 <a id="density"></a>
@@ -82,7 +82,9 @@ wider than the warpgroup's threads is walked in a lane loop.
 Two joins with no host read and no clear between launches. A (sequence, write head)'s last CTA turns the growth's
 running sums into the output and zeroes them; the launch's last CTA turns the live counts into the density bytes,
 `(2 * 255 * live + total) / (2 * total)` (api.md §2.6), and zeroes them. The op allocates the sums, counts and tickets
-zeroed once.
+zeroed once. Thread 0 takes the tickets; the sequence's last CTA learns it through a shared flag and copies the growth a
+thread a channel, so the launch's end waits on one atomic round trip, not `d_v` dependent ones in series (~13 us at the
+cell, [write_pattern](../../lab/write_pattern.md)).
 
 <a id="trace"></a>
 ## The tracer

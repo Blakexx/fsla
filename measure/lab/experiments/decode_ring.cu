@@ -370,7 +370,7 @@ __device__ __forceinline__ void issue(const Position<PAT, DV>& pos, uint32_t mas
   using Page = typename Gm::Page;
   const int k = lane / Gm::kLanes, j = lane % Gm::kLanes;
   if constexpr (BULK) {
-    if (lane == 0) lab::mbar_expect(bar, W::kCopied);
+    if (lane == 0) ::denseref::ops::mbar_expect_bytes(bar, W::kCopied);
     if constexpr (PAT == kWriteAll) {
       if (lane == 0) lab::bulk_load(slot, plane + static_cast<long long>(pos.atom(0, mask)) * Page::kBytes, Page::kBytes, bar);
     } else if constexpr (PAT == kReadAll) {

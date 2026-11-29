@@ -40,7 +40,15 @@ PREDICTION, run 20261128T130545Z-524606-99b4f497 (written 2026-11-28, before it 
 - the empty pipeline at the cell, the lo plane: 235.00-259.00 us.
 - the empty pipeline at the cell, the stores alone, three CTAs an SM: 102.00-122.00 us.
 
-MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00yb89mnsdyae6g8j, driver 580.196.07; 2026-11-28, the experiment at
+PREDICTION, the run to come (written 2026-11-28, before it ran; its basis: the eighth run held the plain row (165.1 us) and missed the rest; the stores alone at three CTAs an SM took the skeleton's 161.4 us, so occupancy was not the gap. write_pattern then priced every part of the stores alone at the cell (runs 20261128T141016Z-962820-c55fb716 and 20261128T220523Z-920449-1961a050, each band held on the second): HBM at the store form's rate 105.4 us, the regions a CTA ~1.2, the scales' partial sectors ~35.8 (token-major over the heads, each 32-byte sector written in pieces by four CTAs and read back to merge), the tickets' serial tail ~12.9 (the last CTA's 64 dependent atomic exchanges after every other CTA's stores), the side work ~3.8 and the library's store code ~2.3; its form reproduced the stores alone within 1.5%. THIS FORM: the scales head-major (a share's scales one run of whole sectors; the owner's 2026-11-28 ruling, the layout a free axis) and the tickets' growth copy a thread a channel. Each row loses the two named prices, ~48.7 us: the stores alone 161.4 -> ~112.7; the plain launch 165.1 -> ~116.4; hidden 0 170.9 -> ~122.2; two CTAs an SM 161.4 -> ~112.7; the lo plane 260.7 -> ~212.0 (its 268 MB more at the store form's rate, its scales and tail the same)):
+
+- the empty pipeline at the cell: 110.00-125.00 us.
+- the empty pipeline at the cell, hidden 0: 114.00-130.00 us.
+- the empty pipeline at the cell, two CTAs an SM: 107.00-122.00 us.
+- the empty pipeline at the cell, the lo plane: 200.00-225.00 us.
+- the empty pipeline at the cell, the stores alone, three CTAs an SM: 107.00-120.00 us.
+
+MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM e00qk5pymttcc15mtx, driver 580.196.07; 2026-11-28, the experiment at
 f29be9c1, run 20261128T130545Z-524606-99b4f497; 7 repetitions, the 5 checked variants exact; the median, the widest
 spread of a row 8.4%; the clock as the card left it):
 
