@@ -6,7 +6,7 @@ Mirrors `measure/lab/experiments/smem_rates.cu`, an experiment of the lab
 What an SM's shared-memory pipe sustains and which global traffic takes its cycles, for the hardware configuration
 (`measure/rates.json`): one CTA an SM, 8 or 16 warps, each issuing independent operations at addresses that change
 every iteration (volatile asm; an address that repeats each iteration lets ptxas hoist a plain `ld.shared` out of the
-loop -- the first build did, and timed a loop without its loads). The block's span over the wavefronts the SM issued,
+loop, which would time a loop without its loads). The block's span over the wavefronts the SM issued,
 the wavefronts confirmed by ncu (`l1tex__data_pipe_lsu_wavefronts_mem_shared`). sm_86, cycles a wavefront (8 warps;
 16 the same):
 
@@ -42,19 +42,19 @@ every row a rate probe, its loads folded into a sink; cycles a wavefront, 8 warp
 | the same, scattered, a matrix's 8 on 8 bank groups | 1.00 | 1.00 |
 | the same, scattered, a matrix's 8 on one bank group | 8.00 | 8.00 |
 
-THE PIPE: a wavefront a cycle for loads and 16-byte stores. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
+ON sm_90a (the table above), THE PIPE: a wavefront a cycle for loads and 16-byte stores. A ROW'S PLACE IS ALL A SCATTERED READ PAYS:
 rows anywhere in shared memory cost what consecutive rows do when a matrix's 8 fall on 8 bank groups, 1.74 times at
 random lines (the collisions of 8 rows among 8 groups), and 8 times when all 8 share one -- a token-major line's
 same brick laid unswizzled. A copy into shared memory takes 0.26 of the pipe's cycles a 128 bytes uncached in L1
 and 1.25 cached; a load into registers 1.11 from L1 and 1.18 from L2; with every SM
 streaming a 128-byte line from L2 is 3.95 cycles an SM.
 
-Loads run at the documented bank rate, a wavefront a cycle. A shared atomic takes the larger of two cycles an
+ON sm_86 (the first table): loads run at the documented bank rate, a wavefront a cycle. A shared atomic takes the larger of two cycles an
 instruction and a cycle a wavefront: a two-way conflict between the warp's halves is free. A plain store does the
 same: 4 bytes a lane costs 2 cycles for its one wavefront, 8 or 16 bytes a lane about a cycle a wavefront -- the
 same bytes stored 8 or 16 to a lane take about half the pipe's cycles of 4 to a lane.
 
-WHAT GLOBAL TRAFFIC TAKES FROM THE PIPE: 16 warps, 8 issuing `ldmatrix.x4` (alone 1.011 cycles a wavefront) while 8
+WHAT GLOBAL TRAFFIC TAKES FROM THE PIPE, ON sm_86 (the table below): 16 warps, 8 issuing `ldmatrix.x4` (alone 1.011 cycles a wavefront) while 8
 stream global data, 512 bytes a warp-instruction, in one form -- from a 16 KB table (L1 hits) or a 4 MB one (L2 hits)
 -- the stream's own rate beside them, and the pipe cycles it took: `1 - 1.011 / (ldmatrix's cycles a wavefront)` over
 the stream's 128-byte units a cycle, a sample a repetition (recorded as `pipe cycles a 128 B: <stream>`; the prices
@@ -70,11 +70,11 @@ stream alone; 32 a full wavefront).
 | `cp.async.cg` into shared memory, L2 hits | 18.0 | 17.9 | 1.087 | 0.50 | 0 / 32 |
 | `cp.async.ca` into shared memory, L2 hits | 22.3 | 18.6 | 4.487 | 5.34 | 35 / 58 |
 
-A line from L2 adds 0.39 pipe cycles a 128 bytes to a load over an L1 hit (its write into the banks). The
+On sm_86 a line from L2 adds 0.39 pipe cycles a 128 bytes to a load over an L1 hit (its write into the banks). The
 `cp.async.cg` stream alone, every SM streaming, takes 7.12 cycles a 128-byte line (~18 bytes a cycle an SM): the SM's
 global path's price of a line ([hardware.md#global](../internals/common/hardware.md#global)).
 
-What it settles:
+What it settles on sm_86, from its global-traffic table (sm_90a's copy and load prices are the paragraph after the sm_90a table):
 
 - A load from L2 into registers passes through the shared-memory banks: its data is written into them and read out (32
   and 32 a 128 bytes), ~1.6 pipe cycles a 128 bytes -- as much as a `cp.async.cg` copy (0.5, its write) and the
@@ -84,4 +84,4 @@ What it settles:
 - `cp.async.ca` fills L1, reads the line back and writes shared memory, and holds the pipe beyond its bank passes: 5.3
   cycles a 128 bytes, the `ldmatrix` beside it 4.4x slower. Never where the pipe binds.
 
-Records: `data:records/fsla/measure/lab/smem_rates.run/20261019T014951Z-43bc11e6/output.json`, `data:records/fsla/measure/lab/smem_rates.run/20261007T013710Z-a8b310e0/output.json` (its counters).
+Records: sm_90a `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`; sm_86 `data:records/fsla/measure/lab/smem_rates.run/20261019T014951Z-43bc11e6/output.json`, `data:records/fsla/measure/lab/smem_rates.run/20261007T013710Z-a8b310e0/output.json` (its counters).

@@ -1,7 +1,5 @@
 # The mask-preparation pass
 
-SUPERSEDED BY [the carry's 2026-11-29 form](hopper-carry.md#mask-pass) (2026-11-29): the mask choice is open between no mask pass and a per-level mask pass (range words the light supply ANDs), and there are no leaf groups. This page states the pass as built, over leaf groups.
-
 STATUS: THE PASS WRITES each side's LEAF GROUPS' mask words and counts and nothing else. It is exact against its host reference on an H100 (`tests/oracle/test_mask_prepare.py`);
 its time has no record yet ([`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md)). This page holds
 the pass alone: there is no gather kernel ([No gather kernel](#no-gather-kernel)). A form a lab measured on an H100 quotes the lab's page; a form RULED and not yet built
@@ -40,8 +38,8 @@ gather can just read those and just be a value re-ordering machine just from the
   density byte; the host tells each kernel which level-sides have a mask, a bit a level a side.
 - RULED, NOT BUILT: THE CARVE'S RESULTS MAY BE WRITTEN ONCE A CALL into the workspace for every kernel to read. The owner, 2026-11-26, asked "whether the carve's results
   may be written once per call into the workspace": "i dont see why not". Measured the same day: deriving the carve in a CTA costs about 6,100 cycles, and the mask
-  pass, a CTA a window, pays it a window. The ruling changes the earlier text (2026-11-24) that every kernel derives the group sizes itself and they are never written
-  out; it stands with the ruling (2026-11-24) that the workspace is the op's own and holds facts. The intended form: one small kernel, or the pass's first step, derives
+  pass, a CTA a window, pays it a window. It stands with the ruling (2026-11-24) that the workspace is the op's own and
+  holds facts. The intended form: one small kernel, or the pass's first step, derives
   the carve and each side's leaf-group facts on the device, by the planner's one C++ function, and writes them at the workspace's head, and the pass's CTAs and the
   carry read them. NOT BUILT in this tree.
 - THE PASS ALWAYS WRITES, A DENSE SIDE AS ONE LEAF GROUP OF THE CALL'S OWN TOKENS (the owner, 2026-11-26, answering "ok thats fine makes sense" to the account of what is
@@ -60,9 +58,9 @@ gather can just read those and just be a value re-ordering machine just from the
 - THE PASS IS ITS OWN KERNEL (`mask_prepare_kernel`, [`internals/mask_prepare/mask_prepare.md`](../internals/mask_prepare/mask_prepare.md)): one launch, a CTA a (side,
   batch-head, window); it reads the window's masks once, forms each listed level's group words in shared memory and ANDs them a leaf group. Its own contract registry
   (`hardware/kernels/mask_prepare/`) and its own op (`mask_prepare`; the Python face `fsla.ops.mask_prepare.prepare_masks`).
-- MEASURED, OF THE FORMS BEFORE THIS ONE: the lab's own kernel, which wrote counts ([`lab/mask_prep.md`](../lab/mask_prep.md), an H100, 132 CTAs, every word and count
+- MEASURED, OF OTHER FORMS: the lab's own kernel, which writes counts ([`lab/mask_prep.md`](../lab/mask_prep.md), an H100, 132 CTAs, every word and count
   exact): the mask once-read, 4.93, 3.46 and 2.60 SM-cycles a token a sparse level-side at groups of 1, 4 and 16 digits; the mask in cache, about 1.0 at every group
-  size. The library kernel that wrote a level-side's group words and totals ([`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md)): 3.63 SM-cycles a token at a
+  size. A kernel writing a level-side's group words and totals ([`lab/mask_prepare_time.md`](../lab/mask_prepare_time.md)): 3.63 SM-cycles a token at a
   group of one digit, 2.67 to 3.85 at the others. NOT MEASURED: this form, whose work a window grows with the side's leaf groups (a line a leaf group: 512 kilobytes a
   window a side at 4,096).
 - THE INTRA, in the owner's words, NOT YET CHECKED against the kernel: "the intra doesnt use makss, so it can start

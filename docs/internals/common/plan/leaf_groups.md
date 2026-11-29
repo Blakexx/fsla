@@ -1,7 +1,5 @@
 # A side's leaf groups (`csrc/fsla/src/common/plan/leaf_groups.h`)
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../../architecture/hopper-carry.md#no-groups) (2026-11-29): the carry has no groups: a side executes its box by an execution tile, and the mask choice is open between no pass and a per-level pass ([the mask choice](../../../architecture/hopper-carry.md#mask-pass)). The leaf groups below are the code's, which still implements them; this page states the code.
-
 How many leaf groups a call's carve gives a side, the order they are laid in, and the most a call's shape allows whatever its densities. Pure, constexpr and total, so the
 host and the device count and index them by the same arithmetic (`FSLA_CARVE_FN`, as [`cta_carve.h`](cta_carve.md)). Its readers: the mask-preparation pass, which
 writes a leaf group's mask words and count ([`mask_prepare.md`](../../mask_prepare/mask_prepare.md)), its layout ([`mask_prepare_layout.md`](mask_prepare_layout.md)) and

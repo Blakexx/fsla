@@ -1,7 +1,5 @@
 # The prefill's mask-preparation pass (`csrc/fsla/src/mask_prepare/mask_prepare.cu`, `mask_prepare.cuh`, `mask_prepare_kernel.cuh`)
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#mask-pass) (2026-11-29): the mask choice is open between no mask pass and a per-level mask pass, and there are no leaf groups. This page states the code, which writes leaf groups' lines.
-
 The pass the op runs before its carry ([`../../architecture/mask-preparation.md`](../../architecture/mask-preparation.md#the-mask-preparation-pass)): one launch over
 both sides of the call, writing each side's LEAF GROUPS' mask words and counts into the op's workspace at the layout of
 [`../common/plan/mask_prepare_layout.md`](../common/plan/mask_prepare_layout.md). That is all it makes (the owner, 2026-11-25: "we can concer mask prep pass into just

@@ -1,7 +1,5 @@
 # The prefill launch function (`csrc/fsla/src/common/plan/prefill_launch.h`, `cta_carve.h`)
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../../architecture/hopper-carry.md#carve) (2026-11-29): the carve is chosen by the carry's one cost model and the carry has no groups ([no groups](../../../architecture/hopper-carry.md#no-groups)): R1's groups, R2's apportionment, R3's split, R4's sets and their least of 16 and R5's units below are the code's, which still implements them, and so is `cta_leaves` as the smaller of 512 and `leaves`. The launch's other facts -- the levels, the window, the density's reading -- stand.
-
 The prefill's launch function has TWO HALVES. Which half is called by whom follows from two rulings (the owner, 2026-11-24: "switching uniformly to precomputed things defined for those patterns. Like switching to a part of the code that is meant for group size 4 fully for the whole
 call" -- "We are just templating in the code instead of at the arm"; and "I almost think weights should be outside the masks? They need not be coupled, and are independent variables really" -- "It's also more clear what the contract is if the weights are their own variable vs hidden in the masks"): the densities are
 the prefill call's own input beside the masks, `density [2, D]` (row 0 the read side, row 1 the write side; [`../../../api.md`](../../../api.md)), so THE HOST NEVER READS THEM. They are no fact of the prefill's descriptor, and the kernels derive the groups and the carve from them with the one rule

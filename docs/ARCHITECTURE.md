@@ -199,9 +199,6 @@ plane IS its entry plane.
 
 ## 4. The carve, and the grains
 
-SUPERSEDED IN PART (2026-11-29): the carry has no groups, each side executes its box by an execution tile, and its carve is
-chosen by the carry's one cost model ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)); the lists read from leaf groups' words below are the code's.
-
 **The carry's work is partitioned by ONE descriptor, the carve**
 ([`internals/engine/rules.md#carve`](internals/engine/rules.md#carve); the CTA's carve is the kernels' own, one function of the level widths and the call's densities: [`internals/common/plan/cta_carve.md`](internals/common/plan/cta_carve.md), `open-work.md` row A-f):
 a CARVE — an extent a level and a channel extent — and each side's OPERATION PLAN. A side's sparse levels are its LISTS

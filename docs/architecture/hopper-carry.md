@@ -14,9 +14,8 @@ NOT BUILT against this one.
   line listed in the warp, its rounds' value lines and coefficient bytes copied asynchronously into shared memory, the
   coefficients expanded into the warp's tile. The mask-preparation pass is built beside it and writes, for every leaf
   group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
-  ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers are in the form ruled before the
-  2026-11-29 rethink -- the values on M, every operand in shared memory -- which [the carry's
-  operands](#fold-operands) now override.
+  ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers hold the values on M and every operand in shared memory;
+  [the fold's operands](#fold-operands) are the design's.
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
   value, a value width other than 64, and calls of depth 3 and 4. The carve's work function and its search are built and
   held against the desk model ([the carve](#carve)); nothing launches them.
@@ -41,7 +40,7 @@ STATUS: THE RULED TARGET OF 2026-11-29, NOT BUILT. The carry kernel is built fro
 hill climb (Blake, 2026-11-23: "if we know the general design then we should just implement it and optimize it as a
 hill climb rather than optimizing a lab kernel"). THE FORM (RULED 2026-11-29; Blake: "we need to drop the
 concept of groups"): no groups, an execution tile a side, the coefficients register A on both sides, the values and the
-image B. The code [today](#today) is not yet this form; the internals pages that walk the code say where it differs. Every form says what it
+image B. The code [today](#today) is not yet this form; the internals pages walk the code as it is. Every form says what it
 stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
 (priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
 and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, `carve.py` today's carve for

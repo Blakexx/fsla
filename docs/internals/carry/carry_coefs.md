@@ -1,7 +1,5 @@
 # `carry/carry_coefs.cuh` — the carry's coefficient lines
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#fold-operands) (2026-11-29): the coefficients are register A, expanded in the issuing warpgroup's registers, and no expanded coefficient touches shared memory. This page states the code, which still expands into a coefficient tile.
-
 Mirrors `csrc/fsla/src/carry/carry_coefs.cuh`: a fold warp's expansion of a round's coefficients into its own tile
 ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#what-a-cta-makes)), the third of the
 skeleton's components ([`carry_kernel.md`](carry_kernel.md)). It reads the round's tokens where the listing laid them

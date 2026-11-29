@@ -1,7 +1,5 @@
 # `carry/carry_kernel.cuh` — the carry's device code
 
-SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#the-cta) (2026-11-29): the CTA is two folds, a readout and a light supply holding the schedule, with no drain warps ([the readout's adds](../../architecture/hopper-carry.md#output-adds)); the coefficients are register A on both sides and the values and the image B ([the fold's operands](../../architecture/hopper-carry.md#fold-operands)); there are no groups. The roles, registers, sets and operands below are the code's, which still implements them; this page states the code.
-
 Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE SKELETON
 ([`KERNEL_STANDARDS.md` section 19](../../KERNEL_STANDARDS.md#s19)) of the design
 [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md): every role with its registers, its

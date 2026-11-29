@@ -1,4 +1,3 @@
-<!-- ABSENT: flash_api carry_owner_rows carry_backward_stamp fsla_consumer_forward fsla_consumer_occupancy fsla_consumer_check_arch_table fsla_consumer_smem_bytes fsla_sm_shared_bytes page_plan_abi_version page_plan_status_codes page_plan_workspace_bytes fsla_page_plan_prepare fsla_page_plan_finalize fsla_page_plan_publish fsla_page_admit_mask fsla_page_cache_reset -->
 # `csrc/fsla/fsla_api.cpp` — the extension's operator registration
 
 The only translation unit that registers with torch, and it does so through torch's **stable ABI**: every entry is an
@@ -49,7 +48,7 @@ reaches into the module itself.
 
 Every operator that launches a kernel opens with `check_arch_table()`, the closed-world refusal of an architecture the
 binary was never measured on ([`common/arch_runtime.md`](common/arch_runtime.md)). A schema names every argument, so
-`torch.ops.fsla` takes the same keywords the pybind binding did; the default (`sm_clock_ghz`'s spin) is the schema's.
+`torch.ops.fsla` takes every argument by keyword; the default (`sm_clock_ghz`'s spin) is the schema's.
 
 One of the decode entries is a gate rather than an operation: <a id="decode-build-stamp"></a>`fsla_decode_build_stamp` is the device-side fact a stale extension cannot fake
 ([`decode/decode_api.md` §build-stamp](decode/decode_api.md#build-stamp)).
