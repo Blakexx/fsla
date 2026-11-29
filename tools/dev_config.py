@@ -101,6 +101,8 @@ HANDOFFS = {
     "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
                             "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
+    "FSLA_HOST_AGENT_PID": "the host agent's pid, which the container check hands its probe step to compare with the agent "
+                           "answering through the container's mount of the agent's directory (tools/dev.py)",
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
     "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",
     "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's `repos`)",
