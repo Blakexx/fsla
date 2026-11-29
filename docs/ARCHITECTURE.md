@@ -326,7 +326,9 @@ register for it. The two are LAUNCHED CONCURRENTLY on two streams (Blake, 2026-1
 price (R22.2: the call with tables the cache does not hold is unmeasured) -- a call of 65,536 tokens with the carry,
 its den and the intra is 0.39 ms a head so and 0.40 one after the other, at one cell
 ([`call_pair`](lab/call_pair.md)); nothing closer is built on that measurement.
-BLACKWELL: NOT STATED -- no blackwell intra is designed and no blackwell card measured.
+BLACKWELL: NOT STATED -- no blackwell intra is designed and no blackwell card measured. THE DESIGN its kernel is built
+from -- FA3's CTA, the carry's output plane, its cost by cell and the order of the build -- is
+[`architecture/hopper-intra.md`](architecture/hopper-intra.md).
 
 ### 6.5 Decode — the `T = 1` step
 

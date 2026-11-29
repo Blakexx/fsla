@@ -221,7 +221,7 @@ readout step is 64 readers (M) by the image's channels (N) by 16 leaves (K).
    WARPGROUPS DO NOT TAKE TURNS on the tensor pipe (RULED 2026-11-29; Blake: "ideally that is handled by each warp
    pipelining itself and preloading it snext operand instead o actual ping pong"): each warp pipelines itself, its next
    operands preloaded while its steps run. (The intra's consumers do ping-pong, as FA3's: that ruling is the carry's
-   folds only, [`ARCHITECTURE.md` section 6.4](../ARCHITECTURE.md#64-the-intra--the-within-window-term).)
+   folds only, [`hopper-intra.md`](hopper-intra.md#the-rulings-it-stands-on).)
 
 NOT BUILT: all three in this form. The code's window is the form before ([today](#today)).
 
@@ -302,7 +302,7 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    skeleton of two folds, a readout and drain warps, its fold supply built over leaf groups, the mask pass built over
    leaf groups. What carries over is the measured parts, not the form: the value lines' copy by token index, the
    inline count, the expansion's arithmetic, the pass's kernel.
-4. The intra beside it ([`lab/intra_window.md`](../lab/intra_window.md)), and the op's two halves against
+4. The intra beside it ([`hopper-intra.md`](hopper-intra.md#build)), and the op's two halves against
    `tests/oracle/test_prefill_vs_oracle.py`; then the producer.
 5. The state at entry and exit, over the dense plane.
 6. The contract's width: value widths, level widths, depth 3 and 4, every pattern of listed and whole levels (R10).
