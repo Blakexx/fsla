@@ -50,8 +50,9 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
   \"That answers my ping-pong question\" ok"): ONE PRODUCER WARPGROUP, TWO CONSUMER WARPGROUPS PING-PONGING -- one's
   arithmetic runs under the other's steps -- and `P` RELAID IN PLACE AS THE VALUE STEP'S REGISTER A. The carry's
   no-ping-pong ruling is its folds' only ([`hopper-carry.md`](hopper-carry.md#no-ping-pong)).
-- THE WHOLE VALUE WIDTH IN ONE CTA (RULED 2026-11-29; Blake: "o4 it means like max 128? but it will use whtever the
-  padded channels match to?"): up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
+- THE WHOLE VALUE WIDTH IN ONE CTA (NOT YET RULED IN SETTLED WORDS: Blake's reply to the question o4 on 2026-11-29 was
+  itself a question restating this reading, "o4 it means like max 128? but it will use whtever the padded channels
+  match to?", and a question is not a ruling; the form stands as the design's reading until he states it): up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
   level products are computed once; inside a slice the value step's N is the call's channels rounded up to the step's
   granule of 8, not a fixed 64.
 - THE SAME OUTPUT PLANE AS THE CARRY, IN ITS FORMAT AND ITS PER-CHANNEL SCALE, DERIVED BY THE INTRA ITSELF (RULED
@@ -232,9 +233,9 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
   diagonal's selects, about 165 instructions with the addressing (DESK); the fragment-sum den adds about 64. Under the
   other warpgroup's 776 tensor cycles at the flagship it has room; at two levels of 16 the two are near each other.
 - L2 TO THE SM: a pair lands its writer tiles once for both items -- 72 writer tiles and 16 reader tiles a window at
-  `G` 1, about 3.4 KB a token at the flagship, 62 to 80 SM-cycles a token at the 43 to 55 bytes a cycle an SM a shared
-  table reads past L1 (NOT IN THE REPO: the producer's L2 lab on an H100, whose page is not on master). Under the
-  tensor time, but not far under it.
+  `G` 1, about 3.4 KB a token at the flagship. The L2-to-SM rate that turns it into cycles is NOT MEASURED in this repository
+  (no lab here reads a shared table past L1), so whether it sits under the tensor time is the build's row 2 to measure,
+  not a figure this page states.
 - THE SHARED-MEMORY PIPE: a level-product step with both operands in shared memory reads 4 KB, 32 wavefronts in its 32
   pipe cycles ([`lab/smem_rates.md`](../lab/smem_rates.md)), which would explain 36 against 32; the value steps add
   half that. A step's A from registers (the reader rows held a pair, 64 registers a thread at two levels of 256) halves
@@ -268,7 +269,8 @@ and what refutes it; a miss stops work until the wrong price or model is named
    covers every causal (item, writer tile) pair exactly once across `T`, `G` and a partial window.
 2. THE SKELETON: three roles, every shared tenant and barrier, the real grid; stub products, a pass-through weight,
    zero value steps, real adds. PREDICT the staging alone at the HBM floor uncached (94 SM-cycles a token at the
-   flagship) and at the L2 rate cached (62 to 80); the phase ledger refutes it.
+   flagship) and the cached staging as a row of its own, no rate being in the repo to predict it from; the phase ledger
+   refutes the first.
 3. THE LEVEL PRODUCTS, exact s32 against the host. PREDICT 576 cycles a trip a warpgroup at two levels of 256.
 4. THE WEIGHT, fp32 within `2^-22` of fp64 before its rounding. PREDICT about 165 instructions a thread a trip.
 5. THE VALUE STEPS AND THE DEN: `num` and `den` in the bf16 family's class against `intra_reference`, scaled cells
@@ -280,8 +282,7 @@ and what refutes it; a miss stops work until the wrong price or model is named
    `test_prefill_vs_oracle` with the carry, grouped, depths 1 to 4, widths 16 to 256, `d_v` 32, 64 and 128; the two
    streams against one after the other, as the ruling asks.
 8. THE CLIMB, each lever a measured row: A from registers for the level products, L2 hints, the reader area single or
-   double, dependent launch (off until a row beats it: NOT IN THE REPO, the producer's lab measured a dependent
-   launch 0.94 us slower in its first form), and
+   double, dependent launch (off until a row beats it), and
    a skip on the masks' suggestion where a clustered cell shows the gain.
 
 ## What the form overrides

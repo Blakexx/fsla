@@ -315,8 +315,9 @@ launched on this line: its device code is a skeleton of the form before
 
 The causal term inside a window, its own kernel over the bundle, reducing into the output planes the carry reduces
 into: per tile pair each level's Gram accumulates EXACTLY over its u8 digits by integer tensor ops, the levels multiply
-in fp32, and the value product follows in bf16 against fp32 sums. The `[W × W]` matrix is never materialized, and a
-tile pair whose digits meet nowhere is skipped on its digits' tile unions (who makes them is not designed), an exact certificate. The kernel reads
+in fp32, and the value product follows in bf16 against fp32 sums. The `[W × W]` matrix is never materialized, and every tile
+pair a call's causal order holds is computed (no skip: the tile-union certificate has no maker, and the masks are a
+suggestion, [`architecture/hopper-intra.md`](architecture/hopper-intra.md)). The kernel reads
 no state: every pair it computes is written and read inside the one window. No intra kernel is built on this line
 ([`open-work.md`](open-work.md)). ON HOPPER it is a kernel of its own BESIDE THE CARRY, not a role in its CTA (Blake, 2026-11-13): its
 chain alone is MEASURED at 985 cycles a tile pair of 64 readers by 64 writers at 256 digits a level

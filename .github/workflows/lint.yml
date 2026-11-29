@@ -14,8 +14,8 @@ on:
   pull_request:
 
 concurrency:
-  group: fsla-cpu-${{ github.ref }}
-  cancel-in-progress: true
+  group: fsla-cpu-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   gate:
