@@ -27,6 +27,7 @@ def repo(tmp_path, monkeypatch):
         monkeypatch.setenv(key, value)
     monkeypatch.setattr(review_gate, "ROOT", tmp_path)
     git("init", "-q", "-b", "master")
+    git("remote", "add", "origin", str(tmp_path))
     commit(review_gate.HOOK, "hook", "the hook")
     land()
     return tmp_path
@@ -137,10 +138,11 @@ def test_a_push_to_the_default_branch_with_an_open_block_of_its_own_is_refused(r
     reviewed(fix)
     assert review_gate.push_refusals("origin", "refs/heads/master", fix, base) == []
     #: a remote with no fetched default branch (an empty mirror): `master` and `main` are checked, another branch is
-    #: not, and a commit a remote-tracking ref holds is not pushed anew
+    #: not, and a commit a remote's default branch holds is not pushed anew -- but one on another remote branch is
     zero = "0" * 40
     assert review_gate.push_refusals("mirror", "refs/heads/master", fix, zero) == []
     unreviewed = commit("a", "3\n", "unreviewed work")
+    assert review_gate.push_refusals("mirror", "refs/heads/work", unreviewed, zero) == []
+    git("update-ref", "refs/remotes/origin/work", unreviewed)
     assert review_gate.push_refusals("mirror", "refs/heads/main", unreviewed, zero)[0].startswith(
         f"UNREVIEWED {unreviewed[:10]}")
-    assert review_gate.push_refusals("mirror", "refs/heads/work", unreviewed, zero) == []

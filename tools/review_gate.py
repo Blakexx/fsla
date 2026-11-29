@@ -280,13 +280,14 @@ def push_refusals(remote: str, remote_ref: str, local_sha: str, remote_sha: str)
     """Why a push may not update the remote's default branch, one line each (none for another branch): a pushed
     commit with a change and no landed review (its own or its patch id's), or a pushed commit's block that no pushed
     message answers. A remote with no fetched default branch (an empty one, a URL) has either name a default can have,
-    `master` and `main`, checked. The pushed commits are those no remote-tracking ref holds: a commit another remote's
-    default branch already took was checked when it was pushed there."""
+    `master` and `main`, checked. A new branch's pushed commits are those no remote's fetched default branch holds: a
+    commit a default branch took was checked when it was pushed there (a commit on any other branch was not)."""
     ref = default_ref(remote)
     defaults = [f"refs/heads/{ref.split('/', 1)[1]}"] if ref else ["refs/heads/master", "refs/heads/main"]
     if set(local_sha) == {"0"} or remote_ref not in defaults:
         return []
-    commits = log(local_sha, *(["--not", "--remotes"] if set(remote_sha) == {"0"} else [f"^{remote_sha}"]))
+    landed_defaults = [f"^{r}" for name in git("remote").split() if (r := default_ref(name))]
+    commits = log(local_sha, *(landed_defaults if set(remote_sha) == {"0"} else [f"^{remote_sha}"]))
     landed = reports([sha for sha, _ in commits])
     out = [f"UNREVIEWED {sha[:10]}: {'its review failed' if sha in landed else 'no landed review'} -- "
            f"`bazel run //tools:review_gate -- {sha[:10]}`, then answer its blocks"
