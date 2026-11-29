@@ -68,8 +68,7 @@ of 16 for 790. A factor `1 - (1 - p)^t` is taken by squaring (`t` a power of two
 
 <a id="binomial"></a>THE BINOMIAL, `carry_e_ceil(n, p, k)` = `E[ceil(X / k)]` for `X ~ Binomial(n, p)`, `k` the step's granule (16 a
 fold step's rows, 64 a readout step's): THE SPAN (`carry_e_ceil_span`) is eight deviations a side and seven terms more above, for a
-small mean's skew, never wider than the desk's twelve -- 0.72 of the desk's terms, and over `p` from 1e-9 to 1 - 1e-9 at the window's
-`n` and the read heads' its sum within 1e-10 of the desk's (`measure/floors/carry_model` holds the desk's). The sum is over the span's
+small mean's skew, never wider than the desk's twelve; the narrowed sum is held to the desk's by the 72 searches [below](#reference). The sum is over the span's
 own mass (renormalized), in CHUNKS of 16 terms from a multiple of 16 (`kCarryChunk`), so `ceil(x / k)` is one value over a chunk but
 at its first term (`carry_chunk_value`). A chunk (`carry_chunk`) is a backward Horner of exact fractions: a term's ratio to the next
 is `(n - x) / (x + 1) * p / (1 - p)`, its numerator and denominator kept apart, one reciprocal a chunk, none a term; a term at `hi` or
@@ -131,7 +130,7 @@ The lab's [`carry_carve`](../../../lab/carry_carve.md) runs the search in one CT
 (a thread a chunk), the joins (a thread a key), the entries (a thread a side's code), the free tiles (a thread a box's side), then a
 lane a box, a round at a time until a vote says every solve has ended, and the least by one warp's shuffles; checked against the
 host's search. ITS COST IS PREDICTED, NOT MEASURED, from the build's SASS ([the page](../../../lab/carry_carve.md#prediction)): about
-7,300 cycles a call at the design cell (2.4% of its desk floor), 4,600 to 18,000 over the desk's cells -- within 3% of the floor at 7 of
-the 12 and 3.5 to 9.7% at the other five. The boxes' rounds are the most of it (a lane a box: 172 to 249 instructions a round); OPEN,
+7,500 cycles a call at the design cell (2.5% of its desk floor), 4,800 to 18,500 over the desk's cells -- within 3% of the floor at 6 of
+the 12 and 3.1 to 9.8% at the other six. The boxes' rounds are the most of it (a lane a box: 173 to 250 instructions a round); OPEN,
 the next cuts: a box's candidates across lanes or pointer-jumping over its tile lattice, the shares from a factor table, the code's
 digits by a multiply-shift.

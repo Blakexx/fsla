@@ -27,35 +27,36 @@ time, the parameters `__grid_constant__`); a select over levels that reads `a[l]
 index; a short-circuit or a ternary around an expensive operand becomes a branch and its join (the device's operands are computed
 whatever the choice); a double division calls a slow path (a reciprocal's approximation and two Newton steps, shifts for powers of
 two); a shared atomic is aggregated by the toolkit into a vote, shuffles and a branch around the lanes (the claims are a scan), and a
-64-bit shared add is a compare-and-swap loop.
+64-bit shared add is a compare-and-swap loop; a store under a condition becomes a branch and its join, so a store no
+thread owns goes to the thread's own word, an address chosen by a select (no two threads write one word).
 
 <a id="prediction"></a>THE PREDICTION, written before any run, cycles a call at the SM's clock, from the build's SASS (a loop body's
-instructions an item, by the call's levels D = 2, 3, 4: a key 390 / 467 / 552, a chunk 204 with 100 doubles, a join 16 a chunk and 35
-a key, an entry 240 / 353 / 448 (fold) and 204 / 253 / 306 (readout), a box's free tiles 420 (readout) and 230 (fold), a round 172 /
-210 / 249, a box's start and end 250) and the loop counts `plan_tool --carry-carve` reports (its `search` block). A phase spread over
+instructions an item, by the call's levels D = 2, 3, 4: a key 414 / 492 / 577, a chunk 223 with 100 doubles, a join 16 a chunk and 41
+a key, an entry 255 / 369 / 464 (fold) and 218 / 267 / 320 (readout), a box's free tiles 420 (readout) and 230 (fold), a round 173 /
+211 / 250, a box's start and end 250) and the loop counts `plan_tool --carry-carve` reports (its `search` block). A phase spread over
 warps costs its busiest scheduler's warps' larger of instructions and twice their doubles (a double holds its quadrant's FP64 pipe
 two cycles); a warp with no item skips by a vote. A LONE warp (the boxes', the free tiles') issues at about 1.3 cycles an instruction
 (ESTIMATED, its dependent chains) and waits 25 cycles of a shared load a round; a barrier 30.
 
 | cell | entries | keys with a sum | chunks | boxes | most rounds a box | the table | the whole search | us | the desk's floor, us |
 |---|---|---|---|---|---|---|---|---|---|
-| the design cell | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (2.4%) | 148.3 |
-| eight read heads | 98 | 18 | 359 | 5 | 13 | ~3,600 | ~7,900 | ~3.9 (0.9%) | 433.0 |
-| (256,256) sparse | 98 | 54 | 207 | 5 | 5 | ~2,300 | ~4,600 | ~2.3 (4.2%) | 53.8 |
-| (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 11 | ~3,200 | ~7,000 | ~3.5 (2.3%) | 149.2 |
-| (256,256) dense | 98 | 0 | 0 | 5 | 15 | ~1,400 | ~6,300 | ~3.1 (0.2%) | 1,688 |
-| (64,64,16) alternating | 302 | 14 | 176 | 6 | 15 | ~5,000 | ~10,600 | ~5.2 (3.0%) | 170.7 |
-| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,200 | ~8,200 | ~4.0 (5.7%) | 69.8 |
-| four levels of 16, alternating | 790 | 10 | 130 | 18 | 17 | ~11,000 | ~18,000 | ~8.9 (1.4%) | 641.9 |
-| four levels of 16, sparse | 790 | 85 | 738 | 18 | 8 | ~13,800 | ~17,700 | ~8.7 (5.9%) | 145.9 |
-| the design at 16K tokens | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (9.7%) | 37.1 |
-| the design at 256K tokens | 98 | 18 | 196 | 5 | 15 | ~2,500 | ~7,300 | ~3.6 (0.6%) | 593.4 |
-| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 11 | ~2,500 | ~6,300 | ~3.1 (3.5%) | 89.6 |
+| the design cell | 98 | 18 | 196 | 5 | 15 | ~2,600 | ~7,500 | ~3.7 (2.5%) | 148.3 |
+| eight read heads | 98 | 18 | 359 | 5 | 13 | ~3,700 | ~8,100 | ~4.0 (0.9%) | 433.0 |
+| (256,256) sparse | 98 | 54 | 207 | 5 | 5 | ~2,400 | ~4,800 | ~2.3 (4.3%) | 53.8 |
+| (256,256) sparse, eight read heads | 98 | 54 | 428 | 5 | 11 | ~3,300 | ~7,200 | ~3.5 (2.4%) | 149.2 |
+| (256,256) dense | 98 | 0 | 0 | 5 | 15 | ~1,500 | ~6,400 | ~3.1 (0.2%) | 1,688 |
+| (64,64,16) alternating | 302 | 14 | 176 | 6 | 15 | ~5,200 | ~10,800 | ~5.3 (3.1%) | 170.7 |
+| (64,64,16) sparse | 302 | 171 | 1,041 | 6 | 3 | ~6,500 | ~8,500 | ~4.2 (6.0%) | 69.8 |
+| four levels of 16, alternating | 790 | 10 | 130 | 18 | 17 | ~11,500 | ~18,500 | ~9.1 (1.4%) | 641.9 |
+| four levels of 16, sparse | 790 | 85 | 738 | 18 | 8 | ~14,300 | ~18,200 | ~8.9 (6.1%) | 145.9 |
+| the design at 16K tokens | 98 | 18 | 196 | 5 | 15 | ~2,600 | ~7,500 | ~3.7 (9.8%) | 37.1 |
+| the design at 256K tokens | 98 | 18 | 196 | 5 | 15 | ~2,600 | ~7,500 | ~3.7 (0.6%) | 593.4 |
+| the design cell at `d_v` 32 | 113 | 18 | 196 | 5 | 11 | ~2,600 | ~6,500 | ~3.2 (3.5%) | 89.6 |
 
-THE TARGET was at most 3% of the desk's floor at every desk cell: met at 7 of the 12, missed at five (the design at 16K tokens the
+THE TARGET was at most 3% of the desk's floor at every desk cell: met at 6 of the 12, missed at six (the design at 16K tokens the
 most, its floor a quarter of the design's and the search's work the design's). The search before this cut, priced the same way from
 its loop counts, was 35, 59, 110 and 33 us at the design, eight read heads, four levels of 16 and `d_v` 32 (24, 14, 17 and 37%). The
-boxes' rounds are the most of what is left (4,100 of the design's 7,300 cycles), then the keys at four levels; the next cuts are
+boxes' rounds are the most of what is left (4,100 of the design's 7,500 cycles), then the keys at four levels; the next cuts are
 OPEN ([`carry_work.md`](../internals/common/plan/carry_work.md#device)).
 
 NOT MEASURED: the experiment has not run (it runs on the next H100 hold: `bazel run //measure/lab:carry_carve.run`).

@@ -3,11 +3,14 @@
 // memory -- each side's keys (a density product, its binomial's span in 16-term chunks), a thread a chunk, a thread a key's join, a thread an entry --
 // then a lane a box solving its tile rule a round at a time, the least taken; timed as the CTA's span, and the table alone; each cell's answer checked
 // against the same header's search on the host.
-// TIMELINE: five phases behind barriers. The keys: a thread a side's code, its key's share by squaring and its span, a key's slot and chunks claimed by
-// one shared atomic, its chunks' owner written; the boxes claimed beside. The chunks: a thread a chunk, its key's words read, 16 unrolled terms, two
-// doubles stored. The joins: a thread a key, its chunks read from the top. The entries: a thread a side's code, its key's share and binomial read, five
-// streams and its share stored. The boxes: a lane a box (one warp up to 32 boxes), each round's five tiles' streams read from the table and compared at
-// once; the least by one warp's shuffles. see docs/lab/carry_carve.md
+// TIMELINE: seven phases behind barriers. The keys: a thread a side's code, its key's share by squaring and its span, the chunks and the boxes
+// claimed in thread order by one scan of the CTA (two barriers a pass), a key's chunks' owner written. The chunks: a thread a chunk, its key's words
+// read, 16 unrolled terms, three doubles stored. The joins: a thread a key, its chunks read from the top. The entries: a thread a side's code, its key's
+// share and binomial read, five streams stored. The free tiles: a thread a box's side, its doublings' shares read from the table. The boxes: a lane a
+// box (one warp up to 32 boxes), each round's tiles' streams read from the table and compared at once. The least: one warp's shuffles. A store no
+// thread owns is a predicated store; no two threads write one word. see docs/lab/carry_carve.md
+#include <cstdint>
+
 #include "lab.cuh"
 #include "plan/carry_work.h"
 
@@ -35,7 +38,8 @@ struct Sizes {
 };
 
 //: THE SHARED PART'S LAYOUT: the table's rows, the items' ratios (a key's at its item), the chunks' sums and the boxes' cycles, then the items',
-//: chunks' and boxes' words; each array one slot longer, the slot a store no thread owns goes to (a predicated store is a select of its address)
+//: chunks' and boxes' words and the boxes' free tiles, and a word a thread its stores go to where they are no one's (a store's address a select, never
+//: a branch, and no word two threads write)
 struct Layout {
   double* rows;
   double* key_ratio;
@@ -50,24 +54,23 @@ struct Layout {
   int* chunk_key;
   int* box_code;
   int* box_free;
-  double* spare;
+  double* own;
 };
 
-//: the chunks' two extra slots: the spare a store no thread owns goes to, and the neutral chunk (no weight, ratio 1) a join reads past a key's chunks
+//: the chunks' extra slot: the neutral chunk (no weight, ratio 1) a join reads past a key's chunks
 __host__ __device__ inline int neutral_chunk(const Sizes& z) { return z.chunks + 1; }
 
 __host__ __device__ inline std::size_t layout_bytes(const Sizes& z) {
   const std::size_t items = std::size_t{2} * z.codes + 1;
   return sizeof(double) * (std::size_t{2} * kCarryEntry * z.codes + 1 + items + 3 * (z.chunks + 2) + (z.boxes + 1))
-         + sizeof(int) * (std::size_t{4} * items + (z.chunks + 2) + (z.boxes + 1) + std::size_t{2} * kCarryMaxLevels * (z.boxes + 1));
+         + sizeof(double) * kThreads + sizeof(int) * (std::size_t{4} * items + (z.chunks + 2) + (z.boxes + 1) + std::size_t{2} * kCarryMaxLevels * (z.boxes + 1));
 }
 
 __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
   Layout s{};
   s.rows = reinterpret_cast<double*>(base);
-  s.spare = s.rows + 2 * kCarryEntry * z.codes;
   const int items = 2 * z.codes + 1;
-  s.key_ratio = s.spare + 1;
+  s.key_ratio = s.rows + 2 * kCarryEntry * z.codes + 1;
   s.chunk_w = s.key_ratio + items;
   s.chunk_r = s.chunk_w + z.chunks + 2;
   s.chunk_c = s.chunk_r + z.chunks + 2;
@@ -79,11 +82,19 @@ __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
   s.chunk_key = s.key_first + items;
   s.box_code = s.chunk_key + z.chunks + 2;
   s.box_free = s.box_code + z.boxes + 1;
+  s.own = reinterpret_cast<double*>(s.box_free + std::size_t{2} * kCarryMaxLevels * (z.boxes + 1) + 1);
+  s.own = reinterpret_cast<double*>((reinterpret_cast<std::uintptr_t>(s.own) + 7) & ~std::uintptr_t{7});
   return s;
 }
 
+//: a store's address: `real` where `p` holds, else the thread's own word
+template <class T>
+__device__ inline T* or_own(bool p, T* real, const Layout& s, int tid) {
+  return p ? real : reinterpret_cast<T*>(s.own + tid);
+}
+
 //: THE CTA'S EXCLUSIVE PREFIX of `v` in thread order and its total: a warp's inclusive scan by shuffles, the warps' sums through shared memory
-//: (`sums` a word a warp and a spare), two barriers -- a claim no thread branches around
+//: (`sums` a word a warp, then a word a thread the other lanes' stores go to), two barriers -- a claim no thread branches around
 __device__ inline unsigned scan_cta(unsigned v, unsigned* sums, unsigned* total, int tid) {
   const int lane = tid & 31, warp = tid >> 5;
   unsigned x = v;
@@ -92,7 +103,7 @@ __device__ inline unsigned scan_cta(unsigned v, unsigned* sums, unsigned* total,
     const unsigned y = __shfl_up_sync(kFull, x, d);
     x += lane >= d ? y : 0u;
   }
-  sums[lane == 31 ? warp : kWarps] = x;
+  sums[lane == 31 ? warp : kWarps + 1 + tid] = x;
   __syncthreads();
   unsigned base = 0, all = 0;
 #pragma unroll
@@ -127,8 +138,8 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form, con
       k = carry_key_sum(n, it.p);
       const bool key = in & it.priced & (it.key == code);
       sum = key & (k.chunks > 0);
-      *(in & it.priced ? &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)] : s.spare) = it.p;
-      *(key ? &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)] : s.spare) = carry_e_ceil_whole(n, carry_side_k_bits(side));
+      *or_own(in & it.priced, &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)], s, tid) = it.p;
+      *or_own(key, &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)], s, tid) = carry_e_ceil_whole(n, carry_side_k_bits(side));
       int box[kCarryMaxLevels];
       boxed = in & (side == kCarryFold) & carry_box_at(cell, code, box);
     }
@@ -136,14 +147,15 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form, con
     unsigned total = 0;
     const unsigned before = scan_cta(mine, sums, &total, tid);
     const int first = static_cast<int>(chunks + (before & ((1u << kBoxShift) - 1)));
-    const int slot = sum ? at : 2 * z.codes;
-    s.key_ratio[slot] = k.ratio;
-    s.key_hi[slot] = static_cast<int>(k.hi);
-    s.key_base[slot] = static_cast<int>(k.lo / kCarryChunk);
-    s.key_chunks[in ? at : 2 * z.codes] = sum ? k.chunks : 0;
-    s.key_first[slot] = first;
-    for (int i = 0; __any_sync(kFull, sum & (i < k.chunks)); ++i) s.chunk_key[sum & (i < k.chunks) ? first + i : z.chunks] = at;
-    s.box_code[boxed ? static_cast<int>(boxes + (before >> kBoxShift)) : z.boxes] = code;
+    *or_own(sum, &s.key_ratio[at], s, tid) = k.ratio;
+    *or_own(sum, &s.key_hi[at], s, tid) = static_cast<int>(k.hi);
+    *or_own(sum, &s.key_base[at], s, tid) = static_cast<int>(k.lo / kCarryChunk);
+    *or_own(in, &s.key_chunks[at], s, tid) = sum ? k.chunks : 0;
+    *or_own(sum, &s.key_first[at], s, tid) = first;
+    for (int i = 0; __any_sync(kFull, sum & (i < k.chunks)); ++i) {
+      *or_own(sum & (i < k.chunks), &s.chunk_key[first + i], s, tid) = at;
+    }
+    *or_own(boxed, &s.box_code[boxes + (before >> kBoxShift)], s, tid) = code;
     chunks += total & ((1u << kBoxShift) - 1);
     boxes += total >> kBoxShift;
   }
@@ -167,7 +179,9 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form, 
                                            : carry_read_at<true>(cell, rates, form, it.t, P, E);
     const bool priced = in & it.priced;
 #pragma unroll
-    for (int k = 0; k < kCarryStreams; ++k) *(priced ? &s.rows[carry_table_at(z.codes, SIDE, code, k)] : s.spare) = w.cost[k];
+    for (int k = 0; k < kCarryStreams; ++k) {
+      *or_own(priced, &s.rows[carry_table_at(z.codes, SIDE, code, k)], s, tid) = w.cost[k];
+    }
   }
 }
 
@@ -177,7 +191,7 @@ template <int PHASES, int LEVELS>
 __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ CarryCell call, const __grid_constant__ CarryForm form,
                                                       const __grid_constant__ Sizes z, Carve* out, long long* t) {
   extern __shared__ __align__(16) unsigned char smem[];
-  __shared__ unsigned sums[kWarps + 1];
+  __shared__ unsigned sums[kWarps + 1 + kThreads];
   __shared__ int winner;
   lab::WarpSpan span;
   span.start();
@@ -186,7 +200,11 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
   cell.levels = LEVELS;
   const Layout s = layout_of(smem, z);
   const int tid = static_cast<int>(threadIdx.x);
-  if (tid == 0) s.chunk_w[neutral_chunk(z)] = 0.0, s.chunk_r[neutral_chunk(z)] = 1.0, s.chunk_c[neutral_chunk(z)] = 0.0;
+  if (tid == 0) {
+    s.chunk_w[neutral_chunk(z)] = 0.0;
+    s.chunk_r[neutral_chunk(z)] = 1.0;
+    s.chunk_c[neutral_chunk(z)] = 0.0;
+  }
   //: THE KEYS, and the boxes
   unsigned claimed[2];
   keys_of(cell, form, rates, z, s, sums, claimed, tid);
@@ -197,21 +215,21 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
     const int c = base + tid;
     const bool in = c < chunks;
     if (!__any_sync(kFull, in)) continue;
-    const int q = s.chunk_key[in ? c : chunks];
+    const int q = s.chunk_key[in ? c : 0];
     const std::int64_t n = q >= z.codes ? carry_side_n(cell, rates, kCarryRead) : carry_side_n(cell, rates, kCarryFold);
     const std::int64_t x0 = std::int64_t{kCarryChunk} * (s.key_base[q] + c - s.key_first[q]);
     const CarryChunkSum sum = carry_chunk(n, s.key_ratio[q], s.key_hi[q], x0);
     const int kbits = q >= z.codes ? carry_side_k_bits(kCarryRead) : carry_side_k_bits(kCarryFold);
-    s.chunk_w[in ? c : chunks] = sum.w;
-    s.chunk_r[in ? c : chunks] = sum.r;
-    s.chunk_c[in ? c : chunks] = carry_chunk_value(sum, x0, kbits);
+    *or_own(in, &s.chunk_w[c], s, tid) = sum.w;
+    *or_own(in, &s.chunk_r[c], s, tid) = sum.r;
+    *or_own(in, &s.chunk_c[c], s, tid) = carry_chunk_value(sum, x0, kbits);
   }
   __syncthreads();
   //: THE JOINS: a thread an item, a key's chunks from the top (none but a key's)
   for (int base = 0; __any_sync(kFull, base < items); base += kThreads) {
     const int at = base + tid;
     const bool in = at < items;
-    const int q = in ? at : items, m = s.key_chunks[q];
+    const int q = in ? at : 0, m = s.key_chunks[q] & -static_cast<int>(in);
     if (!__any_sync(kFull, m > 0)) continue;
     const int top = s.key_first[q] + m - 1;
     CarryJoin j{0.0, 0.0};
@@ -221,7 +239,7 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
     }
     const double e = j.c * carry_rcp(m > 0 ? j.w : 1.0);
     const int side = at >= z.codes ? kCarryRead : kCarryFold;
-    *(in & (m > 0) ? &s.rows[carry_table_at(z.codes, side, at - side * z.codes, kCarryRowE)] : s.spare) = e;
+    *or_own(m > 0, &s.rows[carry_table_at(z.codes, side, at - side * z.codes, kCarryRowE)], s, tid) = e;
   }
   __syncthreads();
   //: THE ENTRIES
@@ -237,14 +255,16 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
       const bool in = b < boxes;
       if (!__any_sync(kFull, in)) continue;
       int box[kCarryMaxLevels], free[kCarryMaxLevels];
-      carry_shape_of(cell, s.box_code[in ? b : boxes], box);
+      carry_shape_of(cell, s.box_code[in ? b : 0], box);
       if (__any_sync(kFull, reads)) {
         carry_box_free_tile(cell, rates, form, table, kCarryRead, box, free);
       } else {
         carry_box_free_tile(cell, rates, form, table, kCarryFold, box, free);
       }
 #pragma unroll
-      for (int l = 0; l < kCarryMaxLevels; ++l) s.box_free[((in ? b : boxes) * 2 + (reads ? 1 : 0)) * kCarryMaxLevels + l] = free[l];
+      for (int l = 0; l < kCarryMaxLevels; ++l) {
+        *or_own(in, &s.box_free[(b * 2 + (reads ? 1 : 0)) * kCarryMaxLevels + l], s, tid) = free[l];
+      }
     }
     __syncthreads();
     //: THE BOXES: a lane a box, a round at a time until every lane's solve has ended
@@ -252,7 +272,7 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
     CarrySolve got{};
     if (__any_sync(kFull, mine)) {
       int box[kCarryMaxLevels], fold_free[kCarryMaxLevels], read_free[kCarryMaxLevels];
-      const int b = mine ? tid : boxes;
+      const int b = mine ? tid : 0;
       carry_shape_of(cell, s.box_code[b], box);
 #pragma unroll
       for (int l = 0; l < kCarryMaxLevels; ++l) {
@@ -267,7 +287,7 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
       } while (__any_sync(kFull, !solver.done));
       got = carry_solver_end(solver, cell, rates, table);
     }
-    s.box_cycles[mine ? tid : boxes] = got.cycles;
+    *or_own(mine, &s.box_cycles[tid], s, tid) = got.cycles;
     __syncthreads();
     //: THE LEAST: one warp over the boxes, the least cycles and on a tie the lower code
     if (__any_sync(kFull, tid < 32)) {
@@ -275,8 +295,8 @@ __global__ void __launch_bounds__(kThreads, 1) search(const __grid_constant__ Ca
       int best_code = -1, best_slot = -1;
       for (int i = tid; __any_sync(kFull, i < boxes); i += 32) {
         const bool in = i < boxes;
-        const double v = s.box_cycles[in ? i : boxes];
-        const int code = s.box_code[in ? i : boxes];
+        const double v = s.box_cycles[in ? i : 0];
+        const int code = s.box_code[in ? i : 0];
         const bool better = in & ((best_slot < 0) | (v < best) | ((v == best) & (code < best_code)));
         best = better ? v : best;
         best_code = better ? code : best_code;

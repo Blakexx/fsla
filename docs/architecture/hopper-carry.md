@@ -83,8 +83,8 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE is PREDICTED, not measured ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)),
-  from the cut search's SASS: about 7,300 cycles a call at the design cell (2.4% of the carry's desk floor), within 3% of the floor
-  at 7 of the 12 desk cells and 3.5 to 9.7% at the other five (the design at 16K tokens the most: its floor is a quarter of the
+  from the cut search's SASS: about 7,500 cycles a call at the design cell (2.5% of the carry's desk floor), within 3% of the floor
+  at 6 of the 12 desk cells and 3.1 to 9.8% at the other six (the design at 16K tokens the most: its floor is a quarter of the
   design's, the search's work the design's). NOT BUILT: the matcher's half (the arm by `carry_call_floor`, the wave tail its; the arms' compiled
   facts from the registry), the device's launch of the search into the workspace and the kernels' read of it, the floor gate pricing
   the function through warpline; the code's kernels apportion 512 leaves (`kCtaLeaves`) by doublings
@@ -304,7 +304,7 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT, predicted within 3% of the floor at
-   7 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
+   6 of the 12 desk cells), measured on the device (owed: [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host stays the grid's counts and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
 2. The mask pass keyed by the tile, in the form the two forms' pricing picks.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
