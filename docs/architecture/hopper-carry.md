@@ -14,8 +14,9 @@ NOT BUILT against this one.
   line listed in the warp, its rounds' value lines and coefficient bytes copied asynchronously into shared memory, the
   coefficients expanded into the warp's tile. The mask-preparation pass is built beside it and writes, for every leaf
   group, a count and a line of a bit a token, so that a fold reads one line a set and counts it inline
-  ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers are in the ruled form ([the
-  carry's operands](#fold-operands)).
+  ([the pass](mask-preparation.md#the-mask-preparation-pass)). The operand helpers are in the form ruled before the
+  2026-11-29 rethink -- the values on M, every operand in shared memory -- which [the carry's
+  operands](#fold-operands) now override.
 - NOT BUILT: the tensor steps, the image, the readout's body, the drain's adds, the launch and the CTAs of a wider
   value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="supply-open"></a>THE MASK PASS STAYS AS BUILT, AND THE FOLD'S SUPPLY IS OPEN AGAIN (RULED 2026-11-29; Blake:
@@ -37,12 +38,16 @@ NOT BUILT against this one.
 
 ## The design
 
-STATUS: THE BUILD'S DESIGN. The carry kernel is built from this page ([what it does today](#today);
-[`open-work.md`](../open-work.md)) and then optimized as a hill climb (Blake, 2026-11-23: "if we know the general design then we
-should just implement it and optimize it as a hill climb rather than optimizing a lab kernel"). Every form says what
-it stands on: MEASURED (a lab's page holds the record), RULED, THE SKELETON'S (a choice the lab left open, made so the
-skeleton has every component in the shape it will live in, [`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19);
-the climb changes it inside that shape), NOT DESIGNED, or OPEN.
+STATUS: THE RULED TARGET OF 2026-11-29, NOT BUILT. The carry kernel is built from this page and then optimized as a
+hill climb (Blake, 2026-11-23: "if we know the general design then we should just implement it and optimize it as a
+hill climb rather than optimizing a lab kernel"). THE FORM CHANGED WHOLE ON 2026-11-29 (Blake: "we need to drop the
+concept of groups"): no groups, an execution tile a side, the coefficients register A on both sides, the values and the
+image B. The code [today](#today) is the form before it; the internals pages that walk the code say where it is
+superseded, and [what the form overrides](#what-the-form-overrides) lists the forms gone. Every form says what it
+stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
+(priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
+and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, `carve.py` today's carve for
+comparison, held by `test_desk.py` and `test_carve.py` in the gate; its counts ESTIMATED, no H100 row yet), PROPOSED or TO TRY (the owner's direction, not a ruling), or OPEN.
 
 What the carry computes is [`ARCHITECTURE.md` section 6.3](../ARCHITECTURE.md#63-the-carry--the-inter-window-term): a
 window at a time, the readout of the state as of the window's start by the window's readers, into `num` and `den`,
@@ -50,188 +55,178 @@ then the fold of the window's writes into the state.
 
 ## The call's shape
 
-- A CTA OWNS A CARVE OF 512 LEAVES ([`CONSTITUTION.md` R20](../CONSTITUTION.md#r20)), in registers for the call: a
-  power-of-two extent a level, APPORTIONED across the levels by the two sides' densities
-  ([`cta_carve.md`](../internals/common/plan/cta_carve.md)). The measured cell -- the write side grouping 4 digits of one
-  level and walking the other whole, the read side the reverse -- comes out 32 x 16, the 32 along the level the read side
-  walks whole. Its two fold warpgroups hold half each, 16 x 16, split along a level the write side walks by groups smaller
-  than the level first, otherwise one it walks whole; the readout warpgroup takes the carve whole. A fold's half of the
-  carve is called a BOX below.
+- <a id="no-groups"></a>NO GROUPS (RULED 2026-11-29; Blake: "we need to drop the concept of groups ... the density
+  tells you the average change in the number of tensor steps per minor loop ... and cant you apply this same heuristic
+  to reaodut, in terms of balencing tokens into its M=64 granularity"). No side has a group size, a leaf group, a set
+  or a least set: a CTA owns a BOX, and each side executes it by its own [execution tile](#the-execution-tile). NOT
+  BUILT: the code derives groups and leaf groups (`prefill_group_bits`, [`cta_carve.md`](../internals/common/plan/cta_carve.md)).
+- <a id="box"></a>THE BOX (RULED 2026-11-29): each CTA owns a carve of the state, an extent a level, in its fold
+  warpgroups' accumulator registers for the call. The state is leaves x `d_v`, so THE LEAF BUDGET IS THE ACCUMULATORS
+  OVER `d_v`: at `d_v` 64 the two folds' 2 x 128 threads x 128 accumulator registers are 512 leaves, at `d_v` 32 they
+  are 1,024. The storage-innermost level gets at least 16 digits, so a CTA's leaves are whole pages
+  ([`CONSTITUTION.md` R20](../CONSTITUTION.md#r20), R13).
+- <a id="carve"></a>THE CARVE IS CHOSEN BY THE CARRY'S ONE COST MODEL (RULED 2026-11-29; Blake: "that sounds good to
+  me, and the floor tests also keep us honest and ensure our model is actually accurate, which makes the carve work
+  better"): an exhaustive search over the budget-filling box shapes -- the extents' product the leaf budget, the
+  storage-innermost level at least 16 digits -- each priced with its sides' execution tiles by the carry's WORK
+  FUNCTION on the card's rates, the least floor taken, the wave tail included. The work function is ONE C++ text,
+  compiled for host and device as `cta_carve.h` is; the carve is computed on the device once a call into the
+  workspace; the floor gate prices the same function through warpline, so the floor tests keep the model honest and a
+  measured miss corrects the carve and the floor together. The desk model's Python (`desk.py`'s `best_box`) is the reference the C++
+  reproduces cell for cell. It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
+  adds rows. WHERE THE CARD'S RATES COME FROM is OPEN: the form as proposed reads them from the hardware descriptor, kept in
+  agreement with warpline's rates file, and a ruling of 2026-11-28 keeps those two separate copies that nothing ties --
+  the owner's to settle. NOT BUILT: the code apportions 512 leaves (`kCtaLeaves`) by doublings
+  ([`cta_carve.md`](../internals/common/plan/cta_carve.md)).
 - A SIDE'S DENSITY on a level is its share of live digit-token pairs there, the prefill call's own input beside the
-  masks (the library's helpers measure it from a level-side's mask; a level-side whose activation cannot make exact
-  zeros has no mask, is dense, and its byte is 255 by the declaration: [`api.md`](../api.md) section 2.6); ITS GROUP
-  SIZE is the density times the level's digits, rounded to a power of two from 1 to 256 (R10). The kernels read the densities, derive the groups, the carve and the split with
-  that one rule, and switch once a call to the code compiled for the pattern (`uniform_switch`; R9). The host reads no density: its half of the launch is the grid's counts and the window
-  ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md); R24; [`open-work.md`](../open-work.md) row A-f).
-  BUILT in the mask-preparation pass and the fold, which derive the carve on the device (`carve_of`); NOT BUILT: the
-  readout's half, and the switch on a read side's pattern.
-- A SIDE'S LEAF GROUP is the box of one group a level (Blake, 2026-11-24: "per level side groups. Each of those group
-  sizes get multiplied to get the overall leaf group size per side. CTAs own their own leaf segments per side. So often
-  times, a cta will own a segment of many leaf groups"). Leaf groups tile the leaf space across CTAs; a group and a CTA's
-  extent on a level nest, so on a level where the group is the larger the CTAs along it are in one group, and where it is
-  the smaller a CTA holds several. A LEAF GROUP'S TOKENS are those live in its group on every masked level -- the AND of the
-  level-sides' group words, formed by the mask-preparation pass into the leaf group's line; a level-side whose group is the level's size is WHOLE and adds nothing, and
-  one with no mask is taken whole whatever its density byte. "Within a group, the
-  CTAs all share the exact same token schedule. That's the definition of a group."
-- EACH SIDE HAS ITS OWN LOOP ORDER over the levels, its sparsest outermost (Blake, 2026-11-25: "Obviously each side has
+  masks; a density byte `b` is `(b + 1) / 256` of the level's digits (RULED 2026-11-29; Blake: "(b+1)/256 is fine
+  then"), 255 every digit live ([`api.md`](../api.md#density)). A level-side whose activation cannot make exact zeros has
+  no mask and is dense. The host reads no density ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md);
+  R24). THE DECLARED ASSUMPTION (RULED 2026-11-29; Blake: "yeah this is our declared assumption, its related to our idea
+  that per level, the sparsity patterns are independent per digit"): within a level, the digits' liveness is
+  independent given the density -- routing is randomly initialized, and nearness implies nothing -- so a tile's
+  expected token list is computed from the density tensor alone.
+- EACH SIDE HAS ITS OWN LOOP ORDER over the levels, by its own densities (Blake, 2026-11-25: "Obviously each side has
   its own loop order. That's why publish has to order the smem state in a different orientation than the registers"):
-  the fold's by the write side's densities, the readout's by the read side's, and the image a fold publishes is laid in
-  the readout's.
-- ONE CTA A MULTIPROCESSOR (R15), a CTA a (carve, batch-head). Where a call has more CTAs than the card has
-  multiprocessors they run in waves, each CTA its carve's whole segment; carry CTAs meet each other only at the output's
-  adds (R22). THE SCHEDULE (Blake, 2026-11-25: "Write density ignoring read was group scheduling. right. In a group the
-  CTAs are by read"): the write side's leaf groups are taken in the order of its loop, so the groups active together
-  share the most tokens, head by head; inside a group its CTAs are ordered by the read side, the level sparsest for the
-  read side varying fastest, so CTAs active together add into different output lines. MEASURED
-  ([`lab/drain_rate.md`](../lab/drain_rate.md)): a line of adds is 19.2 cycles into a CTA's own rows, 24.8 spread over a
-  window, 46.7 with every CTA on the same 64 rows. NOT BUILT: the schedule.
+  the fold's by the write side's, the readout's by the read side's, and the image a fold publishes is laid in the
+  readout's.
+- ONE CTA A MULTIPROCESSOR (R15), a CTA a (box, batch-head). Where a call has more CTAs than the card has
+  multiprocessors they run in waves (the carve prices the tail); carry CTAs meet each other only at the output's adds
+  (R22). THE SCHEDULE -- which CTAs run together -- is OPEN: its form of 2026-11-25 ordered the write side's leaf groups
+  and went with the groups. MEASURED ([`lab/drain_rate.md`](../lab/drain_rate.md)): a line of adds is 19.2 cycles into a
+  CTA's own rows, 24.8 spread over a window, 46.7 with every CTA on the same 64 rows.
 - THE WINDOW is the card's (1,024 tokens on hopper, provisional), global to every CTA.
-- A CTA'S VALUE CHANNELS ARE 64, the tensor step's own, and A WIDER VALUE IS CARVED ACROSS CTAs: more CTAs over
-  64-channel slices of the same leaves (Blake, 2026-11-26: "i think its fine initially to say we are doing start always
-  64, and we will then we will be able to support higher d_v by carving accross ctas, i think that is reasonable as
-  the first thing"). The slices of one leaf carve have one token schedule, so they are scheduled as a unit's CTAs
-  are. The other policy he named -- "we always use the largest possible", the two fold warpgroups splitting across
-  the channel halves of 128 and sharing one box -- is not built. A CTA's place in the call carries its slice
-  ([`internals/carry/carry_groups.md`](../internals/carry/carry_groups.md#place)). NOT BUILT: a launch that makes
-  the slices' CTAs.
-- THE SKELETON'S CELL: two levels of 256 digits, each side walking one level by its lists and the other whole, 64
-  value channels, a segment a whole number of windows, the state zero at entry and not stored. What a wider contract
-  needs beyond it is under [The order of the build](#the-order-of-the-build).
+- <a id="d-v"></a>THE VALUE WIDTH IS ON N (the owner's side note of 2026-11-29): with the values on B the channels are
+  the step's N, whose granule is 8, so `d_v` is any multiple of 8 -- no 64-channel value tile and no zeroed channels
+  -- and the box grows as `d_v` falls (at `d_v` 32 twice the leaves at the same 128 accumulator registers). DESK
+  MODEL: at `d_v` 32 a step is `m64n32k16`, 24 cycles. OPEN: a `d_v` above 64 (the 2026-11-25 ruling carves a wider value
+  across CTAs of 64 channels; the leaf budget over `d_v` would hold it in one CTA with fewer leaves) -- the owner's to
+  settle. NOT BUILT: the code's CTA takes 64 channels (`kChannels`).
+
+## The execution tile
+
+EACH SIDE RE-CARVES THE BOX INTO AN EXECUTION TILE -- THE MINOR LOOP -- AND A MAJOR LOOP
+OVER THE TILES (RULED 2026-11-29, with [no groups](#no-groups)). The tile grows in the side's density order, from the
+density tensor alone:
+
+- FREE UP TO THE STEP'S GRANULARITY: the fold's tile is its leaves on M, to 64; the readout's is its readers on M, to
+  64, the G read heads of one write head counted together (they read one image).
+- PAST IT, A TILE DOUBLES ALONG A LEVEL ONLY WHILE THE BINDING RESOURCE'S TOTAL FALLS: a doubling halves the tiles and
+  grows each tile's token list by the expected union growth `g` from the density tensor (the [declared
+  assumption](#the-calls-shape)); it is taken while the bound unit's total over the box falls.
+- SKIPPING HAPPENS ONLY IN THE MAJOR LOOP: a tile with no live token in a window is not visited; inside a tile every
+  listed token is stepped.
+- DESK MODEL (`refine.py`): at the design cell (two levels of 256, write sparse on one level and the read side on the
+  other) the box is 32 x 16, the fold tile 4 x 16 and the read tile 32 x 4; the fold tile is capped at 64 leaves (one `m64` block) by
+  [the CTA's](#the-cta) register pool, which costs where the fold wants big tiles (the dense cell, below).
 
 ## What a CTA makes
 
 THERE IS NO GATHER KERNEL (Blake, 2026-11-25: "if we can drop the gather that would be great. If it is actually
-possible to do the in cta scatter loads for both sides it's ideal"; "Today's thinking is my preferred design. Should we
-just build it for real"). A carry CTA makes everything it uses, on both sides, from the bundle's planes and the
-prepared leaf groups' lines ([the mask-preparation pass](mask-preparation.md#the-mask-preparation-pass)).
+possible to do the in cta scatter loads for both sides it's ideal"). A carry CTA makes everything it uses, on both
+sides -- its tiles' token lists, its value lines and its coefficients -- from the bundle's planes and the mask pass's
+output.
 
-- ITS LISTS. For each of its sets, a side: the set's live tokens of the window, in order -- a set is one leaf group of the side, whose line the mask-preparation pass has
-  written (a bit a token, the side's masked levels' group words ANDed, the call's own tokens in it), so a fold reads ONE LINE A SET and counts it inline, a popcount
-  and a running sum over the window's words. One form
-  whether a side has one masked level or several (Blake, 2026-11-25: "the counts are useless anyway? We need to find a
-  way to do the counting inline anwyay"). BUILT for the fold; the readout's listing from the read side's lines is NOT BUILT. MEASURED of a lab's read-side listing, its counts handed to it
-  ([`lab/carry_token.md`](../lab/carry_token.md), paragraphs (k) and (l)): 107 to 238 cycles a window a CTA over the same
-  row without it at one CTA, 614 to 700 at 132, the growth at the full grid not explained; an inline scan of four digits
-  at once on drain warps of 56 registers did not fit.
-- ITS VALUE LINES. A write group's live tokens' value lines, fetched by token index straight into the step's tile in
-  shared memory by the threads' asynchronous copies, 8 lanes a line, in step order: the data picks where a line comes
-  from and the layout where it lands. MEASURED ALONE ([`lab/value_fetch.md`](../lab/value_fetch.md)): 16
-  warps fetch a scattered line in 2.70 cycles where it lands as its 128 bytes whole (2.55 where a unit's 16 CTAs ask
-  for the same lines), and in 16.6 in either form tried that lands it as a step's tile -- its 8 pieces in bricks, or a
-  piece of 32 lines an instruction. SO A LINE LANDS WHOLE, a row of the step's tile with its pieces in the order the
-  step's 128-byte swizzle reads ([`internals/carry/carry_values.md`](../internals/carry/carry_values.md#tile)). NOT
-  MEASURED: the fetch while the CTA folds.
-- ITS COEFFICIENTS. A token's rows on the CTA's digits, read by the token's index and expanded by the CTA,
-  on both sides (RULED 2026-11-23: "the reason that coefficnets can afford to scatter is because we already need to load
-  them into registers to expand them anyway"). The fold then stores a thread's expanded lines into its step's
-  coefficient tile in shared memory, at lines the list's order fixes. <a id="fold-operands"></a>THE CARRY'S OPERANDS
-  (RULED 2026-11-29; Blake: "the form we want is values on M for fold, values on M for readout, all operands in
-  smem"): THE VALUES ARE ON M IN BOTH ROLES -- the fold's A is the value tile, its 64 channels on M, and the readout's
-  is the published image, its channels on M -- and EVERY OPERAND IS IN SHARED MEMORY, read through the step's
-  descriptor and never staged into registers ("'the A operand from registers' yeah we arent doing that", 2026-11-28).
-  The fold's B is the coefficient tile, the set's leaves on N, the round's tokens the K of both. The role swap, the
-  leaves on M, is no longer a free axis. THE VALUE TILE IS ALWAYS 64 CHANNELS in shared memory (RULED 2026-11-29;
-  Blake: "yes, they are zeroed at the start of the kernel and those zeroes are never overwritten"): only the call's live
-  channels are loaded, and at a value width of 32 the tile's other 32 rows are zeroed at the start of the kernel and
-  never overwritten. Those zero rows are channels, not tokens: a short step is still padded on the coefficient side (below).
-  BUILT: the operand helpers in this form ([what the library does
-  today](#today)); NOT BUILT: the steps, and the value width of 32. MEASURED
-  ([`lab/carry_token.md`](../lab/carry_token.md)): the row's own load 6 to 10%
-  of the grouped window over a packed line. THE FORM (laid out for the owner, 2026-11-25, who answered "1 A 2 sounds
-  fine"): a lane takes one token of its warp's round, multiplies its bytes on the set's digits out and stores one
-  line in its warp's coefficient tile; A WARP HAS ONE TILE, a round's 32 tokens by 64 leaves, and a set wider than 64
-  leaves is done 64 leaves at a time on the same value lines, the tile used again -- tiles holding the widest set whole
-  would be 128 KB for the eight fold warps. THE BYTES ARRIVE AS THE VALUE LINES DO (the owner, 2026-11-25: "I thought we
-  were losing coefficents to smem async like values, and then expanding them from smem into operand areas? Why not?"):
-  asynchronous copies into a staging area in shared memory, in the round's own group, and the expansion reads them
-  there ([`internals/carry/carry_coefs.md`](../internals/carry/carry_coefs.md#stage)). Loaded into registers from
-  global memory, as they first were, they held a fold warp about 700 cycles a set's first round
-  ([`lab/carry_supply.md`](../lab/carry_supply.md)). SHARED MEMORY SO: the fold warps' rows (64 KB), lists (16.5),
-  coefficient tiles (32), staged bytes (40) and the two images (64) are 216.5 of the card's 227 KB, which leaves 10.5
-  for the readout's tiles and the panels, whose sizes are not designed -- THE FOLD'S TILES ARE SIZED FOR THE WIDEST
-  CLASS AND THE READ SIDE IS NOT YET FITTED BESIDE THEM. A second coefficient tile a warp, the next round expanded
-  under the steps of this one, is 32 KB more and does not fit so; what one tile costs is the steps' own time a meet
-  with nothing of the fold's expanded under it -- 8 steps of 32 cycles in the cell -- NOT MEASURED (what the fold idles
-  there is to be priced: [`KERNEL_STANDARDS.md` section 28](../KERNEL_STANDARDS.md#s28)). BUILT
-  ([`internals/carry/carry_coefs.md`](../internals/carry/carry_coefs.md)); the register-loaded form was exact on a
-  device and MEASURED ([`lab/carry_supply.md`](../lab/carry_supply.md)): the cell's window with the supply and the
-  coefficients 5,136 cycles a CTA and the dense call's 25,158, a chunk's expansion about 500 cycles. THE STAGED FORM
-  is the built one and is MEASURED exact on a device, the cell's window 4,666 cycles a CTA
-  ([`lab/carry_supply.md`](../lab/carry_supply.md); [what the library does today](#today)).
-- A STEP is 16 tokens by up to 64 of a group's leaves (R25); a group wider than a step is more steps on the same value
-  lines, and a short step is padded on the coefficient side, a zero byte, never by zero value lines (RULED 2026-11-19).
-- THE READ SIDE'S RESULTS. A reader's sums are stored once, in the list's order, into a PANEL a read group in shared
-  memory; the drain warps walk the panel as a ring and add each line at its token's output line (Blake, 2026-11-25: "keep
-  a contiguous panel of data to drain per group, in like a ring, that drain just loops through in the background and
-  sends as atomics"; "instead of having to read and write back, we just store the results and let drain take them"). The
-  adds follow the live readers, so the traffic follows the density, and a full ring holds the readout back (R22).
+- <a id="mask-pass"></a>THE MASK PASS STAYS, KEYED BY THE TILE (RULED 2026-11-29; Blake: "i already said keep the mask
+  pass"; the groups ruling after it: the pass, kept, feeds the major loop's lists). Its leaf-group lines and counts are
+  the code's ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)); under no groups it has two forms,
+  OPEN, priced side by side -- FORM 1, a line a tile (a bit a token), FORM 2, per-level range words the carry ANDs a
+  tile. DESK MODEL (`desk.py`'s `mask_forms`) at the design cell: form 2 writes 0.98 MB a call (the pass's HBM floor 2.9 us) and the carry reads
+  256 bytes and 3 warp instructions a (tile, window); form 1 writes 8.4 MB (5.2 us) and the carry reads 128 bytes, one
+  instruction. NOT BUILT: either form.
+- <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (PROPOSED 2026-11-29, the owner's direction that the supply
+  keep the schedule in its own registers; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
+  -- the range words ANDed a tile, the live tokens compacted into each (tile, window)'s list -- and issuing EVERY
+  ASYNCHRONOUS COPY itself, each step's operands landed in list order into ring slots: the value lines (the fold's B)
+  and the raw routing bytes and scales (both sides' A, expanded by the consumers). It builds no coefficient and holds
+  no accumulator. THE CONSUMERS HOLD NO LIST STATE: the fold takes its slots in order (a slot's barrier; the last
+  step's valid count beside it, or zero bytes in its pad places); the readout's slot also carries its readers' token
+  indices, 2 bytes each, the one list datum its adds need. If the fold's coefficient has a per-token positional term (a
+  decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
+  supply is 1 to 6% busy on its four warps; it builds at 32 to 40 registers a thread
+  ([`lab/carry_roles.md`](../lab/carry_roles.md)). TO CONFIRM with the owner: the supply stages
+  the RAW routing bytes in shared memory once and the consumers' warps read them there (the one-load-many-readers
+  effect), which reads the ruled "no coefficient touches shared memory" as the EXPANDED coefficients only. THE FOLD'S
+  SUPPLY IS OTHERWISE OPEN ([today](#supply-open)): the fold supplying itself is the form priced against it, and the
+  desk model (`layouts.py`, layout A) fits no 512-thread CTA with it.
+- ITS VALUE LINES. A tile's live tokens' value lines, fetched by token index straight into a ring slot in shared
+  memory by asynchronous copies, 8 lanes a line, in list order. MEASURED ALONE
+  ([`lab/value_fetch.md`](../lab/value_fetch.md)): 16 warps fetch a scattered line in 2.70 cycles where it lands as
+  its 128 bytes whole, and in 16.6 where it lands as a step's tile; so A LINE LANDS WHOLE, a row of the slot in the
+  order the step's 128-byte swizzle reads ([`carry_values.md`](../internals/carry/carry_values.md#tile)).
+- <a id="fold-operands"></a>THE FOLD'S OPERANDS (RULED 2026-11-29; Blake, asked "The fold's form: under the new model,
+  is it coefficients as register A, leaves on M, with values on B?": "yes"): THE COEFFICIENTS ARE REGISTER A, the
+  tile's leaves on M, expanded in the issuing warpgroup's own registers and double-buffered; THE VALUES ARE B, read from
+  shared memory through the step's descriptor, the channels on N ([the value width](#d-v)); the window's tokens are
+  the K of both. A short step is padded on the coefficient side, a zero byte, never by zero value lines (RULED
+  2026-11-19). A coefficient is a token's bytes on the tile's digits multiplied out by its row's scale and rounded to
+  bf16 (RULED 2026-11-23: "the reason that coefficnets can afford to scatter is because we already need to load them
+  into registers to expand them anyway"). NOT BUILT: the code's helpers take the values as A from shared memory and a
+  coefficient tile as B ([today](#today)).
+- <a id="readout-form"></a>THE READOUT'S OPERANDS (RULED 2026-11-29; Blake: "thats why i am saying we change readout
+  to have image on B."): THE IMAGE IS B, the state the folds publish, in shared memory by descriptor; THE COEFFICIENTS
+  ARE REGISTER A, the readers on M, expanded in the readout warpgroup's registers -- so the readout is tensor-bound,
+  32 tensor cycles against 16 of shared memory a step, and no coefficient touches shared memory. The read side's
+  coefficient form (RULED 2026-11-14, chosen by measurement): a reader's byte on its digit multiplied into its
+  coefficients, or applied to its sums after the step. NOT BUILT.
+- <a id="output-adds"></a>THE OUTPUT'S ADDS ARE ISSUED BY THE READOUT (TO TRY FIRST; Blake, 2026-11-29: "probably the
+  first thing to try"): the readout's warps add their sums straight from registers at the readers' output lines, each
+  warp owning whole channel spans so an add is a full 32-byte sector (`red` of 2 or 4 values); NO PANEL AND NO DRAIN
+  RING. THE FALLBACK, if the adds' back-pressure idles the readout's own steps: a small ring and one or two drain warps.
   MEASURED ([`lab/drain_rate.md`](../lab/drain_rate.md)): an SM takes a 128-byte line of adds about every 9.6 cycles,
-  whatever the warps issuing. NOT BUILT in this form.
+  whatever the warps issuing. DESK MODEL (`refine.py`): the adds exceed the readout's steps in 9 of 12 cells (1.6 to 3.9 times)
+  and bind the design cell's window; elsewhere they fit beside the steps only if a block's adds overlap the next
+  block's steps -- PREDICTED, NOT MEASURED: [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s adds rows (about
+  1,290 cycles a block if they overlap, 1,660 if they serialize) wait for their run. NOT BUILT.
 - SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([`KERNEL_STANDARDS.md` section 30](../KERNEL_STANDARDS.md#s30)): the
-  layout picks every address a value line, a coefficient tile or a panel entry is stored at. NOT DESIGNED: the
-  listing's compaction, where a lane's place follows the counts before it.
+  layout picks every address a value line, a staged byte or an image entry is stored at. NOT DESIGNED: the ring's
+  slots and the image's layout under the new operands.
 
 ## The CTA
 
-512 threads at the multiprocessor's whole register file ([`lab/carry_token.md`](../lab/carry_token.md)):
+THE DESK MODEL'S LAYOUT (`refine.py`), 512 threads at the multiprocessor's whole register file, its registers
+COMPILED by [`lab/carry_roles.md`](../lab/carry_roles.md) (ptxas, sm_90a, at depth 2; no device run yet); NOT BUILT:
 
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
-| a FOLD warpgroup a box, two | 128 each | TODAY 176 (the 128 of the accumulators not yet set aside); TARGET 160 | the box's state, 16 accumulator sets of 8; it lists its groups, issues its value lines' copies, loads and expands its entries' coefficients and steps them |
-| the READOUT warpgroup | 128 | TODAY 104; TARGET 104 | a pass's 8 slots' sums, 64 a thread, and two passes of entries and rows on their way; who lists its readers is the climb's |
-| DRAIN warps, four | 32 each | TODAY 56; TARGET 88 -- what the file leaves the other two (`Registers<Bt, FOLD, READ>::kDrain`) | a batch of the panel's lines; a reader's output line is the CTA's lists' |
+| a FOLD warpgroup, two | 128 each | 176 (128 the box's accumulators, 8 the den's sums, 40 the rest) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
+| the READOUT warpgroup | 128 | 96 to 104 | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
+| the SUPPLY, four warps | 128 | 32 to 40 | [the schedule](#supply): the range words, the compacted lists, every copy |
 
-THE REGISTERS, ONE STATEMENT: TODAY is the lab kernel's split, the one the library's code is compiled at
-(`kFoldRegs = 176, kReadRegs = 104` in the lab's experiments; [what it does today](#today)); the TARGET is the split the lab's
-least composed window was MEASURED at ([`lab/carry_window.md`](../lab/carry_window.md)), 160 a fold thread, 104 a
-readout thread and 88 a drain thread, the fold's accumulators set aside first; the
-kernel's own is the climb's, the listing included.
+THE POOL: 176 / 104 / 40 is 63,488 of 65,536 registers and 176 / 96 / 32 is 61,440, both building with no spill at
+both mappings; 168 a fold thread spills, and a ones-column den would need 184 (MEASURED by compile,
+[`lab/carry_roles.md`](../lab/carry_roles.md)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
+the mapping of a fold warp's rows -- SQUARE (a 4 x 4 piece of the tile) or LINE (along the tile's inner level) -- is an
+issue trade at equal registers: equal floors where the adds or the shared-memory port bind, the line mapping faster where issue binds
+(524 against 642 us at the four-level alternating cell). THE FOLD SUPPLYING ITSELF fits no 512-thread CTA in any cell (`layouts.py`, 192 to 240 a
+fold thread). A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. The
+next step's register A is written after the wait that retires the step two back, never between a step's commit and
+its wait: inside the open stage ptxas serializes every step ([`lab/carry_roles.md`](../lab/carry_roles.md), C7513).
 
-A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. A hand-off
-between roles is a named barrier, the producer arriving and the waiter syncing ([`internals/carry/carry_kernel.md`](../internals/carry/carry_kernel.md#handoff)). Shared memory, through the one layout ([`internals/common/smem_layout.md`](../internals/common/smem_layout.md)): a fold's step tiles of value lines, the lists, the two folds' images, the readout's coefficient
-tiles, the panels' ring.
-
-A STEP IS NEVER WIDER THAN 64 COLUMNS (R25). THE SKELETON'S fold is the group of four digits alone: a token's value
-lines once, its row the coefficients of the group's digits it is live on and zeros, a step 16 tokens by 64 columns,
-and a group's steps a loop on its list's count whose test is a warp vote. The group a step lays out is its level's, from the side's density
-([the call's shape](#the-calls-shape)); the step shapes that execute a group are the climb's.
+A STEP IS NEVER WIDER THAN THE TILE: a fold step is the tile's 64 leaves (M) by `d_v` channels (N) by 16 tokens (K); a
+readout step is 64 readers (M) by the image's channels (N) by 16 leaves (K).
 
 ## A window
 
-1. THE IMAGE. Each fold warpgroup publishes its state as of the window's start, bf16, a tile group at a time behind
-   the readout's read of the window before.
-2. THE READOUT, a half of the read digits at a time: the wait on the half's tile groups, then its passes, a loop on
-   its lists' count (a warp vote). <a id="readout-form"></a>IT IS THE FOLD MIRRORED (RULED 2026-11-26; Blake: "if we
-   are doing 64 always anyway, no need to revisit register fed at this point, lets just go with what we know and is
-   safe, since it also mirrors the fold more closely so its easier to get right"): the readers' coefficients expanded
-   into a coefficient tile in shared memory, the readers on the step's N, the published image the other operand with
-   the 64 channels on M, both in shared memory ([the carry's operands](#fold-operands)); the register-fed form, coefficients as A from the warps' registers, is neither built nor
-   measured again unless it is reopened. A pass: a thread expands a reader's 16 bytes on a box by its byte on its digit
-   to its two lines of a coefficient tile; 16 steps, a slot's image tile by its coefficient tile on each box, into
-   one accumulator; the sums to a panel as f16 pairs; the drain warps add each reader's line at its token's.
-3. THE FOLD. EACH WARP KEEPS ITS OWN SETS, a round of 32 tokens at a time: its list, its round's copies issued, the
-   round before's coefficients expanded, the wait on that round's landing. THE WARPGROUP MEETS A ROUND: a tensor step
-   is a warpgroup's instruction and its accumulator the 128 threads', so after each round the fold's four warps meet
-   at the fold's barrier and issue the steps of all four warps' tiles (the form the owner took of two, 2026-11-25: "1 A
-   2 sounds fine"; the other, all four warps on one set at a time, leaves a small set's tiles mostly empty, each warp
-   holding a quarter of a few tokens, and runs up to four times the steps). A tile of rows is a tenant the copies write
-   and the steps read (R21): its completion edge is the wait on the landing, and its release edge the barrier behind
-   the last step that reads it, before which no copy into it is issued -- two rounds of rows a warp, so the next
-   round's lines land while this one's steps run. <a id="no-ping-pong"></a>THE TWO FOLD WARPGROUPS DO NOT TAKE
-   TURNS on the tensor pipe (RULED 2026-11-29; Blake: "ideally that is handled by each warp pipelining itself and
-   preloading it snext operand instead o actual ping pong"): each warp pipelines itself, its next round's operands
-   preloaded while its steps run. BUILT: the lists, the rounds' copies and the coefficients; NOT
-   BUILT: the meet and the steps.
+1. THE IMAGE. Each fold warpgroup publishes its half of the state as of the window's start, bf16, in the readout's
+   loop order, the readout's B, behind the readout's read of the window before.
+2. THE READOUT, a read tile at a time in its major loop: its slots in order, its readers' coefficients expanded into
+   register A, the steps on the image's B into the tile's sums, the sums added at the readers' output lines from
+   registers ([the adds](#output-adds)).
+3. THE FOLD, a fold tile at a time in its major loop: its slots in order as [the supply](#supply) lands them, the
+   next step's coefficients expanded into the second A buffer while this step runs, the steps on the slot's value
+   lines (B) into the box's accumulators. A slot is a tenant the copies write and the steps read (R21): its completion
+   edge is its barrier and its release edge the step's commit that last reads it. <a id="no-ping-pong"></a>THE TWO FOLD
+   WARPGROUPS DO NOT TAKE TURNS on the tensor pipe (RULED 2026-11-29; Blake: "ideally that is handled by each warp
+   pipelining itself and preloading it snext operand instead o actual ping pong"): each warp pipelines itself, its next
+   operands preloaded while its steps run. (The intra's consumers do ping-pong, as FA3's: that ruling is the carry's
+   folds only, [`ARCHITECTURE.md` section 6.4](../ARCHITECTURE.md#64-the-intra--the-within-window-term).)
 
-MEASURED of the composed window ([`lab/carry_token.md`](../lab/carry_token.md), the two readouts' timelines and the
-readout's pass by phases): the folds wait on the readout's read of their tile groups; with the fixed readout the drain
-waits on a panel filled about half a window, and with the listed readout the drain is busy most of it and the readout
-waits longer on a panel drained -- the read side's chain is the readout and the drain together. The listed forms run
-more instructions in both roles (the page's static counts) and are slower in each phase the page splits.
+NOT BUILT: all three in this form. The code's window is the form before ([today](#today)).
 
 ## Entry and exit
 
-A CTA loads its boxes from the state's plane at entry and stores what it wrote at exit
+A CTA loads its box from the state's plane at entry and stores what it wrote at exit
 ([`ARCHITECTURE.md` section 3](../ARCHITECTURE.md#3-the-state)). MEASURED apart from the carry
 ([`lab/state_move.md`](../lab/state_move.md), [`lab/state_image.md`](../lab/state_image.md)); not composed with it.
 
@@ -242,19 +237,23 @@ A CTA loads its boxes from the state's plane at entry and stores what it wrote a
   and its readout is a weighted average of state entries. The values are raw bf16, `v_proj`'s output as it is, with no
   scale ([`api.md`](../api.md#values)). No lab ran on scaled operands: it is built with the kernel and checked against
   the oracle.
-- THE DEN is the same recurrence on ones: the fold's mass by steps in the carry's operand form ([the carry's
-  operands](#fold-operands)) -- A a value tile of ones, B the coefficient tile -- a brick more of
-  each image tile, a column more of the readout's step, a word more of a panel row and an add more of the drain.
-  MEASURED in the digit form at 5 to 6% of a window ([`lab/carry_window.md`](../lab/carry_window.md)); not in the
-  packet form.
+- <a id="den"></a>THE FOLD'S DEN IS THE PER-THREAD FRAGMENT SUM, EVERYWHERE, TO START (RULED 2026-11-29; Blake: "\"The
+  fragment sum everywhere\" is ok to start with"): each fold thread sums its A fragment's bf16-rounded coefficients --
+  the values the step uses -- reduced across the threads sharing a row; one form at every depth, no accumulator
+  register. A ones column in B (N = 72) would add 16 accumulator registers a fold thread and overflow the pool at depth
+  3 and 4. DESK MODEL (`refine.py`): the sum costs about 2 instructions a value on the issue slots -- a priced trade,
+  reported, not reopened. THE READOUT'S DEN under the new operands is NOT DESIGNED.
 - <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is fp32, or one f16 line a CTA a token scaled by a power of
   two from a coarse bound (R17), and THE CHOICE IS MADE ON THE DEVICE, A CALL AT A TIME. Every CTA computes the same
-  piece count `K_max = prod_l B_l / min(g_l, e_l)` from its carve and the call's live digits -- `B_l` a level's width,
-  `g_l` its group and `e_l` the carve's extent on it -- and takes f16 where `K_max` is at most about 150 and fp32 above:
-  the switch point is where the f16 running sum's rounding leaves the bf16 class. The carve writes the choice where
-  the finish reads it. The host allocates the transient output-sum buffer at fp32 size, so the launch and a graph
-  capture depend on no device value; an f16 call writes and reads half of it, so the choice costs memory, never
-  traffic, and a sparse call keeps the f16 line a static worst-case carve would force to fp32.
+  piece count `K_max` -- how many CTAs' pieces one token's line can sum -- from its carve and the call's live digits,
+  and takes f16 where `K_max` is at most about 150 and fp32 above: the switch point is where the f16 running sum's
+  rounding leaves the bf16 class. The count's formula of the group form, `prod_l B_l / min(g_l, e_l)` (`B_l` a level's
+  width, `g_l` its group, `e_l` the carve's extent), is re-derived without groups: OWED. DESK MODEL (`desk.py`): `K_max` 512 at the
+  design cell (fp32), 128 at the sparse cells (f16). The carve writes the choice where the finish reads it. The host
+  allocates the transient output-sum buffer at fp32 size, so the launch and a graph capture depend on no device value;
+  an f16 call writes and reads half of it, so the choice costs memory, never traffic. THE INTRA ADDS INTO THE SAME
+  PLANE (RULED 2026-11-29; Blake: "ok"), in the same format and with the same per-channel scale, each kernel deriving
+  both from the call's inputs on its own.
 - THE BOUND IS PER CHANNEL: `max|S_entry, ch| + growth[ch]`. The state carries `max|S|` a (batch, head, channel),
   kept by each CTA's per-channel atomic max at write-back. `growth[ch]` is the sum over the segment's tokens of
   `|v[t, ch]|` times the token's largest write coefficient (its gain times its write rows' scales' product): the
@@ -272,26 +271,36 @@ as closely as the build can (Blake, 2026-11-15: "we want to hit the floor of the
 perfectly overlapped, as close as possible"). The floor is the binding unit's time a CTA window for the work this
 design issues -- the shared-memory pipe, the issue slots, the output's adds, the tensor pipe -- read from the model
 that reproduces the kernel's measured timeline ([`KERNEL_STANDARDS.md`](../KERNEL_STANDARDS.md#stepped)), no phase
-idling the binding unit ([section 28](../KERNEL_STANDARDS.md#s28)). Going
-under it by changing the design is not the climb's aim: the climb removes what keeps the units from overlapping.
+idling the binding unit ([section 28](../KERNEL_STANDARDS.md#s28)). Going under it by changing the design is not the
+climb's aim: the climb removes what keeps the units from overlapping.
+
+DESK MODEL (`refine.py`, 2.04 GHz; no model of a measured timeline yet, so these are not the floor the target names):
+the design cell 148 us at 64K tokens, the adds binding (37 at 16K, 593 at 256K); the sparse cell 54 us, the shared-memory
+port binding; at `d_v` 32 the design cell 85 us. THE DENSE CELL IS THE SLOW ONE, about 1,650 us, issue-bound: the
+64-leaf fold-tile cap the pool forces makes each tile re-read every token's bytes and values, and the den's sum adds to
+the issue stream. The group form priced the same way is NOT IN THE REPO.
 
 ## The order of the build
 
-Skeleton first ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)): every component below as a stub with
-its real signature, shared-memory tenants and barriers, the composition correct in shape; then one component at a
-time, each exact against the fp64 oracle at the skeleton's cell before the next.
+Skeleton first ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)): every component as a stub with its
+real signature, shared-memory tenants and barriers, the composition correct in shape; then one component at a time,
+each exact against the fp64 oracle at the skeleton's cell before the next.
 
-1. The prefill launch function (its carve, units and window are built: [`internals/common/plan/prefill_launch.md`](../internals/common/plan/prefill_launch.md)): the carve, the folds' split, each side's loop order, the schedule, the window and
-   the grid, from the descriptor's facts alone, and the workspace's layout.
-2. The mask-preparation pass ([`mask-preparation.md`](mask-preparation.md#the-mask-preparation-pass)), reduced to each side's leaf
-   groups' mask words and counts.
-3. The carry's skeleton at the cell, then its components, the state zero at entry: the lists; the value lines' fetch;
-   the coefficients; the fold's steps; the image; the readout; the panel and the drain -- `num` exact at the skeleton's
-   cell; then the scales; then the den.
-   WHERE THE BUILD STANDS ([what the library does today](#today)): step 2 is built, and step 3 through the
-   coefficients -- the skeleton, the lists, the value lines' fetch and the coefficients, exact on a device against
-   the lab's host checks ([`lab/carry_supply.md`](../lab/carry_supply.md)), not yet against the oracle, which needs
-   `num`.
+0. Owed before the build: the H100 rows -- [`lab/carry_roles.md`](../lab/carry_roles.md)'s roles timed and
+   [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s self-pipelined step and adds' overlap, against their
+   predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
+   [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
+1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell, and the floor gate pricing it
+   through warpline; the prefill launch function's half on the host stays the grid's counts and the window
+   ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
+2. The mask pass keyed by the tile, in the form the two forms' pricing picks.
+3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's
+   lists and copies; the fold's expansion and steps; the image; the readout's expansion, steps and adds -- `num` exact
+   at the skeleton's cell; then the scales; then the den.
+   WHERE THE BUILD STANDS ([what the library does today](#today)): the code is the form before 2026-11-29 -- a
+   skeleton of two folds, a readout and drain warps, its fold supply built over leaf groups, the mask pass built over
+   leaf groups. What carries over is the measured parts, not the form: the value lines' copy by token index, the
+   inline count, the expansion's arithmetic, the pass's kernel.
 4. The intra beside it ([`lab/intra_window.md`](../lab/intra_window.md)), and the op's two halves against
    `tests/oracle/test_prefill_vs_oracle.py`; then the producer.
 5. The state at entry and exit, over the dense plane.
@@ -300,22 +309,40 @@ time, each exact against the fp64 oracle at the skeleton's cell before the next.
 
 ## Answered in the kernel, not before it
 
-- OVERLAP INSIDE A WARPGROUP: the next pass's or packet's work begun under the steps in flight (the lab's declared
-  wait-after-issue debt).
-- UNEVEN HALVES: what a fold waits where its box's lists are quiet and its neighbour's busy; the split along a level
-  walked whole is its alternative (R20).
-- THE LISTING: who runs it, in what registers, its inline count and a compaction free of bank conflicts; what its
-  cost at the full grid is made of. Reader lists written once a head by another kernel are NOT A FALLBACK the build
-  may take (Blake, 2026-11-23: "if we run into that you need to stop nad let me know before doing it").
-- THE MEMORY PATH'S BUDGET: the value lines' fetch, the coefficient rows' loads and the drain's adds share an SM's one
-  path; by the lab's rates the drain's adds are the largest of them.
-- THE REGISTERS' SPLIT between the folds, the readout and the drain, the listing included.
+- THE MAPPING of a fold warp's rows on its tile, square or line, a cell at a time where the pool allows.
+- THE ADDS' OVERLAP: whether a readout warp's reds overlap its next block's steps, and so where the fallback ring
+  pays.
+- THE FOLDS' SPLIT of the box between the two fold warpgroups under the execution tile.
+- THE MEMORY PATH'S BUDGET: the value lines', the routing bytes' and the scales' copies and the output's adds share an
+  SM's one path; by the desk model (`refine.py`) the adds are the largest where they bind.
+- READER LISTS WRITTEN ONCE A HEAD BY ANOTHER KERNEL are NOT A FALLBACK the build may take (Blake, 2026-11-23: "if we
+  run into that you need to stop nad let me know before doing it").
 - A PATTERN THAT IS SLOW (Blake, 2026-11-25: "we shouldn't overfit on one pattern, it's supposed to be generic. And if
   some patterns are bad, it's because those patterns themselves are bad, not the kenrel"): the kernel is one generic
   form for every pattern of masked and whole levels; how slow a pattern is decides whether it is worked on.
-- THE READ SIDE'S COEFFICIENT FORM (RULED 2026-11-14, chosen by measurement): a reader's byte on its digit multiplied
-  into its coefficients, as built, or applied to its sums after the step.
+
+## What the form overrides
+
+Gone with the 2026-11-29 form, each still in the code where [today](#today) says so:
+
+- EVERY GROUP FORM: a level-side's group size from its density, snapped to a power of two (R10; R25's group as a
+  layout); the leaf group as a side's unit and the mask pass's; the least set of 16 leaves and the raised sets; the
+  group schedule (the write side's leaf groups in its loop order, a group's CTAs by the read side); `whole` as the
+  group being the level.
+- THE CARVE BY DOUBLINGS: 512 leaves (`kCtaLeaves`) as a constant, apportioned by the doubling that saves the most
+  fetches, under a compile-time policy -- replaced by [the one cost model](#carve) over the leaf budget.
+- THE OPERANDS BEFORE: the values (channels) on M in the fold and the image's channels on M in the readout, every
+  operand in shared memory (ruled the same day, earlier); the coefficients a shared-memory tile, the fold's B; the
+  readout as the fold mirrored, its readers on N; the 64-channel value tile with zeroed channels at `d_v` 32.
+- THE READ SIDE'S OUTPUT PATH: the panel a read group in shared memory and the drain warps walking it as a ring -- now
+  [the fallback](#output-adds).
+- THE SUPPLY WARPGROUP BUILDING THE FOLD'S COEFFICIENTS (the held mask-form experiment's arms 2 and 3; its record is NOT
+  IN THE REPO), and the eight-warp fold-supply forms of the lab.
+- THE DEN AS THE RECURRENCE ON ONES, a value tile of ones as A; and the TODAY / TARGET register split (176, 104 and 56;
+  160, 104 and 88) of the three roles with drain warps.
 
 ## Blackwell
 
-NOT STATED. No blackwell carry is designed and no blackwell card measured (R25's step shape is hopper's).
+NOT STATED. No blackwell carry is designed and no blackwell card measured. The 2026-11-29 form's one blackwell line:
+the leaf budget there is tensor memory over `d_v`, and the supply's form is OPEN on hopper because the register wall is
+what this form is priced against.

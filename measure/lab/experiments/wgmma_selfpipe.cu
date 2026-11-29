@@ -31,7 +31,7 @@
 //   row 8  ~1,230    (128 lines of 128 B at drain_rate's 9.6 cycles a line an SM)
 //   row 9  ~1,290 if the adds overlap the next block's steps (the larger of 7 and 8, +5%); ~1,660 if they serialize
 // A MISS of rows 3, 5 or 9 by more than 10% stops the carry desk model's pricing of a lone warpgroup's step
-// (PREDICTED_LONE_STEP 48) and of the readout's adds until the wrong price is named.
+// (measure/floors/carry_model/desk.py's PREDICTED_LONE_STEP, 48) and of the readout's adds until the wrong price is named.
 // see docs/lab/wgmma_selfpipe.md
 #include "lab.cuh"
 

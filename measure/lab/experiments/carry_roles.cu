@@ -1,5 +1,6 @@
 // measure/lab/experiments/carry_roles.cu -- QUESTION: do the carry's four roles in the layout the desk model chose
-// (two fold warpgroups, the readout warpgroup, a light 4-warp supply; no drain) fit a 512-thread CTA's registers under
+// (measure/floors/carry_model/refine.py; docs/architecture/hopper-carry.md#the-cta: two fold warpgroups, the readout
+// warpgroup, a light 4-warp supply; no drain) fit a 512-thread CTA's registers under
 // setmaxnreg? The fold: register A (the 64-leaf tile's leaves on M) expanded from the staged routing bytes, the value
 // lines B from shared memory by descriptor (channels on N, 72 = 64 + the den's ones column), the box's half (256
 // leaves, 4 tiles) held as accumulators; the readout: register A (64 readers on M) expanded from the staged bytes, the

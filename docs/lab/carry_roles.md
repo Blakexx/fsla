@@ -3,7 +3,9 @@
 Mirrors `measure/lab/experiments/carry_roles.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-Do the carry's four roles in the layout the carry's desk model chose -- two fold warpgroups, the readout warpgroup and a
+Do the carry's four roles in the layout the carry's desk model chose
+([`measure/floors/carry_model/refine.py`](../../measure/floors/carry_model/refine.py),
+[`hopper-carry.md`](../architecture/hopper-carry.md#the-cta)) -- two fold warpgroups, the readout warpgroup and a
 light 4-warp supply, no drain -- fit a 512-thread CTA's registers under `setmaxnreg`?
 
 THE FORM. One composed kernel a split, `__launch_bounds__(512, 1)` (128 registers a thread at entry), each role's

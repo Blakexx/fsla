@@ -1,5 +1,7 @@
 # The leaf groups' masks' place (`csrc/fsla/src/common/plan/mask_prepare_layout.h`)
 
+SUPERSEDED BY [the carry's 2026-11-29 form](../../../architecture/hopper-carry.md#mask-pass) (2026-11-29): the mask pass stays, keyed by the execution tile (a line a tile, or per-level range words; open), and there are no leaf groups. The layout below is the code's, which still implements it; this page states the code.
+
 Where [the mask-preparation pass](../../mask_prepare/mask_prepare.md) writes a side's leaf groups' mask words and counts, and where the carry (its CTAs, both sides) reads
 them. Pure, constexpr and total, so the host sizes the workspace and the device addresses a block from the same arithmetic (`FSLA_CARVE_FN`, as `cta_carve.h`). THE HOST
 NEVER READS A DENSITY ([`prefill_launch.md`](prefill_launch.md)): the workspace is sized for the most leaf groups the call's shape allows

@@ -1,5 +1,7 @@
 # `carry/carry_groups.cuh` — a call's operands and a side's leaf groups' lines
 
+SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#no-groups) (2026-11-29): the carry has no groups or leaf groups; a side executes its box by an execution tile. This page states the code, which still reads leaf groups' lines.
+
 Mirrors `csrc/fsla/src/carry/carry_groups.cuh`: what a role of the carry
 ([`carry_kernel.md`](carry_kernel.md)) reads its groups from. The fold's supply does ([`carry_kernel.md`](carry_kernel.md#supply)).
 

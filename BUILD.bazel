@@ -705,6 +705,8 @@ test_suite(
         "//tests:lab",
         #: THE FLOOR GATES (KERNEL_STANDARDS section 28, bazel/floor.bzl): every kernel's `kernel_floor`
         "//measure/floors:floor",
+        #: the carry's desk model's checks (measure/floors/carry_model/)
+        "//measure/floors:carry_model_test",
         "//tools/lint:lint_fixtures",
     ],
 )

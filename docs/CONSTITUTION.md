@@ -148,6 +148,8 @@ device `switch` on a geometry field is a lint finding.
 <a id="r10"></a>
 ## R10. Design and code for all regimes at once
 
+SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#no-groups)): the carry has no groups, so a level-side's GROUP SIZE below is gone; a side's density per level stays the input every kernel keys on, and each side executes its box by an execution tile (R25).
+
 Dense, sparse, mixed, clustered, small and large L, small and large N. Never overfit a mechanism, a measurement or a
 verdict to one cell: every design states its cost in each regime, every stage is probed at both ends of the
 distribution, and a mechanism that wins one regime by losing another is a finding to rule on, not a win. Dense is the
@@ -231,6 +233,8 @@ A Python-package user never registers an arm. The shipped set is the arms each f
 <a id="r17"></a>
 ## R17. One family, one form a component
 
+SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)): the piece count's formula below, `K_max = prod_l B_l / min(g_l, e_l)`, takes a level's group `g_l`, which the carry no longer has; the count is re-derived from the box without groups (owed); the choice of the line on the device, a call at a time, stands.
+
 Operands are the bf16 family (Blake, 2026-11-09). Every level's rows, either side, dense or sparse, are u8 unit-max
 with the row's fp32 scale; THE VALUES ARE RAW BF16, `v_proj`'s output as it is, with no scale a token and no unit-max
 normalization (Blake, 2026-11-28: "lets just be simple and use raw bf16"). An MMA's operands are bf16 (a u8
@@ -282,6 +286,8 @@ card; the milestone carries the drift guards (lints, docs).
 
 <a id="r20"></a>
 ## R20. The ownership unit is the CTA's carve
+
+SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)): the carve is chosen by the carry's one cost model, an exhaustive search over the box shapes that fill the leaf budget (the accumulators over `d_v`), the storage-innermost level at least 16 digits as below; the 512 leaves as a constant, the apportionment by doublings, the groups' sizes and a set's least below are gone with the groups. The code still carves as below.
 
 A CTA OWNS ITS CARVE, on hopper 512 leaves, a power-of-two extent a level (Blake, 2026-11-24: "The cta actually owns 512
 leaves, not 256, with the exception of scaling down, and we are just partioning them during fold due to register limits.
@@ -373,6 +379,8 @@ in the same scale format, and thats what the op uses".
 <a id="r24"></a>
 ## R24. The plan says what to do, never what the op is given
 
+SUPERSEDED IN PART (2026-11-29; [`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)): the prefill's device plan below names the groups and the fold's split; under the carry's 2026-11-29 form it is the box the one cost model picks and each side's execution tile, with no groups.
+
 The op and every kernel under it execute a PLAN their caller supplies (Blake, 2026-11-11): the carve, each side's
 walk of each level -- by its lists, or every digit -- the list groups, the window and the segment, the drain's width
 and its scale's form, but the output line's width, which the device chooses a call at a time (R17). A plan field names
@@ -407,31 +415,21 @@ NOT YET SO: decode is on this surface, and so is the prefill's op; what a prefil
 [`open-work.md`](open-work.md#the-surface).
 
 <a id="r25"></a>
-## R25. A group is a layout; its steps are shaped to it, never wider than 64 columns
+## R25. Each side executes its box by an execution tile; no step wider than 64 columns
 
-A GROUP of digits is a way of laying out data (Blake, 2026-11-22: "groups are just how we lay out in memory ... its a
-way of laying out data that we then execute onto via properly shaped wgmmas, going down to low N and maxing at 64"): a
-token live on several digits of a group is laid once, with its coefficients for those digits. Its first purpose is the
-stream's bytes: a token on k digits of a group is k times fewer value lines than a list a digit, which is what lets the
-digit stream scale with density (Blake, 2026-11-22: "grouping is largely for saving hbm traffic when
-dense"). How a layout is EXECUTED is the kernel's: tensor steps of the shape that fits it, from narrow steps up to 64
-columns and never wider. A layout wider than a step -- 8 or 16 digits -- is several 64-column steps whose A operand
-names the one run of value lines, so the layout's width is the call's, from the side's density on the level (R10), and no step shape follows
-from it. A step's shape pins its accumulator's registers, so the shape is chosen where no step is in flight: once a
-call, from the call's densities (R20), before any window loop.
-A group issues the number of steps its data needs, read from the packet: a loop on that count whose test is a warp vote
-(Blake, 2026-11-22: "So voted loop achieved the goal with a small performance cost? Fine").
-MEASURED: a step's own time is 32, 64 and 128 cycles at 64, 128 and 256 columns
-([`lab/wgmma_width.md`](lab/wgmma_width.md)): past 64 a wider step buys no tensor time. A token on all 16 digits of its
-box, executed as four 64-column steps on one run of value lines, is the four-digit window, exact; and a kernel holding a
-per-list fold and a grouped fold, choosing by a word read before the loop, costs nothing a window
-([`lab/carry_token.md`](lab/carry_token.md)).
-The voted loop is 4,985 cycles a window against the cleared fixed block's 4,709 on the same packets, and exact on a packet whose
-groups take four, two, one and one steps ([`lab/carry_token.md`](lab/carry_token.md)).
-NOT YET SO: the loop is measured within one pass of the tiles' room, eight steps a box; a window that needs more is a
-second pass, which is not built ([`open-work.md`](open-work.md)).
-ON BLACKWELL (R8; Blake, 2026-11-22) the layout half holds unchanged. The step-shape half as written is hopper's: a wgmma
-step's shape pins its accumulator's registers, and the 64-column price is an H100 record. Blackwell's widest step and
-where its shape is chosen are owed with its bring-up ([`open-work.md`](open-work.md)). A group's count of steps is the
-layout's and holds there; the form of the loop's test (a warp vote, what ptxas leaves unserialized on sm_90a) is hopper's,
-owed with the same bring-up.
+EACH SIDE RE-CARVES THE CTA'S BOX INTO AN EXECUTION TILE -- THE MINOR LOOP -- AND A MAJOR LOOP OVER THE TILES; THERE
+ARE NO GROUPS (Blake, 2026-11-29: "we need to drop the concept of groups ... the density tells you the average change
+in the number of tensor steps per minor loop ... and cant you apply this same heuristic to reaodut, in terms of
+balencing tokens into its M=64 granularity"). The tile grows in the side's density order, from the density tensor
+alone, digits' liveness within a level being independent given the density (Blake, 2026-11-29: "yeah this is our
+declared assumption, its related to our idea that per level, the sparsity patterns are independent per digit"): FREE
+UP TO THE STEP'S GRANULARITY -- the fold's leaves on M to 64, the readout's readers on M to 64, the G read heads of one
+write head counted together -- and PAST IT DOUBLED ALONG A LEVEL ONLY WHILE THE BINDING RESOURCE'S TOTAL FALLS, by the
+expected union growth of the tile's token list. Skipping happens only in the major loop. The form is
+[`architecture/hopper-carry.md`](architecture/hopper-carry.md#the-execution-tile); the rule as priced is the carry's
+desk model ([`measure/floors/carry_model/desk.py`](../measure/floors/carry_model/desk.py)). NOT BUILT.
+A TENSOR STEP IS NEVER WIDER THAN 64 COLUMNS. MEASURED: a step's own time is 32, 64 and 128 cycles at 64, 128 and 256
+columns ([`lab/wgmma_width.md`](lab/wgmma_width.md)): past 64 a wider step buys no tensor time.
+ON BLACKWELL (R8; Blake, 2026-11-22) the step-shape half as written is hopper's: a wgmma step's shape pins its
+accumulator's registers, and the 64-column price is an H100 record. Blackwell's widest step and where its shape is
+chosen are owed with its bring-up ([`open-work.md`](open-work.md)).

@@ -1,0 +1,467 @@
+#!/usr/bin/env python3
+"""THE DESK MODEL OF THE CARRY UNDER THE EXECUTION CARVE (docs/architecture/hopper-carry.md, the owner's rulings of 2026-11-29). Desk only.
+
+From a cell (level widths, each side's density per level, G read heads, T tokens, d_v 64): the CTA's box (today's
+carve, carve.py, ported from cta_carve.h; and the box re-derived without groups: the box of the least binding total),
+each side's execution tile by the rule, and per window per CTA every stream's cycles -- the tensor pipe, the
+shared-memory pipe (value landings, B reads, the image's publish, the coefficient loads' passes through the banks),
+the issue slots, the output adds -- the L2 and HBM bytes, the lists, the registers a thread, the mask pass's two forms.
+
+Run: python3 desk.py   (prints every cell's row as JSON; tests: test_desk.py, test_carve.py, the gate's
+//measure/floors:carry_model)
+
+SYMBOLS. W the window (1,024 tokens); a (CTA, window) is the unit every per-CTA figure is a sum over. p_l a side's
+density on level l (the share of a level's digits a token is live on; sparse 4 / w_l, dense 1).
+A TILE is t_l digits a level (L = prod t_l leaves); its token list is the window's tokens live on the tile: a token is
+live on the tile iff on every level it is live on one of the tile's digits, so P(tile) = prod_l (1 - (1 - p_l)^t_l)
+(the declared independence of digits within a level) and the list is Binomial(W, P(tile)) -- for the readout G
+heads' readers counted together, Binomial(G W, P). The union growth of a doubling along level l is
+g = P(2 t_l) / P(t_l) = 1 + (1 - p_l)^t_l.
+"""
+from __future__ import annotations
+
+import functools
+import json
+import math
+import sys
+from itertools import product
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+
+from carve import prefill_carve  # noqa: E402
+
+# ------------------------------------------------------------------------------------------------ rates (the lab's records and warpline's H100 rows)
+CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
+STEP = 384.11148 / 12          # wgmma_rate: an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
+B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
+LAND = 0.50                    # smem_rates: cp.async.cg into shared memory, L2 hits: 0.50 pipe cycles a 128 bytes
+LDG_SECTOR_LOW = 1.58 / 4      # smem_rates: ld.global.cg, L2 hits: 1.58 pipe cycles a 128 B -> a 32 B sector
+LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
+STMATRIX = 1.0                 # smem_rates: a 16-byte-a-lane store, a cycle a wavefront (128 B)
+ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM
+DRAIN = 19.2 / 256             # drain_rate: a 256-byte fp32 line of adds 19.2 cycles into a CTA's own rows (a floor)
+HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
+HBM_WRITE = (12.4698, 1.9782)
+L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
+PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
+
+DV, W, K_LIVE, CTA = 64, 1024, 4, 512
+F16_KMAX = 150
+
+
+def l2_row(footprint):
+    row = L2_SHARED[0]
+    for r in L2_SHARED:
+        if footprint >= r[0]:
+            row = r
+    return row
+
+
+# ------------------------------------------------------------------------------------------------ the binomial
+@functools.cache
+def e_ceil(n: int, p: float, k: int) -> float:
+    """E[ceil(X / k)], X ~ Binomial(n, p)."""
+    if p >= 1.0:
+        return math.ceil(n / k)
+    if p <= 0.0:
+        return 0.0
+    lp, lq = math.log(p), math.log1p(-p)
+    mean = n * p
+    sd = math.sqrt(n * p * (1 - p))
+    lo, hi = max(0, int(mean - 12 * sd - 2)), min(n, int(mean + 12 * sd + 3))
+    lg = math.lgamma(n + 1)
+    return sum(math.ceil(x / k) * math.exp(lg - math.lgamma(x + 1) - math.lgamma(n - x + 1) + x * lp + (n - x) * lq)
+               for x in range(lo, hi + 1))
+
+
+def p_tile(p, t):
+    return math.prod(1.0 - (1.0 - pl) ** tl for pl, tl in zip(p, t))
+
+
+# ------------------------------------------------------------------------------------------------ a cell
+class Cell:
+    def __init__(self, name, widths, write_p, read_p, G, T):
+        self.name, self.widths, self.wp, self.rp, self.G, self.T = name, list(widths), list(write_p), list(read_p), G, T
+        self.D, self.N = len(widths), math.prod(widths)
+
+    @property
+    def ctas(self):  # CTAs a write head (d_v 64: one value slice)
+        return self.N // min(CTA, self.N)
+
+
+def densities(widths, kind, side):
+    """The cells' patterns: sparse a level = 4 live digits of w (p = 4 / w); alt: the write side sparse on
+    level 0, the read side on level 1, every other level dense."""
+    D = len(widths)
+    flags = {"dense": [False] * D, "sparse": [True] * D,
+             "alt": [i == (0 if side == "write" else 1) for i in range(D)]}[kind]
+    return [K_LIVE / w if f else 1.0 for w, f in zip(widths, flags)]
+
+
+def make_cell(name, widths, kind, G, T):
+    return Cell(name, widths, densities(widths, kind, "write"), densities(widths, kind, "read"), G, T), kind
+
+
+# ------------------------------------------------------------------------------------------------ the streams a (CTA, window)
+STREAMS = ("tensor", "smem", "issue", "drain")  # cycles a (CTA, window), but issue: warp instructions (a cycle at ISSUE)
+
+
+def zero():
+    return dict.fromkeys(STREAMS, 0.0) | {"l2": 0.0, "steps": 0.0, "lists": 0.0, "list_tokens": 0.0, "adds_lines": 0.0, "supply_issue": 0.0}
+
+
+def sectors(t):
+    """32-byte sectors of a token's row bytes on a tile (the tile-major layout: a level's t digits contiguous), and one
+    for the token's scales."""
+    return sum(math.ceil(x / 32) for x in t) + 1
+
+
+def row_lines(t, P):
+    """Distinct 128-byte lines a listed token's rows on a tile touch, a level and the scales: the tile-major layout puts
+    128 / t_l tokens' bytes of a range in a line, so a line is shared by the list's tokens in it (P the list's share of
+    the window's tokens); the scales 8 tokens a line (fp32, H_w 4)."""
+    def share(m):
+        return 1.0 if P <= 0 or m <= 1 else (1.0 - (1.0 - P) ** m) / (m * P)
+    return sum(x / 128 if x >= 128 else share(128 // x) for x in t) + share(8)
+
+
+VALUE_OPS = lambda D: 2.5 + 0.2 * (D - 1)  # noqa: E731  byte_expand's measured form a value: a PRMT (2^23 + byte), an FFMA (times the
+# prefix product, less its bias), half an F2FP pair; the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized: ESTIMATED 0.2 a level
+
+
+#: THE DEN (ruled, form-v2 later): a fold thread sums its fragment's bf16-rounded coefficients -- a pair unpacked (a
+#: LOP or a shift a value) and added: ESTIMATED 2 instructions a value
+DEN_OPS = 2.0
+FOLD_CAP = 256   # a fold tile's leaves at most: one fold warpgroup's half (its accumulators); the register budget may cap it
+
+
+def fold_tile_cost(cell: Cell, t, coef="high", mask_form=2):
+    """The fold over the CTA's box in tiles of t: tensor, shared pipe, issue, L2 a (CTA, window)."""
+    c = zero()
+    L = math.prod(t)
+    tiles = CTA // L if cell.N >= CTA else cell.N // L
+    P = p_tile(cell.wp, t)
+    En = W * P
+    Ec = e_ceil(W, P, 16)
+    mb = max(1, L // 64)
+    steps = tiles * mb * Ec
+
+    c["steps"] = steps
+    c["tensor"] = steps * STEP
+    c["smem"] += steps * B_READ + tiles * En * LAND
+    sec = sectors(t)
+    lines = row_lines(t, P)
+    # the coefficient rows into register A through L1 (smem_rates: a load from L2 passes the banks): a wavefront a
+    # distinct line a warp load touches (ESTIMATED). "high": each of the warpgroup's 4 warps loads the tokens its
+    # fragments hold (the same tokens: leaves are on M); "low": one warp loads, the others take them by shuffles
+    # (the shuffles' cost on the port UNVERIFIED, priced as issue only)
+    if coef == "staged":   # layout B: the supply's cp.async lands the bytes (0.5 a 128 B); a fold warp's ld.shared
+        # covers 4 listed tokens' staged rows (consecutive in list order: about one wavefront) a level and the scales
+        c["smem"] += tiles * En * ((sum(t) + 4 * (cell.D + 1)) / 128 * LAND + (cell.D + 1))
+        loads = tiles * En * (cell.D + 1)
+        supply_copy = tiles * En * ((cell.D + 1) / 32 + 0.25)      # a lane a token a level's cp.async, and its address
+    else:
+        c["smem"] += tiles * En * (4 if coef == "high" else 1) * lines * LDG_LINE_HIGH
+        loads = tiles * En * ((cell.D + 1) if coef == "high" else (cell.D + 1) / 4 + L / 64)
+        supply_copy = 0.0
+    # the mask's lines: form 2 reads D range words a tile-window (a lane a word), form 1 one line
+    words = cell.D if mask_form == 2 else 1
+    c["smem"] += tiles * words * LDG_SECTOR_LOW * 4
+    # the supply's work (the fold's own in layout A, the supply warpgroup's in B): the value lines' copies, the list
+    supply = (tiles * En * 0.5                              # the value line's cp.async: 8 lanes a line, its address
+              + tiles * (20 + 2 * words)                    # the list: words, AND, popc, scan, compaction
+              + tiles * En * 2 / 32                         # the list's stores
+              + supply_copy)
+    c["supply_issue"] = supply
+    c["issue"] += (tiles * En * L * (VALUE_OPS(cell.D) + DEN_OPS) / 32   # the expansion into register A, and the den
+                   + loads
+                   + steps * 3 * 4                          # a step: arrive, the wgmma, commit/wait (a wait two steps); 4 warps
+                   + supply)
+    c["l2"] += tiles * En * (128 + 32 * sec) + tiles * words * 128
+    c["lists"], c["list_tokens"] = tiles, tiles * En
+    return c
+
+
+def read_tile_cost(cell: Cell, r, coef="high", mask_form=2):
+    """The readout over the box in tiles of r, the G heads' readers together on M."""
+    c = zero()
+    L = math.prod(r)
+    tiles = CTA // L if cell.N >= CTA else cell.N // L
+    P = p_tile(cell.rp, r)
+    n = cell.G * W
+    ER = n * P
+    Em = e_ceil(n, P, 64)
+    ksteps = max(1, L // 16)
+    steps = tiles * Em * ksteps
+    c["steps"] = steps
+    c["tensor"] = steps * STEP
+    c["smem"] += steps * B_READ
+    sec = sectors(r)
+    if coef == "staged":   # layout B: staged by the supply; a warp instruction covers 8 readers' consecutive rows
+        c["smem"] += tiles * ER * ((sum(r) + 4 * (cell.D + 1)) / 128 * LAND + (cell.D + 1) / 4)
+        c["supply_issue"] = tiles * ER * ((cell.D + 1) / 32 + 0.25) + tiles * cell.G * (20 + 2 * (cell.D if mask_form == 2 else 1)) + tiles * ER * 2 / 32
+    else:
+        c["smem"] += tiles * ER * row_lines(r, P) * LDG_LINE_HIGH   # a reader's row: one quad of one warp loads it
+        c["supply_issue"] = tiles * cell.G * (20 + 2 * (cell.D if mask_form == 2 else 1)) + tiles * ER * 2 / 32
+    words = cell.D if mask_form == 2 else 1
+    c["smem"] += tiles * cell.G * words * LDG_SECTOR_LOW * 4
+    kmax = cell.N / L
+    f16 = kmax <= F16_KMAX
+    line = (DV * 2 + 4) if f16 else (DV * 4 + 4)
+    c["drain"] = tiles * ER * line * DRAIN
+    c["adds_lines"] = tiles * ER
+    c["issue"] += (tiles * ER * L * VALUE_OPS(cell.D) / 32
+                   + tiles * ER * (cell.D + 1) / 8          # a reader's row loads: 8 readers a warp instruction
+                   + steps * 3 * 4
+                   + tiles * ER * (1 + 1 / 16)              # the adds: a warp instruction a reader (v2 reds) and its den
+                   + tiles * cell.G * (20 + 2 * words) + tiles * ER * 2 / 32)
+    if coef == "staged":
+        c["issue"] += tiles * ER * ((cell.D + 1) / 32 + 0.25)   # the supply's copies of the readers' bytes
+    c["l2"] += tiles * ER * 32 * sec + tiles * cell.G * words * 128 + tiles * ER * line
+    c["lists"], c["list_tokens"] = tiles * cell.G, tiles * ER
+    c["kmax"], c["f16"] = kmax, f16
+    return c
+
+
+def publish_cost(cell: Cell):
+    """The image a window: the box's state as bf16 into shared memory (stmatrix), the readout's B."""
+    c = zero()
+    leaves = min(CTA, cell.N)
+    c["smem"] = leaves * DV * 2 / 128 * STMATRIX
+    c["issue"] = leaves * DV / 2 / 32 + leaves * DV * 2 / 512    # F2FP pairs, stmatrix.x4 (512 B a warp instruction)
+    return c
+
+
+def add(*cs):
+    out = zero()
+    for c in cs:
+        for k, v in c.items():
+            if isinstance(v, (int, float)) and k in out:
+                out[k] += v
+    return out
+
+
+def binding(c, cell: Cell):
+    """The CTA-window's binding stream, L2 priced at its row (bytes over a cycle an SM at its footprint)."""
+    fp = cell.T * (128 + cell.D * 32 * (1 + cell.G))
+    _, rate, _clk = l2_row(fp)
+    rows = {k: c[k] for k in STREAMS} | {"issue": c["issue"] / ISSUE, "l2": c["l2"] / rate}
+    k = max(rows, key=rows.get)
+    return k, rows[k], rows
+
+
+# ------------------------------------------------------------------------------------------------ the tile rule
+def density_order(p):
+    """Densest first (a side's loop order reversed: its densest level is innermost; a tie keeps the lower level outside,
+    so the higher level is the denser)."""
+    return sorted(range(len(p)), key=lambda l: (-p[l], -l))
+
+
+def grow(cell, box, side, other, coef, mask_form):
+    """A side's tile in its box: free up to the MMA granularity, then a doubling along a level (in the side's density
+    order, the first that does) only while the CTA's binding total falls."""
+    D = cell.D
+    p = cell.wp if side == "fold" else cell.rp
+    cap = FOLD_CAP if side == "fold" else CTA           # a fold tile is within one fold warpgroup's half (its accumulators)
+    t = [1] * D
+    order = density_order(p)
+    cost = (lambda tt: fold_tile_cost(cell, tt, coef, mask_form)) if side == "fold" else \
+        (lambda tt: read_tile_cost(cell, tt, coef, mask_form))
+
+    def free(tt):
+        L = math.prod(tt)
+        if side == "fold":
+            return L < 64
+        if L < 16:
+            return True
+        d = list(tt)
+        # the doubled tile's readers on M still within the granularity
+        for l in order:
+            if d[l] * 2 <= box[l]:
+                d[l] *= 2
+                return cell.G * W * p_tile(p, d) <= 64
+        return False
+
+    # the free phase, densest level first
+    changed = True
+    while changed:
+        changed = False
+        if not free(t):
+            break
+        for l in order:
+            if t[l] * 2 <= box[l] and math.prod(t) * 2 <= cap:
+                t[l] *= 2
+                changed = True
+                break
+    # the priced phase
+    while True:
+        cur = binding(add(cost(t), other), cell)[1]
+        took = False
+        for l in order:
+            if t[l] * 2 > box[l] or math.prod(t) * 2 > cap:
+                continue
+            d = list(t)
+            d[l] *= 2
+            if binding(add(cost(d), other), cell)[1] < cur:
+                t, took = d, True
+                break
+        if not took:
+            return t
+
+
+def fold_box(cell, box):
+    """The folds' split (2026-11-23): along a write-sparse level first, otherwise a write-dense one."""
+    half = list(box)
+    for l in range(cell.D):
+        if box[l] >= 2 and cell.wp[l] < 1.0:
+            half[l] //= 2
+            return half
+    for l in range(cell.D):
+        if box[l] >= 2:
+            half[l] //= 2
+            return half
+    return half
+
+
+def solve(cell, box, coef="high", mask_form=2):
+    """Both sides' tiles in the box, each grown against the other's current cost (two rounds)."""
+    fb = fold_box(cell, box)
+    pub = publish_cost(cell)
+    r = grow(cell, box, "read", add(pub), coef, mask_form)
+    f = grow(cell, fb, "fold", add(pub, read_tile_cost(cell, r, coef, mask_form)), coef, mask_form)
+    for _ in range(2):
+        r = grow(cell, box, "read", add(pub, fold_tile_cost(cell, f, coef, mask_form)), coef, mask_form)
+        f = grow(cell, fb, "fold", add(pub, read_tile_cost(cell, r, coef, mask_form)), coef, mask_form)
+    fc, rc = fold_tile_cost(cell, f, coef, mask_form), read_tile_cost(cell, r, coef, mask_form)
+    tot = add(fc, rc, pub)
+    return {"box": box, "fold_box": fb, "fold_tile": f, "read_tile": r, "fold": fc, "read": rc, "publish": pub, "total": tot,
+            "binding": binding(tot, cell)}
+
+
+def todays_box(cell):
+    to256 = lambda p: [max(1, min(256, round(x * 256))) for x in p]  # noqa: E731
+    wb = [w.bit_length() - 1 for w in cell.widths]
+    c = prefill_carve(wb, to256(cell.wp), [to256(cell.rp)] * cell.G)
+    return [1 << b for b in c["carve_bits"]], c
+
+
+def boxes(cell):
+    leaves = min(CTA, cell.N)
+    for e in product(*[[1 << b for b in range(w.bit_length())] for w in cell.widths]):
+        if math.prod(e) == leaves:
+            yield list(e)
+
+
+def best_box(cell, coef="high"):
+    best = None
+    for e in boxes(cell):
+        s = solve(cell, e, coef)
+        if best is None or s["binding"][1] < best["binding"][1]:
+            best = s
+    return best
+
+
+# ------------------------------------------------------------------------------------------------ registers a thread
+def registers(cell, s):
+    """ESTIMATED from the form (task 2 holds the compiled counts): accumulators, the A fragments in flight and being
+    expanded, the expansion's bytes and floats, the loop's addressing and list."""
+    mb_f = max(1, math.prod(s["fold_tile"]) // 64)
+    acc_f = min(CTA, cell.N) * DV // 256            # the box's state, half a fold warpgroup's 128 threads
+    fold = {"accumulators": acc_f, "A fragments": 3 * 4 * mb_f, "expansion": 4 * cell.D + 12, "addressing, list": 32}
+    read = {"accumulators (two reader blocks)": 64, "A fragments": 3 * 4, "expansion": 2 * cell.D + 8, "addressing, list": 32}
+    return {"fold": fold, "fold_total": sum(fold.values()), "read": read, "read_total": sum(read.values()),
+            "fourth_warpgroup_left": 512 - 2 * sum(fold.values()) - sum(read.values())}
+
+
+# ------------------------------------------------------------------------------------------------ the call, a write head
+def call_us(cell, s):
+    """A write head's floor in us: the CTA-windows over the card, every stream overlapped (the largest)."""
+    cw = cell.ctas * math.ceil(cell.T / W)
+    tot = s["total"]
+    own = {k: (tot[k] / ISSUE if k == "issue" else tot[k]) * cw / SMS / CLOCK / 1e3 for k in STREAMS}
+    fp = cell.T * (128 + cell.D * 32 * (1 + cell.G))
+    _, rate, clk = l2_row(fp)
+    dev = {"l2": tot["l2"] * cw / (rate * SMS * clk) / 1e3,
+           "hbm": (cell.T * (2 * DV + sum(cell.widths) + 4 * cell.D) + cell.G * cell.T * (sum(cell.widths) + 4 * cell.D))
+           / (HBM_READ[0] * SMS * HBM_READ[1]) / 1e3}
+    rows = own | dev
+    k = max(rows, key=rows.get)
+    sus = {kk: v * CLOCK / SUSTAINED for kk, v in own.items()} | dev
+    ks = max(sus, key=sus.get)
+    return {"us": rows[k], "binding": k, "rows": rows, "us_sustained": sus[ks], "binding_sustained": ks}
+
+
+# ------------------------------------------------------------------------------------------------ the mask pass's two forms
+def mask_forms(cell, s):
+    """Bytes a token a side (a read head each), per call, against the routing rows' bytes; the HBM floor of each pass;
+    the carry's cost a (tile, window). Form 1: a line a tile of the whole leaf space, N / E bits a token a side (E the
+    tile's leaves); form 2: a range word a (level, range), sum_l w_l / t_l bits a token a side."""
+    f, r = s["fold_tile"], s["read_tile"]
+    Ef, Er = math.prod(f), math.prod(r)
+    f1 = {"write": cell.N / Ef / 8, "read_per_head": cell.N / Er / 8}
+    f2 = {"write": sum(w / t for w, t in zip(cell.widths, f)) / 8, "read_per_head": sum(w / t for w, t in zip(cell.widths, r)) / 8}
+    masks_in = sum(cell.widths) / 8 * (1 + cell.G)
+    rows = (sum(cell.widths) + 4 * cell.D) * (1 + cell.G)
+    out = {"routing_rows_bytes_a_token": rows, "masks_in_bytes_a_token": masks_in}
+    for name, fm in (("form1", f1), ("form2", f2)):
+        per_tok = fm["write"] + cell.G * fm["read_per_head"]
+        byts = cell.T * (per_tok + masks_in)
+        out[name] = {"bytes_a_token_write": fm["write"], "bytes_a_token_read_head": fm["read_per_head"],
+                     "bytes_a_token": per_tok, "footprint_MB": cell.T * per_tok / 1e6,
+                     "pass_us": byts / (HBM_WRITE[0] * SMS * HBM_WRITE[1]) / 1e3,
+                     "carry_read_a_tile_window_bytes": (cell.D if name == "form2" else 1) * W / 8,
+                     "carry_and_a_tile_window_warp_instr": (cell.D - 1 if name == "form2" else 0) + (cell.D if name == "form2" else 1)}
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ the cells
+def cells():
+    out = [
+        ("design: (256,256) alt 64K, 1 read head", (256, 256), "alt", 1, 65536),
+        ("(256,256) alt 64K, 8 read heads", (256, 256), "alt", 8, 65536),
+        ("(256,256) sparse 64K, 1 read head", (256, 256), "sparse", 1, 65536),
+        ("(256,256) sparse 64K, 8 read heads", (256, 256), "sparse", 8, 65536),
+        ("(256,256) dense 64K, 1 read head", (256, 256), "dense", 1, 65536),
+        ("(64,64,16) alt 64K, 1 read head", (64, 64, 16), "alt", 1, 65536),
+        ("(64,64,16) sparse 64K, 1 read head", (64, 64, 16), "sparse", 1, 65536),
+        ("(16,16,16,16) alt 64K, 1 read head", (16, 16, 16, 16), "alt", 1, 65536),
+        ("(16,16,16,16) sparse 64K, 1 read head", (16, 16, 16, 16), "sparse", 1, 65536),
+        ("design at 16K", (256, 256), "alt", 1, 16384),
+        ("design at 256K", (256, 256), "alt", 1, 262144),
+    ]
+    return [(n, *make_cell(n, w, k, G, T)) for n, w, k, G, T in out]
+
+
+def run():
+    """Every cell's row: the box the cost model picks against today's carve's box, the tiles, the call's microseconds,
+    the window's streams, the registers and the mask pass's two forms."""
+    rows = []
+    for name, cell, kind in cells():
+        tb, _ = todays_box(cell)
+        s_today = solve(cell, tb)
+        s_best = best_box(cell)
+        s_low = solve(cell, s_best["box"], coef="low")
+        s_f1 = solve(cell, s_best["box"], mask_form=1)
+        mf = mask_forms(cell, s_best)
+        cu, cu_today_box, cu_low, cu_f1 = call_us(cell, s_best), call_us(cell, s_today), call_us(cell, s_low), call_us(cell, s_f1)
+        rows.append({
+            "cell": name, "T": cell.T, "G": cell.G, "widths": cell.widths,
+            "todays_carve_box": tb, "best_box": s_best["box"], "fold_box": s_best["fold_box"],
+            "fold_tile": s_best["fold_tile"], "read_tile": s_best["read_tile"],
+            "todays_box_tiles": (s_today["fold_tile"], s_today["read_tile"]),
+            "carry_us": cu, "carry_us_todays_box": cu_today_box["us"], "carry_us_coef_low": cu_low["us"],
+            "carry_us_mask_form1": cu_f1["us"],
+            "cta_window": {k: round(v, 1) for k, v in s_best["total"].items() if isinstance(v, float)},
+            "fold": {k: round(v, 2) for k, v in s_best["fold"].items() if isinstance(v, (int, float))},
+            "read": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in s_best["read"].items()},
+            "kmax": s_best["read"]["kmax"], "f16": s_best["read"]["f16"],
+            "registers": registers(cell, s_best),
+            "mask": mf,
+        })
+    return rows
+
+
+if __name__ == "__main__":
+    print(json.dumps(run(), indent=1, default=str))

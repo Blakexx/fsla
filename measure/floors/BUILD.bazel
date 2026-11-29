@@ -9,7 +9,7 @@ the work's; `tests/unit/test_floor_gate.py` holds the macro's arguments, the wor
 floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
-load("//bazel:defs.bzl", "tree_part")
+load("//bazel:defs.bzl", "pytest_tier", "tree_part")
 load("//bazel:floor.bzl", "kernel_floor")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
@@ -22,6 +22,28 @@ py_library(
     srcs = glob(["*_work.py"]) + ["entmax_plan.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
+)
+
+#: THE CARRY'S DESK MODEL (docs/architecture/hopper-carry.md, "DESK MODEL"): the cells, the box the one cost model picks and
+#: each side's execution tile (`desk.py`), the CTA's layout (`refine.py`), the two supply layouts (`layouts.py`) and today's
+#: carve ported for comparison (`carve.py`); the reference the carve's C++ work function reproduces cell for cell
+py_library(
+    name = "carry_model",
+    srcs = glob(
+        ["carry_model/*.py"],
+        exclude = ["carry_model/test_*.py"],
+    ),
+    imports = ["carry_model"],
+    visibility = ["//visibility:public"],
+)
+
+#: the desk model's checks, a member of the gate (`//:gate`): the port of today's carve against the header's proofs and the
+#: unit tests' hand cases (`test_carve.py`); the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`)
+pytest_tier(
+    name = "carry_model_test",
+    size = "small",
+    data = ["//:tree"],
+    tests = ["measure/floors/carry_model"],
 )
 
 #: every floor gate of this package: the gate's (`//:gate`)

@@ -1,5 +1,7 @@
 # `carry/carry_kernel.cuh` — the carry's device code
 
+SUPERSEDED BY [the carry's 2026-11-29 form](../../architecture/hopper-carry.md#the-cta) (2026-11-29): the CTA is two folds, a readout and a light supply holding the schedule, with no drain warps ([the readout's adds](../../architecture/hopper-carry.md#output-adds)); the coefficients are register A on both sides and the values and the image B ([the fold's operands](../../architecture/hopper-carry.md#fold-operands)); there are no groups. The roles, registers, sets and operands below are the code's, which still implements them; this page states the code.
+
 Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE SKELETON
 ([`KERNEL_STANDARDS.md` section 19](../../KERNEL_STANDARDS.md#s19)) of the design
 [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md): every role with its registers, its
@@ -101,8 +103,8 @@ groups ([`carry_groups.md`](carry_groups.md)); the coefficients are a round's by
   stage's 2,560 bytes, the eight 40 KB, a slot written by its stage's copies and read by its expansion, and written
   again by the stage two later, which is issued behind that expansion. A coefficient tile's warp
   writes it a chunk of a round and the chunk's steps read it, so the next expansion stands behind those steps' wait
-  (NOT BUILT: the steps; the one tile is the form the owner took,
-  [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#what-a-cta-makes)).
+  (NOT BUILT: the steps; the one tile was the form the owner took on 2026-11-25, gone with the coefficient tile,
+  [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#what-the-form-overrides)).
 - <a id="supply"></a>THE FOLD'S SUPPLY, built: a fold warp lists its sets' live tokens and fetches their value lines.
   A SET is one leaf group of the fold's box, a group a level ([`carry_groups.md`](carry_groups.md#sets)); a fold holds
   `fold_sets` of them, a power of two. THE WARPS' SHARES ARE THE CARVE'S, NOT THE DATA'S: with four sets or more a

@@ -80,8 +80,9 @@ Where one GEMM's fp32 accumulator is the next GEMM's A operand IN THE SAME WARPG
 its layout in place and narrowing the type — no store, no shuffle. Where the next GEMM is another role's, the
 accumulator is narrowed as it is stored to shared memory, and the other role reads it there through the step's
 descriptor: never moved between roles in registers. (The rule's two cases are the two kernels': the intra's P, relaid
-in place as its value step's A -- RULED 2026-11-29, the intra follows FA3; and the carry, every operand of whose steps
-is in shared memory -- RULED 2026-11-29, `docs/architecture/hopper-carry.md#fold-operands`.)
+in place as its value step's A -- RULED 2026-11-29, the intra follows FA3; and the carry, whose folds' state is
+published as the image the readout steps as its B from shared memory, its own A the readers' coefficients in its
+registers -- RULED 2026-11-29, `docs/architecture/hopper-carry.md#readout-form`.)
 - FA2: `flash_fwd_kernel.h:378-380` (`make_tensor(rP.data(), convert_layout_acc_Aregs<TiledMma>(rP.layout()))` → `gemm_rs`); the layout math `utils.h:199-211`.
 - FA3: `hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp:1156-1160` (same, plus an explicit register permute for fp8, and a documented fallback through SMEM when the register-sourced GMMA is unavailable, `:1161-1162`).
 FSLA: the intra's P is the first case -- unbuilt; the carry is the second: the fold's fp32 accumulators narrowed to
@@ -834,13 +835,15 @@ method is a procedure with a gate, not a memory.
    the data's alone -- the liveness words and unions, each sparse level's lists (tokens in order, ranks, boundaries,
    totals), the per-token factor products -- and nothing of a card's: no exponent, no coefficient in an operand's
    format, no layout offset. What a card's step needs beyond the entry it forms where it expands the byte, once at
-   the outermost level its inputs allow (item 2). ON HOPPER (amended 2026-11-13, twice; 2026-11-15; 2026-11-24) NO PASS HANDS THE CARRY A LIST OR AN
-   OPERAND: the mask-preparation pass reads each side's masks once and writes each side's leaf groups' mask words and counts, which the carry reads blind
-   (`docs/architecture/mask-preparation.md#the-mask-preparation-pass`), and THERE IS NO GATHER PASS (Blake, 2026-11-25: "if
+   the outermost level its inputs allow (item 2). ON HOPPER (amended 2026-11-13, twice; 2026-11-15; 2026-11-24; 2026-11-29) NO PASS HANDS THE CARRY A LIST OR AN
+   OPERAND: the mask-preparation pass reads each side's masks once and writes, keyed by the carry's execution tile, a
+   line a tile or per-level range words the carry ANDs (the form open; `docs/architecture/hopper-carry.md#mask-pass`),
+   which the carry reads blind, and THERE IS NO GATHER PASS (Blake, 2026-11-25: "if
    we can drop the gather that would be great. If it is actually possible to do the in cta scatter loads for both sides
-   it's ideal"): a carry CTA lists its own sets' live tokens from the prepared leaf groups' lines (a set is one line), fetches their value lines by
-   token index straight into shared memory and loads their rows by it (`docs/architecture/hopper-carry.md`,
-   `docs/lab/value_fetch.md`). A coefficient is one carry CTA's alone, and that
+   it's ideal"): a carry CTA compacts each tile's live tokens of a window itself (proposed: its light supply,
+   `docs/architecture/hopper-carry.md#supply`), fetches their value lines by token index straight into shared memory
+   and stages their rows' bytes by it (`docs/lab/value_fetch.md`). There are no leaf groups and no sets (RULED
+   2026-11-29, `docs/architecture/hopper-carry.md#no-groups`). A coefficient is one carry CTA's alone, and that
    CTA forms it where it stages its step's operands (Blake, 2026-11-15: "the expansion is unique to each final cta,
    not something shared. each final cta should own it"). Where the factor products
    and the tile unions then come from is OPEN. RULED AND NOT BUILT: the pass this tree builds emits the heading's
