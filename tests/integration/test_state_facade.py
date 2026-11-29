@@ -58,4 +58,4 @@ def test_a_raw_tensor_is_not_a_state():
     masks, density = fsla.masks_and_density(routes)
     with torch.no_grad(), pytest.raises(TypeError, match="fsla.FSLAState"):
         validate_context(PrefillContext(routes=routes, values=values, masks=masks, density=density,
-                                        state=torch.zeros(1), want_state=True))
+                                        state=torch.zeros(1)))
