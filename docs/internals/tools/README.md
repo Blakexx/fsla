@@ -68,6 +68,7 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 | tool | what it is | called by | writes |
 |---|---|---|---|
 | [`bazel/floor.bzl`](floor.md) | the floor gate (§28): a kernel's work function on its perf cell priced by warpline's floor at the card's rates into the floor and each profiled counter's band, the bound written by a build action and judged by warpline over its stamped and profiled run manifests | `kernel_floor` in `measure/floors/BUILD.bazel`, a kernel each; `//measure/floors:floor` in `//:gate` | `<name>_bound.json` |
+| [`bazel/perf_run.bzl`](floor.md#the-runs) | a perf-cell row: a library kernel's perf-cell runs as one device action routed by its needs (sm_90a, the device and its counters), its runs a sample directory the store step stores | `perf_run` in `measure/floors/BUILD.bazel` (`bazel build //measure/floors:<name>.perf_run.store`) | the sample directory `<name>.perf_run` (the runs' manifests and records), stored at its label |
 
 `tools/lint/` is its own family with its own page ([`lint.md`](lint.md)): the ratchets, the standards lint and their
 baselines, and the coverage declaration `tools/coverage.json` ([`coverage.md`](coverage.md)).

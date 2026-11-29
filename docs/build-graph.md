@@ -69,8 +69,8 @@ exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
   `@fsla_devtools//bazel:defs.bzl`; `bazel/private/wrappers.bzl` hands each fsla's environment). fsla's own Starlark
   keeps the module's standard layout, held by the gate's `//:starlark_layout`: `bazel/defs.bzl` only re-exports, each
   rule family a file of `bazel/private/` (`headers`, `extension`, `ratify`, `wheels`, `committed`, `dev`, `lints`,
-  `contract`, `wrappers`, and `common` for what they share); the CUDA rule, the arm families, the lab and the floor are
-  `bazel/cuda.bzl`, `arms.bzl`, `lab.bzl` and `floor.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
+  `contract`, `wrappers`, and `common` for what they share); the CUDA rule, the arm families, the lab, the floor and the perf-cell row are
+  `bazel/cuda.bzl`, `arms.bzl`, `lab.bzl`, `floor.bzl` and `perf_run.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
   fsla-devtools; the front door overrides that pin with the checkout it found, in an rc file of this workspace's own
   (`--override_module`), so a change made there is the one the graph runs. A machine with no checkout fetches one at
   the pin (the stub, `bazel/front_door.py`; CI's runner too), so every graph runs on an override and `MODULE.bazel.lock` is

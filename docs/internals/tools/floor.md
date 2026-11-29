@@ -1,4 +1,4 @@
-# `bazel/floor.bzl` — the floor gate
+# `bazel/floor.bzl`, `bazel/perf_run.bzl` — the floor gate and its runs
 
 KERNEL_STANDARDS [§28](../../KERNEL_STANDARDS.md#s28) prices a kernel at the largest of its floors and reds a time above 1.15x
 of it, and a phase that idles the binding stream; the CONSTITUTION's performance targets price every kernel against floors.
