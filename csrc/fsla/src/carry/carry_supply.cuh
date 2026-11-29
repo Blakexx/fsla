@@ -27,13 +27,6 @@ constexpr int kPlaceHeadShift = 10;
 //: FIXED by the table's word, no card's fact: a level's copy kind is 0 (a 4-byte copy), `kKindEight` (8 bytes) or its count of 16-byte copies
 constexpr std::uint32_t kKindEight = 0x100u;
 
-//: A SIDE'S FEED, what a ring's level table is written from, packed: a level's tile bits, its tiles' grid bits and its box's first digit a byte each,
-//: its staged place 16 bits, and the side's tiles -- see docs/internals/carry/carry_supply.md#feed
-struct Feed {
-  std::uint32_t bits, grid, stage0, stage1, first;
-  int tiles;
-};
-
 //: THE SIDE'S HEADS, read where used: its heads a batch, the read heads a write head (1 for the fold), the CTA's write batch-head and its first side head
 //: of the batch
 template <bool kFold>
@@ -50,27 +43,13 @@ __device__ __forceinline__ int write_head(const ce::CarryArgs& a) {
   return static_cast<int>(blockIdx.z) * a.write_heads + static_cast<int>(blockIdx.y);
 }
 
-__device__ __forceinline__ int byte_of(std::uint32_t packed, int l) {
-  return static_cast<int>((packed >> (8 * l)) & 0xFFu);
-}
-
-__device__ __forceinline__ Feed feed_of(const Place& p, const Tiling& t) {
-  Feed f{};
+//: LEVEL `l`'S ENTRY of a fact a level, `l` a lane's: a select a level, so no fact is indexed at run time (local memory) -- see
+//: docs/internals/carry/carry_supply.md#table
+__device__ __forceinline__ int level_pick(const int (&v)[kLevels], int l) {
+  int out = 0;
 #pragma unroll
-  for (int l = 0; l < kLevels; ++l) {
-    f.bits |= static_cast<std::uint32_t>(t.bits[l]) << (8 * l);
-    f.grid |= static_cast<std::uint32_t>(t.grid[l]) << (8 * l);
-    f.first |= static_cast<std::uint32_t>(p.first[l]) << (8 * l);
-  }
-  f.stage0 = static_cast<std::uint32_t>(t.stage[0]) | static_cast<std::uint32_t>(t.stage[1]) << 16;
-  f.stage1 = static_cast<std::uint32_t>(t.stage[2]) | static_cast<std::uint32_t>(t.stage[3]) << 16;
-  f.tiles = t.tiles;
-  return f;
-}
-
-__device__ __forceinline__ int stage_of(const Feed& f, int l) {
-  const std::uint32_t pair = l < 2 ? f.stage0 : f.stage1;
-  return static_cast<int>((pair >> (16 * (l & 1))) & 0xFFFFu);
+  for (int m = 0; m < kLevels; ++m) out = m == l ? v[m] : out;
+  return out;
 }
 
 //: A 64-BIT ADDRESS FROM ITS TWO WORDS as the level table holds it
@@ -87,23 +66,24 @@ __device__ __forceinline__ void store_address(ops::SmemAddr at, std::uintptr_t p
 //: from -- the rows plane, the range words of the CTA's first side head, a range's stride of them, and the level's place in a tile's index and in the
 //: box -- see docs/internals/carry/carry_supply.md#table
 template <bool kFold>
-__device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Feed& f,
+__device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place& p, const Tiling& t,
                                             ops::SmemAddr table) {
   const int l = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
   if (l < kLevels) {
     const bool in = l < a.levels;
-    const int bits = byte_of(f.bits, l), width = in ? a.width_bits[l] : 0;
+    const int bits = level_pick(t.bits, l), grid = level_pick(t.grid, l),
+              width = in ? a.width_bits[l] : 0;
     const std::int64_t region = a.layout.region[(kFold ? kLevels : 0) + l];
     const bool masked = in && region >= 0;
     const int ranges = (1 << width) >> bits;
     //: a tile's index holds the levels' places along the box, level 0 the most significant
     int shift = 0;
 #pragma unroll
-    for (int m = 0; m < kLevels; ++m) shift += m > l ? byte_of(f.grid, m) : 0;
+    for (int m = 0; m < kLevels; ++m) shift += m > l ? t.grid[m] : 0;
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
     store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[kFold ? 1 : 0][l]));
     ops::store_shared_u64(at + kFactsAt, 1u << width,
-                          static_cast<std::uint32_t>(in ? stage_of(f, l) : 0));
+                          static_cast<std::uint32_t>(in ? level_pick(t.stage, l) : 0));
     ops::store_shared_u64(at + kFactsAt + 8,
                           bits >= 4   ? 1u << (bits - 4)
                           : bits == 3 ? kKindEight
@@ -115,10 +95,10 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Feed& 
                       + 4
                             * static_cast<std::uintptr_t>(plan::carry_range_word(
                                 a.layout.words, ranges, write_head(a) * group_of<kFold>(a), 0, 0)));
-    ops::store_shared_u64(at + kPlaceAt,
-                          static_cast<std::uint32_t>(shift | byte_of(f.grid, l) << 8 | bits << 16
-                                                     | byte_of(f.first, l) << 24),
-                          static_cast<std::uint32_t>(4 * a.layout.words));
+    ops::store_shared_u64(
+        at + kPlaceAt,
+        static_cast<std::uint32_t>(shift | grid << 8 | bits << 16 | level_pick(p.first, l) << 24),
+        static_cast<std::uint32_t>(4 * a.layout.words));
   }
 }
 
@@ -327,14 +307,14 @@ __device__ __forceinline__ void supply_role(const ce::CarryArgs& a, const Place&
     if (share.ring != warp) return;
     const ops::SmemAddr table =
         base + static_cast<ops::SmemAddr>(kTablesAt + warp * kLevels * kLevelCopyBytes);
-    level_facts<true>(a, feed_of(p, p.fold), table);
+    level_facts<true>(a, p, p.fold, table);
     supply_ring<true>(a, p.fold.tiles, warp, share.first_tile, share.tile_step, share.shared,
                       base + static_cast<ops::SmemAddr>(kFoldRingsAt + warp * kSlots * kFoldSlot),
                       table, bars);
   } else if (warp == kReadRole) {
     const ops::SmemAddr table =
         base + static_cast<ops::SmemAddr>(kTablesAt + kReadRole * kLevels * kLevelCopyBytes);
-    level_facts<false>(a, feed_of(p, p.read), table);
+    level_facts<false>(a, p, p.read, table);
     supply_ring<false>(a, p.read.tiles, kReadRole, 0, 1, false, base + kReadRingAt, table, bars);
   }
 }

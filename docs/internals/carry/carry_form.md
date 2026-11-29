@@ -21,7 +21,8 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   pieces on 8 bank groups: conflict-free; the fold's step reads them through its descriptor. (ii) A SLOT'S STAGED ROWS: the supply's 4-, 8- and
   16-byte copies write a lane a token, 32 rows an instruction at the 288-byte pitch; an asynchronous copy's wavefronts are the global lines it
   reads ([`../../KERNEL_STANDARDS.md` section 22](../../KERNEL_STANDARDS.md#s22) item 8, sm_86's calibration: a line a lane 32 of an ideal 4),
-  so each of these instructions is 32 whatever the pitch or a swizzle, and no pitch buys the supply a wavefront. The pitch is the consumers'
+  so each of these instructions is 32 whatever the pitch or a swizzle, and no pitch buys the supply a wavefront -- on sm_86; THE H100'S IS NOT
+  MEASURED (a counters row of the supply's harness reads it, written with its device rows). The pitch is the consumers'
   reads' to choose, their expansion's, NOT BUILT; until then it is the row's bytes, 16-byte aligned for the 16-byte copies. (iii) A
   SLOT'S PLACES: the supply's `lay` stores at the data's ranks, the owner's one exception ([`carry_list.md`](carry_list.md#lay)); the slot's close
   reads 32 consecutive places an instruction (a lane's two tokens' rows, from which the value lines and staged rows are copied):

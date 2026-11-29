@@ -10,10 +10,11 @@ Mirrors `csrc/fsla/src/common/atoms/address.cuh`, a concern of the baseline oper
   emits none for). The caller owns the 32-bit bound. The base is asserted GLOBAL, because a generic pointer turns a
   reduction into an atomic read-modify-write and every gathered load into a generic one. (no shipped caller)
 
-- <a id="gather-wide"></a>`gather_wide(base, index, stride)`: a gathered row's address by its index, `base + index * stride` as ONE
-  widening multiply-add (`mad.wide.u32`, one `IMAD.WIDE.U32`): the index and the stride 32 bits each, their product 64, so no plane
-  bound beyond the 32-bit index. Where the stride is the call's and the index a token's row, it replaces a 32-bit offset's multiply and
-  `gather_ptr`'s 64-bit add (3 instructions) by one. The base is asserted GLOBAL, as `gather_ptr`'s. Its caller: the carry's supply
+- <a id="gather-wide"></a>`gather_wide(base, index, stride)`: a gathered row's address by its index, `base + index * stride` as one
+  widening multiply-add (`mad.wide.u32`): the index and the stride 32 bits each, their product 64, so no plane bound beyond the
+  32-bit index. ptxas splits it on sm_90a: a wide multiply and the 64-bit add (3 instructions), by a stride of 128 the two shifted
+  adds (2) ([`../../tools/budgets.md`](../../tools/budgets.md#prices)) -- the price of a 32-bit offset's multiply and
+  `gather_ptr`'s add, without its bound. The base is asserted GLOBAL, as `gather_ptr`'s. Its caller: the carry's supply
   ([`../../carry/carry_supply.md`](../../carry/carry_supply.md#copies)).
 
 - <a id="t"></a>`pin_address(p)`: a base the compiler must keep rather than re-derive. Under register pressure a

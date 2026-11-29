@@ -20,6 +20,9 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   THE OPERAND STARTS ON A 1,024-BYTE BOUNDARY: the descriptor's base offset is left zero, and the lab reads rows at
   a boundary only. The layout is read off the vendor's public library, and the lab holds it: A STEP COMPUTES FROM SUCH
   ROWS WHAT IT COMPUTES FROM BRICKS, in the same 27.6 cycles ([`../../../lab/step_swizzle.md`](../../../lab/step_swizzle.md)).
+  `step_group_piece(at, m)`: the same place in row `m` of an 8-row group, `at` the group's first row's piece: a row on an 8-row
+  boundary has no turn of its own, so row `m`'s is `m`, an XOR and a displacement of `at` for a constant `m` (the carry's value
+  lines, [`../../carry/carry_values.md`](../../carry/carry_values.md#copies)).
 
 - <a id="edges"></a>`steps_fence()`, `steps_commit()`, `steps_wait<InFlight>()`, `step_hold(r)`: a group of steps is
   issued behind a fence (the registers the group reads are written before it), committed, and waited for; a register

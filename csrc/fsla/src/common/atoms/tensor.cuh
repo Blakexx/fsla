@@ -43,6 +43,13 @@ __device__ __forceinline__ SmemAddr step_row_piece(SmemAddr row, uint32_t piece)
   return row + ((piece ^ ((row >> 7) & 7u)) << 4);
 }
 
+//: A PIECE'S PLACE IN ROW `m` OF AN 8-ROW GROUP under that swizzle, `at` the group's first row's piece (`step_row_piece` of a row on an 8-row
+//: boundary): the turn is `m`'s alone, so a constant `m` is an XOR and a displacement -- see docs/internals/common/atoms/tensor.md#rows
+__device__ __forceinline__ SmemAddr step_group_piece(SmemAddr at, uint32_t m) {
+  constexpr uint32_t kPieceBytes = 16, kRowBytes = 128;
+  return (at ^ (m * kPieceBytes)) + m * kRowBytes;
+}
+
 //: THE EDGES OF A GROUP OF STEPS -- see docs/internals/common/atoms/tensor.md#edges
 __device__ __forceinline__ void steps_fence() {
   asm volatile("wgmma.fence.sync.aligned;" ::: "memory");

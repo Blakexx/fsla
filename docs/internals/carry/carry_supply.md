@@ -7,8 +7,8 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
 - <a id="warps"></a>THE WARPS (`supply_role`): warp 0 fills fold ring 0 (both folds' where they share the tiles,
   [`carry_form.md`](carry_form.md#share)), warp 1 fold ring 1 (where the folds alternate them), warp 2 the readout's ring; warp 3 holds
   no ring.
-- <a id="feed"></a>A SIDE'S FEED (`Feed`, `feed_of`): the side's tiling and the box's first digits, packed a byte a level, the staged
-  places 16 bits a level, read once into the ring's level table (below); the ring holds only the side's tile count. The side's heads,
+- <a id="feed"></a>A SIDE'S FACTS: the side's tiling and the box's first digits are read once into the ring's level table (below), a
+  lane its level's by a select a level (`level_pick`, so no fact is indexed at run time); the ring holds only the side's tile count. The side's heads,
   the read heads a write head and the CTA's heads are read where used (`heads_of`, `group_of`, `write_head`: the grid's y is the write
   head, z the batch).
 - <a id="table"></a>THE LEVEL TABLE (`kTablesAt`, a ring's 4 levels, a level's entry 80 bytes on, its offsets `kScalesAt` to `kPlaceAt`):
@@ -38,9 +38,8 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   bytes on the tile's digits by a 4-, 8- or 16-byte copy a chunk and the row's scale by a 4-byte one. Every source is its plane's base and
   the row by its stride, one widening multiply-add (`gather_wide`): a plane may pass 2^32 bytes, a row index may not.
 - <a id="registers"></a>ITS REGISTERS: BUILT AT 72 A THREAD, the readout lowered to 88 (176 / 88 / 72 fills the multiprocessor's 65,536), no
-  stack frame. A lane's two rows held through the slot's copies, and the value lines' 16 copies unrolled, spilled 12 to 16 bytes until the
-  lines' places came by a shuffle within each 8-lane group (an immediate lane: the 8 source lanes no longer held) and the ring dropped its
-  feed for the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's
+  stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
+  held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's
   bookkeeping alone: the copies are what the price left out. The readout at 88 is its build's to prove (NOT BUILT).
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (KERNEL_STANDARDS sections 19, 29; a slot of 64 listed tokens, the design
   cell, warp instructions): about 140 a slot, 2.2 a listed token -- the (tile, window)'s words and listing about 25, the lay about 30, the

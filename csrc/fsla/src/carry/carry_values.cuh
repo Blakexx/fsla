@@ -39,13 +39,14 @@ __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32
   const void* const from = ops::gather_ptr(values, static_cast<std::uint32_t>(piece * kPieceBytes));
   //: the group's first row and the lane's piece in it: a row's swizzle is its place's low 3 bits, `m`
   const ops::SmemAddr at =
-      rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes64 + piece * kPieceBytes);
+      ops::step_row_piece(rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes64),
+                          static_cast<std::uint32_t>(piece));
 #pragma unroll
   for (int h = 0; h < kHalves; ++h) {
 #pragma unroll
     for (int m = 0; m < kGroupLanes; ++m) {
-      const ops::SmemAddr to = (at ^ static_cast<ops::SmemAddr>(m * kPieceBytes))
-                               + static_cast<ops::SmemAddr>(h * kHalf + m * kRowBytes64);
+      const ops::SmemAddr to = ops::step_group_piece(at, static_cast<std::uint32_t>(m))
+                               + static_cast<ops::SmemAddr>(h * kHalf);
       const auto line = static_cast<std::uint32_t>(
           __shfl_sync(0xFFFFFFFFu, static_cast<int>(lines[h]), m, kGroupLanes));
       ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, kRowBytes64), true);

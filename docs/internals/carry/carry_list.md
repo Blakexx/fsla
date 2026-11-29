@@ -19,9 +19,8 @@ fine then right? the conflicts are minor, its not a lot of traffic, and a small 
   slot takes a span of the listing at a time, so a lane's `rest` (its word left to lay) and `rank` (the rank of its next
   token) carry from span to span. A TRIP stores one token a lane, its lowest left; the trips are the most tokens a lane has
   in the span (a warp reduction, `__reduce_max_sync`), so no trip votes, and a lane with none left stores nothing
-  (`store_shared_u16_if`). The word is held bit-reversed, its lowest token the highest bit, so a trip is the bit's place
-  (`last_set`), the token as the lane's last token less it, the store at the lane's first place on by the trip, and the
-  bit cleared: 12 instructions a trip in the supply's build. THE ACCESS TABLE: a trip's 32 lanes store at their ranks' places, which the data picks: two lanes
+  (`store_shared_u16_if`). The word is held bit-reversed so a trip finds its lowest token with
+  one bit search from the top, the trip's price in the supply's build 12 instructions. THE ACCESS TABLE: a trip's 32 lanes store at their ranks' places, which the data picks: two lanes
   meet on a bank where their places are 64 apart or share a word -- at worst 16 lanes a bank with every word full. NOT
   MEASURED: the store's wavefronts (the exception above). A slot's close loads the places 32
   consecutive an instruction, a lane's two ([`carry_supply.md`](carry_supply.md#copies)): conflict-free.
