@@ -1,17 +1,17 @@
 name: review
 # THE AUTOMATED REVIEW OF A PULL REQUEST (Blake, 2026-11-30: "review is decoupled from the merge queue, through real
-# pull requests"): each PR the agents' GitHub App (fsla-agent) opens from a branch of this repository is reviewed
-# against the repository's standards by claude-code-action; the prompt is fsla-devtools'
-# `fsla_devtools/merge_queue/review.py` at a pinned commit (one prompt for every repository, each with its own
-# standards). It posts ONE comment opening "[automated review]" that names the model, then approves the PR as
-# github-actions[bot] where no finding blocks, else posts a comment review carrying the blocks (it never requests
+# pull requests"; "pull requests are Blake's own identity"): each PR Blake's account opens from a branch of this
+# repository (the agents submit as him) is reviewed against the repository's standards by claude-code-action; the prompt
+# is fsla-devtools' `fsla_devtools/merge_queue/review.py` at a pinned commit (one prompt for every repository, each
+# with its own standards). It posts ONE comment opening "[automated review]" that names the model, then approves the PR
+# as github-actions[bot] where no finding blocks, else posts a comment review carrying the blocks (it never requests
 # changes). The merge queue lands a PR once GitHub's verdict is APPROVED at its head under the ruleset (one approval, a
-# stale one dismissed on push): this review's, or Blake's, whose approval overrides its blocks; a PR that touches
-# `.github/` needs his as its code owner (CODEOWNERS).
+# stale one dismissed on push): this review's. Blake overrides its blocks by his admin bypass, and a PR that touches
+# `.github/` needs his code-owner review (CODEOWNERS), so it too lands only by his hand.
 # A PULL REQUEST CAN NEVER REWRITE ITS OWN REVIEWER (Blake, 2026-11-30): `pull_request_target`, so this definition is
 # always the base branch's, and so is the working directory's checkout; the PR's head is checked out ONLY as files under
 # `pr/` for the reviewer to read -- nothing from it is run, built or installed -- and the reviewer's tools read that
-# checkout alone. THE REVIEW'S TEXT NEVER
+# checkout and the prompt beside it (.review/) alone. THE REVIEW'S TEXT NEVER
 # CARRIES A SECRET: the verdict is written to files, and a step (not the reviewer) scans them for the secrets' values and
 # token shapes before anything is posted; a hit posts nothing and fails the job.
 on:
@@ -34,7 +34,7 @@ env:
 
 jobs:
   review:
-    if: github.event.pull_request.user.login == 'fsla-agent[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.user.login == 'Blakexx' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -70,8 +70,6 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ github.token }}
-          # the App opens the PR, so the action's own check of a human actor lets this one bot through
-          allowed_bots: fsla-agent
           prompt: >-
             Read the file .review/prompt.md (in parts if it is long) and do what the instructions at its top say: review
             the change it gives against the standards it gives. The repository's checkout at the PR's head is the
