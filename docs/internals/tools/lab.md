@@ -592,7 +592,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="pool-fill"></a>[`pool_fill`](../../lab/pool_fill.md)
 - <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
 - <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)
-- <a id="gather-group"></a>`gather_group` (record `data:records/fsla/measure/lab/gather_group.run/20261120T235125Z-9e8e6e00/output.json`)
 - <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
