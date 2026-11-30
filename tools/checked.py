@@ -21,8 +21,7 @@ declarations (`warpline.declare.compare`), on the same notice ledger and the sam
                                     the production gate's form)
     manifest(kernels, rules, ...)   THE STATIC MANIFEST of the kernels under the named rules and of the build's notices (counted under their rows'
                                     rules), warpline's `warpline-manifest/1`; `manifest_text` its file's text
-    judge(manifest, ...)            THE ONE JUDGMENT: a manifest compared with the declarations under fsla's notes: its refusals; `check` the
-                                    two at once
+    judge(manifest, ...)            THE ONE JUDGMENT: a manifest compared with the declarations under fsla's notes: its refusals
     profile_refusal(dump, ...)      the profile rule `shared_wavefronts_excess` on one kernel's SourceCounters dump, its declaration a CTA-window's: its refusal or None
 
 -- see docs/internals/tools/lab.md#hazards"""
@@ -171,11 +170,6 @@ def judge(found, declarations: list, notes: dict[str, str]) -> list:
     """THE ONE JUDGMENT, the production gate's on a manifest: `found` (`manifest`) compared with the loaded `declarations` and
     fsla's `notes` (a line a rule, printed after the checker's fix): the refusals."""
     return checker().declare.compare(found, declarations, notes).refusals
-
-
-def check(kernels: list, rules: Iterable[str], declarations: list, notes: dict[str, str], notices: list | None = None) -> list:
-    """`judge` over the `manifest` of `kernels`, `rules` and `notices`: the refusals."""
-    return judge(manifest(kernels, rules, notices), declarations, notes)
 
 
 def profile_refusal(dump: str, kernel: str, declarations: list, notes: dict[str, str], windows: float | None):

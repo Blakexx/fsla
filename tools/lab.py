@@ -524,12 +524,6 @@ def checker_verdict(built: Built, expected: list[dict], budgeted: set[str]) -> t
             checked.manifest_text(found))
 
 
-def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str]]:
-    """`checker_verdict`'s refusals and kernels with tensor steps, its manifest left."""
-    failures, stepped, _ = checker_verdict(built, expected, budgeted)
-    return failures, stepped
-
-
 def kernels(built: Built) -> dict[str, dict]:
     """Per kernel (demangled): its opcode counts, registers and local bytes."""
     ops: dict[str, Counter] = {}

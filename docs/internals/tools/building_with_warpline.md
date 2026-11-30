@@ -42,9 +42,9 @@ a host reference (`Bench::check`, KERNEL_STANDARDS 29.8). Its row's record keeps
 (`static/<file>`), and REFUSES a part harness whose manifests hold none of its kernels (`tools/lab.py`'s `unmanifested`, held by
 `tests/unit/test_lab_stepped.py`), as it refuses a composed kernel's row with no traced row (`untraced`).
 
-The fold's harness runs the composed CTA at depth 2 on a plan the host writes: three plans checked over 4 windows each (the design
-plan, a fold tile of 16 x 16, a box of 2 x 256), the readout's tracer copying each window's image so the host compares it with the
-oracle's state as of the window's start; then the design plan over 256 windows, plain and stamped.
+The fold's harness checks the library's image against the oracle's state on its checked plans and runs the design plan plain and
+stamped ([`docs/lab/carry_fold.md`](../../lab/carry_fold.md)): the checked rows hold the component correct, the twins are the
+loop's step 5.
 
 ## <a id="price"></a>4. Price from SASS
 
