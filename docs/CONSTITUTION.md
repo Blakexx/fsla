@@ -141,10 +141,7 @@ declared never detected was cause I couldn't think of a good way to do it. This 
 should be outside the masks ... They need not be coupled, and are independent variables really"; "just density is fine
 initially"). It chooses a LAYOUT among forms that are all exact, through `uniform_switch`, once a call ("switching
 uniformly to precomputed things defined for those patterns"). It changes no result while the masks keep their
-guarantee (R24), and nothing else measured keys a path but THE OUTPUT LINE'S WIDTH: the piece count of the carve
-and the call's live digits picks f16 or fp32 for the sum across CTAs (R17; Blake, 2026-11-28: "b seems fine"), a
-deterministic count rather than a tuned cutoff on a statistic, both forms inside the family's accepted error class and
-each gated by forcing it. A BYTE OF 255 IS THE DENSE FLAG: that level-side is computed with
+guarantee (R24), and nothing else measured keys a path. A BYTE OF 255 IS THE DENSE FLAG: that level-side is computed with
 every digit live and its mask is never read (Blake, 2026-11-24: "a flag that says \"this is all dense\" that we can read
 to skip loading those masks for the OR, and also to skip producing those masks"; "It's fine if we mark something as
 dense when it's possible it's like 99.99 due to rounding"). Where a level-side's declared activation cannot make exact
@@ -245,7 +242,7 @@ A Python-package user never registers an arm. The shipped set is the arms each f
 <a id="r17"></a>
 ## R17. One family, one form a component
 
-The choice of the output line on the device, a call at a time, stands ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)); the piece count `K_max = prod_l B_l / min(g_l, e_l)` below takes a level's group `g_l`, which the carry's design does not have, so the count is to be derived from the box without groups (owed).
+THE OUTPUT LINE IS FP32 (Blake, 2026-11-30: "lets start fp32, with the fp16 as a known follow up if needed"): a CTA's partials and its adds across CTAs are fp32, with no per-channel bound, no state-carried `max|S|`, no growth input from the producer and no line choice on the device; an f16 line is a follow-up, taken only if a measurement shows the output's adds bind. NOT YET SO in the carry, whose rewrite deletes them: its work function's line choice and the piece count it is made from (`carry_work.h`'s `f16` and `kmax`), the plan record's field the planning launch writes, the readout's switch on it (`carry_read.cuh`, the f16 case refused by name) and `CarryArgs`' `bound` and `growth` pointers, which nothing writes.
 
 Operands are the bf16 family (Blake, 2026-11-09). Every level's rows, either side, dense or sparse, are u8 unit-max
 with the row's fp32 scale; THE VALUES ARE RAW BF16, `v_proj`'s output as it is, with no scale a token and no unit-max
@@ -264,20 +261,10 @@ that always fits (`r` in [-0.5, 0.5]), saved privately by the producer's autogra
 reads the support (`p != 0`) from the bytes alone; the op's operands are unchanged (Blake, 2026-11-27: "it can save
 its lo for the backward when gradient is on right?"; 2026-11-28: "ok"; the signed form at 254, 2026-11-30: "ok",
 replacing the shifted unsigned form, whose +0.5 shift mapped an exact zero to lo 128). The output's sum is
-fp32 inside a CTA, and ACROSS CTAS fp32, or f16 -- a CTA adds its own partials in fp32 and issues ONE f16 line a
-token, scaled by a power of two from a PER-CHANNEL BOUND, `max|S_entry, ch| + growth[ch]` (Blake, 2026-11-28: "the
-form is just max|s| + growth as the bound then?"): `max|S|` carried with the state a (batch, head, channel), kept by
-each CTA's per-channel atomic max at write-back, and `growth[ch]` the sum over the segment's tokens of `|v[t, ch]|`
-times the token's largest write coefficient, an fp32 `[B, H_w, d_v]` input the producer emits a segment. THE WIDTH IS
-CHOSEN ON THE DEVICE A CALL AT A TIME (Blake, 2026-11-28: "b seems fine"): every CTA computes the same piece count
-`K_max = prod_l B_l / min(g_l, e_l)` from its carve and the call's live digits and takes f16 where it is at most about
-150, fp32 above; the carve writes the choice where the finish reads it, and the host allocates the sum's buffer at fp32
-size, so no launch or graph capture depends on a device value. No scale pass, no panel a group and no pass that merges
-them, no switch of precision by card; each width a form gated by forcing it. A finish step divides `num` by `den` once
+fp32 inside a CTA and ACROSS CTAS (the ruling above): a CTA adds its own partials in fp32 and its adds across CTAs are
+fp32, by the widest vector reduction the channel span allows. A finish step divides `num` by `den` once
 and the op returns `y` in bf16, as FlashAttention does (Blake, 2026-11-28: "it needs to compute that anyway, and hand
-back bf16 i guess"). MODELLED on one cell (carry-alt-k4-256x256-T65536; a dense read side and
-wider levels are not): one f16 line a CTA of 512 leaves costs 0.083% a token at the median, 0.40% at most,
-against the family's own 0.115% (recorded 2026-11-09 and 2026-11-11: the fp64 recurrence on the formatted operands, rounded only where the family's kernels round, the median and the 99th percentile a token). The state reaches the readout through its
+back bf16 i guess"). The state reaches the readout through its
 IMAGE in shared memory, stored once a window, WHETHER THE TWO SIDES' CARVES DIFFER OR ARE EQUAL (Blake, 2026-11-11;
 amended 2026-11-13): laid across the fold's sparse digits
 where they differ and along one sparse digit's dense digits where they are equal, the readout the same. A readout
@@ -397,8 +384,7 @@ in the same scale format, and thats what the op uses".
 The prefill's device plan below names the groups and the fold's split; the carry's design is the box the one cost model picks ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) and each side's execution tile, with no groups.
 
 The op and every kernel under it execute a PLAN their caller supplies (Blake, 2026-11-11): the carve, each side's
-walk of each level -- by its lists, or every digit -- the list groups, the window and the segment, the drain's width
-and its scale's form, but the output line's width, which the device chooses a call at a time (R17). A plan field names
+walk of each level -- by its lists, or every digit -- the list groups, the window and the segment. A plan field names
 an ACTION. It never names a property of the data -- dense, sparse, an
 activation, a count of live digits -- and the op's inputs carry none but the
 prefill's `density` (R9), which is no plan field and chooses a layout among exact forms: they carry shapes, dtypes,
@@ -421,8 +407,7 @@ walked by its lists), and everything derived from the facts -- the window, the g
 by the family's one launch function right before the launch and stored nowhere. The plan's device half is what a
 kernel decides during the call from the call's own data -- on the prefill the groups, the CTA's carve and the fold's
 split, from the call's densities (R20) -- which never changes the result: forcing any of it on the same data matches the
-oracle. The one device choice that changes rounding is the output line's width (R17), a count of the carve and the
-call's live digits whose two forms both hold the family's accepted error class, each gated by forcing it. Each call builds
+oracle. Each call builds
 its workspace itself, beside its descriptor, and its caller is trusted with the inputs it hands, the masks among them;
 the layer takes only model inputs.
 NOT YET SO: decode is on this surface, and so is the prefill's op; what a prefill launches is owed -- its launch function

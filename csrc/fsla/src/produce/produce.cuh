@@ -101,9 +101,8 @@ struct Ring;
 //: THE BIAS ROWS: a math warpgroup's two, a job's in the one its parity names, a column pair a thread
 constexpr int kBiasRows = 2 * 2;
 
-//: THE CTA'S LIVE WORDS: a (row, level)'s live digits, then the flag the tickets raise where the CTA is its write head's
-//: sequence's last
-constexpr int kLastSlot = kMaxRows * kMaxLevels, kLiveWords = kLastSlot + 1;
+//: THE CTA'S LIVE WORDS: a (row, level)'s live digits
+constexpr int kLiveWords = kMaxRows * kMaxLevels;
 
 //: THE CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs an SM: the ring takes what the card leaves -- see
 //: docs/internals/produce/produce.md#ring
@@ -157,9 +156,6 @@ struct Plan {
   uint8_t* lo[kSides][kMaxLevels];
   uint32_t* masks[kMaxRows][kMaxLevels];
   __nv_bfloat16* values;
-  float* growth;
-  float* growth_sums;
-  uint32_t* sequence_tickets;
   uint8_t* density;
   unsigned long long* counts;
   uint32_t* ticket;
@@ -197,16 +193,16 @@ struct Share {
   bool none;
 };
 
-//: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` of its `tiles` and write head `w`, tiles fastest -- see
+//: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` and write head `w`, tiles fastest -- see
 //: docs/internals/produce/produce.md#cta
 struct Item {
-  int b, tile, w, tiles;
+  int b, tile, w;
 };
 
 //: CTA `item`'s item: the grid is 1-D, tiles fastest, then sequences, then write heads
 __device__ __forceinline__ Item item_of(const Plan& p, int item) {
   const int tiles = (p.tokens + kTileTokens - 1) / kTileTokens, sequences = p.batch * tiles;
-  return Item{item % sequences / tiles, item % tiles, item / sequences, tiles};
+  return Item{item % sequences / tiles, item % tiles, item / sequences};
 }
 
 //: a math thread `tid`'s warpgroup share of its CTA's item: the tile's 64 tokens of its warpgroup
@@ -475,91 +471,25 @@ __device__ __forceinline__ void save_gain(const Plan& p, const Share& s, int min
   }
 }
 
-//: ONE STEP OF A SCATTERED SUM over the lanes `M` apart: of `w`'s first `N` values the lane keeps one half (the upper
-//: where `high`), summed with its partner's
-template <int N, int M, int V>
-__device__ __forceinline__ void scatter_step(float (&w)[V], bool high) {
-  constexpr int kHalf = N / 2;
-#pragma unroll
-  for (int k = 0; k < kHalf; ++k) {
-    const float give = high ? w[k] : w[k + kHalf], keep = high ? w[k + kHalf] : w[k];
-    w[k] = keep + __shfl_xor_sync(0xffffffffu, give, M);
-  }
-}
-
-//: THE GROWTH'S PART of a warp: each value's sum over the warp's 8 lane groups, scattered (lane group `g` keeps the
-//: values `k + V/2 g0 + V/4 g1 + V/8 g2`, `k < V/8`), so every lane adds its own to the channel's running sum, one
-//: unbranched add a value (a channel past the job's span adds zero at its last) -- see
+//: THE VALUES' SHARE: each token's channels raw, a channel pair a 4-byte store -- see
 //: docs/internals/produce/produce.md#values
 template <int V>
-__device__ __forceinline__ void add_growth(const Plan& p, const Job& job, const Share& s, int mine,
-                                           float (&w)[V]) {
-  constexpr int kSteps = V >= 8 ? 3 : (V >= 4 ? 2 : (V >= 2 ? 1 : 0)), kKept = V >> kSteps;
-  const int t = mine & 3, g = (mine & 31) >> 2;
-  if constexpr (kSteps >= 1) scatter_step<V, 4>(w, (g & 1) != 0);
-  if constexpr (kSteps >= 2) scatter_step<V / 2, 8>(w, (g & 2) != 0);
-  if constexpr (kSteps >= 3) scatter_step<V / 4, 16>(w, (g & 4) != 0);
-#pragma unroll
-  for (int b = kSteps; b < 3; ++b) w[0] += __shfl_xor_sync(0xffffffffu, w[0], 4 << b);
-  const float own = (g >> kSteps) == 0 ? 1.0f : 0.0f;
-  float* const sums =
-      p.growth_sums + (static_cast<long long>(s.b) * p.write_heads + s.w) * p.d_v + job.column;
-#pragma unroll
-  for (int k = 0; k < kKept; ++k) {
-    int v = k;
-#pragma unroll
-    for (int b = 0; b < kSteps; ++b) v += ((g >> b) & 1) * (V >> (b + 1));
-    const int c = column(v, t), at = min(c, job.span - 1);
-    atomicAdd(sums + at, c < job.span ? w[k] * own : 0.0f);
-  }
-}
-
-//: THE VALUES' SHARE: each token's channels raw, a channel pair a 4-byte store, and their growth part, `|v|` times the
-//: token's largest write coefficient (`coef`) -- see docs/internals/produce/produce.md#values
-template <int V>
 __device__ __forceinline__ void store_values(const Plan& p, const Job& job, const Share& s,
-                                             int mine, const float (&d)[2 * V],
-                                             const float (&coef)[2]) {
+                                             int mine, const float (&d)[2 * V]) {
   const int t = mine & 3, row = s.t0 + 16 * (mine >> 5) + ((mine & 31) >> 2);
   const long long stride = static_cast<long long>(p.write_heads) * p.d_v;
   __nv_bfloat16* const base =
       p.values + ((static_cast<long long>(s.b) * p.tokens + row) * p.write_heads + s.w) * p.d_v
       + job.column + 2 * t;
-  float w[V];
 #pragma unroll
   for (int v = 0; v < V; v += 2) {
     const bool live = column(v, t) < job.span;
-    w[v] = w[v + 1] = 0.0f;
 #pragma unroll
     for (int j = 0; j < 2; ++j) {
       const __nv_bfloat162 pair = __floats2bfloat162_rn(d[acc(j, v)], d[acc(j, v + 1)]);
       if (live && row + 8 * j < s.t1)
         *reinterpret_cast<__nv_bfloat162*>(base + 8 * j * stride + column(v, 0)) = pair;
-      const float c = row + 8 * j < s.t1 ? coef[j] : 0.0f;
-      w[v] = fmaf(fabsf(__low2float(pair)), c, w[v]);
-      w[v + 1] = fmaf(fabsf(__high2float(pair)), c, w[v + 1]);
     }
-  }
-  add_growth<V>(p, job, s, mine, w);
-}
-
-//: A TOKEN'S LARGEST WRITE COEFFICIENT, its write levels' scales' product (write level 0's carrying the gain), read
-//: back where quad lane 0 stored them (its own stores, so program order is the only order) and handed to its quad
-__device__ __forceinline__ void write_coefficients(const Plan& p, const Share& s, int mine,
-                                                   float (&coef)[2]) {
-  const long long run = (static_cast<long long>(s.b) * p.write_heads + s.w) * p.tokens;
-#pragma unroll
-  for (int j = 0; j < 2; ++j) {
-    const int token = s.t0 + 16 * (mine >> 5) + ((mine & 31) >> 2) + 8 * j;
-    const bool mine_token = (mine & 3) == 0 && token < s.t1;
-    float level[kMaxLevels];
-#pragma unroll
-    for (int l = 0; l < kMaxLevels; ++l)
-      level[l] = mine_token && l < p.levels ? p.scales[kWrite][l][run + token] : 1.0f;
-    float c = level[0];
-#pragma unroll
-    for (int l = 1; l < kMaxLevels; ++l) c *= level[l];
-    coef[j] = __shfl_sync(0xffffffffu, c, mine & ~3 & 31);
   }
 }
 
@@ -706,7 +636,7 @@ __device__ __forceinline__ void format(const Plan& p, const Job& job, const Shar
 }
 
 //: A JOB on a math thread's two tokens at its width class: its projection, then a level job's bias, pads and solve, or
-//: the value job's values and growth part (one projection a class: a second makes ptxas serialize every step, C7511)
+//: the value job's values (one projection a class: a second makes ptxas serialize every step, C7511)
 //: -- see docs/internals/produce/produce.md#solve
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Share& s, uint32_t& i,
@@ -725,9 +655,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
     if (s.none) return;
     if (job.kind == kValueJob) {
       tr.phase(kSiteEpilogue);
-      float coef[2];
-      write_coefficients(p, s, mine, coef);
-      store_values<V>(p, job, s, mine, d, coef);
+      store_values<V>(p, job, s, mine, d);
       return;
     }
 
@@ -802,34 +730,19 @@ __device__ __forceinline__ uint8_t density_byte(unsigned long long n, unsigned l
   return static_cast<uint8_t>((share < 1ull ? 1ull : share > 256ull ? 256ull : share) - 1ull);
 }
 
-//: THE TICKETS by the CTA's threads (`tid`) after its stores: thread 0 the masked rows' counts and its write head's
-//: sequence ticket; the sequence's last CTA (the flag at `kLastSlot`) copies the growth a thread a channel; thread 0
-//: the launch's ticket and the density -- see docs/internals/produce/produce.md#density
-__device__ __forceinline__ void tickets(const Plan& p, unsigned* live, int b, int w, int tiles,
-                                        int tid) {
-  const long long stream = static_cast<long long>(b) * p.write_heads + w;
-  if (tid == 0) {
+//: THE TICKET by the CTA's thread 0 after its stores: the masked rows' counts, then the launch's ticket, the last CTA
+//: the density -- see docs/internals/produce/produce.md#density
+__device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int tid) {
+  if (tid != 0) return;
 #pragma unroll 1
-    for (int row = 0; row <= p.group; ++row)
+  for (int row = 0; row <= p.group; ++row)
 #pragma unroll 1
-      for (int l = 0; l < p.levels; ++l)
-        if (p.masked[row][l])
-          atomicAdd(&p.counts[row * kMaxLevels + l],
-                    static_cast<unsigned long long>(live[row * kMaxLevels + l]));
-    __threadfence();
-    live[kLastSlot] =
-        atomicAdd(p.sequence_tickets + stream, 1u) == static_cast<unsigned>(tiles - 1) ? 1u : 0u;
-  }
-  __syncthreads();
-  if (live[kLastSlot] != 0u) {
-    __threadfence();
-#pragma unroll 1
-    for (int ch = tid; ch < p.d_v; ch += kThreads)
-      p.growth[stream * p.d_v + ch] = atomicExch(p.growth_sums + stream * p.d_v + ch, 0.0f);
-    __syncthreads();
-    if (tid == 0) p.sequence_tickets[stream] = 0u;
-  }
-  if (tid != 0 || atomicAdd(p.ticket, 1u) != gridDim.x - 1) return;
+    for (int l = 0; l < p.levels; ++l)
+      if (p.masked[row][l])
+        atomicAdd(&p.counts[row * kMaxLevels + l],
+                  static_cast<unsigned long long>(live[row * kMaxLevels + l]));
+  __threadfence();
+  if (atomicAdd(p.ticket, 1u) != gridDim.x - 1) return;
   __threadfence();
 #pragma unroll 1
   for (int row = 0; row <= p.group; ++row)
@@ -884,7 +797,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   }
   tr.phase(kSiteTicket);
   __syncthreads();
-  tickets(p, live, it.b, it.w, it.tiles, tid);
+  tickets(p, live, tid);
   tr.phase(kSiteExit);
 }
 

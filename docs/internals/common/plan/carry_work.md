@@ -78,8 +78,8 @@ the masked levels. Not priced in either: tiles sharing a range re-read its words
 
 `carry_fold(cell, rates, form, t)`, `carry_read(...)` and `carry_publish(cell, rates)` return a `CarryWork`: the five streams'
 totals a (CTA, window) -- `cost[kCarryTensor]`, `[kCarrySmem]` and `[kCarryDrain]` in cycles, `[kCarryIssue]` in warp instructions, `[kCarryL2]` in bytes -- and
-the counts beside them (steps, lists, listed tokens, the adds' lines, the supply's instructions; the readout's `kmax` and `f16`, the
-[output line's](../../../architecture/hopper-carry.md#output-line) choice). <a id="read"></a>Each is `desk.py`'s
+the counts beside them (steps, lists, listed tokens, the adds' lines, the supply's instructions; the readout's `kmax` and `f16`, a line choice
+the fp32 [output line](../../../architecture/hopper-carry.md#output-line) does not take). <a id="read"></a>Each is `desk.py`'s
 `fold_tile_cost` / `read_tile_cost` / `publish_cost` or `refine.py`'s `fold_cost` / `read_cost`, term for term in the same order of
 operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry_read_at`; `carry_fold` and `carry_read` compute both;
 `kRefined` compiles the refined supply's alone, the device's form). `carry_binding` is the binding stream and its cycles, issue and L2

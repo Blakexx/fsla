@@ -269,8 +269,8 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
 //: (0) and f16 (1, refused)
 constexpr int kReadForms = 2, kReadLines = 2;
 
-//: THE f16 OUTPUT LINE'S REFUSAL: the line is NOT BUILT (its bound, `max|S|` with the state and the producer's growth, is not), and the planning
-//: launch chooses it on the device, so a call whose plan takes it is refused there, the launch failing -- see docs/internals/carry/carry_read.md#adds
+//: THE f16 OUTPUT LINE'S REFUSAL: the line is fp32 (CONSTITUTION R17), and a call whose record still takes f16 is refused on the device, the
+//: launch failing -- see docs/internals/carry/carry_read.md#adds
 __device__ __forceinline__ void refuse_f16_line_not_built() { __trap(); }
 
 //: THE READOUT'S WARPGROUP: its form from the read tile, its line from the plan -- see docs/internals/carry/carry_read.md#role

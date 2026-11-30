@@ -61,8 +61,7 @@ sectors, ~36 us of its cell faster than token-major ([`write_pattern`](lab/write
 factor reads them no slower ([`reader_factor`](lab/reader_factor.md); [`api.md`](api.md#head-major-scales)).
 
 **Declared arithmetic, per kernel.** Every kernel's arithmetic is declared and mirrored by its gate's reference: every
-accumulation fp32 or an exact integer -- but the output's sum across CTAs, fp32 or f16 as the device chooses a call
-at a time (R17) -- the operands one family on every card
+accumulation fp32 or an exact integer, the output's sum across CTAs included (R17), the operands one family on every card
 ([`architecture/precision.md`](architecture/precision.md#components)).
 
 **The window decomposition.** A call's token axis is cut into fixed windows of `W` tokens, global to every box. The
@@ -300,8 +299,8 @@ The carry's form is [`architecture/hopper-carry.md`](architecture/hopper-carry.m
 and 64 channels and NOT RUN, priced at the desk. One CTA a box of leaves and batch-head, one CTA an SM, the box's fp32 state in the folds' accumulators for
 the call, the box chosen by the carry's one cost model ([`#carve`](architecture/hopper-carry.md#carve)). Per window: the
 READOUT of the state as of the window's start by the window's readers -- the published image B, the readers'
-coefficients register A -- its sums added from registers on the output's line (fp32, or the f16 line the device
-chooses a call: [`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
+coefficients register A -- its sums added from registers on the output's line (fp32:
+[`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
 window's writes into the state -- the coefficients register A with the tile's leaves on M, the values B. No groups: each
 side executes its box by an execution tile; carry CTAs join only at the output's adds (R22). No carry kernel is
 launched on this line: its device code is the ruled form's CTA with its supply, folds and readout built at depth 2 and 64 channels
@@ -383,11 +382,11 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | operand staging from DRAM | contiguous rows by TMA box loads into rings, landed on `mbarrier`s, descriptors built at runtime; a carry's scattered entries, each its own request, by warps' own loads and stores (KERNEL_STANDARDS §33) |
 | runtime addressing | uniform-datapath registers from the prologue, pairing with runtime descriptors |
 | the state's image | where the two sides' carves differ: the fold's fp32 state stored once a window as bf16 tiles in shared memory, the readout's B by descriptor, its readers' coefficients register A with the readers on M, expanded in the readout warpgroup's registers, so no coefficient touches shared memory ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#readout-form); RULED 2026-11-29, BUILT, NOT RUN) |
-| the output's sum | fp32 inside a CTA; across CTAs fp32 or one f16 line a CTA a token at a coarse state-carried bound, as the plan states (R17). `red.global` a token: a carry's rows are not contiguous |
+| the output's sum | fp32 inside a CTA and across CTAs (R17). `red.global` a token: a carry's rows are not contiguous |
 | shared memory under pressure | a continuum, never a refusal short of the degenerate floor: the buffers' depths give way first (the supply's ring slots, two to one), and only when no depth is left is the box shrunk, whose image and pools scale with its leaves; the card's shared-memory size is read where the kernel is entered (R8), never by a planner on the host. A shrunk box leaves fold registers unused: accepted, it is the failure case and no part of the `wgmma` family is short of shared memory (a CTA may take 227 KB of a multiprocessor's 228). The image is never ringed: it is a snapshot of the state at the window's top, which the fold's steps then mutate |
 | the box grain | one CTA per multiprocessor, a box a CTA the budget-filling shape the carry's one cost model prices least -- the leaf budget the folds' accumulators over `d_v`, 512 leaves at `d_v` 64 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) -- two fold warpgroups holding half each, one readout warpgroup over both halves' images and a light supply (R20); no cluster -- its sum, its state transfer and its multicast each measured as a loss ([`cluster_sum`](lab/cluster_sum.md), [`state_move`](lab/state_move.md), [`value_cast`](lab/value_cast.md)) |
 | decode's walk and combine | per-lane-group gathers, a work queue of visits, global atomics into a head's sums |
-| the producer | one launch a call: a CTA a sequence's 128-token tile and a write head, two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of `mbarrier`s (its depth from the card's budget), a loader warpgroup (its registers traded to the math warpgroups by `setmaxnreg`), the job table a `__grid_constant__` plan, tickets joining the density and the growth ([`internals/produce/produce.md`](internals/produce/produce.md); its lab rows MEASURED) |
+| the producer | one launch a call: a CTA a sequence's 128-token tile and a write head, two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of `mbarrier`s (its depth from the card's budget), a loader warpgroup (its registers traded to the math warpgroups by `setmaxnreg`), the job table a `__grid_constant__` plan, a ticket joining the density ([`internals/produce/produce.md`](internals/produce/produce.md); its lab rows MEASURED) |
 | the closed world | the declared targets and the per-build gates, device stamp |
 
 ---

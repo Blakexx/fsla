@@ -27,7 +27,6 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 | the gain, write level 0's | fp32 `[B, H_w, T]`, head-major, written only with a gradient on | the backward's: write level 0's scale carries `g x max`, so `d g = <d k0, k0 / g> x softplus'(y)` needs `g` apart, and `softplus'(y) = 1 - e^-g` is formed from it |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
 | values | bf16 `[B, T, H_w, d_v]`, token-major, raw | no scale a token (the 2026-11-28 values ruling); its readers take a token's values as one run |
-| growth | fp32 `[B, H_w, d_v]`: a channel's sum over the call's tokens of `|v| x` the token's largest write coefficient | the f16 output line's bound (the 2026-11-28 bound ruling) |
 | density | u8 `[G + 1, D]`, 255 where a row's level has no mask | the prefill's own input (api.md §2.6) |
 
 A read row is a simplex, so its consumer applies its scale at expansion; the producer writes it as every other.
@@ -128,8 +127,8 @@ quarter-warp's reads on distinct banks under the swizzle, four of the row's, 32 
 follows its reads. Once the job's accumulators land, a shuffle sums the halves and `form_gain` takes the softplus (fp32,
 `max(y, 0) + log1p(e^-|y|)`); the epilogue stores the write row's scale as `g x max`, the tied read heads' copies keep
 it ungained, as the composition's read levels are, and with a gradient on `g` is saved head-major for the backward
-([the plan](#plan)). The value job, which runs last since the growth reads every write level's scale, reads the gained
-scale back from the stores quad lane 0 made itself.
+([the plan](#plan)). The value job reads no other job's output, so its place in the table is free; it runs last, where
+its one class's K-loop needs no solve beside it.
 
 <a id="values"></a>
 ## The values
@@ -137,17 +136,13 @@ scale back from the stores quad lane 0 made itself.
 The value job's accumulators are `x v_W^T` for its span of channels, at its span's own class (the cell's 64 channels
 the 64-wide class, every accumulator stored), stored RAW (the 2026-11-28 values ruling): a
 channel pair a 4-byte bf16 store at the token's run and an immediate offset, a quad's four lanes 16 contiguous bytes,
-a warp's store 8 tokens' runs. Its GROWTH part, `|v|` times the token's largest write coefficient (the product of its
-write levels' scales, the gain folded in: what quad lane 0 stored, read back and handed to its quad), is summed over the
-warp's 8 lane groups by a scattered sum -- three shuffle steps, each lane keeping half -- so every lane then adds its
-own `V / 8` channels to the running sums, one unbranched add a channel (a channel past the span adds zero at its
-last): a per-lane branch around the add would put a convergence region in the job loop per channel.
+a warp's store 8 tokens' runs.
 
 <a id="epilogue"></a>
 ## The epilogue
 
 A write job writes its write row and copies the rows (never the mask) to each tied read head; a read job writes its read
-head's row; the value job's own body writes the values and adds the growth's part ([the values](#values)).
+head's row; the value job's own body writes the values ([the values](#values)).
 `store_scales` writes a level-side's scales (a quad's lane 0 its two tokens': a warp's 8 consecutive tokens one 32-byte
 sector, head-major), write level 0's row gained. <a id="stores"></a>A level job's rows, lo plane and mask are its
 format's ([the format](#format)); the values' stores are 4-byte channel pairs, so a plan's `d_v` is even (the host
@@ -197,15 +192,12 @@ bias, sets the pads and solves the row at the job's activation, then forms its r
 <a id="density"></a>
 ## The tickets
 
-Two joins with no host read and no clear between launches. A (sequence, write head)'s last CTA turns the growth's
-running sums into the output and zeroes them; the launch's last CTA turns the live counts into the density bytes,
+One join with no host read and no clear between launches: the launch's last CTA turns the live counts into the density bytes,
 the nearest 256th held to 1..256 less one, `clamp((2 * 256 * live + total) / (2 * total), 1, 256) - 1` (api.md
 [§2.6](../../api.md#density): the library's helpers' rule), and zeroes them; a tied read head's byte is its write
 side's count, found by its level's write job's `tied` bits, since it reads the write side's mask -- whatever buffer the
-plan's mask entry for it names. The op allocates the sums, counts and tickets
-zeroed once. Thread 0 takes the tickets; the sequence's last CTA learns it through a shared flag and copies the growth a
-thread a channel, so the launch's end waits on one atomic round trip, not `d_v` dependent ones in series (~13 us at the
-cell, [write_pattern](../../lab/write_pattern.md)).
+plan's mask entry for it names. Thread 0 adds the CTA's counts and takes the launch's ticket, one atomic round trip at the
+launch's end.
 
 <a id="trace"></a>
 ## The tracer

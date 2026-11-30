@@ -32,12 +32,12 @@ NOT BUILT against this one.
   PRICE a k-step about 56 warp instructions (the wide form) and 48 (the narrow) against lines of 48 and 40 restated to 52 and 44 with the
   read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
   1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
-  the readout's 80 registers (R0 to R76). THE f16 LINE IS NOT BUILT (its bound is not): a plan that chooses it is refused on the device by name (the readout's `refuse_f16_line_not_built`, a trap).
+  the readout's 80 registers (R0 to R76). The line is fp32 ([the output's line](#output-line)); the readout's f16 case is refused by name until the carry's rewrite removes it.
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
   its prologue as designed, each role's wait and plan read ([`carry_entry.md`](../internals/carry/carry_entry.md)), whose body the skeleton is.
-- NOT BUILT: the f16 output line, the state at entry and exit, the carry's launch in the library and
+- NOT BUILT: the state at entry and exit, the carry's launch in the library and
   the CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS IN THE FOLD SUPPLYING ITSELF, WHICH IS WHY THE SUPPLY IS
   A WARPGROUP APART (Blake, 2026-11-29: "i remember why we wanted the supply warpgroup, its becasue we did not have enough registers even
@@ -298,24 +298,14 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
   3 and 4. DESK MODEL (`refine.py`): the sum costs about 2 instructions a value on the issue slots -- a priced trade,
   reported, not reopened. THE READOUT'S DEN under the new operands is NOT RULED: the build steps the readers' A on the den plane (an 8-column step, column 0 the leaves' den)
   in the same commit group as the image's step, 4 accumulators a thread ([`carry_read.md`](../internals/carry/carry_read.md#steps)).
-- <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is fp32, or one f16 line a CTA a token scaled by a power of
-  two from a coarse bound (R17), and THE CHOICE IS MADE ON THE DEVICE, A CALL AT A TIME. Every CTA computes the same
-  piece count `K_max` -- how many CTAs' pieces one token's line can sum -- from its carve and the call's live digits,
-  and takes f16 where `K_max` is at most about 150 and fp32 above: the switch point is where the f16 running sum's
-  rounding leaves the bf16 class. The count's formula of the group form, `prod_l B_l / min(g_l, e_l)` (`B_l` a level's
-  width, `g_l` its group, `e_l` the carve's extent), is re-derived without groups: OWED. DESK MODEL (`desk.py`): `K_max` 512 at the
-  design cell (fp32), 128 at the sparse cells (f16). The carve writes the choice where the finish reads it. The host
-  allocates the transient output-sum buffer at fp32 size, so the launch and a graph capture depend on no device value;
-  an f16 call writes and reads half of it, so the choice costs memory, never traffic. THE INTRA ADDS INTO THE SAME
-  PLANE (RULED 2026-11-29; Blake: "ok"), in the same format and with the same per-channel scale, each kernel deriving
-  both from the call's inputs on its own.
-- THE BOUND IS PER CHANNEL: `max|S_entry, ch| + growth[ch]`. The state carries `max|S|` a (batch, head, channel),
-  kept by each CTA's per-channel atomic max at write-back. `growth[ch]` is the sum over the segment's tokens of
-  `|v[t, ch]|` times the token's largest write coefficient (its gain times its write rows' scales' product): the
-  producer emits it a segment, an fp32 `[B, H_w, d_v]` input beside the masks and the densities. The bound holds
-  because a read row is a simplex's, so a readout never leaves the state entries' range. NOT MEASURED: the bound's
-  error on any cell. NOT BUILT: the producer's growth, the state's `max|S|`, the choice.
-- THE FINISH. `num` and `den` are summed in fp32 or on the f16 line, and a finish step divides and writes the op's
+- <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17): every
+  CTA adds its pieces of a token's line in fp32, by the widest vector reduction its channel span allows
+  (`red.global.add.v4.f32` where a warp owns 4 contiguous channels a lane: a vector add costs by the lines it touches, so
+  it saves issued instructions, not L2 work: [`add_rate`](../lab/add_rate.md)). An f16 line is a follow-up, taken only if a measurement shows the adds bind.
+  THE INTRA ADDS INTO THE SAME PLANE (RULED 2026-11-29; Blake: "ok"), fp32 likewise. NOT YET SO in the code, which the
+  carry's rewrite removes: the work function's line choice and its piece count (`carry_work.h`'s `f16` and `kmax`), the plan record's field, the
+  readout's switch on it (`carry_read.cuh`, its f16 case refused by name) and `CarryArgs`' `bound` and `growth` pointers.
+- THE FINISH. `num` and `den` are summed in fp32, and a finish step divides and writes the op's
   `y` once, in bf16 ([`api.md`](../api.md#output)). It is likely a tiny kernel of its own; a last-arriver finisher in
   the carry's CTAs is the other form, a free axis. NOT BUILT.
 

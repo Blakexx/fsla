@@ -16,9 +16,6 @@
     "release": "release",
     "add_bias": "add_bias",
     "run_job": "run_job",
-    "write_coefficients": "write_coefficients",
-    "add_growth": "add_growth",
-    "scatter_step": "scatter_step",
     "gain_part": "gain_part",
     "form_gain": "form_gain",
     "save_gain": "save_gain",
@@ -33,11 +30,11 @@
   },
   "cells": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
-      "store_values": 1680,
+      "store_values": 1424,
       "epilogue": 600,
       "load_role": 800,
       "math_role": 400,
-      "tickets": 300,
+      "tickets": 173,
       "glue": 2640,
       "entmax": 37120,
       "softmax": 8496,
@@ -47,9 +44,6 @@
       "release": 480,
       "add_bias": 5120,
       "run_job": 6500,
-      "scatter_step": 480,
-      "write_coefficients": 360,
-      "add_growth": 320,
       "gain_part": 3808,
       "form_gain": 440,
       "save_gain": 0,
@@ -68,7 +62,7 @@
       "store_values": {
         "conversion unit": 128,
         "global": 128,
-        "float": 384,
+        "float": 128,
         "select/compare": 320,
         "integer/address": 720
       },
@@ -92,14 +86,14 @@
         "const": 80
       },
       "tickets": {
-        "integer": 160,
-        "control": 40,
-        "barrier": 29,
+        "integer": 80,
+        "control": 20,
+        "barrier": 16,
         "uniform": 20,
         "const": 18,
-        "shared": 22,
-        "atomic": 4,
-        "store": 3,
+        "shared": 10,
+        "atomic": 3,
+        "store": 2,
         "float": 2,
         "convert": 1,
         "special": 1
@@ -158,24 +152,6 @@
         "control": 216,
         "integer/address": 140
       },
-      "scatter_step": {
-        "shuffle": 112,
-        "select/compare": 232,
-        "float": 136
-      },
-      "write_coefficients": {
-        "global": 64,
-        "float": 48,
-        "shuffle": 32,
-        "select/compare": 72,
-        "integer/address": 144
-      },
-      "add_growth": {
-        "atomic": 32,
-        "shuffle": 48,
-        "float": 48,
-        "integer/address": 192
-      },
       "gain_part": {
         "float": 1024,
         "integer/address": 2528,
@@ -232,7 +208,7 @@
     "epilogue": "~15 a job a warp (the job's kind, the write row's gained scale, its tied bits), 5 jobs x 8 warps",
     "load_role": "THE LOADER, its warpgroup's thread 0: a stage's EMPTY wait, the stated bytes, x's box and the job's boxes (4 wide a level job and the gain's narrow one on write level 0's, 4 narrow the value job), ~35-40 a stage (built SASS) x 20 stages, and the job loop's ~15 x 5: ~800",
     "math_role": "the job loop and a job's kind: ~10 a warp a job, 5 jobs x 8 warps",
-    "tickets": "the CTA's: every warp's barrier, the flag's read and its branch (~12 a warp, 12 warps); thread 0's counts (2 adds), fences, the sequence ticket and the flag's store, and the launch's ticket (~150); the growth's copy a thread a channel by one CTA in 512 and the density by the last: ~300",
+    "tickets": "the CTA's: thread 0's counts (2 adds), its fence and the launch's ticket; the density by the launch's last CTA: ~170",
     "glue": "~220 a warp (the item's three divisions, the shares, the barriers' init, two CTA barriers) and the register trade, x 12 warps",
     "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from the lab's build; on random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, 2 jobs x 8 warps",
     "softmax": "THE SOLVE, softmax at the 256-wide class: 531 a warp a job (FADD 132, FMNMX 130, FFMA 128, MUFU.EX2 128, SHFL 8), 2 jobs x 8 warps",
@@ -242,10 +218,7 @@
     "release": "a stage's EMPTY arrival by every math thread: 3 a stage a warp, 16 x 8",
     "add_bias": "the route_bias columns behind the wait, one form at every width (built SASS, the 256-wide class): the thread's pair stored to its warpgroup's row of the job, the async fence and the warpgroup's rendezvous, then 32 shared column-pair loads at immediate offsets (ptxas pairs them: ~24 LDS) and 128 FADD a warp, ~160; 4 jobs x 8 warps",
     "run_job": "the width-class switch, the job's kind and activation and the phase marks, ~10 a warp a job; an entmax job's levels over the max in place, (1 - z / tau)_+ squared at 1.5, ~3 a value: 384 a warp, 2 entmax jobs x 8 warps",
-    "store_values": "THE VALUES (built SASS, the 64-wide class a value job takes at d_v 64; every slot live): its 8 channel pairs x 2 tokens a lane -- the bf16x2 pack, the 4-byte store at an immediate offset under its span and its token, |v| c as two FFMA -- ~11 a value slot with the token guards and the store addresses: ~210 a warp, x 8",
-    "scatter_step": "the growth's scattered sum over the 8 lane groups: 8 + 4 + 2 steps at V 16, each a SHFL, two selects and an add: ~60 a warp, x 8",
-    "write_coefficients": "a token's write scales read back by quad lane 0 (kMaxLevels loads issued before their product, write level 0's carrying the gain) and handed to the quad: ~45 a warp, x 8",
-    "add_growth": "each lane's V/8 = 2 channel adds, unbranched (clamped address, zero past the span): ~40 a warp, x 8",
+    "store_values": "THE VALUES (priced from the built SASS's slots, the 64-wide class a value job takes at d_v 64; every slot live): its 8 channel pairs x 2 tokens a lane -- the bf16x2 pack, the 4-byte store at an immediate offset under its span and its token -- ~9 a value slot with the token guards and the store addresses: ~178 a warp, x 8",
     "bias_pair": "a thread's column pair of its level job's bias, loaded before the steps (two loads guarded by the width, the row's 64-bit address once): ~36 a warp a job, 4 jobs x 8 warps, and the value job's skip",
     "gain_part": "THE GAIN'S PART on the CUDA cores under write level 0's steps (built SASS): a stage's four chunk pairs, each 2 LDS.128 (its token's x chunk at its swizzled place, the gain row's), 16 bf16-to-fp32 conversions (SHF or IMAD.U32 a low half, LOP3 a high) and 8 FFMA, with the chunk's address: ~119 a stage a warp (the design's ~104 missed the swizzled address a chunk), 4 stages x 8 warps; issue does not bind: the stage's ~145 steps and ~119 gain a warp, two warps a scheduler, ~530 cycles of a stage's 1,024-1,150",
     "form_gain": "the gain from the lanes' parts: a SHFL to sum the halves, gain_bias's load, softplus (MUFU.EX2 and log1pf's polynomial, ~35) and two SHFL to the quad: ~55 a warp, x 8",
@@ -273,9 +246,6 @@
     "release": 232,
     "add_bias": 232,
     "run_job": 232,
-    "scatter_step": 232,
-    "write_coefficients": 232,
-    "add_growth": 232,
     "gain_part": 232,
     "form_gain": 232,
     "save_gain": 232,
