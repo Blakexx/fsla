@@ -109,7 +109,7 @@ TIMED_ROWS = {
     "dependent_launch": 3,
     "l2_policy": 4,
     "launch_gap": 24,
-    "produce_skeleton": 6,
+    "produce_skeleton": 5,
     "reader_factor": 2,
     "stream_rate": 10,
     "write_pattern": 5,

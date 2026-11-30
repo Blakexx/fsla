@@ -1,5 +1,5 @@
 // csrc/fsla/src/produce/produce.cuh -- THE PRODUCER'S FUSED FORWARD, one launch from the hidden states to the op's
-// operands: its skeleton, projection, solve, gain, values and stores built, the format and masks stubs. see
+// operands: its projection, solve, format, masks, gain and values. see
 // docs/internals/produce/produce.md
 #pragma once
 
@@ -190,32 +190,11 @@ enum Site : int {
 //: a ring barrier's number, as its tracer names it: a stage's FULL `slot`, its EMPTY `kMaxStages + slot`
 constexpr int kEmptyId = kMaxStages;
 
-//: FIXED by the stores' latency: the 16-byte stores a thread keeps in flight, each its own address (a 16 KB row tile is
-//: 8 a thread: a share's tile in one trip) -- see
-//: docs/internals/produce/produce.md#stores
-constexpr int kStoresInFlight = 8;
-
-//: A CONTIGUOUS RUN'S ZEROS by a warpgroup (`mine` its thread): `bytes` and the start a multiple of 4; words to a 16-byte
-//: boundary, 16 bytes a store, then the tail's words -- see docs/internals/produce/produce.md#stores
-__device__ __forceinline__ void zero_run(uint8_t* at, int bytes, int mine) {
-  const uintptr_t off = reinterpret_cast<uintptr_t>(at) & 15u;
-  const int lead = min(bytes, static_cast<int>((16u - off) & 15u));
-  if (mine < (lead >> 2)) reinterpret_cast<uint32_t*>(at)[mine] = 0u;
-  uint4* const body = reinterpret_cast<uint4*>(at + lead);
-  const int chunks = (bytes - lead) >> 4;
-#pragma unroll 1
-  for (int c = mine; c < chunks; c += kGroupThreads * kStoresInFlight) {
-#pragma unroll
-    for (int u = 0; u < kStoresInFlight; ++u)
-      if (c + u * kGroupThreads < chunks) body[c + u * kGroupThreads] = make_uint4(0u, 0u, 0u, 0u);
-  }
-  const int tail = (bytes - lead - (chunks << 4)) >> 2;
-  if (mine < tail) reinterpret_cast<uint32_t*>(at + lead + (chunks << 4))[mine] = 0u;
-}
-
-//: A WARPGROUP'S SHARE: sequence `b`'s row tile `tile` (tokens `[t0, t1)`) and write head `w`
+//: A WARPGROUP'S SHARE: sequence `b`'s row tile `tile` (tokens `[t0, t1)`) and write head `w`; `none` where it holds
+//: no token, a vote's (warp-uniform, so a job's early exit leaves no warp partial before its collectives)
 struct Share {
   int b, tile, t0, t1, w;
+  bool none;
 };
 
 //: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` of its `tiles` and write head `w`, tiles fastest -- see
@@ -233,8 +212,12 @@ __device__ __forceinline__ Item item_of(const Plan& p, int item) {
 //: a math thread `tid`'s warpgroup share of its CTA's item: the tile's 64 tokens of its warpgroup
 __device__ __forceinline__ Share share_of(const Plan& p, const Item& it, int tid) {
   const int group = tid / kGroupThreads, t0 = it.tile * kTileTokens + group * kGroupTokens;
-  return Share{it.b, 2 * it.tile + group, min(t0, p.tokens), min(t0 + kGroupTokens, p.tokens),
-               it.w};
+  return Share{it.b,
+               2 * it.tile + group,
+               min(t0, p.tokens),
+               min(t0 + kGroupTokens, p.tokens),
+               it.w,
+               ops::lane_ballot(t0 >= p.tokens) != 0u};
 }
 
 //: the bytes of one (sequence, write head)'s row tile of a level: its 16-digit blocks of 64 tokens' 16 bytes
@@ -243,53 +226,37 @@ __device__ __forceinline__ long long tile_bytes(int width) {
          * kBlockDigits;
 }
 
-//: A LEVEL ROW'S OUTPUTS FOR ONE SHARE: the scales the solve made (`scale` a thread's two tokens', lane 0 of a quad
-//: storing its tokens'), the rows, lo plane and mask the format's and mask's stubs -- see
-//: docs/internals/produce/produce.md#format
-template <bool LO>
-__device__ __forceinline__ void store_level(const Plan& p, const Share& s, int row, int level,
-                                            bool own_mask, int mine, const float (&scale)[2]) {
-  const int width = p.widths[level], tiles = (p.tokens + kGroupTokens - 1) / kGroupTokens;
+//: A LEVEL ROW'S SCALES FOR ONE SHARE: quad lane 0 its two tokens' (a warp's 8 consecutive tokens one 32-byte sector,
+//: head-major) -- see docs/internals/produce/produce.md#epilogue
+__device__ __forceinline__ void store_scales(const Plan& p, const Share& s, int row, int level,
+                                             int mine, const float (&scale)[2]) {
+  if ((mine & 3) != 0) return;
   const int side = row == p.group ? kWrite : kRead;
   const int heads = side == kWrite ? p.write_heads : p.write_heads * p.group;
   const int head = side == kWrite ? s.w : s.w * p.group + row;
-  const long long stream = static_cast<long long>(s.b) * p.write_heads + s.w;
-  const long long at =
-      ((static_cast<long long>(s.b) * heads + head) * tiles + s.tile) * tile_bytes(width);
-  zero_run(p.rows[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
-  if constexpr (LO) zero_run(p.lo[side][level] + at, static_cast<int>(tile_bytes(width)), mine);
-  if ((mine & 3) == 0) {
-    float* const scales =
-        p.scales[side][level] + (static_cast<long long>(s.b) * heads + head) * p.tokens;
+  float* const scales =
+      p.scales[side][level] + (static_cast<long long>(s.b) * heads + head) * p.tokens;
 #pragma unroll
-    for (int j = 0; j < 2; ++j) {
-      const int token = s.t0 + 16 * (mine >> 5) + ((mine & 31) >> 2) + 8 * j;
-      if (token < s.t1) scales[token] = scale[j];
-    }
-  }
-  if (own_mask && p.masked[row][level]) {
-    const int words = (p.tokens + kWordTokens - 1) / kWordTokens, w0 = s.t0 / kWordTokens;
-    const int w1 = (s.t1 + kWordTokens - 1) / kWordTokens;
-    uint32_t* const m = p.masks[row][level] + (stream * words + w0) * width;
-    zero_run(reinterpret_cast<uint8_t*>(m), (w1 - w0) * width * 4, mine);
+  for (int j = 0; j < 2; ++j) {
+    const int token = s.t0 + 16 * (mine >> 5) + ((mine & 31) >> 2) + 8 * j;
+    if (token < s.t1) scales[token] = scale[j];
   }
 }
 
-//: A JOB'S EPILOGUE on a share, `scale` the solve's and `gain` the write row's -- see
-//: docs/internals/produce/produce.md#epilogue
-template <bool LO>
+//: A LEVEL JOB'S SCALES on a share, `scale` the solve's and `gain` the write row's: its own row's and each tied read
+//: head's copy (ungained) -- see docs/internals/produce/produce.md#epilogue
 __device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Share& s, int mine,
                                          const float (&scale)[2], const float (&gain)[2]) {
-  if (s.t1 <= s.t0) return;
-  if (job.kind == kWriteJob) {
-    const float gained[2] = {scale[0] * gain[0], scale[1] * gain[1]};
-    store_level<LO>(p, s, p.group, job.level, true, mine, gained);
-#pragma unroll 1
-    for (int g = 0; g < p.group; ++g)
-      if ((job.tied >> g) & 1u) store_level<LO>(p, s, g, job.level, false, mine, scale);
-  } else if (job.kind == kReadJob) {
-    store_level<LO>(p, s, job.head, job.level, true, mine, scale);
+  if (s.none || job.kind == kValueJob) return;
+  if (job.kind == kReadJob) {
+    store_scales(p, s, job.head, job.level, mine, scale);
+    return;
   }
+  const float gained[2] = {scale[0] * gain[0], scale[1] * gain[1]};
+  store_scales(p, s, p.group, job.level, mine, gained);
+#pragma unroll 1
+  for (int g = 0; g < p.group; ++g)
+    if ((job.tied >> g) & 1u) store_scales(p, s, g, job.level, mine, scale);
 }
 
 //: a job's K-steps over the hidden axis
@@ -596,14 +563,159 @@ __device__ __forceinline__ void write_coefficients(const Plan& p, const Share& s
   }
 }
 
+//: FIXED by the format: `rint` of a value under 2^22 is the low bits of the FFMA that adds 1.5 x 2^23 (KERNEL_STANDARDS
+//: s29.6), a negative one's low byte its two's complement
+constexpr float kRound = 12582912.0f;
+
+//: A LEVEL'S TWO BYTES, `r` its level over the max: the digit `hi = rint(255 r)` and the signed residual
+//: `lo = rint(254 (255 r - hi))`, each the low byte of its rounded float (`p = (hi + lo / 254) max / 255`; an exact zero
+//: is (0, 0)) -- see docs/internals/produce/produce.md#format
+__device__ __forceinline__ void level_bytes(float r, float& hi, float& lo) {
+  hi = fmaf(r, 255.0f, kRound);
+  lo = fmaf(fmaf(r, 255.0f, kRound - hi), 254.0f, kRound);
+}
+
+//: a level-side row's tile of the share in `plane` (the rows or the lo plane): its first byte
+__device__ __forceinline__ uint8_t* row_tile(const Plan& p, const Share& s,
+                                             uint8_t* const (&plane)[kSides][kMaxLevels], int row,
+                                             int level) {
+  const int side = row == p.group ? kWrite : kRead;
+  const int heads = side == kWrite ? p.write_heads : p.write_heads * p.group;
+  const int head = side == kWrite ? s.w : s.w * p.group + row;
+  const int tiles = (p.tokens + kGroupTokens - 1) / kGroupTokens;
+  return plane[side][level]
+         + ((static_cast<long long>(s.b) * heads + head) * tiles + s.tile)
+               * tile_bytes(p.widths[level]);
+}
+
+//: four rounded values' low bytes as one word, in order
+__device__ __forceinline__ uint32_t pack4(float a, float b, float c, float d) {
+  return __byte_perm(__byte_perm(__float_as_uint(a), __float_as_uint(b), 0x0040),
+                     __byte_perm(__float_as_uint(c), __float_as_uint(d), 0x0040), 0x5410);
+}
+
+//: A BLOCK'S LINE WORD for lane `t`: a quad's 16 bytes of a token's block lie two a lane at `2 t` and `8 + 2 t` (`ab`
+//: the lane's two pairs); lane `t` takes the line's word `t` by two shuffles -- see
+//: docs/internals/produce/produce.md#format
+__device__ __forceinline__ uint32_t line_word(uint32_t ab, int mine) {
+  const int t = mine & 3, from = (mine & 28) + ((2 * t) & 3);
+  const uint32_t x = __shfl_sync(0xffffffffu, ab, from), y = __shfl_sync(0xffffffffu, ab, from + 1);
+  return __byte_perm(x, y, t < 2 ? 0x5410 : 0x7632);
+}
+
+//: a ballot's bits `t, t + 4, ..., t + 28` (a column's 8 tokens of a warp) as 8 bits
+__device__ __forceinline__ uint32_t column_bits(uint32_t x, int t) {
+  x = (x >> t) & 0x11111111u;
+  x = (x | (x >> 3)) & 0x03030303u;
+  x = (x | (x >> 6)) & 0x000F000Fu;
+  return (x | (x >> 12)) & 0xFFu;
+}
+
+//: THE FORMAT AND THE MASK of a level job's two rows, `d` their levels over the max: each digit `rint(255 r)` by one
+//: FFMA, a token's 16-digit block one 16-byte line (a lane's word of it) to the job's row, the words held and copied to
+//: each tied read head's after the blocks; with a gradient on the lo byte `rint(254 (255 r - hi))`, signed; the mask's
+//: bits the digits' nonzero ballot, a warp's 16 tokens a column's half word, and their count -- see
+//: docs/internals/produce/produce.md#format
+template <int V, bool LO>
+__device__ __forceinline__ void format(const Plan& p, const Job& job, const Share& s, int mine,
+                                       const float (&d)[2 * V], unsigned* live) {
+  constexpr int kBlocks = V / 4, kSlots = (V + 7) / 8;
+  const int t = mine & 3, warp = mine >> 5, g = (mine & 31) >> 2, level = job.level;
+  //: the row's blocks and tied heads as votes: uniform branches, never joins
+  const int width = p.widths[level];
+  const int blocks =
+      ops::bit_count(ops::lane_ballot((mine & 31) < (width + kBlockDigits - 1) / kBlockDigits));
+  const uint32_t tied =
+      job.kind == kWriteJob
+          ? ops::lane_ballot((mine & 31) < p.group && ((job.tied >> (mine & 31)) & 1u) != 0u)
+          : 0u;
+  const int line = 16 * warp + g;
+  const int own = job.kind == kWriteJob ? p.group : job.head;
+  uint32_t* const rows =
+      reinterpret_cast<uint32_t*>(row_tile(p, s, p.rows, own, level)) + 4 * line + t;
+  uint32_t* const los =
+      LO ? reinterpret_cast<uint32_t*>(row_tile(p, s, p.lo, own, level)) + 4 * line + t : nullptr;
+
+  //: the mask, the own row's: a column's half word of the warp's 16 tokens, formed as each slot's values land
+  const bool masked = ops::lane_ballot(p.masked[own][level]) != 0u;
+  const int words = (p.tokens + kWordTokens - 1) / kWordTokens,
+            word = s.t0 / kWordTokens + (warp >> 1);
+  const long long stream = static_cast<long long>(s.b) * p.write_heads + s.w;
+  uint16_t* const halves =
+      masked ? reinterpret_cast<uint16_t*>(p.masks[own][level] + (stream * words + word) * width)
+                   + (warp & 1)
+             : nullptr;
+  uint32_t ballot[2] = {0u, 0u}, half[kSlots];
+#pragma unroll
+  for (int b = 0; b < kBlocks; ++b) {
+#pragma unroll
+    for (int j = 0; j < 2; ++j) {
+      const bool token = s.t0 + line + 8 * j < s.t1;
+      float f[4], l[4];
+#pragma unroll
+      for (int u = 0; u < 4; ++u) {
+        level_bytes(token ? d[acc(j, 4 * b + u)] : 0.0f, f[u], l[u]);
+        const uint32_t bits = __ballot_sync(0xffffffffu, f[u] > kRound);
+        ballot[j] = ((4 * b + u) & 7) == g ? bits : ballot[j];
+      }
+      const uint32_t hi = line_word(pack4(f[0], f[1], f[2], f[3]), mine);
+      const uint32_t lo = LO ? line_word(pack4(l[0], l[1], l[2], l[3]), mine) : 0u;
+      if (b < blocks) {
+        rows[b * kGroupTokens * 4 + 32 * j] = hi;
+        if constexpr (LO) los[b * kGroupTokens * 4 + 32 * j] = lo;
+      }
+    }
+    if ((b & 1) == 1 || b == kBlocks - 1) {
+      half[b >> 1] = column_bits(ballot[0], t) | (column_bits(ballot[1], t) << 8);
+      ballot[0] = ballot[1] = 0u;
+    }
+  }
+
+  //: each tied read head's copy: the lane's own stored words read back (program order)
+#pragma unroll 1
+  for (uint32_t rest = tied; rest != 0u; rest &= rest - 1u) {
+    const int head = ops::first_set(rest);
+    uint32_t* const to =
+        reinterpret_cast<uint32_t*>(row_tile(p, s, p.rows, head, level)) + 4 * line + t;
+    uint32_t* const lo_to =
+        LO ? reinterpret_cast<uint32_t*>(row_tile(p, s, p.lo, head, level)) + 4 * line + t
+           : nullptr;
+#pragma unroll
+    for (int b = 0; b < kBlocks; ++b)
+#pragma unroll
+      for (int j = 0; j < 2; ++j)
+        if (b < blocks) {
+          to[b * kGroupTokens * 4 + 32 * j] = rows[b * kGroupTokens * 4 + 32 * j];
+          if constexpr (LO)
+            lo_to[b * kGroupTokens * 4 + 32 * j] = los[b * kGroupTokens * 4 + 32 * j];
+        }
+  }
+  if (!masked) return;
+
+  //: the count's sum before the predicated stores: no collective follows a lane's branch
+  unsigned count = 0u;
+#pragma unroll
+  for (int k = 0; k < kSlots; ++k) {
+    const int v = 8 * k + g;
+    count += v < V && column(v, t) < width && word < words ? __popc(half[k]) : 0u;
+  }
+  count = __reduce_add_sync(0xffffffffu, count);
+#pragma unroll
+  for (int k = 0; k < kSlots; ++k) {
+    const int v = 8 * k + g, c = column(v, t);
+    if (v < V && c < width && word < words) halves[2 * c] = static_cast<uint16_t>(half[k]);
+  }
+  if ((mine & 31) == 0) atomicAdd(live + own * kMaxLevels + level, count);
+}
+
 //: A JOB on a math thread's two tokens at its width class: its projection, then a level job's bias, pads and solve, or
 //: the value job's values and growth part (one projection a class: a second makes ptxas serialize every step, C7511)
 //: -- see docs/internals/produce/produce.md#solve
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Share& s, uint32_t& i,
                                         ops::SmemAddr ring, ops::SmemAddr full, ops::SmemAddr empty,
-                                        int group, int mine, float2* bias_row, float (&scale)[2],
-                                        float& z, Tr& tr) {
+                                        int group, int mine, float2* bias_row, unsigned* live,
+                                        float (&scale)[2], float& z, Tr& tr) {
   const int t = mine & 3;
   const float2 bias = bias_pair(p, job, s.w, mine);
   //: warp-uniform as a vote, so the gain's part under the steps is a uniform branch, never a divergent region
@@ -613,7 +725,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
     float d[2 * V];
     tr.phase(kSiteWindow);
     project<4 * V, STAGES>(d, k_steps(p), i, ring, full, empty, group, carries, mine, z, tr);
-    if (s.t1 <= s.t0) return;
+    if (s.none) return;
     if (job.kind == kValueJob) {
       tr.phase(kSiteEpilogue);
       float coef[2];
@@ -621,6 +733,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
       store_values<V>(p, job, s, mine, d, coef);
       return;
     }
+
     tr.phase(kSiteSolve);
     add_bias<V>(p, bias_row, bias, group, mine, d);
     pad<V>(d, p.widths[job.level], t);
@@ -632,8 +745,21 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
         float tau[2];
         int first[2];
         entmax<V, A>(d, t, tau, scale, first);
+        //: the levels over the max in place, `(1 - z / tau)_+` to the activation's power (`z` shifted by the max)
+#pragma unroll
+        for (int j = 0; j < 2; ++j) {
+          const float inv = __fdividef(1.0f, tau[j]);
+#pragma unroll
+          for (int v = 0; v < V; ++v) {
+            const float m = fmaxf(fmaf(d[acc(j, v)], -inv, 1.0f), 0.0f);
+            d[acc(j, v)] = A == kEntmax15 ? m * m : m;
+          }
+        }
       }
     });
+
+    tr.phase(kSiteEpilogue);
+    format<V, LO>(p, job, s, mine, d, live);
   });
 }
 
@@ -641,21 +767,21 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::SmemAddr ring,
                                           ops::SmemAddr full, ops::SmemAddr empty, int group,
-                                          int mine, float2* bias_rows, Tr& tr) {
+                                          int mine, float2* bias_rows, unsigned* live, Tr& tr) {
   uint32_t i = 0;
 #pragma unroll 1
   for (int j = 0; j < p.jobs; ++j) {
     const Job& job = p.job[j];
     float scale[2] = {0.0f, 0.0f}, gain[2] = {1.0f, 1.0f}, z = 0.0f;
     run_job<STAGES, LO>(p, job, s, i, ring, full, empty, group, mine,
-                        bias_rows + (j & 1) * kGroupThreads, scale, z, tr);
+                        bias_rows + (j & 1) * kGroupThreads, live, scale, z, tr);
     tr.phase(kSiteEpilogue);
     //: after the solve, its working set holding the lane's one part (the job's kind read again, not held)
-    if (s.t0 < s.t1 && ops::lane_ballot(carries_gain(p, job)) != 0u) {
+    if (!s.none && ops::lane_ballot(carries_gain(p, job)) != 0u) {
       form_gain(p, s, mine, z, gain);
       if constexpr (LO) save_gain(p, s, mine, gain);
     }
-    epilogue<LO>(p, job, s, mine, scale, gain);
+    epilogue(p, job, s, mine, scale, gain);
   }
 }
 
@@ -694,7 +820,10 @@ __device__ __forceinline__ void tickets(const Plan& p, unsigned* live, int b, in
     for (int l = 0; l < p.levels; ++l) {
       const unsigned long long total =
           static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.widths[l];
-      const unsigned long long n = atomicExch(&p.counts[row * kMaxLevels + l], 0ull);
+      //: a tied read head's mask is the write side's, and so its count
+      const int from = row < p.group && p.masks[row][l] == p.masks[p.group][l] ? p.group : row;
+      const unsigned long long n = from == row ? atomicExch(&p.counts[row * kMaxLevels + l], 0ull)
+                                               : p.counts[from * kMaxLevels + l];
       p.density[row * p.levels + l] =
           p.masked[row][l] ? static_cast<uint8_t>((2ull * 255ull * n + total) / (2ull * total))
                            : uint8_t{255};
@@ -727,13 +856,14 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   //: the barriers' and live words' stores seen by the copies' proxy before any copy or step
   ops::async_fence();
   __syncthreads();
-  if (tid < kMathThreads) {
+  //: the role as a vote: ptxas then knows each role's warps converged and guards no collective in them
+  if (ops::lane_ballot(tid < kMathThreads) != 0u) {
     ops::registers_up<Registers<Bt, CTAS>::kMath>();
     //: the warpgroup as a warp-uniform value (a vote's count) for the steps' descriptors
     const int group = ops::bit_count(ops::lane_ballot(tid >= kGroupThreads)) / 32;
     math_role<kDepth, LO>(p, share_of(p, it, tid), ring, full, empty, group, tid % kGroupThreads,
                           S::template get<Biases>() + 2 * kGroupThreads * (tid / kGroupThreads),
-                          tr);
+                          live, tr);
   } else {
     ops::registers_down<kLoaderRegisters>();
     load_role<kDepth>(p, it, ring, full, empty, tid - kMathThreads, tr);

@@ -1,15 +1,15 @@
-# The producer's fused forward: its skeleton and its solve
+# The producer's fused forward
 
 `csrc/fsla/src/produce/produce.cuh` is the producer's one launch from the hidden states to the op's operands (the owner's
 ruling of 2026-11-27: one fused forward for inference and training). It is built as KERNEL_STANDARDS
 [§19](../../KERNEL_STANDARDS.md#s19) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
 tickets -- with each component a stub at its place, then one component at a time against its line of
-[`tools/budgets/produce.json`](#budget). The stubs write every output's zeros, so the skeleton fixes the final output
-forms and phase structure before any real component lands. Built so far: the STORES, the [PROJECTION](#projection), the SOLVE ([`solve.md`](solve.md)) on its accumulators, the
-[GAIN](#gain) and the [VALUES](#values); the SOLVE writes the level-sides' real scales. Its gate is the lab's
-[`produce_skeleton`](../../lab/produce_skeleton.md): every element of every output written for every routing of the test
-matrix, under the card's kill timeout, and the empty pipeline read by its timeline. Nothing in the library launches it
-yet: the CUDA call raises `not_built("produce")` until the components land.
+[`tools/budgets/produce.json`](#budget). Every component is built: the [PROJECTION](#projection), the SOLVE
+([`solve.md`](solve.md)) on its accumulators, the [FORMAT](#format) and the masks, the [GAIN](#gain) and the
+[VALUES](#values). Its gate is the lab's [`produce_skeleton`](../../lab/produce_skeleton.md): every element of every
+output checked against the host's exact solve for every routing of the test matrix, under the card's kill timeout, and
+the pipeline read by its timeline. Nothing in the library launches it yet: the CUDA call raises `not_built("produce")`
+until the library's launch lands.
 
 <a id="plan"></a>
 ## The plan and the outputs
@@ -23,7 +23,7 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 |---|---|---|
 | rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([api.md](../../api.md#tile-major)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
 | scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 ([write_pattern](../../lab/write_pattern.md)). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([api.md](../../api.md#head-major-scales)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major ([reader_factor](../../lab/reader_factor.md)), and decode reads a token's scale through its strides |
-| the lo plane, a level-side | u8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual: `lo = round(255 (r + 0.5))`, `p = (hi + lo / 255 - 0.5) max / 255` (the owner's 2026-11-28 ruling on the lo byte) |
+| the lo plane, a level-side | int8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual, int8: `lo = rint(254 (255 r - hi))` in -127..127, `p = (hi + lo / 254) max / 255`, an exact zero (0, 0) (the owner's 2026-11-30 ruling on the lo byte, the signed residual at scale 254) |
 | the gain, write level 0's | fp32 `[B, H_w, T]`, head-major, written only with a gradient on | the backward's: write level 0's scale carries `g x max`, so `d g = <d k0, k0 / g> x softplus'(y)` needs `g` apart, and `softplus'(y) = 1 - e^-g` is formed from it |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
 | values | bf16 `[B, T, H_w, d_v]`, token-major, raw | no scale a token (the 2026-11-28 values ruling); its readers take a token's values as one run |
@@ -64,8 +64,9 @@ leaves the set).
 <a id="ring"></a>
 ## The ring
 
-Stages of a tile's `x` `[128 x 64]` and a job's weights `[256 x 64]` in bf16, each row one 128-byte line under the
-128-byte swizzle, each stage with a FULL barrier (the loader's arrival stating the stage's bytes, which its tensor copies
+Stages of a tile's `x` `[128 x 64]`, a job's weights `[256 x 64]` and the gain's 16-row box (`kGainRow`, on a swizzle
+atom's boundary, so its one row lies unswizzled; staged only by write level 0's job, [the gain](#gain)) in bf16, each
+row one 128-byte line under the 128-byte swizzle, 50 KB a stage, each stage with a FULL barrier (the loader's arrival stating the stage's bytes, which its tensor copies
 complete) and an EMPTY barrier (every math thread's arrival: an arrival under a lane's branch inside the steps' pipeline
 makes the toolkit serialize the steps, C7519). The stages are the `Ring` bytes of the CTA's one `SmemLayout`: it takes
 what the card leaves, so the depth follows the card's budget -- what the bytes hold past the 1,024 of slack that puts the
@@ -91,11 +92,19 @@ behind the job's wait rather than loaded into the accumulators before the steps 
 accumulate defined by another instruction inside their pipeline). A job's bias is one form at every width: each thread loads its column pair of the job's span before the steps (two
 guarded loads, their latency under the K-loop), and behind the wait stores it to its warpgroup's row of the job (two
 rows a warpgroup, a job's parity's, so one rendezvous a job orders the job's reads after its writes and the next job's
-writes after them), then adds a column pair a shared load at the lane's base and an immediate offset. The global form
-it replaces had two cases, a pair a load where the row fills its class and a guarded load a column under its width,
-and the guarded case held its 64 loads beside the 128 accumulators with ptxas re-forming each load's 64-bit address
-under its predicate: 752 instructions a warp a job at the 256-wide class against the pair case's 165, and the
-register file's peak (229 of 232 live), which spilled the traced twin's stamp registers once anything beside it grew.
+writes after them), then adds a column pair a shared load at the lane's base and an immediate offset: no load in it
+holds a 64-bit address or a predicate beside the 128 accumulators (a global load under its width does both, the
+price in [`budgets.md`](../tools/budgets.md)), so the row costs ~160 instructions a warp a job at the 256-wide class
+whatever its width.
+
+<a id="access"></a>THE SHARED ACCESSES the projection adds to the ring's (KERNEL_STANDARDS §30.1), each conflict-free:
+
+| access | lanes | addresses | banks |
+|---|---|---|---|
+| a bias row's store, `STS.64` | 128 a warpgroup, a thread its column pair | `row + 8 mine`: a warp's 256 contiguous bytes | each 8-lane phase 64 distinct bytes: distinct banks |
+| a bias row's read, `LDS.64` a pair | a quad's lanes `t` its columns `2 t, 2 t + 1` of each 8 | `row + 8 t + 32 k`, k the pair: the quad's 32 contiguous bytes, every quad the same | a broadcast: 4 distinct addresses a warp |
+| the gain part's `x` read, `LDS.128` | lane `t` its token `t & 1`'s half `t >> 1` | chunk `c = 4 (t >> 1) + (q ^ 2 (t & 1))` of its token's line at `c ^ (row & 7)` | a quarter-warp's 8 lanes: two token rows' sets of parities `{0, 2, 4, 6} ^ k` and `^ (k ^ 1)`, 8 distinct chunks |
+| the gain part's row read, `LDS.128` | every lane its half's chunk | the gain row's chunk `c`, unswizzled | 4 distinct chunks a quarter-warp, the rest broadcasts |
 The job's first stage zeros the accumulators, so a
 stage's steps never wait on a clear. ptxas forms the steps' descriptors on the vector path at the solve's 232
 registers and moves them to uniform registers, four moves a step ([`budgets.md`](../tools/budgets.md)): the K-loop's
@@ -139,15 +148,32 @@ last): a per-lane branch around the add would put a convergence region in the jo
 
 A write job writes its write row and copies the rows (never the mask) to each tied read head; a read job writes its read
 head's row; the value job's own body writes the values and adds the growth's part ([the values](#values)).
-<a id="format"></a>`store_level` writes the scales the solve made (a quad's lane 0 its two tokens': a warp's 8
-consecutive tokens one 32-byte sector, head-major) and is the format's and mask's place. <a id="stores"></a>The stores are the STORE COMPONENT. Its shape
-answers what the skeleton's runs measured: a stub that divided a chunk's index by its run's chunks spent 29 of its ~46
-instructions a 16-byte store on the division, and once that was gone the CTA was still latency-bound -- about two warps
-a scheduler, each store's address reused by the next trip of a rolled loop -- with DRAM at half its peak. So a thread
-keeps several independent 16-byte stores in flight, each with its own address, and walks a run with no division; a
-contiguous run (a row tile, a lo tile, a share's mask words) is the warpgroup's in 16-byte chunks, and a share's
-scales are a contiguous run (head-major). The values' stores are 4-byte channel pairs: a plan's `d_v` is even (the host
+`store_scales` writes a level-side's scales (a quad's lane 0 its two tokens': a warp's 8 consecutive tokens one 32-byte
+sector, head-major), write level 0's row gained. <a id="stores"></a>A level job's rows, lo plane and mask are its
+format's ([the format](#format)); the values' stores are 4-byte channel pairs, so a plan's `d_v` is even (the host
 refuses an odd one).
+
+<a id="format"></a>
+## The format and the masks
+
+A level job's rows are formed in its own registers once its solve has made each value a ratio `r` of the row's max
+(entmax's `(1 - z / tau)_+` to its power, `z` shifted by the max; softmax's `e`, max 1): each digit `rint(255 r)` is
+the low byte of one FFMA that adds 1.5 x 2^23 (KERNEL_STANDARDS §29.6; a pad column's ratio is 0, a pad token's set
+to 0), and with a gradient on the lo byte `rint(254 (255 r - hi))` the low byte of a second (two's complement where it
+is negative), `level_bytes`. A quad's lanes hold a token's 16-digit block two bytes a lane, at `2 t` and `8 + 2 t`;
+two shuffles and a byte permute give lane `t` the line's word `t` (`line_word`), so the warp stores 8 tokens' 16-byte
+lines, 128 contiguous bytes of the tile, a block at a time as it is formed. A tied read head's copy reads the lane's
+own stored words back (its own stores, so program order is the only order) after the blocks: it holds no words across
+them, and its round trip is a tied routing's.
+
+THE MASK of a masked (row, level) is the digits' nonzero ballot: each value's ballot is its 4 columns' 8 tokens of the
+warp, the lane group whose slot the value is keeps it, and every two blocks a slot's two ballots become the column's
+16-bit half of the token-packed word (`column_bits`), the warp's 16 tokens one half; the stores and the count follow
+the last collective, and a warp's live count is one shared add. The row's blocks, the tied heads, the share's
+emptiness and the roles' branch are votes (warp-uniform): a collective after a branch ptxas cannot prove uniform gets a
+divergence guard and a whole fallback copy of the code after it, which here was ~8K instructions and every spill
+([`budgets.md`](../tools/budgets.md)).
+
 
 <a id="solve"></a>
 ## The solve
@@ -166,15 +192,15 @@ BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA 
 [`entmax_solve`](../../lab/entmax_solve.md#the-producer) both call. It covers the 16 bins' jump at entmax 1.5 and 2,
 and the softmax, at the width classes 16 to 256. A math warpgroup's job (`run_job`) picks the job's width class
 with `uniform_switch`, runs the projection into that class's accumulators, then (the `solve` phase of the tracer) adds the
-bias, sets the pads and solves the row at the job's activation. The rows, the lo plane and the masks are the format's
-(a stub: zeros).
+bias, sets the pads and solves the row at the job's activation, then forms its rows ([the format](#format)).
 
 <a id="density"></a>
 ## The tickets
 
 Two joins with no host read and no clear between launches. A (sequence, write head)'s last CTA turns the growth's
 running sums into the output and zeroes them; the launch's last CTA turns the live counts into the density bytes,
-`(2 * 255 * live + total) / (2 * total)` (api.md §2.6), and zeroes them. The op allocates the sums, counts and tickets
+`(2 * 255 * live + total) / (2 * total)` (api.md §2.6), and zeroes them; a tied read head's byte is its write side's,
+since it reads the write side's mask. The op allocates the sums, counts and tickets
 zeroed once. Thread 0 takes the tickets; the sequence's last CTA learns it through a shared flag and copies the growth a
 thread a channel, so the launch's end waits on one atomic round trip, not `d_v` dependent ones in series (~13 us at the
 cell, [write_pattern](../../lab/write_pattern.md)).

@@ -159,31 +159,32 @@ RUNS = (
     (
         PENDING,
         "2026-11-29",
-        "the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone 113.38); "
-        "the solve on the projection's stub was built and never ran. THIS FORM: the PROJECTION, the GAIN and the "
-        "VALUES built (docs/internals/produce/produce.md#projection, #gain, #values): the loader's tensor copies "
-        "stage a K-step's x tile and the job's weight rows, each math warpgroup runs its job's width class as "
-        "64-column steps over the ring, a level job adds the bias behind its wait (a shared row a warpgroup) and "
-        "solves the real logits (the inputs hashed so a row's logits span about two units), write level 0's job takes"
-        " the gain's products on the CUDA cores under its steps and stores its scale gained, and the value job (last,"
-        " its 64 channels at the 64-wide class) stores its values raw and adds their growth part. A level job's "
-        "K-loop is the tensor floor's 4,096 cycles where the loader filled its four stages under the previous job's "
-        "solve and epilogue (4 x 1,150 at L2's 42.7 bytes a cycle an SM under ~4-5K), else projection_tile's measured"
-        " L2-bound job, 5,595 (write level 0's gain part ~119 instructions a stage a warp beside its steps' ~145: "
-        "issue does not bind); the two warpgroups solve at once, the tensor pipe idle under it: entmax 1.5 3,187 a "
-        "block on random tokens (the climb's measured), softmax ~1,250 (16 exponents a clock an SM, UNMEASURED); the "
-        "level epilogues' stores ~1,200 a job (the store component's rows); the value job's K-loop ~1.2K (24 KB a "
-        "stage at L2's rate) and its epilogue ~0.9K of issue (~355 instructions a warp, built SASS). A CTA is ~18.8K "
-        "of K-loops, ~8.9K of solves, ~5.7K of epilogues and ~2.5K of setup and tickets, ~36K, over 16 waves (2,048 "
-        "CTAs on 132 SMs) at 1.852 GHz: ~310 us; at hidden 0 no K-step (the logits the bias alone, the same solves): "
-        "~17K, ~148 us; the lo plane its row tiles' zero stores again, ~4.8K a CTA more issue (its 268 MB under HBM's"
-        " write rate): ~41K, ~352 us; the stores alone unchanged",
+        "the re-take held every band (plain 123.55 us, hidden 0 120.64, the lo plane 200.96, the stores alone "
+        "113.38); the solve on the projection's stub was built and never ran. THIS FORM: every component built "
+        "(docs/internals/produce/produce.md): the loader's tensor copies stage a K-step's x tile and the job's weight"
+        " rows, each math warpgroup runs its job's width class as 64-column steps over the ring, a level job adds the"
+        " bias behind its wait (a shared row a warpgroup) and solves the real logits (the inputs hashed so a row's "
+        "logits span about two units), then forms its rows -- a digit an FFMA, a token's block one 16-byte line by "
+        "two shuffles, the mask the digits' ballot -- write level 0's job taking the gain's products on the CUDA "
+        "cores under its steps and storing its scale gained, and the value job (last, its 64 channels at the 64-wide "
+        "class) stores its values raw and adds their growth part. A level job's K-loop is the tensor floor's 4,096 "
+        "cycles where the loader filled its four stages under the previous job's solve and epilogue (4 x 1,150 at "
+        "L2's 42.7 bytes a cycle an SM under the ~5K before it), else projection_tile's measured L2-bound job, 5,595 "
+        "(write level 0's gain part ~119 instructions a stage a warp beside its steps' ~145: issue does not bind); "
+        "the two warpgroups solve at once, the tensor pipe idle under it: entmax 1.5 3,187 a block on random tokens "
+        "(the climb's measured), softmax ~1,250 (16 exponents a clock an SM, UNMEASURED), and an entmax job's levels "
+        "over its max ~1.5K of issue; the format ~1,220 instructions a warp a level job at two math warps a "
+        "scheduler, ~2.4K a job (built SASS), the value job's epilogue ~0.9K. A CTA is ~18.8K of K-loops, ~10.4K of "
+        "solves, ~10.2K of epilogues and ~2.5K of setup and tickets, ~42K, over 16 waves (2,048 CTAs on 132 SMs) at "
+        "1.852 GHz: ~362 us; at hidden 0 no K-step (the logits the bias alone, the same solves and format): ~23K, "
+        "~200 us; the lo plane its residual bytes, ~260 instructions a warp a level job more (~2.1K a CTA of issue; "
+        "its 268 MB under HBM's write rate): ~44K, ~380 us. The stores-alone row is gone: the stores are the "
+        "format's, which is no longer a stub",
         (
-            Claim(CELL, lambda R: R[CELL], 280.0, 350.0, "us"),
-            Claim(CELL + ": over its floor", lambda R: R[CELL] / PROJECTION_FLOOR_US, 1.92, 2.40, "times"),
-            Claim(NO_STAGES, lambda R: R[NO_STAGES], 130.0, 175.0, "us"),
-            Claim(LO, lambda R: R[LO], 315.0, 395.0, "us"),
-            Claim(STORES_TWO, lambda R: R[STORES_TWO], 108.0, 122.0, "us"),
+            Claim(CELL, lambda R: R[CELL], 325.0, 405.0, "us"),
+            Claim(CELL + ": over its floor", lambda R: R[CELL] / PROJECTION_FLOOR_US, 2.23, 2.78, "times"),
+            Claim(NO_STAGES, lambda R: R[NO_STAGES], 175.0, 230.0, "us"),
+            Claim(LO, lambda R: R[LO], 340.0, 425.0, "us"),
         ),
     ),
 )

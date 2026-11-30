@@ -1,15 +1,13 @@
 {
-  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), its SKELETON's budget, its store, projection, solve, gain and values components landed (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. A component that lands replaces its stub's line with its own. Docs: docs/internals/produce/produce.md#budget",
+  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), every component landed: the projection, solve, format and masks, gain and values (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. A component that lands replaces its stub's line with its own. Docs: docs/internals/produce/produce.md#budget",
   "unit": "warp instructions a CTA",
   "components": {
     "glue": "produce_cta",
     "load_role": "load_role",
     "math_role": "math_role",
     "epilogue": "epilogue",
-    "store_level": "store_level",
     "store_values": "store_values",
     "tickets": "tickets",
-    "zero_run": "zero_run",
     "project": "project",
     "entmax": "entmax",
     "softmax": "softmax",
@@ -24,18 +22,23 @@
     "gain_part": "gain_part",
     "form_gain": "form_gain",
     "save_gain": "save_gain",
-    "bias_pair": "bias_pair"
+    "bias_pair": "bias_pair",
+    "store_scales": "store_scales",
+    "format": "format",
+    "level_bytes": "level_bytes",
+    "pack4": "pack4",
+    "line_word": "line_word",
+    "column_bits": "column_bits",
+    "row_tile": "row_tile"
   },
   "cells": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
-      "store_level": 1280,
       "store_values": 1680,
       "epilogue": 600,
       "load_role": 800,
       "math_role": 400,
       "tickets": 300,
       "glue": 2640,
-      "zero_run": 3840,
       "entmax": 37120,
       "softmax": 8496,
       "project": 4000,
@@ -43,26 +46,25 @@
       "issue": 17440,
       "release": 480,
       "add_bias": 5120,
-      "run_job": 400,
+      "run_job": 6500,
       "scatter_step": 480,
       "write_coefficients": 360,
       "add_growth": 320,
       "gain_part": 3808,
       "form_gain": 440,
       "save_gain": 0,
-      "bias_pair": 1200
+      "bias_pair": 1200,
+      "store_scales": 640,
+      "format": 25900,
+      "level_bytes": 3840,
+      "pack4": 2976,
+      "line_word": 1312,
+      "column_bits": 1072,
+      "row_tile": 1200
     }
   },
   "classes": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
-      "store_level": {
-        "integer": 1004,
-        "const": 125,
-        "control": 29,
-        "uniform": 22,
-        "store": 64,
-        "select/compare": 36
-      },
       "store_values": {
         "conversion unit": 128,
         "global": 128,
@@ -115,11 +117,6 @@
         "shared": 11,
         "setmaxreg": 20
       },
-      "zero_run": {
-        "integer": 3120,
-        "store": 480,
-        "control": 240
-      },
       "entmax": {
         "float": 28800,
         "select/compare": 5800,
@@ -157,8 +154,9 @@
         "integer/address": 160
       },
       "run_job": {
-        "control": 240,
-        "integer/address": 160
+        "float": 6144,
+        "control": 216,
+        "integer/address": 140
       },
       "scatter_step": {
         "shuffle": 112,
@@ -197,18 +195,45 @@
         "const": 320,
         "integer/address": 480,
         "control": 144
+      },
+      "store_scales": {
+        "integer/address": 320,
+        "store": 64,
+        "control": 128,
+        "const": 128
+      },
+      "format": {
+        "vote": 4096,
+        "select/compare": 10200,
+        "shuffle": 2048,
+        "store": 1150,
+        "integer/address": 6400,
+        "control": 2006
+      },
+      "level_bytes": {
+        "float": 3840
+      },
+      "pack4": {
+        "integer": 2976
+      },
+      "line_word": {
+        "integer": 1312
+      },
+      "column_bits": {
+        "integer": 1072
+      },
+      "row_tile": {
+        "integer/address": 1200
       }
     }
   },
   "basis": {
     "cell": "B 1, T 65,536, H_w 4, G 1, hidden 256 (4 K-steps), widths 256 and 256, d_v 64; write (entmax 1.5, softmax), read (softmax, entmax 1.5) untied: 5 jobs a write head, 20 ring stages a CTA (the value job's 4 at the 64-wide class, its 64 channels; write level 0's 4 with the gain's box), logits spread over a few units (random tokens: ~2.2 jump passes a row, the desk), two masked level rows, no lo plane",
-    "store_level": "~40 a call a warp (the stream, tile and word addresses, and the scales: a quad's lane 0 its two tokens' scale, 2 predicated stores and their addresses), 4 calls x 8 warps",
-    "epilogue": "~15 a job a warp (the job's kind, its tied bits), 5 jobs x 8 warps",
+    "epilogue": "~15 a job a warp (the job's kind, the write row's gained scale, its tied bits), 5 jobs x 8 warps",
     "load_role": "THE LOADER, its warpgroup's thread 0: a stage's EMPTY wait, the stated bytes, x's box and the job's boxes (4 wide a level job and the gain's narrow one on write level 0's, 4 narrow the value job), ~35-40 a stage (built SASS) x 20 stages, and the job loop's ~15 x 5: ~800",
     "math_role": "the job loop and a job's kind: ~10 a warp a job, 5 jobs x 8 warps",
     "tickets": "the CTA's: every warp's barrier, the flag's read and its branch (~12 a warp, 12 warps); thread 0's counts (2 adds), fences, the sequence ticket and the flag's store, and the launch's ticket (~150); the growth's copy a thread a channel by one CTA in 512 and the density by the last: ~300",
     "glue": "~220 a warp (the item's three divisions, the shares, the barriers' init, two CTA barriers) and the register trade, x 12 warps",
-    "zero_run": "the store component's contiguous runs (built SASS, 8 stores in flight): a trip ~57 instructions, a call's lead and tail ~23. A warp: four level jobs' row tiles and two masked rows' words (the scales now the solve's), a trip each: 6 trips and 6 calls, 480; x 8 warps = 3,840",
     "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from the lab's build; on random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, 2 jobs x 8 warps",
     "softmax": "THE SOLVE, softmax at the 256-wide class: 531 a warp a job (FADD 132, FMNMX 130, FFMA 128, MUFU.EX2 128, SHFL 8), 2 jobs x 8 warps",
     "project": "THE PROJECTION's frame a job a warp (built SASS, the 256-wide class): the descriptors' first values, the peeled stage's setup, the K-loop's control and the job's wait and holds, ~100; 4 jobs x 8 warps",
@@ -216,7 +241,7 @@
     "issue": "a stage's steps (built SASS): the FULL edge's polled wait (~12), the fence, its 4 k16 slices each as 4 HGMMA.64x64x16 (CONSTITUTION R25: no step wider than 64 columns; a 64-column step is 32 cycles, so 16 of them are the one 256-wide step's 128), each step's two descriptors moved to uniform registers (4 R2UR) and their low words' adds (docs/internals/tools/budgets.md: the descriptors' price), the ring base re-formed a trip (~10, the same table), and the commit: ~125 a stage a warp (the loop body 145 with the release and the loop's control), 4 stages x 4 jobs x 8 warps; the value job's 64-wide class ~45 a stage (4 steps, 16 R2UR), 4 x 8 warps. Issue does not bind: ~145 x 2 warps a scheduler is ~290 cycles of a stage's 1,024-1,150",
     "release": "a stage's EMPTY arrival by every math thread: 3 a stage a warp, 16 x 8",
     "add_bias": "the route_bias columns behind the wait, one form at every width (built SASS, the 256-wide class): the thread's pair stored to its warpgroup's row of the job, the async fence and the warpgroup's rendezvous, then 32 shared column-pair loads at immediate offsets (ptxas pairs them: ~24 LDS) and 128 FADD a warp, ~160; 4 jobs x 8 warps",
-    "run_job": "the width-class switch, the job's kind and activation and the phase marks: ~10 a warp a job, 5 jobs x 8 warps",
+    "run_job": "the width-class switch, the job's kind and activation and the phase marks, ~10 a warp a job; an entmax job's levels over the max in place, (1 - z / tau)_+ squared at 1.5, ~3 a value: 384 a warp, 2 entmax jobs x 8 warps",
     "store_values": "THE VALUES (built SASS, the 64-wide class a value job takes at d_v 64; every slot live): its 8 channel pairs x 2 tokens a lane -- the bf16x2 pack, the 4-byte store at an immediate offset under its span and its token, |v| c as two FFMA -- ~11 a value slot with the token guards and the store addresses: ~210 a warp, x 8",
     "scatter_step": "the growth's scattered sum over the 8 lane groups: 8 + 4 + 2 steps at V 16, each a SHFL, two selects and an add: ~60 a warp, x 8",
     "write_coefficients": "a token's write scales read back by quad lane 0 (kMaxLevels loads issued before their product, write level 0's carrying the gain) and handed to the quad: ~45 a warp, x 8",
@@ -224,17 +249,22 @@
     "bias_pair": "a thread's column pair of its level job's bias, loaded before the steps (two loads guarded by the width, the row's 64-bit address once): ~36 a warp a job, 4 jobs x 8 warps, and the value job's skip",
     "gain_part": "THE GAIN'S PART on the CUDA cores under write level 0's steps (built SASS): a stage's four chunk pairs, each 2 LDS.128 (its token's x chunk at its swizzled place, the gain row's), 16 bf16-to-fp32 conversions (SHF or IMAD.U32 a low half, LOP3 a high) and 8 FFMA, with the chunk's address: ~119 a stage a warp (the design's ~104 missed the swizzled address a chunk), 4 stages x 8 warps; issue does not bind: the stage's ~145 steps and ~119 gain a warp, two warps a scheduler, ~530 cycles of a stage's 1,024-1,150",
     "form_gain": "the gain from the lanes' parts: a SHFL to sum the halves, gain_bias's load, softplus (MUFU.EX2 and log1pf's polynomial, ~35) and two SHFL to the quad: ~55 a warp, x 8",
-    "save_gain": "none at the cell (no lo plane); with it quad lane 0's two stores of g and their address, ~10 a warp"
+    "save_gain": "none at the cell (no lo plane); with it quad lane 0's two stores of g and their address, ~10 a warp",
+    "store_scales": "a level-side's scales, quad lane 0 its two tokens' (2 predicated stores and their head-major address): ~20 a call a warp, 4 calls x 8 warps",
+    "format": "THE FORMAT AND THE MASK of a level job (built SASS, the 256-wide class, no lo plane; the budget line written after the code, its design: 5 a value -- the digit's FFMA, the pad token's select, the nonzero compare, the ballot, the slot's select -- 7 a block a token -- the pack's 3 PRMT, the line word's 2 SHFL and PRMT, the store -- a mask slot ~12 and ~60 of addresses: ~1,020 a warp a job): built ~1,220 a warp a job (the 128 values' compares, ballots and selects, 32 stores of line words, the votes for the blocks and the tied heads, the uniform branches around the block stores, the mask's 8 halves and their count), 1.2x the design: the block stores' uniform branches and their addresses; this line holds the format's own instructions and the inlined atoms', the helpers' lines theirs; 4 jobs x 8 warps, the mask's ~60 on the two masked jobs only. With the lo plane +~260 a warp a job (128 FFMA, 64 SHFL, 32 PRMT, 32 stores)",
+    "level_bytes": "the digit's FFMA a value (and the lo byte's two with the lo plane): 128 a warp a job at the 256-wide class, ~120 attributed, 4 jobs x 8 warps",
+    "pack4": "four rounded values' low bytes as one word: 3 PRMT a block a token, 96 a warp a job, 4 x 8",
+    "line_word": "a block's line word by two shuffles and a byte permute: the permute and the source lane, ~41 a warp a job attributed (the SHFL the format's), 4 x 8",
+    "column_bits": "a ballot's 8 column bits, ~4 a ballot, 2 a slot: ~67 a warp a masked job, 2 jobs x 8",
+    "row_tile": "a level-side's tile address (64-bit, the head's and tile's products): ~37 a warp a job for the own row and lo plane, 4 x 8 (a tied head's again a head)"
   },
   "registers": {
     "glue": 40,
     "load_role": 40,
     "math_role": 232,
     "epilogue": 40,
-    "store_level": 40,
     "store_values": 232,
     "tickets": 32,
-    "zero_run": 32,
     "entmax": 232,
     "softmax": 160,
     "project": 232,
@@ -249,14 +279,21 @@
     "gain_part": 232,
     "form_gain": 232,
     "save_gain": 232,
-    "bias_pair": 232
+    "bias_pair": 232,
+    "store_scales": 232,
+    "format": 232,
+    "level_bytes": 232,
+    "pack4": 232,
+    "line_word": 232,
+    "column_bits": 232,
+    "row_tile": 232
   },
   "phase_cycles": {
     "layer-alt-entmax1.5-256x256-T65536-h4": {
       "window": 18800,
-      "solve": 8900,
-      "epilogue": 5700
+      "solve": 10400,
+      "epilogue": 10200
     }
   },
-  "phase_basis": "a CTA's cycles, the two warpgroups in step on the shared stages: its 4 level jobs' K-loops at the tensor floor's 4,096 (the four stages landed under the previous job's solve and epilogue) or projection_tile's measured L2-bound 5,595: ~17,600 (write level 0's gain part under its steps, its issue not binding), and the value job's 4 stages at L2's rate (16 KB of x and 8 KB of v_W a stage) ~1,200: ~18,800; the solve on random-token logits, entmax 1.5's 3,187 a block (the climb's measured) and softmax's ~1,250 (its exponents at 16 a clock an SM, unmeasured), two jobs each: 8,900; its epilogues' stores, the store component's ~1,200 a level job and the value job's ~900 of issue (built SASS) and its stores: 5,700"
+  "phase_basis": "a CTA's cycles, the two warpgroups in step on the shared stages: its 4 level jobs' K-loops at the tensor floor's 4,096 (the four stages landed under the previous job's solve and epilogue) or projection_tile's measured L2-bound 5,595: ~17,600 (write level 0's gain part under its steps, its issue not binding), and the value job's 4 stages at L2's rate (16 KB of x and 8 KB of v_W a stage) ~1,200: ~18,800; the solve on random-token logits, entmax 1.5's 3,187 a block (the climb's measured) and softmax's ~1,250 (its exponents at 16 a clock an SM, unmeasured), two jobs each: 8,900, and an entmax job's levels over the max in place, ~1.5K of issue: 10,400; its epilogues, the format's ~1,220 instructions a warp a level job at two math warps a scheduler (~9.8K of issue a CTA), the value job's ~900 and the scales: 10,200"
 }
