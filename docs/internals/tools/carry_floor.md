@@ -2,8 +2,8 @@
 
 No hopper carry exists. This model prices one before it does: for a declared routing shape, a box and a cluster it
 counts what a token costs an SM, term by term, so a design is compared by one calculation and not by arithmetic redone
-each time the question is asked. Its rates are of two kinds and every line of its report says which: MEASURED, read at
-run time from an H100 lab's record under `data:records/fsla/measure/lab/` (the tool refuses a record or a row that is gone), and
+each time the question is asked. Its rates are of two kinds and every line of its report says which: MEASURED, a row of an H100
+lab's stored record, held with the record's stored path in `tools/carry_floor_rates.json` (the tool refuses a record or a row it does not hold), and
 ESTIMATED, a constant of the file with its reason. A total built on an estimate is an estimate.
 
     bazel run //tools:carry_floor -- --widths 256 256 --read-sparse 0 1 --write-sparse 1 0 --k 4 \
@@ -19,9 +19,9 @@ paging, and every other kernel. Its rates are the H100's.
 
 THE FOLD'S OPERANDS are one of two forms, the cheaper at its low end, and each row says which. LISTED: a (token, list, box) entry's
 value and coefficients are fetched from scattered rows into the list's tiles by producer warps, MEASURED whole, the
-fold's steps beside them ([`pool_fill`](../../lab/pool_fill.md): 5.4 to 6.9 cycles an entry by 8 to 2 producers, at
+fold's steps beside them (`data:records/fsla/measure/lab/pool_fill.run/20261112T055006Z-1b3afa6e/output.json`: 5.4 to 6.9 cycles an entry by 8 to 2 producers, at
 16 leaves a list; a list's leaves past 16 are priced at the shared access rate, ESTIMATED). TILED: every box takes the window's whole value
-tile packed ([`state_move`](../../lab/state_move.md); every token's bytes), expands its coefficients into shared
+tile packed (`data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`; every token's bytes), expands its coefficients into shared
 memory and gathers the values into list order, that copy ESTIMATED at the shared access rate. Both are read on
 working sets the cache holds.
 THE FOLD'S TENSOR TIME is its steps': a token in a list of a box is a sixteenth of a step as wide as the
@@ -32,26 +32,26 @@ THE PAIR (`--pair f16 | fp32`) is a form of the output's sum the model takes as 
 ([`CONSTITUTION.md`](../../CONSTITUTION.md#r17-one-family-one-form-a-component)), and `f16` prices the known follow-up. A CTA holds two boxes
 neighbouring along a level the read side is dense on, so a token that reads one reads both; one readout warpgroup
 runs each read digit's step on both boxes' images into ONE accumulator, and drain warps add one line a token.
-- `f16`: the steps, the panel and the drain are MEASURED whole ([`readout_role`](../../lab/readout_role.md): 12.0 to
+- `f16`: the steps, the panel and the drain are MEASURED whole (`data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`: 12.0 to
   21.7 cycles a token a pair by 4 to 1 drain warps) and stand in place of the readout's tensor term and a drain a
   box.
 - `fp32`: that measurement and one more line of the drain ([`drain_rate`](../../lab/drain_rate.md)), an ESTIMATED
   sum of two measurements.
-Both store an image of the state once a window ([`state_image`](../../lab/state_image.md)), which the readout
+Both store an image of the state once a window (`data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json`), which the readout
 warpgroup reads. The pair is priced at 64 channels and for sides sparse on different levels alone: nothing else was
 measured by the labs this tool reads; where the sides are sparse on the same levels the image is laid along a
 sparse digit's dense digits (`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`) measures it), and this tool has no term
 for it.
 
 THE CLUSTER. A cluster shares no load -- a multicast copy costs each CTA more than its own does
-([`value_cast`](../../lab/value_cast.md)) -- so a cluster with no sum (`--sum none`, the default) changes nothing
+(`data:records/fsla/measure/lab/value_cast.run/20261112T060215Z-7bb6c049/output.json`) -- so a cluster with no sum (`--sum none`, the default) changes nothing
 and is refused. THE CLUSTER'S SUM takes
 one of two forms, each summing a token's partials inside a
 cluster before one fp32 drain to global memory. `slots` is the fp32 sum the format states
 ([precision.md](../../architecture/precision.md)):
 each box stages its partial and sends it by a bulk copy into its own slot of a collector's shared memory, and the
 collector adds a token's slots in registers. `s64` sends 64-bit integers by a bulk reduction, at a scale agreed a
-window -- outside the fp32 sum the format states, counted for comparison. Both are MEASURED by [`cluster_sum`](../../lab/cluster_sum.md) at two round sizes, and the
+window -- outside the fp32 sum the format states, counted for comparison. Both are MEASURED by `data:records/fsla/measure/lab/cluster_sum.run/20261111T180733Z-6b78643e/output.json` at two round sizes, and the
 model reads that record's line: a cost a round a CTA whatever the round holds (`--round` partials a CTA hand over
 between barriers; beyond the lab's 64 the line is UNMEASURED), and a cost a partial. The lab's partial includes its
 collectors' drain, an eighth of one, which the model's drains count again: a row with a cluster's sum is over by
@@ -99,6 +99,6 @@ WHAT IT SHOWS. A token's cost is bytes moved and steps run, a (token, box) each;
 - WHERE BOTH SIDES ARE SPARSE ON THE SAME LEVEL the read-aligned box is the write-aligned one too, and every term is
   small: 190 to 218.
 - A DENSE WRITE SIDE is the fold's whole dense product: its tensor time alone is about the floor.
-- A CLUSTER BUYS NOTHING: its sum does not pay (`cluster_sum`) and it shares no load (`value_cast`).
+- A CLUSTER BUYS NOTHING: its sum does not pay (`data:records/fsla/measure/lab/cluster_sum.run/20261111T180733Z-6b78643e/output.json`) and it shares no load (`data:records/fsla/measure/lab/value_cast.run/20261112T060215Z-7bb6c049/output.json`).
 - Dense on both sides at as many leaves as tokens is over the floor by the tensor work
   alone.

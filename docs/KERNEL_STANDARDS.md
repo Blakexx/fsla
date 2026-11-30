@@ -1069,5 +1069,5 @@ rows an MMA reads from global memory (a window's tokens, a stream in order) are 
 bulk copy on hopper), never loaded to registers direct. SCATTERED rows, each its own request (a carry's entries: a
 list's tokens lie anywhere in the table), are loaded by warps and stored (amended 2026-11-12, Blake's "The
 amendment makes sense"): a copy engine takes scattered requests one after another, and warps' own loads overlap
-(`[MACHINE]` sm_90, a scattered 128-byte row: the bulk copy 32.8 cycles, [`state_move`](lab/state_move.md); one
+(`[MACHINE]` sm_90, a scattered 128-byte row: the bulk copy 32.8 cycles, `data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`; one
 warp's loads 33.0 and four warps' 8.5, `load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`), `value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`)). sm_90: item 4 stages B.

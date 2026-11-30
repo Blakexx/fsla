@@ -125,7 +125,7 @@ each read off a build of the experiment named -- its SASS, its notices, or the l
 | the job | written this way | written the other way, the compiler | read in |
 |---|---|---|---|
 | several asynchronous steps with register operands | every step's operand in its own registers, all written before the group's first step | a register written between two steps that read it makes it wait out the earlier step (the steps serialized); with too few registers for the sets it serializes them all (C7512) | `carry_window` (the readout at 80 and at 72 registers a thread) |
-| an accumulator's first step of a trip | the step writes the accumulator whole (its add flag off); nothing is cleared | a cleared accumulator inside a role's branch serializes the steps that follow (C7520) | `readout_role`, `carry_window` |
+| an accumulator's first step of a trip | the step writes the accumulator whole (its add flag off); nothing is cleared | a cleared accumulator inside a role's branch serializes the steps that follow (C7520) | `data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`, `carry_window` |
 | a loop of global accesses at distinct addresses (a batch's loads, a chunk's adds) | rolled over its batches (`#pragma unroll 1`), a batch's few accesses unrolled inside | unrolled whole, every access's 64-bit address is formed ahead and held: local memory at the role's count (64 adds: a 144-byte frame) | `carry_window` (the drain of one warp, the producer's batches, the 40-register roles) |
 | batches alternating two register halves | the outer loop rolled in steps of two, the half an unrolled inner index | a half chosen by a rolled loop's index is a runtime index into registers: local memory | `carry_window` (the producer's two batches) |
 | a choice between two loads into the same registers | one load whose arguments are selected (`last ? next : cur`) | a branch with a load in each arm: both arms' address arithmetic, and a convergence barrier | `carry_window` (the producer's parts) |
@@ -159,7 +159,7 @@ re-measures whole; a row here states the size of the difference, not the session
 
 | the form | what it lost to | by how much | measured in |
 |---|---|---|---|
-| a scattered row by the bulk copy engine, one request a row | four warps' own loads | several times the cycles a row | [`state_move`](../../lab/state_move.md), `value_gather` |
+| a scattered row by the bulk copy engine, one request a row | four warps' own loads | several times the cycles a row | `data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`, `value_gather` |
 | four producers each holding one value instruction's four entries (40 registers a thread) | two producers each holding a batch | slower on the fold's side alone, with twice the warps | `carry_window` |
 | the readout adding its own rows after its steps | two drain warps beside it | the window 4 to 7% longer across records: its adds hold it, and the window becomes the readout's | `carry_window` |
 | every step's A in its own registers, one commit group of 8 (depth 8) | two sets reused with the registers to the producers | 1 to 4% composed with suspended waits across records (NOT ISOLATED from the producers' second batch); depth 8 stands only where no one can use the 16 registers | `carry_window` |

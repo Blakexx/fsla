@@ -295,7 +295,7 @@ BUILT, NOT RUN: the image, the fold ([`carry_fold.md`](../internals/carry/carry_
 
 A CTA loads its box from the state's plane at entry and stores what it wrote at exit
 ([`ARCHITECTURE.md` section 3](../ARCHITECTURE.md#3-the-state)). MEASURED apart from the carry
-([`lab/state_move.md`](../lab/state_move.md), [`lab/state_image.md`](../lab/state_image.md)); not composed with it.
+(`data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`, `data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json`); not composed with it.
 
 ## The scales, the den and the output's line
 

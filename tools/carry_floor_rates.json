@@ -1,0 +1,81 @@
+{
+ "about": "The H100 lab records' medians the floor model prices a token with: each experiment's one stored record (its path as the docs cite it) and the rows the model reads, the median of each. tools/carry_floor.py reads this file.",
+ "records": {
+  "byte_expand": {
+   "record": "data:records/fsla/measure/lab/byte_expand.run/20261111T054741Z-e65d3d8f/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "the expansion, a warp's lanes on eight bank groups, 8 warps a CTA": 192.108631
+   }
+  },
+  "cluster_sum": {
+   "record": "data:records/fsla/measure/lab/cluster_sum.run/20261111T180733Z-6b78643e/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "64-bit integers by a bulk reduction, eight collectors, rounds of 16 tokens": 480.052287,
+    "64-bit integers by a bulk reduction, eight collectors, rounds of 64 tokens": 147.680018,
+    "fp32 slots by a bulk copy, eight collectors, rounds of 16 tokens": 468.22769,
+    "fp32 slots by a bulk copy, eight collectors, rounds of 64 tokens": 128.611722
+   }
+  },
+  "drain_rate": {
+   "record": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "each CTA its own rows, 4 warps": 19.160247,
+    "rows spread over 1,024, 4 warps": 24.835007
+   }
+  },
+  "pool_fill": {
+   "record": "data:records/fsla/measure/lab/pool_fill.run/20261112T055006Z-1b3afa6e/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "the producers and the fold, 2 producers": 6.845862,
+    "the producers and the fold, 8 producers": 5.387698
+   }
+  },
+  "readout_role": {
+   "record": "data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "one readout warpgroup over two images, 1 drain warp": 21.744525,
+    "one readout warpgroup over two images, 4 drain warps": 11.988159
+   }
+  },
+  "state_image": {
+   "record": "data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "a value a 2-byte store, the image alone": 1101.728427
+   }
+  },
+  "state_move": {
+   "record": "data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "one bulk copy in from global memory, blocks of 8192 bytes": 32.834587
+   }
+  },
+  "wgmma_rate": {
+   "record": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "6 wgmmas a group, A registers, two warpgroups": 384.11148
+   }
+  },
+  "wgmma_width": {
+   "record": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "16 columns, 4 steps a group": 131.039984,
+    "16 columns, 8 steps a group": 211.039984,
+    "32 columns, 4 steps a group": 151.039989,
+    "32 columns, 8 steps a group": 247.039984,
+    "64 columns, 4 steps a group": 191.039989,
+    "64 columns, 8 steps a group": 319.039984,
+    "8 columns, 4 steps a group": 121.039984,
+    "8 columns, 8 steps a group": 193.039989
+   }
+  }
+ }
+}

@@ -5,7 +5,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "a5ceaf7440d4da97", "target": "docs/ARCHITECTURE.md#5-the-axis-law"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6439184a6382847f", "target": "docs/ARCHITECTURE.md#62-the-planning-launch"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "faedfce374ea5273", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
-{"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "9ac9b0b784bb8f7c", "target": "docs/ARCHITECTURE.md#9-portability"}
+{"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "9f108d593e0bee08", "target": "docs/ARCHITECTURE.md#9-portability"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "bb1337d6c9d0", "reviewed": true, "sha256": "196aaacde86a17aa", "target": "docs/api.md#11-the-built-envelope-is-the-surface"}

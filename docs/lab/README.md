@@ -20,10 +20,7 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`clock_time`](clock_time.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
 | [`byte_expand`](byte_expand.md) | experiment |
-| [`cluster_sum`](cluster_sum.md) | experiment |
-| [`state_move`](state_move.md) | experiment |
 | [`drain_rate`](drain_rate.md) | experiment |
-| [`state_image`](state_image.md) | experiment |
 | [`wgmma_width`](wgmma_width.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
 | [`carry_supply`](carry_supply.md) | experiment |
@@ -34,9 +31,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`wgmma_selfpipe`](wgmma_selfpipe.md) | does a self-pipelined warpgroup, its next register A expanded under the running step, reach the tensor pipe's rate; do a readout's adds from registers overlap its next block's steps | CURRENT EVIDENCE | the form's no-ping-pong and the adds' overlap ([`hopper-carry.md`](../architecture/hopper-carry.md#no-ping-pong), [`#output-adds`](../architecture/hopper-carry.md#output-adds)) |
 | [`carry_carve`](carry_carve.md) | what the carry's carve -- the planning launch's search, the work function's over every budget-filling box -- costs on the device once a call, in one CTA | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184046Z-772263-22500115`) | the carve ([`hopper-carry.md`](../architecture/hopper-carry.md#carve)), [`carry_work.md`](../internals/common/plan/carry_work.md#device) |
 | [`carry_plan`](carry_plan.md) | what the planning launch costs a call alone, and how much of it the carry sees launched dependent on it (eager, a graph, programmatic or plain) | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184120Z-011567-0540838d`; the narrow tiles' cut and the writers from the items since, their rows predicted) | the mask form ([`hopper-carry.md`](../architecture/hopper-carry.md#mask-pass)), [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget), [`carry_entry.md`](../internals/carry/carry_entry.md#prologue) |
-| [`readout_role`](readout_role.md) | experiment |
-| [`value_cast`](value_cast.md) | experiment |
-| [`pool_fill`](pool_fill.md) | experiment |
 | [`add_rate`](add_rate.md) | experiment |
 | [`gather_rate`](gather_rate.md) | experiment |
 | [`decode_ring`](decode_ring.md) | experiment |
@@ -54,7 +48,7 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 
 ## The carry's experiments
 
-<a id="carry"></a>Ten experiments measure the carry's components. The library's carry code is what
+<a id="carry"></a>Nine experiments measure the carry's components. The library's carry code is what
 [`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states, and the design it is built toward is
 the rest of that page; each row names the form an experiment measures and what cites its record.
 
@@ -66,7 +60,6 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`carry_read`](carry_read.md) | does the library's readout leave `num` and `den` equal to the oracle's readout of the folds' image, at both of its forms and narrow levels, and what does a window cost with every component built | [`carry_read.md`](../internals/carry/carry_read.md) |
 | [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`, a (tile, window)'s tokens listed by the supply) cost by live tokens and ANDed words | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`), and the library's supply lays its tokens by `lay` |
 | [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
-| [`readout_role`](readout_role.md) | one readout warpgroup reading two boxes' images into one accumulator, its sums to a panel and drain warps adding them | carry_floor.md |
 | [`drain_rate`](drain_rate.md) | an SM's capacity for fp32 adds into global memory, by warps issuing and by how the rows spread | hopper-carry (the readout's own adds, the rate the desk model prices them at) |
 | [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `decode_ring`'s page |
 | [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
@@ -84,8 +77,7 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
   declares), `reg_trade` (no `setmaxnreg` notice, registers 128 and 126, [§5](../KERNEL_STANDARDS.md#s5)'s `[COMPILER]` form)
 - OWED TO THE NEXT H100 SESSION (cycles or rates: a GPU run; the record is replaced by the run, its rule stands on the 13.0
   record until then): `reg_trade` sm_90a (§5's trade of about 200 cycles a
-  warp); `state_move` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row);
-  `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite); `collective_branch` sm_90a (§26.3 `b`: what the
+  warp); `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite); `collective_branch` sm_90a (§26.3 `b`: what the
   inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
 - OWED, NOT RE-READABLE HERE: `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
   sources not kept: their 13.5 compile is owed with the next `reg_trade` run).
