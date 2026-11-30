@@ -19,8 +19,10 @@ declarations (`warpline.declare.compare`), on the same notice ledger and the sam
     notice_ledger()                 the notice ledger every build is read against: the checker's base rows
     declarations(entries)           the checker's declarations of `{"kernel": regex, "rule", "allow", "reason"}` entries (the lab's, from `b.expect`:
                                     the production gate's form)
-    check(kernels, rules, ...)      THE ONE JUDGMENT: the manifest of the kernels under the named rules and of the build's notices (counted under their
-                                    rows' rules), compared with the declarations under fsla's notes: its refusals
+    manifest(kernels, rules, ...)   THE STATIC MANIFEST of the kernels under the named rules and of the build's notices (counted under their rows'
+                                    rules), warpline's `warpline-manifest/1`; `manifest_text` its file's text
+    judge(manifest, ...)            THE ONE JUDGMENT: a manifest compared with the declarations under fsla's notes: its refusals; `check` the
+                                    two at once
     profile_refusal(dump, ...)      the profile rule `shared_wavefronts_excess` on one kernel's SourceCounters dump, its declaration a CTA-window's: its refusal or None
 
 -- see docs/internals/tools/lab.md#hazards"""
@@ -151,15 +153,29 @@ def declarations(entries: list[dict]) -> list:
     return c.declare.load_declarations(json.dumps({"declarations": entries}), c.rules.registry(), c.manifest.rule_names(notice_ledger()))
 
 
-def check(kernels: list, rules: Iterable[str], declarations: list, notes: dict[str, str], notices: list | None = None) -> list:
-    """THE ONE JUDGMENT, the production gate's on a manifest: the manifest of `kernels` under the rules named (the model rules of the
-    checker's registry) and of the build's `notices` (read, counted under their rows' rules of `notice_ledger()` at the function they
-    name; none: a build with no messages), compared with the loaded `declarations` and fsla's `notes` (a line a rule, printed after the
-    checker's fix): the refusals."""
+def manifest(kernels: list, rules: Iterable[str], notices: list | None = None):
+    """THE STATIC MANIFEST, the production gate's form (`warpline-manifest/1`): `kernels` under the rules named (the model rules of
+    the checker's registry), each kernel's figures, and the build's `notices` (read, counted under their rows' rules of
+    `notice_ledger()` at the function they name; none: a build with no messages)."""
     c = checker()
     registry = c.rules.registry()
-    manifest = c.manifest.collect(kernels, {n: registry[n] for n in sorted(rules)}, notices=notices, ledger=notice_ledger())
-    return c.declare.compare(manifest, declarations, notes).refusals
+    return c.manifest.collect(kernels, {n: registry[n] for n in sorted(rules)}, notices=notices, ledger=notice_ledger())
+
+
+def manifest_text(found) -> str:
+    """A static manifest as its file holds it (warpline's `dumps`: the same manifest writes the same bytes)."""
+    return checker().formats.dumps(found)
+
+
+def judge(found, declarations: list, notes: dict[str, str]) -> list:
+    """THE ONE JUDGMENT, the production gate's on a manifest: `found` (`manifest`) compared with the loaded `declarations` and
+    fsla's `notes` (a line a rule, printed after the checker's fix): the refusals."""
+    return checker().declare.compare(found, declarations, notes).refusals
+
+
+def check(kernels: list, rules: Iterable[str], declarations: list, notes: dict[str, str], notices: list | None = None) -> list:
+    """`judge` over the `manifest` of `kernels`, `rules` and `notices`: the refusals."""
+    return judge(manifest(kernels, rules, notices), declarations, notes)
 
 
 def profile_refusal(dump: str, kernel: str, declarations: list, notes: dict[str, str], windows: float | None):

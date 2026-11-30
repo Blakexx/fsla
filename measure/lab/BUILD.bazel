@@ -77,6 +77,13 @@ include_root(
     roots = ["."],
 )
 
+#: the lab's own headers as files, which a row's record reads to follow an experiment's includes into the library's
+#: (`//tools:lab_composed`, `tools/lab.py`'s `library_headers`)
+filegroup(
+    name = "harness_sources",
+    srcs = glob(["*.cuh"]),
+)
+
 #: the experiments that include another experiment's source (`#include "carry_window.cu"`): the sources they name
 _INCLUDES = {
     "call_pair": ["experiments/carry_window.cu", "experiments/intra_window.cu"],

@@ -577,11 +577,22 @@ warp's stamps through the kernel's tracer, recorded by `Bench::trace` and read w
 `window` and `rates` ([`lab.md#trace`](internals/tools/lab.md#trace)); the MODEL's first part is warpline's floor
 (`warpline.floor`, the kernel's declared work at the card's rates, [`floor.md`](internals/tools/floor.md)), the
 predictive model on top of it built later as its own thing. `tools/lab.py` refuses to record a row of a COMPOSED
-kernel -- an experiment that compiles a library header whose kernel has a `tools/budgets/<k>.json`, or that defines
-more than one role -- that holds no traced row (`untraced`, held by `tests/unit/test_lab_stepped.py`), and every
+kernel -- an experiment that compiles, directly or through the lab's own headers, a library header whose kernel has a
+`tools/budgets/<k>.json`, or that defines more than one role -- that holds no traced row (`untraced`, held by
+`tests/unit/test_lab_stepped.py`), and every
 library kernel has its `tools/coverage.json` entry, owing `floor` where it has no gate, from its first lab row; a family
 whose CTA the library holds and whose launch is still the lab's (the producer, as the carry) has its entry with the library's
 launch, and until then the lab kernel carries the floor's work (`measure/floors/`).
+
+<a id="stepped-component"></a>EVERY COMPONENT IS BUILT WARPLINE-NATIVE, IN EVERY KERNEL (Blake, 2026-11-30: "do we apply this to all
+the other kernels, warpline native development? ... yes"). A component's PART HARNESS (§19) carries warpline's stamps behind the compile switch -- a stamped twin of its CTA, the
+stamps compiled out of the plain one -- and builds its STATIC MANIFEST with warpline's static checkers as the build's validation, in
+the gate, no device needed; its budget line names the warpline region it is priced against; its device row is the stamped run,
+checked against its floor band. `tools/lab.py` refuses to record a row of a part harness -- an experiment that compiles a kernel's
+own library header, one outside `common/`, directly or through the lab's own headers -- whose build's static manifests hold none of
+its kernels (`unmanifested`, held by `tests/unit/test_lab_stepped.py`), as it refuses a composed kernel's untraced row. The loop --
+stamp, static check, part harness, price from SASS, stamped device run -- is
+[building a kernel with warpline](internals/tools/building_with_warpline.md).
 
 ## <a id="s23"></a>§23 — THE DEV ENVIRONMENT IS ONE SYSTEM (law, 2026-09-12, from Blake's "one unified dev config ... everything reads that one file", "consolidate everything into one dev env init script, and also ensure docker stays maintained")
 A tree that measures itself is only as reproducible as the machine it runs on. Before this law, 26 environment variables,

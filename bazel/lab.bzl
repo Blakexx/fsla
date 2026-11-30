@@ -66,7 +66,7 @@ def _lab_experiment_impl(ctx):
         mnemonic = "LabExpect",
         progress_message = "What %s states of its kernels" % ctx.label.name,
     )
-    files, checked = [binary, units, stated], []
+    files, checked, manifests = [binary, units, stated], [], []
     for at, unit in enumerate(ctx.attr.units):
         #: a unit's files: the host's (unit 0) `<stem>.<part>`, kernel unit k's `<stem>.unit<k>.<part>` (`tools/lab.py`'s `Built`)
         prefix = stem if at == 0 else "%s.unit%d" % (stem, at)
@@ -105,8 +105,10 @@ def _lab_experiment_impl(ctx):
             progress_message = "Reading %s's code with the graph's disassemblers" % unit.label.name,
         )
 
-        #: THE UNIT'S CHECKS: the lab's check over its kernels alone; its verdict names them, which the experiment's check reads
+        #: THE UNIT'S CHECKS: the lab's check over its kernels alone; its verdict names them, which the experiment's check reads, and
+        #: its STATIC MANIFEST is what it judged (warpline's, KERNEL_STANDARDS #stepped-component), which a row's record keeps
         verdict = ctx.actions.declare_file("%s.kernels" % prefix)
+        manifest = ctx.actions.declare_file("%s.manifest.json" % prefix)
         check = ctx.actions.args()
         check.add(ctx.file._check)
         check.add("--built", binary.dirname)
@@ -115,21 +117,23 @@ def _lab_experiment_impl(ctx):
         check.add("--unit", at)
         check.add("--expect", stated)
         check.add("--verdict", verdict)
+        check.add("--manifest", manifest)
         ctx.actions.run(
             executable = ctx.file._python,
             arguments = [check],
             inputs = python_inputs(ctx.attr._python, [stated, ctx.file.source, ctx.file._check, ctx.file._rules] + parts.values() + ctx.files._lab_sources + warpline),
-            outputs = [verdict],
+            outputs = [verdict, manifest],
             env = env,
             mnemonic = "LabCheck",
             progress_message = "Checking %s's code against what it declares" % unit.label.name,
         )
         files += parts.values()
         checked.append(verdict)
+        manifests.append(manifest)
 
     #: THE CHECKS, a validation: the experiment's own over every unit's verdict (a declaration that names none of its kernels, its
-    #: source's); a refusal fails the build with the lab's text, and `--norun_validations` builds the target without them (the
-    #: lab's other commands print the findings themselves)
+    #: source's), and the units' static manifests beside it; a refusal fails the build with the lab's text, and `--norun_validations`
+    #: builds the target without them (the lab's other commands print the findings themselves)
     verdict = ctx.actions.declare_file("%s.check" % stem)
     check = ctx.actions.args()
     check.add(ctx.file._check)
@@ -150,7 +154,7 @@ def _lab_experiment_impl(ctx):
     )
     return [
         DefaultInfo(files = depset(files), runfiles = ctx.runfiles(files = files)),
-        OutputGroupInfo(_validation = depset([verdict])),
+        OutputGroupInfo(_validation = depset([verdict] + manifests), manifest = depset(manifests)),
     ]
 
 _lab_experiment = rule(
@@ -285,7 +289,13 @@ def _lab_sample_impl(ctx):
     extra += ["--blocks", str(_setting(ctx, "_blocks"))] + (["--force"] if _setting(ctx, "_force") else [])
     if _setting(ctx, "_variant"):
         extra += ["--variant", _setting(ctx, "_variant")]
-    _row_action(ctx, "sample", out, extra, inputs + ctx.files._composed)
+
+    #: THE BUILD'S STATIC MANIFESTS, a unit's each (its check's): the record keeps them, and refuses a part harness without
+    #: them (KERNEL_STANDARDS #stepped-component)
+    manifests = ctx.attr.experiment[OutputGroupInfo].manifest.to_list()
+    for manifest in manifests:
+        extra += ["--manifest", manifest.path]
+    _row_action(ctx, "sample", out, extra, inputs + manifests + ctx.files._composed)
     return [DefaultInfo(files = depset([out]))]
 
 _lab_sample = rule(
@@ -293,10 +303,11 @@ _lab_sample = rule(
     attrs = _row_attrs() | {
         "timed": attr.label(mandatory = True, doc = "the row's timed action (`<name>.timed`)"),
         "counted": attr.label(doc = "the row's counted action (`<name>.counted`); none where the row declares a host that grants no counters"),
-        "_composed": attr.label(default = "//tools:lab_composed", doc = "the library's sources and the budgets, which tell a composed kernel's row (KERNEL_STANDARDS #stepped)"),
+        "_composed": attr.label(default = "//tools:lab_composed", doc = "the library's sources, the lab's headers and the budgets, which tell a composed kernel's row and a part harness's (KERNEL_STANDARDS #stepped)"),
     },
     doc = "A lab row's record (`lab.py sample`): the checks again, the budgets over the counted action's counters, and the record " +
-          "as a SAMPLE DIRECTORY (fsla-devtools' store_step), at the label `record` names, which the store step stores.",
+          "as a SAMPLE DIRECTORY (fsla-devtools' store_step), the build's static manifests its parts, at the label `record` names, " +
+          "which the store step stores.",
 )
 
 def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S, counted_timeout_s = _COUNTED_TIMEOUT_S):

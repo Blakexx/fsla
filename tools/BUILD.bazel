@@ -72,11 +72,12 @@ filegroup(
     ],
 )
 
-#: what a row's record action reads to tell a COMPOSED kernel (`tools/lab.py`'s `composed`, KERNEL_STANDARDS #stepped): the
-#: library's sources an experiment includes and the kernels' budget files
+#: what a row's record action reads to tell a COMPOSED kernel and a component's PART HARNESS (`tools/lab.py`'s `composed` and
+#: `components`, KERNEL_STANDARDS #stepped): the library's sources an experiment includes, the lab's own headers it includes them
+#: through and the kernels' budget files
 filegroup(
     name = "lab_composed",
-    srcs = ["//csrc/fsla:sources"] + glob(["budgets/*.json"]),
+    srcs = ["//csrc/fsla:sources", "//measure/lab:harness_sources"] + glob(["budgets/*.json"]),
 )
 
 #: THE TOOLS THAT READ COMPILED CODE THROUGH WARPLINE (`tools/checked.py`, the seam): each a run target handed the directory of

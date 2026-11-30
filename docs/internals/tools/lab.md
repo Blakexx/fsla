@@ -31,7 +31,8 @@ re-runs the experiments its rules cite (`docs/KERNEL_STANDARDS.md` §26).
    `unlocked`, the clock not locked: the lab reads no condition itself),
    its output the run's body — the device, driver, toolkit, commit, the results with their samples, and each kernel's
    registers and leading opcodes — and, for an experiment with traced rows, its PARTS `trace/row<i>.json`, a warpline record
-   a traced row, each checked by warpline ([`#trace`](#trace)); its provenance the workspace's stamp (the experiment's
+   a traced row, each checked by warpline ([`#trace`](#trace)), and the build's STATIC MANIFESTS `static/<file>`, warpline's, a
+   unit's each ([`#graph`](#graph)); its provenance the workspace's stamp (the experiment's
    `:stamp`), the binary's digest, the toolkit and the machine. A new run is a new sample, never an overwrite; a reader
    takes the newest (`lab_record`). Cited once a pushed commit of the data is the pin, as the sample's output,
    `data:records/fsla/measure/lab/<name>.run/<run>/output.json` ([`measurement.md`](../../measurement.md#the-data)); a rule cites it.
@@ -252,7 +253,9 @@ nvdisasm for the lab outside the graph's actions). Each `measure/lab/experiments
 the binary and, beside it, the facts about its code that every reader of the experiment reads once: the toolkit's own listings and graphs of the binary, the
 functions' names, the compile's diagnostics and the toolkit's version (`_FACTS` in `bazel/lab.bzl`, `PARTS` in `tools/lab.py`, written by
 `tools/lab_facts.py`). THE CHECKS are the target's validation (`tools/lab_check.py`: the SASS checker, the notices' ledger and the experiment's declarations,
-over those files, in the lab's own words), so `bazel build //measure/lab:<name>` refuses an experiment a row would refuse, and so do its run target
+over those files, in the lab's own words), and each unit's check writes THE STATIC MANIFEST it judged (warpline's `warpline-manifest/1`: every kernel's
+figures and every rule's count and sites, `<name>.sm_90a[.unit<k>].manifest.json`, the target's output group `manifest` and part of its validation, which a
+row's record keeps), so `bazel build //measure/lab:<name>` refuses an experiment a row would refuse, and so do its run target
 (`<name>.lab`) and every row action, which take the validation; a row's record and a counters row check again what they read. A command that reports findings on an experiment the checks
 refuse runs with them off (`bazel run --norun_validations //measure/lab:<name>.lab -- sass`) and prints them itself; every command reads the files
 (`lab.Built`) the run target hands it (`--built`, the directory of the build in its runfiles), and none runs a compiler, a disassembler or a build.
@@ -282,10 +285,14 @@ run. An experiment with budgeted kernels, whose gate reads executed counts, is n
 the exception.
 
 <a id="composed"></a>A COMPOSED kernel's rows are read by its timeline (KERNEL_STANDARDS [#stepped](../../KERNEL_STANDARDS.md#stepped)): an experiment
-that compiles a library header whose kernel has a `tools/budgets/<k>.json`, or one defining more than one role (`<name>_role(`
-functions), is not recorded unless it holds a traced row (`untraced`, `tests/unit/test_lab_stepped.py`): its `<name>.run` action,
-handed the library's sources and the budgets (`//tools:lab_composed`), refuses it, naming the header and the fix, a traced twin
-through the kernel's tracer and `Bench::trace`.
+that compiles, directly or through the lab's own headers (`measure/lab/*.cuh`, followed: `library_headers`), a library header whose
+kernel has a `tools/budgets/<k>.json`, or one defining more than one role (`<name>_role(` functions), is not recorded unless it holds
+a traced row (`untraced`, `tests/unit/test_lab_stepped.py`): its `<name>.run` action, handed the library's sources, the lab's headers
+and the budgets (`//tools:lab_composed`), refuses it, naming the header and the fix, a traced twin through the kernel's tracer and
+`Bench::trace`. A component's PART HARNESS (KERNEL_STANDARDS [#stepped-component](../../KERNEL_STANDARDS.md#stepped-component)), an
+experiment that compiles a kernel's own library header -- one outside `common/`, the shared primitives (`components`) -- is not
+recorded unless its build's static manifests, handed to the action (`--manifest`, the experiment's output group `manifest`), hold
+one of its kernels (`unmanifested`): the record keeps them as its parts `static/<file>`.
 
 An experiment that reads data -- a cell's routing, say -- has a `<name>.inputs.py` beside it whose `write(directory)`
 writes the files and returns their names. A row's device actions call it first (in the action's own directory), pass the binary
@@ -300,7 +307,7 @@ A LAB ROW IS A BUILD (Blake, 2026-11-29: measurements declare their needs like t
 |---|---|---|
 | `<name>.timed` | a DEVICE ACTION, `tools/lab.py timed`, THE PLAIN RUN: the inputs, the quiet check, the repetitions the kernel's own clocks read under the kill timeout, the outputs' checks, the traced rows' soundness and the timed rows it reaches (their count the BUILD's, `TIMED_ROWS`: [below](#timed)); its output a directory (`timed.json`, `trace/row<i>.json`) | `sm_90a`, `gpu_exclusive` |
 | `<name>.counted` | a DEVICE ACTION, `tools/lab.py counted`: the standard counters' profiled run ([below](#counters)); its output a directory (`counted.json`, `profile/launch<i>.run.manifest.json`) | `sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock` |
-| `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
+| `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body and the build's static manifests; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
 | `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock` |
 | `<name>.store`, `<name>.counters.store` | fsla-devtools' store step over `<name>.run`'s and `<name>.counters`' sample directories | the machine's own sandbox, whose results mount is the store's records |
 | `<name>.session`, `<name>.null` | an experiment with timed rows: fsla-devtools' `device_session`, its session or its null gate, measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
@@ -551,7 +558,10 @@ Every item below cost a wrong number before the lab existed; each is now a guard
 
 An experiment may include the kernels' own headers (its compile has `csrc/fsla/src` on the include path. Every experiment depends on the harness's own kernel headers alone, `//csrc/fsla:harness_headers`; one that includes a kernel's header names the header set in `_DEPS`, `measure/lab/BUILD.bazel`, so an edit to a kernel's header rebuilds the experiments that name it and no other. It has the graph's
 CUDA rule's flags), so a component is measured as the kernel runs it, alone and on real inputs, before its
-cost is read in the composed ledger (KERNEL_STANDARDS section 19).
+cost is read in the composed ledger (KERNEL_STANDARDS section 19). Such an experiment is the component's PART HARNESS, built
+warpline-native ([#stepped-component](../../KERNEL_STANDARDS.md#stepped-component)): its stamped twin behind the compile switch, its
+static manifest of its build's checks, its record refused without one ([above](#composed)); the loop, with the carry's folds as the
+worked example, is [building a kernel with warpline](building_with_warpline.md).
 
 ## <a id="experiments"></a>The experiments
 

@@ -505,10 +505,11 @@ def model_of(built: Built) -> list:
     return checked.kernels_in(built.text("sass"), built.text("usage"), built.text("graph"), built.names)
 
 
-def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str]]:
+def checker_verdict(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str], str]:
     """What the checker refuses of the build (of its unit, where `built` is one): the rules the experiment is held to (`held_rules`)
-    over every kernel and every notice of the build against the ledger -- under the declarations its expectations translate to; and
-    the kernels with tensor steps (demangled), which a bound declares of (`bound_failures`)."""
+    over every kernel and every notice of the build against the ledger -- under the declarations its expectations translate to; the
+    kernels with tensor steps (demangled), which a bound declares of (`bound_failures`); and THE STATIC MANIFEST the judgment read
+    (warpline's `warpline-manifest/1`, its file's text: `checked.manifest`), which the unit's check writes."""
     experiment = built.name
     names = held_rules(experiment)
     held = experiment not in _PRE_TIMELINE
@@ -516,9 +517,17 @@ def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> 
     path = experiments().get(experiment)
     reasons = declared_reasons(path.read_text()) if path else {}
     declarations = load_declarations(expected, reasons)
-    refusals = checked.check(kernels, names, declarations, guidance(), notices=read_notices(built))
+    found = checked.manifest(kernels, names, notices=read_notices(built))
+    refusals = checked.judge(found, declarations, guidance())
     refusals = [r for r in refusals if held or r.rule != "loop_convergence" or r.kernel in budgeted]
-    return [line for r in refusals for line in render_refusal(r, experiment)], [k.demangled for k in kernels if k.regions]
+    return ([line for r in refusals for line in render_refusal(r, experiment)], [k.demangled for k in kernels if k.regions],
+            checked.manifest_text(found))
+
+
+def checker_failures(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str]]:
+    """`checker_verdict`'s refusals and kernels with tensor steps, its manifest left."""
+    failures, stepped, _ = checker_verdict(built, expected, budgeted)
+    return failures, stepped
 
 
 def kernels(built: Built) -> dict[str, dict]:
@@ -767,12 +776,12 @@ def steps_report(built: Built) -> list[str]:
     return out
 
 
-def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tuple[list[str], list[str]]:
+def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tuple[list[str], list[str], str]:
     """THE CHECKS OF ONE UNIT'S KERNELS (`built` a unit, or the whole experiment): each count the experiment expects of a kernel here,
     every hazard the checker's rules find in these kernels past what it declares, every notice of the unit's build allowed by the
-    ledger (local memory is the toolkit's own warning there), and the budgets of its MMA kernels -- the failures, and the kernels with
-    tensor steps (`checker_failures`). What is of the experiment whole, a declaration that matches none of its kernels and its
-    source's own checks, is `experiment_check`'s."""
+    ledger (local memory is the toolkit's own warning there), and the budgets of its MMA kernels -- the failures, the kernels with
+    tensor steps and the unit's static manifest (`checker_verdict`). What is of the experiment whole, a declaration that matches none
+    of its kernels and its source's own checks, is `experiment_check`'s."""
     failures = []
     for e in (e for e in expected if e["op"] not in HAZARDS):
         for k in (k for k in table if re.search(e["kernel"], k)):
@@ -782,7 +791,7 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
                 failures.append(f"{k}: {e['op']} {n}, expected {e['cmp']} {e['count']}")
     experiment = built.name
     budgeted = {k for b in budgets(built.binary) for k in table if re.search(b["kernel"], k)}
-    refused, stepped = checker_failures(built, expected, budgeted)
+    refused, stepped, found = checker_verdict(built, expected, budgeted)
     failures += refused
     if experiment not in _PRE_29:
         stated = budgets(built.binary) + budgets(built.binary, "exempt")
@@ -793,7 +802,7 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
             if count(info["ops"], "|".join(TABLE["tensor"])) and not any(re.search(b["kernel"], k) for b in stated):
                 failures.append(f"{k}: an MMA kernel with no instruction budget (KERNEL_STANDARDS 29: `Bench::budget` "
                                 "-- `HMMA` and `IMMA` kernels -- or `Bench::exempt` with its reason)")
-    return failures, stepped
+    return failures, stepped, found
 
 
 def experiment_check(built: Built, expected: list[dict], kernels: list[str], stepped: list[str]) -> list[str]:
@@ -822,7 +831,7 @@ def check(built: Built, table: dict[str, dict]) -> list[str]:
     notice of its build allowed by the ledger, and the project's own checks of its source (`unit_check` over the whole experiment, then
     `experiment_check`): the failures, empty when it may run."""
     expected = expectations(built.binary)
-    failures, stepped = unit_check(built, table, expected)
+    failures, stepped, _ = unit_check(built, table, expected)
     return failures + experiment_check(built, expected, list(table), stepped)
 
 
@@ -1108,11 +1117,36 @@ def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
     return lab_verified.unverified(name, device.get("_checks", []), [r["name"] for r in rows])
 
 
-#: the library's sources and the kernels' budget files (KERNEL_STANDARDS #stepped)
+#: the library's sources, the lab's own headers (`measure/lab/*.cuh`, which an experiment includes and which include the library's)
+#: and the kernels' budget files (KERNEL_STANDARDS #stepped)
 LIBRARY = ROOT / "csrc" / "fsla" / "src"
+LAB_HEADERS = ROOT / "measure" / "lab"
 BUDGETS = ROOT / "tools" / "budgets"
+#: the library's shared primitives (KERNEL_STANDARDS section 32.6, `common/atoms/*.cuh` and `common/*.cuh`): a header under it is no
+#: kernel's component
+COMMON = "common/"
 _INCLUDE = re.compile(r'^\s*#include\s+"([^"]+\.cuh)"', re.M)
 _ROLE = re.compile(r"\b\w+_role\s*\(")
+
+
+def library_headers(source: str) -> list[str]:
+    """The library headers an experiment's `source` compiles, in the order first included: its own includes of the library and
+    those of the lab's headers it includes, followed (`carry_stamps.cuh` includes the carry's CTA)."""
+    out: list[str] = []
+    seen: set[str] = set()
+
+    def walk(text: str) -> None:
+        for inc in _INCLUDE.findall(text):
+            if inc in seen:
+                continue
+            seen.add(inc)
+            if (LIBRARY / inc).is_file():
+                out.append(inc)
+            elif (LAB_HEADERS / inc).is_file():
+                walk((LAB_HEADERS / inc).read_text())
+
+    walk(source)
+    return out
 
 
 def composed(source: str) -> list[str]:
@@ -1120,16 +1154,43 @@ def composed(source: str) -> list[str]:
     header whose kernel has a budget file (`tools/budgets/<stem>.json`) or that defines more than one role (`<name>_role(`
     functions), with why."""
     out = []
-    for inc in _INCLUDE.findall(source):
+    for inc in library_headers(source):
         header = LIBRARY / inc
-        if not header.is_file():
-            continue
         stem = header.stem
         if (BUDGETS / f"{stem}.json").is_file():
             out.append(f"{inc} (its budget tools/budgets/{stem}.json)")
         elif len(set(_ROLE.findall(header.read_text()))) > 1:
             out.append(f"{inc} (its roles)")
     return out
+
+
+def components(source: str) -> list[str]:
+    """KERNEL_STANDARDS section 19 and #stepped-component: the library headers of a kernel's own (outside `common/`, the shared
+    primitives) an experiment's source compiles, which make it a component's PART HARNESS."""
+    return [inc for inc in library_headers(source) if not inc.startswith(COMMON)]
+
+
+def unmanifested(name: str, source: str, manifests: list[str]) -> list[str]:
+    """KERNEL_STANDARDS #stepped-component: a component's part harness records nothing without its build's STATIC MANIFEST --
+    warpline's `warpline-manifest/1`, which its unit's check wrote of the kernels it judged (`checker_verdict`) -- holding a kernel:
+    the reasons it is refused (the kernel headers that make it a part harness, and what its manifests lack), or none."""
+    headers = components(source)
+    if not headers:
+        return []
+    formats = checked.checker().formats
+    kernels, lacks = 0, []
+    for text in manifests:
+        try:
+            kernels += sum(p.kernel for p in formats.loads(text).places)
+        except formats.ManifestError as e:
+            lacks.append(f"a static manifest warpline does not read: {e}")
+    if not manifests:
+        lacks.append("no static manifest of its build handed in")
+    elif not kernels and not lacks:
+        lacks.append("its static manifests hold none of its kernels")
+    if not lacks:
+        return []
+    return [f"{inc} (a kernel's own header: {name} is its component's part harness)" for inc in headers] + lacks
 
 
 def untraced(name: str, source: str, device: dict) -> list[str]:
@@ -1190,6 +1251,8 @@ def traces_of(device: dict) -> list[str]:
 #: run manifests `profile/launch<i>.run.manifest.json`), which `sample` reads
 TIMED = "timed.json"
 COUNTED = "counted.json"
+#: the record's directory of the build's static manifests (`write_row`'s `manifests`), as a perf-cell row's (`tools/perf_run.py`'s)
+STATIC = "static"
 
 
 def _written(directory: Path, prefix: str, texts: list[str], suffix: str) -> list[str]:
@@ -1212,11 +1275,13 @@ def _read_all(directory: Path, prefix: str, suffix: str) -> list[str]:
 
 
 def write_row(out: Path, name: str, arch: str, body: dict, *, kind: str, run: str, provenance: dict, blocks: int = 0,
-              traces: list[str] = (), profiles: list[str] = (), variant: str | None = None) -> str:
+              traces: list[str] = (), profiles: list[str] = (), manifests: dict[str, str] | None = None,
+              variant: str | None = None) -> str:
     """THE RECORD AS A SAMPLE DIRECTORY (fsla-devtools' `store_step`, which stores it): `out`, at the label its targets
     hand (`@fsla//measure/lab:<name>.run`), its semantics `lab_semantics`, its body the output (`<arch>.json`), each
-    traced row a part (`trace/row<i>.json`) and each profiled launch's run manifest a part
-    (`profile/launch<i>.run.manifest.json`, warpline's, in the order the launches ran), its run the measuring action's.
+    traced row a part (`trace/row<i>.json`), each profiled launch's run manifest a part
+    (`profile/launch<i>.run.manifest.json`, warpline's, in the order the launches ran) and each of the build's static
+    manifests a part (`static/<its file's name>`, warpline's, a unit's each), its run the measuring action's.
     Returns the sample's output as a doc cites it once the store holds it and a pushed commit pins it."""
     from fsla_devtools.results import label_path
     from fsla_devtools.results.store_step import write_sample
@@ -1225,6 +1290,10 @@ def write_row(out: Path, name: str, arch: str, body: dict, *, kind: str, run: st
     (out / f"{arch}.json").write_text(json.dumps(body, indent=1) + "\n")
     parts = _written(out, "trace/row", list(traces), ".json") + \
         _written(out, "profile/launch", list(profiles), ".run.manifest.json")
+    for file, text in sorted((manifests or {}).items()):
+        (out / STATIC / file).parent.mkdir(parents=True, exist_ok=True)
+        (out / STATIC / file).write_text(text)
+        parts.append(f"{STATIC}/{file}")
     semantics = _pinned().lab_semantics(name, arch, kind=kind, blocks=blocks, variant=variant)
     write_sample(out, label=HANDED["label"], semantics=semantics, provenance={"run": run, **provenance}, run=run,
                  output=f"{arch}.json", parts=parts)
@@ -1320,8 +1389,10 @@ def sample(name: str, opts) -> int:
     the counted action's counters -- gated against the budgets -- or, where the row DECLARES a host that grants none
     (`--//measure/lab:no_counters=HOST`, KERNEL_STANDARDS section 16 addendum 4), the written exception naming that host;
     written as the sample directory `opts.out` (`write_row`), its provenance the stamp, the binary's digest and the
-    machine's facts as the timed action read them. A COMPOSED kernel's row with no traced row is refused here
-    (`untraced`, KERNEL_STANDARDS #stepped): the action is handed the library's sources and the budgets it reads."""
+    machine's facts as the timed action read them, and the build's STATIC MANIFESTS (`--manifest`, a unit's each, the lab's checks':
+    the parts `static/<file>`). A COMPOSED kernel's row with no traced row is refused here (`untraced`, KERNEL_STANDARDS #stepped),
+    and a component's PART HARNESS whose manifests hold none of its kernels (`unmanifested`, #stepped-component): the action is
+    handed the library's sources, the lab's headers and the budgets they read."""
     measured = json.loads((opts.timed / TIMED).read_text())
     arch = measured["arch"]
     exp = build(name, arch, "sample")
@@ -1334,12 +1405,21 @@ def sample(name: str, opts) -> int:
     if noticed:
         print("lab: toolkit notices the ledger reports (not blocking):", *noticed, sep="\n")
     traces = _read_all(opts.timed, "trace/row", ".json")
-    why = untraced(name, (EXPERIMENTS / f"{name}.cu").read_text(), {"_traces": traces})
+    source = (EXPERIMENTS / f"{name}.cu").read_text()
+    why = untraced(name, source, {"_traces": traces})
     if why:
         print(f"lab: {name} measures a COMPOSED kernel with no traced row, not recorded (KERNEL_STANDARDS #stepped):",
               *why, sep="\n  ")
         print("  fix: stamp the kernel's phases through its tracer (warpline's stamps, `lab::Trace`) and record a traced "
               "twin of its rows with `Bench::trace` (docs/internals/tools/lab.md#trace); the timeline names where its time goes")
+        return 1
+    manifests = {path.name: path.read_text() for path in opts.manifest}
+    why = unmanifested(name, source, list(manifests.values()))
+    if why:
+        print(f"lab: {name} is a component's PART HARNESS with no static manifest of its kernels, not recorded "
+              "(KERNEL_STANDARDS #stepped-component):", *why, sep="\n  ")
+        print("  fix: the row's record takes its experiment's static manifests, the output group `manifest` its units' checks "
+              "write (bazel/lab.bzl's `_lab_sample`; docs/internals/tools/building_with_warpline.md)")
         return 1
 
     raw, refused, profiles, launches = {}, None, [], []
@@ -1368,7 +1448,7 @@ def sample(name: str, opts) -> int:
     if launches:
         body["launches"] = launches
     write_row(opts.out, name, arch, body, kind="run", run=measured["run"], blocks=measured["blocks"],
-              traces=traces, profiles=profiles, variant=opts.variant,
+              traces=traces, profiles=profiles, manifests=manifests, variant=opts.variant,
               provenance={"checkouts": {"fsla": workspace_stamp()}, "device": body["device"], "driver": body["driver"],
                           "toolkit": body["toolkit"], "binary": hashlib.sha256(exp.binary.read_bytes()).hexdigest(),
                           "inputs": measured["inputs"]})
@@ -1836,6 +1916,8 @@ def main() -> int:
     for row in (tm, sm):
         row.add_argument("--force", action="store_true", help="measure on a busy GPU; record past the budget")
     sm.add_argument("--timed", type=Path, required=True, help="the timed action's directory")
+    sm.add_argument("--manifest", type=Path, action="append", default=[],
+                    help="a static manifest of the experiment's build (a unit's, its check's), kept as a part; repeat for each")
     sm.add_argument("--counted", type=Path, help="the counted action's directory")
     sm.add_argument("--no-counters", metavar="HOST",
                     help="this host grants no profiler counters: name it, and the record carries the exception in their "
