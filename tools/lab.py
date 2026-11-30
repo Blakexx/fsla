@@ -383,6 +383,21 @@ def declaration_entries(expected: list[dict], reasons: dict[str, str]) -> list[d
     return sorted(entries, key=lambda d: -d["allow"])
 
 
+#: AN EXPECTATION'S COMPARISON AS THE CHECKER'S (`Bench::expect`'s `cmp`)
+_COMPARISONS = {">=": "at_least", "<=": "at_most", "==": "exactly"}
+
+
+def sum_entries(expected: list[dict], reasons: dict[str, str]) -> list[dict]:
+    """THE EXPERIMENT'S OPCODE COUNTS AS THE CHECKER'S SUMS (warpline's `sum` over a kernel's `kernel/forms/<FORM>` figures): an
+    expectation of an opcode -- every `Bench::expect` whose NAME is no hazard: a prefix of the opcode's form, or `|`-separated
+    alternatives, `IADD3|IMAD.IADD` -- is the sum of the instructions of every form that starts with one of them, held at
+    least, at most or exactly to its count (none held is a sum of 0)."""
+    return [{"kernel": e["kernel"], "check": "sum", _COMPARISONS[e["cmp"]]: e["count"],
+             "figure": "kernel/forms/(" + "|".join(re.escape(p) for p in e["op"].split("|")) + ").*",
+             "reason": reasons.get(e["op"], UNSTATED)}
+            for e in expected if e["op"] not in HAZARDS]
+
+
 def bound_failures(expected: list[dict], stepped: list[str]) -> list[str]:
     """A declared `STEP_PORT` or `STEP_WORK` that is no `<=` bound, or that bounds none of `stepped`, the experiment's kernels with
     tensor steps (demangled)."""
@@ -443,6 +458,9 @@ def is_notice_rule(rule: str) -> bool:
 def render_refusal(r, experiment: str = "the build") -> list[str]:
     """A checker refusal as the lab's failure lines: the hazard's name the experiment declares, the kernel (the experiment's name for a
     notice that names none), the count found and declared, and the lab's own words for it, then the checker's fix and fsla's note."""
+    if not hasattr(r, "count"):
+        #: a checker of the manifest's figures (an opcode count's `sum`): its own lines, the kernel and the sum's fields
+        return ["\n    ".join(r.lines())]
     place = experiment if r.kernel == "the build" else r.kernel
     note = getattr(r, "note", None)
     tail = f"\n    note: {note}" if note else ""
@@ -518,7 +536,7 @@ def checker_verdict(built: Built, expected: list[dict], budgeted: set[str]) -> t
     reasons = declared_reasons(path.read_text()) if path else {}
     declarations = load_declarations(expected, reasons)
     found = checked.manifest(kernels, names, notices=read_notices(built))
-    refusals = checked.judge(found, declarations, guidance())
+    refusals = checked.judge(found, declarations, guidance(), checked.checks(sum_entries(expected, reasons)))
     refusals = [r for r in refusals if held or r.rule != "loop_convergence" or r.kernel in budgeted]
     return ([line for r in refusals for line in render_refusal(r, experiment)], [k.demangled for k in kernels if k.regions],
             checked.manifest_text(found))
@@ -777,12 +795,6 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
     tensor steps and the unit's static manifest (`checker_verdict`). What is of the experiment whole, a declaration that matches none
     of its kernels and its source's own checks, is `experiment_check`'s."""
     failures = []
-    for e in (e for e in expected if e["op"] not in HAZARDS):
-        for k in (k for k in table if re.search(e["kernel"], k)):
-            n = count(table[k]["ops"], e["op"])
-            ok = {">=": n >= e["count"], "==": n == e["count"], "<=": n <= e["count"]}[e["cmp"]]
-            if not ok:
-                failures.append(f"{k}: {e['op']} {n}, expected {e['cmp']} {e['count']}")
     experiment = built.name
     budgeted = {k for b in budgets(built.binary) for k in table if re.search(b["kernel"], k)}
     refused, stepped, found = checker_verdict(built, expected, budgeted)

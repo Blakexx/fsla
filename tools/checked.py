@@ -54,12 +54,12 @@ def checker() -> SimpleNamespace:
         raise SystemExit("the checker is warpline's, which the graph hands the tool: bazel run //tools:lab -- ...")
     if root not in sys.path:
         sys.path.insert(0, root)
-    from warpline import declare
+    from warpline import checkers, declare
     from warpline import manifest as formats
     from warpline.checker import flow, manifest, model, ncu, readers, rules, runner
     from warpline.checker import notices as ledgers
     from warpline.checker.rules import _steps as steps
-    return SimpleNamespace(declare=declare, formats=formats, flow=flow, manifest=manifest, model=model, ncu=ncu, readers=readers, rules=rules,
+    return SimpleNamespace(checkers=checkers, declare=declare, formats=formats, flow=flow, manifest=manifest, model=model, ncu=ncu, readers=readers, rules=rules,
                            runner=runner, ledgers=ledgers, steps=steps, root=Path(root))
 
 
@@ -177,10 +177,17 @@ def manifest_text(found) -> str:
     return checker().formats.dumps(found)
 
 
-def judge(found, declarations: list, notes: dict[str, str]) -> list:
-    """THE ONE JUDGMENT, the production gate's on a manifest: `found` (`manifest`) compared with the loaded `declarations` and
-    fsla's `notes` (a line a rule, printed after the checker's fix): the refusals."""
-    return checker().declare.compare(found, declarations, notes).refusals
+def checks(entries: list[dict]):
+    """The checker's loaded checkers of `entries` (`check`: `sum`, `bound`, ...; warpline's `checkers.load`), which judge a
+    manifest's figures beside the declarations of rule counts."""
+    return checker().checkers.load(json.dumps({"declarations": entries}))
+
+
+def judge(found, declarations: list, notes: dict[str, str], figures=None) -> list:
+    """THE ONE JUDGMENT, the production gate's on a manifest: `found` (`manifest`) compared with the loaded `declarations`,
+    the loaded checkers of its figures (`figures`, `checks`) and fsla's `notes` (a line a rule, printed after the checker's
+    fix): the refusals."""
+    return checker().declare.compare(found, declarations, notes, figures).refusals
 
 
 def profile_refusal(dump: str, kernel: str, declarations: list, notes: dict[str, str], windows: float | None):

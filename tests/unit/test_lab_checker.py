@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """How the lab calls warpline's checker (tools/lab.py, docs/internals/tools/lab.md#hazards): an experiment's `Bench::expect` declarations are
-translated to the checker's (kernel regex, rule, allowed count, reason), and a refusal of a rule is shown under the hazard's name the
-experiment declares. The rules themselves -- what is a loop convergence, a load in its trip, a step in a rolled loop -- are the module's,
+translated to the checker's (kernel regex, rule, allowed count, reason; an opcode's count to its `sum` over the kernel's forms), and a
+refusal of a rule is shown under the hazard's name the experiment declares. The rules themselves -- what is a loop convergence, a load in its trip, a step in a rolled loop -- are the module's,
 covered by its own tests on fixtures; nothing here recomputes them."""
 import sys
 from pathlib import Path
@@ -56,7 +56,7 @@ def test_every_hazard_has_a_rule_and_a_refusal_text_and_the_notice_ones_a_statem
     assert set(lab.HAZARD_STATES) <= set(lab.HAZARD_RULES)
 
 
-def test_a_permit_is_any_number_of_its_rule_and_an_opcode_count_is_no_declaration():
+def test_a_permit_is_any_number_of_its_rule_and_an_opcode_count_is_no_rule_declaration():
     entries = lab.declaration_entries([expect("k", "BSSY", ">=", 0), expect("k", "STEP_XU", "<=", 64),
                                        expect("k", "STEP_GLOBAL", ">=", 0), expect("k", "CALL", ">=", 8),
                                        expect("k", "HMMA", ">=", 1)], {})
@@ -130,6 +130,32 @@ def test_the_declarations_a_translation_makes_are_the_checkers_own_to_load():
     assert {d.rule for d in loaded} == {"step_port", "mma_serialized", "step_branches"}
     bank = lab.load_declarations([expect("k", "BANK_CONFLICT", "<=", 4)], {})
     assert [(d.rule, d.allow) for d in bank] == [("shared_wavefronts_excess", 4)]
+
+
+def test_an_opcode_count_is_the_checkers_sum_over_the_forms_it_prefixes():
+    sums = lab.sum_entries([expect("k", "HGMMA", ">=", 4), expect("k", "LDG.E.128", "==", 2),
+                            expect("k", "IADD3|IMAD.IADD", "<=", 9), expect("k", "LOOP_CONVERGENCE", "<=", 1)],
+                           {"HGMMA": "the steps the row times"})
+    assert [(e["figure"], {k: e[k] for k in ("at_least", "at_most", "exactly") if k in e}) for e in sums] == [
+        ("kernel/forms/(HGMMA).*", {"at_least": 4}), ("kernel/forms/(LDG\\.E\\.128).*", {"exactly": 2}),
+        ("kernel/forms/(IADD3|IMAD\\.IADD).*", {"at_most": 9})]
+    assert [e["reason"] for e in sums] == ["the steps the row times", lab.UNSTATED, lab.UNSTATED]
+
+
+@needs_checker
+def test_the_sums_judge_the_static_manifests_forms_and_a_refusal_shows_what_they_added():
+    kernel = "tile::window<(int)0>(float *)"
+    found = checked.checker().formats.loads(__import__("json").dumps({
+        "format": "warpline-manifest/1", "notices": None, "said": [],
+        "places": [{"place": kernel, "kernel": True, "name": "_Z1kv", "rules": {},
+                    "figures": {"kernel": {"forms": {"HGMMA.64x16x16.F32.BF16": 3, "LDG.E.128": 2}},
+                                "loops_keyed_by": "nesting path", "loops": {}}}]}))
+    sums = checked.checks(lab.sum_entries([expect("window", "HGMMA", ">=", 4), expect("window", "LDG.E.128", "==", 2),
+                                           expect("window", "RED", "==", 0)], {}))
+    (r,) = checked.judge(found, [], {}, sums)
+    (line,) = lab.render_refusal(r)
+    assert line.startswith(f"{kernel}: sum: the 1 field(s) 'kernel/forms/(HGMMA).*' matches add to 3, at least 4 declared")
+    assert "kernel/forms/HGMMA.64x16x16.F32.BF16 = 3" in line
 
 
 #: a SourceCounters dump as the lab's boxes make them (`ncu --page source --print-source sass --csv`), cut to the columns the rule

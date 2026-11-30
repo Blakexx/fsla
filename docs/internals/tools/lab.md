@@ -140,7 +140,11 @@ CTA-windows are not stated (no `--per`) reads no declaration. A conflict a row m
 `Bench::expect(kernel, NAME, "<=", n)` declarations to the checker's (kernel regex, rule, allowed count, reason -- the reason is the `//:` comment
 block above the `expect` where exactly one stands above the experiment's declarations of that NAME, else a fixed text saying it is in the source),
 reads the kernels into the checker's model (named as the toolkit's `cu++filt` names them: the patterns `lab::kernel` writes are of that form),
-runs the rules and shows each refusal under the hazard's name the experiment declares. Each hazard is zero unless declared:
+runs the rules and shows each refusal under the hazard's name the experiment declares. AN OPCODE'S COUNT is the checker's too:
+`Bench::expect(kernel, OP, cmp, n)` of a NAME that is no hazard (`HGMMA`, `LDG.E.128`, `IADD3|IMAD.IADD`) is warpline's `sum` over
+the kernel's `kernel/forms/<FORM>` figures of the static manifest -- every form that starts with one of the `|`-separated
+prefixes, added, held at least, at most or exactly to `n` (`sum_entries`; a kernel that holds none adds to 0) -- so the lab counts
+no opcode itself. Each hazard is zero unless declared:
 
 | hazard (`HAZARDS`) | the checker's rule | what it counts |
 |---|---|---|
@@ -504,8 +508,9 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   a mate ordered for the cluster), `cluster_arrive` (at a mate's barrier, releasing to the cluster) with
   `cluster_wait` (acquiring from it) and `cluster_fence_init`,
   and `cluster_sync` (the cluster's own barrier: before any CTA reaches into a mate, and before any exits).
-* `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, run by the
-  driver before anything is measured), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
+* `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, judged by
+  warpline's checker in the experiment's validation before anything is measured: a hazard's rule, or an opcode's `sum`,
+  [above](#hazards)), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
   kernel's own clocks, `record(name, unit, samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps'
   clocks; `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
   ([above](#timed)). `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
