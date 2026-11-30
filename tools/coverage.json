@@ -19,7 +19,7 @@
     "owed": "no budget line under tools/budgets/: its components' lines are docs/internals/carry/carry_supply.md#budget, carry_fold.md#budget and carry_read.md#budget, priced from SASS (a wgmma kernel's budget divisor is owed with the hopper counters model)"
    },
    "phases": {
-    "owed": "books no phase ledger: its stamped variant marks the launch's two edges (trace::edge), its phases' marks owed with the composed kernel's traced rows; the skeleton's part harness is `//measure/lab:carry_skeleton`, whose stamped twin `lab trace` reads"
+    "owed": "books no phase ledger: its stamped variant marks the launch's two edges (trace::edge), its phases' marks owed with the composed kernel's traced rows"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",

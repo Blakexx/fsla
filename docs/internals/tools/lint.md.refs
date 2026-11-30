@@ -40,6 +40,7 @@
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "tools/git-hooks"}
 {"pinned_at": "b711fc6111c0", "reviewed": true, "sha256": "", "target": "tools/hermetic.json"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "", "target": "tools/lab.py"}
+{"pinned_at": "a4b35a1630d1", "reviewed": true, "sha256": "2446033b9584685e", "target": "tools/lab.py::components"}
 {"pinned_at": "b438582105e5", "reviewed": true, "sha256": "", "target": "tools/lint"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "", "target": "tools/lint/baselines/facts_in_template.json"}
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "tools/lint/baselines/rules_owed.json"}

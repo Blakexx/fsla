@@ -732,10 +732,11 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    TIMELINE before the kernel is written, and every kernel of it is held to the loop hazards the driver reads
    (docs/internals/tools/lab.md#hazards). A LESSON AN AGENT LEARNS IS KEPT BY ITS ENFORCEMENT: a row of
    docs/internals/LEARNINGS.md naming the hook, lint or tool check that refuses its repeat, gated on naming one.
-   AN EXPERIMENT IS KEPT ONLY WHILE SOMETHING CONSUMES IT (Blake, 2026-11-30, "Evidence, not code"): a build file, tool, test or
-   data file outside the docs names it -- a component's part harness, a rate a tool reads, a fixture a test runs; an experiment
-   only the docs cite is evidence, which is its stored record in the data repository (`data:records/fsla/measure/lab/<name>.run/<run>/output.json`),
-   so its source, page and target go and each citation names the record (docs/lab/README.md).
+   AN EXPERIMENT IS KEPT ONLY WHILE SOMETHING CONSUMES IT (Blake, 2026-11-30, "Evidence, not code"): it is a component's part
+   harness (its source compiles a kernel's own header), or a build file, tool, test or data file outside the docs names it -- a
+   rate a tool reads, a fixture a test runs; an experiment only the docs cite is evidence, which is its stored record in the
+   data repository (`data:records/fsla/measure/lab/<name>.run/<run>/output.json`), so its source, page and target go and each
+   citation names the record (docs/lab/README.md).
 3. THE RULES THAT STAND (the `[COMPILER]` rules, each measured on sm_86 under CUDA 13.0, its sm_90a run owed). The
    ampere family's machine rules -- what an instruction costs beside `mma.sync`, its pass pipelines, pools, lists and
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
