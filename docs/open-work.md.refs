@@ -31,7 +31,6 @@
 {"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "d31c1971dec8642c", "target": "docs/internals/state.md#state-bound"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "018f3769d6911864", "target": "docs/internals/state.md#the-dense-continuation"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/coverage.md"}
-{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/lab/carry_plan.md"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/testing.md"}

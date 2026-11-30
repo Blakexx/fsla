@@ -47,10 +47,6 @@
 
 namespace lab {
 
-//: THE BUILD an experiment compiles at: its one architecture's own, the same in both passes (`tools/lab.py` passes
-//: `FSLA_LAB_CC`; docs/internals/tools/lab.md#build)
-constexpr denseref::arch::Build kLabBuild{FSLA_LAB_CC};
-
 // ------------------------------------------------------------------------------------------------- device
 
 //: THE PRODUCTION CONTROL ATOMS, included not copied (`tools/lab.py` puts `csrc/fsla/src` on the include path): a branch
@@ -100,6 +96,7 @@ struct WarpSpan {
 
 //: a mark's entries
 constexpr uint32_t kMarkEntries = 2;
+
 //: A WARP'S TIMELINE: stamps -- the SM's clock's low word beside an event's, its kind and its site -- written by the
 //: warp's first lane, one predicated store a stamp to the warp's row in global memory, the row's head its count and
 //: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by the stamp-cost experiment
@@ -161,7 +158,7 @@ __device__ __forceinline__ uint32_t bits(uint32_t x) { return x; }
 
 __device__ __forceinline__ uint32_t bits(int x) { return static_cast<uint32_t>(x); }
 
-//: THE OPERAND PIECES the kernels use: `ldmatrix.x4` and its `.trans`, a packed f16 product, two fp32 to an f16 pair.
+//: THE OPERAND PIECES the kernels use: `ldmatrix.x4` and its `.trans`, and a shared-memory address.
 __device__ __forceinline__ void ldsm(uint32_t (&r)[4], uint32_t a) {
   asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];"
                : "=r"(r[0]), "=r"(r[1]), "=r"(r[2]), "=r"(r[3])
@@ -510,23 +507,6 @@ inline std::string kernel(const std::string& name, std::initializer_list<int> ar
       std::exit(2);                                                                           \
     }                                                                                         \
   } while (0)
-
-//: THE HOST'S f16: a half's value, and a nonnegative integer as a conversion to f16 rounds it (to nearest, ties to
-//: even; under 65,520)
-inline float half_to_float(uint16_t h) {
-  const int e = (h >> 10) & 31, m = h & 1023;
-  const float mag = e == 0 ? std::ldexp(static_cast<float>(m), -24) : std::ldexp(static_cast<float>(m | 1024), e - 25);
-  return h & 0x8000 ? -mag : mag;
-}
-inline long long f16_of(long long v) {
-  if (v < 2048) return v;
-  int e = 0;
-  while ((v >> e) >= 2048) ++e;
-  long long kept = v >> e;
-  const long long rest = v & ((1ll << e) - 1), half = 1ll << (e - 1);
-  kept += rest > half || (rest == half && (kept & 1));
-  return kept << e;
-}
 
 //: A RESULT'S SAMPLES, one a repetition.
 struct Samples {
