@@ -58,7 +58,7 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "", "target": "measure/lab/lab.cuh::LAB_HOST"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/pages/_banded.py"}
 {"pinned_at": "19d4e38c54bc", "reviewed": true, "sha256": "", "target": "measure/lab/pages/_record.py"}
-{"pinned_at": "1bd91984992f", "reviewed": true, "sha256": "09499cf30f609539", "target": "measure/lab/pages/_record.py::read"}
+{"pinned_at": "86166bf3edef", "reviewed": true, "sha256": "966a43641abc26ac", "target": "measure/lab/pages/_record.py::read"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
 {"pinned_at": "20b6d2a919cd", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "102703e18bd18753", "target": "tools/checked.py::_PROJECT_ROWS"}
