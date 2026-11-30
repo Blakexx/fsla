@@ -180,7 +180,7 @@ _lab_experiment = rule(
 #: the measurements' rule, Blake 2026-11-29): the timed repetitions and the traced rows' stamps need the lab's architecture with the
 #: device to itself, the profiler's counts add its counters. No row locks the clock (only the sampled layer and isolation sessions
 #: do) and none needs a quiet host: a row's figures are the device's own clocks and counters
-_TIMED_NEEDS = [_ARCH, "gpu_exclusive"]
+TIMED_NEEDS = [_ARCH, "gpu_exclusive"]
 _COUNTED_NEEDS = [_ARCH, "gpu_exclusive", "gpu_counters"]
 
 #: each action's stated timeout, seconds (the router places a step on a provider whose box outlives it): the timed run's kill
@@ -301,7 +301,7 @@ _lab_sample = rule(
 
 def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S, counted_timeout_s = _COUNTED_TIMEOUT_S):
     """THE EXPERIMENT'S ROWS (docs/internals/tools/lab.md#rows), every one `manual`: `<name>.timed` and `<name>.counted`, its device
-    actions (`_TIMED_NEEDS`, `_COUNTED_NEEDS`); `<name>.run`, the record they make, a sample directory at the label
+    actions (`TIMED_NEEDS`, `_COUNTED_NEEDS`); `<name>.run`, the record they make, a sample directory at the label
     `@<workspace>//<package>:<name>.run`; `<name>.counters`, a counters row's device action, its own sample directory; and
     `<name>.store` and `<name>.counters.store`, the store step over each (fsla-devtools' `store_samples`). A machine that serves no
     platform for a row's needs refuses it by name (`no_platform_serves_<needs>`); one that mounts no store refuses its store."""
@@ -312,7 +312,7 @@ def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S,
         "record": "@%s//%s:%s.run" % (native.module_name(), native.package_name(), name),
         "tags": ["manual"],
     }
-    _lab_device(name = name + ".timed", command = "timed", timed_rows = timed_rows, **(common | device_routing(name + ".timed", _TIMED_NEEDS, timeout_s)))
+    _lab_device(name = name + ".timed", command = "timed", timed_rows = timed_rows, **(common | device_routing(name + ".timed", TIMED_NEEDS, timeout_s)))
     _lab_device(name = name + ".counted", command = "counted", **(common | device_routing(name + ".counted", _COUNTED_NEEDS, counted_timeout_s)))
     _lab_device(name = name + ".counters", command = "counters", **(common | device_routing(name + ".counters", _COUNTED_NEEDS, counted_timeout_s)))
     _lab_sample(
@@ -370,7 +370,7 @@ def lab_session(name, timed_rows):
     experiment's binary, its verdict (`<name>.verdict`: the checks' validation output, so nothing times a binary they refuse) and the
     lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
     (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; and `<name>.session` and `<name>.null`, the
-    session over them and its null gate at the card's own clocks, each a DEVICE ACTION on the timing needs (`_TIMED_NEEDS`), its
+    session over them and its null gate at the card's own clocks, each a DEVICE ACTION on the timing needs (`TIMED_NEEDS`), its
     worker holding the card, storing its sample at its own label (`@fsla//measure/lab:<name>.session`)."""
     #: the experiment's verdict (its checks' validation output): the bundle carries it, so nothing times a binary its checks refuse
     native.filegroup(name = name + ".verdict", srcs = [":" + name], output_group = "_validation", tags = ["manual"])
@@ -394,7 +394,7 @@ def lab_session(name, timed_rows):
         )
         entries.append(":%s.row%d" % (name, k))
     for session, gate in ((".session", False), (".null", True)):
-        device_session(name = name + session, entries = entries, null_gate = gate, needs = _TIMED_NEEDS, venv = VENV,
+        device_session(name = name + session, entries = entries, null_gate = gate, needs = TIMED_NEEDS, venv = VENV,
                        timeout_s = _SESSION_TIMEOUT_S)
 
 def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_rows = 0):

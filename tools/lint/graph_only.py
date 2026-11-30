@@ -397,7 +397,7 @@ def clause(letter: str, quote: str) -> tuple[str, str, str]:
 
 _CUDA_UNIT = rule("bazel/cuda.bzl `cuda_unit`, whose action is this script", "THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`)")
 _LAB = rule("bazel/lab.bzl `lab_experiment`, whose facts action is this script", "THE LAB'S FACTS, read in the graph (bazel/lab.bzl's `lab_experiment`")
-_SANITIZER = clause("c", "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own")
+_SANITIZER = clause("b", "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own")
 _RATIFY = rule("//:ratify (`ratify_run`) and the census tests (`census_test`), on the graph's ptxas (`ratify.cuda_bin`)", "ONE toolchain location for ptxas and the readers, the build's own")
 _ORACLE_TIER = rule("//measure:oracle_tier (`instrument`), a device action its store target `//measure:store_oracle_tier` records",
                     "THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`)")

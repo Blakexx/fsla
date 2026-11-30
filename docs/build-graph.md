@@ -111,6 +111,10 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   [`architecture/families.md`](architecture/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
   `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](build.md#narrowed)). Any value but a default makes an iteration build, which its record says; `//:gate`
   refuses a non-default `--//:contract`.
+- A CUDA UNIT'S OBJECTS ARE BOTH FORMS: nvcc's object is position-independent, and `cuda_unit` names it as the unit's
+  PIC and non-PIC object alike, so a binary links it in every compilation mode -- under `-c opt`, the exec
+  configuration's mode a binary built for a tool is in, Bazel links a binary's non-PIC objects
+  (`//measure/lab:unit_links_in_opt`).
 - THE FLAGS ARE `tools/build_flags.py`'S: the committed `bazel/flags.bzl` holds them (`bazel/flags.py`, which the
   graph's `//:flags_generated` runs on the environment's interpreter; `//:flags` fails when the file differs, `bazel run
   //:flags_update` writes it) -- the nvcc codegen flags and torch's extension defines, the host C++ flags, the built

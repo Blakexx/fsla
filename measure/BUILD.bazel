@@ -22,6 +22,7 @@ load(
     "tree_part",
 )
 load("//bazel:flags.bzl", "BUILT_ARCHS")
+load("//bazel:lab.bzl", "TIMED_NEEDS")
 load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
@@ -96,9 +97,9 @@ timing_entry(
     kind = "clock",
 )
 
-#: WHAT A SESSION NEEDS of its platform (the measurements' rule): the timing architecture and the device to itself; no
-#: clock lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
-TIMING_NEEDS = ["sm_90a", "gpu_exclusive"]
+#: WHAT A SESSION NEEDS of its platform (the measurements' rule): a lab row's timed needs, the timing architecture and the
+#: device to itself; no clock lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
+TIMING_NEEDS = TIMED_NEEDS
 
 device_session(
     name = "session_entmax",

@@ -129,7 +129,7 @@ install or `pytest`, or makes a temporary directory a build would stage in (`tem
 that runs a tool; `mktemp -d`): a Python call of `subprocess`/`os`/`asyncio` or a tool's own runner (`run`, `_run`, `sh`) whose command is
 a list or shell string headed by the tool, a shell command word, a `genrule`'s `cmd`. A tool named in a comment, a docstring or a string no call runs
 is text and passes. There is no baseline: `ALLOWLIST` holds one entry a call site (file, function, tool), each citing the graph rule whose action runs
-it or the clause of KERNEL_STANDARDS#s14-graph that keeps it outside (the profiler on the host that grants its counters, measurement's own workers and locks, the sanitizer lane's pair, what runs on a rented box), with its words quoted; an entry that matches no site fails, so the list is the sites. A new step belongs in a
+it or the clause of KERNEL_STANDARDS#s14-graph that keeps it outside ((a) the profiler on the host that grants its counters, (b) the sanitizer lane's pair, (c) what runs on a rented box), with its words quoted; an entry that matches no site fails, so the list is the sites. A new step belongs in a
 graph rule; `GRAPH_OVERRIDE` is the hook's exception for a typed command, never the lint's.
 
 <a id="ratchets"></a>

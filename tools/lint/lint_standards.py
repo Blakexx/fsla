@@ -533,8 +533,8 @@ def check_docs_mirror() -> list[str]:
 
 #: "The word `flock` leaves the process": -- no GPU program takes a lock: every GPU run is
 #: an action whose worker holds the card's GPU lock for it (fsla-devtools'
-#: README.md#the-one-worker), so no committed doc/script should ever again tell a reader
-#: to wrap a command in an external `flock` on a GPU lock path (it serializes against nothing).
+#: README.md#the-one-worker), so no committed doc or script tells a reader to wrap a
+#: command in an external `flock` on a GPU lock path (it serializes against nothing).
 #: A COMMAND LINE is what this catches -- a line that, once backticks/leading
 #: whitespace are stripped, STARTS with the literal token `flock` naming the GPU lock
 #: path; a PROSE mention is not on a line whose own first token is the command.

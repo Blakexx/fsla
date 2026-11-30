@@ -266,10 +266,7 @@ def _cuda_unit_impl(ctx):
         actions = ctx.actions,
         feature_configuration = cc_features,
         cc_toolchain = cc_toolchain,
-        #: nvcc's objects are position-independent, and they are the unit's objects in both forms: a binary links the
-        #: non-PIC ones under `-c opt` (Bazel uses PIC objects for a binary only outside opt), which a unit named only
-        #: as PIC left empty -- a lab binary built for a tool, in the exec configuration (opt), linked no `main` (GPU
-        #: session 4, `decode_step.sm_90a [for tool]`)
+        #: nvcc's objects are position-independent: the unit's objects in both forms (docs/build-graph.md#compile)
         compilation_outputs = cc_common.create_compilation_outputs(objects = depset(objects), pic_objects = depset(objects)),
         alwayslink = True,
         linking_contexts = [merged.linking_context],
@@ -339,9 +336,8 @@ def _cuda_unit_links_test_impl(ctx):
         asserts.equals(env, library.pic_objects, library.objects, "the unit's non-PIC objects (a binary's under -c opt)")
     return analysistest.end(env)
 
-#: A UNIT LINKS IN EVERY CONFIGURATION (GPU session 4: `decode_step.sm_90a [for tool]`, built in the exec configuration,
-#: opt, linked no `main`): its library names its objects as PIC and non-PIC alike, so a binary under `-c opt` (which links
-#: the non-PIC ones) links them
+#: A UNIT LINKS IN EVERY COMPILATION MODE: its library names its objects as PIC and non-PIC alike, so a binary under
+#: `-c opt` (the exec configuration's mode), which links the non-PIC ones, links them
 cuda_unit_links_test = analysistest.make(
     _cuda_unit_links_test_impl,
     config_settings = {"//command_line_option:compilation_mode": "opt"},

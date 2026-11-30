@@ -244,14 +244,6 @@ def poison_torch_memory(request):
 
 
 # -----------------------------------------------------------------------------
-# NO LOCK HERE: a test tier takes none. Its worker's entrypoint holds every lock
-# the tier's declared needs name -- the card's GPU lock (shared, or exclusive
-# under `gpu_exclusive`), the machine's quiet lock (shared) -- for the whole
-# action (fsla-devtools' README.md#the-one-worker).
-# -----------------------------------------------------------------------------
-
-
-# -----------------------------------------------------------------------------
 # Building a model, in one place
 # -----------------------------------------------------------------------------
 #
