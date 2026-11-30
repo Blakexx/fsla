@@ -7,8 +7,8 @@
 {"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "8eb7f6c19fd779f7", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::or_run"}
 {"pinned_at": "82546a613679", "reviewed": true, "sha256": "237bd4da8ba9b3da", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::or_spare"}
 {"pinned_at": "97746ec2fa88", "reviewed": true, "sha256": "ee74e93711417115", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::ranges_of"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "85a7fd6961a829f1", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::search_cta"}
-{"pinned_at": "82546a613679", "reviewed": true, "sha256": "0c7d6739e61f32b5", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::sizes_of"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "9b36378da1d39e54", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::search_cta"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "b528a51fca46b194", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::sizes_of"}
 {"pinned_at": "1a0bd8079e74", "reviewed": true, "sha256": "df5f2070c8e96e4c", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::staged_at"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "264a0951a71ac785", "target": "docs/internals/carry_plan/carry_plan.md#writers"}

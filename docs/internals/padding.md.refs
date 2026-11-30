@@ -4,7 +4,7 @@
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "019b5791ba83203b", "target": "docs/internals/engine/rules.md#carve"}
 {"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "", "target": "docs/internals/hardware/registry.md"}
 {"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "5f789b4842f117a8", "target": "docs/internals/hardware/registry.md#parts"}
-{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "488d9277bac934f9", "target": "docs/internals/state.md#binding"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "d37f0fc36b24b89e", "target": "docs/internals/state.md#binding"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "21ff4b5aaf1ceb57", "target": "fsla/_state.py::MIN_LEVEL_WIDTH"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "32ecf972cc5f91d9", "target": "fsla/_state.py::StateFormat"}

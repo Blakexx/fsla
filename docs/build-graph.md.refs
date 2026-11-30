@@ -40,7 +40,7 @@
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/setup.md#the-devices"}
 {"pinned_at": "14daa4d062a3", "reviewed": true, "sha256": "", "target": "docs/support.md"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "6e94ce592ad2b087", "target": "docs/testing.md#running-it"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "4de977ed8b65dab9", "target": "docs/testing.md#the-sanitizer-lane"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "bcb363fbb3c845d7", "target": "docs/testing.md#the-sanitizer-lane"}
 {"pinned_at": "e53efed36a66", "reviewed": true, "sha256": "", "target": "fsla"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "fsla_cu13/_build_config.py"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}

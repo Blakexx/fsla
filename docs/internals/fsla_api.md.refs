@@ -4,6 +4,7 @@
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "docs/build.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "c6deec0e8e1e7d64", "target": "docs/build.md#stable-abi"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8f6511f10308972d", "target": "docs/build.md#wheels"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "cfcd2f43f52ff618", "target": "docs/internals/common/plan/segments.md#entries"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "docs/internals/common/torch_seam.md"}

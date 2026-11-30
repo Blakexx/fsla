@@ -1,0 +1,19 @@
+{"python": "3.11"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "bazel/clock_gate.py"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry.cu"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "46ea933ef4b7e091", "target": "csrc/fsla/src/carry/carry.cu::carry"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/api.md"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "24e165c65218db0a", "target": "docs/architecture/hopper-carry.md#d-v"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "cc9c9074e12195fc", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "c6fe7908f7811e03", "target": "docs/internals/carry/carry.md#refusals"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "2a256ac257a6ef7e", "target": "docs/internals/carry/carry_entry.md#args"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "cfdac9aaec8bbfab", "target": "docs/internals/carry/carry_fold.md#steps"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "37a352d78d4d8f1a", "target": "docs/internals/carry/carry_supply.md#rows"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "fsla/ops/carry.py"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "tests/oracle/test_carry_vs_oracle.py"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "tools/sanitize_oracle.py"}

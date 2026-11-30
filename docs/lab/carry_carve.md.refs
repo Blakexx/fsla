@@ -1,14 +1,14 @@
 {"python": "3.11"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "cf419ea7c6408cbf", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "cbf1e6a851a6", "reviewed": true, "sha256": "534ea75f04ac54eb", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "777e86f8b5d5bbf5", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "8c82118658095218", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
 {"pinned_at": "a59e716b9340", "reviewed": true, "sha256": "1683587be0298808", "target": "docs/internals/common/plan/carry_work.md#binomial"}
 {"pinned_at": "911af642b154", "reviewed": true, "sha256": "4f491bd746e77329", "target": "docs/internals/common/plan/carry_work.md#codes"}
 {"pinned_at": "a094806a1162", "reviewed": true, "sha256": "81b966393c7b81fe", "target": "docs/internals/common/plan/carry_work.md#device"}
 {"pinned_at": "911af642b154", "reviewed": true, "sha256": "6af5f9be4b574c03", "target": "docs/internals/common/plan/carry_work.md#keys"}
-{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "ca32e17aacdfec4b", "target": "docs/internals/common/plan/carry_work.md#supply"}
-{"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "d694d2f859c7e164", "target": "docs/internals/common/plan/carry_work.md#tile-rule"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "e9f2266a0c156c36", "target": "docs/internals/common/plan/carry_work.md#supply"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "634374fdd108fa8d", "target": "docs/internals/common/plan/carry_work.md#tile-rule"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_carve.cu"}

@@ -2,7 +2,7 @@
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "e7d8cd333139cd5e", "target": "docs/internals/carry/carry_fold.md#budget"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "cba749de2474dcd0", "target": "docs/internals/carry/carry_fold.md#budget"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
@@ -10,7 +10,7 @@
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "c9792d9310c05cc0", "target": "docs/internals/tools/lab.md#steps"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "measure/lab/carry_stamps.cuh"}
+{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "measure/lab/carry_harness.cuh"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_fold.cu"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "2446033b9584685e", "target": "tools/lab.py::components"}
