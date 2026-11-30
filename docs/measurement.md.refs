@@ -9,7 +9,7 @@
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
-{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "e70a62ece74851eb", "target": "docs/measurement.md#a-commit"}
+{"pinned_at": "f3237f5d9c61", "reviewed": true, "sha256": "1e001c0f1aeff1c5", "target": "docs/measurement.md#a-commit"}
 {"pinned_at": "369148dcc02f", "reviewed": true, "sha256": "0ec665aa7c54ce8e", "target": "docs/measurement.md#bundles"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "22a2512c0e0f39ee", "target": "docs/measurement.md#preconditions"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}

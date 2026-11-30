@@ -9,7 +9,7 @@ stored with its provenance at the label of the target that produced it. This doc
 | subjects | `measure/subjects.py`, `measure/provider.py` (fsla's runner) | WHICH launch is timed on a cell, at which LEVEL, its untimed reset, and which cells this binary cannot run |
 | timing targets | `measure/BUILD.bazel`, `measure/entries.bzl` (fsla-devtools' `bazel/defs.bzl`: `timing_bundle`, `timing_entry`, `device_session`, `diff_side`) | WHAT IS TIMED: each entry an arm on a cell in this tree's bundle, each session or memory pass a device action over entries (`bazel build`); each diff side a surface on its cells |
 | instruments and stores | `measure/BUILD.bazel` (fsla-devtools' `bazel/defs.bzl`: `instrument`, `results_store`) | WHAT IS RECORDED of a build: a build output (the static manifests) or an instrument's JSON (the oracle tier on the device), each a store target that `bazel build` stores through the store step unless the store holds it |
-| bundles | fsla-devtools' `bundle` tag and `exported_entry`, fsla-bench's `measure/` | WHAT fsla-bench RUNS: this package's entries and sides of two commits, each built in its own workspace by its own pins, in the bench's sessions, null gates and diffs |
+| bundles | fsla-devtools' `bundle` tag and `exported_entry`, fsla-bench's `measure/` | WHAT fsla-bench RUNS: this package's entries and sides of two commits, each built in its own workspace by its own pins, in the bench's sessions and diffs |
 | method | fsla-devtools' `fsla_devtools.timing.session` (`interleave`, the session program) | HOW: interleaved call by call, one call at a time, in a fresh random order each rep |
 | preconditions | the session program, `measure/provider.py` | what the box and the binary must be first |
 | statistics | fsla-devtools' `fsla_devtools.results.verdict` | whether a difference is real |
@@ -261,8 +261,9 @@ second says it decided. A violation the other gates do not confirm is `flagged_n
 **THE SPREAD IS THE SPREAD OF THE QUANTITY JUDGED.** Reps taken back to back on one warm fixture spread less than a
 comparison that crosses processes, and a reference's medians across sessions carry the host's drift. What is judged is
 the paired ratio inside one session, so the limit is that ratio's own round-to-round spread, drift both members share
-cancels in it, and the one thing the ratio crosses that its spread cannot see -- two worker processes -- is the null
-gate's.
+cancels in it, and the one thing the ratio crosses that its spread cannot see -- two bundles' worker processes -- is
+held by the members' spread across the processes of each bundle (`processes_per_bundle`), under which the verdict
+judges nothing.
 
 **AND NEVER A SPREAD SMALLER THAN THE STOPWATCH RESOLVES.** The device-event timer quantizes, so a small kernel's calls
 can land on one value, a recorded spread of `0.0000 ms`, and a limit at the median the next tick exceeds. The spread
@@ -419,7 +420,7 @@ and a timing only compares within the session that interleaved it.
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
 | `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, its timed rows' declarations, the kernels, the counters) and its traced rows as parts |
-| `@fsla//measure/lab:<experiment>.session` | the session program as a device action (`bazel build //measure/lab:<experiment>.session`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
+| `@fsla//measure/lab:<experiment>.session` | the session program as a device action (`bazel build //measure/lab:<experiment>.session`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and
