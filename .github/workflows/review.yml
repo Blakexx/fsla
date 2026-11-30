@@ -52,6 +52,14 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # THE CODE THE PR DEPENDS ON: every fsla-org repository its MODULE.bazel pins, at the pinned commits, read-only, under
+      # pinned/ (fsla-devtools' shared action, by commit; it only fetches, nothing from them is run)
+      - uses: fsla-org/fsla-devtools/.github/actions/pinned-siblings@8fbe05ea055b3011c5e3fb0a1d8985b6f1ce4374 # by its commit
+        with:
+          module: pr/MODULE.bazel
+          dir: pinned
+          self: ${{ github.event.repository.name }}
+
       - name: the prompt
         id: prompt
         env:
@@ -73,14 +81,15 @@ jobs:
           prompt: >-
             Read the file .review/prompt.md (in parts if it is long) and do what the instructions at its top say: review
             the change it gives against the standards it gives. The repository's checkout at the PR's head is the
-            directory pr/: read it as you need (Read, Grep, Glob under pr/ only). Answer with the findings in the JSON
+            directory pr/, and the repositories it pins are pinned/<repo>@<commit>/ at exactly the pinned commits: read them as you
+            need (Read, Grep, Glob under pr/ and pinned/ only). Answer with the findings in the JSON
             schema you were given.
-          # read-only tools, confined to the PR's files and the prompt (a Read rule binds Grep and Glob too); the
+          # read-only tools, confined to the PR's files, the commits it pins and the prompt (a Read rule binds Grep and Glob too); the
           # machine's own files -- /proc, /sys, the home directory's dotfiles, the runner's env and temp files -- denied
           # by name
           claude_args: >-
             --model opus --tools Read,Grep,Glob
-            --allowedTools "Read(./pr/**)" "Read(./.review/**)" Grep Glob
+            --allowedTools "Read(./pr/**)" "Read(./pinned/**)" "Read(./.review/**)" Grep Glob
             --disallowedTools "Read(//proc/**)" "Read(//sys/**)" "Read(//etc/**)" "Read(//tmp/**)" "Read(//run/**)"
             "Read(//var/**)" "Read(//opt/**)" "Read(//root/**)" "Read(~/.*)" "Read(~/.*/**)"
             "Read(~/work/_temp/**)" "Read(~/work/_actions/**)" "Read(~/runners/**)"
