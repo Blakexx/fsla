@@ -482,8 +482,8 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, judged by
   warpline's checker in the experiment's validation before anything is measured: a hazard's rule, or an opcode's `sum`,
   [above](#hazards)), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
-  kernel's own clocks, `record(name, unit, samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps'
-  clocks; `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
+  kernel's own clocks, `record(name, unit, samples)` prints a result, `span(warps)` reads the warps' spans;
+  `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
   ([above](#timed)). `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
   runs an experiment at one CTA (racecheck's host memory grows with the CTAs it tracks: its lane, `<name>.racecheck`, passes `--blocks 1`).
 * `Bench::budget(kernel, class, max)` — KERNEL_STANDARDS §29's instruction budget, per MMA, gated on ncu's executed

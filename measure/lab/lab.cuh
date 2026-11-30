@@ -1,4 +1,4 @@
-// measure/lab/lab.cuh -- THE LAB'S KIT: what every experiment shares -- a warp's cycles over a region, a sink the
+// measure/lab/lab.cuh -- THE LAB'S KIT: what every experiment shares -- a warp's span over a region, a sink the
 // compiler cannot drop, the atoms as PTX, and the host runner that launches a variant, repeats it and reads the
 // kernel's own clocks, prints one JSON line a result, declares the SASS each kernel must contain (checked by
 // `tools/lab.py` before any number is kept) and serves a TIMED row's launch to fsla-devtools' timing session, the one
@@ -86,8 +86,8 @@ struct WarpSpan {
 constexpr uint32_t kMarkEntries = 2;
 //: A WARP'S TIMELINE: stamps -- the SM's clock's low word beside an event's, its kind and its site -- written by the
 //: warp's first lane, one predicated store a stamp to the warp's row in global memory, the row's head its count and
-//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by `stamp_cost` as the
-//: lab's trace. `ON` false: nothing (docs/internals/tools/lab.md#trace)
+//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by the stamp-cost experiment
+//: (data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json). `ON` false: nothing (docs/internals/tools/lab.md#trace)
 template <bool ON>
 struct Trace {
   //: a warp's stamps, and its row's words: a line of head, then the stamps
@@ -507,13 +507,6 @@ class Bench {
                 unit, n);
   }
 
-  //: the per-(block, warp) cycles of the last launch, `warps` a block
-  std::vector<long long> cycles(int warps) const {
-    std::vector<long long> h(static_cast<size_t>(sms) * warps);
-    LAB_CHECK(cudaMemcpy(h.data(), times, h.size() * sizeof(long long), cudaMemcpyDeviceToHost));
-    return h;
-  }
-
   //: the mean over blocks of the block's span (`WarpSpan`), `warps` a block, `blocks` launched (one an SM if omitted)
   //: SPAN_RECORDED: a timed launch starts from cleared clocks (`variant`), so a warp that never stopped its own
   //: leaves a zero -- no block's span is read over one
@@ -539,15 +532,6 @@ class Bench {
       s += double(hi - lo);
     }
     return s / n;
-  }
-
-  //: the mean over blocks of warps `[first, first + count)`'s cycles
-  static double mean(const std::vector<long long>& t, int warps, int first, int count) {
-    double s = 0;
-    const size_t blocks = t.size() / warps;
-    for (size_t b = 0; b < blocks; ++b)
-      for (int w = first; w < first + count; ++w) s += double(t[b * warps + w]);
-    return s / double(blocks * count);
   }
 
   //: one variant's samples: `launch()` runs it once, `measure()` reads the value from its cycles
