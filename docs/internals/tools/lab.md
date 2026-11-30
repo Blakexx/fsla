@@ -113,7 +113,7 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled`, `stream_rate` and the producer's rows
+a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled` and the producer's rows
 (`newton_row`, `projection_tile`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
@@ -247,8 +247,7 @@ the most.
 only: undeclared, nothing is refused; declared, a region of the kernel over it refuses the run, and a bound that matches
 no kernel with a step is refused too. The registers a kernel holds are not a bound here: ptxas's allocation is in the
 record's kernels and a kernel that does not fit its launch bounds spills and is refused for local memory; nothing holds a
-lab kernel to a role's register budget. `carry_token` bounds both by
-the most of its rows and `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json` bounds `STEP_PORT` at 2,048 + 32 N.
+lab kernel to a role's register budget. An experiment declares each bound at the most of its rows.
 NOT COUNTED: the copy engine's writes (bulk copies, the tensor memory access), bank conflicts, lanes masked off, generic
 loads and stores that reach shared memory, atomics, a shared access outside the region, and trip counts: a loop's
 figures are its mean over its steps, and both sides of a branch count once.
