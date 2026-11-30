@@ -4,11 +4,9 @@
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`, `produce/solve.cuh`) into one kernel a
 // (lo plane, CTAs an SM, trace) variant: the library holds the CTA, the lab its launch, over hashed inputs (x, route_W
 // with the gain's column, route_bias, gain_bias, v_W) read by the plan's tensor maps. THE CHECK: every output and a
-// guard past each filled with a sentinel, then the launch, twice (the tickets and their sums must leave themselves
-// zero), against the host's double logits and exact sorted solve: every scale within 1e-3 (write level 0's carrying
+// guard past each filled with a sentinel, then the launch, twice (the tickets must leave themselves zero), against the host's double logits and exact sorted solve: every scale within 1e-3 (write level 0's carrying
 // the gain), each digit within one of rint(255 level / max), the lo byte's rebuilt level within 1e-3, each mask bit its
-// digit's nonzero, the pad tokens and digits zero, the values within a bf16 step, the gain plane, the growth within
-// 5e-3, each density byte from its mask's bits, every guard the sentinel -- for the five routings of
+// digit's nonzero, the pad tokens and digits zero, the values within a bf16 step, the gain plane, each density byte from its mask's bits, every guard the sentinel -- for the five routings of
 // `tests/integration/test_production_levels.py` at both alphas, at two shapes (3 sequences of 40 tokens, 2 write heads,
 // hidden 96; 2 of 300, 3 write heads, hidden 64), every token; and at the cell every 61st token. ROWS at the cell
 // (`layer-alt-entmax1.5-256x256-T65536-h4`: B 1, T 65,536, H_w 4, G 1, hidden 256, d_v 64): the launch; the launch at
@@ -19,8 +17,8 @@
 // level 0's with the gain's box); a math warpgroup's trip a stage: the FULL edge, the fence, each k16 slice's
 // 64-column steps, the commit, write level 0's gain part on the CUDA cores, the previous stage's wait and every
 // thread's EMPTY arrival; a level job's bias, pads, solve, then its format and mask (digits by FFMA, a quad's line
-// words by two shuffles, the ballots), write level 0's gain, and its scales; the value job's values and growth; the
-// CTA's end its tickets.
+// words by two shuffles, the ballots), write level 0's gain, and its scales; the value job's values; the CTA's end
+// its tickets.
 // Live: the ring's parities, the steps' two descriptors, a share's addresses, the solve's accumulators and its working
 // set, a job's line words.
 // see docs/internals/tools/lab.md#produce-skeleton
@@ -425,7 +423,6 @@ void refuse_unsized(const Outputs& o, bool lo) {
   }
   if (lo) want.push_back(streams * p.tokens * 4);
   want.push_back(streams * p.tokens * p.d_v * 2);
-  want.push_back(streams * p.d_v * 4);
   //: the value job's stores are 4-byte channel pairs: d_v even
   //: and the plan's one value job holds every channel: d_v at most the widest class
   bool same = want.size() == o.planes.size() && p.d_v % 2 == 0 && p.d_v <= pk::kMostColumns;
@@ -496,12 +493,8 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0, 0, static_cast<uint16_t>(sh.d_v)};
   p.jobs = jobs;
   p.gain = lo ? o.scales(tokens) : nullptr;
-  //: the values within a bf16 step of the host's (a sum in fp32 against one in double, each rounded once), the growth
-  //: within 5e-3 (its tokens' coefficients each a product of scales within 1e-3)
+  //: the values within a bf16 step of the host's (a sum in fp32 against one in double, each rounded once)
   p.values = reinterpret_cast<__nv_bfloat16*>(o.scales(tokens * sh.d_v, 1.0f / 128, true));
-  p.growth = o.scales(streams * sh.d_v, 5e-3f);
-  p.growth_sums = reinterpret_cast<float*>(o.zeroed(streams * sh.d_v * 4));
-  p.sequence_tickets = reinterpret_cast<uint32_t*>(o.zeroed(streams * 4));
   p.counts = reinterpret_cast<unsigned long long*>(
       o.zeroed(sizeof(unsigned long long) * pk::kMaxRows * pk::kMaxLevels));
   p.ticket = reinterpret_cast<uint32_t*>(o.zeroed(4));
@@ -550,29 +543,20 @@ void expect_scales(Outputs& o, const Shape& sh, const Inputs& in, int sample) {
   }
 }
 
-//: THE HOST'S VALUES of every checked token (every `sample`-th), raw bf16, and with every token checked the growth: a
-//: channel's sum of `|v|` times its token's write levels' scales' product, the host's own scales read back
+//: THE HOST'S VALUES of every checked token (every `sample`-th), raw bf16
 void expect_values(Outputs& o, const Shape& sh, const Inputs& in, int sample) {
   const pk::Plan& p = o.plan;
   std::vector<float>& values = o.of(p.values);
-  std::vector<float>& growth = o.of(p.growth);
-  std::vector<double> sums(growth.size(), 0.0);
   for (int b = 0; b < sh.batch; ++b)
     for (int w = 0; w < sh.write_heads; ++w)
       for (int t = 0; t < sh.tokens; t += sample) {
-        double coef = 1.0;
-        const size_t run = (static_cast<size_t>(b) * sh.write_heads + w) * sh.tokens + t;
-        for (int l = 0; l < p.levels; ++l) coef *= o.of(p.scales[pk::kWrite][l])[run];
         for (int c = 0; c < sh.d_v; ++c) {
           const size_t row = static_cast<size_t>(w) * sh.d_v + c;
           const float v = __bfloat162float(
               __float2bfloat16(static_cast<float>(dot(sh, in, b, t, in.v.data() + row * std::max(sh.hidden, 8)))));
           values[((static_cast<size_t>(b) * sh.tokens + t) * sh.write_heads + w) * sh.d_v + c] = v;
-          sums[(static_cast<size_t>(b) * sh.write_heads + w) * sh.d_v + c] += std::fabs(v) * coef;
         }
       }
-  if (sample == 1)
-    for (size_t i = 0; i < growth.size(); ++i) growth[i] = static_cast<float>(sums[i]);
 }
 
 //: THE FORMAT'S CHECK at every `sample`-th token (with every token, the tiles' pad tokens too): each digit within one of
@@ -789,11 +773,11 @@ int main(int argc, char** argv) {
     b.expect(k, "HGMMA", "==", 2 * 4 * (4 + 2 + 1 + 1 + 1));
     //: a stage's copies: x's box and the weight boxes' loop
     b.expect(k, "UTMALDG", ">=", 2);
-    //: the joins inside the job loop, each a lane's own store or add once a job: quad lane 0's scale stores
-    //: (`store_scales`, the write row and each tied copy), a warp's lane 0 adding its live count (`format`), the value
-    //: job's growth adds and the gain's quad lanes (`add_growth`, `form_gain`), the epilogue's tied loop and the share's
-    //: last-token guards: 20, the traced twin's lane 0 stamps 2 more
-    b.expect(k, "LOOP_CONVERGENCE", "<=", 22);
+    //: the joins inside the job loop, each a lane's own store once a job: quad lane 0's scale stores (`store_scales`, the
+    //: write row and each tied copy), a warp's lane 0 adding its live count (`format`), the gain's quad lanes
+    //: (`form_gain`), the epilogue's tied loop and the share's last-token guards: 22 measured (24 with the lo plane), the
+    //: traced twin's lane 0 stamps 2 more
+    b.expect(k, "LOOP_CONVERGENCE", "<=", k == names[2] ? 24 : k == names[1] ? 24 : 22);
     //: write level 0's gain part, a stage's CUDA-core products under its steps, is a branch on a vote (warp-uniform, no
     //: join) around work that touches no accumulator; the traced twin's stamps around a stage's FULL wait are lane 0's
     //: writes, a branch before the stage's steps

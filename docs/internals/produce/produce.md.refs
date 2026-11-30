@@ -5,8 +5,8 @@
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "530e71454cf4b73a", "target": "csrc/fsla/src/produce/produce.cuh::gain_part"}
 {"pinned_at": "5abed0854211", "reviewed": true, "sha256": "eb6b160c71d5ed5d", "target": "csrc/fsla/src/produce/produce.cuh::level_bytes"}
 {"pinned_at": "5abed0854211", "reviewed": true, "sha256": "7742a56fd68dc5c7", "target": "csrc/fsla/src/produce/produce.cuh::line_word"}
-{"pinned_at": "5abed0854211", "reviewed": true, "sha256": "4532b9c61e5cbe46", "target": "csrc/fsla/src/produce/produce.cuh::produce_cta"}
-{"pinned_at": "5abed0854211", "reviewed": true, "sha256": "0a9ddf1b8584b3eb", "target": "csrc/fsla/src/produce/produce.cuh::run_job"}
+{"pinned_at": "dd06f1053c75", "reviewed": true, "sha256": "de8779ba7f151a07", "target": "csrc/fsla/src/produce/produce.cuh::produce_cta"}
+{"pinned_at": "dd06f1053c75", "reviewed": true, "sha256": "ca4ca48771c6f344", "target": "csrc/fsla/src/produce/produce.cuh::run_job"}
 {"pinned_at": "5abed0854211", "reviewed": true, "sha256": "17641dbbdc046cda", "target": "csrc/fsla/src/produce/produce.cuh::store_scales"}
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
