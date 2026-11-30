@@ -46,7 +46,7 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   rows (`step_operand_rows`): the carry's fold, its coefficients A and a slot's value rows B
   ([`../../carry/carry_fold.md`](../../carry/carry_fold.md#steps)), and its readout, the readers' coefficients A and the image's rows B
   ([`../../carry/carry_read.md`](../../carry/carry_read.md#steps)). `step_ra_n8(d, a, b, add)`: m64n8k16, A the same, B K-major (`step_operand`):
-  the readout's den step on the den plane ([`../../carry/carry_read.md`](../../carry/carry_read.md#steps)). Its measurement is `data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`.
+  the readout's den step on the den plane ([`../../carry/carry_read.md`](../../carry/carry_read.md#steps)). The register-A step at 64 columns is measured in `data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`.
 
 - <a id="registers"></a>`registers_down<Count>()`, `registers_up<Count>()`: `setmaxnreg`, a warpgroup's registers a
   thread, 24 to 256 in eights; a raise waits for registers another warpgroup of the CTA released. Honoured only in a

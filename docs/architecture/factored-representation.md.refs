@@ -1,6 +1,6 @@
 {"python": "3.11"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "a170c369dc6e119e", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "1aba614ba7a096a6", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "9a48a67ea0a49c12", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "af19cad01b4d1bb8", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "9f4bcdd18a3826d0", "target": "docs/architecture/self-masking-theorem.md#7-scope-boundary"}
 {"pinned_at": "3e2f5440be0b", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "019b5791ba83203b", "target": "docs/internals/engine/rules.md#carve"}

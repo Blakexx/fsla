@@ -21,13 +21,13 @@
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "fd4f26f0816e", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "c704c9cfff41ef01", "target": "docs/architecture/hopper-carry.md#fold-operands"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "a170c369dc6e119e", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "feeac486cba738b0", "target": "docs/architecture/hopper-carry.md#fold-operands"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "9a48a67ea0a49c12", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "7890d5f7b49f8d50", "target": "docs/architecture/hopper-carry.md#readout-form"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "1b4aa8db2840b2af", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "1aba614ba7a096a6", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "af19cad01b4d1bb8", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-intra.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}

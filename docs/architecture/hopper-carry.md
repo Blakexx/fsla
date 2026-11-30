@@ -233,9 +233,9 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   warp owning whole channel spans so an add is a full 32-byte sector (`red` of 2 or 4 values); NO PANEL AND NO DRAIN
   RING. THE FALLBACK, if the adds' back-pressure idles the readout's own steps: a small ring and one or two drain warps.
   MEASURED (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`): an SM takes a 128-byte line of adds about every 9.6 cycles,
-  whatever the warps issuing. DESK MODEL (`refine.py`): the adds exceed the readout's steps in 9 of 12 cells (1.6 to 3.9 times)
+  whatever the warps issuing. DESK MODEL (`refine.py`, on the drain rate's 9.6 cycles a line, which the adds' record below puts at about 15.9): the adds exceed the readout's steps in 9 of 12 cells (1.6 to 3.9 times)
   and bind the design cell's window; elsewhere they fit beside the steps only if a block's adds overlap the next
-  block's steps -- MEASURED (`data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`): a block's 8 steps alone 340 cycles, its 64 readers' adds alone 2,036 and the steps then the adds before the next block's steps 1,846 (predicted 430, 1,230 and 1,290 if they overlap or 1,660 if they serialize: the adds cost more than the drain rate prices them, and overlap only in part). BUILT, NOT RUN, on the fp32 line
+  block's steps -- MEASURED (`data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`): a block's 8 steps alone 340 cycles, its 64 readers' adds alone 2,036 and the steps then the adds before the next block's steps 1,846 (predicted 430, 1,230 and 1,290 if they overlap or 1,660 if they serialize: the adds alone cost a third more than the drain rate prices them, about 15.9 cycles a 128-byte line, and the steps hide wholly beside them). BUILT, NOT RUN, on the fp32 line
   ([`carry_read.md`](../internals/carry/carry_read.md#adds)): a slot's adds after its last step, before the next slot's steps.
 - SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([`KERNEL_STANDARDS.md` section 30](../KERNEL_STANDARDS.md#s30)): the
   layout picks every address a value line, a staged byte or an image entry is stored at: the slots' and the image's access table is
@@ -344,7 +344,7 @@ real signature, shared-memory tenants and barriers, the composition correct in s
 each exact against the fp64 oracle at the skeleton's cell before the next.
 
 0. Owed before the build: the H100 rows of the roles timed (a new experiment measuring one thing), and the desk model repriced
-   to the self-pipelined step's record (`data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`: 40 cycles a lone warpgroup's step with A held, 42 with A expanded under the running
+   to the self-pipelined step's record (its adds 2,036 cycles a block, and `data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`: 40 cycles a lone warpgroup's step with A held, 42 with A expanded under the running
    step, `desk.py`'s `PREDICTED_LONE_STEP` still the predicted 48); the compile at depth 2 is the roles' compile (ptxas, sm_90a, commit 4d267748).
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its stored H100 record 2.3 to 3.0 times its

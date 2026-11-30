@@ -22,11 +22,11 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "b429f030cc382113", "target": "docs/architecture/hopper-carry.md#fold-registers"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "507ff7e00bd5a7a6", "target": "docs/architecture/hopper-carry.md#fold-share"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "a170c369dc6e119e", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "9a48a67ea0a49c12", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "20b250f8aae1d6e1", "target": "docs/architecture/hopper-carry.md#no-groups"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "20978bd1bebbcd67", "target": "docs/architecture/hopper-carry.md#output-adds"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "f4f63f252c520da4", "target": "docs/architecture/hopper-carry.md#output-adds"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "cf3bf233e7c665f0", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "a6fd94b8759b82ad", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "4e11d9bb0b6e2707", "target": "docs/architecture/hopper-carry.md#target"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "ebf26e751c13594c", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
