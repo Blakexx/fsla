@@ -16,10 +16,8 @@ load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
 
-#: the lab's architecture: the one of this tree (`tools/lab.py`'s `ARCH`), and `lab.cuh`'s `kLabBuild` compute capability (`hardware/registry.py`'s
-#: `cc_of`: x 10, as `__CUDA_ARCH__` reads it)
+#: the lab's architecture: the one of this tree (`tools/lab.py`'s `ARCH`)
 _ARCH = "sm_90a"
-_CC = "900"
 
 #: the experiment's compile: the lab's own flags. ptxas's own options the build switches on (`ptxas --help`, passed through nvcc's
 #: `-Xptxas`): the warning where a function spills registers to local memory, the warning where a function uses local memory (its
@@ -27,7 +25,6 @@ _CC = "900"
 _COPTS = [
     "-O3",
     "-std=c++20",
-    "-DFSLA_LAB_CC=" + _CC,
     "-lineinfo",
     "-Xptxas",
     "--warn-on-spills,--warn-on-local-memory-usage,--verbose",

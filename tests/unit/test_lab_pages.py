@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The lab's page generators for `gather_rate`, `step_rolled` and `decode_ring` (measure/lab/pages/): each rewrites its page's
+"""The lab's page generator for `decode_ring` (measure/lab/pages/): it rewrites its page's
 measured section from a record of the experiment's rows, and refuses, by name, an absent record, a row the record
 lacks and a failed check. The records here are SYNTHETIC -- the shape the lab writes, stored as the lab stores them
 (`fsla_devtools.results` at the run target's label, keyed by measure/data.py's `lab_semantics`), figures chosen only to be
@@ -31,11 +31,11 @@ def result(name, median):
     return {"name": name, "unit": "u", "median": median, "min": median * 0.99, "max": median * 1.01}
 
 
-def stored(root, name, body, blocks=0):
+def stored(root, name, body):
     """A record body stored as the lab stores a run: a sample of its record in the data's `records/`."""
-    body_file = root / f"{name}.{blocks}.json"
+    body_file = root / f"{name}.json"
     body_file.write_text(json.dumps(body))
-    Store(f"@fsla//measure/lab:{name}.run", root / "records").put(lab_semantics(name, "sm_90a", blocks=blocks), output_file=body_file)
+    Store(f"@fsla//measure/lab:{name}.run", root / "records").put(lab_semantics(name, "sm_90a"), output_file=body_file)
 
 
 def record(root, name, results, checked):
@@ -55,106 +55,6 @@ def page(root, name):
 def tree(tmp_path, name):
     (tmp_path / "docs/lab").mkdir(parents=True)
     return page(tmp_path, name)
-
-
-def rate_results(gen):
-    return [
-        result(gen.row_name(t, what, rows), 1.0 + 0.37 * k)
-        for k, (t, (what, rows, _)) in enumerate((t, f) for t, _ in gen.TABLES for f in gen.FORMS)
-    ]
-
-
-CASES = {"gather_rate": rate_results}
-
-
-@pytest.mark.parametrize("name", CASES)
-def test_the_measured_section_is_written_from_a_record_and_rewritten_alike(tmp_path, name):
-    gen = generator(name)
-    p = tree(tmp_path, name)
-    before = p.read_text()
-    results = CASES[name](gen)
-    record(tmp_path, name, results, [(r["name"], True) for r in results[:3]])
-    assert gen.write(tmp_path, tmp_path, "nbabc") == [p]
-    once = p.read_text()
-    assert once.startswith(before[: before.index("MEASURED")])
-    assert "MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM abc, driver 580.0; 2026-01-01" in once
-    assert "the experiment at\n01234567" in once
-    gen.write(tmp_path, tmp_path, "nbabc")
-    assert p.read_text() == once
-
-
-@pytest.mark.parametrize("name", CASES)
-def test_an_absent_record_is_refused(tmp_path, name):
-    tree(tmp_path, name)
-    with pytest.raises(SystemExit, match="no lab record"):
-        generator(name).write(tmp_path, tmp_path, "nbabc")
-
-
-@pytest.mark.parametrize("name", CASES)
-def test_a_row_the_record_lacks_is_refused_by_name(tmp_path, name):
-    gen = generator(name)
-    tree(tmp_path, name)
-    results = CASES[name](gen)
-    lost = results.pop(0)["name"]
-    record(tmp_path, name, results, [])
-    with pytest.raises(SystemExit, match="holds no row"):
-        gen.write(tmp_path, tmp_path, "nbabc")
-    assert lost
-
-
-@pytest.mark.parametrize("name", CASES)
-def test_a_failed_check_is_refused(tmp_path, name):
-    gen = generator(name)
-    tree(tmp_path, name)
-    results = CASES[name](gen)
-    record(tmp_path, name, results, [(results[0]["name"], False)])
-    with pytest.raises(SystemExit, match="failed checks"):
-        gen.write(tmp_path, tmp_path, "nbabc")
-
-
-def rolled_record(root, results, checked):
-    """`step_rolled`'s page reads two records, one CTA and the full grid, as the lab stores them: a new sample of each
-    is the newest, which the page reads."""
-    for blocks in (1, 132):
-        stored(root, "step_rolled", {
-            "device": "NVIDIA H100 80GB HBM3", "driver": "580.0", "date": "2026-01-01T00:00:00", "reps": 7,
-            "git": {"sha": "0123456789abcdef"}, "results": results, "blocks": blocks,
-            "checks": [{"lab": "check", "variant": v, "ok": ok} for v, ok in checked],
-        }, blocks)
-
-
-def rolled_results(gen):
-    return [result(name, median) for (name, _), median in zip(gen.FORMS, (20.0, 20.0, 30.0))]
-
-
-def test_step_rolled_page_is_written_from_its_two_records_and_rewritten_alike(tmp_path):
-    gen = generator("step_rolled")
-    p = tree(tmp_path, "step_rolled")
-    before = p.read_text()
-    results = rolled_results(gen)
-    rolled_record(tmp_path, results, [(r["name"], True) for r in results])
-    assert gen.write(tmp_path, tmp_path, "nbabc") == [p]
-    once = p.read_text()
-    assert once.startswith(before[: before.index("MEASURED")].rstrip("\n"))
-    assert "MEASURED (NVIDIA H100 80GB HBM3, Nebius preemptible VM abc, driver 580.0; 2026-01-01" in once
-    assert "1.50 times the 20.00 of STRAIGHT" in once and "a fence a step is free" in once
-    gen.write(tmp_path, tmp_path, "nbabc")
-    assert p.read_text() == once
-
-
-def test_step_rolled_refuses_an_absent_record_a_missing_row_and_a_failed_check(tmp_path):
-    gen = generator("step_rolled")
-    tree(tmp_path, "step_rolled")
-    with pytest.raises(SystemExit, match="no lab record"):
-        gen.write(tmp_path, tmp_path, "nbabc")
-    results = rolled_results(gen)
-    lost = results.pop(0)
-    rolled_record(tmp_path, results, [])
-    with pytest.raises(SystemExit, match="holds no row"):
-        gen.write(tmp_path, tmp_path, "nbabc")
-    rolled_record(tmp_path, results + [lost], [(lost["name"], False)])
-    with pytest.raises(SystemExit, match="failed checks"):
-        gen.write(tmp_path, tmp_path, "nbabc")
 
 
 def ring_kernels(gen, scale=1.0):

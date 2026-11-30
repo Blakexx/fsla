@@ -127,8 +127,8 @@ RULE: a warp is specialized only where its registers move with its role -- `setm
 consumers -- and only where the accumulator binds: a producer that holds a consumer's slice and folds nothing is
 waste. `[MACHINE]` MEASURED (H100, 2026-11-11, `reg_trade`: `data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json`): a state folded
 before a trade of 24 against 232 registers a thread is read out exactly after it, and the trade costs about 200
-cycles a warp, once. `[COMPILER]` (ptxas of toolkit 13.0, sm_90a; the honoured form is `reg_trade`'s kernel, the two refused ones were
-compiled once and are recorded on `docs/lab/reg_trade.md`, not kept in the tree): `setmaxnreg` is
+cycles a warp, once. `[COMPILER]` (ptxas of toolkit 13.0, sm_90a; the honoured form is that record's kernel, the two refused ones were
+compiled once and not kept): `setmaxnreg` is
 ignored in a kernel that states no register count at entry -- its `__launch_bounds__` state one, as the build's
 `-maxrregcount` does -- and whatever follows a join after it is compiled at the lower count: each role's whole body
 stays in its own branch.
@@ -743,11 +743,12 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
    `[MACHINE]` rules take new letters as its labs run.
    b. `[COMPILER]` COLLECTIVES (`collective_branch`): a warp collective under control flow that depends on the thread —
-      a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_90a it holds one
-      inline `WARPSYNC.COLLECTIVE` before it and no CALL ([`docs/lab/collective_branch.md`](lab/collective_branch.md), its
-      H100 cost unmeasured), and on sm_86 it compiled into a CALL into a convergence subroutine (~1.65x the inline
-      shuffle's cycles, the branch `ampere`'s measurement); under a branch on the block index or a kernel argument it
+      a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_86 it compiled into a
+      CALL into a convergence subroutine (~1.65x the inline shuffle's cycles, the branch `ampere`'s measurement:
+      `data:records/fsla/measure/lab/collective_branch.run/20261004T185721Z-6e41ebae/output.json`); under a branch on the block index or a kernel argument it
       stays inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
+      UNMEASURED ON sm_90a: its form there is recorded nowhere (owed: a new experiment when this rule is next changed);
+      the library's SASS gate refuses an undeclared convergence call on every build (`convergence_call`).
    s. `[COMPILER]` A STEP'S BODY IS ONE BASIC BLOCK (`read_step` modes 6-8, the branch's): ptxas schedules within a
       block and does not speculate a memory operation, so `in ? load : 0`, `if (lane) atomic` and a predicated atomic
       in inline asm each compile to a branch with a convergence barrier, and a runtime `switch` selecting
@@ -881,7 +882,7 @@ method is a procedure with a gate, not a memory.
    into a warp's heads -- in bounds, so memcheck passed, and even a zero atomic add is a read-modify-write that raced
    the next window's copy -- and the corrupted counts were measured as a form's cost; its exact check fails on it.
 9. `[COMPILER]` WHAT PTXAS ADDS IS PREVENTED AT THE SOURCE (measured 2026-10-11 in `read_image`, 13.2 -> 8.2
-   instructions an MMA): a lane's constants are held in registers (`lab::held`, an empty asm; ptxas otherwise
+   instructions an MMA): a lane's constants are held in registers (an empty `asm volatile`, the value in and out; ptxas otherwise
    re-derives them from `S2R` at every digit); every branch on loaded data is a vote (`__any_sync`), so ptxas sees it
    warp-uniform and puts no convergence barrier (BSSY/BSYNC, WARPSYNC, BRA.DIV) around the collectives it guards; a
    loop whose trip count is data is bottom-tested on a vote, its entry test outside it; a prefetch is issued
@@ -942,8 +943,8 @@ still read global memory is a named debt with what replaces it, and the list onl
 conversion unit in a step but a hopper one under item 6's amendment, so it names no such debt. A
 lab variant that keeps one on purpose declares STEP_XU or STEP_GLOBAL, and an instrument's probe declares it beside its
 source (§20).
-A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and (past the experiments recorded before the
-rule, its named debts) none without a check or a stated reason, and builds no MMA kernel without a budget or exemption.
+A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and none without a check or a stated
+reason, and builds no MMA kernel without a budget or exemption.
 Measured: `read_image` (sm_86, the branch's).
 
 ## <a id="s30"></a>§30 — SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION (law, 2026-10-11, from Blake's "Should we create principles to ensure things are consistently designed to minimize bank conflicts always from ground up")

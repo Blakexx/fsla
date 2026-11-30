@@ -122,8 +122,9 @@ RUNS = (
         "20261129T004300Z-430704-7a1c9527",
         "2026-11-28",
         "the eighth run held the plain row (165.1 us) and missed the rest; the stores alone at three CTAs an SM took the "
-        "skeleton's 161.4 us, so occupancy was not the gap. write_pattern then priced every part of the stores alone at "
-        "the cell (runs 20261128T141016Z-962820-c55fb716 and 20261128T220523Z-920449-1961a050, each band held on the "
+        "skeleton's 161.4 us, so occupancy was not the gap. the store-pattern experiment then priced every part of the stores alone at "
+        "the cell (records data:records/fsla/measure/lab/write_pattern.run/20261128T141016Z-962820-c55fb716/output.json and "
+        "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json, each band held on the "
         "second): HBM at the store form's rate 105.4 us, the regions a CTA ~1.2, the scales' partial sectors ~35.8 "
         "(token-major over the heads, each 32-byte sector written in pieces by four CTAs and read back to merge), the "
         "tickets' serial tail ~12.9 (the last CTA's 64 dependent atomic exchanges after every other CTA's stores), the "

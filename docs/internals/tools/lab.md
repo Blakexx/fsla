@@ -113,8 +113,8 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled` and the producer's rows
-(`newton_row`, `projection_tile`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
+a new record and a `page` run, and `LABEL` (the rented box's id) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe` and the producer's rows
+(`newton_row`, `projection_tile`, `produce_skeleton`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
 `ledger <name> [--per <n>] [--top N]` divides every count by the launch's CTA-windows (`--per`) and shows the `N` source lines issuing the most
@@ -168,16 +168,12 @@ A declaration of `BSSY`, `STEP_XU`, `STEP_GLOBAL` or a `CALL` opcode is a presen
 A loop is a natural loop of the kernel's graph (a back edge to a block that dominates its source), the blocks it holds wherever the
 toolkit laid them out: an address span between a backward branch and its target is no loop of it (a `try_wait`'s out-of-line retry, a stub's return jump
 and a cold block laid inside such a span are not in one). The static ledger reads the same loops. What stays in `tools/lab.py` is the project's own: a bound
-declared `<=` and naming a kernel with tensor steps (`bound_failures`), the DEBTS below, the refusals' texts (`REFUSAL_TEXT`), and the checks of
-the experiment's own source -- an experiment outside `_PRE_TIMELINE` (the experiments written before these checks; the list only shrinks) is
+declared `<=` and naming a kernel with tensor steps (`bound_failures`), the refusals' texts (`REFUSAL_TEXT`), and the checks of
+the experiment's own source -- an experiment is
 refused by a row unless its header comment states a `TIMELINE:` -- each phase's stream, which load is a stage ahead of which use,
 the live registers -- and where its source has a warp collective after a conditional's `?` (`collective_selected`: only the lanes the condition
-takes reach a collective every lane must). Past `_PRE_TIMELINE` every kernel of an experiment, budgeted or exempt, is held to every hazard;
-inside it, `LOOP_CONVERGENCE` is held in budgeted kernels only and the others not at all. The experiments past `_PRE_TIMELINE` that had
-`WAIT_AFTER_ISSUE` when the check landed are `_PRE_WAIT` (held to it when next changed; the list only shrinks). An experiment that keeps a hazard on
-purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, and
-`carry_window`'s packed rows their steps in a loop, `wgmma_regs`'s narrowed forms their injected wait, `carry_token` and `carry_window` their waits
-straight after the group's steps). The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
+takes reach a collective every lane must). Every kernel of an experiment, budgeted or exempt, is held to every hazard. An experiment that keeps a hazard on
+purpose declares its count in `main` with its reason. The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
 `step_port` and `step_work` over each region of a kernel) never refuse.
 
 <a id="ledger"></a>THE LEDGER OF THE TOOLKIT'S NOTICES (warpline's base ledger, `warpline/checker/base_ledger.py`), the default for every build, the lab's and the production gate's
@@ -374,9 +370,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
 - THE READING: a record's timed rows are read from the session of the record's own commit (`measure/data.py`'s `lab_session`
   and `timed_rows`): each row's figure from a call's milliseconds -- its `bytes` over the time where it moves bytes (GB/s),
   else the time times `scale` over `per` -- its median, quartiles and extremes over the session's samples. A record held to
-  a grid (`blocks`) other than the session's has no timed rows of its grid. A long call's CARD'S CLOCK is the reader's: the
-  plain run's span of the call in SM cycles over the session's milliseconds (`measure/lab/pages/_record.py`'s
-  `long_call_clocks`).
+  a grid (`blocks`) other than the session's has no timed rows of its grid.
 - A TRACED ROW's stamped twin that times a launch (`produce_skeleton`'s) is a timed row too, judged beside its plain twin in
   the same session; the stamps' record is the plain run's (`warpline run --stamps`), the profiled run's counters the counted
   action's, both unchanged.
@@ -414,7 +408,7 @@ the entries are the lab's own but in three places -- the sites `entry` and `exit
 named `... steps` is a warp's own steps, count 0; a copy's site is released by the copy, its one arrival not stamped, the copy its
 issue, declared by `Record::operation`; a named barrier's arrival is not stamped, declared by `Record::rendezvous` with the skew
 `kRendezvousSkew`, 128 cycles: a named barrier's warps are released by one event and each reads its clock after its
-`bar.sync` returns, so one phase's wait ends differ by the read's lag -- in `carry_window`'s one-CTA record (its traced rows) by at most 87 cycles,
+`bar.sync` returns, so one phase's wait ends differ by the read's lag -- in the carry lab's one-CTA record (`data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`, its traced rows) by at most 87 cycles,
 median 11, each at least 50 after the phase's last begin; 128 is the next power of two over that, not yet read from a
 full grid's record; any other's count is the warps that arrive at it), and the variant by `Record::variant`.
 
@@ -423,7 +417,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
 - THE PLAIN RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
-  `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
+  `carry_fold`, `carry_read`, `carry_skeleton`, `carry_supply`, `decode_ring`, `decode_step`, `produce_skeleton`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
@@ -441,39 +435,24 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 
 ## The kit (`measure/lab/lab.cuh`)
 
-* `lab::WarpClock` — a warp's cycles over a region, lane 0's `clock64`, stored at `(block, warp)`.
 * `lab::WarpSpan` — a warp's start and end `clock64`; `Bench::span(warps)` (it exits on a block one of whose warps recorded no clock: a timed launch starts from cleared clocks) is the mean block's span (last end less
   first start), the throughput when warps finish apart.
-* `lab::touch` — a line asked into the L2 cache ahead of the load that uses it (`prefetch.global.L2`). MEASURED on
-  sm_90a under CUDA 13.0 (`carry_window`'s ahead rows): a plain `ld.global` whose result nothing reads compiled to no
-  instruction at all; a row that asks states the asks its binary must hold.
-* The operand pieces the kernels use: `ldsm` and `ldsm_t` (`ldmatrix.x4`, `.trans`), `pack_half2`, `smem`;
-  the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_wait` (polled), `mbar_wait_suspended` (sm_90: `try_wait`, the thread may be suspended), `mbar_test` (once).
-* WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
-  `csrc/fsla/src` is on the lab's include path) and offers `opaque`, `uniform_warp<Warps>()` and `uniform_switch<N>(v, body)`
-  to the experiments under their production names: a branch on a per-thread value serializes, so a switch over a CTA-uniform
-  value goes through `uniform_switch`. Two lab helpers stay beside them because they differ in meaning: `lab::warp_id` is a
-  per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
-  (`opaque` is a `mov.b32` of an `int`). The narrowing of an fp32 pair to bf16, `bf16x2_trunc`, is the instruction of
-  `common/atoms/math.cuh`'s `hi_bf16x2` and stays beside it for the same reason: it is `asm volatile`, the
-  atom plain code nvcc may merge or schedule.
+* A shared-memory address, `smem`;
+  the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
+* WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` (no copy; `csrc/fsla/src` is on the lab's
+  include path), whose `opaque` the carry's harness header calls. `lab::warp_id` stays beside `uniform_warp` because it
+  differs in meaning: it is a per-thread value (`uniform_warp` is warp-uniform to ptxas).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
-* `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
-  coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
-  with one named group of waits and arrivals beside them): the lab's switch and its row's head over warpline's cursor, whose
+* `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's): the lab's switch and its row's head over warpline's cursor, whose
   `stamp` and `mark` are the instructions a stamp is. A `mark` is a stamp on BOTH clocks -- the stamp, then an entry of
   kind `kTime` whose clock word is the nanosecond timer's low word: one moment tied between the cycle counter and time
-  (the carry lab's traced rows mark each phase's start, and its coarse rows and its edges row the launch's entry and
-  exit; `lab trace` reads both, through warpline). A stamp always stamps: WHICH stamps a kernel takes is its
+  (`lab trace` reads both, through warpline). A stamp always stamps: WHICH stamps a kernel takes is its
   author's, by an ordinary condition around the call -- a compile-time one compiles the stamp to nothing, a run-time
-  branch costs more than the stamp it skips ([`stamp_cost`](../../lab/stamp_cost.md)) -- and `ON` false makes the whole recorder nothing (the carry lab's
-  traced rows are coarse, their phases' starts and the launch's two edges, and its `kFine` adds the rest and drops the edges, its kernels being at their
-  registers' limit; `kFine` alone is the edges row): `stamp(kind, site)` and `at(kind, bar)` (a barrier's site its
+  branch costs more than the stamp it skips (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`) -- and `ON` false makes the whole recorder nothing: `stamp(kind, site)` and `at(kind, bar)` (a barrier's site its
   shared address over 8, read against the CTA's base `close(base)` stores), a stamp the SM's clock's low word beside an
   event's (a kind of warpline's, `warpline/entry.hpp`, and a site), written by the warp's first lane, one predicated store a stamp to the warp's row in global memory, with no compiler
-  barrier (a branch on the count would hold its loops' convergence); priced a stamp by `stamp_cost`
-  ([`docs/lab/stamp_cost.md`](../../lab/stamp_cost.md)). Its cost is each traced row's window beside its untraced twin's
-  (`carry_window`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
+  barrier (a branch on the count would hold its loops' convergence); priced a stamp by the stamp-cost experiment
+  (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). Its cost is each traced row's window beside its untraced twin's; `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
   WHAT THE LAB'S TRACED ROWS CARRY, AND WHY: a phase's start is a MARK -- on both clocks, the cycle counter tied to
   the nanosecond timer, so a stamp's cycles can be laid beside anything measured in time -- and a coarse row and an
   edges row carry THE LAUNCH'S TWO EDGES, each warp's entry and exit (a fine row holds none: its kernels are at their
@@ -482,35 +461,16 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   row without them cannot be laid under samples.
 * <a id="wgmma"></a>Hopper's atoms, each one PTX instruction of sm_90a (an experiment calling one compiles for sm_90a
   only): `wg_desc` (wgmma's unswizzled K-major shared operand: lines in bricks of 8, 16 bytes a line, the K halves and
-  the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA
-  wrote, held behind its wait), `wg_bf16_n16_ss`, `wg_bf16_n64_ss`, `wg_u8_n64_ss` (the integer step, u8 by u8 into s32), `wg_bf16_n64_rs` (A from registers), `wg_bf16_n8_ss_mn` (8 columns, both operands M|N-major), `wg_bf16_n16_ss_mna` (A alone M|N-major; its `add` false makes a step the accumulator's first, with nothing
-  cleared), `wg_bf16_n16_ss_mn`, `wg_bf16_n64_ss_mn`, `stsm_t` (`stmatrix.x4.trans`: four 8 x 8 matrices of 16-bit pairs
-  stored transposed, a lane naming a stored row),
-  `wg_bf16_n256_ss_mn` (both operands M|N-major: a line is one K's 8 rows or columns; `wg_desc` describes either
-  major's tile); and the bulk reduction
-  out of shared memory, `bulk_add_f32` (`cp.reduce.async.bulk`, fp32 added into global) with the writers' proxy fence
-  before an asynchronous reader of their stores (`bulk_fence`: a bulk copy out, another warp's wgmma), `bulk_commit`,
-  `bulk_wait<N>`, beside `red_add_f32` (one value by its thread), `red_add_u32` and `red_add_u64` (an integer) and
-  `red_add_f16x2` (a pair of f16, each half its own sum, from `pack_half2`); `red_add_f16x2_v4` (four such pairs a lane in one vector add, 16 bytes); the plain bulk copy out, `bulk_store`; the tensor copies in,
-  the multicast tensor copy `tensor_cast_2d` (a CTA's own tensor copy is the production atom `stage_box_2d`/`stage_box_3d`, `common/atoms/copy.cuh`) (one copy landed in every CTA of a cluster a mask names); the bulk copy
-  in, `bulk_load`, under a barrier whose
-  arrival states its bytes (the production atom `mbar_expect_bytes`); and a warpgroup's registers a thread,
-  `regs_down<N>` and `regs_up<N>` (`setmaxnreg`). The lab's step checks read `HGMMA` and the integer `IGMMA` as they read `HMMA`
-  and `IMMA`; a wgmma kernel states `Bench::exempt`, a budgeted one being refused until the hopper counters' model
-  names its per-MMA divisor.
-* <a id="cluster"></a>Hopper's clusters (a kernel of them carries `__cluster_dims__`): `cluster_rank`,
-  `cluster_addr` (this CTA's shared address as a mate holds it), `cluster_store_f32` and `cluster_add_f32`
-  (a value stored or added into a mate's shared memory by its thread), `cluster_bulk_copy` and `cluster_bulk_add_u64`
-  (a span of this CTA's shared memory copied, or added as 64-bit integers, into a mate's, its bytes completing the
-  mate's barrier), `cluster_add_u64` (the warps' integer add), `cluster_fence` (a thread's stores and adds into
-  a mate ordered for the cluster), `cluster_arrive` (at a mate's barrier, releasing to the cluster) with
-  `cluster_wait` (acquiring from it) and `cluster_fence_init`,
-  and `cluster_sync` (the cluster's own barrier: before any CTA reaches into a mate, and before any exits).
+  the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA wrote,
+  held behind its wait); the writers' proxy fence before an asynchronous reader of their stores (`bulk_fence`: a bulk copy,
+  another warp's wgmma); and the bulk copy in, `bulk_load`, under a barrier whose arrival states its bytes (the production
+  atom `mbar_expect_bytes`). The lab's step checks read `HGMMA` and the integer `IGMMA` as they read `HMMA` and `IMMA`; a
+  wgmma kernel states `Bench::exempt`, a budgeted one being refused until the hopper counters' model names its per-MMA divisor.
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, judged by
   warpline's checker in the experiment's validation before anything is measured: a hazard's rule, or an opcode's `sum`,
   [above](#hazards)), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
-  kernel's own clocks, `record(name, unit, samples)` prints a result, `cycles(warps)` and `mean(...)` read the warps'
-  clocks; `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
+  kernel's own clocks, `record(name, unit, samples)` prints a result, `span(warps)` reads the warps' spans;
+  `timed(name, unit, launch[, reset], Timing)` declares a TIMED ROW and `serve()` serves them to the timing session
   ([above](#timed)). `--blocks N` holds the grid an experiment launches over `Bench::sms` to N CTAs, so a sanitizer
   runs an experiment at one CTA (racecheck's host memory grows with the CTAs it tracks: its lane, `<name>.racecheck`, passes `--blocks 1`).
 * `Bench::budget(kernel, class, max)` — KERNEL_STANDARDS §29's instruction budget, per MMA, gated on ncu's executed
@@ -522,12 +482,6 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 
 Every item below cost a wrong number before the lab existed; each is now a guard or a habit.
 
-* <a id="build"></a>**A launch sized at the host pass's card.** The host pass compiles at the pinned card, so a
-  harness that sized its launch from a plan at the compiling architecture launched one card with another card's shared
-  bytes. An experiment compiles for one architecture (`bazel/lab.bzl`:
-  the extension's own `-gencode` form for that one row, C++20 as the extension) and `-DFSLA_LAB_CC` names it to both passes, so `lab::kLabBuild` -- that
-  architecture's own build ([`common/hardware.md#builds`](../common/hardware.md#builds)) -- is the one plan a harness
-  reads on the device and on the host.
 * **Dead work.** ptxas deletes an instruction whose result is dead — including a result only tested against a value it
   can fold (a probe's MMAs vanished behind `acc == x && m == y` with `m` constant). Guard: `lab::sink` stores
   unconditionally, and the expectations refuse a kernel missing what it means to time.
@@ -538,8 +492,8 @@ Every item below cost a wrong number before the lab existed; each is now a guard
   (`IADD3|IMAD.IADD`).
 * **Collectives under role-dependent control flow.** A warp collective under a branch on a thread-derived value — even
   a warp-uniform role like `threadIdx.x >> 5`, and even when the role only sets a loop's trip count — is not inline as
-  written: on sm_90a it holds an inline `WARPSYNC.COLLECTIVE` before it. Guard: the driver refuses an undeclared CALL
-  into a convergence subroutine, and `collective_branch` declares the form its build holds.
+  written: on sm_86 it compiled into a CALL into a convergence subroutine (KERNEL_STANDARDS 26.3 `b`). Guard: the driver
+  refuses an undeclared CALL into a convergence subroutine.
 * **A sink that cancels.** XOR-folding a value twice folds to zero, and ptxas deleted a whole kernel's MMAs behind
   it. Guard: the expectations.
 * **The mean warp undercounts.** When warps finish apart, the mean warp's cycles read below the tensor floor; the
@@ -573,18 +527,11 @@ worked example, is [building a kernel with warpline](building_with_warpline.md).
 Each experiment's question, method, record and verdict is its own page under [`docs/lab/`](../../lab/README.md), one
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
-- <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
-- <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)
-- <a id="stamp-cost"></a>[`stamp_cost`](../../lab/stamp_cost.md)
-- <a id="clock-time"></a>[`clock_time`](../../lab/clock_time.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
 - <a id="carry-fetch"></a>[`carry_fetch`](../../lab/carry_fetch.md)
-- <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
-- <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)
-- <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
@@ -592,5 +539,4 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
 - <a id="produce-skeleton"></a>[`produce_skeleton`](../../lab/produce_skeleton.md)
-- <a id="write-pattern"></a>[`write_pattern`](../../lab/write_pattern.md)
 - <a id="reader-factor"></a>[`reader_factor`](../../lab/reader_factor.md)

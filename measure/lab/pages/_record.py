@@ -17,10 +17,10 @@ from measure.data import LabSample, LabSession, lab_record, timed_rows  # noqa: 
 ARCH = "sm_90a"
 
 
-def read(data: pathlib.Path, experiment: str, blocks: int = 0, kind: str = "run") -> LabSample:
+def read(data: pathlib.Path, experiment: str, kind: str = "run") -> LabSample:
     """The newest sample of `experiment`'s record of `kind` (a timed run, or the profiler's counters) in the pinned data
-    `data` (the grid `blocks`), refused by name where none is stored."""
-    return lab_record(experiment, ARCH, kind=kind, blocks=blocks, data=data)
+    `data` (the experiment's own grid), refused by name where none is stored."""
+    return lab_record(experiment, ARCH, kind=kind, data=data)
 
 
 def with_timed(data: pathlib.Path, sample: LabSample) -> tuple[dict[str, dict], LabSession | None]:
@@ -43,17 +43,6 @@ class Record(dict):
             f"lab page: the record holds no row {name!r} -- the page names a row of the experiment that has not been "
             "run and recorded"
         )
-
-
-#: two rows within this share of each other (of the lesser) are said to be the same
-SAME = 0.02
-
-
-def against(a: float, b: float) -> str:
-    """How `a` stands to `b`: `the same as` within `SAME` of the lesser, else `below` or `above`."""
-    if abs(a - b) <= SAME * min(a, b):
-        return "the same as"
-    return "below" if a < b else "above"
 
 
 def card(device: str, instance: str) -> str:

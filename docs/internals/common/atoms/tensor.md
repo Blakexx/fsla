@@ -51,7 +51,7 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
 - <a id="registers"></a>`registers_down<Count>()`, `registers_up<Count>()`: `setmaxnreg`, a warpgroup's registers a
   thread, 24 to 256 in eights; a raise waits for registers another warpgroup of the CTA released. Honoured only in a
   kernel whose `__launch_bounds__` give the count at entry, each role's whole body in its own branch
-  ([`../../../lab/reg_trade.md`](../../../lab/reg_trade.md)).
+  (`data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json`).
 
 - <a id="k-rows"></a>`step_operand_k128(a)`: A K-MAJOR OPERAND THROUGH THE 128-BYTE SWIZZLE, the form a tensor copy of
   128-byte lines swizzled ([`copy.md`](copy.md#stage-box)) lands: each row (an A's M, a B's N) its 64 K values in 128

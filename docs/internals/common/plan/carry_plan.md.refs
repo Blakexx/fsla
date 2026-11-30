@@ -3,7 +3,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "88dd34ddaf92ba43", "target": "csrc/fsla/src/common/plan/carry_plan.h::carry_plan_is"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "a66966c896a73a70", "target": "csrc/fsla/src/common/plan/carry_plan.h::carry_plan_ranges"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "cdaadba82c90f82a", "target": "csrc/fsla/src/common/plan/carry_plan.h::levels"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_kernel.md"}

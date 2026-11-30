@@ -41,7 +41,7 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   SPAN ALLOWS: a thread owns its row's channel pairs `8 q + 2 t`, `+ 1`, so a `v4` needs a pair exchange (two shuffles and six selects a
   pair of groups); PRICED FROM THE HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
   200, `SEL` 212 to 311, 8,039 to 8,229 instructions -- about 29 more a row half, 58 a slot a thread, on the readout's issue that binds; a `v4`
-  add costs the L2 by its lines as the `v2` does ([`../../lab/add_rate.md`](../../lab/add_rate.md)), so it buys nothing there.
+  add costs the L2 by its lines as the `v2` does (`data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`), so it buys nothing there.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the form chosen once; a window behind the folds' image (`kImageReadyId`),
   its read tiles' slots in order, a slot released after its adds' places are read, the image after the window's last slot (`kImageReadId`).
 - <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the

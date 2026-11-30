@@ -183,12 +183,12 @@ def test_the_profiled_launches_are_the_samples_parts(config, monkeypatch):
     (config / "stamp.json").write_text(json.dumps({"checkout": "fsla", "branch": "master", "git_sha": "a" * 40,
                                                    "diff_sha256": None}))
     monkeypatch.setattr(lab, "HANDED", {"built": config / "built", "stamp": config / "stamp.json",
-                                        "label": "@fsla//measure/lab:add_rate.run"})
-    body = {"experiment": "add_rate", "arch": "sm_90a", "git": lab.stamped_git(), "results": [], "checks": []}
-    lab.write_row(config / "sample", "add_rate", "sm_90a", body, kind="run", run="20261129T000000Z-r1", provenance={},
+                                        "label": "@fsla//measure/lab:device_probe.run"})
+    body = {"experiment": "device_probe", "arch": "sm_90a", "git": lab.stamped_git(), "results": [], "checks": []}
+    lab.write_row(config / "sample", "device_probe", "sm_90a", body, kind="run", run="20261129T000000Z-r1", provenance={},
                   profiles=['{"a": 1}\n', '{"b": 2}\n'])
     store_step.store(config / "sample", config / "data" / "records", "20261129T000000Z-r1")
-    stored = lab_record("add_rate", "sm_90a", data=config / "data")
+    stored = lab_record("device_probe", "sm_90a", data=config / "data")
     assert (stored.part("profile") / "launch1.run.manifest.json").read_text() == '{"b": 2}\n'
 
 

@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reader_factor.run/20261129T004351Z-596153-b7183e5d/output.json"}
+{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/write_pattern.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "1a2feefa44d2c70b", "target": "fsla/ops/prefill.py::reader_factor"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/reader_factor.cu"}

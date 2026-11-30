@@ -53,7 +53,7 @@
 {"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "ebf26e751c13594c", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}

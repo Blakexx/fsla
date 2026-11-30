@@ -4,5 +4,5 @@
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "5f48465a924af889", "target": "docs/internals/carry/carry_supply.md#budget"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "5fb4291dbeaa547c", "target": "docs/internals/carry/carry_supply.md#copies"}
-{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "c3cf7db7eb0d98a5", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7c7cc135e19f4ffa", "target": "docs/internals/common/atoms/tensor.md#rows"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fetch.md"}
