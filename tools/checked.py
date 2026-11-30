@@ -21,7 +21,9 @@ declarations (`warpline.declare.compare`), on the same notice ledger and the sam
                                     the production gate's form)
     manifest(kernels, rules, ...)   THE STATIC MANIFEST of the kernels under the named rules and of the build's notices (counted under their rows'
                                     rules), warpline's `warpline-manifest/1`; `manifest_text` its file's text
-    judge(manifest, ...)            THE ONE JUDGMENT: a manifest compared with the declarations under fsla's notes: its refusals
+    checks(entries)                 the checkers of a manifest's figures (an opcode count's `sum`), loaded
+    judge(manifest, ...)            THE ONE JUDGMENT: a manifest compared with the declarations and the figures' checkers under fsla's
+                                    notes: its refusals
     profile_refusal(dump, ...)      the profile rule `shared_wavefronts_excess` on one kernel's SourceCounters dump, its declaration a CTA-window's: its refusal or None
 
 -- see docs/internals/tools/lab.md#hazards"""
