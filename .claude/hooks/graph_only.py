@@ -3,7 +3,11 @@
 (Blake, 2026-11-21, "what runs outside the graph moves into it"): `nvcc`, `ptxas`, `cuobjdump`, `nvdisasm`, `ncu`, `nsys`,
 `compute-sanitizer`, `cmake`, `make`, `ninja`, and `pip install` (also `uv pip install`, `python -m pip install`), as a command
 word, by name or by a path ending in one; and `git worktree add|remove`, which the machine's worktree tool does under its cap
-(Blake, 2026-11-27). A word inside a quoted string, a heredoc body or an argument (`git log | grep nvcc`,
+(Blake, 2026-11-27); and a cargo build (`cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install`,
+`nextest`), heavy work that is no Bazel action, which runs inside the build's slice through fsla-devtools' `bazel
+--heavy` (on 2026-11-30 a cargo test build of the NativeLink fork beside the machine's Bazel servers filled its
+memory and swap, the router's start hung and every build failed for ~5 minutes; the fork builds outside Bazel). A word
+inside a quoted string, a heredoc body or an argument (`git log | grep nvcc`,
 `echo "nvcc is a compiler"`) is text, not a command, and a `bazel` command passes whatever its arguments (`bazel run
 //measure/lab:x.lab -- sass`). The refusal names the target that does it. Override: `GRAPH_OVERRIDE="<why>"` in the command.
 Fired by the repo's dispatcher (`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/lint.md#action-hooks."""
@@ -33,6 +37,11 @@ TOOLS = {
 PIP = "`bazel run //:dev_env` (this checkout's venv, synced from `requirements.lock`)"
 WORKTREE = ("`bazel --worktree add <path> <sha>` or `bazel --worktree remove [<path>]` (fsla-devtools' worktree tool, under the "
             "machine's cap on live worktrees; here `bazel run //:worktree -- <name> <sha>` also sets one up)")
+CARGO = ("`bazel --heavy -C <its directory> -- cargo ...` (fsla-devtools' front door: the build's slice, the quiet lock "
+         "shared, niced; its README.md#the-builds-limit)")
+#: the cargo subcommands that compile, and cargo's options that take a value before the subcommand
+CARGO_HEAVY = {"build", "b", "test", "t", "bench", "check", "c", "clippy", "run", "r", "doc", "d", "install", "nextest"}
+CARGO_VALUED = {"-Z", "--config", "--color", "-C"}
 #: words a command may carry before its own word
 PREFIX = {"sudo", "env", "time", "nohup", "exec", "command", "nice", "stdbuf", "setsid"}
 
@@ -113,10 +122,33 @@ def git_worktree(words: list[str]) -> bool:
     return rest[:1] == ["worktree"] and rest[1:2] in (["add"], ["remove"])
 
 
+def cargo_build(words: list[str]) -> str | None:
+    """A cargo command's subcommand where it compiles: its first word after the toolchain (`+nightly`) and cargo's own
+    options; a `systemd-run` into the build's slice is the slice's, and one outside it is looked through."""
+    if base(words[0]) == "systemd-run":
+        if "--slice=fsla-build.slice" in words or "--" not in words:
+            return None
+        words = words[words.index("--") + 1:]
+    if not words or base(words[0]) != "cargo":
+        return None
+    i = 1
+    while i < len(words):
+        w = words[i]
+        if w in CARGO_VALUED:
+            i += 2
+        elif w.startswith(("+", "-")):
+            i += 1
+        else:
+            return w if w in CARGO_HEAVY else None
+    return None
+
+
 def problem(command: str) -> str:
     """The redirect for the first toolchain or install command the text runs, or an empty string."""
     for words in commands(HEREDOC.sub(" ", command)):
-        while words and (re.fullmatch(r"\w+=.*", words[0]) or base(words[0]) in PREFIX or words[0] == "timeout"):
+        #: an assignment, a prefix word, and a prefix's own options and numbers (`nice -n 5`)
+        while words and (re.fullmatch(r"\w+=.*|-\S*|\d+", words[0]) or base(words[0]) in PREFIX
+                         or words[0] == "timeout"):
             words = words[2:] if words[0] == "timeout" and len(words) > 1 else words[1:]
         if not words:
             continue
@@ -129,6 +161,8 @@ def problem(command: str) -> str:
             return f"an install by hand; run {PIP}"
         if git_worktree(words):
             return f"a worktree made or removed by hand, past the machine's cap; run {WORKTREE}"
+        if sub := cargo_build(words):
+            return f"`cargo {sub}` runs by hand, outside the build's slice; run {CARGO}"
     return ""
 
 

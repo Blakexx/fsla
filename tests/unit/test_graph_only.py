@@ -37,6 +37,12 @@ def run(command):
     ("git worktree add ../w origin/master", "bazel --worktree add"),
     ("git -C /tmp/repo worktree add -b x ../w HEAD", "bazel --worktree add"),
     ("cd r && git worktree remove --force ../w", "bazel --worktree remove"),
+    ("cargo test", "bazel --heavy -C"),
+    ("cd ../nativelink && CARGO_TARGET_DIR=/mnt/t cargo test -p nativelink-store", "bazel --heavy -C"),
+    ("cargo +nightly --locked clippy --all-targets", "bazel --heavy -C"),
+    ("nice -n 5 cargo build --release", "bazel --heavy -C"),
+    ("timeout 3600 cargo nextest run", "bazel --heavy -C"),
+    ("systemd-run --user --scope -- cargo build", "bazel --heavy -C"),
 ])
 def test_a_toolchain_or_install_command_is_refused_with_its_target(command, target):
     out = run(command)
@@ -61,6 +67,12 @@ def test_a_toolchain_or_install_command_is_refused_with_its_target(command, targ
     "git worktree list",
     "git worktree prune",
     "bazel --worktree add ../w HEAD",
+    "bazel --heavy -C ../nativelink -- cargo test",
+    "systemd-run --user --scope --slice=fsla-build.slice -- cargo test",
+    "cargo fmt --check",
+    "cargo metadata --format-version 1",
+    'echo "cargo test"',
+    'GRAPH_OVERRIDE="nothing else builds" cargo test',
 ])
 def test_a_graph_command_text_or_override_passes(command):
     assert run(command) is None
