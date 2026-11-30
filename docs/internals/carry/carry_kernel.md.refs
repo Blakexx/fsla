@@ -24,7 +24,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "d911de27a437ef15", "target": "docs/internals/carry/carry_read.md#role"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6de56d4341f08717", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
-{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "43782e4b79ada1ea", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "bfd6e2551929edfd", "target": "docs/internals/common/atoms/tensor.md#rows"}
 {"pinned_at": "8d14595e3eaa", "reviewed": true, "sha256": "", "target": "docs/internals/common/trace.md"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}

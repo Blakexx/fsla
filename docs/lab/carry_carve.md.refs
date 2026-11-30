@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "fa91f661b80bb7e8", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "98721a872e96", "reviewed": true, "sha256": "a170c369dc6e119e", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "c28af09eb087b26c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "8c82118658095218", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}

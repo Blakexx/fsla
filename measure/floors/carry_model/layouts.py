@@ -45,14 +45,14 @@ def run():
                 d["supply_busy"] = round(sup / (4 * cyc), 3)          # a warp's issue slot a cycle, 4 warps
             else:
                 d["fold_supply_share_of_fold_issue"] = round(s["fold"]["supply_issue"] / max(1, s["fold"]["issue"]), 3)
-            # THE READOUT'S OWN ADDS (no drain): 9.6 cycles (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`) a 128-byte line an SM
+            # THE READOUT'S OWN ADDS (no drain): 9.6 cycles a 128-byte line an SM, desk.DRAIN's
             adds = s["read"]["drain"]
             mma = s["read"]["steps"] * desk.STEP
             lone = s["read"]["steps"] * desk.PREDICTED_LONE_STEP
             d["adds"] = {"add_cycles": round(adds), "readout_mma_cycles": round(mma), "adds_over_mma": round(adds / max(1, mma), 2),
                          "serialized_chain": round(adds + lone), "overlapped_chain": round(max(adds, lone)),
                          "window": round(cyc), "serialized_over_window": round((adds + lone) / cyc, 2),
-                         "per_block": {"adds": round(64 * (desk.DV * 4 + 4) / 128 * 9.6),
+                         "per_block": {"adds": round(64 * (desk.DV * 4 + 4) * desk.DRAIN),
                                        "mma": round(max(1, math.prod(s["read_tile"]) // 16) * desk.STEP)}}
             row[layout] = d
         out.append(row)

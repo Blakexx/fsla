@@ -95,7 +95,7 @@
   },
   "PREDICTED_LONE_STEP": {
    "value": 48.0,
-   "what": "a PREDICTION, ESTIMATED, not a record's row: one warpgroup, two groups in flight, a step 48 cycles"
+   "what": "a PREDICTION the stored record refuted, kept until the model is repriced: one warpgroup, two groups in flight, a step 48 cycles; `data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json` measures 40.05 with A held and 42.38 with A expanded under the running step"
   },
   "VALUE_OPS_BASE": {
    "value": 2.5,
