@@ -26,6 +26,7 @@
 // see docs/internals/tools/lab.md#produce-skeleton
 #include <cuda_bf16.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -366,13 +367,19 @@ struct Outputs {
     }
     h.resize(density.bytes + kGuard);
     LAB_CHECK(cudaMemcpy(h.data(), density.at, h.size(), cudaMemcpyDeviceToHost));
-    //: a masked row's density byte from its mask's set bits, `(2 255 live + total) / (2 total)`; a tied read head's
-    //: the write side's (one mask); 255 unmasked
+    //: a masked row's density byte from its mask's set bits, the nearest 256th held to 1..256 less one (api.md
+    //: section 2.6); a tied read head's the write side's mask's, by its write job's tied bits (its own buffer unread);
+    //: 255 unmasked
     for (size_t i = 0; i < h.size(); ++i) {
-      const int row = static_cast<int>(i) / plan.levels, level = static_cast<int>(i) % plan.levels;
+      int row = static_cast<int>(i) / plan.levels;
+      const int level = static_cast<int>(i) % plan.levels;
       int want = kSentinel;
       if (i < density.bytes) {
         want = 255;
+        for (int j = 0; j < plan.jobs; ++j)
+          if (plan.job[j].kind == pk::kWriteJob && plan.job[j].level == level && row < plan.group &&
+              ((plan.job[j].tied >> row) & 1u) != 0u)
+            row = plan.group;
         if (plan.masked[row][level]) {
           const unsigned long long total = static_cast<unsigned long long>(plan.batch) * plan.tokens *
                                            plan.write_heads * plan.widths[level];
@@ -382,7 +389,8 @@ struct Outputs {
           LAB_CHECK(cudaMemcpy(m.data(), plan.masks[row][level], words * 4, cudaMemcpyDeviceToHost));
           unsigned long long live = 0;
           for (uint32_t x : m) live += __builtin_popcount(x);
-          want = static_cast<int>((2ull * 255ull * live + total) / (2ull * total));
+          const unsigned long long share = (2ull * 256ull * live + total) / (2ull * total);
+          want = static_cast<int>(std::min(std::max(share, 1ull), 256ull)) - 1;
         }
       }
       n += h[i] != want;
@@ -413,8 +421,7 @@ void refuse_unsized(const Outputs& o, bool lo) {
       if (lo) want.push_back(heads * streams * tiles * tile);
     }
     for (int row = p.group; row >= 0; --row)
-      if (p.masked[row][l] && (row == p.group || p.masks[row][l] != p.masks[p.group][l]))
-        want.push_back(streams * words * p.widths[l] * 4);
+      if (p.masked[row][l]) want.push_back(streams * words * p.widths[l] * 4);
   }
   if (lo) want.push_back(streams * p.tokens * 4);
   want.push_back(streams * p.tokens * p.d_v * 2);
@@ -453,7 +460,8 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   for (int l = 0; l < levels; ++l) {
     p.widths[l] = r.widths[l];
     const size_t width = r.widths[l], blocks = (width + 15) / 16;
-    //: the level-sides' tensors, then each row's mask (the write side's, then each read head's): a tied head reads the write side's
+    //: the level-sides' tensors, then each row's mask (the write side's, then each read head's): a tied head its own
+    //: buffer, which nothing writes, so its density is the write side's by the job's tied bits and never by its mask
     p.masked[group][l] = zeros(r.write[l]);
     for (int side = 0; side < pk::kSides; ++side) {
       const size_t heads = side == pk::kWrite ? 1 : group;
@@ -466,10 +474,9 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
       if (row < group && r.read[row][l] == kTied) {
         tied |= static_cast<uint16_t>(1u << row);
         p.masked[row][l] = p.masked[group][l];
-        p.masks[row][l] = p.masks[group][l];
-        continue;
+      } else if (row < group) {
+        p.masked[row][l] = zeros(r.read[row][l]);
       }
-      if (row < group) p.masked[row][l] = zeros(r.read[row][l]);
       p.masks[row][l] = p.masked[row][l]
                             ? reinterpret_cast<uint32_t*>(o.formatted(streams * words * width * 4))
                             : nullptr;

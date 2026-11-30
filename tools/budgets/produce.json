@@ -1,5 +1,5 @@
 {
-  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), every component landed: the projection, solve, format and masks, gain and values (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. A component that lands replaces its stub's line with its own. Docs: docs/internals/produce/produce.md#budget",
+  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), every component landed: the projection, solve, format and masks, gain and values (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. Docs: docs/internals/produce/produce.md#budget",
   "unit": "warp instructions a CTA",
   "components": {
     "glue": "produce_cta",

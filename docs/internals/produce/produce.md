@@ -199,8 +199,10 @@ bias, sets the pads and solves the row at the job's activation, then forms its r
 
 Two joins with no host read and no clear between launches. A (sequence, write head)'s last CTA turns the growth's
 running sums into the output and zeroes them; the launch's last CTA turns the live counts into the density bytes,
-`(2 * 255 * live + total) / (2 * total)` (api.md §2.6), and zeroes them; a tied read head's byte is its write side's,
-since it reads the write side's mask. The op allocates the sums, counts and tickets
+the nearest 256th held to 1..256 less one, `clamp((2 * 256 * live + total) / (2 * total), 1, 256) - 1` (api.md
+[§2.6](../../api.md#density): the library's helpers' rule), and zeroes them; a tied read head's byte is its write
+side's count, found by its level's write job's `tied` bits, since it reads the write side's mask -- whatever buffer the
+plan's mask entry for it names. The op allocates the sums, counts and tickets
 zeroed once. Thread 0 takes the tickets; the sequence's last CTA learns it through a shared flag and copies the growth a
 thread a channel, so the launch's end waits on one atomic round trip, not `d_v` dependent ones in series (~13 us at the
 cell, [write_pattern](../../lab/write_pattern.md)).

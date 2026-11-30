@@ -611,11 +611,8 @@ __device__ __forceinline__ uint32_t column_bits(uint32_t x, int t) {
   return (x | (x >> 12)) & 0xFFu;
 }
 
-//: THE FORMAT AND THE MASK of a level job's two rows, `d` their levels over the max: each digit `rint(255 r)` by one
-//: FFMA, a token's 16-digit block one 16-byte line (a lane's word of it) to the job's row, the words held and copied to
-//: each tied read head's after the blocks; with a gradient on the lo byte `rint(254 (255 r - hi))`, signed; the mask's
-//: bits the digits' nonzero ballot, a warp's 16 tokens a column's half word, and their count -- see
-//: docs/internals/produce/produce.md#format
+//: THE FORMAT AND THE MASK of a level job's two rows, `d` their levels over the max: a mask bit is set exactly where
+//: the stored digit is nonzero -- see docs/internals/produce/produce.md#format
 template <int V, bool LO>
 __device__ __forceinline__ void format(const Plan& p, const Job& job, const Share& s, int mine,
                                        const float (&d)[2 * V], unsigned* live) {
@@ -785,6 +782,26 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
   }
 }
 
+//: the row whose count is `row`'s on level `l`: a read head the level's write job ties takes the write side's mask, so its
+//: count -- read off the job's tied bits, whatever buffer its mask entry names
+__device__ __forceinline__ int counted_row(const Plan& p, int row, int l) {
+  int from = row;
+#pragma unroll 1
+  for (int j = 0; j < p.jobs; ++j) {
+    const Job& job = p.job[j];
+    const bool ties = row < p.group && ((job.tied >> row) & 1u) != 0u;
+    if (job.kind == kWriteJob && job.level == l && ties) from = p.group;
+  }
+  return from;
+}
+
+//: a level's density byte from its live digits `n` of `total`: the nearest 256th, a half up, held to 1..256, less one
+//: -- the library's rule (docs/api.md#density)
+__device__ __forceinline__ uint8_t density_byte(unsigned long long n, unsigned long long total) {
+  const unsigned long long share = (2ull * 256ull * n + total) / (2ull * total);
+  return static_cast<uint8_t>((share < 1ull ? 1ull : share > 256ull ? 256ull : share) - 1ull);
+}
+
 //: THE TICKETS by the CTA's threads (`tid`) after its stores: thread 0 the masked rows' counts and its write head's
 //: sequence ticket; the sequence's last CTA (the flag at `kLastSlot`) copies the growth a thread a channel; thread 0
 //: the launch's ticket and the density -- see docs/internals/produce/produce.md#density
@@ -820,13 +837,10 @@ __device__ __forceinline__ void tickets(const Plan& p, unsigned* live, int b, in
     for (int l = 0; l < p.levels; ++l) {
       const unsigned long long total =
           static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.widths[l];
-      //: a tied read head's mask is the write side's, and so its count
-      const int from = row < p.group && p.masks[row][l] == p.masks[p.group][l] ? p.group : row;
+      const int from = counted_row(p, row, l);
       const unsigned long long n = from == row ? atomicExch(&p.counts[row * kMaxLevels + l], 0ull)
                                                : p.counts[from * kMaxLevels + l];
-      p.density[row * p.levels + l] =
-          p.masked[row][l] ? static_cast<uint8_t>((2ull * 255ull * n + total) / (2ull * total))
-                           : uint8_t{255};
+      p.density[row * p.levels + l] = p.masked[row][l] ? density_byte(n, total) : uint8_t{255};
     }
   *p.ticket = 0u;
 }

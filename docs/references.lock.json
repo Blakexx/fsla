@@ -1640,6 +1640,7 @@
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"},
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"},
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "48bbcc4d4fdccec8", "target": "docs/KERNEL_STANDARDS.md#stepped"},
+  {"doc": "docs/internals/produce/produce.md", "pinned_at": "f9dc216fd67b", "reviewed": true, "sha256": "77afb09715c7df62", "target": "docs/api.md#density"},
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "5b7cb44c74f1d0ce", "target": "docs/api.md#head-major-scales"},
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "117b64859ab5d57e", "target": "docs/api.md#tile-major"},
   {"doc": "docs/internals/produce/produce.md", "pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "97e23e6c61d36c17", "target": "docs/internals/produce/produce.md#budget"},
