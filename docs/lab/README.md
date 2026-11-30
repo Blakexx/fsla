@@ -55,7 +55,7 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 
 ## The carry's experiments
 
-<a id="carry"></a>Eleven experiments measure the carry's components. The library's carry code is what
+<a id="carry"></a>Ten experiments measure the carry's components. The library's carry code is what
 [`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states, and the design it is built toward is
 the rest of that page; each row names the form an experiment measures and what cites its record.
 
