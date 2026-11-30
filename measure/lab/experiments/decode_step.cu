@@ -263,10 +263,9 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
     double den = 0.0;
     for (int d0 = 0; d0 < B0; ++d0)
       for (int d1 = 0; d1 < B1; ++d1) {
-        const bool w =
-            wrow[0][static_cast<size_t>(h) * B0 + d0] && wrow[1][static_cast<size_t>(h) * B1 + d1];
-        const bool r =
-            rrow[0][static_cast<size_t>(q) * B0 + d0] && rrow[1][static_cast<size_t>(q) * B1 + d1];
+        //: the rows as the operands hold them, tile-major (`at`)
+        const bool w = wrow[0][at(0, h, d0)] && wrow[1][at(1, h, d1)];
+        const bool r = rrow[0][at(0, q, d0)] && rrow[1][at(1, q, d1)];
         const uint32_t a =
             static_cast<uint32_t>(h * atoms + (static_cast<long long>(d0) * B1 + d1) / 16);
         const int row = d1 % 16;
