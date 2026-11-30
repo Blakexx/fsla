@@ -28,8 +28,9 @@ the four `l2.shared` rows; from the lab's records the rest: the step a channel s
 bytes a cycle, a landed 128-byte line (0.257304, a `cp.async.cg` line) and an L2-hit sector (1.183222 / 4, an `ld.global.cg` line's
 quarter), both the H100's [`smem_rates`](../../../lab/smem_rates.md) record (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`,
 as the desk's `LAND` and `LDG_SECTOR_LOW`), an L2-hit line (1.0, ESTIMATED; the same record's `ld.global.cg` line is 1.18), a `stmatrix` wavefront (1.0)
-and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)). The same record prices a `cp.async.ca` line, the supply's 4- and
-8-byte copies, at 1.25 (`land_ca_line`, [the supply's landing](#supply)). The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
+and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)). The same record prices a `cp.async.ca` line of 16 bytes a lane at
+1.25 (`land_ca_line`, [the supply's landing](#supply)); the supply's `ca` copies are 4 and 8 bytes a lane, priced at it, ESTIMATED: their rows are
+[`smem_rates`](../../../lab/smem_rates.md)' narrow forms, written and not run. The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
 wavefront, the same record); `stmatrix` itself has no row there.
 
 ## <a id="cell"></a>The cell and the arm
@@ -93,7 +94,7 @@ slot places), the lay's trips at the expected longest of 32 lanes, the value lin
 in the tile-major rows, [`../../carry/carry_supply.md`](../../carry/carry_supply.md#rows)). ESTIMATED
 AT ONE CELL: two levels and two read heads; its terms a level and a head are extrapolated, unmeasured, to the three- and four-level cells and
 the eight-head ones. A STAGED ROW LANDS (`carry_staged_landing`) at the record's two lines: a wide level's 16-byte `cg` chunks at 0.257, a
-narrow level's word and every scale by `ca` at 1.25. The supply's issue enters the issue stream; on the CTA's four supply warps it is 19 to
+narrow level's word and every scale by `ca` at 1.25 (the 16-byte-a-lane copy's line: ESTIMATED for these 4- and 8-byte copies). The supply's issue enters the issue stream; on the CTA's four supply warps it is 19 to
 28% of the window at the desk's two-level cells, the read ring's one warp 24 to 76% (`refine.py`).
 
 <a id="keys"></a>A TILE'S SHARE `P` is a product over levels, and tiles share it: a dense level's factor is 1 whatever its extent, and
@@ -196,6 +197,7 @@ the mask's form compiled in), then a warp a box -- its free tiles a prefix a lan
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
 search. ITS COST: the SASS-priced prediction ([the page](../../../lab/carry_carve.md#prediction)) was about 5,000 cycles a call at the
 design cell, 3,600 to 15,200 over the desk's cells; the H100's stored record (sample `20261129T184046Z-772263-22500115`, 14,331 cycles at the
-design) took 2.3 to 3.0 times that on every cell, the missed price not yet named ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next
-cuts, once the miss is attributed: the boxes' prologue (a lattice's fields from the host, the ranks once a call), the keys and the
+design) took 2.3 to 3.0 times that on every cell, 1.7 to 2.2 times its recount at the current build (about 6,700 at the design), the missed price
+named only in part ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next cuts, once the miss is attributed: the
+cell computed once a CTA, not by every thread (about 1,500 cycles at two levels), the boxes' prologue (a lattice's fields from the host, the ranks once a call), the keys and the
 entries fused or enumerated from the keys alone.

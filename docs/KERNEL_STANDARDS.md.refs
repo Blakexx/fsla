@@ -18,7 +18,7 @@
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "c05d3967e0e2943e", "target": "docs/architecture/hopper-carry.md#no-groups"}
+{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "6fc964cc37ef534c", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "68343dd866881f7e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "13de98d29755", "reviewed": true, "sha256": "", "target": "docs/internals"}

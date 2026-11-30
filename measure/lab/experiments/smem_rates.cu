@@ -6,7 +6,7 @@
 // a matrix's 8 on 8 bank groups, and a matrix's 8 on one bank group (a token-major line's same brick, unswizzled), its
 // cycles a wavefront of the 4 a conflict-free warp's instruction is; and which global traffic takes its cycles:
 // data a load returns to registers from L1 or from L2, allocated in L1 or not, and a `cp.async` copy's write into
-// shared memory, allocated in L1 or not?
+// shared memory, allocated in L1 or not, and the carry supply's narrow `cp.async.ca` copies of 4 and 8 bytes a lane?
 // METHOD: one CTA an SM, 8 or 16 warps (2 or 4 a scheduler), each issuing independent operations at addresses that
 // change every iteration (volatile asm, so none is hoisted or merged); the block's span over the wavefronts the SM
 // issued. The sharing: 8 warps issue `ldmatrix.x4` as above while 8 stream global data in one form, then each alone;
@@ -16,7 +16,7 @@
 // cite. TIMELINE: a warp's trip is 8 independent operations at its own region's addresses -- a form's loads folded
 // into one register, its atomics and stores fire and forget; a scattered form's 8 lines are set in registers before
 // the clock, so its trip issues 8 loads and their folds alone. Nothing waits on another warp. Live: a load's 4 words,
-// the fold, and a scattered form's 8 lines. A STREAMING warp's trip is a batch of 8 loads of 512 bytes a warp, folded
+// the fold, and a scattered form's 8 lines. A STREAMING warp's trip is a batch of 8 loads of 512 bytes a warp (the narrow copies 128 or 256), folded
 // at the batch's end (its loads into registers read in the trip that issued them: their 8 in flight are what it
 // measures), or 8 copies into shared memory committed together. see docs/internals/tools/lab.md#smem-rates
 #include "lab.cuh"
@@ -147,7 +147,7 @@ void form(const lab::Bench& b, int warps) {
 }
 
 //: THE SHARING: 16 warps, 0-7 issuing `ldmatrix.x4` as form 1 does over their 4 KB, 8-15 streaming global data in
-//: form `GF` (below), a batch 8 instructions of 512 bytes a warp; `ROLE` 1 the ldmatrix warps alone, 2 the stream alone
+//: form `GF` (below), a batch 8 instructions of 512 bytes a warp (the narrow copies 32 lanes of `lane_bytes`); `ROLE` 1 the ldmatrix warps alone, 2 the stream alone
 //: (`kBatches` a warp), 3 both, the stream running until every ldmatrix warp is done
 constexpr int kShareWarps = 16, kHalf = 8, kBatch = 8, kRing = 8192, kBatches = 4000;
 constexpr uint32_t kLarge = 4u << 20, kSmall = 16u << 10;
@@ -156,9 +156,18 @@ constexpr int kRingsAt = kHalf * kRowWords * 4, kDoneAt = kRingsAt + kHalf * kRi
 
 //: FORM `GF`: 0 `ld.global.nc.v4` (`__ldg`) over a 16 KB table (L1 hits); 1 the same over a 4 MB table (L2 hits,
 //: allocated in L1); 2 `ld.global.cg.v4` over it (not allocated); 3 `cp.async.cg` from it into the warp's ring; 4
-//: `cp.async.ca`
-const char* kGlobalName[5] = {"ld.global.nc.v4, L1 hits", "ld.global.nc.v4, L2 hits", "ld.global.cg.v4, L2 hits",
-                              "cp.async.cg into shared memory, L2 hits", "cp.async.ca into shared memory, L2 hits"};
+//: `cp.async.ca`; THE CARRY SUPPLY'S NARROW COPIES, `cp.async.ca` of fewer bytes a lane: 5 4 bytes a lane, lanes adjacent
+//: (a slot's scales, head-major: a warp's tokens one line); 6 4 bytes a lane at 16-byte places and 7 8 bytes (a narrow
+//: level's word or two at each token's 16-byte line of its tile-major rows: a warp's tokens four lines)
+constexpr int kGlobalForms = 8;
+const char* kGlobalName[kGlobalForms] = {
+    "ld.global.nc.v4, L1 hits", "ld.global.nc.v4, L2 hits", "ld.global.cg.v4, L2 hits",
+    "cp.async.cg into shared memory, L2 hits", "cp.async.ca into shared memory, L2 hits",
+    "cp.async.ca 4 bytes a lane, lanes adjacent, L2 hits", "cp.async.ca 4 bytes a lane at 16-byte places, L2 hits",
+    "cp.async.ca 8 bytes a lane at 16-byte places, L2 hits"};
+//: a form's bytes a lane and the lanes' distance, in global memory and in the ring alike
+__host__ __device__ constexpr uint32_t lane_bytes(int gf) { return gf == 5 || gf == 6 ? 4u : gf == 7 ? 8u : 16u; }
+__host__ __device__ constexpr uint32_t lane_stride(int gf) { return gf == 5 ? 4u : 16u; }
 
 template <int GF>
 __device__ __forceinline__ uint32_t global16(const uint8_t* src, uint32_t dst) {
@@ -173,8 +182,10 @@ __device__ __forceinline__ uint32_t global16(const uint8_t* src, uint32_t dst) {
                  : "l"(src));
   } else if constexpr (GF == 3) {
     asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src) : "memory");
-  } else {
+  } else if constexpr (GF == 4) {
     asm volatile("cp.async.ca.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src) : "memory");
+  } else {
+    asm volatile("cp.async.ca.shared.global [%0], [%1], %2;" ::"r"(dst), "l"(src), "n"(lane_bytes(GF)) : "memory");
   }
   return v.x ^ v.y ^ v.z ^ v.w;
 }
@@ -214,8 +225,8 @@ __global__ void __launch_bounds__(512, 1) share(int iters, const uint8_t* table,
     while (ROLE == 3 ? *done < kHalf : n < kBatches) {
 #pragma unroll
       for (int u = 0; u < kBatch; ++u)
-        fold ^= global16<GF>(table + ((at + 512u * u) & (span - 1)) + 16u * lane,
-                             ring + 4096u * (n & 1) + 512u * u + 16u * lane);
+        fold ^= global16<GF>(table + ((at + 512u * u) & (span - 1)) + lane_stride(GF) * lane,
+                             ring + 4096u * (n & 1) + 512u * u + lane_stride(GF) * lane);
       if constexpr (GF >= 3) asm volatile("cp.async.commit_group;\ncp.async.wait_group 1;" ::: "memory");
       at = (at + 512u * kBatch) & (span - 1);
       ++n;
@@ -259,7 +270,7 @@ double share_form(const lab::Bench& b, const uint8_t* table, int* done_n, double
         for (int sm = 0; sm < b.sms; ++sm) {
           cyc += span(sm, 0) / (double(kHalf) * kIters * kUnroll * 4);
           double moved = 0;
-          for (int w = kHalf; w < kShareWarps; ++w) moved += double(n[sm * kShareWarps + w]) * kBatch * 512;
+          for (int w = kHalf; w < kShareWarps; ++w) moved += double(n[sm * kShareWarps + w]) * kBatch * 32 * lane_bytes(GF);
           rate += moved / span(sm, kHalf);
         }
         bytes.v.push_back(rate / b.sms);
@@ -332,6 +343,9 @@ int main(int argc, char** argv) {
   const double from_l2 = shared_by<2>(b, table, done_n, alone);
   shared_by<3>(b, table, done_n, alone);
   shared_by<4>(b, table, done_n, alone);
+  shared_by<5>(b, table, done_n, alone);
+  shared_by<6>(b, table, done_n, alone);
+  shared_by<7>(b, table, done_n, alone);
   if (b.expect_only) return 0;
   const std::string fill = "pipe cycles a 128 B a load from L2 adds over an L1 hit (ld.global.cg less ld.global.nc)";
   b.unchecked(fill, "the difference of two rate probes' medians");

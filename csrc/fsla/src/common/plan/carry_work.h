@@ -510,7 +510,7 @@ FSLA_CARRY_FN inline double carry_extent_sum(const int* t, int levels) {
 }
 
 //: A STAGED ROW'S LANDING a listed token, in the shared port's cycles: a level of 16 digits or more its 16-byte cg chunks, a narrower one's word or
-//: two and each level's scale ca copies, at the card's two lines' rates -- see docs/internals/common/plan/carry_work.md#supply
+//: two and each level's scale ca copies, at the card's two lines' rates (the ca line the 16-byte copy's, ESTIMATED for 4 and 8 bytes) -- see docs/internals/common/plan/carry_work.md#supply
 FSLA_CARRY_FN inline double carry_staged_landing(const int* t, int levels, const CarryRates& r) {
   double cg = 0, ca = 4.0 * levels;
   FSLA_CARRY_UNROLL

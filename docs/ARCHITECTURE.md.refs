@@ -12,7 +12,7 @@
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/factored-representation.md"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "fd4f26f0816e", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "cf419ea7c6408cbf", "target": "docs/architecture/hopper-carry.md#carve"}
+{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "b58cbeb71421d51a", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "238aad2befd4a9a1", "target": "docs/architecture/hopper-carry.md#fold-operands"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "f12d4ef2c373490f", "target": "docs/architecture/hopper-carry.md#output-line"}

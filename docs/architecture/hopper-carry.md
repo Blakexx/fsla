@@ -98,9 +98,11 @@ then the fold of the window's writes into the state.
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
   adds rows. THE SEARCH'S COST ON THE DEVICE was PREDICTED from the build's SASS ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
-  about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells. MEASURED on an H100 (the production body's stored
-  record, sample `20261129T184046Z-772263-22500115`): 10,708 to 36,449 cycles, 14,331 at the design -- 2.3 to 3.0 times the prediction on
-  every cell, the price that missed not yet named (KERNEL_STANDARDS section 32.2): 5.4 to 18.4 us at the card's clock.
+  about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells; recounted at the current build, about 6,700 at the
+  design and 5,300 to 19,300 over the cells. MEASURED on an H100 (the production body's stored record, sample
+  `20261129T184046Z-772263-22500115`): 10,708 to 36,449 cycles, 14,331 at the design -- 2.3 to 3.0 times the first prediction on every cell
+  (1.7 to 2.2 times the recount), the price that missed named only in part (every thread computes the cell before the factors; KERNEL_STANDARDS
+  section 32.2): 5.4 to 18.4 us at the card's clock.
   The host's half is the arm, a CTA's leaves and the grid ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md#the-launch):
   the channel share a stand-in rule, the box's leaves the share's budget). NOT BUILT: the matcher's comparison of arms (by
   `carry_call_floor`, the wave tail its; the arms' compiled facts from the registry), the floor gate

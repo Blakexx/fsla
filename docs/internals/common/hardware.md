@@ -97,7 +97,7 @@ What the pipe takes, an SM, beyond a load's wavefront (`wavefront`) and a shared
 `atomic_wavefront`), measured in [`smem_rates`](../../lab/smem_rates.md) on the H100. The table holds no rate for the kinds
 below; the figures are that record's: `store` and `store_wavefront` (a 4-byte-a-lane store's one wavefront 1.45 cycles
 at 8 warps and 1.17 at 16, an 8- or 16-byte store's about a cycle a wavefront); `copy_bypass` and `copy_access` (a
-`cp.async.cg` copy's write into shared memory, 0.26 cycles a 128 bytes; a `.ca` copy's, 1.25); `global_read` and
+`cp.async.cg` copy's write into shared memory, 0.26 cycles a 128 bytes; a `.ca` copy's of 16 bytes a lane, 1.25; of 4 and 8 bytes, not yet run); `global_read` and
 `global_fill` (a global load's pipe cycles, 1.11 a 128 bytes from L1, and what a line from L2 adds, 0.07).
 No rate row states them. Where a row does state a rate, a count times it bounds perfect overlap and full use
 (`docs/KERNEL_STANDARDS.md` §28, §29 item 14); what a composed kernel reaches is read from its timeline

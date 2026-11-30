@@ -105,7 +105,8 @@ THE SEARCH: the lab's stored medians on an H100 ([`carry_carve`](../../lab/carry
 body at the table's row-major form), 10,708 (the dense cell) to 36,449 (four sparse levels of 16) cycles, 14,331 at the design (15,571 at
 eight read heads alt, 13,353 / 15,486 sparse at one / eight, 16,308 / 20,011 at (64,64,16) alt / sparse, 34,253 at four alt levels of 16); its
 SASS-priced prediction (about 5,000 at the
-design, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.3 TO 3.0 TIMES on every cell, the missed price not yet named
+design, recounted at this build to about 6,700, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.3 TO 3.0 TIMES on every
+cell (1.7 to 2.2 against the recount), the missed price named only in part (every thread computes the cell before the factors)
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the
 cell's byte loads (one global load's latency, about 600 cycles exposed) and the record's write and release (about 700 cycles to visibility), and its
 batches' search over the slots (once at every desk cell).

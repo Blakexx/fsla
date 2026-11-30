@@ -22,7 +22,7 @@
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "68c793589392b98d", "target": "docs/internals/carry/carry_form.md#smem"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "3e255b9e67aa2c21", "target": "docs/internals/carry/carry_kernel.md#registers"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "16d6792282743d3b", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "4d2b6467518aa288", "target": "docs/internals/carry/carry_supply.md#copies"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_roles.md"}

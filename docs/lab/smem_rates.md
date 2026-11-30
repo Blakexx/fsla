@@ -53,6 +53,13 @@ are not in this record.
 | `cp.async.cg` into shared memory, L2 hits | 32.4 | 31.7 | 1.077 | 0.26 |
 | `cp.async.ca` into shared memory, L2 hits | 49.0 | 33.9 | 1.506 | 1.25 |
 
+THE CARRY SUPPLY'S NARROW COPIES (forms 5 to 7, written 2026-11-30, NOT RUN: no H100 row yet): `cp.async.ca` of 4 bytes a lane with the
+lanes adjacent (a slot's head-major scales, a warp's tokens one 128-byte line), of 4 bytes a lane at 16-byte places and of 8 (a narrow level's
+word or two at each token's 16-byte line of the tile-major rows, a warp's tokens four lines), each streamed beside the `ldmatrix` warps as the
+rows above, its pipe cycles a 128 bytes of what it copies. Until they run, the carry's model prices these copies at the 16-byte copy's 1.25
+([`carry_work.md`](../internals/common/plan/carry_work.md#supply), ESTIMATED). The SASS is the form's: `LDGSTS.E` (4 bytes), `LDGSTS.E.64`,
+`LDGSTS.E.128` (`.ca`) and `LDGSTS.E.BYPASS.128` (`.cg`).
+
 A line from L2 adds 0.07 pipe cycles a 128 bytes to a load over an L1 hit. The `cp.async.cg` stream alone, every SM
 streaming, takes 3.95 cycles a 128-byte line (~32 bytes a cycle an SM): the SM's global path's price of a line
 ([hardware.md#global](../internals/common/hardware.md#global)).

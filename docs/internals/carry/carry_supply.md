@@ -86,8 +86,9 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   staged rows 76; pad, rows, word and arrivals about 39): ABOUT 450 A SLOT, 1.07 TIMES THE LINE. THE GATE (1.3 times) HOLDS against the
   line restated; against the first line's 2.2 a listed token, the supply is 5.6 and 7.3.
   ITS WAVEFRONTS (section 30.4), the copies' landing counted by the global lines they read ([section 22](../../KERNEL_STANDARDS.md#s22) item 8):
-  a slot's staged rows 32 an instruction, 4 instructions a level (bytes and scale, two halves) -- 256 a slot at two levels, the read tile's
-  32-digit level's second chunk 64 more; a fold slot's value lines 16 instructions of 4 whole lines, 64; a (tile, head)'s words 32 a masked
+  a slot's staged rows at most 32 an instruction (a sparse list's, a line a token), 4 instructions a level (bytes and scale, two halves) --
+  at most 256 a slot at two levels, the read tile's 32-digit level's second chunk 64 more; a run of consecutive listed tokens reads fewer
+  under the tile-major rows and head-major scales ([the rows](#rows)): 32 tokens' bytes 4 lines, their scales 1; a fold slot's value lines 16 instructions of 4 whole lines, 64; a (tile, head)'s words 32 a masked
   level; the list's places 2 loads an instruction's 32, and its stores a trip's (the owner's exception, [`carry_list.md`](carry_list.md#lay)).
   NOT MEASURED (no H100 row).
   ITS SCHEDULE: a (tile, head)'s range words are issued a head ahead, under the head before's lay and copies (about 300 to 450 instructions

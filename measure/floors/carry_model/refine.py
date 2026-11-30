@@ -8,7 +8,8 @@ Run: python3 refine.py   (prints every cell's row as JSON)
 
 PRICES BEYOND desk.py'S:
 - A STAGED ROW LANDS (staged_landing): a level of 16 digits or more in 16-byte cp.async.cg chunks (desk.LAND, 0.257 port cycles a 128 B),
-  a narrower level's word or two and each level's scale by cp.async.ca (desk.LAND_CA, 1.25): a chunk a level (a tile range of at most
+  a narrower level's word or two and each level's scale by cp.async.ca (desk.LAND_CA, 1.25, the 16-byte-a-lane copy's line: ESTIMATED
+  for these 4- and 8-byte copies): a chunk a level (a tile range of at most
   16 digits lies in one aligned chunk of the tile-major row; past 16, ceil(t / 16)) and one for the token's scales.
 - A STAGED READ is an ld.shared INSTRUCTION, a wavefront each: a fold warp's instruction serves 4 listed tokens (the
   lanes t = 0..3; the 8 lanes g broadcast), a b32 or v4 of the chunk that holds the warp's piece on a level, and the
