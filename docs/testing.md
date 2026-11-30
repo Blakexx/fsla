@@ -373,7 +373,7 @@ input, whose toolchain the script holds to the pin's, and which it refuses to ru
 `.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
 a family declared ABSENT (the carry over a whole call: no carry kernel is built) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
-with a timeout, under the GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is
+with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is
 `manual`: no suite holds it.
 It runs **when a component lands, before a ratify, and on a schedule, never per commit**
 (`docs/KERNEL_STANDARDS.md#sanitizer`) — the tools cost one to two orders of magnitude, and a gate that takes an hour

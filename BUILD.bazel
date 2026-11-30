@@ -597,7 +597,6 @@ hermetic_test(
         "//tests:host_abi",
         "//tests:lab",
         "//tools/lint:lint_fixtures",
-        "//tools:review_gate",
     ],
 )
 

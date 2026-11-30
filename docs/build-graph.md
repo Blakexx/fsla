@@ -348,9 +348,9 @@ names one).
    reason: the CUDA toolkit, the C++ toolchain (compiler, binutils and sysroot, nvcc's host compiler too), the linker,
    the analyzer, the Python and its packages are each a release by its digest, and no action, script or output names a
    machine path (the environment by label, never the store's path). What the machine gives by design: git for the tree
-   and the stamp, the devices and their driver for a device test and the host agent's directory every test tier takes
-   the machine's locks through (the quiet lock a CPU tier's shards take, the GPU lock a device tier takes), mounted into the sandbox on this machine,
-   each mount a `host:` entry of fsla-devtools' allowlist with why, and the dev
+   and the stamp, the devices and their driver for a device test, mounted into the sandbox on this machine, each
+   mount a `host:` entry of fsla-devtools' allowlist with why (no test tier takes a lock: its worker's entrypoint holds
+   the ones its needs name, rule 10), and the dev
    config a check of the commit reads through the checkout's `.bazel/dev-config` (never a test's
    environment; a test tier's is an input); `/bin/bash`, `/bin/sh`, `env`,
    the coreutils (plumbing: redirection, copies, literals) and the C and C++ runtimes a binary loads are the action
@@ -397,9 +397,8 @@ names one).
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and
     resolving it imports the checkout's files instead of the action's declared inputs.
 13. EVERY SERVER SHARES ONE MACHINE through the build's limit, never a pool of slots: each server schedules its own
-    actions by their declared sizes, and the machine's slice ("machine") holds the sum; the front door holds the quiet
-    lock for every build phase and never for a test or run phase, and a caller that holds it never starts a Bazel
-    build, whose actions run in a server that does not inherit the caller's hold.
+    actions by their declared sizes, and the machine's slice ("machine") holds the sum; the front door takes no lock
+    (each action's worker holds the ones its needs name, rule 10).
 14. A CHECK OVER FILES READS A COPY: the runfiles are links into the checkout, so a tool that resolves a path, walks
     a directory or asks git reads the checkout instead of the check's inputs; `tree_test` copies them into a real tree
     (a git index of exactly them where the check asks git), and the test's own script is not among them.

@@ -260,9 +260,9 @@ graph rule):
   grants them (Blake, 2026-11-29: "Measurements declare their needs like tests"; docs/internals/tools/lab.md#rows). The reading
   command stays outside because a rented host may refuse it (Blake, 2026-11-07: "can we not start with vast, and then when we actually need to
   profile etc, we can find the best path forward"; §16 addendum 4 above: a gate that reads profiler counters runs on a host that grants them).
-- (b) MEASUREMENT IS NO EXCEPTION ANY MORE: a timing session, an instrument on the device and a diff over a side on the
+- (b) MEASUREMENT RUNS IN THE GRAPH: a timing session, an instrument on the device and a diff over a side on the
   device are device actions, routed by their needs; each action's worker takes the GPU, quiet and clock locks its needs
-  name, so nothing measures outside the graph (fsla-devtools' `device_session`, `fsla_devtools.instrument`,
+  name (fsla-devtools' `device_session`, `fsla_devtools.instrument`,
   `fsla_devtools.diff.verdict`; `bazel build //measure:session_entmax`, `bazel build //measure:store_oracle_tier`; Blake,
   2026-11-29: the worker enforces each action's declared needs).
 - (c) THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own

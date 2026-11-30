@@ -95,9 +95,6 @@ HANDOFFS = {
     POINTER: "which config directory a child reads (set by a check of the commit from the checkout's "
              "`.bazel/dev-config`, the front door's link; by a test tier to the machine's or its platform's backend's "
              "config, an input; or by a test; never by a setting)",
-    "PYTEST_XDIST_WORKER": "pytest-xdist's worker id",
-    "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
-                            "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
     "FSLA_MERGE_QUEUE": "set by fsla-devtools' merge queue on its own push to the default branch (after the range's review and "
                         "the gate), the one push tools/git-hooks/pre-push lets through to it",

@@ -16,7 +16,7 @@ can run and CI can schedule: `racecheck`/`synccheck`/`initcheck` (memcheck alrea
 ran, ad hoc, on paging -- K39 card) against ONE named oracle cell per family
 (entmax), each run as its own
 `compute-sanitizer`-wrapped pytest process so a hang or an error in one tool
-cannot block another, under the GPU lock every campaign shares.
+cannot block another, its worker holding the card's GPU lock (shared).
 
 Usage -- the lane is the build graph's, which passes `--sanitizer`, the toolkit's own compute-sanitizer by its path:
     bazel test //tests:sanitizer [--test_arg=--tool --test_arg=TOOL ...] [--test_arg=--family --test_arg=FAMILY ...]

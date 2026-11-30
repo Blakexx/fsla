@@ -19,7 +19,6 @@
     "//:lock_update": "THE ENVIRONMENT'S LOCK: compiles requirements.in into requirements.lock with the pinned uv -- the checkout's own file",
     "//:dev_slice": "THE BUILD'S SLICE: writes and starts the user's systemd slice sized from the machine -- the machine's own configuration",
     "//:results": "THE STORE'S RECORDS: reads the stored records (the index, the dashboard, a verdict); it measures nothing",
-    "kind:_committed_update": "A COMMITTED FILE'S UPDATE (`<name>_update`): writes the generated file the graph's action produced into the checkout -- the checkout's own file",
-    "//tools:review_gate": "THE REVIEW GATE: reviews a staged diff and writes its report into the checkout's review records; it runs no device"
+    "kind:_committed_update": "A COMMITTED FILE'S UPDATE (`<name>_update`): writes the generated file the graph's action produced into the checkout -- the checkout's own file"
   }
 }

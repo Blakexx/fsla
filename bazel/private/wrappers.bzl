@@ -115,7 +115,8 @@ _TIER_TOOLKIT = {
 }
 
 def pytest_tier(name, needs = [], **kwargs):
-    """A test tier as one target: it takes the machine's locks itself (tests/conftest.py). A device tier declares what it
+    """A test tier as one target, which takes no lock: its worker's entrypoint holds every lock its needs name (fsla-devtools'
+    README.md#the-one-worker). A device tier declares what it
     needs of its execution platform (`needs`, fsla-devtools' README.md#gpu-routing), which routes it to the first of the
     machine's platforms that has it and keys its pass on that platform; it takes the server's GPU (`resources:gpu:1`),
     and a machine none of whose platforms has it skips it."""
