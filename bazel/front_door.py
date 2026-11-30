@@ -60,7 +60,7 @@ def pin(root: Path) -> tuple[str, str]:
 
 
 def _git(cwd: Path, *args: str) -> str:
-    """git in `cwd`, never in the repository a git hook's environment names (a commit gate runs this stub inside the
+    """git in `cwd`, never in the repository a git hook's environment names (a commit hook runs this stub inside the
     checkout's hook, whose GIT_DIR and GIT_INDEX_FILE would make every command here that repository's)."""
     local = subprocess.run(["git", "rev-parse", "--local-env-vars"], capture_output=True, text=True, check=True)
     env = {k: v for k, v in os.environ.items() if k not in local.stdout.split()}
