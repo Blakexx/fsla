@@ -5,7 +5,7 @@ method, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run
 and recorded, and what guards a measurement, is [`docs/internals/tools/lab.md`](../internals/tools/lab.md); a law
 about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26)).
 
-AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, not code"): its rule cites its stored record, which stays in the data repository, and the lab keeps an experiment only while a current component's part harness, a tool at run time or a queued row uses it; a re-measurement of a deleted one is a new experiment written for it when its rule is next changed.
+AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, not code"; the gate refuses it: `tools/lint/lab_consumed.py`): its rule cites its stored record, which stays in the data repository, and the lab keeps an experiment only while a current component's part harness, a tool at run time or a queued row uses it; a re-measurement of a deleted one is a new experiment written for it when its rule is next changed.
 
 | experiment | kind |
 |---|---|
@@ -48,7 +48,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`stream_rate`](stream_rate.md) | experiment |
 | [`newton_row`](newton_row.md) | experiment |
 | [`projection_tile`](projection_tile.md) | experiment |
-| [`l2_policy`](l2_policy.md) | experiment |
 | [`produce_skeleton`](produce_skeleton.md) | experiment |
 | [`reader_factor`](reader_factor.md) | experiment |
 | [`write_pattern`](write_pattern.md) | experiment |

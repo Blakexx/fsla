@@ -97,7 +97,6 @@ _DEPS = {
     "decode_ring": ["//csrc/fsla:headers"],
     "decode_step": ["//csrc/fsla:headers", "//csrc/fsla:plan_headers"],
     "entmax_solve": ["//csrc/fsla:headers"],
-    "l2_policy": ["//csrc/fsla:headers"],
     "newton_row": ["//csrc/fsla:headers"],
     "produce_skeleton": ["//csrc/fsla:headers"],
 }
@@ -108,7 +107,6 @@ TIMED_ROWS = {
     "carry_plan": 60,
     "decode_ring": 78,
     "decode_step": 37,
-    "l2_policy": 4,
     "launch_gap": 24,
     "produce_skeleton": 5,
     "reader_factor": 2,

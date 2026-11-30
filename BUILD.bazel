@@ -344,6 +344,14 @@ tree_test(
     ],
 )
 
+#: THE LAB KEEPS NO EXPERIMENT THAT NOTHING CONSUMES (KERNEL_STANDARDS section 26 item 2): an experiment only the docs cite is evidence, and its record stays in the data repository
+tree_test(
+    name = "lab_consumed",
+    size = "small",
+    cmd = ["python3", "tools/lint/lab_consumed.py"],
+    data = [":tree"],
+)
+
 #: NO LIBRARY KERNEL ISSUES A TENSOR STEP WIDER THAN 64 COLUMNS (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of csrc/fsla with N over 64
 tree_test(
     name = "wgmma_width",
@@ -514,6 +522,7 @@ test_suite(
         ":graph_only",
         ":readability_spacing",
         ":wgmma_width",
+        ":lab_consumed",
         ":portable_agent_files",
         ":declarations",
         ":rules_table",

@@ -30,6 +30,7 @@
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "hardware/registry.py"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "measure"}
 {"pinned_at": "d8dd0936f7c2", "reviewed": true, "sha256": "", "target": "measure/lab"}
+{"pinned_at": "55039b29ae79", "reviewed": true, "sha256": "", "target": "measure/lab/experiments"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "", "target": "tests/unit/test_drift_facts_rules.py"}
 {"pinned_at": "391e20cba123", "reviewed": true, "sha256": "", "target": "tests/unit/test_graph_only.py"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_guidance.py"}
