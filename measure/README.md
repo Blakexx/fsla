@@ -50,7 +50,8 @@ it offers the subjects this binary runs on it, or refuses the cell by a
 fact of the cell or the binary, never by its name; each entry runs in its bundle's environment.
 
 **A timing session** interleaves timing entries of fsla checkouts, and of other libraries, call by call under one
-stopwatch and the GPU and clock locks (`fsla_devtools.timing.session`, `docs/measurement.md`), and stores the raw
+stopwatch, a device action whose worker holds the card, at the card's own clocks, which it records
+(`fsla_devtools.timing.session`, `docs/measurement.md`), and stores the raw
 ordered samples; whether a stored difference is a regression is `bazel run //:results -- verdict`.
 
 ```bash

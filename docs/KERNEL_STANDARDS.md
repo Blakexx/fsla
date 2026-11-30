@@ -260,16 +260,14 @@ graph rule):
   grants them (Blake, 2026-11-29: "Measurements declare their needs like tests"; docs/internals/tools/lab.md#rows). The reading
   command stays outside because a rented host may refuse it (Blake, 2026-11-07: "can we not start with vast, and then when we actually need to
   profile etc, we can find the best path forward"; §16 addendum 4 above: a gate that reads profiler counters runs on a host that grants them).
-- (b) MEASUREMENT'S OWN WORKERS AND LOCKS: a measurement session runs its workers and takes the GPU and the clock as
-  machine-wide locks, which Bazel cannot give an action: the timing session's program (fsla-devtools'
-  `fsla_devtools.timing.session`, which the device action `bazel build //measure:session_entmax` runs); an instrument on the
-  device and a diff over a side on the device are device actions instead, routed by their needs to a platform that holds
-  the device (`fsla_devtools.instrument`, `fsla_devtools.diff.verdict`), their output a build output that a store
-  target's store step records (`bazel build //measure:store_oracle_tier`) (Blake, 2026-11-07: "as long as it makes sense for the internal build system to be outside bazel, which i
-  believe we made it that way for specific reaosn and gaps in bazel").
+- (b) MEASUREMENT IS NO EXCEPTION ANY MORE: a timing session, an instrument on the device and a diff over a side on the
+  device are device actions, routed by their needs; each action's worker takes the GPU, quiet and clock locks its needs
+  name, so nothing measures outside the graph (fsla-devtools' `device_session`, `fsla_devtools.instrument`,
+  `fsla_devtools.diff.verdict`; `bazel build //measure:session_entmax`, `bazel build //measure:store_oracle_tier`; Blake,
+  2026-11-29: the worker enforces each action's declared needs).
 - (c) THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own
-  compute-sanitizer), and `tools/sanitize_oracle.py` runs each (family, tool) pair as its own compute-sanitizer-wrapped pytest process under the GPU
-  lock and a kill timeout, so one pair's hang or error cannot block another or hold the lock (Blake, 2026-10-12: "every commit too noisyt, maybe we
+  compute-sanitizer), and `tools/sanitize_oracle.py` runs each (family, tool) pair as its own compute-sanitizer-wrapped pytest process under a kill
+  timeout, the lane's worker holding the card, so one pair's hang or error cannot block another or hold the card (Blake, 2026-10-12: "every commit too noisyt, maybe we
   can run it on a reduced cadence, i remmeber it nearly crasehed the computer sometimes though, racecheck especially, so i asked it to be run less").
 - (d) WHAT RUNS ON A RENTED BOX: a machine's own provisioning is its bootstrap, and a rental's sessions are run there, not by the
   graph of the machine that rents it; a tool that lives outside the graph is pinned and part of the dev setup, and an action runs in the one

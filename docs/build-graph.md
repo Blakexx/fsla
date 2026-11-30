@@ -271,7 +271,7 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   built library copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
   on a card's, each under linux-sandbox in the one image's container: fsla-devtools' README.md#the-one-worker). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
-  device tier takes the server's GPU (`resources:gpu:1`) and the machine's GPU lock itself; it declares its needs (`sm_90a`),
+  device tier takes the server's GPU (`resources:gpu:1`), its worker holding the card's GPU lock; it declares its needs (`sm_90a`),
   which route it to an execution platform that has them and key its pass on that platform ([`testing.md`](testing.md#running-it)).
   `--test_filter` is pytest's `-k`, `--test_arg` passes pytest an argument. A CPU tier reads the machine's dev
   config, an input (the locks' keys of its config, fsla-devtools' `//platforms:dev_config`), never a path of the checkout
@@ -378,8 +378,8 @@ names one).
    run` keep the machine's own `/bin` and `/usr`: their one host dependency.
 5. A GPU TEST'S RESULT IS ITS PLATFORM'S: its key carries the exec properties of the execution platform it ran on (its
    architecture and grants; this machine's also its devices, each one's name, UUID, driver and compute capability, the
-   dev config's `host.devices`; a remote pool's its pool), so a pass is never replayed for another device; it takes the machine's GPU lock itself, since Bazel serializes tests only within one invocation and
-   every worktree runs its own server.
+   dev config's `host.devices`; a remote pool's its pool), so a pass is never replayed for another device; its worker holds the card's GPU lock, since Bazel serializes tests only within one invocation
+   and every worktree runs its own server.
 6. NO VOLATILE STAMP IN A COMPILE: the commit and other status reach only the final records (the build record, the
    wheels' metadata), never an action whose output is reused.
 7. TESTS ARE ONE TARGET A TIER OR AREA, SHARDED: a test process imports torch (seconds), so one target a file costs
@@ -390,8 +390,8 @@ names one).
 10. THE SANDBOX STAYS ON: every action runs on a router's worker under linux-sandbox, a fresh TMPDIR its own, which
     keeps nvcc's temporary files apart, so nothing runs `--spawn_strategy=local` to dodge it. One kind of work leaves
     it: the checks of the commit, whose input is the checkout itself (rule 15). The test tiers stay on the workers: each
-    step's entrypoint holds the host agent's quiet lock (and a device tier's card lock), and the worker's sandbox reaches
-    the agent at its own path for the locks a tier takes itself (fsla-devtools' README.md#the-one-worker).
+    step's entrypoint holds every lock the tier's needs name -- the host agent's quiet lock and a device tier's card lock
+    -- and the tier takes none itself (fsla-devtools' README.md#the-one-worker).
 11. CUDA THROUGH THE RULE'S OWN SETTINGS: the architectures through `//bazel:cuda_archs`, one spec a card
     (cubins only, no PTX); an external repository's headers through the target's include options.
 12. AN ACTION'S SCRIPT FINDS ITS SIBLINGS UNRESOLVED (`Path(__file__).absolute()`): in the sandbox it is a link, and

@@ -63,7 +63,7 @@ device and its counters (`sm_90a`, `gpu_exclusive`, `gpu_counters`: the measurem
 that serves them and the router places it on a provider; a machine that serves none refuses it by name. The action lays out the
 files it is handed as a tree (the library, its stamped variant, the tree's Python) and runs `tools/perf_run.py run <arm> <cell>
 -o DIR` ([`tools/perf_run.py`](../../../tools/perf_run.py)) there with the graph's Nsight Compute, in one session on the card,
-under the device (the platform's, or this machine's GPU lock); its output is the runs as a SAMPLE DIRECTORY at
+its worker holding the card exclusive; its output is the runs as a SAMPLE DIRECTORY at
 `<name>.perf_run`'s label, which the store step stores (`<name>.perf_run.store`). The arm is built on the central cell as a
 timing entry builds it (`measure.provider.timed`). The row's inputs hold THE STATIC MANIFESTS of both builds (`//:static_manifest`,
 the shipped build's, and `//:static_manifest_stamped`, the stamped variant's, each its SASS gate's), so the row runs only on builds
