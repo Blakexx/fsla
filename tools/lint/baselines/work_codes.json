@@ -296,18 +296,6 @@
    "count": 1
   },
   {
-   "path": "tools/lint/r9_enforcement.py",
-   "message": "names the work code 'K46'",
-   "line_sha256": "5916abf619a7412d",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/readability_spacing.py",
-   "message": "names the work code 'K46'",
-   "line_sha256": "5916abf619a7412d",
-   "count": 1
-  },
-  {
    "path": "tools/lint/readability_spacing.py",
    "message": "names the work code 'K46'",
    "line_sha256": "655bbe8d651b3e03",
@@ -335,12 +323,6 @@
    "path": "tools/lint/run_ruff_e3.sh",
    "message": "names the work code 'E30'",
    "line_sha256": "f0be25ae5c32187f",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/run_vulture.sh",
-   "message": "names the work code 'K46'",
-   "line_sha256": "04edd88fd7a9758d",
    "count": 1
   },
   {

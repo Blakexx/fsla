@@ -168,7 +168,7 @@ def if_chain_findings(path: Path, lines: list[str]) -> list[str]:
 
 
 def self_test() -> int:
-    """Excluded from the gate (K46 convention)."""
+    """The lint on its own fixture (`//tools/lint:lint_fixtures`); the gate's scan never reads the fixtures."""
     fixture = ROOT / "tools" / "lint" / "fixtures" / "r9_switch.cuh"
     lines = fixture.read_text().splitlines()
     found = switch_findings(fixture, lines)

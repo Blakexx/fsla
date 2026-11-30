@@ -17,7 +17,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
 
 if [[ "${1:-}" == "--test-fixtures" ]]; then
-  # Self-test (excluded from the gate, K46 convention).
+  # The self-test on its own fixture (//tools/lint:lint_fixtures); the gate's scan never reads the fixtures.
   if ! command -v vulture >/dev/null 2>&1; then
     echo "run_vulture.sh --test-fixtures: SKIPPED -- vulture not on PATH" >&2
     exit 0
