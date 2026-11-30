@@ -36,12 +36,6 @@ __device__ __forceinline__ void hold(FoldState& s) {
   }
 }
 
-//: FIXED by the bytes' product: a value under 2^23 lies in the low bits of the float 2^23's pattern, so `2^23 + P` is one integer add of its bits
-constexpr std::uint32_t kMagicBits = 0x4B000000u;
-constexpr float kMagic = 8388608.0f;
-//: FIXED by the step's A fragment: a thread's 16 rows' warp, its row `g` and `g + 8`, its tokens `2 t`, `2 t + 1`, `2 t + 8`, `2 t + 9`
-constexpr int kWarpRows = 16, kHalfRows = 8, kStepRowsBytes = kStepK * kLineBytes;
-
 //: A FOLD THREAD'S FACTS FOR THE CALL, set once from the place: `kMB` its share's blocks a tile, `kAlt` the level a second block's rows move on (its
 //: rows the first's and 64 on: one level's digit holds that bit) -- see docs/internals/carry/carry_fold.md#lanes
 template <int kDepth, int kMB, int kAlt>
@@ -61,22 +55,6 @@ struct FoldLanes {
     return half == 0 ? w & 0xFFFFu : w >> 16;
   }
 };
-
-//: row `m` of a tiling's tile, its digit on level `l`: the tile's levels MSB-first, the levels after `l` its low bits
-__device__ __forceinline__ int tile_digit(const Tiling& t, int m, int l) {
-  int below = 0;
-#pragma unroll
-  for (int k = 0; k < kLevels; ++k) below += k > l ? t.bits[k] : 0;
-  return (m >> below) & ((1 << t.bits[l]) - 1);
-}
-
-//: tile `tile`'s first digit on level `l`, box-local: its place along the level in the tile's index, level 0 the most significant
-__device__ __forceinline__ int tile_origin(const Tiling& t, int tile, int l) {
-  int below = 0;
-#pragma unroll
-  for (int k = 0; k < kLevels; ++k) below += k > l ? t.grid[k] : 0;
-  return ((tile >> below) & ((1 << t.grid[l]) - 1)) << t.bits[l];
-}
 
 //: THE IMAGE'S ROW of fold tile `tile`'s row `m`: its leaf's place in the readout's order, the read tiles in their index's order and a tile's leaves
 //: MSB-first -- see docs/internals/carry/carry_fold.md#image
@@ -360,6 +338,13 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
 //: plan's cap holds a fold tile at a fold's 256 leaves (carry_work.h's `fold_cap`)
 //: FIXED by the fold's compiled forms, no card's fact: one block a tile (0), two with the second's rows on level 1 (1) or level 0 (2)
 constexpr int kFoldForms = 3;
+//: THE LARGEST FOLD TILE THE FORMS HOLD, a share of two blocks a fold: the plan's fact (`kCarryFoldTileMost`) the launch refuses a cap past
+static_assert(kFolds * 2 * kStepM == plan::kCarryFoldTileMost,
+              "the plan's largest fold tile is the fold's compiled forms' largest");
+static_assert(
+    plan::carry_ruled_form(plan::carry_leaf_budget(kChannels), plan::CarryMask::kLevelPass).fold_cap
+        <= plan::kCarryFoldTileMost,
+    "the arm's ruled fold cap is a tile the fold's forms hold");
 
 template <int kDepth, class Tr>
 __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p, int fold,

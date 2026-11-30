@@ -7,9 +7,9 @@ Mirrors `measure/lab/experiments/carry_fold.cu`, an experiment of the lab
 Does the library's fold -- each slot's coefficients expanded from the staged bytes into register A and stepped on its value lines, the den
 its A fragments' sum, the state published a window into the image in the readout's order -- leave every window's image equal to the
 oracle's state as of the window's start, at each of the folds' shares of the tiles and with a narrow level, and what does a window cost a
-CTA with the readout a stub?
+CTA with the readout built ([`carry_read`](carry_read.md))?
 
-THE FORM. The composed kernel (`carry_cta` at depth 2: the supply and the folds built, the readout a stub) on a plan written by the host;
+THE FORM. The composed kernel (`carry_cta` at depth 2: the supply, the folds and the readout built) on a plan written by the host;
 the operands are the bundle's contract -- a masked level's byte zero where its mask bit is (a digit live with probability 1 / 64), random
 elsewhere, random scales, bf16 values in [-1, 1] -- so the oracle's state is every token's, whatever the listing skips. The readout's
 tracer copies each window's image and den plane as it reads them, for the first 4 CTAs' first 4 windows; the host forms each token's
@@ -27,5 +27,6 @@ most 104); the loops' convergence regions at most 190 (`LOOP_CONVERGENCE`); the 
 NOT RUN: no H100 row exists (`bazel build //measure/lab:carry_fold.store`, about 5 to 8 minutes). PREDICTED, before a run, from the SASS
 prices: at the design plan a fold's window is its 4 tiles of about 62 listed tokens, 4 steps each -- 16 issues of about 85, 4 slots of
 about 20 and a publish of about 197: about 1,640 warp instructions a fold warp, two fold warps a scheduler, so about 3,300 issue cycles a
-window, beside the supply's 3,000 to 4,000 ([`carry_supply`](carry_supply.md)): a window of a CTA 3,500 to 4,500 cycles, issue-bound; the
-tensor pipe's 32 issues' 32 cycles each about 1,000. Every image entry of the 3 checked plans within its room.
+window, beside the supply's 3,000 to 4,000 ([`carry_supply`](carry_supply.md)) and, with the readout built, its 3,900 a readout warp on each
+scheduler ([`carry_read`](carry_read.md)): a window of a CTA 7,500 to 9,500 cycles, issue-bound; the tensor pipe's 32 fold issues' 32 cycles each
+about 1,000. Every image entry of the 3 checked plans within its room.

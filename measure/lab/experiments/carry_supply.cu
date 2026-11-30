@@ -1,6 +1,6 @@
 // measure/lab/experiments/carry_supply.cu -- QUESTION: does the LIBRARY's light supply (carry/carry_supply.cuh) hand each consumer, in its order, every
 // (tile, window)'s live tokens from the range words -- 64 a slot, each read head's in turn on the read side -- with their value lines in the rows form and
-// their staged rows (the tile's bytes a level, the levels' scales) exactly, and what does a window cost a CTA with every other component a stub?
+// their staged rows (the tile's bytes a level, the levels' scales) exactly, and what does a window cost a CTA with the other components built (the folds and the readout)?
 // METHOD: the composed kernel (`carry_cta`) on the design cell's plan, written by the host: two levels of 256 digits, the box 32 x 16, the fold tile
 // 4 x 16 (one block: the folds alternate the tiles), the read tile 32 x 4; one batch, one write head read by two read heads; the write side masked on
 // level 0 and the read side on level 1, 4 live digits of 256 a token on average, the range words ORed on the host at the plan's tiles into the
@@ -167,6 +167,12 @@ int main(int argc, char** argv) {
     a.d_v = a.dv = 64, a.slices = 1;
     a.levels = kLevels;
     a.width_bits[0] = a.width_bits[1] = kBits;
+    //: the readout's output lines (its adds land there; this row reads none of them)
+    void *dnum, *dden;
+    LAB_CHECK(cudaMalloc(&dnum, static_cast<size_t>(tokens) * kG * 64 * 4));
+    LAB_CHECK(cudaMalloc(&dden, static_cast<size_t>(tokens) * kG * 4));
+    a.num = static_cast<float*>(dnum);
+    a.den = static_cast<float*>(dden);
     const size_t log_bytes = static_cast<size_t>(kLogged) * 3 * kMostSlots * kEntry;
     LAB_CHECK(cudaMalloc(&dlog, logged ? log_bytes : 16));
     const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);

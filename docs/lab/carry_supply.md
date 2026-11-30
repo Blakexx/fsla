@@ -6,7 +6,7 @@ Mirrors `measure/lab/experiments/carry_supply.cu`, an experiment of the lab
 
 Does the library's light supply hand each consumer, in its order, every (tile, window)'s live tokens from the range words -- 64 a slot,
 each read head's in turn on the read side -- with their value lines in the rows form and their staged rows exactly, and what does a
-window cost a CTA with the readout a stub (the folds built: [`carry_fold`](carry_fold.md))?
+window cost a CTA with the folds and the readout built ([`carry_fold`](carry_fold.md), [`carry_read`](carry_read.md))?
 
 THE FORM. The composed kernel (`carry_cta`) on the design cell's plan, written by the host: two levels of 256 digits, the box 32 x 16, the
 fold tile 4 x 16 (one block: the folds alternate the tiles), the read tile 32 x 4; one batch, one write head read by two read heads; the

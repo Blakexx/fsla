@@ -13,6 +13,8 @@ Mirrors `csrc/fsla/src/common/atoms/reduce.cuh`, a concern of the baseline opera
   generic `atomicAdd` on a pinned base lowers to an address-space probe, a shared-memory CAS spin and a local fallback
   beside a RETURNING atomic, whose round trip the next branch waits on (measured: 30% of a dense window's stall
   samples on those branches). `red_global_add_f32_if` is the same predicated in the instruction (`@p RED`).
+- <a id="red-global-v2"></a>`red_global_add_v2_f32`: two adjacent fp32 adds in one vector reduction (sm_90's `red.global.add.v2.f32`): four lanes' pairs
+  fill a 32-byte sector (unpredicated: a predicate on it compiles to a branch and a convergence region an add, the carry's readout's build), the carry's readout's adds ([`../../carry/carry_read.md`](../../carry/carry_read.md#adds)).
 
 - <a id="or-shared-u32"></a>`or_shared_u32`: one contribution into a shared bitset, fire and forget -- the fan-in's
   contract over the bitwise monoid (no shipped caller). <a id="redsharedaddu32"></a>`red_shared_add_u32`: the same

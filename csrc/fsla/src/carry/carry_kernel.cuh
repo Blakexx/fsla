@@ -8,6 +8,7 @@
 #include "carry/carry_entry.cuh"
 #include "carry/carry_fold.cuh"
 #include "carry/carry_form.cuh"
+#include "carry/carry_read.cuh"
 #include "carry/carry_supply.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
@@ -17,49 +18,6 @@
 namespace fsla {
 namespace carry {
 namespace detail {
-
-//: THE READOUT'S SUMS, a block of 64 readers' channels and their den
-struct ReadSums {
-  float d[kReadAccumulators];
-  float den[kDenAccumulators];
-};
-
-//: A READ SLOT'S STEPS AND ADDS: its readers' coefficients expanded into register A, stepped on the image's rows (B) over the tile's leaves and on its den
-//: plane, the sums added at the readers' output lines. STUB (NOT BUILT): no step, no add -- see docs/internals/carry/carry_kernel.md#readout
-__device__ __forceinline__ void read_slot(ReadSums& /*sums*/, const ce::CarryArgs& /*a*/,
-                                          const Place& /*p*/, int /*tile*/, int /*window*/,
-                                          ops::SmemAddr /*slot*/, ops::SmemAddr /*image*/,
-                                          const SlotWord& /*word*/) {}
-
-//: THE READOUT'S WARPGROUP: a window at a time, behind the folds' image, its read tiles' slots in order; the image released after its last -- see
-//: docs/internals/carry/carry_kernel.md#readout
-template <class Tr>
-__device__ __forceinline__ void read_role(const ce::CarryArgs& a, const Place& p,
-                                          ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
-  ReadSums sums{};
-  const ops::SmemAddr ring = base + kReadRingAt;
-  int fill = 0;
-#pragma unroll 1
-  for (int w = 0; w < a.windows; ++w) {
-    ops::rendezvous_group(kImageReadyId, kImageThreads);
-    tr.image(w, base + kImageAt);
-#pragma unroll 1
-    for (int tile = 0; tile < p.read.tiles; ++tile) {
-      SlotWord word{};
-      do {
-        const int slot = slot_of(fill);
-        const ops::SmemAddr at = ring + static_cast<ops::SmemAddr>(slot * kReadSlot);
-        ops::mbar_wait(full_of(bars, kReadRole, slot), parity_of(fill));
-        word = read_slot_word(at + kReadWordAt);
-        tr.slot(kReadRole, fill, word, at);
-        read_slot(sums, a, p, tile, w, at, base + kImageAt, word);
-        ops::mbar_arrive(empty_of(bars, kReadRole, slot));
-        ++fill;
-      } while (!word.last);
-    }
-    ops::rendezvous_arrive(kImageReadId, kImageThreads);
-  }
-}
 
 //: THE FOLD RINGS' VALUE LINES AND THE DEN PLANE ZEROED once, before the plan is read: a step's rows past its slot's count are read times a zero
 //: coefficient, so they hold a finite value -- zero, or a line landed before -- never what the memory held at launch; the den plane's columns past
@@ -94,7 +52,7 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
     if (role < kFolds) {
       fold_role<kDepth>(a, p, role, base, bars, tr);
     } else if (role == kReadRole) {
-      read_role(a, p, base, bars, tr);
+      read_role<kChannels, kDepth>(a, p, r.f16, base, bars, tr);
     } else {
       supply_role(a, p, base, bars);
     }

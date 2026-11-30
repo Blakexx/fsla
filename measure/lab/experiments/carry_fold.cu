@@ -1,8 +1,8 @@
 // measure/lab/experiments/carry_fold.cu -- QUESTION: does the LIBRARY's fold (carry/carry_fold.cuh) -- each slot's coefficients expanded from the staged
 // bytes into register A and stepped on its value lines (B), the den its A fragments' sum, the state published a window into the image in the readout's
 // order -- leave the image of every window equal to the oracle's state as of the window's start, at each of the folds' shares of the tiles and with a
-// narrow level, and what does a window cost a CTA with the readout a stub?
-// METHOD: the composed kernel (`carry_cta`, the supply built, the readout a stub) on a plan written by the host, the operands the bundle's contract (a
+// narrow level, and what does a window cost a CTA with the readout built?
+// METHOD: the composed kernel (`carry_cta`, the supply and the readout built) on a plan written by the host, the operands the bundle's contract (a
 // masked level's byte zero where its mask bit is, random elsewhere; random scales and bf16 values). The readout's tracer copies each window's image and
 // den plane, as it reads them, into a log for the first CTAs; the host computes the state as of each window's start from every token's bf16 coefficient
 // (the kernel's own rounding: the bytes' product times the scales' product, one rounding, then bf16) in double, and compares the image's bf16 within
@@ -86,7 +86,7 @@ int main(int argc, char** argv) {
     b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
     //: a slot's issues under its count's exits and the block's switch (carry_fold.md#steps)
     b.expect(k, "BSSY", "<=", 104);
-    //: THE BUDGET is its page's (carry_fold.md#budget: an issue 77, its classes there): a wgmma kernel's `Bench::budget` divides by counters the
+    //: THE BUDGET is its page's (carry_fold.md#budget: an issue 85, its classes there): a wgmma kernel's `Bench::budget` divides by counters the
     //: hopper model does not name yet, and the check refuses it, so the line is held by the page and the SASS price until that model lands
     b.exempt(k, "a wgmma kernel's budget divisor is owed with the hopper counters model; the fold's line is carry_fold.md#budget");
   }
@@ -177,6 +177,12 @@ int main(int argc, char** argv) {
     a.d_v = a.dv = kCh, a.slices = 1;
     a.levels = kLevels;
     a.width_bits[0] = a.width_bits[1] = kBits;
+    //: the readout's output lines (its adds land there; this row reads none of them)
+    void *dnum, *dden;
+    LAB_CHECK(cudaMalloc(&dnum, static_cast<size_t>(tokens) * kG * 64 * 4));
+    LAB_CHECK(cudaMalloc(&dden, static_cast<size_t>(tokens) * kG * 4));
+    a.num = static_cast<float*>(dnum);
+    a.den = static_cast<float*>(dden);
     const size_t log_bytes = static_cast<size_t>(kLogged) * kLoggedWindows * kImageBytes;
     LAB_CHECK(cudaMalloc(&dlog, logged ? log_bytes : 16));
     const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);

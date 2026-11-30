@@ -60,6 +60,7 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 |---|---|---|
 | an offset held two to a register (16-bit halves) and unpacked at its use | 1 a half (`LOP3` low, `SHF`/`LEA.HI` high) | the carry's fold, sm_90a (`carry_fold`'s build: 4 an issue for its 2 rows' 2 levels) |
 | a step's shared-memory descriptor moved to uniform registers | 2 (`R2UR` a word) a step whose descriptor is not uniform-formed | the carry's fold, sm_90a (`carry_fold`'s build) |
+| a block's issue dispatched by a uniform switch (`uniform_switch` over a run-time block, the step's edges inside each case) with its count's exits (`if (i >= issues) break` an unrolled issue) | ~8 an issue: ~4 the switch's compares and branches to its case, ~3 the exit's compare and branch, 1 the join | the carry's fold, sm_90a (`carry_fold`'s build, `issue_on` in `fold_slot`) |
 | a warp reduction (`__reduce_*_sync`) used by every lane | 2: `REDUX` + a move from its uniform register | `color_union` |
 | a warp collective inside a loop ptxas cannot prove convergent | +1 `BRA.DIV` per collective | `color_union` |
 | a conditional single-lane or selected-value store (`if (lane == 0)`, `in ? a : b`) | +3-4: `BSSY`, `BRA`, `BSYNC` | `color_union` |
@@ -73,6 +74,8 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 | sm_90a: a gathered 16-byte copy by its row (`gather_wide`: the row by its stride on a 64-bit base) | 4: `IMAD.WIDE.U32` and the 64-bit add (`IADD3`, `IMAD.X`; ptxas splits the multiply-add) + `LDGSTS`; by a 128-byte line, `LEA` + `LEA.HI.X` (3) | the carry's supply (`carry_supply`'s SASS, [`../carry/carry_supply.md`](../carry/carry_supply.md#budget)) |
 | sm_90a: ptxas's three never-executed `LDS` before an `LDGSTS` | at a block's first copy after a shared load or a join, not every copy: a run of copies in one block shares them | the carry's supply |
 | sm_90a: a lane-uniform guard on a copy (`if (count > 32)`) inside a slot's copies | a branch and the three `LDS` again after it; compiled as two forms of the copies, none | the carry's supply |
+| sm_90a: a reader's two output lines from its 2-byte place in a read slot (`num` a 64-channel row, `den` a word: a 32-bit row, two widening multiply-adds) | ~13: the place's `LDS.U16`, its token and head (`LOP3`, `LEA.HI`), the row (`VIADD`, `IMAD`), each line's 64-bit address (`IMAD.WIDE.U32` and its add, `LEA` + `LEA.HI.X`), the lane's channel pair (`LEA` + `IADD3.X`) | the carry's readout (`carry_read`'s build, [`../carry/carry_read.md`](../carry/carry_read.md#budget)) |
+| sm_90a: a warp's adds skipped where its rows are all past a count (a vote on the warp-uniform test, the adds unpredicated inside) | 2 (`VOTE.ANY`, the branch) and the test's `ISETP`; a predicate on each `RED` instead is a branch and a convergence region an add | the carry's readout |
 | a 4-lane reduce-scatter of 4 values (lane `t` ends with value `t`'s max over its quad) | 12: 3 `SHFL` + 6 `SEL` (which value each lane keeps and sends) + 3 `IMNMX` | `post_keys` (production, 2026-11-01) |
 | a per-slot fact handed to the slot's lanes (a lane forms it, a step reads it) | 1 `SHFL` a fact a step + 1 `IADD3` (the step's source lane) | `drain` (production, 2026-11-02) |
 | a 64-bit address from a 32-bit word offset (`word_at`) | 2: `LEA` + `LEA.HI.X` (ptxas turns `mad.wide` by an immediate 4 into the shift-adds) | `drain` (production, 2026-11-02) |
@@ -173,7 +176,8 @@ the entry's last column.
 
 | lab | stated | measured | correction |
 |---|---|---|---|
-| the carry's fold, an issue (static, `carry_fold`'s build, sm_90a) | ~71 | ~85 one share block, ~92 two | the offsets' unpack (4: the price above, held packed for the fold's fit at 184), the descriptor's `R2UR` pair (2: above), the uniform switch's dispatch and the count's exits (~8, the line's 3): restated 77, 1.10 and 1.19 times |
+| the carry's fold, an issue (static, `carry_fold`'s build, sm_90a) | ~71 | ~85 one share block, ~92 two | the offsets' unpack (4: the price above, held packed for the fold's fit at 184), the descriptor's `R2UR` pair (2: above), the uniform switch's dispatch and the count's exits (~8 against the line's 3: the price above): restated ~85, 1.0 and 1.08 times |
+| the carry's readout, a k-step and a slot (static, `carry_read`'s build, sm_90a) | a k-step 48 wide, 40 narrow; a slot ~95 | a k-step ~50 wide, ~43 narrow; a slot ~145 | a reader's output lines ~13 a row, not ~5, and the row groups' votes (the prices above); the slot's head ~52 against ~40 (its scales' and the first expansion's addresses): the slot restated ~127, 1.14 times; the k-steps 1.03 and 1.08 times their lines |
 | `read_image` readout (instructions an MMA) | ~9 | 18.7 -> 8.2 | the §29.9 source patterns; ptxas's additions priced above |
 | `color_union` serial (a box-window) | ~45 a token + 1.15K | ~64 a token + 2.6K | `REDUX` moves, uniform-index counters, `BRA.DIV`; the fixed part itemized |
 | `color_union` batched (a box-window) | 1.8K / 3.7K / 1.1K | 3.8K / 7.8K / 1.6K | the warp's longest lane, swizzled addresses, both-sided selects, conditional stores |

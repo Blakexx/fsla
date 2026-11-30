@@ -1,7 +1,8 @@
 // measure/lab/experiments/carry_skeleton.cu -- QUESTION: does the LIBRARY's carry skeleton -- the ruled CTA's four roles at their registers (two fold
 // warpgroups, the readout's, the light supply's four warps), their rings' full and empty barriers, the image's two edges and their order of work -- run a
 // call's windows to the end on every multiprocessor at both of the folds' shares of the tiles, and what does a window of nothing but its slots and edges
-// cost? The call has no tokens: the supply (built) lists none, so a (tile, window) is one slot of no token; the other components are stubs.
+// cost? The call has no tokens: the supply (built) lists none, so a (tile, window) is one slot of no token, which the folds and the readout (built) step
+// over.
 // METHOD: this file compiles the library's device code (`carry/carry_kernel.cuh`) and puts a clock around `carry_cta`, a CTA an SM of 512 threads, its
 // plan's record written by the host into the workspace (the dependency wait returns at once: nothing launches before it); a call is 256 windows. The
 // kernel's tracer counts each consumer thread's slots and every warp adds its count to its CTA's word: a CTA that hangs, leaves early or takes a slot more
@@ -84,15 +85,16 @@ int main(int argc, char** argv) {
   lab::Bench b(argc, argv);
   const std::string k = "carry_skeleton::timed\\(";
   //: THE FORM: the folds' steps built (a call of no token steps none); no stack frame. Inside the role loops: the slots' waits (spins), the
-  //: supply's loops on its data -- a lay's trips, a level's 16-byte copies, a (tile, window)'s slots -- and the folds' slot loops (a slot's issues'
-  //: count exits and the block's switch: carry_fold.md#steps), each wrapped in a convergence region
+  //: supply's loops on its data -- a lay's trips, a level's 16-byte copies, a (tile, window)'s slots -- the folds' slot loops (a slot's issues'
+  //: count exits and the block's switch: carry_fold.md#steps) and the readout's (its row groups' votes: carry_read.md#adds), each wrapped in a
+  //: convergence region
   b.expect(k, "HGMMA", ">=", 1);
-  b.expect(k, "LOOP_CONVERGENCE", "<=", 182);
+  b.expect(k, "LOOP_CONVERGENCE", "<=", 190);
   //: the tracer's count, a slot's add by a warp's lane 0 inside the fold's loop
   b.expect(k, "STEP_GLOBAL", "<=", 6);
   b.expect(k, "BSSY", "<=", 104);
   b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
-  b.exempt(k, "the carry's skeleton: the readout a stub, the folds and the supply built; their budgets are their pages'");
+  b.exempt(k, "the carry's skeleton: the supply, the folds and the readout built; their budgets are their pages'");
   if (b.expect_only) return 0;
   int* done = nullptr;
   std::uint8_t* workspace = nullptr;

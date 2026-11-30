@@ -87,6 +87,7 @@ _DEPS = {
     "carry_fold": ["//csrc/fsla:headers"],
     "carry_list": ["//csrc/fsla:headers"],
     "carry_plan": ["//csrc/fsla:headers"],
+    "carry_read": ["//csrc/fsla:headers"],
     "carry_skeleton": ["//csrc/fsla:headers"],
     "carry_supply": ["//csrc/fsla:headers"],
     "decode_ring": ["//csrc/fsla:headers"],

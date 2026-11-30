@@ -53,6 +53,12 @@ per-level range words, `kLevelPass`, [the mask form](../../../architecture/hoppe
 accumulators), and the mask's form the caller's. The other forms are there because the desk prices them side by side
 ([`layouts.py`](../../../../measure/floors/carry_model/layouts.py)'s two supply layouts), and the floor gate is to price the same.
 
+<a id="fold-cap"></a>THE LARGEST FOLD TILE THE KERNEL HOLDS (`kCarryFoldTileMost`, 256 leaves on sm_90): the carry's fold compiles a share of one or
+two 64-leaf blocks a fold warpgroup ([`carry_fold.md`](../../carry/carry_fold.md#role)), so a tile past 256 leaves has no form; the fold's
+header asserts the fact against its forms, and the carry's launch refuses a form whose cap passes it. The ruled form's cap of half the budget is
+that fact at 64 channels; the cap read from the compiled forms (a four-block share, a 512-leaf tile, its peak measured) is the next item of the
+carry's build (Blake, 2026-11-30: "the fold tile's cap is the one found").
+
 <a id="masks"></a>THE MASK'S TWO FORMS are priced in every supply's list, on both sides (a read head's masks as the fold's): what
 differs is how the supply makes a (tile, window)'s 32 list words, a word 32 tokens; the popc, scan and compaction after them are the
 same. WITH A PER-LEVEL PASS (`kLevelPass`) it reads a range word a level (a lane a word: 4 sectors, `ldg_sector` each, 128 L2

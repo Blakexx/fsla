@@ -8,7 +8,7 @@ CTA's four roles at their registers, their rings' full and empty barriers, the i
 windows to the end on every multiprocessor, at both of the folds' shares of the tiles
 ([`internals/carry/carry_form.md`](../internals/carry/carry_form.md#share)), and what does a window of nothing but its slots and
 edges cost? THE CALL HAS NO TOKENS: the supply (built) lists none, so each (tile, window) is one slot of no token, handed to its consumers
-and released; the folds (built) step none, the readout is a stub.
+and released; the folds and the readout (built) step none.
 
 THE FORM. This file compiles the library's device code and puts a clock around `carry_cta`: a CTA an SM of 512 threads, a call 256
 windows, the plan's record written by the host into the workspace (the dependency wait returns at once: nothing launches before the

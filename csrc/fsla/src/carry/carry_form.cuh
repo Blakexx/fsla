@@ -37,6 +37,12 @@ constexpr int kBoxLeaves = kFolds * kFoldBlocks * kStepM;
 //: FIXED by the readout's steps: a block of 64 readers' sums a thread, the channels' and the den step's 8 columns'
 constexpr int kReadAccumulators = kStepM * kChannels / kGroup;
 constexpr int kDenColumns = 8, kDenAccumulators = kStepM * kDenColumns / kGroup;
+//: FIXED by the bytes' product: a value under 2^23 lies in the low bits of the float 2^23's pattern, so `2^23 + P` is one integer add of its bits
+constexpr std::uint32_t kMagicBits = 0x4B000000u;
+constexpr float kMagic = 8388608.0f;
+//: FIXED by the step's A fragment: a thread's 16 rows' warp, its row `g` and `g + 8`, its tokens `2 t`, `2 t + 1`, `2 t + 8`, `2 t + 9`
+constexpr int kWarpRows = 16, kHalfRows = 8, kStepRowsBytes = kStepK * kLineBytes;
+
 //: A TOKEN'S STAGED ROW: its bytes on a tile's digits a level (the widest level whole, each other at least a 4-byte word), its levels' scales, in whole 16 bytes
 constexpr int kWidestLevel = 1 << plan::kCarryMaxWidthBits;
 constexpr int kStagedScales = 4 * kLevels;
@@ -138,6 +144,22 @@ struct Tiling {
 
 //: A LEVEL'S BYTES IN A STAGED ROW: its tile's digits, at least a 4-byte word -- see docs/internals/carry/carry_form.md#slots
 __device__ __forceinline__ int staged_bytes(int bits) { return bits < 2 ? 4 : 1 << bits; }
+
+//: row `m` of a tiling's tile, its digit on level `l`: the tile's levels MSB-first, the levels after `l` its low bits
+__device__ __forceinline__ int tile_digit(const Tiling& t, int m, int l) {
+  int below = 0;
+#pragma unroll
+  for (int k = 0; k < kLevels; ++k) below += k > l ? t.bits[k] : 0;
+  return (m >> below) & ((1 << t.bits[l]) - 1);
+}
+
+//: tile `tile`'s first digit on level `l`, box-local: its place along the level in the tile's index, level 0 the most significant
+__device__ __forceinline__ int tile_origin(const Tiling& t, int tile, int l) {
+  int below = 0;
+#pragma unroll
+  for (int k = 0; k < kLevels; ++k) below += k > l ? t.grid[k] : 0;
+  return ((tile >> below) & ((1 << t.grid[l]) - 1)) << t.bits[l];
+}
 
 //: THE CTA'S PLACE: its write batch-head and its box (each level's first digit and extent as log2), and both sides' tilings
 struct Place {

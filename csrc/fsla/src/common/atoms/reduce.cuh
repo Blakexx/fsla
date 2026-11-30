@@ -35,6 +35,13 @@ __device__ __forceinline__ void red_global_add_f32_if(float* p, float v, bool li
       : "memory");
 }
 
+//: TWO ADJACENT fp32 GLOBAL REDUCTIONS IN ONE -- see docs/internals/common/atoms/reduce.md#red-global-v2
+__device__ __forceinline__ void red_global_add_v2_f32(float* p, float x, float y) {
+  asm volatile("red.global.add.v2.f32 [%0], {%1, %2};\n" ::"l"(__cvta_generic_to_global(p)), "f"(x),
+               "f"(y)
+               : "memory");
+}
+
 //: A COUNTER'S TAKE BY A WARP'S LEAD, every lane adding -- see docs/internals/common/atoms/reduce.md#atom-global-add-lead
 __device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
   int old;

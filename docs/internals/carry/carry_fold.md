@@ -8,7 +8,7 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
 - <a id="state"></a>THE STATE (`FoldState`): a fold thread's four blocks of 64 leaves by the 64 channels (`kFoldBlocks`, 32 accumulators each)
   and its two rows' den a block, 136 registers held for the call ([`carry_kernel.md`](carry_kernel.md#registers)); zero at entry (the state's
   load at entry is NOT BUILT, [entry and exit](../../architecture/hopper-carry.md#entry-and-exit)).
-- <a id="rows"></a>A TILE'S ROWS. Row `m` of a fold tile is its leaf `m`, the tile's levels MSB-first (`tile_digit`: the levels after a level its
+- <a id="rows"></a>A TILE'S ROWS. Row `m` of a fold tile is its leaf `m`, the tile's levels MSB-first (`tile_digit`, [`carry_form.md`](carry_form.md#place): the levels after a level its
   low bits), so where the inner level is 16 digits or more a warp's 16 rows lie along it (the desk's `line` mapping). A fold's blocks are its tiles'
   share blocks: block `b` is the fold's tile `b / kMB` and its share's block `b % kMB` ([the share](carry_form.md#share)); the box's 512 leaves are
   8 blocks, so a fold's tiles a window are `4 / kMB`, the role's loop a compiled count. A tile is 64 leaves or more (the plan's free tile) and at
@@ -54,6 +54,6 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
   issue's 20 shared loads one wavefront each ([`carry_form.md`](carry_form.md#access): conflict-free), its step's B 16 (the value rows, the
   descriptor's); a publish's 16 matrix stores 2 each at the design plan and 4 den stores 1 to 8 each, a warp a window. PRICED FROM ITS SASS (the harness's build,
   the paths of an issue): AN ISSUE ABOUT 85 with one share block a tile, ABOUT 92 with two -- 1.20 and 1.30 times the line; THE LINE RESTATED with
-  its causes (section 32.2: the offsets' unpack, 4, the price of the fit at 184; the descriptor's two moves to uniform registers, 2) ABOUT 77, 1.10 and
-  1.19 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
+  its causes (section 32.2: the offsets' unpack, 4, the price of the fit at 184; the descriptor's two moves to uniform registers, 2; the uniform switch's
+  dispatch and the count's exits, about 8 against the line's 3: [`budgets.md`](../tools/budgets.md#prices)) ABOUT 85, 1.0 and 1.08 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
   of the SM's one pipe; two folds' warps share a scheduler, so issue binds (about 170 issue against 64 tensor cycles a pair of issues).

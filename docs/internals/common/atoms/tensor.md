@@ -44,8 +44,9 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
 - <a id="register-a"></a>`step_ra_rows(d, a, b, add)`: `wgmma` m64n64k16 with A FROM THE WARPGROUP'S REGISTERS, a thread's 8 bf16 as 4 words in
   an accumulator's layout (word 0 row `g` columns `2 t`, `2 t + 1`; word 1 row `g + 8`; words 2 and 3 the same 8 columns on), and B M|N-major
   rows (`step_operand_rows`): the carry's fold, its coefficients A and a slot's value rows B
-  ([`../../carry/carry_fold.md`](../../carry/carry_fold.md#steps)). `step_ra_n8(d, a, b, add)`: m64n8k16, A the same, B K-major (`step_operand`):
-  the readout's den step on the den plane (NOT BUILT). The lab's `wg_bf16_n64_rs_mn` is the first form measured
+  ([`../../carry/carry_fold.md`](../../carry/carry_fold.md#steps)), and its readout, the readers' coefficients A and the image's rows B
+  ([`../../carry/carry_read.md`](../../carry/carry_read.md#steps)). `step_ra_n8(d, a, b, add)`: m64n8k16, A the same, B K-major (`step_operand`):
+  the readout's den step on the den plane ([`../../carry/carry_read.md`](../../carry/carry_read.md#steps)). The lab's `wg_bf16_n64_rs_mn` is the first form measured
   ([`../../../lab/wgmma_selfpipe.md`](../../../lab/wgmma_selfpipe.md)).
 
 - <a id="registers"></a>`registers_down<Count>()`, `registers_up<Count>()`: `setmaxnreg`, a warpgroup's registers a

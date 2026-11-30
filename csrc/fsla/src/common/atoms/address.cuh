@@ -37,6 +37,14 @@ __device__ __forceinline__ const void* gather_wide(const void* base, uint32_t in
   return p;
 }
 
+//: THE SAME OF A WRITTEN ROW (an add's or a store's target)
+__device__ __forceinline__ void* gather_wide(void* base, uint32_t index, uint32_t stride) {
+  void* p;
+  asm("mad.wide.u32 %0, %1, %2, %3;" : "=l"(p) : "r"(index), "r"(stride), "l"(base));
+  __builtin_assume(__isGlobal(p));
+  return p;
+}
+
 //: A BASE THE COMPILER MUST KEEP RATHER THAN RE-DERIVE.  The value is unchanged; -- see docs/internals/common/atoms/address.md#t
 template <class T>
 __device__ __forceinline__ T* pin_address(T* p) {
