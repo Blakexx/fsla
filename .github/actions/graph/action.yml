@@ -28,10 +28,11 @@ runs:
           ~/.cache/fsla/build/bazel/repository/content_addressable
           ~/.cache/bazelisk
         key: fetches-${{ github.job }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'requirements.lock') }}
-    # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go
-    - name: room for the graph's environment
+    # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go, in the
+    # background beside the build (the removal's minute is not on the critical path)
+    - name: room for the graph's environment, removed in the background
       shell: bash
-      run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+      run: nohup sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
     # BAZEL'S LINUX-SANDBOX for this machine's own platform's actions (the `local` platform's one strategy) needs
     # unprivileged user namespaces, which Ubuntu's runner image restricts through AppArmor; without it Bazel registers no
     # `linux-sandbox` strategy and refuses the platform's rc line

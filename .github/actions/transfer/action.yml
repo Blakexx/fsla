@@ -36,3 +36,32 @@ runs:
         echo "-- downloaded archives (the repository cache's content_addressable), count and bytes"; find ~/.cache/fsla/build/bazel/repository/content_addressable -type f -printf '%s\n' 2>/dev/null | awk '{n++; s+=$1} END {print n, s}'
         echo "-- fetched repositories (extracted), largest"; du -sb ~/.cache/bazel/_bazel_runner/*/external/* 2>/dev/null | sort -rn | head -30
         echo "-- largest files under the repository caches"; find ~/.cache -type f -size +20M -printf '%s %p\n' 2>/dev/null | sort -rn | head -40
+    # WHERE THE TIME WENT: the profile's phases (loading, analysis, execution) and its critical path, by action (Bazel's
+    # trace-event profile: the build phase markers, and the events of the `critical path component` category)
+    - name: the build's phases and critical path
+      if: always()
+      shell: bash
+      run: |
+        python3 -I - <<'PY'
+        import gzip, json, os
+        path = os.path.join(os.environ["GITHUB_WORKSPACE"], ".bazel", "gate-profile.gz")
+        if not os.path.exists(path):
+            print("no profile: the build wrote none")
+            raise SystemExit(0)
+        with gzip.open(path, "rt") as handle:
+            events = json.load(handle)
+        events = events["traceEvents"] if isinstance(events, dict) else events
+        phases = sorted((e["ts"], e["name"]) for e in events if e.get("cat") == "build phase marker")
+        print("phases (seconds from the first marker):")
+        for (ts, name), nxt in zip(phases, phases[1:] + [(phases[-1][0], "")] if phases else []):
+            print(f"  {(ts - phases[0][0]) / 1e6:8.1f}  {name}  ({(nxt[0] - ts) / 1e6:.1f} s)")
+        path_events = [e for e in events if e.get("cat") == "critical path component" and e.get("ph") == "X"]
+        total = sum(e["dur"] for e in path_events) / 1e6
+        print(f"critical path: {len(path_events)} components, {total:.1f} s")
+        for event in sorted(path_events, key=lambda e: -e["dur"])[:15]:
+            print(f"  {event['dur'] / 1e6:8.1f} s  {event['name']}")
+        slow = sorted((e for e in events if e.get("ph") == "X" and str(e.get("cat", "")).startswith(("action processing", "remote action execution", "local action execution"))), key=lambda e: -e["dur"])[:10]
+        print("longest actions:")
+        for event in slow:
+            print(f"  {event['dur'] / 1e6:8.1f} s  {event.get('cat')}: {event['name'][:110]}")
+        PY
