@@ -1,6 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/bulk_drain.run/20261111T043959Z-35088a9c/output.json"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json"}
-{"pinned_at": "603e6ec0dc50", "reviewed": true, "sha256": "", "target": "docs/internals/tools/carry_floor.md"}
-{"pinned_at": "603e6ec0dc50", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "603e6ec0dc50", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/drain_rate.cu"}

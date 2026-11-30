@@ -2,7 +2,7 @@
 (A) each fold warpgroup supplies itself: its lists, value-line copies, and its coefficient bytes loaded from global
 into registers by each of its 4 warps; (B) a light 4-warp supply: the lists (range words ANDed a tile, compacted) and the
 copies (value lines, and the routing bytes into shared memory), no coefficients; the folds and the readout expand from
-the staged bytes. Registers are COUNTED from the form (the compiled counts: docs/lab/carry_roles.md), setmaxnreg rounding to 8; the fold's A is
+the staged bytes. Registers are COUNTED from the form (the compiled counts: the roles' compiled counts (ptxas, sm_90a, commit 4d267748)), setmaxnreg rounding to 8; the fold's A is
 one three-buffer ring (12 registers) whatever the tile, as desk.py's registers() counts it.
 Run: python3 layouts.py   (prints every cell's row as JSON)"""
 import json
@@ -45,7 +45,7 @@ def run():
                 d["supply_busy"] = round(sup / (4 * cyc), 3)          # a warp's issue slot a cycle, 4 warps
             else:
                 d["fold_supply_share_of_fold_issue"] = round(s["fold"]["supply_issue"] / max(1, s["fold"]["issue"]), 3)
-            # THE READOUT'S OWN ADDS (no drain): drain_rate, 9.6 cycles a 128-byte line an SM
+            # THE READOUT'S OWN ADDS (no drain): 9.6 cycles (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`) a 128-byte line an SM
             adds = s["read"]["drain"]
             mma = s["read"]["steps"] * desk.STEP
             lone = s["read"]["steps"] * desk.PREDICTED_LONE_STEP

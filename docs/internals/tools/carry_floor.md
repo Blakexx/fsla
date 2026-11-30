@@ -35,7 +35,7 @@ runs each read digit's step on both boxes' images into ONE accumulator, and drai
 - `f16`: the steps, the panel and the drain are MEASURED whole (`data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`: 12.0 to
   21.7 cycles a token a pair by 4 to 1 drain warps) and stand in place of the readout's tensor term and a drain a
   box.
-- `fp32`: that measurement and one more line of the drain ([`drain_rate`](../../lab/drain_rate.md)), an ESTIMATED
+- `fp32`: that measurement and one more line of the drain (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`), an ESTIMATED
   sum of two measurements.
 Both store an image of the state once a window (`data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json`), which the readout
 warpgroup reads. The pair is priced at 64 channels and for sides sparse on different levels alone: nothing else was

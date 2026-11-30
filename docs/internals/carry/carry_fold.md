@@ -47,7 +47,7 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
   the readout, then the fold's tiles' slots as the supply fills them.
 - <a id="registers"></a>ITS REGISTERS: BUILT AT 184 A THREAD with no spill (R0 to R181 at the harness's build), beside the readout's 80 and the
   supply's 64 (the 65,536). At 176 it spills: its run-time tile's offsets, the facts it reads and its loop over the 136 state and 8 of A; the
-  roles' lab's fold built at 176 on one tile shape's compiled offsets ([`../../lab/carry_roles.md`](../../lab/carry_roles.md)).
+  roles' lab's fold built at 176 on one tile shape's compiled offsets (the roles' compiled counts (ptxas, sm_90a, commit 4d267748)).
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions an issue, the desk's
   `refine.py` at depth 2: 7 a value and `D + 1` loads a token): AN ISSUE ABOUT 71 -- 20 shared loads, 24 float and integer, 4 packs, 16 the den, 4
   the step's edges, 3 the switch; a publish about 200 a window a thread, which the desk does not price. ITS WAVEFRONTS (section 30.4): an

@@ -14,7 +14,7 @@
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "feced9522749a975", "target": "csrc/fsla/src/common/atoms/copy.cuh::store_shared_vec16"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "2495e3740c80d299", "target": "csrc/fsla/src/common/atoms/copy.cuh::store_vec16"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "b6ede94ca03c38b9", "target": "docs/internals/carry_plan/carry_plan_kernel.md#writers"}
+{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "98ed6534484ff131", "target": "docs/internals/carry_plan/carry_plan_kernel.md#writers"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "d591bb4dfe407f13", "target": "docs/internals/common/atoms/barrier.md#expect-bytes"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "263797aff0893654", "target": "docs/internals/common/atoms/copy.md#stage-box"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}

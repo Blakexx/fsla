@@ -5,8 +5,8 @@
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "dbbb7e096e40", "reviewed": true, "sha256": "57443234edbed99e", "target": "docs/KERNEL_STANDARDS.md#s17"}
 {"pinned_at": "a91be1e98087", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "282a422e6bcedce4", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e03e49cc26ffbc6d", "target": "docs/architecture/hopper-carry.md#no-groups"}
+{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
+{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "20b250f8aae1d6e1", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}

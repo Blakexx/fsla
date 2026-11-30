@@ -1,0 +1,98 @@
+{
+ "about": "The rates the desk model of the carry (desk.py) prices with, each with the stored record it is read from (`record`, a `data:records/...` path); a `row` and its `median` are held to the record by tests/unit/test_carry_model_rates.py, and a `rows` entry's step is the difference of its two rows' medians over 4. A value with no row is read from the record's other rows or a prediction, and says so in `what`.",
+ "rates": {
+  "STEP": {
+   "value": 32.00929,
+   "record": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json",
+   "row": "6 wgmmas a group, A registers, two warpgroups",
+   "median": 384.11148,
+   "per": 12,
+   "what": "an m64n64k16 step's cycles on the SM's one tensor pipe: twelve steps a group"
+  },
+  "LAND": {
+   "value": 0.257304,
+   "record": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
+   "row": "pipe cycles a 128 B: cp.async.cg into shared memory, L2 hits",
+   "median": 0.257304,
+   "what": "cp.async.cg landing, pipe cycles a 128 B"
+  },
+  "LDG_SECTOR_LOW": {
+   "value": 0.2958055,
+   "record": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
+   "row": "pipe cycles a 128 B: ld.global.cg.v4, L2 hits",
+   "median": 1.183222,
+   "per": 4,
+   "what": "ld.global.cg, pipe cycles a 32 B sector (a quarter of a 128 B line)"
+  },
+  "LAND_CA": {
+   "value": 1.246808,
+   "record": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
+   "row": "pipe cycles a 128 B: cp.async.ca into shared memory, L2 hits",
+   "median": 1.246808,
+   "what": "cp.async.ca of 16 bytes a lane, pipe cycles a 128 B"
+  },
+  "STMATRIX": {
+   "value": 1.0,
+   "record": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
+   "row": "st.shared.v4, 4 wavefronts a warp / 8 warps",
+   "median": 1.000319,
+   "what": "a 16-byte-a-lane shared store: a cycle a wavefront (128 B)",
+   "tolerance": 0.001
+  },
+  "DRAIN": {
+   "value": 0.075,
+   "record": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json",
+   "row": "each CTA its own rows, 4 warps",
+   "median": 19.160247,
+   "per": 256,
+   "tolerance": 0.01,
+   "what": "a 256-byte fp32 line of adds into a CTA's own rows, cycles (a floor), 19.2 rounded"
+  },
+  "PLAN_LAUNCH_US": {
+   "value": 0.77,
+   "record": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json",
+   "what": "the plan's launch in microseconds: the carry launched programmatically in a graph, its first read of the plan after the plan's last CTA exits (0.51 eager; a plain launch's entry 1.54 eager, 0.77 a graph); read from the record's launch rows at the card's clock"
+  },
+  "PREDICTED_LONE_STEP": {
+   "value": 48.0,
+   "record": "data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json",
+   "what": "a prediction the record's rows hold against: one warpgroup, two groups in flight, a step 48 cycles"
+  },
+  "VALUE_OPS_BASE": {
+   "value": 2.5,
+   "record": "data:records/fsla/measure/lab/byte_expand.run/20261111T054741Z-e65d3d8f/output.json",
+   "what": "warp instructions a value's expansion: a PRMT (2^23 + byte), an FFMA (times the prefix product, less its bias), half an F2FP pair"
+  },
+  "VALUE_OPS_PER_LEVEL": {
+   "value": 0.2,
+   "what": "ESTIMATED, no record: the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized"
+  },
+  "STEP_CYCLES_32": {
+   "value": 24.0,
+   "record": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json",
+   "rows": [
+    "32 columns, 8 steps a group",
+    "32 columns, 4 steps a group"
+   ],
+   "what": "a step m64n32k16's own time, cycles: the time of a step more over a group of 4 to 8"
+  },
+  "STEP_CYCLES_16": {
+   "value": 20.0,
+   "record": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json",
+   "rows": [
+    "16 columns, 8 steps a group",
+    "16 columns, 4 steps a group"
+   ],
+   "what": "a step m64n16k16's own time, cycles"
+  },
+  "STEP_CYCLES_8": {
+   "value": 18.0,
+   "record": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json",
+   "rows": [
+    "8 columns, 8 steps a group",
+    "8 columns, 4 steps a group"
+   ],
+   "what": "a step m64n8k16's own time, cycles"
+  }
+ }
+}

@@ -17,7 +17,7 @@ are the design's operands; which of them the built carry reads, and how, is the 
 ## <a id="prologue"></a>The prologue
 
 WHAT A CARRY CTA DOES BEFORE IT READS ANYTHING THE PLAN'S GRID WRITES (`prologue`): the slots' barriers made -- a full and an empty `mbarrier` a
-(consumer, slot), the two folds' and the readout's, two slots each ([`../../lab/carry_roles.md`](../../lab/carry_roles.md)'s composed CTA; the rings'
+(consumer, slot), the two folds' and the readout's, two slots each (the composed CTA of the roles' compiled counts (ptxas, sm_90a, commit 4d267748); the rings'
 depths are NOT DESIGNED), a full one a (ring, slot) counted by its supply warp's lanes twice, each lane's copies landed and its stores released (`kFullArrivals`, 64), an empty one a (consumer, slot) by the consumer warpgroup's 128 threads -- the asynchronous
 proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 184, the readout down to 80, the supply
 down to 64: [the supply's registers](carry_supply.md#registers)), then `griddepcontrol.wait` in every thread

@@ -359,7 +359,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   `call K` (the device drained, an event on the row's stream, the launch, an event, the device drained: the milliseconds) and
   `reset K` on its stdin until it ends. A row's RESET restores, untimed, what its first call saw where another call changes it:
   the L2's fetch granularity (`decode_ring`, `decode_step`), a plane another row's layout overwrote (`decode_ring`), the
-  symbols another cell set (`carry_plan`), buffers a chain consumes (`launch_gap`).
+  symbols another cell set (`carry_plan`), buffers a chain consumes.
 - THE ENTRY (`measure/lab/entry.py`, `timed`): one a timed row, `<name>.row<k>`, on the lab's one cell (`//measure/lab:fixture`,
   `lab_cell`: its data the experiment's own inputs, drawn by its binary; its description's draw digest the pinned
   fsla_devtools'), in the experiment's bundle (`<name>.bundle`: its binary and the entry). Its set-up starts the experiment's
@@ -457,8 +457,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
   (`opaque` is a `mov.b32` of an `int`). The two narrowings of an fp32 pair to bf16, `bf16x2_trunc` and `bf16x2_round`, are the instructions of
   `common/atoms/math.cuh`'s `hi_bf16x2` and `pack_bf16x2` and stay beside them for the same reason: they are `asm volatile`, the
-  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of two experiments (`byte_expand`,
-  `carry_window`; the others are equal).
+  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of two experiments; the others are equal.
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
   coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
@@ -578,12 +577,9 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
 - <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)
-- <a id="wgmma-rate"></a>[`wgmma_rate`](../../lab/wgmma_rate.md)
 - <a id="stamp-cost"></a>[`stamp_cost`](../../lab/stamp_cost.md)
 - <a id="clock-time"></a>[`clock_time`](../../lab/clock_time.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
-- <a id="byte-expand"></a>[`byte_expand`](../../lab/byte_expand.md)
-- <a id="drain-rate"></a>[`drain_rate`](../../lab/drain_rate.md)
 - <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
@@ -595,7 +591,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
-- <a id="launch-gap"></a>[`launch_gap`](../../lab/launch_gap.md)
 - <a id="carry-plan"></a>[`carry_plan`](../../lab/carry_plan.md)
 - <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)

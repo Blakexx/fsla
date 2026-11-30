@@ -578,7 +578,7 @@ _PRE_29 = lab_verified.PRE_29
 #: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
 #: state its TIMELINE and every kernel's loops were held to the checker's hazards (`HAZARD_RULES`); each is held to them when it is next
 #: changed, and the list only shrinks
-_PRE_TIMELINE = {"byte_expand", "collective_branch", "reg_trade", "wgmma_rate"}
+_PRE_TIMELINE = {"collective_branch", "reg_trade"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
 _PRE_WAIT = {"clock_time", "stamp_cost", "wgmma_width"}

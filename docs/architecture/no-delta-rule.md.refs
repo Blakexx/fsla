@@ -1,5 +1,5 @@
 {"python": "3.11"}
 {"pinned_at": "3e2f5440be0b", "reviewed": true, "sha256": "", "target": "docs/architecture/factored-representation.md"}
 {"pinned_at": "3e2f5440be0b", "reviewed": true, "sha256": "", "target": "docs/architecture/guarantees-choices-preferences.md"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "6b6c4e6839c827ce", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "d5cfc324e0944089", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/internals/facts/liveness_contract.md"}
