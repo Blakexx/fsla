@@ -53,7 +53,7 @@
 {"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/write_pattern.md"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "51ca5c782d45fa8c", "target": "docs/measurement.md#sessions"}
-{"pinned_at": "f3237f5d9c61", "reviewed": true, "sha256": "6c4b7dc8b061aadf", "target": "docs/measurement.md#the-data"}
+{"pinned_at": "e87f4979d33e", "reviewed": true, "sha256": "cd45f3aee85d0032", "target": "docs/measurement.md#the-data"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "", "target": "docs/rules.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "5addfb4e5e52330d", "target": "measure/data.py::lab_semantics"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "36727735067b0d66", "target": "measure/data.py::lab_session"}

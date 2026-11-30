@@ -65,7 +65,7 @@ export FSLA_DATA="$data"
 """
 
 def _lab_run_impl(ctx):
-    package, files = warpline_root(ctx, ctx.attr.library) if ctx.attr.library else (None, [])
+    package, files = warpline_root(ctx, ctx.attr.library)
     experiment, built = "", ""
     if ctx.attr.experiment:
         name = ctx.attr.experiment.label.name
@@ -87,8 +87,8 @@ def _lab_run_impl(ctx):
         toolchain = toolchain,
         tool = shell.quote(ctx.attr.tool),
         data = shell.quote(ctx.file.data.short_path),
-        package = 'package="$(readlink -f %s)"\n' % shell.quote(package.short_path) if package else "",
-        warpline = 'export FSLA_WARPLINE_PYTHON="$(dirname "$(dirname "$package")")"\n' if package else "",
+        package = 'package="$(readlink -f %s)"\n' % shell.quote(package.short_path),
+        warpline = 'export FSLA_WARPLINE_PYTHON="$(dirname "$(dirname "$package")")"\n',
         built = built,
         experiment = experiment,
     ), is_executable = True)
@@ -98,9 +98,9 @@ lab_run = rule(
     implementation = _lab_run_impl,
     executable = True,
     attrs = HOST_TOOLCHAIN_ATTRS | {
-        "library": attr.label(doc = "warpline's modules the tool reads (`@warpline//:recorder`, `@warpline//:checker`, or both: `@warpline//:warpline`); none for a tool that reads records only"),
+        "library": attr.label(doc = "warpline's modules the tool reads (`@warpline//:recorder`, `@warpline//:checker`, or both: `@warpline//:warpline`)", mandatory = True),
         "data": attr.label(default = "@fsla_data//:root", allow_single_file = True, doc = "the pinned data, by its root's BUILD file (MODULE.bazel's `environment.data`)"),
-        "tool": attr.string(default = "tools/lab.py", doc = "the tree's tool that reads compiled code through the checker, or the lab's records"),
+        "tool": attr.string(default = "tools/lab.py", doc = "the tree's tool that reads compiled code through the checker"),
         "experiment": attr.label(doc = "an experiment's target (`lab_experiment`): its build, in the runfiles, is what the lab runs and reads"),
         "stamp": attr.label(allow_single_file = True, doc = "the workspace's stamp (`workspace_stamp`), the commit an experiment's run is stored against"),
         #: the profiler a reading command runs (`ledger`): the graph's pinned Nsight Compute, the one the rows profile with
@@ -108,7 +108,7 @@ lab_run = rule(
         "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = "exec"),
         "workspace": attr.string(doc = "the repository's module name (`native.module_name()`): an experiment's run stores its samples at `@<workspace>//<package>:<name>`, its own label"),
     },
-    doc = "The lab (`tools/lab.py`, or `tool`: the floor model) run by `bazel run` in the checkout, handed the " +
+    doc = "The lab (`tools/lab.py`, or `tool`: another tree tool that reads compiled code through the checker) run by `bazel run` in the checkout, handed the " +
           "pinned data's root as `FSLA_DATA`, the directory of warpline's `warpline` package as `FSLA_WARPLINE_PYTHON` and " +
           "the pinned toolchain's root (its `c++filt`) as `FSLA_HOST_TOOLCHAIN`; " +
           "with `experiment`, the experiment's build and the stamp: its arguments follow `--`.",

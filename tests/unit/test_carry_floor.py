@@ -1,15 +1,17 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The hopper carry's floor model (tools/carry_floor.py): its counts are the expectations they claim, and a cluster
-moves the terms it is said to move. No GPU: the rates are read from the H100 labs' committed records."""
+moves the terms it is said to move. No GPU: the rates are read from tools/carry_floor_rates.json, whose medians a test holds to the H100 labs' stored records."""
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 
 import carry_floor  # noqa: E402
@@ -104,3 +106,14 @@ def test_a_pair_is_priced_only_where_it_was_measured():
         carry_floor.floor(cluster=(1, 1), pair="f16", **{**ALT, "box": (256, 1)})
     with pytest.raises(SystemExit, match="64 channels alone"):
         carry_floor.floor(cluster=(1, 1), pair="f16", **{**ALT, "dv": 128})
+
+
+def test_the_rates_file_holds_its_records_medians():
+    """`tools/carry_floor_rates.json`'s medians are the stored records' (`data:records/...`, in the pinned data), the card's, row for row."""
+    from measure import data
+
+    for lab, held in json.loads(carry_floor.RATES.read_text())["records"].items():
+        body = json.loads((data.root() / "records" / held["record"].removeprefix(data.PREFIX).removeprefix("records/")).read_text())
+        assert body["device"] == held["device"], lab
+        medians = {result["name"]: result["median"] for result in body["results"]}
+        assert held["rows"] == {row: medians[row] for row in held["rows"]}, lab
