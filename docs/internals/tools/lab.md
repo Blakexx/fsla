@@ -4,7 +4,7 @@ The kernels are written to rules about the hardware and the compiler — what a 
 ptxas does to a pattern, when two warps interfere. Those rules come from measurements, and a measurement taken in a
 one-off probe is easy to get wrong and impossible to repeat. The lab makes an experiment cheap to write and safe to
 trust, and keys every record by the architecture, so a rule says where it was measured and a new card or toolkit
-re-runs the experiments its rules cite (`docs/KERNEL_STANDARDS.md` §26).
+re-measures what its rules cite (`docs/KERNEL_STANDARDS.md` §26).
 
 ## The loop
 
@@ -572,11 +572,7 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 
 - <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
-- <a id="wgmma-regs"></a>`wgmma_regs` (record `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`)
-- <a id="bulk-drain"></a>`bulk_drain` (record `data:records/fsla/measure/lab/bulk_drain.run/20261111T043959Z-35088a9c/output.json`)
 - <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)
-- <a id="reg-five"></a>`reg_five` (record `data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json`)
-- <a id="row-ring"></a>`row_ring` (record `data:records/fsla/measure/lab/row_ring.run/20261111T044541Z-7e72e388/output.json`)
 - <a id="wgmma-rate"></a>[`wgmma_rate`](../../lab/wgmma_rate.md)
 - <a id="stamp-cost"></a>[`stamp_cost`](../../lab/stamp_cost.md)
 - <a id="clock-time"></a>[`clock_time`](../../lab/clock_time.md)
@@ -584,31 +580,17 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="byte-expand"></a>[`byte_expand`](../../lab/byte_expand.md)
 - <a id="cluster-sum"></a>[`cluster_sum`](../../lab/cluster_sum.md)
 - <a id="state-move"></a>[`state_move`](../../lab/state_move.md)
-- <a id="fold-stream"></a>`fold_stream` (record `data:records/fsla/measure/lab/fold_stream.run/20261112T011606Z-912ce277/output.json`)
 - <a id="drain-rate"></a>[`drain_rate`](../../lab/drain_rate.md)
-- <a id="drain-role"></a>`drain_role` (record `data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json`)
 - <a id="state-image"></a>[`state_image`](../../lab/state_image.md)
 - <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
-- <a id="intra-chain"></a>`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)
-- <a id="intra-window"></a>`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)
-- <a id="call-pair"></a>`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)
-- <a id="facts-lists"></a>`facts_lists` (record `data:records/fsla/measure/lab/facts_lists.run/20261114T053859Z-71d6f27b/output.json`)
-- <a id="gather-pass"></a>`gather_pass` (record `data:records/fsla/measure/lab/gather_pass.run/20261115T060925Z-6eefd5f3/output.json`)
-- <a id="value-gather"></a>`value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`)
-- <a id="value-fetch"></a>`value_fetch` (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
 - <a id="carry-fetch"></a>[`carry_fetch`](../../lab/carry_fetch.md)
-- <a id="step-swizzle"></a>`step_swizzle` (record `data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json`)
 - <a id="readout-role"></a>[`readout_role`](../../lab/readout_role.md)
 - <a id="value-cast"></a>[`value_cast`](../../lab/value_cast.md)
 - <a id="pool-fill"></a>[`pool_fill`](../../lab/pool_fill.md)
-- <a id="load-rate"></a>`load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`)
-- <a id="carry-window"></a>`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`)
-- <a id="carry-token"></a>`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)
 - <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
-- <a id="slot-sum"></a>`slot_sum` (record `data:records/fsla/measure/lab/slot_sum.run/20261112T095959Z-730bab71/output.json`)
 - <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)
 - <a id="gather-group"></a>[`gather_group`](../../lab/gather_group.md)
 - <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
@@ -620,9 +602,7 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
-- <a id="tma-box"></a>`tma_box` (record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`)
 - <a id="l2-policy"></a>[`l2_policy`](../../lab/l2_policy.md)
-- <a id="dependent-launch"></a>`dependent_launch` (record `data:records/fsla/measure/lab/dependent_launch.run/20261128T050218Z-236870-abd0066c/output.json`)
 - <a id="produce-skeleton"></a>[`produce_skeleton`](../../lab/produce_skeleton.md)
 - <a id="write-pattern"></a>[`write_pattern`](../../lab/write_pattern.md)
 - <a id="reader-factor"></a>[`reader_factor`](../../lab/reader_factor.md)

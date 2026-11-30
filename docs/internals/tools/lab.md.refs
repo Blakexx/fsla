@@ -1,26 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "", "target": "bazel/cuda_compile.py"}
 {"pinned_at": "c373b81a8e3d", "reviewed": true, "sha256": "aed7167ab839db33", "target": "csrc/fsla/src/common/atoms/math.cuh::hi_bf16x2"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/bulk_drain.run/20261111T043959Z-35088a9c/output.json"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/dependent_launch.run/20261128T050218Z-236870-abd0066c/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/facts_lists.run/20261114T053859Z-71d6f27b/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/fold_stream.run/20261112T011606Z-912ce277/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/gather_pass.run/20261115T060925Z-6eefd5f3/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/row_ring.run/20261111T044541Z-7e72e388/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/slot_sum.run/20261112T095959Z-730bab71/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json"}
 {"pinned_at": "56e6db164873", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
