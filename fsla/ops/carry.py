@@ -6,7 +6,7 @@ earlier window than its read, from a zero state -- the inter term of the prefill
 :func:`carry` makes its outputs and the planning launch's workspace, zeroed, before any launch, so nothing sits between the planning launch and
 the carry that launches dependent on it; then one extension call checks every operand, refuses by name each form the kernel does not build (a
 depth other than 2, a value width other than 64, rows past 32 bits), runs the planning launch (:mod:`fsla.ops.carry_plan`) and launches the carry.
-A plan that chooses the f16 output line is refused on the device (the line is not built). A state handed in or out is not built: the op takes none.
+The output line is fp32 (ruled 2026-11-30). A state handed in or out is not built: the op takes none.
 
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """

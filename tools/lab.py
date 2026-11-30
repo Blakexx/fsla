@@ -1125,7 +1125,7 @@ _ROLE = re.compile(r"\b\w+_role\s*\(")
 
 def library_headers(source: str) -> list[str]:
     """The library headers an experiment's `source` compiles, in the order first included: its own includes of the library and
-    those of the lab's headers it includes, followed (`carry_stamps.cuh` includes the carry's CTA)."""
+    those of the lab's headers it includes, followed (`carry_harness.cuh` includes the carry's CTA)."""
     out: list[str] = []
     seen: set[str] = set()
 

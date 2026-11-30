@@ -15,11 +15,11 @@ lab's `lab::Trace<TRACE>`) compiled in where the switch is on and compiled out, 
 template parameter of the harness's kernel, never a run-time flag, so the plain twin's SASS is the shipped form's and the stamped
 twin's cost is read beside it.
 
-The fold: `carry_fold::timed<LOG, TRACE>` runs the library's CTA through the carry's stamped CTA, `measure/lab/carry_stamps.cuh`'s
-`carry_stamps::cta<Bt, TRACE>`, which marks every warp's launch entry and exit (the sites `entry` and `exit`) around
+The fold: `carry_fold::timed<LOG, TRACE>` runs the library's CTA through the carry's stamped CTA, `measure/lab/carry_harness.cuh`'s
+`carry_harness::cta<Bt, TRACE>`, which marks every warp's launch entry and exit (the sites `entry` and `exit`) around
 `fsla::carry::detail::carry_cta` and, plain, clocks the same span with `lab::WarpSpan`. Each mark's row is bound where it is made,
 from an opaque thread index, so no stamp's register crosses a role's body: held, the facts spill the supply's 64 registers. The
-experiment states that it traces (`Bench::traces()`), and its stamped row writes a warpline record through `carry_stamps::trace`
+experiment states that it traces (`Bench::traces()`), and its stamped row writes a warpline record through `carry_harness::trace`
 (`Bench::trace`: the roles a warp, CTA 0 and the middle one stamped).
 
 ## <a id="check"></a>2. Check statically, in the gate

@@ -302,9 +302,9 @@ READOUT of the state as of the window's start by the window's readers -- the pub
 coefficients register A -- its sums added from registers on the output's line (fp32:
 [`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
 window's writes into the state -- the coefficients register A with the tile's leaves on M, the values B. No groups: each
-side executes its box by an execution tile; carry CTAs join only at the output's adds (R22). No carry kernel is
-launched on this line: its device code is the ruled form's CTA with its supply, folds and readout built at depth 2 and 64 channels
-([`architecture/hopper-carry.md`](architecture/hopper-carry.md#today)).
+side executes its box by an execution tile; carry CTAs join only at the output's adds (R22). The library launches
+the carry through its op from a zero state (`fsla.ops.carry.carry`): the ruled form's CTA with its supply, folds and readout built at depth 2
+and 64 channels, not run on a device ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#today)).
 
 ### 6.4 The intra — the within-window term
 
