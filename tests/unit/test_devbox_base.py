@@ -1,7 +1,7 @@
 """The pinned devbox_base image is every worker's action environment (fsla-devtools' pins/devbox_base_pin.json,
 FSLA_DEVTOOLS the module's root; fsla_devtools.graph.worker): MODULE.bazel's `devbox_base` names the image, by the digest
 and for the platform, whose shell, coreutils and C library every action runs on, on the router's workers and on
-BuildBuddy (.github/actions/graph), so every executor runs on one glibc. No CUDA, no GPU."""
+BuildBuddy (a CI runner's, through fsla-devtools' graph action), so every executor runs on one glibc. No CUDA, no GPU."""
 from __future__ import annotations
 
 import json

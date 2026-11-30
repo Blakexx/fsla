@@ -1,19 +1,14 @@
 # THE GRAPH ON A FRESH RUNNER: what a machine supplies before `bazel` can run, as docs/setup.md's loop has it --
 # room for the graph's environment and the pinned bazelisk on PATH (the stub, bazel/bazel, fetches the pinned
-# fsla-devtools itself). Both workflows start here.
+# fsla-devtools itself) and the router's host config, the runner's own worker. The nightly reproducibility build
+# (`.github/workflows/nightly-repro.yml`) starts here; the CI gate is fsla-devtools' reusable gate, on fsla-devtools' own
+# graph action.
 name: the graph on a fresh runner
-description: room for the environment, the pinned bazelisk on PATH
-inputs:
-  remote_executor:
-    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty (a fork's pull request) builds on the runner's own workers
-    default: ''
-  remote_key:
-    description: the remote executor's API key (the REMOTE_KEY secret); empty builds on the runner's own workers
-    default: ''
+description: room for the environment, the pinned bazelisk on PATH, the router on the runner's own worker
 runs:
   using: composite
   steps:
-    # the runner's received bytes so far (the system's counter, as the transfer action reads it): what checkout cost
+    # the runner's received bytes so far (the system's network counter): what checkout cost
     - name: bytes received so far, after checkout
       shell: bash
       run: |
@@ -44,38 +39,21 @@ runs:
         python3 bazel/bazel --bootstrap
         python3 bazel/bazel --bootstrap --bin-dir >> "$GITHUB_PATH"
     # THE ROUTER, the one build path (fsla-devtools' README, "The router"): the dev config's `host` section, which the front
-    # door reads. With the repository secrets, BuildBuddy is the router's executor and its last cache tier, the key a
-    # mode-0600 file the credential helper hands Bazel and NativeLink reads through a pipe, so no key is in an rc, a command
-    # line or a log, and no file names the service; the executor's image is the action environment this tree pins
-    # (MODULE.bazel's `devbox_base`). Without them (a fork's pull request) the router is local-only: the runner's own worker,
-    # in the one image's container, the hardened container alone (the runner's AppArmor refuses linux-sandbox's namespaces
-    # in a container without the box's profile)
-    - name: the router, from the repository secrets
+    # door reads -- local-only, the runner's own worker, in the one image's container (MODULE.bazel's `devbox_base`), the
+    # hardened container alone (the runner's AppArmor refuses linux-sandbox's namespaces in a container without the box's
+    # profile); the nightly build takes no secret
+    - name: the router, the runner's own worker
       shell: bash
-      env:
-        REMOTE_EXECUTOR: ${{ inputs.remote_executor }}
-        REMOTE_KEY: ${{ inputs.remote_key }}
       run: |
         mkdir -p ~/.config/fsla ~/.cache/fsla/nativelink
-        if [ -n "$REMOTE_EXECUTOR" ] && [ -n "$REMOTE_KEY" ]; then
-          echo "::add-mask::$REMOTE_EXECUTOR"
-          echo "::add-mask::$REMOTE_KEY"
-          (umask 077; printf '%s' "$REMOTE_KEY" > "$RUNNER_TEMP/remote.key")
-        fi
         python3 -I - <<'PY'
-        import json, os, re
+        import json, re
         from pathlib import Path
         module = Path("MODULE.bazel").read_text()
         pull = re.search(r'oci\.pull\(\s*name = "devbox_base",\s*digest = "(sha256:[0-9a-f]{64})",\s*image = "([^"]+)"', module)
         ssd = {"name": "ssd", "path": "~/.cache/fsla/nativelink", "size_gb": 10}
-        if os.environ.get("REMOTE_EXECUTOR") and os.environ.get("REMOTE_KEY"):
-            bb = {"key_file": os.path.join(os.environ["RUNNER_TEMP"], "remote.key"), "endpoint": os.environ["REMOTE_EXECUTOR"]}
-            router = {"cache": [ssd, {"name": "buildbuddy", "buildbuddy": bb}],
-                      "desk": {"reads": ["ssd", "buildbuddy"], "writes": ["ssd"]},
-                      "executors": [{"buildbuddy": bb, "platforms": ["host"], "reads": ["buildbuddy"], "writes": ["buildbuddy"]}]}
-        else:
-            router = {"cache": [ssd], "desk": {"reads": ["ssd"], "writes": ["ssd"], "platforms": ["host"], "sandbox": []},
-                      "executors": []}
+        router = {"cache": [ssd], "desk": {"reads": ["ssd"], "writes": ["ssd"], "platforms": ["host"], "sandbox": []},
+                  "executors": []}
         host = {"router": router,
                 "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
         (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))

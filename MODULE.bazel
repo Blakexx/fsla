@@ -11,7 +11,7 @@ bazel_dep(name = "rules_oci", version = "2.3.0")
 
 #: THE GRAPH'S SHARED MACHINERY, fsla-devtools' module: its environment extension and generic rules, at the public
 #: commit this tree is tested with -- the one pin of fsla-devtools (a machine with no checkout clones it at this commit,
-#: as CI's `.github/actions/graph` does). A machine with the checkout builds against it instead: the front door overrides this pin with it.
+#: as a CI runner does). A machine with the checkout builds against it instead: the front door overrides this pin with it.
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
@@ -133,7 +133,8 @@ register_toolchains("@host_toolchain//:toolchain")
 
 #: THE ACTION ENVIRONMENT'S IMAGE, the pinned devbox_base: Ubuntu 22.04 with git, gcc, python3 and curl, a Docker
 #: Official Image by digest -- every worker's action environment (fsla-devtools' pins/devbox_base_pin.json,
-#: tests/unit/test_devbox_base.py), the image the router's workers and BuildBuddy run an action in (.github/actions/graph)
+#: tests/unit/test_devbox_base.py), the image the router's workers and BuildBuddy run an action in (on a CI runner, fsla-devtools' graph action and
+#: `.github/actions/graph` name it)
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 oci.pull(
     name = "devbox_base",
