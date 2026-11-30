@@ -5,7 +5,7 @@ sets and the hermetic CUDA toolkit), `.bazelrc` (the graph's settings), `.bazelv
 release and its digest), `bazel/` (the graph's machinery: its rules, the environment, the platform and the scripts its
 actions run) and `bazel/bazel` (the front door); each `BUILD.bazel` sits beside what it describes. The graph builds the
 extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs the checks ([below](#checks)).
-The landing gate is the whole graph less what needs a device (`bazel test //...`, the merge queue's, on each landing's
+The landing gate is the whole graph less what needs a device (`bazel test --config=gate //...`, CI's and the merge queue's, on each landing's
 rebased range; `bazel test //:gate` is its checks' suite), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
@@ -226,7 +226,7 @@ whose record is no iteration build.
 `bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
 tests; and `//:commit_checks`, the checks of the commit. The landing gate holds it and every other target the CPU
-workers can serve: the merge queue (fsla-devtools' `fsla_devtools.merge_queue`) runs `bazel test --keep_going //...`
+workers can serve: the merge queue (fsla-devtools' `fsla_devtools.merge_queue`) runs `bazel test --config=gate //...` (`--keep_going` among its options)
 with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
 target skipped, since it runs in a GPU session) on each landing rebased onto the default branch, after its review, and fast-forwards the branch only
 when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
@@ -236,7 +236,7 @@ history is public, so a home path, another person's email, an IPv4 address, a cr
 ledger event id is refused before it is history.
 
 <a id="nightly-repro"></a>THE NIGHTLY REPRODUCIBILITY BUILD (`.github/workflows/nightly-repro.yml`, on the public repository's
-free runners): the gate's build targets, built twice, each on a fresh output base with no disk or
+free runners): the gate's targets (`bazel build --config=gate //...`, the whole CPU graph), built twice, each on a fresh output base with no disk or
 remote cache, and every executed spawn's outputs compared by path and digest (fsla-devtools'
 `fsla_devtools.graph.repro`: `digests` reads one build's JSON execution log, `compare` the two); a difference names the
 mnemonic and the path and fails the run. The first output base and its log go once their outputs are read, so the
