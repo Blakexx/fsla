@@ -207,8 +207,8 @@ def _refuse_unwired() -> None:
     hook = common / "hooks" / "pre-commit"
     hook.parent.mkdir(parents=True, exist_ok=True)
     hook.write_text("#!/usr/bin/env bash\n# Written by fsla's tools/dev.py init: a checkout reaches this hook only when "
-                    "its own commit gate\n# (core.hooksPath -> tools/git-hooks) is not wired, so it refuses.\n"
-                    'echo "pre-commit: refusing -- this checkout\'s commit gate is not wired: bazel run //:dev_env" >&2\n'
+                    "its own commit hooks\n# (core.hooksPath -> tools/git-hooks) are not wired, so it refuses.\n"
+                    'echo "pre-commit: refusing -- this checkout\'s commit hooks are not wired: bazel run //:dev_env" >&2\n'
                     "exit 1\n")
     hook.chmod(0o755)
 
@@ -284,8 +284,8 @@ def cmd_check(a) -> int:
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)
     row(not readable or (hooks.stdout.strip() == "tools/git-hooks" and own is not None and gate_venv(ROOT) == str(own)),
-        (f"commit gate wired in {ROOT.name} (`bazel test //:gate`), its review run from {own}" if own else
-         f"{ROOT.name} has no venv of its own for its commit gate") if readable else
+        (f"commit hooks wired in {ROOT.name} (the content checks; the gate is the merge queue's), its venv {own}" if own
+         else f"{ROOT.name} has no venv of its own for its dev runs") if readable else
         f"{ROOT}: no git repository visible here; commits are made where it is",
         "bazel run //:dev_env" if readable and own is None else "bazel run //:init")
     if (Path.home() / ".claude").is_dir():
@@ -487,7 +487,7 @@ def cmd_dev_env(a) -> int:
 
 def cmd_worktree(a) -> int:
     """A worktree in `workspace.worktrees` at `sha`, created through fsla-devtools' worktree tool (the machine's cap
-    on live worktrees, `fsla_devtools.disk.worktrees`), then its venv and commit gate (`bazel run //:dev_env`) and its
+    on live worktrees, `fsla_devtools.disk.worktrees`), then its venv and commit hooks (`bazel run //:dev_env`) and its
     extension (`bazel run //:library`) from the graph, which serves a commit's library from its cache when any
     checkout built it."""
     from fsla_devtools.disk import worktrees
@@ -529,7 +529,7 @@ def main() -> int:
     p.add_argument("--python", required=True, help="the environment's interpreter")
     p.add_argument("--uv", required=True, help="the environment's uv")
     p.set_defaults(fn=cmd_dev_env)
-    p = sub.add_parser("worktree", help="a worktree with its venv, commit gate and extension, from the graph")
+    p = sub.add_parser("worktree", help="a worktree with its venv, commit hooks and extension, from the graph")
     p.add_argument("name")
     p.add_argument("sha")
     p.set_defaults(fn=cmd_worktree)

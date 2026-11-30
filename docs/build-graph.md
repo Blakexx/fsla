@@ -8,7 +8,7 @@ extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs
 The gate is `bazel test //:gate` (the merge queue's, on each landing's rebased range), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
-([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the commit gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
+([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
 (`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a run
 target (`bazel run //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
 entry's bundle and the session's manifest, and the session program it starts holds the GPU, the quiet lock and the
@@ -324,7 +324,7 @@ A C++ API of the kernels' own would make a split by language right.
 Each is a trap a setup like this falls into, and what avoids it (checked against Bazel 9.3.1's own options where it
 names one).
 
-1. BZLMOD ONLY, PINNED: `MODULE.bazel` and its `MODULE.bazel.lock` are committed with `.bazelversion`; the commit gate
+1. BZLMOD ONLY, PINNED: `MODULE.bazel` and its `MODULE.bazel.lock` are committed with `.bazelversion`; the gate
    runs with `--lockfile_mode=error` (the merge queue's gate), so a dependency resolved differently from the
    lock refuses the landing rather than drifts. The lock is a fixed point of its own extensions only if each computes
    the same facts read back from it: rules_python's pip searches the indexes in parallel by default, and then ranks

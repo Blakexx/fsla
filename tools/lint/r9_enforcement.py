@@ -168,7 +168,7 @@ def if_chain_findings(path: Path, lines: list[str]) -> list[str]:
 
 
 def self_test() -> int:
-    """Excluded from the commit gate (K46 convention)."""
+    """Excluded from the gate (K46 convention)."""
     fixture = ROOT / "tools" / "lint" / "fixtures" / "r9_switch.cuh"
     lines = fixture.read_text().splitlines()
     found = switch_findings(fixture, lines)

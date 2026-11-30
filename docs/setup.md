@@ -33,12 +33,12 @@ fresh machine runs on the reader's defaults until `init` writes its config.
 
 ```bash
 python3 bazel/bazel --bootstrap         # the one step outside the graph: the pinned bazelisk, `bazel` linked to it
-bazel run //:init                       # detect, install pinned tools, wire the commit gate, check
+bazel run //:init                       # detect, install pinned tools, wire the commit hooks, check
 bazel run //:clock -- --mhz 1665        # once per host: lock the SM clock (one administrator prompt under WSL)
 bazel run //:check                      # every dependency, one row each; exit 1 on a red
 bazel run //:dev_slice                  # host.build_limit "machine" only: the build's slice, sized from the machine
-bazel run //:dev_env                    # this checkout's venv, which its commit gate runs from
-bazel run //:worktree -- <name> <sha>   # a worktree under the machine's cap, its venv and gate, its extension
+bazel run //:dev_env                    # this checkout's venv, which the graph's dev runs read
+bazel run //:worktree -- <name> <sha>   # a worktree under the machine's cap, its venv and hooks, its extension
 bazel --worktree remove                 # in a worktree: remove it, its Bazel output base first
 ```
 

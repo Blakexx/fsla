@@ -1,4 +1,4 @@
-# CPU CI: the commit gate's checks, and the CPU test tier, each on a fresh runner, through the graph exactly as a developer's machine runs them
+# CPU CI: the gate's checks, and the CPU test tier, each on a fresh runner, through the graph exactly as a developer's machine runs them
 # (docs/build-graph.md#checks): the pinned bazelisk, then the checks. It needs no GPU -- the device tiers need a device -- and Docker only for a fork's run, whose router is the runner's own worker.
 #
 # The GPU arm (the tiered suite against a real device, and the build that produces the binary it runs on) is declared
@@ -33,13 +33,13 @@ jobs:
         with:
           remote_executor: ${{ secrets.REMOTE_EXECUTOR }}
           remote_key: ${{ secrets.REMOTE_KEY }}
-      - name: the commit gate's checks
+      - name: the gate's checks
         run: >-
           bazel test --remote_download_minimal --build_event_json_file="$RUNNER_TEMP/bep.json"
           $(bazel query 'tests(//:gate)')
       - uses: ./.github/actions/transfer
         if: always()
-  # THE CPU TIER: //tests:cpu, the pytest tier that needs no device (four shards). It is not part of the commit gate, so
+  # THE CPU TIER: //tests:cpu, the pytest tier that needs no device (four shards). It is not part of the gate, so
   # it is a job of its own, on a runner of its own, in parallel with the gate's.
   cpu:
     runs-on: ubuntu-latest

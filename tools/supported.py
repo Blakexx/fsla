@@ -3,7 +3,7 @@
 A hand-maintained support table says what someone hoped was true when
 they last edited it; this one is derived from the CONTRACT, the registry of run-time contexts FSLA accepts (``hardware/``,
 docs/internals/hardware/registry.md), and the toolchain that builds each context's architecture. The build fails if any context of the contract
-reaches no arm (``arms_gen``), so the published support and the guaranteed support are one file. The commit gate fails on drift
+reaches no arm (``arms_gen``), so the published support and the guaranteed support are one file. The gate fails on drift
 (`//:readme` and `//:support`, which hold the committed README and docs/support.md to what the graph writes,
 docs/build-graph.md#committed-files):
 

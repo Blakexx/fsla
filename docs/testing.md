@@ -225,7 +225,7 @@ the build names) and the host arm switch's probe over a synthetic selection head
 
 ## The documentation gates
 
-A document nothing checks is a document that drifts. These run in the commit gate, read files and never touch a device
+A document nothing checks is a document that drifts. These run in the gate (the merge queue's), read files and never touch a device
 ([`internals/tools/lint.md`](internals/tools/lint.md)):
 
 - **The doc references (`//:docrefs`)**: every citation a doc makes of the tree is pinned to its target's content in

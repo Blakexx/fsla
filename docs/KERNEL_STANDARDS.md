@@ -34,7 +34,7 @@ when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hoo
 whose `block` finding rejects the landing: `docs/internals/tools/review_gate.md#blocking`), `owed` (no mechanism yet: the forcing point it will take, and how)
 or `none` (a definition, or a section that states no rule) -- with its enforcer named and what that enforcer does not
 check. A NEW RULE LANDS WITH ITS MECHANISM, NEVER AS `owed`, and the `owed` list only shrinks. `tools/lint/rules_table.py`
-holds the table in the commit gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not
+holds the table in the gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not
 resolve and, through the ratchet (`//:ratchet_rules_owed`), a new `owed` row
 (`docs/internals/tools/lint.md#rules-table`).
 
@@ -256,7 +256,7 @@ command typed in a checkout nor a tool's own subprocess outside a graph rule: `.
 as typed command words, naming the target that does it, and a typed `git worktree add` or `remove`, naming the worktree
 tool that keeps the machine's cap on live worktrees (Blake, 2026-11-27: "a hook rule like the ones that already refuse
 hand-typed toolchain commands" ... "ok"); `GRAPH_OVERRIDE=<why>` on the command is the stated exception.
-The commit gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same toolchain and install steps in tracked code
+The gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same toolchain and install steps in tracked code
 (a worktree is a typed command's alone, which the hook covers), with no baseline: its
 allowlist is one entry a call site, each citing a graph rule whose action runs the step or one of the clauses below.
 WHAT STAYS OUTSIDE THE GRAPH, and why (the only clauses; a step outside the graph that none of them names moves into a
@@ -606,7 +606,7 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
    listed HANDOFFS (a parent process passing a resolved value to a child); what one build is, is the graph's settings.
    `tools/lint/lint_standards.py` refuses any other read and any CUDA or Windows path spelled in tools or benchmarks. A replaced variable is deleted, never kept as a fallback (§18).
 2. ONE INIT. `tools/dev.py`'s commands, run as the graph's targets of the same name (`bazel run //:init`, `//:check`,
-   `//:clock`, `//:dev_env`, `//:worktree`), are the only thing that sets up a host (config, pinned tools, commit gate,
+   `//:clock`, `//:dev_env`, `//:worktree`), are the only thing that sets up a host (config, pinned tools, commit hooks,
    clock, each checkout's venv, worktrees) and the only thing that checks one (`check`: every dependency a row, exit 1 on
    a red, the build's own gates reused); outside the graph is only `python3 bazel/bazel --bootstrap` (fsla-devtools' bootstrap, run by this tree's
    front-door stub), the pinned bazelisk the targets run under. A new machine-dependent value lands as a schema
@@ -614,7 +614,7 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
 3. A FRESH HOST IS PROVEN BY CI'S CLEAN RUNNER (Blake, 2026-11-29). A machine supplies only what `docs/setup.md` §1
    lists, and an action runs in the one action image, the pinned devbox_base (fsla-devtools' `pins/devbox_base_pin.json`).
    CI starts every push to master and every pull request on a fresh runner with nothing of this tree installed, runs the
-   bootstrap and the commit gate through the graph (`.github/actions/graph`, `.github/workflows/lint.yml`), and fails
+   bootstrap and the gate through the graph (`.github/actions/graph`, `.github/workflows/lint.yml`), and fails
    when either does.
 4. STABLE BEFORE FASTER (Blake, 2026-09-13: "We should get the package, build, devloop, measure system stable before optimizing kernel. A standard process makes everything easier."): a broken or slow build, dev loop or measurement system is fixed before the next kernel optimization, and a toolchain move lands before more baselines accumulate.
 
@@ -707,7 +707,7 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    sanitizer row, the budget and the phase ledger -- a pointer, an exemption with its reason, or an owed entry --
    and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the commit; owed entries
    are the reviewed backlog, printed with their reasons (a new kernel lands owing its budget).
-4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the commit gate (`bazel test //:gate`); the binary gates
+4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (`bazel test //:gate`, the merge queue's); the binary gates
    (the SASS gate) after every build; the census is on demand.
 5. A TOOL THAT CANNOT PARSE A UNIT HAS NOT GATED IT. The analyzer is pinned to a release that parses every unit
    (fsla-devtools' `pins/clang_tidy_pin.json`), and a parse error is a gate failure: the distro's clang 14 reported used

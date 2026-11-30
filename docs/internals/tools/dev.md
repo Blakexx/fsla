@@ -44,7 +44,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - The config parses.
 - The graph's toolkit's nvcc (`@cuda_tools`) reports the toolkit pin's version.
 - Each of the developer's pinned tools reports its pin's version (Nsight Compute among them).
-- The commit gate is wired.
+- The commit hooks are wired (the content checks; the gate is the merge queue's).
 - The action-hook dispatcher is installed and current, wired into the user's settings and a listed root holds this checkout (green where there is no `~/.claude`).
 - The scratch directory is writable.
 - The host agent answers (started where none does), with what it offers and whether its installed root copy is current (fsla-devtools' `agent` rows): every lock is its.
@@ -76,13 +76,13 @@ graph's output (`ab_fsla_<name>_built.pth`), the fsla-devtools checkout its fron
 carries every command a developer uses: the environment's (ruff, pytest, ast-grep, clangd, py-spy, ...), run by the
 venv's interpreter so they import what its site names, and the developer's pinned tools (ncu, nsys),
 linked from their folders under `host.tools_dir`, one install a machine whichever checkout links it. It refuses
-until init has installed them. It replaces only a venv it wrote, wires the checkout's commit gate to run from it, and refuses unless `fsla`, `fsla_devtools` and `torch` each import from
+until init has installed them. It replaces only a venv it wrote, wires the checkout's commit hooks and names the venv for the graph's dev runs, and refuses unless `fsla`, `fsla_devtools` and `torch` each import from
 where those files say.
 
 **`worktree <name> <sha>`** creates the worktree in `workspace.worktrees` through fsla-devtools' worktree tool
 (`fsla_devtools.disk.worktrees`), which refuses past the machine's cap on live worktrees (`host.worktree_cap`, 16,
 across every FSLA repository), naming the clean, merged ones to remove; then it runs `bazel run //:dev_env` and
-`bazel run //:library` in it: its venv and commit gate, then its extension, which the graph serves from its shared
+`bazel run //:library` in it: its venv and commit hooks, then its extension, which the graph serves from its shared
 cache when any checkout built that commit's library. It imports `fsla` and the extension from inside the worktree.
 Never a bare `git worktree add`: its commits are refused until `bazel run //:dev_env`, and it bypasses the cap.
 
@@ -102,7 +102,7 @@ of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own
 each venv it writes. The store's own command
 line is `bazel run //:results` (`commit -m` commits the records).
 
-Every command runs from whichever python starts it (`dev-env`'s is the environment's, through its run target); the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' commit gate), from no venv of this tree's.
+Every command runs from whichever python starts it (`dev-env`'s is the environment's, through its run target); the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' gate), from no venv of this tree's.
 
 **`get`** prints one value, for a person or a shell.
 
