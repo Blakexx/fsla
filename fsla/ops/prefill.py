@@ -4,8 +4,8 @@
 
 THE KERNELS ARE ONE OPERATOR on one window grid: the carry computes every pair whose write fell in a strictly earlier
 window than its read, the intra every pair inside one window. Together they are the whole recurrence, no pair counted
-twice and none dropped (`tests/oracle/test_carry_vs_oracle.py`'s decomposition test states it in fp64). Neither is
-built on this line, so :func:`prefill` raises :class:`fsla.ops._ext.KernelNotBuilt`.
+twice and none dropped (`tests/oracle/test_carry_vs_oracle.py`'s decomposition test states it in fp64). The carry is
+built (:func:`fsla.ops.carry.carry`, from a zero state) and the intra is not, so :func:`prefill` raises :class:`fsla.ops._ext.KernelNotBuilt`.
 
 THE UNITS. Every kernel leaves each token's READER FACTOR ``r`` (its read levels' scales) out of its sums, and the
 readout divides by it (:func:`readout`): ``y = num / (den + eps / r)`` is the defined readout exactly.
@@ -31,7 +31,7 @@ def prefill(launch, **kwargs) -> tuple[torch.Tensor, torch.Tensor]:
 def _build_workspace(descriptor: Descriptor) -> torch.Tensor:
     """THE WORKSPACE of a prefill call, laid out by the prefill launch function (``common/plan/``): one CUDA uint8 buffer of
     the size the layout states: the planning launch's record and range words (``carry_plan.h``) and whatever the carry's kernel needs. It is the op's own and internal to the call. It REFUSES BY NAME (:class:`~fsla.ops._ext.KernelNotBuilt`, kernel ``prefill``):
-    the workspace's layout is owed with the carry's kernel (docs/open-work.md rows A-f and A-g)."""
+    the prefill's workspace is owed with the intra (the carry's op makes its own planning workspace; docs/open-work.md rows A-f and A-g)."""
     not_built("prefill")
 
 

@@ -15,6 +15,7 @@
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 #include "plan/levels.h"
+#include "plan/prefill_launch.h"
 
 namespace fsla {
 namespace carry {
@@ -155,11 +156,9 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   const plan::CarryPlanLayout layout = carry_plan::carry_plan_launch(
       masks, slots, widths, {B * H, B * H_w}, T, inner, d_v, -1, density, workspace);
 
-  std::int64_t leaves = 1;
-  for (const int64_t w : widths) leaves *= w;
-  const std::int64_t box = leaves < plan::carry_leaf_budget(detail::kChannels)
-                               ? leaves
-                               : plan::carry_leaf_budget(detail::kChannels);
+  //: the launch's host half: the CTA's box leaves, the CTAs a head and the slices, the prefill launch function's (one derivation)
+  const plan::PrefillLaunch launch_of =
+      plan::prefill_launch_of(width_bits, levels, static_cast<int>(d_v));
   a.workspace = static_cast<const std::uint8_t*>(workspace.data_ptr());
   a.layout = layout;
   a.values = static_cast<const __nv_bfloat16*>(values.data_ptr());
@@ -170,11 +169,12 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   a.write_heads = static_cast<int>(H_w);
   a.read_heads = static_cast<int>(H);
   a.group = static_cast<int>(H / H_w);
-  a.d_v = a.dv = static_cast<int>(d_v);
-  a.slices = 1;
+  a.d_v = static_cast<int>(d_v);
+  a.dv = launch_of.dv;
+  a.slices = launch_of.slices;
   a.levels = levels;
-  a.cta_leaves = static_cast<int>(box);
-  const dim3 grid(static_cast<unsigned>(leaves / box), static_cast<unsigned>(H_w),
+  a.cta_leaves = launch_of.cta_leaves;
+  const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head), static_cast<unsigned>(H_w),
                   static_cast<unsigned>(B));
   build_switch(card, [&](auto b) {
     constexpr ::denseref::arch::Build kB = decltype(b)::build;

@@ -117,7 +117,7 @@ produced them, so there is no row for an activation here. What a producer suppor
 
 A call outside the contract is refused by name when it is made, and the supported configurations are the generated table in the README. The call builds its descriptor after
 validating its operands: a prefill is refused there as `KernelNotBuilt` naming
-`prefill` while no carry is built, operands that are not on a CUDA device are refused there naming the device, and any other call outside the contract
+`prefill` while the intra is not built, operands that are not on a CUDA device are refused there naming the device, and any other call outside the contract
 is refused naming the facts. A call that carries a gradient is refused by name before any of them (`BackwardNotImplemented`). A decode step handed a decay is refused by name first of all, before it reads any other operand (`NotImplementedError`, §3); a prefill handed one is a call outside its contract.
 
 **A walk is no fact of a call.** Neither call states how a side is walked: the decode step ballots its own digits, and the prefill's per-level densities are the call's own input (§2.6). The prefill's call states no density fact: each side's per-level densities are the call's own input (§2.6), and the prefill's kernels derive their groups and the CTA's carve from them ([`internals/common/plan/prefill_launch.md`](internals/common/plan/prefill_launch.md)).

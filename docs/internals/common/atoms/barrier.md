@@ -7,10 +7,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   is the same restricted to `n` warp-aligned threads at named barrier `id` (id 0 is the CTA's and is not offered;
   sm_90 provides sixteen). `rendezvous_arrive(id, n)` arrives there without waiting: a producer's stores before
   it are visible to every thread past the barrier's `rendezvous_group` (PTX: an arrive synchronizes with the sync on
-  the same barrier), so a role hands its output to another and runs on. <a id="rendezvous-if"></a>`rendezvous_if(cond)`
-  is `rendezvous()` predicated on a CTA-uniform `cond` (PTX allows a predicated `bar.sync` where every thread
-  evaluates the condition alike): one instruction, so where a barrier is needed only sometimes no branch splits the
-  block (a rendezvous needed only sometimes; no shipped caller).
+  the same barrier), so a role hands its output to another and runs on.
 
 - <a id="mbarrier"></a>`mbar_init`, `mbar_arrive`, `mbar_wait`: an `mbarrier`
   completes a phase at `count` arrivals and flips its parity. A thread's own arrive releases its

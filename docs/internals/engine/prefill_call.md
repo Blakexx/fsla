@@ -25,7 +25,7 @@ is to load and store every page of a block it runs, with no activity fold (`docs
 
 ## The seam
 
-The call is handed the bundle itself. The carry and the intra (not built) read its rows and values where the
+The call is handed the bundle itself. The carry (built from a zero state, not run on a device) and the intra (not built) read its rows and values where the
 producer stores them, grouped or not (`docs/api.md#grouped-queries`). The `launch` step is one composition
 (`fsla.ops.prefill.prefill`): the carry reduces its partials and reads each token's earlier-window denominator out as
 its v+1 channel, and the intra reduces its in-window pairs into the same two planes, both sums the recurrence's over

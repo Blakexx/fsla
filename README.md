@@ -68,7 +68,7 @@ routing = fsla.Routing(topology=(256, 256), write=(fsla.entmax(1.5), fsla.softma
 layer = fsla.FSLA(routing, hidden_size=1024, num_heads=8, d_v=64, layer_idx=0).cuda().eval()
 
 cont = fsla.LayerContinuation(state=layer.new_state(batch=B, device="cuda"))
-y, cont = layer(prompt, continuation=cont)   # prompt: [B, T, 1024]; the prefill (refused by name until the carry is built)
+y, cont = layer(prompt, continuation=cont)   # prompt: [B, T, 1024]; the prefill (refused by name until the intra is built)
 y, cont = layer(token, continuation=cont)    # token:  [B, 1, 1024]; one decode step against the fixed-size state
 ```
 
@@ -88,7 +88,7 @@ weights = ProducerWeights(
     gain_bias=torch.zeros(H, routing.gain_columns, device="cuda", dtype=projection_dtype(x)),
     v_W=torch.randn(H * d_v, hidden, device="cuda", dtype=torch.bfloat16))
 
-# prefill: the masks come in the prefill layout (refused by name until the carry is built, as in the layer)
+# prefill: the masks come in the prefill layout (refused by name until the intra is built, as in the layer)
 routes, values, masks, density = produce_prefill(x, routing, weights)  # H, hidden and d_v are read off the weights and x
 state = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda")
 y, state = fsla.prefill(routes, values, masks, density, state=state)

@@ -1,5 +1,5 @@
 // THE CARRY'S ENTRY -- docs/internals/carry/carry_entry.md
-// The carry as the planning launch's dependent: its arguments, its prologue as designed, each role's wait and plan read (the body a STUB), its launch.
+// The carry as the planning launch's dependent: its arguments, its prologue as designed, each role's wait and plan read, its launch.
 #pragma once
 
 #include <cuda_bf16.h>
@@ -89,8 +89,8 @@ __device__ __forceinline__ Read read_plan(const std::uint8_t* workspace) {
   return r;
 }
 
-//: A ROLE'S HEAD: its registers, the wait for the plan's grid (every thread: what it reads next the plan wrote), the plan read; the role's body is the
-//: carry's (NOT BUILT) -- here `Body` takes the read plan and the role
+//: A ROLE'S HEAD: its registers, the wait for the plan's grid (every thread: what it reads next the plan wrote), the plan read; `Body` is the
+//: carry's CTA (`carry_cta`), taking the read plan and the role
 template <class Body>
 __device__ __forceinline__ void roles(const CarryArgs& a, Body& body) {
   const int role = static_cast<int>(threadIdx.x) / kGroup;

@@ -63,13 +63,6 @@ __device__ __forceinline__ bool mbar_test(SmemAddr a, uint32_t parity) {
 
 __device__ __forceinline__ void rendezvous() { __syncthreads(); }
 
-//: A RENDEZVOUS WHERE `cond`, CTA-uniform -- see docs/internals/common/atoms/barrier.md#rendezvous-if
-__device__ __forceinline__ void rendezvous_if(bool cond) {
-  asm volatile("{\n .reg .pred p;\n setp.ne.u32 p, %0, 0;\n @p bar.sync 0;\n}\n" ::"r"(
-                   static_cast<uint32_t>(cond))
-               : "memory");
-}
-
 //: THE WARP'S OWN EDGE, stated as the instruction -- see docs/internals/common/atoms/barrier.md#warp-sync
 __device__ __forceinline__ void warp_sync() {
   asm volatile("bar.warp.sync 0xffffffff;" ::: "memory");

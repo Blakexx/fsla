@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "bazel/clock_gate.py"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry.cu"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "c41810713077a4b8", "target": "csrc/fsla/src/carry/carry.cu::carry"}
+{"pinned_at": "bb1337d6c9d0", "reviewed": true, "sha256": "182a6ccb96c908f1", "target": "csrc/fsla/src/carry/carry.cu::carry"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
