@@ -12,10 +12,10 @@ launch, and the carry's kernel launched dependent on it. The CTA it launches is 
   ADDS into them. `fsla.ops.carry.carry` makes the workspace and the outputs before any launch, so nothing is queued between the planning
   launch and the carry (a fill between them would hold the carry's programmatic launch). The entry checks every operand and refuses every
   form the kernel does not build ([the refusals](#refusals)) BEFORE ANY LAUNCH, then runs the planning launch
-  (`carry_plan::carry_plan`), then the carry: its arguments (`CarryArgs`, [`carry_entry.md`](carry_entry.md#args)) from the call's shape
-  -- the layout the planning launch's (`carry_plan_layout`, the masked levels a side from the slots: a read level masked where any read
-  head's is), the windows `ceil(T / 1024)`, the heads -- its grid `(leaves / box, H_w, B)` (the box's leaves `min(prod_l w_l, 512)` at 64
-  channels, fixed by the shape, so the host launches every box the device's plan may lay out), its shared bytes `Smem<Bt>::bytes`, set
+  (`carry_plan::carry_plan_launch`, which returns the workspace's layout it wrote), then the carry: its arguments (`CarryArgs`,
+  [`carry_entry.md`](carry_entry.md#args)) from the call's shape -- that layout, the windows `ceil(T / 1024)`, the heads, the box's leaves, channel
+  share and slices the prefill launch function's host half's (`plan::prefill_launch_of`) -- its grid `(ctas_per_head, H_w, B)` (the box's leaves
+  `min(prod_l w_l, 512)` at 64 channels, fixed by the shape, so the host launches every box the device's plan may lay out), its shared bytes `Smem<Bt>::bytes`, set
   once a build, `trace::bind` before the launch, and `launch_dependent` with programmatic serialization.
 - <a id="kernel"></a>THE KERNEL (`carry_cta_kernel<Bt>`): `__launch_bounds__(512, 1)` around `carry_cta<Bt, 2>` with no component's tracer;
   its launch's two edges (`trace::edge`) are compiled in by the stamped variant alone (`--//:stamped`, `bazel/clock_gate.py`'s

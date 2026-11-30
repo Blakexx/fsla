@@ -154,8 +154,7 @@ def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Te
     """Run the prefill over a VALIDATED `ctx` and its `descriptor` (:func:`validate_context`, which the caller runs in its own
     grad mode): ``(y, plane)``, the state's plane the call advanced in place, or ``None``.
 
-    The intra reads the bundle; the carry leg's floating operands are `fsla.ops.prefill`'s,
-    dequantized there once a call until the carry reads the rows.
+    The carry and the intra read the bundle: the carry its tile-major rows and head-major scales as stored (`fsla.ops.carry`).
     """
     from fsla.ops import prefill as prefill_ops
 

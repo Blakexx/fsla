@@ -29,6 +29,5 @@ The call is handed the bundle itself. The carry (built from a zero state, not ru
 producer stores them, grouped or not (`docs/api.md#grouped-queries`). The `launch` step is one composition
 (`fsla.ops.prefill.prefill`): the carry reduces its partials and reads each token's earlier-window denominator out as
 its v+1 channel, and the intra reduces its in-window pairs into the same two planes, both sums the recurrence's over
-the reader factor (`fsla/ops/prefill.py`'s header). No carry or intra kernel is built on this line: the envelope
-refuses every segment for want of a carry arm, and the composition raises by name
-([`docs/open-work.md`](../../open-work.md)).
+the reader factor (`fsla/ops/prefill.py`'s header). The intra is not built on this line, so the composition raises by name; the carry runs from a zero state
+through its own op (`fsla.ops.carry.carry`, not run on a device; [`docs/open-work.md`](../../open-work.md)).
