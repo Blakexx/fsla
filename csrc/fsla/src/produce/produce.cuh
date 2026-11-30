@@ -11,6 +11,7 @@
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
 #include "common/atoms/math.cuh"
+#include "common/atoms/memory.cuh"
 #include "common/atoms/tensor.cuh"
 #include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
@@ -420,11 +421,11 @@ __device__ __forceinline__ void gain_part(ops::SmemAddr stage, int group, int mi
 }
 
 //: THE PROJECTION of a job on a math warpgroup (`group` warp-uniform), a stage issued before the one before is
-//: released, the gain's part (`z`) under each stage's steps -- see docs/internals/produce/produce.md#projection
+//: released, the gain's part (`z`) under every job's steps -- see docs/internals/produce/produce.md#gain
 template <int N, int STAGES, class Tr>
 __device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& i,
                                         ops::SmemAddr ring, ops::SmemAddr full, ops::SmemAddr empty,
-                                        int group, bool gain, int mine, float& z, Tr& tr) {
+                                        int group, int mine, float& z, Tr& tr) {
   constexpr int kValues = N / 2;
   if (steps == 0) {
 #pragma unroll
@@ -437,12 +438,12 @@ __device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& 
     return ring + (n % STAGES) * static_cast<uint32_t>(sizeof(Stage));
   };
   issue<N, STAGES, true>(d, i, a0, b0, full, tr);
-  if (gain) gain_part(stage(i), group, mine, z);
+  gain_part(stage(i), group, mine, z);
   ++i;
 #pragma unroll 1
   for (int k = 1; k < steps; ++k) {
     issue<N, STAGES, false>(d, i, a0, b0, full, tr);
-    if (gain) gain_part(stage(i), group, mine, z);
+    gain_part(stage(i), group, mine, z);
     ++i;
     ops::steps_wait<1>();
     release<STAGES>(i - 2, empty, tr);
@@ -650,13 +651,11 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
                                         float (&scale)[2], float& z, Tr& tr) {
   const int t = mine & 3;
   const float2 bias = bias_pair(p, job, s.w, mine);
-  //: warp-uniform as a vote, so the gain's part under the steps is a uniform branch, never a divergent region
-  const bool carries = ops::lane_ballot(carries_gain(p, job)) != 0u;
   uniform_switch<kClasses>(class_of(job_rows(p, job)), [&](auto c) __attribute__((always_inline)) {
     constexpr int V = class_width(decltype(c)::value) / 4;
     float d[2 * V];
     tr.phase(kSiteWindow);
-    project<4 * V, STAGES>(d, k_steps(p), i, ring, full, empty, group, carries, mine, z, tr);
+    project<4 * V, STAGES>(d, k_steps(p), i, ring, full, empty, group, mine, z, tr);
     if (s.none) return;
     if (job.kind == kValueJob) {
       tr.phase(kSiteEpilogue);
@@ -779,6 +778,13 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
       (ops::smem_addr(S::template get<Ring>()) + kSwizzleAtom - 1) & ~(kSwizzleAtom - 1u);
   tr.phase(kSiteSetup);
   if (tid < kLiveWords) live[tid] = 0u;
+
+  //: each stage's gain row zeroed once: a job staging no gain box reads a written row under its steps
+  constexpr int kGainLineWords = kLine / 4;
+  if (tid < kDepth * kGainLineWords)
+    ops::store_shared_u32(ring + (tid / kGainLineWords) * static_cast<uint32_t>(sizeof(Stage))
+                              + kGainRow * kLine + 4 * (tid % kGainLineWords),
+                          0u);
   if (tid == 0)
 #pragma unroll
     for (int s = 0; s < kDepth; ++s) {

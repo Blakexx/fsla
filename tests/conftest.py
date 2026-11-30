@@ -103,7 +103,7 @@ def pytest_pyfunc_call(pyfuncitem):
 
 
 def pytest_terminal_summary(terminalreporter):
-    """The strict xfails of `requires_kernel` counted by kernel: `owed (carry: a, produce: b)`."""
+    """The strict xfails of `requires_kernel` counted by kernel: `owed (carry: a, prefill: b)`."""
     owed: dict[str, int] = {}
     for report in terminalreporter.stats.get("xfailed", []):
         reason = getattr(report, "wasxfail", "")

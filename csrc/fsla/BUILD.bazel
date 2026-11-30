@@ -157,13 +157,12 @@ _CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the fo
 #: write head); a level-side's plane addressed in 64 bits (a head's and a tile's products once a job: the planes the plan admits pass 2^31 bytes);
 #: a tied read head's copy reading back the lane's own stored words and the tickets' counts once a launch (the loads in and behind a trip); the
 #: joins of a lane's own stores once a job (quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last
-#: tokens); and write level 0's gain part, a branch on a vote around CUDA-core products touching no accumulator, in each width class's step loop
+#: tokens)
 _PRODUCE_KERNEL = "^void fsla::produce::detail::produce_kernel<"
 _PRODUCE_ITEM = "a CTA's item, once: its tile, sequence and write head by two divisions of its index (docs/internals/produce/produce.md#cta)"
 _PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes; the stamped build one more, its launch edges' (docs/internals/produce/produce.md#sass)"
 _PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line words, one round trip a tied head a job, and the tickets read the counts once a launch (docs/internals/produce/produce.md#format)"
 _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/internals/produce/produce.md#sass)"
-_PRODUCE_GAIN = "write level 0's gain part: a branch on a vote around CUDA-core products that touch no accumulator, in each width class's step loop, measured unserialized (docs/internals/produce/produce.md#gain)"
 
 cuda_unit(
     name = "units",
@@ -182,7 +181,6 @@ cuda_unit(
         declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_behind_load", 119, _PRODUCE_LOADS, arch = "sm_90a"),
         declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "loop_convergence", 22, _PRODUCE_JOINS, arch = "sm_90a"),
         declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "loop_convergence", 24, _PRODUCE_JOINS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL, "step_branches", 5, _PRODUCE_GAIN, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,
     deps = _DEPS,

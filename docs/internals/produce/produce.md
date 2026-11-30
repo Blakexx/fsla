@@ -124,7 +124,12 @@ site, which makes ptxas serialize every step of the kernel (C7511). So the gain'
 UNDER the stage's steps: after a stage's steps issue, each lane takes its quad's tokens' products with the gain's row
 over half the stage's 64 hidden (`gain_part`: four 16-byte reads of its token's `x` line, in an order that keeps a
 quarter-warp's reads on distinct banks under the swizzle, four of the row's, 32 fp32 products), and the stage's release
-follows its reads. Once the job's accumulators land, a shuffle sums the halves and `form_gain` takes the softplus (fp32,
+follows its reads. A step is one block ([KERNEL_STANDARDS §27.1](../../KERNEL_STANDARDS.md#s27)), so the part runs
+under EVERY job's steps, never behind a branch on the job: a job that carries no gain reads its stage's gain row --
+zeroed once a stage at the CTA's setup, or the last gain box staged there -- and its part is dropped. The cost is issue
+and shared reads under steps that bind neither: about 60 instructions a stage a warp in line (a width class's step loop
+206 at 256, 173 at 128, 156 below, SASS), two warps a scheduler about 410 issue cycles of a stage's 1,024-1,150, and
+about 190 shared wavefronts a stage beside the steps' operand reads. Once the job's accumulators land, a shuffle sums the halves and `form_gain` takes the softplus (fp32,
 `max(y, 0) + log1p(e^-|y|)`); the epilogue stores the write row's scale as `g x max`, the tied read heads' copies keep
 it ungained, as the composition's read levels are, and with a gradient on `g` is saved head-major for the backward
 ([the plan](#plan)). The value job reads no other job's output, so its place in the table is free; it runs last, where
@@ -228,8 +233,8 @@ The SASS gate's findings the kernel keeps are DECLARED beside its unit (`csrc/fs
 design's: the CTA's item by two divisions once (`item_of`); a level-side's tile address in 64 bits once a job (the planes the
 plan admits pass 2^31 bytes); a tied read head's copy reading back the lane's own stored words, and the tickets' counts read
 once a launch (loads in and behind a trip); the joins of a lane's own stores once a job (quad lane 0's scales, lane 0's live
-count, the gain's quad lanes, the share's last-token guards); and write level 0's gain part, a branch on a vote around
-CUDA-core products that touch no accumulator, in each width class's step loop ([the gain](#gain)). A job's weight boxes are
+count, the gain's quad lanes, the share's last-token guards). No step loop branches: the gain's part runs in every
+job's steps ([the gain](#gain)). A job's weight boxes are
 counted by a shift (a box 64 rows or 16), so the loader divides by nothing.
 
 <a id="decode"></a>
@@ -251,8 +256,8 @@ products on the CUDA cores, issue under the steps) and the epilogues' outputs, 3
 [`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's rates (the streams the lab's `stream_rate`'s,
 the tensor row `wgmma_width`'s): warpline's floor is 145.8 us, the tensor row binding (the epilogues' writes alone
 101.9 us). The weights' 544.5 KB shared footprint is priced by `stream_rate`'s row at 128 KB, the largest measured
-footprint under it. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
-(the lab kernel's run).
+footprint under it. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the library launch's stamped run
+manifest (`//measure/floors:produce.perf_run`, warpline's standard counters).
 
 <a id="budget"></a>
 ## The budget

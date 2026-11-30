@@ -15,7 +15,7 @@
 // solve's registers.
 // TIMELINE: the loader's trip a stage: its slot's EMPTY edge, the stated bytes and the stage's tensor copies (write
 // level 0's with the gain's box); a math warpgroup's trip a stage: the FULL edge, the fence, each k16 slice's
-// 64-column steps, the commit, write level 0's gain part on the CUDA cores, the previous stage's wait and every
+// 64-column steps, the commit, the gain's part on the CUDA cores (every job's), the previous stage's wait and every
 // thread's EMPTY arrival; a level job's bias, pads, solve, then its format and mask (digits by FFMA, a quad's line
 // words by two shuffles, the ballots), write level 0's gain, and its scales; the value job's values; the CTA's end
 // its tickets.
@@ -778,9 +778,8 @@ int main(int argc, char** argv) {
     //: (`form_gain`), the epilogue's tied loop and the share's last-token guards: 22 measured (24 with the lo plane), the
     //: traced twin's lane 0 stamps 2 more
     b.expect(k, "LOOP_CONVERGENCE", "<=", k == names[2] ? 24 : k == names[1] ? 24 : 22);
-    //: write level 0's gain part, a stage's CUDA-core products under its steps, is a branch on a vote (warp-uniform, no
-    //: join) around work that touches no accumulator; the traced twin's stamps around a stage's FULL wait are lane 0's
-    //: writes, a branch before the stage's steps
+    //: the gain's part, a stage's CUDA-core products under its steps, runs in every job's steps (one block, no branch);
+    //: the traced twin's stamps around a stage's FULL wait are lane 0's writes, a branch before the stage's steps
     b.expect(k, "BSSY", ">=", 0);
     //: a tied read head's copy reads back the lane's own stored line words, a word a block a token (each width class's
     //: 2 kBlocks words a head, the lo plane's again), then writes them: one exposed round trip a tied head a job, a
