@@ -146,6 +146,33 @@ __device__ __forceinline__ void step_k<64>(float (&d)[32], uint64_t a, uint64_t 
       : "l"(a), "l"(b), "r"(static_cast<int>(add)));
 }
 
+//: 64 BY 64 BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B M|N-major rows (`step_operand_rows`): a thread's 8 bf16 of A as 4 words in an
+//: accumulator's layout (word 0 row g columns 2t, 2t + 1; word 1 row g + 8; words 2, 3 the same at columns 8 on); `d` += A B, or `d` = A B -- see
+//: docs/internals/common/atoms/tensor.md#register-a
+__device__ __forceinline__ void step_ra_rows(float (&d)[32], const uint32_t (&a)[4], uint64_t b,
+                                             bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %37, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27, %28, %29, %30, %31"
+      "}, {%32, %33, %34, %35}, %36, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D8_AT(d, 16), FSLA_STEP_D8_AT(d, 24)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+//: 64 BY 8 BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B K-major (`step_operand`): A as `step_ra_rows`'; `d` += A B, or `d` = A B -- see
+//: docs/internals/common/atoms/tensor.md#register-a
+__device__ __forceinline__ void step_ra_n8(float (&d)[4], const uint32_t (&a)[4], uint64_t b,
+                                           bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %9, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n8k16.f32.bf16.bf16 {%0, %1, %2, %3}, "
+      "{%4, %5, %6, %7}, %8, p, 1, 1, 0; }"
+      : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3])
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
 #undef FSLA_STEP_D8_AT
 #undef FSLA_STEP_D8
 

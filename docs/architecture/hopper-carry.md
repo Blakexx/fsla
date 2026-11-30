@@ -12,18 +12,24 @@ NOT BUILT against this one.
   registers through the carry's entry, the fold's accumulators set aside first, the tenants at their sizes (the two fold rings, the
   readout's ring, the image and its den plane, the supply's word blocks and level tables: 225 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
   [the folds' share of the tiles](#fold-share) -- so that each component is built into the shape it will live in
-  ([`carry_kernel.md`](../internals/carry/carry_kernel.md)). The folds step and publish nothing and the readout steps and adds nothing (stubs).
+  ([`carry_kernel.md`](../internals/carry/carry_kernel.md)). The readout steps and adds nothing (a stub).
 - BUILT, NOT RUN: THE LIGHT SUPPLY ([`carry_supply.md`](../internals/carry/carry_supply.md)) -- a (tile, window)'s list from the range words,
   64 a slot, each read head's in turn, the value lines and staged rows copied -- its part harness written
   ([`lab/carry_supply.md`](../lab/carry_supply.md)). ITS SASS PRICE is 5.6 warp instructions a listed token on the read ring
   and 7.3 on the fold's, 1.08 and 1.07 times its line restated from the price list (the first line, 2.2, priced a copy at about 3 and the lay at
   its mean), each (tile, head)'s range words preloaded a head ahead ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 64 registers a thread beside the
-  readout's 96, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
+  readout's 80, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
+- BUILT, NOT RUN: THE FOLDS ([`carry_fold.md`](../internals/carry/carry_fold.md)) at depth 2 -- a slot's coefficients expanded from the staged
+  bytes into register A, stepped on its value lines, the den the fragment sum, the image and its den plane published a window in the readout's
+  order -- their part harness written, checking the image against the oracle's state ([`lab/carry_fold.md`](../lab/carry_fold.md)). ITS SASS
+  PRICE about 85 warp instructions an issue (92 with two share blocks a fold) against a line of 71 restated to 77 with its causes, 1.10 and
+  1.19 times; a publish about 197 a window a thread, which the desk does not price ([`carry_fold.md`](../internals/carry/carry_fold.md#budget)).
+  It builds at 184 registers a thread, not 176 ([`carry_fold.md`](../internals/carry/carry_fold.md#registers)).
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
   its prologue as designed, each role's wait and plan read ([`carry_entry.md`](../internals/carry/carry_entry.md)), whose body the skeleton is.
-- NOT BUILT: the tensor steps, the image, the readout's body, the adds, the carry's launch in the library and
+- NOT BUILT: the readout's body, the adds, the state at entry and exit, the carry's launch in the library and
   the CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS IN THE FOLD SUPPLYING ITSELF, WHICH IS WHY THE SUPPLY IS
   A WARPGROUP APART (Blake, 2026-11-29: "i remember why we wanted the supply warpgroup, its becasue we did not have enough registers even
@@ -191,8 +197,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   the K of both. A short step is padded on the coefficient side, a zero byte, never by zero value lines (RULED
   2026-11-19). A coefficient is a token's bytes on the tile's digits multiplied out by its row's scale and rounded to
   bf16 (RULED 2026-11-23: "the reason that coefficnets can afford to scatter is because we already need to load them
-  into registers to expand them anyway"). NOT BUILT: the code's helpers take the values as A from shared memory and a
-  coefficient tile as B ([today](#today)).
+  into registers to expand them anyway"). BUILT, NOT RUN ([`carry_fold.md`](../internals/carry/carry_fold.md)).
 - <a id="readout-form"></a>THE READOUT'S OPERANDS (RULED 2026-11-29; Blake: "thats why i am saying we change readout
   to have image on B."): THE IMAGE IS B, the state the folds publish, in shared memory by descriptor; THE COEFFICIENTS
   ARE REGISTER A, the readers on M, expanded in the readout warpgroup's registers -- so the readout is tensor-bound,
@@ -209,8 +214,8 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   block's steps -- PREDICTED, NOT MEASURED: [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s adds rows (about
   1,290 cycles a block if they overlap, 1,660 if they serialize) wait for their run. NOT BUILT.
 - SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([`KERNEL_STANDARDS.md` section 30](../KERNEL_STANDARDS.md#s30)): the
-  layout picks every address a value line, a staged byte or an image entry is stored at. NOT DESIGNED: the ring's
-  slots and the image's layout under the new operands.
+  layout picks every address a value line, a staged byte or an image entry is stored at: the slots' and the image's access table is
+  [`carry_form.md`](../internals/carry/carry_form.md#access) (the readout's reads of its slots NOT BUILT).
 
 ## The CTA
 
@@ -219,11 +224,12 @@ COMPILED by [`lab/carry_roles.md`](../lab/carry_roles.md) (ptxas, sm_90a, at dep
 
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
-| a FOLD warpgroup, two | 128 each | 176 (128 the box's accumulators, 8 the den's sums, 40 the rest) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
-| the READOUT warpgroup | 128 | 96 (the build's, the least the roles' lab compiled it at: 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
+| a FOLD warpgroup, two | 128 each | 184 (128 the box's accumulators, 8 the den's sums, 48 the rest: the build's) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
+| the READOUT warpgroup | 128 | 80 (the build's split; its body NOT BUILT: the roles' lab compiled its form of two reader blocks at 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
 | the SUPPLY, four warps | 128 | 64 (the build's, its copies included; 32 to 40 its lists alone) | [the schedule](#supply): the range words, the compacted lists, every copy |
 
-THE POOL: the build's 176 / 96 / 64 is the 65,536; 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
+THE POOL: the build's 184 / 80 / 64 is the 65,536 (the fold's run-time tiles spill it at 176:
+[`carry_fold.md`](../internals/carry/carry_fold.md#registers)); the roles' lab's 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
 both mappings; 168 a fold thread spills, and a ones-column den would need 184 (MEASURED by compile,
 [`lab/carry_roles.md`](../lab/carry_roles.md)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
 the mapping of a fold warp's rows -- SQUARE (a 4 x 4 piece of the tile) or LINE (along the tile's inner level) -- is an
@@ -258,7 +264,7 @@ readout step is 64 readers (M) by the image's channels (N) by 16 leaves (K).
    operands preloaded while its steps run. (The intra's consumers do ping-pong, as FA3's: that ruling is the carry's
    folds only, [`hopper-intra.md`](hopper-intra.md#the-rulings-it-stands-on).)
 
-NOT BUILT: all three in this form. The code's window is the form before ([today](#today)).
+BUILT, NOT RUN: the image and the fold ([`carry_fold.md`](../internals/carry/carry_fold.md)). NOT BUILT: the readout.
 
 ## Entry and exit
 

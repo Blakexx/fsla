@@ -304,7 +304,7 @@ coefficients register A -- its sums added from registers on the output's line (f
 chooses a call: [`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
 window's writes into the state -- the coefficients register A with the tile's leaves on M, the values B. No groups: each
 side executes its box by an execution tile; carry CTAs join only at the output's adds (R22). No carry kernel is
-launched on this line: its device code is a skeleton of the form before
+launched on this line: its device code is the ruled form's skeleton with its supply and folds built, its readout a stub
 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#today)).
 
 ### 6.4 The intra — the within-window term

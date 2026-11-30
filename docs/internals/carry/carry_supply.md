@@ -44,15 +44,18 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   holds a branch on the count; a pad place is place 0, a real row, so every copy of a form is unpredicated and a pad copy lands in a row
   past the count): a fold slot's value lines ([`carry_values.md`](carry_values.md#copies), the token's row its line) and every slot's
   staged rows (`copy_staged`): A LEVEL AT A TIME, its facts the table's and its copy's kind the warp's, a branch a level -- the token's
-  bytes on the tile's digits by a 4-, 8- or 16-byte copy a chunk and the row's scale by a 4-byte one. Every source is its plane's base and
+  bytes on the tile's digits by a 4-, 8- or 16-byte copy a chunk and the row's scale by a 4-byte one; A PAD PLACE (past the count to the next
+  32) copies no scale and stores zeros, so its coefficients are zero, the pad the consumers step over (ruled: zero bytes in its pad places), and
+  a slot's stores are fenced to the asynchronous proxy before its arrivals; on a fold ring a place's row is `staged_row`'s
+  ([`carry_form.md`](carry_form.md#access)). Every source is its plane's base and
   the row by its stride, one widening multiply-add (`gather_wide`): a plane may pass 2^32 bytes, a row index may not.
-- <a id="registers"></a>ITS REGISTERS: BUILT AT 64 A THREAD beside the readout's 96, the readout's own compile (96 to 104 in the roles'
-  lab, [`../../lab/carry_roles.md`](../../lab/carry_roles.md)) (176 / 96 / 64 fills the multiprocessor's 65,536), no
-  stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
+- <a id="registers"></a>ITS REGISTERS: BUILT AT 64 A THREAD beside the folds' 184 and the readout's 80 (184 / 80 / 64 fills the
+  multiprocessor's 65,536: the folds' fit, [`carry_fold.md`](carry_fold.md#registers)), no stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
   held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's
   bookkeeping alone: the copies are what the price left out. The range words' prefetch holds no register (its words land in the
   ring's word block, the masks are the block's preset whole words and the words table's count), and the ring counts its windows by the
-  warp's byte of the window, its tiles from its fold's share: so it builds at 64.
+  lane's byte of the window, forms the call's tokens of a lane's word (`lane_tail`) and the next head's byte where it uses them, its tiles
+  from its fold's share: so it builds at 64.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (KERNEL_STANDARDS sections 19, 29; a slot of 64 listed tokens, the design
   cell, warp instructions): about 140 a slot, 2.2 a listed token. THE FIRST BUILD (0790ad5d) PRICED FROM ITS SASS at 3.1 times it. THE LINE
   RESTATED TWICE (section 32.2), each time from the price list ([`../tools/budgets.md`](../tools/budgets.md#prices)), whose rows the line had

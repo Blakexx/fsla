@@ -27,6 +27,16 @@ __device__ __forceinline__ uint32_t load_shared_u8(SmemAddr a) {
   return v;
 }
 
+//: FOUR 8 BY 8 MATRICES OF 16-BIT VALUES into shared memory from an accumulator's layout (`stmatrix` x4): register `i` a thread's two values of
+//: matrix `i` (row lane / 4, columns 2 (lane % 4) and on), lane `l` the address of matrix `l / 8`'s row `l % 8`, 16 bytes -- see
+//: docs/internals/common/atoms/memory.md#store-matrix
+__device__ __forceinline__ void store_matrix_x4(SmemAddr a, uint32_t r0, uint32_t r1, uint32_t r2,
+                                                uint32_t r3) {
+  asm volatile("stmatrix.sync.aligned.m8n8.x4.shared.b16 [%0], {%1, %2, %3, %4};" ::"r"(a), "r"(r0),
+               "r"(r1), "r"(r2), "r"(r3)
+               : "memory");
+}
+
 //: a byte into shared memory, addressed (the fold's index maps).
 __device__ __forceinline__ void store_shared_u8(SmemAddr a, uint8_t v) {
   asm volatile("st.shared.u8 [%0], %1;" ::"r"(a), "h"((uint16_t)v) : "memory");

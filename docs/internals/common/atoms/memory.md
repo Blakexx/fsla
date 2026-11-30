@@ -33,6 +33,10 @@ value every lane holds picks whether a word is read with no branch on it.
   still form a branch around a predicated store whose address only the live lanes need: the address is formed
   unconditionally where it can be.
 
+- <a id="store-matrix"></a>`store_matrix_x4(a, r0, r1, r2, r3)`: FOUR 8 BY 8 MATRICES OF 16-BIT VALUES into shared memory from an
+  accumulator's layout (`stmatrix` x4, sm_90): register `i` a thread's two values of matrix `i` (row `lane / 4`, columns `2 (lane % 4)` and on), lane
+  `l` the address of matrix `l / 8`'s row `l % 8`, 16 bytes; a matrix's 8 rows meet on no bank where their 16-byte pieces lie on 8 bank groups. The
+  carry's fold publishes its image by it ([`../../carry/carry_fold.md`](../../carry/carry_fold.md#image)).
 - <a id="store-bf16"></a>`store_bf16`: one fp32 to one bf16, rounded as `pack_bf16x2` rounds each half, for a
   transposed accumulator whose adjacent pair is adjacent in TOKEN and so in different rows of a [token][d_v] buffer.
 

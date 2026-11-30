@@ -21,20 +21,24 @@ namespace carry = fsla::carry::detail;
 namespace ce = fsla::carry::entry;
 using Bt = ::denseref::arch::BuildTag<::denseref::arch::Build{900}>;
 
-//: THE TRACER: a consumer thread's slots, added to its CTA's word by its warp's lane 0 at the end
+//: the CTAs' words, a device symbol so no role holds its address across its loop
+__device__ int* g_done;
+
+//: THE TRACER: a consumer thread's slots, each added to its CTA's word by its warp's lane 0 as it is taken (a warp's lanes take alike), so the
+//: tracer holds no register across a role's loop (a count held there spills the fold's 184)
 struct Count {
-  int slots = 0;
-  __device__ __forceinline__ void slot(int, const carry::SlotWord&, uint32_t) { ++slots; }
+  __device__ __forceinline__ void slot(int, int, const carry::SlotWord&, uint32_t) {
+    if ((threadIdx.x & 31) == 0) atomicAdd(g_done + blockIdx.x, 1);
+  }
+  __device__ __forceinline__ void image(int, uint32_t) {}
 };
 
-__global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times, int* done) {
+__global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
   Count tr;
   lab::WarpSpan clock;
   clock.start();
-  carry::carry_cta<Bt>(a, tr);
+  carry::carry_cta<Bt, 2>(a, tr);
   clock.stop(times);
-  //: a warp's lanes count alike: lane 0's count a thread's
-  if ((threadIdx.x & 31) == 0) atomicAdd(done + blockIdx.x, tr.slots);
 }
 
 }  // namespace carry_skeleton
@@ -57,7 +61,7 @@ void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8
   //: a CTA a box of the one head; the grid's x its box
   const int grid = std::min(b.sms, (256 / plan.box[0]) * (256 / plan.box[1]));
   LAB_CHECK(cudaMemset(done, 0, static_cast<size_t>(b.sms) * sizeof(int)));
-  timed<<<grid, ce::kThreads, bytes>>>(a, b.times, done);
+  timed<<<grid, ce::kThreads, bytes>>>(a, b.times);
   LAB_CHECK(cudaDeviceSynchronize());
   //: a fold warp takes its fold's tiles' slots, a readout warp the read tiles'; the supply's warps count nothing
   const int fold_tiles = (plan.box[0] / plan.fold_tile[0]) * (plan.box[1] / plan.fold_tile[1]);
@@ -70,7 +74,7 @@ void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8
   long long wrong = 0;
   for (int v : got) wrong += v != want;
   b.check(name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(b.sms) + " CTAs took other than " + std::to_string(want) + " slots");
-  const lab::Samples cycles = b.variant([&] { timed<<<grid, ce::kThreads, bytes>>>(a, b.times, done); },
+  const lab::Samples cycles = b.variant([&] { timed<<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                         [&] { return b.span(kWarps, grid) / kWindows; });
   b.record(name, "cycles a window a CTA", cycles);
 }
@@ -79,16 +83,21 @@ int main(int argc, char** argv) {
   using namespace carry_skeleton;
   lab::Bench b(argc, argv);
   const std::string k = "carry_skeleton::timed\\(";
-  //: THE FORM: no step yet; no stack frame. Inside the role loops: the slots' waits (spins), and the supply's loops on its data -- a lay's trips, a
-  //: level's 16-byte copies, a (tile, window)'s slots -- each wrapped in a convergence region (82 at the supply's build)
-  b.expect(k, "HGMMA", "==", 0);
-  b.expect(k, "LOOP_CONVERGENCE", "<=", 90);
+  //: THE FORM: the folds' steps built (a call of no token steps none); no stack frame. Inside the role loops: the slots' waits (spins), the
+  //: supply's loops on its data -- a lay's trips, a level's 16-byte copies, a (tile, window)'s slots -- and the folds' slot loops (a slot's issues'
+  //: count exits and the block's switch: carry_fold.md#steps), each wrapped in a convergence region
+  b.expect(k, "HGMMA", ">=", 1);
+  b.expect(k, "LOOP_CONVERGENCE", "<=", 182);
+  //: the tracer's count, a slot's add by a warp's lane 0 inside the fold's loop
+  b.expect(k, "STEP_GLOBAL", "<=", 6);
+  b.expect(k, "BSSY", "<=", 104);
   b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
-  b.exempt(k, "the carry's skeleton: its components are stubs, no step yet");
+  b.exempt(k, "the carry's skeleton: the readout a stub, the folds and the supply built; their budgets are their pages'");
   if (b.expect_only) return 0;
   int* done = nullptr;
   std::uint8_t* workspace = nullptr;
   LAB_CHECK(cudaMalloc(&done, static_cast<size_t>(b.sms) * sizeof(int)));
+  LAB_CHECK(cudaMemcpyToSymbol(carry_skeleton::g_done, &done, sizeof(done)));
   LAB_CHECK(cudaMalloc(&workspace, fsla::plan::kPlanHeadBytes));
   LAB_CHECK(cudaMemset(workspace, 0, fsla::plan::kPlanHeadBytes));
   fsla::plan::CarryPlan plan{};

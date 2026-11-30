@@ -44,6 +44,15 @@ constexpr int kStagedBytes = (kWidestLevel + 4 * (kLevels - 1) + kStagedScales +
 //: the pitch its bytes: no pitch turns a copy's wavefronts -- see docs/internals/carry/carry_form.md#access
 constexpr int kStagedRow = kStagedBytes;
 constexpr int kStagedScalesAt = kStagedRow - kStagedScales;
+
+//: A FOLD SLOT'S STAGED ROW OF ITS PLACE `k`: a step's place `8 a + 2 t + b` at row `8 a + 4 b + t` -- see docs/internals/carry/carry_form.md#access
+__host__ __device__ constexpr int staged_row(int k) {
+  return (k & ~15) | (k & 8) | ((k & 1) << 2) | ((k >> 1) & 3);
+}
+
+static_assert(staged_row(0) == 0 && staged_row(1) == 4 && staged_row(2) == 1 && staged_row(9) == 12
+                  && staged_row(15) == 15 && staged_row(47) == 47,
+              "a step's places a bijection on its rows");
 //: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tenant
 constexpr int kAlign = 1024;
 
@@ -61,13 +70,14 @@ constexpr int kReadSlot = align_up(kReadWordAt + 16);
 //: THE IMAGE: the box's state, a 128-byte row a leaf in the readout's order, and its den plane, a step's 16 leaves by the den step's 8 columns
 constexpr int kImageRows = kBoxLeaves * kLineBytes;
 constexpr int kDenPlane = kBoxLeaves * kDenColumns * 2;
+//: the den plane as the den step's K-major B: a k-step's 16 leaves 256 bytes, its leaves 8 on 128 bytes on, column 0 a leaf's den, 2 bytes a leaf
+constexpr int kDenStep = kStepK * kDenColumns * 2, kDenCore = kDenStep / 2;
 //: THE CTA'S SHARED MEMORY, one block of tenants at these offsets from a 1,024-byte boundary -- see docs/internals/carry/carry_form.md#smem
 constexpr int kSlots = ce::kSlots;
 constexpr int kFoldRingsAt = 0, kReadRingAt = kFoldRingsAt + kFolds * kSlots * kFoldSlot;
 constexpr int kImageAt = kReadRingAt + kSlots * kReadSlot, kDenAt = kImageAt + kImageRows;
-//: A SUPPLY WARP'S WORD BLOCK, on a 2,048-byte boundary: its prefetched range words, two heads' halves (a lane's word a level; the halves a bit of
-//: the address apart), then its WORDS TABLE, its masked levels' entries in order, 32 bytes each (this tile's range words, the next tile's, a
-//: head's stride and the level's place in a half), and their count after them -- see docs/internals/carry/carry_supply.md#words
+//: A SUPPLY WARP'S WORD BLOCK, on a 2,048-byte boundary: two heads' prefetched range words, then its WORDS TABLE, 32 bytes a masked level, and
+//: their count -- see docs/internals/carry/carry_supply.md#words
 constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32, kWordsTableAt = 2 * kWordHead;
 constexpr int kWordBlock = 2048, kWordsBufAt = kDenAt + kDenPlane;
 static_assert(kWordsTableAt + kLevels * kWordEntry + 4 <= kWordBlock,
@@ -77,6 +87,12 @@ constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48,
               kRankAt = 72;
 constexpr int kLevelCopyBytes = 80, kTablesAt = kWordsBufAt + (kFolds + 1) * kWordBlock;
 constexpr int kTenants = align_up(kTablesAt + (kFolds + 1) * kLevels * kLevelCopyBytes);
+//: A FOLD'S FACTS, 160 bytes a fold in the readout ring's word block past its supply's words -- see docs/internals/carry/carry_fold.md#facts
+constexpr int kWordBlockUsed = kWordsTableAt + kLevels * kWordEntry + 4;
+constexpr int kFoldFactsAt = kWordsBufAt + kReadRole * kWordBlock + 1280, kFoldFacts = 160;
+constexpr int kBlockPlaces = 0, kLanePlaces = 16, kTileShift = 144;
+static_assert(kWordBlockUsed <= 1280 && 1280 + kFolds * kFoldFacts <= kWordBlock,
+              "the folds' facts lie in the read ring's word block past its supply's words");
 
 struct Barriers;
 struct Tenants;
@@ -106,8 +122,9 @@ __device__ __forceinline__ SlotWord read_slot_word(ops::SmemAddr at) {
   return {static_cast<int>(w & 0xFFFFu), (w & 0x10000u) != 0u};
 }
 
-//: FIXED by the instruction: named barrier 0 is the CTA's; the image's two edges are the next -- see docs/internals/carry/carry_form.md#image
-constexpr int kImageReadyId = 1, kImageReadId = 2;
+//: FIXED by the instruction: named barrier 0 is the CTA's; the image's two edges the next, a fold's own (its facts before its first publish) the two
+//: after -- see docs/internals/carry/carry_form.md#image
+constexpr int kImageReadyId = 1, kImageReadId = 2, kFoldPlacesId = 3;
 constexpr int kImageThreads = (kFolds + 1) * kGroup;
 
 //: A SIDE'S TILING OF THE BOX: a tile's extent a level and the box's tiles along it, as log2 -- see docs/internals/carry/carry_form.md#place
@@ -159,8 +176,7 @@ __device__ __forceinline__ Tiling tiling_of(const int* box_bits, const int* tile
   return t;
 }
 
-//: the CTA's place from its index and the plan: the grid's x its box, y its write head, z its batch; the boxes along a level its width over the box's
-//: extent, level 0 the most significant
+//: the CTA's place from its index and the plan (the grid's x its box, y its write head, z its batch) -- see docs/internals/carry/carry_form.md#place
 __device__ __forceinline__ Place place_of(const ce::CarryArgs& a, const ce::Read& r) {
   Place p{};
   p.head = static_cast<int>(blockIdx.z) * a.write_heads + static_cast<int>(blockIdx.y);
@@ -221,10 +237,12 @@ __device__ __forceinline__ std::uint32_t parity_of(int fill) {
   return static_cast<std::uint32_t>(fill / kSlots) & 1u;
 }
 
-//: THE LIBRARY'S TRACER: nothing -- see docs/internals/carry/carry_form.md#trace
+//: THE LIBRARY'S TRACER: nothing; told each slot a consumer thread takes (its count of slots taken before it) and, on the readout's threads, each window's image as it reads it -- see docs/internals/carry/carry_form.md#trace
 struct NoTrace {
-  __device__ __forceinline__ void slot(int /*role*/, const SlotWord& /*word*/,
+  __device__ __forceinline__ void slot(int /*role*/, int /*taken*/, const SlotWord& /*word*/,
                                        ops::SmemAddr /*at*/) {}
+
+  __device__ __forceinline__ void image(int /*window*/, ops::SmemAddr /*image*/) {}
 };
 
 }  // namespace detail

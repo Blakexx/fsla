@@ -175,6 +175,12 @@ __device__ __forceinline__ void issue_words(ops::SmemAddr words_table, int which
   ops::stage_commit();
 }
 
+//: THE CALL'S TOKENS OF A LANE'S WORD at byte `at` of a range's words: every bit, the call's last word's first, or none
+__device__ __forceinline__ std::uint32_t lane_tail(const ce::CarryArgs& a, std::uint32_t at) {
+  const std::int64_t left = a.tokens - static_cast<std::int64_t>(at / 4) * kWordTokens;
+  return left >= kWordTokens ? ~0u : left > 0 ? (1u << left) - 1u : 0u;
+}
+
 //: A LANE'S WORD OF A (tile, window) on a side head: the AND of its levels' range words landed in `from` (every committed group waited: the words'
 //: and the copies committed with them; a level with no mask a whole word, set once), and the call's tokens alone (`tail`)
 __device__ __forceinline__ std::uint32_t tile_word(ops::SmemAddr from, std::uint32_t tail) {
@@ -202,14 +208,31 @@ __device__ __forceinline__ void level_copies(ops::SmemAddr into, const void* pla
   }
 }
 
-//: A SLOT'S STAGED ROWS: a level at a time, its copy's kind the warp's -- a lane a token, two a lane (`row` their rows of the plane; the second where
-//: `kTwo`, compiled so a slot's copies hold no branch on it), the token's bytes on the tile's digits and its row's scale; uncommitted copies of the
-//: warp -- see docs/internals/carry/carry_supply.md#copies
+//: A LEVEL'S SCALES OF A SLOT, a lane a token as `level_copies`; a place at or past the slot's count copies none and stores a zero (the slot's
+//: arrival behind its stores): its staged row's coefficients are zero, the pad the fold steps over -- see docs/internals/carry/carry_supply.md#copies
 template <bool kTwo>
+__device__ __forceinline__ void scale_copies(ops::SmemAddr into, const void* plane,
+                                             const std::uint32_t (&row)[2], int lane, int count) {
+  constexpr int kHalf = ops::kBallotLanes * kStagedRow;
+  ops::stage_run_lanes<4>(into, ops::gather_wide(plane, row[0], 4), lane < count);
+  ops::store_shared_u32_if(into, 0u, lane >= count);
+  if constexpr (kTwo) {
+    const int second = lane + ops::kBallotLanes;
+    ops::stage_run_lanes<4>(into + kHalf, ops::gather_wide(plane, row[1], 4), second < count);
+    ops::store_shared_u32_if(into + kHalf, 0u, second >= count);
+  }
+}
+
+//: A SLOT'S STAGED ROWS: a level at a time, its copy's kind the warp's -- a lane a token, two a lane (`row` their rows of the plane; the second where
+//: `kTwo`, compiled so a slot's copies hold no branch on it), the token's bytes on the tile's digits and its row's scale, a pad's scale zero; on a
+//: fold ring a place's row is `staged_row`'s; uncommitted copies of the warp -- see docs/internals/carry/carry_supply.md#copies
+template <bool kFold, bool kTwo>
 __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAddr table,
-                                            ops::SmemAddr staged, const std::uint32_t (&row)[2]) {
+                                            ops::SmemAddr staged, const std::uint32_t (&row)[2],
+                                            int count) {
   const int lane = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
-  const ops::SmemAddr to = staged + static_cast<ops::SmemAddr>(lane * kStagedRow);
+  const ops::SmemAddr to =
+      staged + static_cast<ops::SmemAddr>((kFold ? staged_row(lane) : lane) * kStagedRow);
 #pragma unroll 1
   for (int l = 0; l < a.levels; ++l) {
     const ops::SmemAddr d = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
@@ -226,8 +249,8 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
         level_copies<16, kTwo>(into + 16 * c, ops::gather_ptr(bytes, 16 * c), fact.x, row);
       }
     }
-    level_copies<4, kTwo>(to + static_cast<ops::SmemAddr>(kStagedScalesAt + 4 * l),
-                          address_of(planes.z, planes.w), 4, row);
+    scale_copies<kTwo>(to + static_cast<ops::SmemAddr>(kStagedScalesAt + 4 * l),
+                       address_of(planes.z, planes.w), row, lane, count);
   }
 }
 
@@ -263,14 +286,17 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, ops::SmemAddr
     const ops::SmemAddr staged = slot + static_cast<ops::SmemAddr>(kFold ? kFoldStagedAt : 0);
     if (two) {
       if constexpr (kFold) copy_lines<true>(slot, row, a.values);
-      copy_staged<true>(a, table, staged, row);
+      copy_staged<kFold, true>(a, table, staged, row, count);
     } else {
       if constexpr (kFold) copy_lines<false>(slot, row, a.values);
-      copy_staged<false>(a, table, staged, row);
+      copy_staged<kFold, false>(a, table, staged, row, count);
     }
   }
   ops::store_shared_u32_if(slot + static_cast<ops::SmemAddr>(word_at), slot_word(count, last),
                            lane == 0);
+  //: the slot's stores (its list, word and pads' scales) ordered before the arrival that hands them over, as every shared store before a step's
+  //: hand-off is (the steps read the slot's rows through the asynchronous proxy)
+  ops::async_fence();
   ops::mbar_arrive_landed(full);
   ops::mbar_arrive(full);
 }
@@ -311,16 +337,11 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
                      a.windows > 0 ? static_cast<std::uint32_t>(4 * lane) : kNoWords, words);
 
 #pragma unroll 1
-  //: a window a trip, the warp's byte of the window in a range's words the loop's one count (a window's words are 128 bytes), a lane's word's byte
-  //: beside it
-  for (std::uint32_t first = 0;
-       first < static_cast<std::uint32_t>(4 * ops::kBallotLanes * a.windows);
-       first += 4 * ops::kBallotLanes) {
-    const int w = static_cast<int>(first / (4 * ops::kBallotLanes));
-    const std::uint32_t at = first + static_cast<std::uint32_t>(4 * lane);
-    //: the call's tokens of the lane's word
-    const std::int64_t left = a.tokens - static_cast<std::int64_t>(at / 4) * kWordTokens;
-    const std::uint32_t tail = left >= kWordTokens ? ~0u : left > 0 ? (1u << left) - 1u : 0u;
+  //: a window a trip, the lane's word's byte of the window in a range's words the loop's one count (a window's words are 128 bytes)
+  for (std::uint32_t at = static_cast<std::uint32_t>(4 * lane);
+       at < static_cast<std::uint32_t>(4 * ops::kBallotLanes * a.windows);
+       at += 4 * ops::kBallotLanes) {
+    const int w = static_cast<int>(at / (4 * ops::kBallotLanes));
 #pragma unroll 1
     for (int tile = first_tile; tile < tiles; tile += tile_step) {
       //: the next (tile, head) after this tile's last head: the next tile of the window, or the first of the next window
@@ -328,18 +349,17 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
                  tile + tile_step < tiles ? tile + tile_step : first_tile);
 
       //: the next head's words, into the other half: this tile's next head, or the next tile's first (its byte of the next window's words where
-      //: this tile is the window's last; `kNoWords` past the last window)
-      const std::uint32_t next_at = tile + tile_step < tiles ? at
-                                    : w + 1 < a.windows      ? at + 4 * ops::kBallotLanes
-                                                             : kNoWords;
+      //: this tile is the window's last; `kNoWords` past the last window), formed where it is issued, so no register holds it across the tile
       const auto next_words = [&](int g_now) {
         words ^= kWordHead;
         const bool same = g_now + 1 < group_of<kFold>(a);
-        issue_words<kFold>(words_table, same ? 0 : 8, same ? g_now + 1 : 0, same ? at : next_at,
-                           words);
+        const std::uint32_t next_at = same || tile + tile_step < tiles ? at
+                                      : w + 1 < a.windows              ? at + 4 * ops::kBallotLanes
+                                                                       : kNoWords;
+        issue_words<kFold>(words_table, same ? 0 : 8, same ? g_now + 1 : 0, next_at, words);
       };
       int g = 0, filled = 0, done = 0;
-      Listing k = listing_of<ops::kBallotLanes>(tile_word(words, tail));
+      Listing k = listing_of<ops::kBallotLanes>(tile_word(words, lane_tail(a, at)));
       next_words(g);
       std::uint32_t rest = k.word;
       int rank = k.before;
@@ -368,7 +388,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
         }
         if (head_end) {
           ++g;
-          k = listing_of<ops::kBallotLanes>(tile_word(words, tail));
+          k = listing_of<ops::kBallotLanes>(tile_word(words, lane_tail(a, at)));
           next_words(g);
           rest = k.word;
           rank = k.before;

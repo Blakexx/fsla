@@ -33,23 +33,22 @@ __device__ uint8_t* g_log;
 
 template <bool LOG>
 struct Log {
-  int taken = 0;
-  __device__ __forceinline__ void slot(int role, const carry::SlotWord& word, uint32_t at) {
-    if (!LOG || blockIdx.x >= kLogged || (threadIdx.x & 127) != 0 || taken >= kMostSlots) {
-      ++taken;
-      return;
-    }
+  //: stateless: a slot's entry is the consumer's count of slots it took before it, so the tracer holds no register across a role's loop
+  __device__ __forceinline__ void slot(int role, int taken, const carry::SlotWord& word, uint32_t at) {
+    if (!LOG || blockIdx.x >= kLogged || (threadIdx.x & 127) != 0 || taken >= kMostSlots) return;
     uint8_t* const out = g_log + ((static_cast<size_t>(blockIdx.x) * 3 + role) * kMostSlots + taken) * kEntry;
-    const bool fold = role < carry::kFolds;
     reinterpret_cast<int*>(out)[0] = word.count;
     reinterpret_cast<int*>(out)[1] = word.last;
-    const uint32_t list = at + (fold ? carry::kFoldListAt : carry::kReadPlacesAt);
-    const uint32_t staged = at + (fold ? carry::kFoldStagedAt : 0);
-    copy(out + 16, list, 128);
-    copy(out + 144, staged, carry::kSlotTokens * carry::kStagedRow);
-    if (fold) copy(out + 144 + carry::kSlotTokens * carry::kStagedRow, at, carry::kFoldValues);
-    ++taken;
+    //: a fold slot's list alone (its staged rows and value lines are what the fold's steps read: carry_fold's harness checks them through the image;
+    //: a copy of their 27 KB in the fold's loop spills the fold's 184 registers), a read slot's places and staged rows
+    if (role < carry::kFolds) {
+      copy(out + 16, at + carry::kFoldListAt, 128);
+    } else {
+      copy(out + 16, at + carry::kReadPlacesAt, 128);
+      copy(out + 144, at, carry::kSlotTokens * carry::kStagedRow);
+    }
   }
+  __device__ __forceinline__ void image(int, uint32_t) {}
   //: a span of shared memory to the log, a word at a time
   __device__ __forceinline__ static void copy(uint8_t* out, uint32_t from, int bytes) {
 #pragma unroll 1
@@ -62,7 +61,7 @@ __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__
   Log<LOG> tr;
   lab::WarpSpan clock;
   clock.start();
-  carry::carry_cta<Bt>(a, tr);
+  carry::carry_cta<Bt, 2>(a, tr);
   clock.stop(times);
 }
 
@@ -72,13 +71,21 @@ int main(int argc, char** argv) {
   using namespace carry_supply;
   lab::Bench b(argc, argv);
   for (const char* k : {"carry_supply::timed<\\(bool\\)0>\\(", "carry_supply::timed<\\(bool\\)1>\\("}) {
-    b.expect(k, "HGMMA", "==", 0);
-    b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
-    b.exempt(k, "the supply's part harness: its consumers are stubs, no step");
+    b.exempt(k, "the supply's part harness: the composed kernel, its consumers' steps the folds' (carry_fold's harness prices them)");
   }
-  //: the supply's loops on its data and the slots' waits, as the skeleton's (docs/lab/carry_skeleton.md)
-  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOOP_CONVERGENCE", "<=", 90);
-  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOOP_CONVERGENCE", "<=", 110);
+  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOCAL_MEMORY_USED", "<=", 0);
+  //: THE LOG: the checked row's tracer copies a slot's 27 KB on a fold thread inside the fold's loop, which spills the fold's registers there; the
+  //: timed row's build holds none
+  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOCAL_MEMORY_USED", "<=", 64);
+  //: the folds' steps (built): a slot's issues under its count's exits and the block's switch
+  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "BSSY", "<=", 104);
+  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "BSSY", "<=", 114);
+  //: the log's writes to global memory from a fold thread's loop
+  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "STEP_GLOBAL", "<=", 3);
+  //: the supply's loops on its data and the slots' waits, as the skeleton's (docs/lab/carry_skeleton.md), and the folds' slot loops (a slot's
+  //: issues' count exits and the block's switch: carry_fold.md#steps)
+  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOOP_CONVERGENCE", "<=", 182);
+  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOOP_CONVERGENCE", "<=", 202);
   if (b.expect_only) return 0;
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8;
   const int box[2] = {32, 16}, fold_tile[2] = {4, 16}, read_tile[2] = {32, 4};
@@ -199,23 +206,22 @@ int main(int argc, char** argv) {
                 const bool last = at + 64 >= n;
                 wrong += reinterpret_cast<const int*>(e)[0] != count || (reinterpret_cast<const int*>(e)[1] != 0) != last;
                 ++slots;
+                //: a read slot's pad places' scales zero: past the count to the next 32
+                for (int p = count; !fold && p < (count + 31) / 32 * 32; ++p) {
+                  const uint8_t* srow = e + 144 + static_cast<size_t>(p) * carry::kStagedRow;
+                  for (int l = 0; l < 2; ++l) wrong += reinterpret_cast<const uint32_t*>(srow + carry::kStagedScalesAt)[l] != 0;
+                }
                 for (int p = 0; p < count; ++p) {
                   const int place = list[at + p], tok = place & 1023, g = place >> 10;
                   wrong += reinterpret_cast<const uint16_t*>(e + 16)[p] != place;
+                  if (fold) continue;
                   const size_t token = static_cast<size_t>(w) * 1024 + tok;
-                  const int side = fold ? 1 : 0, head = fold ? 0 : g;
-                  const size_t row = token * heads[side] + head;
+                  const size_t row = token * heads[0] + g;
+                  //: the staged row: the read tile 32 x 4 (level 0's 32 bytes at 0, level 1's word at 32)
                   const uint8_t* srow = e + 144 + static_cast<size_t>(p) * carry::kStagedRow;
-                  //: the staged row: the read tile 32 x 4 (level 0's 32 bytes at 0, level 1's word at 32), the fold tile 4 x 16 (level 1's 16 at 0, level 0's 4 at 16)
-                  const int at0 = fold ? 16 : 0, at1 = fold ? 0 : 32;
-                  for (int d = 0; d < t[0]; ++d) wrong += srow[at0 + d] != rows[side][0][row * kWidth + o0 + d];
-                  for (int d = 0; d < t[1]; ++d) wrong += srow[at1 + d] != rows[side][1][row * kWidth + o1 + d];
-                  for (int l = 0; l < 2; ++l) wrong += std::memcmp(srow + carry::kStagedScalesAt + 4 * l, &scales[side][l][row], 4) != 0;
-                  if (fold) {
-                    const uint8_t* vrow = e + 144 + carry::kSlotTokens * carry::kStagedRow + static_cast<size_t>(p) * 128;
-                    for (int piece = 0; piece < 8; ++piece)
-                      wrong += std::memcmp(vrow + 16 * (piece ^ (p & 7)), values.data() + token * 128 + 16 * piece, 16) != 0;
-                  }
+                  for (int d = 0; d < t[0]; ++d) wrong += srow[d] != rows[0][0][row * kWidth + o0 + d];
+                  for (int d = 0; d < t[1]; ++d) wrong += srow[32 + d] != rows[0][1][row * kWidth + o1 + d];
+                  for (int l = 0; l < 2; ++l) wrong += std::memcmp(srow + carry::kStagedScalesAt + 4 * l, &scales[0][l][row], 4) != 0;
                 }
               }
             }

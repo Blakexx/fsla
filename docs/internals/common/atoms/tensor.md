@@ -41,6 +41,13 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   the step's `N / 2` registers a thread: the producer's projection, a wider width class laid out as 64-column steps on
   one A ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)).
 
+- <a id="register-a"></a>`step_ra_rows(d, a, b, add)`: `wgmma` m64n64k16 with A FROM THE WARPGROUP'S REGISTERS, a thread's 8 bf16 as 4 words in
+  an accumulator's layout (word 0 row `g` columns `2 t`, `2 t + 1`; word 1 row `g + 8`; words 2 and 3 the same 8 columns on), and B M|N-major
+  rows (`step_operand_rows`): the carry's fold, its coefficients A and a slot's value rows B
+  ([`../../carry/carry_fold.md`](../../carry/carry_fold.md#steps)). `step_ra_n8(d, a, b, add)`: m64n8k16, A the same, B K-major (`step_operand`):
+  the readout's den step on the den plane (NOT BUILT). The lab's `wg_bf16_n64_rs_mn` is the first form measured
+  ([`../../../lab/wgmma_selfpipe.md`](../../../lab/wgmma_selfpipe.md)).
+
 - <a id="registers"></a>`registers_down<Count>()`, `registers_up<Count>()`: `setmaxnreg`, a warpgroup's registers a
   thread, 24 to 256 in eights; a raise waits for registers another warpgroup of the CTA released. Honoured only in a
   kernel whose `__launch_bounds__` give the count at entry, each role's whole body in its own branch

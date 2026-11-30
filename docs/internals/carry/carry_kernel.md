@@ -5,29 +5,31 @@ Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE CARRY'S SKELETON IN THE RULE
 [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#the-cta) -- two fold warpgroups, the readout's
 warpgroup and the light supply's four warps -- composed through the carry's entry ([`carry_entry.md`](carry_entry.md)),
 with every tenant at its size, every edge at its barrier and every component at its real signature; what the roles share is
-[`carry_form.md`](carry_form.md), the supply [`carry_supply.md`](carry_supply.md). EVERY COMPONENT IS A
-STUB but the supply ([`carry_supply.md`](carry_supply.md)), each its `STUB (NOT BUILT)` line where it goes: the folds step nothing and
-publish nothing, the readout steps and adds nothing. The lab runs it ([`../../lab/carry_skeleton.md`](../../lab/carry_skeleton.md)).
+[`carry_form.md`](carry_form.md), the supply [`carry_supply.md`](carry_supply.md), the folds [`carry_fold.md`](carry_fold.md). THE SUPPLY AND
+THE FOLDS ARE BUILT; THE READOUT IS A STUB, its `STUB (NOT BUILT)` line where it goes: it steps and adds nothing. The labs run it
+([`../../lab/carry_skeleton.md`](../../lab/carry_skeleton.md), [`../../lab/carry_supply.md`](../../lab/carry_supply.md),
+[`../../lab/carry_fold.md`](../../lab/carry_fold.md)).
 
 - <a id="today"></a>WHAT THE CODE DOES TODAY (the design's account: [`hopper-carry.md`](../../architecture/hopper-carry.md#today)):
   - NO CALLER REACHES IT: `fsla.ops.carry.carry` and `fsla.ops.prefill.prefill` raise `KernelNotBuilt`; only the lab compiles `carry_cta`
-    (`carry_skeleton.cu`), which defines the kernel around it; the library defines no carry kernel until its op does.
+    (`carry_skeleton.cu`, `carry_supply.cu`, `carry_fold.cu`), which define the kernel around it; the library defines no carry kernel until its op does.
   - A CALL'S WINDOWS RUN TO THE END in the composed order below, every slot of every (tile, window) handed from the supply to its
-    consumers and released, the image's two edges a window; the components between are stubs.
+    consumers and released, the image's two edges a window; the readout between them a stub.
   - THE ARM: 64 channels (`kChannels`), so a value line and an image row are 128 bytes, the rows form of the step's operand
     ([`../common/atoms/tensor.md`](../common/atoms/tensor.md#rows)). Another channel share is not built.
 - <a id="registers"></a>THE FOLD'S ACCUMULATORS ARE SET ASIDE FIRST (ruled 2026-11-25: "The fold's accumulator registers are set
   aside before anything else is written"): a fold thread's `FoldState` holds its four blocks of the box (`kFoldBlocks`, 64 leaves by 64
   channels a block, 32 accumulators a thread each) and its rows' den sums (two a block: [the den](../../architecture/hopper-carry.md#den)),
   136 registers, zeroed at entry and held live across every window (`hold`, `step_hold` on each), so every component is built against
-  the 40 the fold's count leaves. A readout thread's `ReadSums` is one block of 64 readers' sums (32) and its den step's (4).
-- <a id="fold"></a>`fold_role`: a window at a time, the image's edges, then its tiles' slots in order -- a slot's full barrier, its word,
-  its steps (`fold_slot`, STUB), its release (the fold's own empty barrier of the slot) -- until the tile's last slot. The box's state is
-  not stored at exit (NOT BUILT: [entry and exit](../../architecture/hopper-carry.md#entry-and-exit)).
+  the 48 the fold's count leaves ([`carry_fold.md`](carry_fold.md#registers): 184). A readout thread's `ReadSums` is one block of 64 readers' sums (32) and its den step's (4).
+- <a id="fold"></a>`fold_role` ([`carry_fold.md`](carry_fold.md#role)): a window at a time, the image's edges and its publish, then its
+  tiles' slots in order -- a slot's full barrier, its word, its steps ([`carry_fold.md`](carry_fold.md#steps)), its release (the fold's own empty barrier of the slot) --
+  until the tile's last slot. The box's state is not stored at exit (NOT BUILT: [entry and exit](../../architecture/hopper-carry.md#entry-and-exit)).
 - <a id="readout"></a>`read_role`: a window at a time behind the image's edge, every read tile's slots in order (`read_slot`, STUB: its
   steps and its adds), the image released after the last.
-- <a id="the-cta"></a>`carry_cta<Bt, Tr>(args, tracer)`: the fold rings' value lines zeroed (`zero_values`: a step's rows past its slot's count are read
-  times a zero coefficient, so they must hold a finite value, never what the memory held at launch), the prologue, then the entry's `roles` with a body that forms the CTA's place from
+- <a id="the-cta"></a>`carry_cta<Bt, kDepth, Tr>(args, tracer)`, the CTA at depth `kDepth` (2 alone built): the fold rings' value lines and
+  the den plane zeroed (`zero_values`: a step's rows past its slot's count are read times a zero coefficient, so they must hold a finite value,
+  never what the memory held at launch; the den plane's columns past the den are its step's zeros), the prologue, then the entry's `roles` with a body that forms the CTA's place from
   the plan and runs the role's whole body in its own branch. A carry kernel is one CTA a (box, write batch-head),
   512 threads, `__launch_bounds__(512, 1)`.
 - <a id="sass"></a>ITS SASS (the lab's build of `carry_cta`, sm_90a): no stack frame; a slot's wait is a spin each role loop wraps in a

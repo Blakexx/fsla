@@ -83,6 +83,7 @@ _INCLUDES = {
 _DEPS = {
     "carry_carve": ["//csrc/fsla:headers"],
     "carry_fetch": ["//csrc/fsla:headers"],
+    "carry_fold": ["//csrc/fsla:headers"],
     "carry_list": ["//csrc/fsla:headers"],
     "carry_plan": ["//csrc/fsla:headers"],
     "carry_skeleton": ["//csrc/fsla:headers"],

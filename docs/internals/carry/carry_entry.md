@@ -19,7 +19,7 @@ are the design's operands; which of them the built carry reads, and how, is the 
 WHAT A CARRY CTA DOES BEFORE IT READS ANYTHING THE PLAN'S GRID WRITES (`prologue`): the slots' barriers made -- a full and an empty `mbarrier` a
 (consumer, slot), the two folds' and the readout's, two slots each ([`../../lab/carry_roles.md`](../../lab/carry_roles.md)'s composed CTA; the rings'
 depths are NOT DESIGNED), a full one a (ring, slot) counted by its supply warp's lanes twice, each lane's copies landed and its stores released (`kFullArrivals`, 64), an empty one a (consumer, slot) by the consumer warpgroup's 128 threads -- the asynchronous
-proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 176, the readout down to 96, the supply
+proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its registers set once (the folds up to 184, the readout down to 80, the supply
 down to 64: [the supply's registers](carry_supply.md#registers)), then `griddepcontrol.wait` in every thread
 ([`dependency_wait`](../common/atoms/barrier.md#dependent-launch)), then the plan's record read (`read_plan`: the box, both tiles, the output line).
 EVERYTHING ELSE THE DESIGN'S CTA DOES READS THE PLAN: the box's state load at entry (the box's shape is the plan's), the tiles' lists (the range words
