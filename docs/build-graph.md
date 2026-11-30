@@ -5,11 +5,11 @@ sets and the hermetic CUDA toolkit), `.bazelrc` (the graph's settings), `.bazelv
 release and its digest), `bazel/` (the graph's machinery: its rules, the environment, the platform and the scripts its
 actions run) and `bazel/bazel` (the front door); each `BUILD.bazel` sits beside what it describes. The graph builds the
 extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs the checks ([below](#checks)).
-The landing gate is the whole graph less what needs a device (`bazel test --config=gate //...`, CI's and the merge queue's, on each landing's
-rebased range; `bazel test //:gate` is its checks' suite), and the
+The gate is the whole graph less what needs a device (`bazel test --config=gate //...`, CI's on each push to master;
+`bazel test //:gate` is its checks' suite), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
-([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate, `bazel test --config=gate //...` (the whole graph less what needs a device, built for sm_90a), through the graph, on a pull request, in the merge group and on a push to master (`.github/workflows/gate.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a device
+([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate, `bazel test --config=gate //...` (the whole graph less what needs a device, built for sm_90a), through the graph, on each push to master (`.github/workflows/gate.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a device
 action (`bazel build //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
 entry's bundle and the session's manifest, and its worker holds what the session's needs name -- the card to itself,
 the quiet lock, a clock where one is declared -- for the program it runs, which takes no lock. An instrument's record is a build target (`bazel build //measure:store_oracle_tier`,
@@ -144,7 +144,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   same objects and listings in every checkout, output base and executor.
 - ONE ARCHITECTURE SPEC A CARD: the library's transition writes `//bazel:cuda_archs` as
   `compute_90a:sm_90a`, one spec an architecture; a comma list is one spec, which compiles every card from the
-  lowest virtual architecture. A unit built on its own, outside the library (`bazel build //...`, the landing gate),
+  lowest virtual architecture. A unit built on its own, outside the library (`bazel build //...`, the gate),
   has no transition's value and compiles for the build's architectures (`//:archs`) instead.
 - THE INCLUDE ORDER IS SETUP.PY'S: the repository's headers, then CUTLASS's, then the generated headers (and the stamp,
   for the one unit that reads it), then torch's, Python's and the toolkit's, so a repository header wins any name
@@ -225,8 +225,8 @@ whose record is no iteration build.
 
 `bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
-tests; and `//:commit_checks`, the checks of the commit. The landing gate holds it and every other target the CPU
-workers can serve: the merge queue (fsla-devtools' `fsla_devtools.merge_queue`) runs `bazel test --config=gate //...` (`--keep_going` among its options)
+tests; and `//:commit_checks`, the checks of the commit. The gate holds it and every other target the CPU
+workers can serve: `bazel test --config=gate //...` (`--keep_going` among its options) runs it
 with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
 target skipped, since it runs in a GPU session) on each landing rebased onto the default branch, after its review, and fast-forwards the branch only
 when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
@@ -330,8 +330,8 @@ Each is a trap a setup like this falls into, and what avoids it (checked against
 names one).
 
 1. BZLMOD ONLY, PINNED: `MODULE.bazel` and its `MODULE.bazel.lock` are committed with `.bazelversion`; the gate
-   runs with `--lockfile_mode=error` (the merge queue's gate), so a dependency resolved differently from the
-   lock refuses the landing rather than drifts. The lock is a fixed point of its own extensions only if each computes
+   runs with `--lockfile_mode=error` (the gate config's), so a dependency resolved differently from the
+   lock refuses the gate rather than drifts. The lock is a fixed point of its own extensions only if each computes
    the same facts read back from it: rules_python's pip searches the indexes in parallel by default, and then ranks
    an index whose root page the lock's facts already hold (pypi.org) ahead of one it must fetch (the toolkit pin's
    torch index), so a new Bazel server, reading the lock, would look for torch on pypi.org, find no `+cu130` wheel and
@@ -425,7 +425,7 @@ names one).
     python3 bazel/bazel --bootstrap                                 # the pinned bazelisk, `bazel` linked to it
     bazel run //:init                                               # the machine's dev config and hooks
     bazel run //:dev_env                                            # this checkout's venv, which its hooks run from
-    bazel test //:gate                                              # every check the graph holds (the landing gate's)
+    bazel test //:gate                                              # every check the graph holds (the gate's)
     bazel build //:compile_commands                                 # the editor's .bazel/bin/compile_commands.json
     bazel test //:lane                                              # every test tier
     bazel run //:library                                            # the shipped build, in .bazel/bin/fsla_cu13/

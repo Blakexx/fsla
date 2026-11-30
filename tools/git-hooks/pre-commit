@@ -2,15 +2,14 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 #
-# THE COMMIT'S CHEAP CHECK, IN THE TREE (Blake, 2026-11-30: agents commit freely; the review runs once a pull request,
-# .github/workflows/review.yml, and the gate once a landing, in the merge queue). `core.hooksPath` points every checkout and every linked worktree here (`bazel run
+# THE COMMIT'S CHEAP CHECK, IN THE TREE (Blake, 2026-11-30: agents commit freely). `core.hooksPath` points every checkout and every linked worktree here (`bazel run
 # //:dev_env` wires it), so the check is a property of the tree rather than of one `.git` directory.
 #
 # It runs the content checks over the staged diff (fsla_devtools.tripwire: home paths, other people's emails, IPv4
 # addresses, credential formats, provider ids, ledger event ids, the private scratch repository's name): history is
 # public, so a line a public repository must not carry never enters it. The index is the commit's (GIT_INDEX_FILE).
-# The landing gate -- the whole graph less what needs a device (`bazel test --config=gate //...`, `//:gate`'s checks among it) -- is the
-# merge queue's, on each landing's rebased range (docs/build-graph.md#checks).
+# The gate -- the whole graph less what needs a device (`bazel test --config=gate //...`, `//:gate`'s checks among it) -- is
+# CI's on each push to master (docs/build-graph.md#checks).
 #
 # FAILING CLOSED IS THE POINT: no `bazel` refuses the commit rather than letting it through unchecked.
 set -euo pipefail

@@ -100,7 +100,7 @@ def link_packages() -> list[Path]:
 
 def wire_hooks(checkout: Path) -> None:
     """The commit hooks as a property of the checkout: `core.hooksPath` set per worktree to the tracked hooks (the
-    content checks; the gate is the merge queue's), and `fsla.venv` naming the checkout's own venv, which the graph's
+    content checks), and `fsla.venv` naming the checkout's own venv, which the graph's
     dev runs read, so no tool reaches the host's python. Refuses a checkout with no venv of its own."""
     venv = checkout_venv(checkout)
     if venv is None:
@@ -284,7 +284,7 @@ def cmd_check(a) -> int:
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)
     row(not readable or (hooks.stdout.strip() == "tools/git-hooks" and own is not None and named_venv(ROOT) == str(own)),
-        (f"commit hooks wired in {ROOT.name} (the content checks; the gate is the merge queue's), its venv {own}" if own
+        (f"commit hooks wired in {ROOT.name} (the content checks), its venv {own}" if own
          else f"{ROOT.name} has no venv of its own for its dev runs") if readable else
         f"{ROOT}: no git repository visible here; commits are made where it is",
         "bazel run //:dev_env" if readable and own is None else "bazel run //:init")

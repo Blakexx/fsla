@@ -8,7 +8,7 @@
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "csrc/third_party"}
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
-{"pinned_at": "7c87fa518055", "reviewed": true, "sha256": "814705d0ab9ae384", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "4409b56b63df0b05", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8f6511f10308972d", "target": "docs/build.md#wheels"}
 {"pinned_at": "77e36089b01f", "reviewed": true, "sha256": "", "target": "docs/internals/common/arm_switch.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "d95827705a80aedd", "target": "docs/internals/common/hardware.md#builds"}
