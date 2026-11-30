@@ -25,7 +25,10 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   MEASURED (no counters row of the supply's harness is written yet; owed with its device rows). The pitch is the row's bytes, 16-byte aligned for the
   16-byte copies; THE FOLD'S READS ([`carry_fold.md`](carry_fold.md#expand)) take a row's byte a lane, a load's four `t` lanes four tokens of a step:
   at the 288-byte pitch (72 words) tokens `2 t` would lie 16 words apart a `t` and meet two to a bank, so a fold slot lays a step's place
-  `8 a + 2 t + b` at row `8 a + 4 b + t` (`staged_row`), its four a row apart, 8 banks: conflict-free (the readout's reads NOT BUILT). (iii) A
+  `8 a + 2 t + b` at row `8 a + 4 b + t` (`staged_row`), its four a row apart, 8 banks: conflict-free. THE READOUT'S READS ([`carry_read.md`](carry_read.md#access)) take a reader's bytes by 8 rows `g` an
+  instruction, banks `8 g` apart at the pitch, so rows `g` and `g + 4` would meet: a READ slot's row `m` is TURNED (`staged_turn`: its 16-byte
+  pieces exchanged in pairs where `m`'s bit 2 is set, the supply's copies and the readout's loads XORing their offsets alike), its 8 rows of a load
+  on 16 banks: conflict-free; a fold slot's rows are not turned. (iii) A
   SLOT'S PLACES: the supply's `lay` stores at the data's ranks, the owner's one exception ([`carry_list.md`](carry_list.md#lay)); the slot's close
   reads 32 consecutive places an instruction (a lane's two tokens' rows, from which the value lines and staged rows are copied):
   conflict-free. (iv) THE SLOT'S WORD: one lane's store, a

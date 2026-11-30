@@ -6,8 +6,9 @@
 // (the grid is those CTAs, so the output is their boxes' readout), the operands the bundle's contract (a masked level's byte zero where its mask bit is,
 // random elsewhere; random scales and bf16 values). The host forms the state as of each window's start from every token's bf16 coefficient in double,
 // rounds it to the image's bf16, and reads it out by each reader's bf16 coefficient (the kernel's rounding: the bytes' product times the scales' product,
-// one rounding, then bf16), comparing `num` and `den` within bf16's rounding and the sums' order. ROWS: three plans checked (4 windows), the design
-// plan timed over the whole grid (256 windows).
+// one rounding, then bf16), comparing `num` and `den` within bf16's rounding and the sums' order. ROWS: four plans checked (4 windows), the design
+// plan timed over the whole grid (256 windows), and its stamped twin (the lab's warpline stamps: every warp's launch entry and exit), read by
+// `lab trace`.
 // TIMELINE: the supply lists and copies; a readout warp waits a read slot, forms its readers' scales, expands its first k-step's A, then a k-step's two
 // steps (the image's 64 channels, the den's 8 columns) and the next k-step's A under them, the slot's adds after its last; live a readout thread's 36
 // sums, 8 of A, its readers' scales and the tile's facts.
@@ -29,12 +30,56 @@ using Bt = ::denseref::arch::BuildTag<::denseref::arch::Build{900}>;
 //: FIXED by the check: the first CTAs' boxes are read out and compared
 constexpr int kChecked = 4;
 
+//: THE STAMPS' SITES (warpline's phase sites): a warp's launch entry and exit
+constexpr uint32_t kSites = 0xc000u, kEntry = 0, kExit = 1;
+//: the traced row's rows, a device symbol so no role holds its address across its loops
+__device__ unsigned long long* g_rows;
+
+//: THE CTA, its stamped variant (`TRACE`) marking every warp's launch entry and exit -- each mark's row bound where it is made, so no register
+//: crosses a role's body (a readout's mark a window, bound in its loop, spills the readout's 80: the build's)
+//: A WARP'S ROW BOUND from an opaque thread index (`Trace::bind`'s, made here): the roles' own lane and warp facts are formed apart from it, so none
+//: is held across the roles from the entry's mark (held, they spill the supply's 64)
+template <bool TRACE>
+__device__ __forceinline__ void bound(lab::Trace<TRACE>& tr, uint32_t after) {
+  if constexpr (TRACE) {
+    const int thread = ::denseref::ops::opaque(static_cast<int>(threadIdx.x));
+    tr.row.to = reinterpret_cast<warpline::Entry*>(
+        g_rows + static_cast<long long>(blockIdx.x * (ce::kThreads / 32) + thread / 32) * lab::Trace<true>::kRow + 32);
+    tr.row.n = after;
+    tr.row.mine = (thread & 31) == 0;
+  }
+}
+
+//: THE STAMPED VARIANT'S CLOCK, `WarpSpan`'s words stored as read (`end` 0 the start, 1 the end) by an opaque thread index: a start held across the
+//: roles spills the supply's 64 beside the stamps
+__device__ __forceinline__ void clocked(long long* times, int end) {
+  const long long t = clock64();
+  const int thread = ::denseref::ops::opaque(static_cast<int>(threadIdx.x));
+  if ((thread & 31) == 0) times[2 * (blockIdx.x * (ce::kThreads / 32) + thread / 32) + end] = t;
+}
+
+template <bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
-  carry::NoTrace tr;
-  lab::WarpSpan clock;
-  clock.start();
-  carry::carry_cta<Bt, 2>(a, tr);
-  clock.stop(times);
+  {
+    lab::Trace<TRACE> tr;
+    bound(tr, 0);
+    tr.mark(warpline::kPhaseBegin, kSites + kEntry);
+  }
+  carry::NoTrace none;
+  if constexpr (TRACE) {
+    clocked(times, 0);
+    carry::carry_cta<Bt, 2>(a, none);
+    clocked(times, 1);
+  } else {
+    lab::WarpSpan clock;
+    clock.start();
+    carry::carry_cta<Bt, 2>(a, none);
+    clock.stop(times);
+  }
+  lab::Trace<TRACE> tr;
+  bound(tr, lab::kMarkEntries);
+  tr.mark(warpline::kPhaseBegin, kSites + kExit);
+  tr.close(0);
 }
 
 float bf16_round(float x) {
@@ -65,7 +110,7 @@ struct Cell {
 int main(int argc, char** argv) {
   using namespace carry_read;
   lab::Bench b(argc, argv);
-  for (const char* k : {"carry_read::timed\\("}) {
+  for (const char* k : {"carry_read::timed<\\(bool\\)0>\\(", "carry_read::timed<\\(bool\\)1>\\("}) {
     b.expect(k, "HGMMA", ">=", 1);
     b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
     //: the folds' slot issues under their count's exits and the block's switch (carry_fold.md#steps); the readout's forms and lines' switches
@@ -75,10 +120,18 @@ int main(int argc, char** argv) {
     b.exempt(k, "a wgmma kernel's budget divisor is owed with the hopper counters model; the readout's line is carry_read.md#budget");
   }
   //: the supply's loops and the slots' waits (carry_supply's), the folds' and the readout's slot loops
-  b.expect("carry_read::timed\\(", "LOOP_CONVERGENCE", "<=", 190);
+  b.expect("carry_read::timed<\\(bool\\)", "LOOP_CONVERGENCE", "<=", 190);
+  //: its traced row runs under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8, kCh = 64;
-  auto run_call = [&](const Cell& c, int windows, bool checked, const std::string& name) {
+  //: the traced row's rows: a row a warp of every CTA an SM
+  unsigned long long* trace_rows;
+  const size_t trace_words = static_cast<size_t>(b.sms) * (ce::kThreads / 32) * lab::Trace<true>::kRow;
+  LAB_CHECK(cudaMalloc(&trace_rows, trace_words * 8));
+  LAB_CHECK(cudaMemset(trace_rows, 0, trace_words * 8));
+  LAB_CHECK(cudaMemcpyToSymbol(g_rows, &trace_rows, sizeof(trace_rows)));
+  auto run_call = [&](const Cell& c, int windows, bool checked, bool traced, const std::string& name) {
     const int ctas = (kWidth / c.box[0]) * (kWidth / c.box[1]);
     const int tokens = windows * 1024, words = tokens / 32;
     std::mt19937 rng(20261129);
@@ -169,12 +222,13 @@ int main(int argc, char** argv) {
     a.num = static_cast<float*>(dnum);
     a.den = static_cast<float*>(dden);
     const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);
-    LAB_CHECK(cudaFuncSetAttribute(timed, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
+    auto kernel = traced ? timed<true> : timed<false>;
+    LAB_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
     const dim3 grid(static_cast<unsigned>(checked ? std::min(ctas, kChecked) : std::min(ctas, b.sms)));
     auto launch = [&] {
       LAB_CHECK(cudaMemsetAsync(dnum, 0, lines * kCh * 4));
       LAB_CHECK(cudaMemsetAsync(dden, 0, lines * 4));
-      timed<<<grid, ce::kThreads, bytes>>>(a, b.times);
+      kernel<<<grid, ce::kThreads, bytes>>>(a, b.times);
     };
     launch();
     LAB_CHECK(cudaDeviceSynchronize());
@@ -248,16 +302,27 @@ int main(int argc, char** argv) {
     const lab::Samples cycles = b.variant(launch,
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);
+    if (traced) {
+      //: the roles a warp, the folds' 8, the readout's 4, the supply's 4; CTA 0 and the middle one stamped
+      std::vector<std::string> roles;
+      for (int w = 0; w < ce::kThreads / 32; ++w) roles.push_back(w < 8 ? "fold" : w < 12 ? "readout" : "supply");
+      const std::vector<std::pair<uint32_t, std::string>> legend = {
+          {kSites + kEntry, "entry"}, {kSites + kExit, "exit"}};
+      std::vector<int> stamped = {0};
+      if (grid.x > 1) stamped.push_back(static_cast<int>(grid.x) / 2);
+      b.trace(name, trace_rows, ce::kThreads / 32, stamped, roles, legend);
+    }
   };
   //: the design cell's plan: the read tile 32 x 4, its inner level 4 digits (the narrow form)
   const Cell design{{32, 16}, {4, 16}, {32, 4}, 0, 1};
-  run_call(design, 4, true, "the design plan (read tile 32 x 4, the narrow form), the outputs checked");
+  run_call(design, 4, true, false, "the design plan (read tile 32 x 4, the narrow form), the outputs checked");
   //: the wide form: the read tile 4 x 16, a k-step's leaves along level 1; the fold tile 16 x 16 (two blocks a fold)
-  run_call(Cell{{32, 16}, {16, 16}, {4, 16}, 0, 1}, 4, true, "read tile 4 x 16 (the wide form), the outputs checked");
+  run_call(Cell{{32, 16}, {16, 16}, {4, 16}, 0, 1}, 4, true, false, "read tile 4 x 16 (the wide form), the outputs checked");
   //: a narrow outer level: the box 2 x 256, the read tile 2 x 64 (level 0's two digits staged from the word that holds them)
-  run_call(Cell{{2, 256}, {2, 32}, {2, 64}, 0, 1}, 4, true, "box 2 x 256, read tile 2 x 64 (a narrow outer level), the outputs checked");
+  run_call(Cell{{2, 256}, {2, 32}, {2, 64}, 0, 1}, 4, true, false, "box 2 x 256, read tile 2 x 64 (a narrow outer level), the outputs checked");
   //: an inner level of one digit: the read tile 32 x 1, its leaves along level 0
-  run_call(Cell{{32, 16}, {4, 16}, {32, 1}, 0, 1}, 4, true, "read tile 32 x 1 (level 1 one digit), the outputs checked");
-  run_call(design, 256, false, "the design plan, the whole grid");
+  run_call(Cell{{32, 16}, {4, 16}, {32, 1}, 0, 1}, 4, true, false, "read tile 32 x 1 (level 1 one digit), the outputs checked");
+  run_call(design, 256, false, false, "the design plan, the whole grid");
+  run_call(design, 256, false, true, "the design plan, the whole grid, the launch's two edges stamped");
   return 0;
 }

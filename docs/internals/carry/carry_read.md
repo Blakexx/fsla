@@ -41,10 +41,12 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   plan whose record chose f16 takes the switch's trap.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the line and the form chosen once; a window behind the folds' image (`kImageReadyId`),
   its read tiles' slots in order, a slot released after its adds' places are read, the image after the window's last slot (`kImageReadId`).
-- <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at a
-  288-byte pitch (72 words, 8 mod 32) rows `g` and `g + 4` share banks, so each staged load is TWO WAVEFRONTS at any order of the slot's rows (the
-  8 rows of an instruction fall in 4 bank classes); a conflict-free pitch (304) takes the read ring a kilobyte the tenants do not have (225 of
-  227 KB). The steps' B: 16 wavefronts the image's rows, 2 the den plane's, a k-step.
+- <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the
+  288-byte pitch (72 words, 8 mod 32) rows `g` and `g + 4` would share banks at any order of the slot's rows (the 8 rows fall in 4 bank classes),
+  so a READ SLOT'S ROWS ARE TURNED (`staged_turn`, [`carry_form.md`](carry_form.md#access)): row `m`'s 16-byte pieces exchanged in pairs where
+  `m`'s bit 2 is set, the supply's copies and the readout's loads XORing their offsets alike. A load's 8 rows then sit on 16 banks: each staged
+  load ONE WAVEFRONT (a reader's bytes of a load lie in one piece: the wide form's 16 leaves are one 16-byte piece of the inner level, a narrow
+  level's bytes one word). The steps' B: 16 wavefronts the image's rows, 2 the den plane's, a k-step.
 - <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R74 at the harness's build,
   [`carry_entry.md`](carry_entry.md#prologue)): 36 sums (32 and the den step's 4), 8 of A, its readers' scales and biases, the tile's facts.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions): A K-STEP, WIDE about 48 --
@@ -52,12 +54,17 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   descriptors' moves to uniform registers, the commit, the wait, the descriptors' adds); NARROW about 40 (addresses 6, loads 4, no unpack). A SLOT
   about 95: its wait, word and release about 10, its readers' scales 8, the unread expansion about 35, the adds about 32 (two places, two rows'
   addresses, 16 vector adds and 2 den adds). THE TENSOR FLOOR a k-step 32 cycles (the 64-column step) and the 8-column step's (unmeasured). ITS
-  WAVEFRONTS a k-step a warpgroup: the staged loads' 48 (wide) or 32 (narrow) and the steps' 18 -- 66 or 50 against the step's tensor cycles:
-  THE SHARED-MEMORY PORT BINDS THE READOUT'S STEP ALONE, a finding for the climb (the pitch above).
-  PRICED FROM ITS SASS (the harness's build, a loop body by pairs of k-steps): A K-STEP ABOUT 50 (wide: 6 shared loads, 8 unpacks (a
-  mask or a shift each), 8 `IMAD`, 8 `FFMA`, 4 packs, the steps' edges and their descriptors on the uniform path) and 43 (narrow: 4 loads, no unpack), 1.03
-  and 1.08 times; A SLOT ABOUT 145 -- its head about 52 (the wait, the word, the scales, the first expansion), its adds about 57 (18 vector and
-  den adds, a row's lines about 13, the row groups' votes), its loop's tail 11, and the unread expansion about 25 -- against its line of 95,
-  1.53 times; THE LINE RESTATED with its causes (section 32.2: a reader's two output lines about 13 a row against the line's 5; the row groups'
-  votes; the head's addresses, [`budgets.md`](../tools/budgets.md#prices)) ABOUT 127, 1.14 times. At the design plan (8 k-steps a slot) a
-  slot's share is about 18 instructions a k-step.
+  WAVEFRONTS a k-step a warpgroup ([the access table](#access)): the staged loads' 24 (wide) or 16 (narrow) and the steps' 18 -- 42 or 34
+  against about 40 tensor cycles.
+  PRICED FROM ITS SASS (the harness's build, a loop body by pairs of k-steps): A K-STEP ABOUT 56 (wide: 6 shared loads, 8 unpacks, 8 `IMAD`,
+  8 `FFMA`, 4 packs, the rows' turns, the steps' edges and their descriptors on the uniform path) and 48 (narrow: 4 loads, no unpack); THE
+  LINES RESTATED with their cause (the turns: an XOR an address, about 4 a k-step, [`budgets.md`](../tools/budgets.md#prices)) 52 and 44,
+  1.07 and 1.08 times. A SLOT ABOUT 155 -- its head about 57 (the wait, the word, the scales, the first expansion), its adds about 57 (18
+  vector and den adds, a row's lines about 13, the row groups' votes), its loop's tail 12, and the unread expansion about 28 -- against its line
+  of 95, 1.6 times; THE LINE RESTATED with its causes (section 32.2: a reader's two output lines about 13 a row against the line's 5; the row
+  groups' votes; the head's addresses and turns, [`budgets.md`](../tools/budgets.md#prices)) ABOUT 131, 1.18 times. At the design plan
+  (8 k-steps a slot) a slot's share is about 19 instructions a k-step. ITS WARPLINE REGION: the part harness's stamped row
+  ([`../../lab/carry_read.md`](../../lab/carry_read.md)), the launch's span from every warp's entry to its exit, a window the span over the
+  call's windows; its floor band, warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS: every thread of a reader's four adds its den step's
+  column (three of them exact zeros) at the reader's den word, one instruction a row group, rather than a predicated add (a branch and a
+  convergence region an add): the three zero adds land in the same 32-byte sector as the den's; their cost on the adds' stream is NOT MEASURED.

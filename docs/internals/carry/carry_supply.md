@@ -43,7 +43,7 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
 - <a id="copies"></a>THE COPIES, a lane a token, the slot's first 32 tokens and, past 32, its next 32 (two compiled forms, so no copy
   holds a branch on the count; a pad place is place 0, a real row, so its value line's and bytes' copies are unpredicated and land in a row
   past the count, and only a scale's copy is predicated on the count, the pad's a zero store): a fold slot's value lines ([`carry_values.md`](carry_values.md#copies), the token's row its line) and every slot's
-  staged rows (`copy_staged`): A LEVEL AT A TIME, its facts the table's and its copy's kind the warp's, a branch a level -- the token's
+  staged rows (`copy_staged`; a read slot's row turned for the readout's loads, [`carry_form.md`](carry_form.md#access)): A LEVEL AT A TIME, its facts the table's and its copy's kind the warp's, a branch a level -- the token's
   bytes on the tile's digits by a 4-, 8- or 16-byte copy a chunk and the row's scale by a 4-byte one; A PAD PLACE's scale (past the count to
   the next 32) is a zero store, not a copy, so its coefficients are zero, the pad the consumers step over (ruled: zero bytes in its pad places), and
   a slot's stores are fenced to the asynchronous proxy before its arrivals; on a fold ring a place's row is `staged_row`'s

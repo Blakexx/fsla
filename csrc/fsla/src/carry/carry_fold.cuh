@@ -338,7 +338,7 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
 //: plan's cap holds a fold tile at a fold's 256 leaves (carry_work.h's `fold_cap`)
 //: FIXED by the fold's compiled forms, no card's fact: one block a tile (0), two with the second's rows on level 1 (1) or level 0 (2)
 constexpr int kFoldForms = 3;
-//: THE LARGEST FOLD TILE THE FORMS HOLD, a share of two blocks a fold: the plan's fact (`kCarryFoldTileMost`) the launch refuses a cap past
+//: THE LARGEST FOLD TILE THE FORMS HOLD, a share of two blocks a fold: the plan's fact (`kCarryFoldTileMost`)
 static_assert(kFolds * 2 * kStepM == plan::kCarryFoldTileMost,
               "the plan's largest fold tile is the fold's compiled forms' largest");
 static_assert(

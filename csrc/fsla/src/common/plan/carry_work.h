@@ -161,7 +161,7 @@ struct CarryForm {
 };
 
 //: FIXED by the carry fold's compiled forms, no card's fact: THE LARGEST FOLD TILE THEY HOLD, in leaves (a share of at most two 64-leaf blocks a fold
-//: warpgroup; carry_fold.cuh asserts it), the one fact a launch refuses a form's cap past -- see docs/internals/common/plan/carry_work.md#fold-cap
+//: warpgroup; carry_fold.cuh asserts it), the one fact the carry's launch is to refuse a form's cap past -- see docs/internals/common/plan/carry_work.md#fold-cap
 inline constexpr int kCarryFoldTileMost = 256;
 
 //: THE RULED PARTS OF THE FORM: the light supply's staged layout, the square mapping, a fold tile within a fold warpgroup's half of the budget; the mask's form is the

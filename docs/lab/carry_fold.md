@@ -27,6 +27,6 @@ most 104); the loops' convergence regions at most 190 (`LOOP_CONVERGENCE`); the 
 NOT RUN: no H100 row exists (`bazel build //measure/lab:carry_fold.store`, about 5 to 8 minutes). PREDICTED, before a run, from the SASS
 prices: at the design plan a fold's window is its 4 tiles of about 62 listed tokens, 4 steps each -- 16 issues of about 85, 4 slots of
 about 20 and a publish of about 197: about 1,640 warp instructions a fold warp, two fold warps a scheduler, so about 3,300 issue cycles a
-window, beside the supply's 3,000 to 4,000 ([`carry_supply`](carry_supply.md)) and, with the readout built, its 3,900 a readout warp on each
-scheduler ([`carry_read`](carry_read.md)): a window of a CTA 7,500 to 9,500 cycles, issue-bound; the tensor pipe's 32 fold issues' 32 cycles each
+window, beside the supply's 3,000 to 4,000 ([`carry_supply`](carry_supply.md)) and, with the readout built, its 4,300 a readout warp on each
+scheduler ([`carry_read`](carry_read.md)): a window of a CTA 8,000 to 10,000 cycles, issue-bound; the tensor pipe's 32 fold issues' 32 cycles each
 about 1,000. Every image entry of the 3 checked plans within its room.

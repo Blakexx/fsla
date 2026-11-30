@@ -29,9 +29,10 @@ NOT BUILT against this one.
   expanded from the staged bytes into register A, stepped on the image's rows and on its den plane (an 8-column step: the readout's den, the
   build's form) over the read tile's leaves, two compiled forms by the inner level's tile width, the sums added from registers on the fp32 line
   -- its part harness written, checking `num` and `den` against the oracle's readout ([`lab/carry_read.md`](../lab/carry_read.md)). ITS SASS
-  PRICE a k-step about 50 warp instructions (the wide form) and 43 (the narrow) against lines of 48 and 40, 1.03 and 1.08 times; a slot about
-  145 against 95 restated to about 127 with its causes, 1.14 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
-  the readout's 80 registers (R0 to R74). THE f16 LINE IS NOT BUILT (its bound is not): a plan that chooses it takes the readout's trap.
+  PRICE a k-step about 56 warp instructions (the wide form) and 48 (the narrow) against lines of 48 and 40 restated to 52 and 44 with the
+  read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
+  1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
+  the readout's 80 registers (R0 to R76). THE f16 LINE IS NOT BUILT (its bound is not): a plan that chooses it takes the readout's trap.
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
@@ -207,12 +208,13 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   into registers to expand them anyway"). BUILT, NOT RUN ([`carry_fold.md`](../internals/carry/carry_fold.md)).
 - <a id="readout-form"></a>THE READOUT'S OPERANDS (RULED 2026-11-29; Blake: "thats why i am saying we change readout
   to have image on B."): THE IMAGE IS B, the state the folds publish, in shared memory by descriptor; THE COEFFICIENTS
-  ARE REGISTER A, the readers on M, expanded in the readout warpgroup's registers -- so the readout is tensor-bound,
-  32 tensor cycles against 16 of shared memory a step, and no coefficient touches shared memory. The read side's
+  ARE REGISTER A, the readers on M, expanded in the readout warpgroup's registers -- so the readout's step is 32 tensor cycles against 16
+  wavefronts of the image's B, and no coefficient touches shared memory (the build adds its staged bytes' loads and the den step's B: 42 wavefronts a
+  k-step at the wide form, 34 at the narrow, against about 40 tensor cycles, [`carry_read.md`](../internals/carry/carry_read.md#access)). The read side's
   coefficient form (RULED 2026-11-14, chosen by measurement): a reader's byte on its digit multiplied into its
   coefficients, or applied to its sums after the step: the build multiplies every byte into the coefficients. BUILT, NOT RUN
-  ([`carry_read.md`](../internals/carry/carry_read.md)): its staged loads are two wavefronts each at the slots' 288-byte pitch, so the
-  shared-memory port, not the tensor pipe, binds its step (MEASURED BY ITS ACCESS TABLE, not on a card: [`carry_read.md`](../internals/carry/carry_read.md#access)).
+  ([`carry_read.md`](../internals/carry/carry_read.md)): its staged loads are one wavefront each, a read slot's rows turned for them
+  ([`carry_read.md`](../internals/carry/carry_read.md#access): by its access table, not measured on a card).
 - <a id="output-adds"></a>THE OUTPUT'S ADDS ARE ISSUED BY THE READOUT (TO TRY FIRST; Blake, 2026-11-29: "probably the
   first thing to try"): the readout's warps add their sums straight from registers at the readers' output lines, each
   warp owning whole channel spans so an add is a full 32-byte sector (`red` of 2 or 4 values); NO PANEL AND NO DRAIN

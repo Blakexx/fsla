@@ -92,7 +92,8 @@ int main(int argc, char** argv) {
   b.expect(k, "LOOP_CONVERGENCE", "<=", 190);
   //: the tracer's count, a slot's add by a warp's lane 0 inside the fold's loop
   b.expect(k, "STEP_GLOBAL", "<=", 6);
-  b.expect(k, "BSSY", "<=", 104);
+  //: the folds' issue switches and exits, the readout's form and line switches and its row groups' votes, the tracer's lane-0 adds
+  b.expect(k, "BSSY", "<=", 108);
   b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
   b.exempt(k, "the carry's skeleton: the supply, the folds and the readout built; their budgets are their pages'");
   if (b.expect_only) return 0;

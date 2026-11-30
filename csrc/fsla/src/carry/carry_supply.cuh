@@ -233,12 +233,14 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
   const int lane = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
   const ops::SmemAddr to =
       staged + static_cast<ops::SmemAddr>((kFold ? staged_row(lane) : lane) * kStagedRow);
+  //: a read slot's row turned for the readout's loads (a lane's two rows 32 apart share it); a fold slot's not
+  const std::uint32_t turn = kFold ? 0u : static_cast<std::uint32_t>(staged_turn(lane));
 #pragma unroll 1
   for (int l = 0; l < a.levels; ++l) {
     const ops::SmemAddr d = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
     const uint4 planes = ops::load_shared_u128(d), fact = ops::load_shared_u128(d + 16);
     const void* const bytes = address_of(planes.x, planes.y);
-    const ops::SmemAddr into = to + fact.y;
+    const ops::SmemAddr into = to + (fact.y ^ turn);
     if (fact.z == 0) {
       level_copies<4, kTwo>(into, bytes, fact.x, row);
     } else if (fact.z == kKindEight) {
@@ -246,11 +248,12 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
     } else {
 #pragma unroll 1
       for (std::uint32_t c = 0; c < fact.z; ++c) {
-        level_copies<16, kTwo>(into + 16 * c, ops::gather_ptr(bytes, 16 * c), fact.x, row);
+        level_copies<16, kTwo>(to + ((fact.y + 16 * c) ^ turn), ops::gather_ptr(bytes, 16 * c),
+                               fact.x, row);
       }
     }
-    scale_copies<kTwo>(to + static_cast<ops::SmemAddr>(kStagedScalesAt + 4 * l),
-                       address_of(planes.z, planes.w), row, lane, count);
+    scale_copies<kTwo>(to + ((kStagedScalesAt + 4 * l) ^ turn), address_of(planes.z, planes.w), row,
+                       lane, count);
   }
 }
 

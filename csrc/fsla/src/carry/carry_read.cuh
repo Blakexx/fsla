@@ -49,11 +49,11 @@ __device__ __forceinline__ void hold(ReadSums<kN>& s) {
   for (int i = 0; i < kDenAccumulators; ++i) ops::step_hold(s.den[i]);
 }
 
-//: A READ TILE AS A READOUT THREAD HOLDS IT: its first reader's staged bytes in a slot on the tile's inner level (the lane's first leaf's) and outer
-//: level (the tile's narrow levels' shift folded in), the inner level's tile bits, the k-steps, and the two steps' descriptors at the tile's first
-//: k-step -- see docs/internals/carry/carry_read.md#tile
+//: A READ TILE AS A READOUT THREAD HOLDS IT: its first reader's staged row in a slot and that row's turn, the tile's inner level's place (the lane's
+//: first leaf's byte apart: `t2`) and its outer level's (the tile's narrow levels' shift folded in), the inner level's tile bits, the k-steps, and the
+//: two steps' descriptors at the tile's first k-step -- see docs/internals/carry/carry_read.md#tile
 struct ReadTile {
-  std::uint32_t inner, outer;
+  std::uint32_t row, turn, inner, outer, t2;
   int bits, steps;
   std::uint64_t image, den;
 };
@@ -67,14 +67,15 @@ __device__ __forceinline__ int staged_at(const Place& p, int tile, int l) {
 //: INNER is the tile's last level of 2 digits or more, OUTER the other (a 1-digit outer level's digit is 0 at every leaf); depth 2
 __device__ __forceinline__ ReadTile read_tile_of(const Place& p, int tile, ops::SmemAddr base) {
   const int thread = static_cast<int>(threadIdx.x) & (kGroup - 1), lane = thread & 31;
-  const int row = (kWarpRows * (thread / 32) + (lane >> 2)) * kStagedRow, t = lane & 3;
+  const int m = kWarpRows * (thread / 32) + (lane >> 2), t = lane & 3;
   const bool last = p.read.bits[1] >= 1;
   ReadTile f{};
+  f.row = static_cast<std::uint32_t>(m * kStagedRow);
+  f.turn = static_cast<std::uint32_t>(staged_turn(m));
   f.bits = last ? p.read.bits[1] : p.read.bits[0];
-  f.inner = static_cast<std::uint32_t>(row + (last ? staged_at(p, tile, 1) : staged_at(p, tile, 0))
-                                       + ((2 * t) & ((1 << f.bits) - 1)));
-  f.outer =
-      static_cast<std::uint32_t>(row + (last ? staged_at(p, tile, 0) : staged_at(p, tile, 1)));
+  f.inner = static_cast<std::uint32_t>(last ? staged_at(p, tile, 1) : staged_at(p, tile, 0));
+  f.outer = static_cast<std::uint32_t>(last ? staged_at(p, tile, 0) : staged_at(p, tile, 1));
+  f.t2 = static_cast<std::uint32_t>((2 * t) & ((1 << f.bits) - 1));
   f.steps = 1 << (p.read.leaf_bits - 4);
   const int first = tile << p.read.leaf_bits;
   f.image =
@@ -85,7 +86,7 @@ __device__ __forceinline__ ReadTile read_tile_of(const Place& p, int tile, ops::
   return f;
 }
 
-//: A READER'S SLOT FACTS, a thread's two readers' (rows `g`, `g + 8`): its scales' product, its bias, and in the narrow form its inner bytes
+//: A READER'S SLOT FACTS, a thread's two readers' (rows `g`, `g + 8`, one turn): its scales' product, its bias, and in the narrow form its inner bytes
 template <bool kWide>
 struct ReadFacts {
   float s[2], bias[2];
@@ -98,18 +99,15 @@ constexpr int kSecondReader = kHalfRows * kStagedRow;
 template <bool kWide>
 __device__ __forceinline__ ReadFacts<kWide> read_facts(const ReadTile& f, ops::SmemAddr slot) {
   ReadFacts<kWide> r{};
-  const int lane = static_cast<int>(threadIdx.x) & 31;
-  const ops::SmemAddr row =
-      slot
-      + static_cast<ops::SmemAddr>((kWarpRows * ((threadIdx.x & (kGroup - 1)) / 32) + (lane >> 2))
-                                   * kStagedRow);
+  const ops::SmemAddr row = slot + f.row;
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
-    const uint2 both = ops::load_shared_u64(row + k * kSecondReader + kStagedScalesAt);
+    const uint2 both = ops::load_shared_u64(row + (kStagedScalesAt ^ f.turn) + k * kSecondReader);
     r.s[k] = __uint_as_float(both.x) * __uint_as_float(both.y);
     r.bias[k] = -kMagic * r.s[k];
     if constexpr (!kWide) {
-      const std::uint32_t u = ops::load_shared_u16(slot + f.inner + k * kSecondReader);
+      const std::uint32_t u =
+          ops::load_shared_u16(row + ((f.inner + f.t2) ^ f.turn) + k * kSecondReader);
       r.inner[k][0] = u & 0xFFu;
       r.inner[k][1] = u >> 8;
     }
@@ -129,21 +127,23 @@ __device__ __forceinline__ void read_expand(const ReadTile& f, const ReadFacts<k
   for (int k = 0; k < 2; ++k) {
     std::uint32_t in[4], out[2];
     if constexpr (kWide) {
-      //: a k-step's 16 leaves along the inner level: the lane's two pairs 8 bytes apart, one outer digit
-      const ops::SmemAddr at = slot + f.inner
-                               + static_cast<ops::SmemAddr>(k16 & ((1 << f.bits) - 1))
-                               + k * kSecondReader;
+      //: a k-step's 16 leaves along the inner level, one 16-byte piece of it: the lane's two pairs 8 bytes apart, one outer digit
+      const ops::SmemAddr row = slot + f.row + k * kSecondReader;
+      const ops::SmemAddr at =
+          row + ((f.inner + static_cast<std::uint32_t>(k16 & ((1 << f.bits) - 1))) ^ f.turn) + f.t2;
       const std::uint32_t lo = ops::load_shared_u16(at), hi = ops::load_shared_u16(at + 8);
       in[0] = lo & 0xFFu, in[1] = lo >> 8, in[2] = hi & 0xFFu, in[3] = hi >> 8;
       out[0] = out[1] = ops::load_shared_u8(
-          slot + f.outer + static_cast<ops::SmemAddr>(k16 >> f.bits) + k * kSecondReader);
+          row + ((f.outer + static_cast<std::uint32_t>(k16 >> f.bits)) ^ f.turn));
     } else {
       //: the inner digits the slot's (the lane's pair at every k-step), two outer digits
       in[0] = in[2] = r.inner[k][0];
       in[1] = in[3] = r.inner[k][1];
-      const ops::SmemAddr at = slot + f.outer + k * kSecondReader;
-      out[0] = ops::load_shared_u8(at + static_cast<ops::SmemAddr>((k16 + 2 * t) >> f.bits));
-      out[1] = ops::load_shared_u8(at + static_cast<ops::SmemAddr>((k16 + 2 * t + 8) >> f.bits));
+      const ops::SmemAddr row = slot + f.row + k * kSecondReader;
+      out[0] = ops::load_shared_u8(
+          row + ((f.outer + static_cast<std::uint32_t>((k16 + 2 * t) >> f.bits)) ^ f.turn));
+      out[1] = ops::load_shared_u8(
+          row + ((f.outer + static_cast<std::uint32_t>((k16 + 2 * t + 8) >> f.bits)) ^ f.turn));
     }
 #pragma unroll
     for (int q = 0; q < 4; ++q) {

@@ -59,6 +59,14 @@ __host__ __device__ constexpr int staged_row(int k) {
 static_assert(staged_row(0) == 0 && staged_row(1) == 4 && staged_row(2) == 1 && staged_row(9) == 12
                   && staged_row(15) == 15 && staged_row(47) == 47,
               "a step's places a bijection on its rows");
+
+//: A READ SLOT'S STAGED ROW `m`'S TURN: its bytes' 16-byte pieces exchanged in pairs (an XOR of the offset) where `m`'s bit 2 is set, so the readout's
+//: 8 rows of a load (`g`, its banks `8 g` apart at the 288-byte pitch) meet on no bank -- see docs/internals/carry/carry_form.md#access
+__host__ __device__ constexpr int staged_turn(int m) { return (m & 4) << 2; }
+
+static_assert(staged_turn(3) == 0 && staged_turn(4) == 16 && staged_turn(13) == 16
+                  && kStagedRow % 32 == 0,
+              "a turn exchanges a row's pieces within it");
 //: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tenant
 constexpr int kAlign = 1024;
 
