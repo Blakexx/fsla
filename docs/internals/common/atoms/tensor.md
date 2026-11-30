@@ -4,7 +4,7 @@ Mirrors `csrc/fsla/src/common/atoms/tensor.cuh`, a concern of the baseline opera
 PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. The producer's projection calls
 `step_k` ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)); the rest are the carry's
 ([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), built and not run on a device; the
-forms are the lab's, measured there (`../../../`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)), and the
+forms are the lab's, measured there (carry_token, record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`), and the
 lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an instruction has one definition.
 
 - <a id="operand"></a>`step_operand(a, lbo, sbo)`, `step_operand_lines(line, lbo, sbo)`: a step's shared-memory
@@ -17,10 +17,10 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   values in a contiguous 128 bytes -- a token's value line as it lies in global memory -- read through the
   descriptor's 128-byte swizzle, under which a row's eight 16-byte pieces lie turned by the row's own address bits
   (piece `j` at `j ^ ((row >> 7) & 7)`). It is the layout an asynchronous copy fills cheaply: an instruction moves
-  whole rows at both ends, in any order within a row (`../../../`value_fetch` (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)).
+  whole rows at both ends, in any order within a row (value_fetch, record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`).
   THE OPERAND STARTS ON A 1,024-BYTE BOUNDARY: the descriptor's base offset is left zero, and the lab reads rows at
   a boundary only. The layout is read off the vendor's public library, and the lab holds it: A STEP COMPUTES FROM SUCH
-  ROWS WHAT IT COMPUTES FROM BRICKS, in the same 27.6 cycles (`../../../`step_swizzle` (record `data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json`)).
+  ROWS WHAT IT COMPUTES FROM BRICKS, in the same 27.6 cycles (step_swizzle, record `data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json`).
   `step_group_piece(at, m)`: the same place in row `m` of an 8-row group, `at` the group's first row's piece: a row on an 8-row
   boundary has no turn of its own, so row `m`'s is `m`, an XOR and a displacement of `at` for a constant `m` (the carry's value
   lines, [`../../carry/carry_values.md`](../../carry/carry_values.md#copies)).
@@ -59,4 +59,4 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   bytes, 8 rows an atom of 1,024 bytes (the descriptor's stride, 64 lines), the K offset unused under the swizzle (1),
   layout type 1 at bit 62; a step's K slice is the atom's address plus 32 bytes a k16 step. It is what lets the projection's operands be staged by one thread's tensor copy
   ([`projection_tile`](../../../lab/projection_tile.md)) where one warp's `cp.async` binds at ~9 bytes a cycle an SM
-  (`tma_box`, record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`).
+  (tma_box, record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`).

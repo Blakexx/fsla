@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The lab's page generators for `gather_rate`, `gather_group`, `step_rolled` and `decode_ring` (measure/lab/pages/): each rewrites its page's
+"""The lab's page generators for `gather_rate`, `step_rolled` and `decode_ring` (measure/lab/pages/): each rewrites its page's
 measured section from a record of the experiment's rows, and refuses, by name, an absent record, a row the record
 lacks and a failed check. The records here are SYNTHETIC -- the shape the lab writes, stored as the lab stores them
 (`fsla_devtools.results` at the run target's label, keyed by measure/data.py's `lab_semantics`), figures chosen only to be
@@ -64,17 +64,7 @@ def rate_results(gen):
     ]
 
 
-def group_results(gen):
-    names = [name for name, _ in gen.FORMS]
-    out = [result(n, 3000.0 + 100 * i) for i, n in enumerate(names)]
-    out += [result(n + ": a token a side", 50.0 + i) for i, n in enumerate(names)]
-    out += [result(n + ": an entry", 10.0 + i) for i, n in enumerate(names)]
-    out += [result(f"{gen.CELL}, loads and stores, 8 lanes a row, PROBE {p}", 2000.0 + 50 * i) for i, (p, _) in enumerate(gen.PROBES)]
-    out += [result(f"{gen.PHASED}: thread 0, {p}", 500.0 + 10 * i) for i, p in enumerate(gen.PHASES)]
-    return out
-
-
-CASES = {"gather_rate": rate_results, "gather_group": group_results}
+CASES = {"gather_rate": rate_results}
 
 
 @pytest.mark.parametrize("name", CASES)

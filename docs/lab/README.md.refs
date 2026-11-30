@@ -39,7 +39,6 @@
 {"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/lab/device_probe.md"}
 {"pinned_at": "603e6ec0dc50", "reviewed": true, "sha256": "", "target": "docs/lab/drain_rate.md"}
 {"pinned_at": "b53676095c58", "reviewed": true, "sha256": "", "target": "docs/lab/entmax_solve.md"}
-{"pinned_at": "a2b0a2ea3340", "reviewed": true, "sha256": "", "target": "docs/lab/gather_group.md"}
 {"pinned_at": "a2b0a2ea3340", "reviewed": true, "sha256": "", "target": "docs/lab/gather_rate.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/l2_policy.md"}
 {"pinned_at": "eca8a81d9164", "reviewed": true, "sha256": "", "target": "docs/lab/launch_gap.md"}

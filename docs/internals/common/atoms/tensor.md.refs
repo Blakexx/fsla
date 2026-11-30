@@ -6,7 +6,10 @@
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "e6810c1aaf1230ff", "target": "csrc/fsla/src/common/atoms/tensor.cuh::step_operand_rows"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "0f96db8adcd9051e", "target": "csrc/fsla/src/common/atoms/tensor.cuh::steps_commit"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "93b45739872f3108", "target": "csrc/fsla/src/common/atoms/tensor.cuh::steps_fence"}
+{"pinned_at": "8c345b1fd569", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
+{"pinned_at": "8c345b1fd569", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json"}
+{"pinned_at": "8c345b1fd569", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "cfdac9aaec8bbfab", "target": "docs/internals/carry/carry_fold.md#steps"}

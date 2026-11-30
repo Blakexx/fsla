@@ -14,6 +14,7 @@
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "248a861670a18884", "target": "csrc/fsla/src/common/atoms/barrier.cuh::rendezvous"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "46aa52f1a4a547d1", "target": "csrc/fsla/src/common/atoms/barrier.cuh::rendezvous_group"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "d0ab273651ff8026", "target": "csrc/fsla/src/common/atoms/barrier.cuh::warp_sync"}
+{"pinned_at": "8c345b1fd569", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "0ac50316ce4bb687", "target": "docs/internals/carry_plan/carry_plan_kernel.md#flag"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "992c49cee31c6bf8", "target": "docs/internals/carry_plan/carry_plan_kernel.md#launch"}

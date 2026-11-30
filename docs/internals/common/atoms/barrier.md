@@ -21,7 +21,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
 - <a id="suspended"></a>`mbar_wait_suspended`: the same wait by `try_wait`, which may suspend the thread until the
   phase completes or the system's time limit passes, where `mbar_wait`'s `test_wait` issues every trip it waits: the
   wait of a role that has nothing to do until another role arrives (the carry's roles; the lab's composed kernel waits
-  so, `../../../`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)).
+  so, carry_token (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)).
 
 - <a id="warp-sync"></a>`warp_sync()`: `bar.warp.sync 0xffffffff`. `__syncwarp()` at a site the compiler cannot prove
   convergent lowers to a CALL into `__cuda_sm70_warpsync`; the instruction keeps the edge a single WARPSYNC (no

@@ -41,7 +41,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`gather_rate`](gather_rate.md) | experiment |
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`decode_step`](decode_step.md) | experiment |
-| [`gather_group`](gather_group.md) | experiment |
 | [`step_rolled`](step_rolled.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
 | [`launch_gap`](launch_gap.md) | experiment |
@@ -70,8 +69,7 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
 | [`readout_role`](readout_role.md) | one readout warpgroup reading two boxes' images into one accumulator, its sums to a panel and drain warps adding them | carry_floor.md |
 | [`drain_rate`](drain_rate.md) | an SM's capacity for fp32 adds into global memory, by warps issuing and by how the rows spread | hopper-carry (the readout's own adds, the rate the desk model prices them at) |
-| [`gather_group`](gather_group.md) | the gather of a sparse block's window in the grouped digit stream's plainest form | its record |
-| [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `gather_group`'s and `decode_ring`'s pages |
+| [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `decode_ring`'s page |
 | [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
 
 ## The toolkit's move to 13.5: records that carry the 13.0 build
@@ -84,8 +82,7 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
 - RE-READ UNDER 13.5, no GPU (`bazel build //measure/lab:<name>`, its validation, and `bazel run //measure/lab:<name>.lab -- sass` for the registers: the build's declared SASS counts hold, no
   `setmaxnreg` notice, and each kernel's registers are the record's): `collective_branch` (sm_90a: no `CALL` in any of the five
   forms, one `WARPSYNC.COLLECTIVE` before each of the 8 shuffles in the two role forms, none in the others -- the form its page
-  declares), `reg_trade` (no `setmaxnreg` notice, registers 128 and 126, [§5](../KERNEL_STANDARDS.md#s5)'s `[COMPILER]` form),
-  
+  declares), `reg_trade` (no `setmaxnreg` notice, registers 128 and 126, [§5](../KERNEL_STANDARDS.md#s5)'s `[COMPILER]` form)
 - OWED TO THE NEXT H100 SESSION (cycles or rates: a GPU run; the record is replaced by the run, its rule stands on the 13.0
   record until then): `reg_trade` sm_90a (§5's trade of about 200 cycles a
   warp); `state_move` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row);
