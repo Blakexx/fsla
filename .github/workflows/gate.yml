@@ -1,0 +1,41 @@
+# THE CI GATE: one gate, one command, three triggers -- the landing gate's command (fsla-devtools' `merge_queue.GATE`, the same
+# entry the local merge queue runs: the whole graph less what needs a device) on a pull request, in the merge group and on a
+# push to the default branch (the post-merge check), through the router: BuildBuddy's remote cache and executor (the repository
+# secrets REMOTE_EXECUTOR, REMOTE_KEY, which a pull request from a fork does not get: it builds on the runner's own worker).
+name: ci-gate
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# ONE RUN A PULL REQUEST: a burst of pushes costs one run, the newest; a default branch's runs each finish
+concurrency:
+  group: ci-gate-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, by its commit
+
+      - uses: ./.github/actions/graph
+        with:
+          remote_executor: ${{ secrets.REMOTE_EXECUTOR }}
+          remote_key: ${{ secrets.REMOTE_KEY }}
+      # without the bytes (--remote_download_minimal): only the test results and logs come down
+      - uses: fsla-org/fsla-devtools/.github/actions/gate@610ecf5a9d36ddd114645db60b135bc882f0596d
+        with:
+          bazel_args: |
+            --remote_download_minimal
+            --build_event_json_file=${{ runner.temp }}/bep.json
+            --//bazel:cuda_archs=compute_90a:sm_90a
+      - uses: ./.github/actions/transfer
+        if: always()
