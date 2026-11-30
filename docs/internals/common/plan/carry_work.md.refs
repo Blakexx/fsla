@@ -50,6 +50,7 @@
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json"}
 {"pinned_at": "f5acbe922585", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
@@ -71,8 +72,6 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/lab/carry_carve.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "256f8d4254ea1dfa", "target": "docs/lab/carry_carve.md#prediction"}
-{"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
-{"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "f26e87dda958", "reviewed": true, "sha256": "", "target": "fsla/routing/masks.py"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/desk.py"}

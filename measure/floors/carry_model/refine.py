@@ -35,7 +35,7 @@ import desk
 
 
 def set_dv(dv):
-    """d_v on N (granule 8): the step m64n{dv}k16 (wgmma_width: 24 cycles at 32), B dv x 16 x 2 bytes, the value line
+    """d_v on N (granule 8): the step m64n{dv}k16 (24 cycles at 32, carry_rates.json), B dv x 16 x 2 bytes, the value line
     2 dv bytes, the box's leaves 512 x 64 / dv at the same 128 accumulator registers a fold thread."""
     desk.DV = dv
     desk.STEP = desk.STEP_CYCLES_N[dv]

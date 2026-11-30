@@ -18,7 +18,7 @@
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}
 {"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "docs/internals/tools/coverage.md"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "e1195741e68167f9", "target": "docs/internals/tools/dev.md#action-hooks"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7d4c038e38b3e5ed", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "a2a6adf596a9d100", "target": "docs/internals/tools/lab.md#hazards"}
 {"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/internals/tools/lint.md#action-hooks"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "ab24672ed24b0d5f", "target": "docs/internals/tools/lint.md#facts-in-the-template"}
 {"pinned_at": "38171278a0d1", "reviewed": true, "sha256": "b3d3530f8c55f210", "target": "docs/internals/tools/lint.md#fixtures"}

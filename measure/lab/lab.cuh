@@ -139,21 +139,7 @@ __device__ __forceinline__ void sink(int* out, uint32_t v) {
   out[blockIdx.x * blockDim.x + threadIdx.x] = static_cast<int>(v);
 }
 
-//: THE OPERAND PIECES the kernels use: `ldmatrix.x4` and its `.trans`, and a shared-memory address.
-__device__ __forceinline__ void ldsm(uint32_t (&r)[4], uint32_t a) {
-  asm volatile("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];"
-               : "=r"(r[0]), "=r"(r[1]), "=r"(r[2]), "=r"(r[3])
-               : "r"(a)
-               : "memory");
-}
-
-__device__ __forceinline__ void ldsm_t(uint32_t (&r)[4], uint32_t a) {
-  asm volatile("ldmatrix.sync.aligned.m8n8.x4.trans.shared.b16 {%0,%1,%2,%3}, [%4];"
-               : "=r"(r[0]), "=r"(r[1]), "=r"(r[2]), "=r"(r[3])
-               : "r"(a)
-               : "memory");
-}
-
+//: a pointer to shared memory as its shared-window address
 __device__ __forceinline__ uint32_t smem(const void* p) {
   return static_cast<uint32_t>(__cvta_generic_to_shared(p));
 }

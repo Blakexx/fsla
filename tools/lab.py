@@ -13,9 +13,9 @@ ledger, and writes the record as a SAMPLE DIRECTORY (fsla-devtools' `store_step`
 record its question keys (`measure/data.py`'s `lab_semantics`), its traced rows and profiled launches the sample's parts,
 which the store step stores.
 
-    bazel build //measure/lab:smem_rates.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
-    bazel build //measure/lab:smem_rates.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
-    bazel run //measure/lab:smem_rates.lab -- sass [KERNEL_REGEX] [--full]
+    bazel build //measure/lab:add_rate.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
+    bazel build //measure/lab:add_rate.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
+    bazel run //measure/lab:add_rate.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
     bazel run //tools:lab -- trace carry_plan [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
@@ -255,7 +255,7 @@ def notices(binary: Built) -> Path:
 #: toolkit made -- the lab computes none of them. `bazel run //tools:lab` hands in the module's directory with the stamp's headers
 #: (`dev_config.warpline_python()`; the pin is `MODULE.bazel`'s). A hazard is the name an experiment declares a count of
 #: (`Bench::expect(kernel, NAME, "<=", n)`); `HAZARD_RULES` says which rule computes it. What stays here is the project's own: which
-#: experiments are held to which hazard (the `_PRE_*` debts), the refusals' texts and the declarations' translation.
+#: the refusals' texts and the declarations' translation.
 HAZARD_RULES = {
     "LOOP_CONVERGENCE": "loop_convergence", "LOAD_IN_TRIP": "load_in_trip", "STORE_RELOAD": "store_reload",
     "STORE_UNFENCED": "store_unfenced", "CLOCK_UNIFORM": "clock_uniform", "WAIT_AFTER_ISSUE": "wait_after_issue",
@@ -507,13 +507,10 @@ def notice_report(built: Built) -> list[str]:
 
 
 def held_rules(experiment: str) -> set[str]:
-    """The checker's rules an experiment is held to: every hazard, `wait_after_issue` past `_PRE_WAIT`."""
-    names = {"step_port", "step_work", "step_branches", "step_conversion", "step_global", "convergence_call", "loop_convergence",
-             "load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "step_serialized", "accumulator_moved",
-             "wait_all_with_work"}
-    if experiment not in _PRE_WAIT:
-        names.add("wait_after_issue")
-    return names
+    """The checker's rules every experiment is held to: every hazard."""
+    return {"step_port", "step_work", "step_branches", "step_conversion", "step_global", "convergence_call", "loop_convergence",
+            "load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "step_serialized", "accumulator_moved",
+            "wait_all_with_work", "wait_after_issue"}
 
 
 def model_of(built: Built) -> list:
@@ -567,13 +564,6 @@ def count(ops: dict[str, int], prefixes: str) -> int:
     return sum(n for op, n in ops.items() if any(op.startswith(p) for p in prefixes.split("|")))
 
 
-#: KERNEL_STANDARDS section 29's debts (`lab_verified.py`, the one statement the timing session's entry holds too)
-_PRE_29 = lab_verified.PRE_29
-
-
-#: KERNEL_STANDARDS 29.16's DEBTS: the experiments whose kernels wait on a commit group
-#: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
-_PRE_WAIT = {"wgmma_width"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
 _SELECTED = re.compile(r"\?[^;{}]*\b__(?:shfl\w*|reduce_\w+|ballot|any|all)_sync\s*\(")
 
@@ -786,18 +776,16 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
     tensor steps and the unit's static manifest (`checker_verdict`). What is of the experiment whole, a declaration that matches none
     of its kernels and its source's own checks, is `experiment_check`'s."""
     failures = []
-    experiment = built.name
     refused, stepped, found = checker_verdict(built, expected)
     failures += refused
-    if experiment not in _PRE_29:
-        stated = budgets(built.binary) + budgets(built.binary, "exempt")
-        for k, info in table.items():
-            if count(info["ops"], "|".join(WGMMA)) and any(re.search(b["kernel"], k) for b in budgets(built.binary)):
-                failures.append(f"{k}: a budgeted wgmma kernel -- its per-MMA divisor is read from counters the "
-                                "hopper model does not name yet (owed with that model): state `Bench::exempt`")
-            if count(info["ops"], "|".join(TABLE["tensor"])) and not any(re.search(b["kernel"], k) for b in stated):
-                failures.append(f"{k}: an MMA kernel with no instruction budget (KERNEL_STANDARDS 29: `Bench::budget` "
-                                "-- `HMMA` and `IMMA` kernels -- or `Bench::exempt` with its reason)")
+    stated = budgets(built.binary) + budgets(built.binary, "exempt")
+    for k, info in table.items():
+        if count(info["ops"], "|".join(WGMMA)) and any(re.search(b["kernel"], k) for b in budgets(built.binary)):
+            failures.append(f"{k}: a budgeted wgmma kernel -- its per-MMA divisor is read from counters the "
+                            "hopper model does not name yet (owed with that model): state `Bench::exempt`")
+        if count(info["ops"], "|".join(TABLE["tensor"])) and not any(re.search(b["kernel"], k) for b in stated):
+            failures.append(f"{k}: an MMA kernel with no instruction budget (KERNEL_STANDARDS 29: `Bench::budget` "
+                            "-- `HMMA` and `IMMA` kernels -- or `Bench::exempt` with its reason)")
     return failures, stepped, found
 
 
@@ -1105,11 +1093,11 @@ def said(stdout: str | bytes | None, stderr: str | bytes | None) -> None:
             print(line)
 
 
-def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
+def unverified(device: dict, results: list[dict]) -> list[str]:
     """KERNEL_STANDARDS section 29 over the run's results and its timed rows (`lab_verified.unverified`, the rule the timing
     session's entry holds a timed row to)."""
     rows = [*results, *device.get("_timed", [])]
-    return lab_verified.unverified(name, device.get("_checks", []), [r["name"] for r in rows])
+    return lab_verified.unverified(device.get("_checks", []), [r["name"] for r in rows])
 
 
 #: the library's sources, the lab's own headers (`measure/lab/*.cuh`, which an experiment includes and which include the library's)
@@ -1317,7 +1305,7 @@ def timed(name: str, opts) -> int:
         print(f"  {'checked' if c['lab'] == 'check' else 'unchecked'} {c['variant']}: "
               f"{'ok' if c.get('ok') else 'FAILED' if c['lab'] == 'check' else c['reason']}"
               + (f" ({c['detail']})" if c["lab"] == "check" else ""))
-    wrong = unverified(name, device, results)
+    wrong = unverified(device, results)
     if wrong:
         print(f"lab: {name}'s outputs are not verified, not recorded:", *wrong, sep="\n  ")
         return 1

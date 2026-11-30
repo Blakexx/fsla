@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "18f176a2c37efd28", "target": "docs/KERNEL_STANDARDS.md#s26"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "18f176a2c37efd28", "target": "docs/KERNEL_STANDARDS.md#s26"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
@@ -30,7 +30,4 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/produce_skeleton.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/reader_factor.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
-{"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "55039b29ae79", "reviewed": true, "sha256": "", "target": "tools/lint/lab_consumed.py"}

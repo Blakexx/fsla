@@ -9,10 +9,8 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 
 | experiment | kind |
 |---|---|
-| [`smem_rates`](smem_rates.md) | experiment |
 | [`carry_carve`](carry_carve.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
-| [`wgmma_width`](wgmma_width.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
 | [`carry_supply`](carry_supply.md) | experiment |
 | [`carry_fold`](carry_fold.md) | experiment |
@@ -24,7 +22,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`decode_step`](decode_step.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
 | [`carry_plan`](carry_plan.md) | experiment |
-| [`stream_rate`](stream_rate.md) | experiment |
 | [`newton_row`](newton_row.md) | experiment |
 | [`projection_tile`](projection_tile.md) | experiment |
 | [`produce_skeleton`](produce_skeleton.md) | experiment |
@@ -50,7 +47,5 @@ the rest of that page; each row names the form an experiment measures and what c
 Every record under `data:records/fsla/measure/lab/` but `carry_token`'s carries the 13.0 build (`Build cuda_13.0.r13.0/compiler.36260728_0`;
 `carry_token`'s two records, of 2026-11-23, carry 13.5); the tree's toolkit
 is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new toolkit re-measures what its rules cite). A
-`[COMPILER]` or `[MACHINE]` rule's records, by what each needs:
-
-- OWED TO THE NEXT H100 SESSION (cycles or rates: a GPU run; the record is replaced by the run, its rule stands on the 13.0
-  record until then): `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite).
+`[COMPILER]` or `[MACHINE]` rule stands on its 13.0 record; no kept experiment's record is owed a run, and a rule whose
+experiment is deleted is re-measured by a new experiment written for it when the rule is next changed.

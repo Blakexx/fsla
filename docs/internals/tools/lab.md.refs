@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "", "target": "bazel/cuda_compile.py"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json"}
 {"pinned_at": "56e6db164873", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
@@ -11,11 +11,11 @@
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "a41239867a7e250d", "target": "docs/internals/tools/lab.md#composed"}
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "070cfe7e676a755c", "target": "docs/internals/tools/lab.md#counters"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "7cf5b480c98a484d", "target": "docs/internals/tools/lab.md#graph"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7d4c038e38b3e5ed", "target": "docs/internals/tools/lab.md#hazards"}
-{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "a2a6adf596a9d100", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "5a9cbf5b6e7c", "reviewed": true, "sha256": "15a8e2dc7d329ac9", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "4f02bcd0614ccbc3", "target": "docs/internals/tools/lab.md#timed"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "2fb3aed3b40cf675", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "4f02bcd0614ccbc3", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "3b7261158371039c", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "2a2507ac2d9d62c6", "target": "docs/internals/tools/lab.md#warpline"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
@@ -36,9 +36,6 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/produce_skeleton.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/reader_factor.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
-{"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "51ca5c782d45fa8c", "target": "docs/measurement.md#sessions"}
 {"pinned_at": "e87f4979d33e", "reviewed": true, "sha256": "cd45f3aee85d0032", "target": "docs/measurement.md#the-data"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "", "target": "docs/rules.json"}
@@ -52,7 +49,7 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "", "target": "measure/lab/lab.cuh::LAB_HOST"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/pages/_banded.py"}
 {"pinned_at": "19d4e38c54bc", "reviewed": true, "sha256": "", "target": "measure/lab/pages/_record.py"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "966a43641abc26ac", "target": "measure/lab/pages/_record.py::read"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "966a43641abc26ac", "target": "measure/lab/pages/_record.py::read"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
 {"pinned_at": "20b6d2a919cd", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "102703e18bd18753", "target": "tools/checked.py::_PROJECT_ROWS"}
@@ -62,7 +59,6 @@
 {"pinned_at": "57e65425126b", "reviewed": true, "sha256": "7d30a5478bf93e78", "target": "tools/lab.py::PARTS"}
 {"pinned_at": "bcd065e103df", "reviewed": true, "sha256": "4bd11042b1f29c43", "target": "tools/lab.py::PROFILE_CLOCK"}
 {"pinned_at": "8ab26012b8bb", "reviewed": true, "sha256": "d4dc882dd37ad8fc", "target": "tools/lab.py::REFUSAL_TEXT"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "ae50f29002858523", "target": "tools/lab.py::_PRE_WAIT"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "29bfd32c65fc0e11", "target": "tools/lab.py::bound_failures"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "316a42012fb90133", "target": "tools/lab.py::check"}
 {"pinned_at": "4cb2a75041d5", "reviewed": true, "sha256": "7ff3238b6ff81ed7", "target": "tools/lab.py::collective_selected"}
@@ -79,7 +75,7 @@
 {"pinned_at": "4c5009249589", "reviewed": true, "sha256": "d14ec5a72b3734d8", "target": "tools/lab.py::ncu_counters"}
 {"pinned_at": "aa04d858973a", "reviewed": true, "sha256": "d9467c2404409f4d", "target": "tools/lab.py::page"}
 {"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "24300167d418557d", "target": "tools/lab.py::sum_entries"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "5073ac34b3d8b440", "target": "tools/lab.py::timed"}
+{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "d05373f1e4ece064", "target": "tools/lab.py::timed"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "8b3c194a579ca23b", "target": "tools/lab.py::unmanifested"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0c9ed0e33aa4ad74", "target": "tools/lab.py::untraced"}
 {"pinned_at": "391e20cba123", "reviewed": true, "sha256": "df279bc4b1570062", "target": "tools/lab.py::waits_report"}

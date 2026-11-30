@@ -213,11 +213,9 @@ def test_a_conflict_free_profile_passes_and_a_file_that_is_no_dump_is_named(tmp_
     assert "is no SourceCounters dump" in lab.profile_failures(dump, "k", [], {}, [], 1, "launch")[0]
 
 
-def test_the_debts_decide_which_rules_an_experiment_is_held_to():
-    new = lab.held_rules("a_new_experiment")
+def test_every_experiment_is_held_to_every_hazard():
     assert {"load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "wait_after_issue",
-            "loop_convergence"} <= new
-    assert lab.held_rules("wgmma_width") == new - {"wait_after_issue"}
+            "loop_convergence"} <= lab.held_rules("an_experiment")
 
 
 @needs_checker

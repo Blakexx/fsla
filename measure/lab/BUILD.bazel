@@ -109,7 +109,6 @@ TIMED_ROWS = {
     "decode_step": 37,
     "produce_skeleton": 5,
     "reader_factor": 2,
-    "stream_rate": 10,
 }
 
 #: THE LAB'S CELL, every timed row's: the experiment's own inputs, which its binary draws (`measure/lab/entry.py`'s `fixture`)

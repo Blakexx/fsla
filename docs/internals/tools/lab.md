@@ -113,7 +113,7 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe`, `stream_rate` and the producer's rows
+a new record and a `page` run, and `LABEL` (the rented box's id) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe` and the producer's rows
 (`newton_row`, `projection_tile`, `produce_skeleton`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
@@ -168,12 +168,11 @@ A declaration of `BSSY`, `STEP_XU`, `STEP_GLOBAL` or a `CALL` opcode is a presen
 A loop is a natural loop of the kernel's graph (a back edge to a block that dominates its source), the blocks it holds wherever the
 toolkit laid them out: an address span between a backward branch and its target is no loop of it (a `try_wait`'s out-of-line retry, a stub's return jump
 and a cold block laid inside such a span are not in one). The static ledger reads the same loops. What stays in `tools/lab.py` is the project's own: a bound
-declared `<=` and naming a kernel with tensor steps (`bound_failures`), the DEBTS below, the refusals' texts (`REFUSAL_TEXT`), and the checks of
+declared `<=` and naming a kernel with tensor steps (`bound_failures`), the refusals' texts (`REFUSAL_TEXT`), and the checks of
 the experiment's own source -- an experiment is
 refused by a row unless its header comment states a `TIMELINE:` -- each phase's stream, which load is a stage ahead of which use,
 the live registers -- and where its source has a warp collective after a conditional's `?` (`collective_selected`: only the lanes the condition
-takes reach a collective every lane must). Every kernel of an experiment, budgeted or exempt, is held to every hazard; the experiments that had
-`WAIT_AFTER_ISSUE` when the check landed are `_PRE_WAIT` (held to it when next changed; the list only shrinks). An experiment that keeps a hazard on
+takes reach a collective every lane must). Every kernel of an experiment, budgeted or exempt, is held to every hazard. An experiment that keeps a hazard on
 purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, and
 `carry_window`'s packed rows their steps in a loop, `wgmma_regs`'s narrowed forms their injected wait, `carry_token` and `carry_window` their waits
 straight after the group's steps). The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
@@ -246,8 +245,7 @@ the most.
 only: undeclared, nothing is refused; declared, a region of the kernel over it refuses the run, and a bound that matches
 no kernel with a step is refused too. The registers a kernel holds are not a bound here: ptxas's allocation is in the
 record's kernels and a kernel that does not fit its launch bounds spills and is refused for local memory; nothing holds a
-lab kernel to a role's register budget. `carry_token` bounds both by
-the most of its rows and `wgmma_width` bounds `STEP_PORT` at 2,048 + 32 N.
+lab kernel to a role's register budget. An experiment declares each bound at the most of its rows.
 NOT COUNTED: the copy engine's writes (bulk copies, the tensor memory access), bank conflicts, lanes masked off, generic
 loads and stores that reach shared memory, atomics, a shared access outside the region, and trip counts: a loop's
 figures are its mean over its steps, and both sides of a branch count once.
@@ -441,7 +439,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 
 * `lab::WarpSpan` — a warp's start and end `clock64`; `Bench::span(warps)` (it exits on a block one of whose warps recorded no clock: a timed launch starts from cleared clocks) is the mean block's span (last end less
   first start), the throughput when warps finish apart.
-* The operand pieces the kernels use: `ldsm` and `ldsm_t` (`ldmatrix.x4`, `.trans`), `smem`;
+* A shared-memory address, `smem`;
   the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
 * WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
   `csrc/fsla/src` is on the lab's include path) and offers `opaque`, `uniform_warp<Warps>()` and `uniform_switch<N>(v, body)`
@@ -540,9 +538,7 @@ worked example, is [building a kernel with warpline](building_with_warpline.md).
 Each experiment's question, method, record and verdict is its own page under [`docs/lab/`](../../lab/README.md), one
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
-- <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
-- <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
@@ -551,7 +547,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
 - <a id="carry-plan"></a>[`carry_plan`](../../lab/carry_plan.md)
-- <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
 - <a id="produce-skeleton"></a>[`produce_skeleton`](../../lab/produce_skeleton.md)

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """THE TENSOR STEP'S WIDTH LINT (gating, CONSTITUTION R25): no library kernel issues a `wgmma.mma_async` step wider than 64
 columns. A GROUP is a layout and its steps are shaped to it, narrow up to 64 columns and never wider: a layout wider than a
-step is several 64-column steps (a step's own time is 32, 64 and 128 cycles at 64, 128 and 256 columns, `docs/lab/wgmma_width.md`: past 64 a wider
+step is several 64-column steps (a step's own time is 32, 64 and 128 cycles at 64, 128 and 256 columns, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`: past 64 a wider
 step buys no tensor time). Hopper's form: a step of another instruction family is not read (CONSTITUTION R25).
 
 Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored and `measure/lab/` is exempt:
-`wgmma_width` measures the wide steps on purpose) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
+an experiment may measure the wide steps) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
 Comments are text and pass. The mnemonic is read as written in the source: a shape spelled by a template argument or built from
 string pieces is not seen (`docs/rules.json`'s row says so).
 

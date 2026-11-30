@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE MEASURED AND DOCUMENTED RATES, READ FROM THEIR ONE FILE: `measure/rates.json` holds every architecture's rates and every product's overrides,
 each rate with its source, and the rate-name schema. This module resolves a product's rates (its overrides over its architecture's defaults, for run
-time) and checks that every source holds -- a measured rate matches the lab record it names, on the product it names -- and that every architecture
+time) and checks that every source holds -- a measured rate matches the stored record it cites (`data:records/...`), on the product it names -- and that every architecture
 named there is one the registry builds (`hardware/`: the device facts and the architectures live there once). No `fsla` and no GPU (the lab's
 records through `measure/data.py`, the results store's reader), so the lint runs it. docs/internals/common/hardware.md.
 
@@ -27,7 +27,7 @@ CONFIG = ROOT / "measure" / "rates.json"
 #: shared atomics), which the floor model, the pipe model and the budgets' forms read
 PIPE_RATES = ("schedulers", "issue", "wavefront", "atomic", "atomic_wavefront")
 #: the streams' rates a card may state, in bytes a cycle an SM (`bytes_a_cycle`, not `cycles`): HBM's read, write and copy
-#: (`docs/lab/stream_rate.md`); optional, and no tool but this check reads them yet
+#: (the stream rates' records); optional, and no tool but this check reads them yet
 STREAM_RATES = ("stream.hbm_read", "stream.hbm_write", "stream.hbm_copy")
 #: an entry's figure: cycles an operation, or a stream's bytes a cycle an SM
 UNITS = ("cycles", "bytes_a_cycle")
@@ -103,16 +103,15 @@ def product_of(device: str) -> str | None:
     return slug if slug in load()["product"] else None
 
 
-def _source_findings(where: str, arch: str, rate: Rate) -> list[str]:
+def _source_findings(where: str, rate: Rate) -> list[str]:
     if rate.kind != "measured":
         return [] if rate.where else [f"{where}: a {rate.kind} rate names no source"]
     if not rate.on:
         return [f"{where}: a measured rate names no product it was measured on (`on`)"]
     try:
-        record = pinned.lab_record(rate.where, arch)
+        data, cited = pinned.cited_record(rate.where), rate.where
     except SystemExit as missing:
         return [f"{where}: {missing}"]
-    data, cited = record.body(), record.cited
     medians = {r["name"]: r["median"] for r in data["results"]}
     findings = []
     if slugify_gpu(data.get("device", "")) != rate.on:
@@ -150,9 +149,9 @@ def check(cfg: dict | None = None) -> list[str]:
         if slugify_gpu(row.get("device", "")) != product:
             findings.append(f"product {product}: its device `{row.get('device')}` is not that product")
 
-    scopes = [(arch, f"{arch}", row.get("rates", {}), "") for arch, row in cfg["arch"].items()]
-    scopes += [(row["arch"], f"product {p}", row.get("rates", {}), p) for p, row in cfg["product"].items()]
-    for arch, scope, rates, on in scopes:
+    scopes = [(f"{arch}", row.get("rates", {}), "") for arch, row in cfg["arch"].items()]
+    scopes += [(f"product {p}", row.get("rates", {}), p) for p, row in cfg["product"].items()]
+    for scope, rates, on in scopes:
         for field, entry in _flatten(rates).items():
             where = f"{scope} {field}"
             if field not in known:
@@ -160,7 +159,7 @@ def check(cfg: dict | None = None) -> list[str]:
             if sum(k in entry for k in SOURCES) != 1:
                 findings.append(f"{where}: needs exactly one of {', '.join(SOURCES)}")
                 continue
-            findings += _source_findings(where, arch, _rate(entry, on))
+            findings += _source_findings(where, _rate(entry, on))
     return findings
 
 

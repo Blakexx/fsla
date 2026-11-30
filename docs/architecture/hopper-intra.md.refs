@@ -4,6 +4,8 @@
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "31ec072f07a8615e", "target": "docs/ARCHITECTURE.md#64-the-intra--the-within-window-term"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "0bb754eac9f1c6ec", "target": "docs/CONSTITUTION.md#r22"}
@@ -18,13 +20,11 @@
 {"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "48db079757fb010f", "target": "docs/architecture/hopper-carry.md#the-order-of-the-build"}
 {"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "50d4f13d274c3f1b", "target": "docs/architecture/hopper-intra.md#contract"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "668c80f8c62c21d0", "target": "docs/architecture/hopper-intra.md#cost"}
-{"pinned_at": "717283b2c647", "reviewed": true, "sha256": "18a96844aa3c88dd", "target": "docs/architecture/hopper-intra.md#den"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "d14dd77620928fe4", "target": "docs/architecture/hopper-intra.md#cost"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "2e2e6051948e65b2", "target": "docs/architecture/hopper-intra.md#den"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "66d65df546ebc8f7", "target": "docs/architecture/hopper-intra.md#meeting"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "c5cf0a26010b9e37", "target": "docs/architecture/precision.md#mma-form"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/lab/decode_ring.md"}
-{"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
-{"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "e80d13c27ca3ba1a", "target": "fsla/__init__.py::prefill"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "023c1de3edb4deae", "target": "fsla/ops/intra.py::intra_forward"}

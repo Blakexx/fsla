@@ -341,7 +341,7 @@ def census(rows, attr: Attribution, components: set[str] | None, per: float,
     other instructions, and the stall samples split between the HMMA instructions and the
     rest -- the build ledger turns these into tensor utilization a phase and a warp's time
     at HMMA against its other work; beside them each component's shared-memory wavefronts a unit by kind (`_WAVE_KIND`:
-    loads, writes -- stores and atomics, whose 32-bit wavefront holds the pipe 1.17-1.45 cycles, lab `smem_rates` -- and the rest)
+    loads, writes -- stores and atomics, whose 32-bit wavefront holds the pipe 1.17-1.45 cycles, the H100's shared-memory rates record -- and the rest)
     and its MMAs as m16n8k16 equivalents (an m16n8k8 a half), so a phase's shared traffic an MMA reads off the census;
     and each component's loads and writes by SITE, the innermost frame in the kernel's sources (its top 16).
     Then THE WAVEFRONT CENSUS: shared-memory wavefronts above the ideal (bank conflicts) a unit, by source line."""

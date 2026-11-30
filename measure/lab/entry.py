@@ -99,7 +99,7 @@ class Server:
     def unverified(self, name: str) -> list[str]:
         """KERNEL_STANDARDS section 29 for one timed row, as the plain run holds it (`tools/lab_verified.py`): a check of the
         experiment that failed, or no check nor stated reason covering the row."""
-        return lab_verified.unverified(self.experiment, self.checks, [name])
+        return lab_verified.unverified(self.checks, [name])
 
 
 #: this worker's servers, an experiment each: every row of one experiment a worker sets up is served by one binary; and

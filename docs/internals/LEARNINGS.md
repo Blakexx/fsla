@@ -7,7 +7,7 @@ on every row naming one that exists ([`lint.md`](tools/lint.md)): a row with no 
 A lesson whose mechanism is removed is removed with it or given another.
 
 Adding a row: write the mechanism first, in the same commit. A mechanism that refuses what the tree already holds is
-a ratchet -- its debts a list that only shrinks, as `tools/lab.py`'s `_PRE_WAIT` is.
+a ratchet -- its debts a list that only shrinks, as `tools/lint/lab_consumed.py`'s `PART_HARNESSES` is.
 
 | the lesson | the incident | the rule | enforced by |
 |---|---|---|---|
