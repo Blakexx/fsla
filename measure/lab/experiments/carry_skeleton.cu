@@ -8,13 +8,12 @@
 // kernel's tracer counts each consumer thread's slots and every warp adds its count to its CTA's word: a CTA that hangs, leaves early or takes a slot more
 // or less than its tiles a window fails the check. ROWS: the design cell's plan (two levels of 256 digits, the box 32 x 16, the fold tile 4 x 16 -- one
 // block, the folds alternate the tiles, each its own ring -- and the read tile 32 x 4), and the same with a fold tile of 16 x 16 (four blocks, split two
-// a fold, one ring both folds read).
+// a fold, one ring both folds read), and the first's stamped twin (every warp's launch entry and exit), read by `lab trace`.
 // TIMELINE: no MMA and no copy. A window: the folds' image edge behind the readout's release of the window before, then each ring's slots (a supply warp's
 // wait for the slot's release, its word, 33 arrivals; a consumer's wait, its word's read, its release); the readout's slots behind the image edge. Live: a
 // fold thread's 136 accumulators (held), a readout thread's 36.
 // see docs/internals/tools/lab.md#carry-skeleton
-#include "lab.cuh"
-#include "carry/carry_kernel.cuh"
+#include "carry_harness.cuh"
 
 namespace carry_skeleton {
 
@@ -34,18 +33,19 @@ struct Count {
   __device__ __forceinline__ void image(int, uint32_t) {}
 };
 
+//: THE CTA through the carry's stamped harness (`carry_harness.cuh`): `TRACE` marks every warp's launch entry and exit
+template <bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
   Count tr;
-  lab::WarpSpan clock;
-  clock.start();
-  carry::carry_cta<Bt, 2>(a, tr);
-  clock.stop(times);
+  carry_harness::cta<Bt, TRACE>(a, tr, times);
 }
 
 }  // namespace carry_skeleton
 
 //: a row: the plan `plan` over the grid, its slots counted against the host's
-void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8_t* workspace, const std::string& name) {
+template <bool TRACE>
+void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8_t* workspace, const unsigned long long* rows,
+         const std::string& name) {
   using namespace carry_skeleton;
   constexpr int kWindows = 256, kWarps = ce::kThreads / 32;
   LAB_CHECK(cudaMemcpy(workspace, &plan, sizeof(plan), cudaMemcpyHostToDevice));
@@ -58,11 +58,11 @@ void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8
   //: a call of no tokens and no mask
   for (std::int64_t& region : a.layout.region) region = -1;
   const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);
-  LAB_CHECK(cudaFuncSetAttribute(timed, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
+  LAB_CHECK(cudaFuncSetAttribute(timed<TRACE>, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
   //: a CTA a box of the one head; the grid's x its box
   const int grid = std::min(b.sms, (256 / plan.box[0]) * (256 / plan.box[1]));
   LAB_CHECK(cudaMemset(done, 0, static_cast<size_t>(b.sms) * sizeof(int)));
-  timed<<<grid, ce::kThreads, bytes>>>(a, b.times);
+  timed<TRACE><<<grid, ce::kThreads, bytes>>>(a, b.times);
   LAB_CHECK(cudaDeviceSynchronize());
   //: a fold warp takes its fold's tiles' slots, a readout warp the read tiles'; the supply's warps count nothing
   const int fold_tiles = (plan.box[0] / plan.fold_tile[0]) * (plan.box[1] / plan.fold_tile[1]);
@@ -75,15 +75,16 @@ void run(lab::Bench& b, const fsla::plan::CarryPlan& plan, int* done, std::uint8
   long long wrong = 0;
   for (int v : got) wrong += v != want;
   b.check(name, wrong == 0, std::to_string(wrong) + " of " + std::to_string(b.sms) + " CTAs took other than " + std::to_string(want) + " slots");
-  const lab::Samples cycles = b.variant([&] { timed<<<grid, ce::kThreads, bytes>>>(a, b.times); },
+  const lab::Samples cycles = b.variant([&] { timed<TRACE><<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                         [&] { return b.span(kWarps, grid) / kWindows; });
   b.record(name, "cycles a window a CTA", cycles);
+  if constexpr (TRACE) carry_harness::trace(b, name, rows, grid);
 }
 
 int main(int argc, char** argv) {
   using namespace carry_skeleton;
   lab::Bench b(argc, argv);
-  const std::string k = "carry_skeleton::timed\\(";
+  for (const char* k : {"carry_skeleton::timed<\\(bool\\)0>\\(", "carry_skeleton::timed<\\(bool\\)1>\\("}) {
   //: THE FORM: the folds' steps built (a call of no token steps none); no stack frame. Inside the role loops: the slots' waits (spins), the
   //: supply's loops on its data -- a lay's trips, a level's 16-byte copies, a (tile, window)'s slots -- the folds' slot loops (a slot's issues'
   //: count exits and the block's switch: carry_fold.md#steps) and the readout's (its row groups' votes: carry_read.md#adds), each wrapped in a
@@ -96,7 +97,11 @@ int main(int argc, char** argv) {
   b.expect(k, "BSSY", "<=", 108);
   b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
   b.exempt(k, "the carry's skeleton: the supply, the folds and the readout built; their budgets are their pages'");
+  }
+  //: its traced row runs under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
+  const unsigned long long* const trace_rows = carry_harness::rows(b);
   int* done = nullptr;
   std::uint8_t* workspace = nullptr;
   LAB_CHECK(cudaMalloc(&done, static_cast<size_t>(b.sms) * sizeof(int)));
@@ -109,8 +114,10 @@ int main(int argc, char** argv) {
   for (int l = 2; l < fsla::plan::kCarryMaxLevels; ++l) plan.box[l] = plan.fold_box[l] = plan.fold_tile[l] = plan.read_tile[l] = 1;
   plan.box[0] = 32, plan.box[1] = 16, plan.fold_box[0] = 16, plan.fold_box[1] = 16;
   plan.fold_tile[0] = 4, plan.fold_tile[1] = 16, plan.read_tile[0] = 32, plan.read_tile[1] = 4;
-  run(b, plan, done, workspace, "the design cell's plan, a window its slots and edges: a fold tile of one block");
+  run<false>(b, plan, done, workspace, trace_rows, "the design cell's plan, a window its slots and edges: a fold tile of one block");
+  run<true>(b, plan, done, workspace, trace_rows,
+            "the design cell's plan, a window its slots and edges: a fold tile of one block, the launch's two edges stamped");
   plan.fold_tile[0] = 16;
-  run(b, plan, done, workspace, "the same with a fold tile of four blocks, two a fold");
+  run<false>(b, plan, done, workspace, trace_rows, "the same with a fold tile of four blocks, two a fold");
   return 0;
 }

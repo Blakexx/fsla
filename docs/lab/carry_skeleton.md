@@ -14,7 +14,8 @@ THE FORM. This file compiles the library's device code and puts a clock around `
 windows, the plan's record written by the host into the workspace (the dependency wait returns at once: nothing launches before the
 kernel). The kernel's tracer counts each consumer thread's slots, each warp's lane 0 adding a slot to its CTA's word as it is taken (a count held
 across the fold's loop spills its 184 registers): a CTA that hangs,
-leaves early or takes a slot more or less than its tiles a window fails the check. ROWS: the design cell's plan (two levels of 256 digits,
+leaves early or takes a slot more or less than its tiles a window fails the check. ROWS: the design cell's plan, also as its STAMPED TWIN (`timed<true>`, the launch's two edges stamped through
+[`carry_read`](carry_read.md#stamped)'s form, an edges row `lab trace` reads) (two levels of 256 digits,
 the box 32 x 16, the fold tile 4 x 16 -- one block, the folds alternating the tiles, eight a window, each fold four from its own ring --
 and the read tile 32 x 4, four a window), and the same with a fold tile of 16 x 16 (four blocks, two a fold, two tiles a window from one
 ring both folds read).

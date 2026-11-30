@@ -7,7 +7,7 @@
 // workspace at the plan's layout (no planning launch: the dependency wait returns at once). The kernel's tracer, on each consumer warpgroup's first
 // thread, copies every slot it takes -- its word, its places, its staged rows and its value rows -- into a log for the first CTAs; the host walks the
 // same schedule from the masks and the operands and compares every byte. ROWS: the checked call (4 windows, the log on), and the same call timed with
-// the log off (256 windows).
+// the log off (256 windows), and its stamped twin (every warp's launch entry and exit), read by `lab trace`.
 // TIMELINE: a supply warp a ring: a (tile, window)'s range words (a load a lane a masked level), the listing's scan, the places laid, then a slot's
 // copies (8 lanes a value line, a lane a token's staged row), its word, 64 arrivals; the consumers wait, read the word, release.
 // see docs/lab/carry_supply.md
@@ -55,13 +55,11 @@ struct Log {
   }
 };
 
-template <bool LOG>
+//: THE CTA through the carry's stamped harness (`carry_harness.cuh`): `LOG` copies the slots, `TRACE` marks every warp's launch entry and exit
+template <bool LOG, bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
   Log<LOG> tr;
-  lab::WarpSpan clock;
-  clock.start();
-  carry::carry_cta<Bt, 2>(a, tr);
-  clock.stop(times);
+  carry_harness::cta<Bt, TRACE>(a, tr, times);
 }
 
 }  // namespace carry_supply
@@ -69,28 +67,34 @@ __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__
 int main(int argc, char** argv) {
   using namespace carry_supply;
   lab::Bench b(argc, argv);
-  for (const char* k : {"carry_supply::timed<\\(bool\\)0>\\(", "carry_supply::timed<\\(bool\\)1>\\("}) {
+  for (const char* k : {"carry_supply::timed<\\(bool\\)0, \\(bool\\)0>\\(", "carry_supply::timed<\\(bool\\)1, \\(bool\\)0>\\(",
+                        "carry_supply::timed<\\(bool\\)0, \\(bool\\)1>\\("}) {
     b.exempt(k, "the supply's part harness: the composed kernel, its consumers' steps the folds' (carry_fold's harness prices them)");
   }
-  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOCAL_MEMORY_USED", "<=", 0);
+  for (const char* k : {"carry_supply::timed<\\(bool\\)0, \\(bool\\)0>\\(", "carry_supply::timed<\\(bool\\)0, \\(bool\\)1>\\("}) {
+    b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
+    b.expect(k, "BSSY", "<=", 104);
+    b.expect(k, "LOOP_CONVERGENCE", "<=", 182);
+  }
   //: THE LOG: the checked row's tracer's copies inside the fold's loop spill the fold's registers there, so the checked row records no time; the
   //: timed row's build holds none
-  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOCAL_MEMORY_USED", "<=", 64);
+  b.expect("carry_supply::timed<\\(bool\\)1, \\(bool\\)0>\\(", "LOCAL_MEMORY_USED", "<=", 64);
   //: the folds' steps (built): a slot's issues under its count's exits and the block's switch
-  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "BSSY", "<=", 104);
-  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "BSSY", "<=", 114);
+  b.expect("carry_supply::timed<\\(bool\\)1, \\(bool\\)0>\\(", "BSSY", "<=", 114);
   //: the log's writes to global memory from a fold thread's loop
-  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "STEP_GLOBAL", "<=", 3);
+  b.expect("carry_supply::timed<\\(bool\\)1, \\(bool\\)0>\\(", "STEP_GLOBAL", "<=", 3);
   //: the supply's loops on its data and the slots' waits, as the skeleton's (docs/lab/carry_skeleton.md), and the folds' slot loops (a slot's
   //: issues' count exits and the block's switch: carry_fold.md#steps)
-  b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOOP_CONVERGENCE", "<=", 182);
-  b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOOP_CONVERGENCE", "<=", 202);
+  b.expect("carry_supply::timed<\\(bool\\)1, \\(bool\\)0>\\(", "LOOP_CONVERGENCE", "<=", 202);
+  //: its traced row runs under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
+  unsigned long long* const trace_rows = carry_harness::rows(b);
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8;
   const int box[2] = {32, 16}, fold_tile[2] = {4, 16}, read_tile[2] = {32, 4};
   const int ctas = (kWidth / box[0]) * (kWidth / box[1]);
   //: a side's mask: the write side's on level 0, the read side's on level 1, each digit live with probability 4 / 256
-  auto run_call = [&](int windows, bool logged, const std::string& name) {
+  auto run_call = [&](int windows, bool logged, bool traced, const std::string& name) {
     const int tokens = windows * 1024, words = tokens / 32;
     std::mt19937 rng(20261129);
     std::vector<uint32_t> wmask(static_cast<size_t>(words) * kWidth, 0), rmask(static_cast<size_t>(kG) * words * kWidth, 0);
@@ -179,7 +183,7 @@ int main(int argc, char** argv) {
     const size_t log_bytes = static_cast<size_t>(kLogged) * 3 * kMostSlots * kEntry;
     LAB_CHECK(cudaMalloc(&dlog, logged ? log_bytes : 16));
     const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);
-    auto k = logged ? timed<true> : timed<false>;
+    auto k = logged ? timed<true, false> : traced ? timed<false, true> : timed<false, false>;
     LAB_CHECK(cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
     const dim3 grid(static_cast<unsigned>(std::min(ctas, b.sms)));
     LAB_CHECK(cudaMemcpyToSymbol(g_log, &dlog, sizeof(dlog)));
@@ -246,8 +250,10 @@ int main(int argc, char** argv) {
     const lab::Samples cycles = b.variant([&] { k<<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);
+    if (traced) carry_harness::trace(b, name, trace_rows, static_cast<int>(grid.x));
   };
-  run_call(4, true, "the design cell, two read heads, the slots logged and checked");
-  run_call(256, false, "the same call, the log off");
+  run_call(4, true, false, "the design cell, two read heads, the slots logged and checked");
+  run_call(256, false, false, "the same call, the log off");
+  run_call(256, false, true, "the same call, the log off, the launch's two edges stamped");
   return 0;
 }

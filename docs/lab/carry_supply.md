@@ -15,7 +15,8 @@ plan's tiles into the workspace at the plan's layout. The kernel's tracer, on ea
 takes into a log for the first 4 CTAs -- a read slot's word, places and staged rows (its pad places' scales zero); a fold slot's word and list
 alone, since a copy of its 27 KB inside the fold's loop spills the fold's 184 registers: its staged rows and value lines are what the fold's
 steps read, checked through the image by [`carry_fold`](carry_fold.md) -- and the host walks the same schedule from the masks and the
-operands and compares every byte. ROWS: the checked call (4 windows, the log on) and the same call timed with the
+operands and compares every byte. ROWS: the checked call (4 windows, the log on), the same call's STAMPED TWIN (`timed<false, true>`, the launch's two edges stamped through
+[`carry_read`](carry_read.md#stamped)'s form, an edges row `lab trace` reads) and the same call timed with the
 log off (256 windows, unchecked: its slots are the checked schedule's).
 
 ITS BUILD (sm_90a): no stack frame at the supply's 64 registers and the folds' 184; the supply's loops, the slots' waits and the folds'

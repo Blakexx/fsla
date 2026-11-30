@@ -94,3 +94,6 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   of the warp's issue), so its listing's wait is what that issue leaves of one L2 round trip; PREDICTED, the read ring's window issue-bound
   at about 2,900 of its warp's instructions a window (4 tiles), a window of a CTA 3,000 to 4,000 cycles with every other component a stub
   ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)).
+ ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the part harness's stamped row ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)),
+  the launch's span from every warp's entry to its exit through `measure/lab/carry_harness.cuh`, a window the span over the call's windows; its floor band,
+  warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate).

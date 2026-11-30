@@ -57,3 +57,6 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
   its causes (section 32.2: the offsets' unpack, 4, the price of the fit at 184; the descriptor's two moves to uniform registers, 2; the uniform switch's
   dispatch and the count's exits, about 8 against the line's 3: [`budgets.md`](../tools/budgets.md#prices)) ABOUT 85, 1.0 and 1.08 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
   of the SM's one pipe; two folds' warps share a scheduler, so issue binds (about 170 issue against 64 tensor cycles a pair of issues).
+ ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the part harness's stamped row ([`../../lab/carry_fold.md`](../../lab/carry_fold.md)),
+  the launch's span from every warp's entry to its exit through `measure/lab/carry_harness.cuh`, a window the span over the call's windows; its floor band,
+  warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate).
