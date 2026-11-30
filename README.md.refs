@@ -10,6 +10,8 @@
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/README.md"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "f51cd83353484e76", "target": "docs/api.md#26-the-masks-are-data-in-each-consumers-native-layout"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "7ad22b820b45ba36", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/build-graph.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
@@ -30,6 +32,7 @@
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "e80d13c27ca3ba1a", "target": "fsla/__init__.py::prefill"}
 {"pinned_at": "d58ac8793f37", "reviewed": true, "sha256": "b5053bd9bc21719e", "target": "fsla/__init__.py::tied"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "06054fa591468612", "target": "fsla/ops/carry_plan.py::plan_carry"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "measure"}

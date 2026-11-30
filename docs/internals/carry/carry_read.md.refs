@@ -20,7 +20,7 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "3ce09341b49d44d8", "target": "docs/internals/carry/carry_read.md#access"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "2e0ac8aaf231b972", "target": "docs/internals/carry/carry_read.md#adds"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "4d2b6467518aa288", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "5fb4291dbeaa547c", "target": "docs/internals/carry/carry_supply.md#copies"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/lab/add_rate.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}

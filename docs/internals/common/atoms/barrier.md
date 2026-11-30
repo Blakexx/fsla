@@ -10,7 +10,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   the same barrier), so a role hands its output to another and runs on. <a id="rendezvous-if"></a>`rendezvous_if(cond)`
   is `rendezvous()` predicated on a CTA-uniform `cond` (PTX allows a predicated `bar.sync` where every thread
   evaluates the condition alike): one instruction, so where a barrier is needed only sometimes no branch splits the
-  block (the carry's rendezvous on its step words' `reuse`; the carry is designed, not built).
+  block (a rendezvous needed only sometimes; no shipped caller).
 
 - <a id="mbarrier"></a>`mbar_init`, `mbar_arrive`, `mbar_wait`: an `mbarrier`
   completes a phase at `count` arrivals and flips its parity. A thread's own arrive releases its
@@ -43,7 +43,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
 
 - <a id="async-fence"></a>`async_fence()`: `fence.proxy.async.shared::cta`, the order between threads' shared-memory
   writes and an asynchronous operation's read of them (a tensor step's operand tile, a bulk copy's source): issued
-  after the stores and before the barrier that hands the tile on (no shipped caller; the carry is designed, not built).
+  after the stores and before the barrier that hands the tile on (the carry's supply, folds and entry, the producer).
 
 - <a id="dependent-launch"></a>`dependents_launch()` and `dependency_wait()`: the two edges of a PROGRAMMATIC DEPENDENT LAUNCH (sm_90+;
   the dependent launched with `cudaLaunchAttributeProgrammaticStreamSerialization`). `griddepcontrol.launch_dependents` in a primary's

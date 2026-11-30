@@ -12,10 +12,10 @@
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "a88af2cee3a50b3d", "target": "docs/api.md#21-the-bundle-is-the-contract-and-it-is-the-internal-format"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "b0530393707b076e", "target": "docs/api.md#3-the-decay-source-slot"}
 {"pinned_at": "758f0d4322c4", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "68343dd866881f7e", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "1716ff21d90f52ba", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "532c382888adde46", "target": "docs/internals/carry/carry_supply.md#words"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "2008b7a84a53bc9b", "target": "docs/internals/carry/carry_supply.md#words"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan"}

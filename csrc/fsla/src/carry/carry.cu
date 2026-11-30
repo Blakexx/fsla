@@ -150,20 +150,10 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(window == detail::kWindowTokens, "the carry's window is ", detail::kWindowTokens,
                   " tokens; this card's is ", window);
 
-  //: the masked level-sides of the planning launch's layout, a bit a level each side: a slot is row * 4 + level, read head `g`'s row `g`, the
-  //: write side's `G` (a read level masked where any read head's is)
-  const std::int64_t group = H / H_w;
-  int masked[plan::kPlanSides] = {};
-  for (const int64_t slot : slots) {
-    const std::int64_t row = slot / plan::kCarryMaxLevels;
-    STD_TORCH_CHECK(slot >= 0 && row <= group,
-                    "a mask's slot is row * 4 + level, a row of the density's 1 + G");
-    masked[row < group ? 0 : 1] |= 1 << (slot % plan::kCarryMaxLevels);
-  }
-  const std::int64_t each[plan::kPlanSides] = {B * H, B * H_w};
   const DeviceGuard guard(device);
-  carry_plan::carry_plan(masks, slots, widths, {B * H, B * H_w}, T, inner, d_v, -1, density,
-                         workspace);
+  //: the planning launch's record and range words, and the layout it wrote them by (the supply reads the words by it)
+  const plan::CarryPlanLayout layout = carry_plan::carry_plan_launch(
+      masks, slots, widths, {B * H, B * H_w}, T, inner, d_v, -1, density, workspace);
 
   std::int64_t leaves = 1;
   for (const int64_t w : widths) leaves *= w;
@@ -171,7 +161,7 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
                                ? leaves
                                : plan::carry_leaf_budget(detail::kChannels);
   a.workspace = static_cast<const std::uint8_t*>(workspace.data_ptr());
-  a.layout = plan::carry_plan_layout(levels, width_bits, masked, each, T, window);
+  a.layout = layout;
   a.values = static_cast<const __nv_bfloat16*>(values.data_ptr());
   a.num = static_cast<float*>(num.data_ptr());
   a.den = static_cast<float*>(den.data_ptr());

@@ -49,10 +49,12 @@ void check_dv(std::int64_t dv) {
 
 }  // namespace detail
 
-void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
-                const std::vector<int64_t>& widths, const std::vector<int64_t>& heads,
-                int64_t tokens, int64_t inner, int64_t dv, int64_t writers, const Tensor& density,
-                Tensor& workspace) {
+plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
+                                        const std::vector<int64_t>& slots,
+                                        const std::vector<int64_t>& widths,
+                                        const std::vector<int64_t>& heads, int64_t tokens,
+                                        int64_t inner, int64_t dv, int64_t writers,
+                                        const Tensor& density, Tensor& workspace) {
   check_arch_table();
   using namespace detail;
   STD_TORCH_CHECK(
@@ -137,6 +139,15 @@ void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& sl
                                  static_cast<std::uint8_t*>(workspace.data_ptr()), stream));
     }
   });
+  return layout;
+}
+
+void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
+                const std::vector<int64_t>& widths, const std::vector<int64_t>& heads,
+                int64_t tokens, int64_t inner, int64_t dv, int64_t writers, const Tensor& density,
+                Tensor& workspace) {
+  check_arch_table();
+  carry_plan_launch(masks, slots, widths, heads, tokens, inner, dv, writers, density, workspace);
 }
 
 int64_t carry_plan_bytes(const std::vector<int64_t>& widths, const std::vector<int64_t>& masked,

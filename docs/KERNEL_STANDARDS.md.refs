@@ -17,10 +17,10 @@
 {"pinned_at": "f336aa653549", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e03e49cc26ffbc6d", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "68343dd866881f7e", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "1716ff21d90f52ba", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "13de98d29755", "reviewed": true, "sha256": "", "target": "docs/internals"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}

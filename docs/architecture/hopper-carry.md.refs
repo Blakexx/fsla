@@ -16,11 +16,11 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "b0552f58ac1245b2", "target": "docs/architecture/hopper-carry.md#fold-registers"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "507ff7e00bd5a7a6", "target": "docs/architecture/hopper-carry.md#fold-share"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e03e49cc26ffbc6d", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "4b6c61aae22129f6", "target": "docs/architecture/hopper-carry.md#output-adds"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "68343dd866881f7e", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "1716ff21d90f52ba", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "4e11d9bb0b6e2707", "target": "docs/architecture/hopper-carry.md#target"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "024d0f5a72eb79e6", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}
@@ -46,7 +46,7 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "5f48465a924af889", "target": "docs/internals/carry/carry_supply.md#budget"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "90e65c88135707ee", "target": "docs/internals/carry/carry_supply.md#registers"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "532c382888adde46", "target": "docs/internals/carry/carry_supply.md#words"}
+{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "2008b7a84a53bc9b", "target": "docs/internals/carry/carry_supply.md#words"}
 {"pinned_at": "0790ad5d11fe", "reviewed": true, "sha256": "aa2e05c541ae52bd", "target": "docs/internals/carry/carry_values.md#tile"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}

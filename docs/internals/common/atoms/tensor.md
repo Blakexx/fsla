@@ -3,7 +3,7 @@
 Mirrors `csrc/fsla/src/common/atoms/tensor.cuh`, a concern of the baseline operations ([`../ops.md`](../ops.md)): one
 PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. The producer's projection calls
 `step_k` ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)); the rest are the carry's
-([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), which is designed and not built; the
+([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), built and not run on a device; the
 forms are the lab's, measured there ([`../../../lab/carry_token.md`](../../../lab/carry_token.md)), and the
 lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an instruction has one definition.
 

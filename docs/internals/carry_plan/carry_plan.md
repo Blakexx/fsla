@@ -13,8 +13,8 @@ STATUS: COMPILED for the hopper card, the SASS gate's rules held (no local memor
 [`carry_plan_kernel.md`](carry_plan_kernel.md#sass)). RUN on an H100 (2026-11-29, at 42bd040e and ee4f83f2): `tests/unit/test_carry_plan.py`'s device
 cases passed (in `//tests:unit_cuda`), the sanitizer lane's memcheck and synccheck of the lab's launch passed, and the lab's rows are stored
 ([`../../lab/carry_plan.md`](../../lab/carry_plan.md)); the narrow tiles' ORs and the writers from the items came after that run, their device rows
-owed. The carry it precedes is not built ([`../carry/carry_entry.md`](../carry/carry_entry.md): its entry, with a stub body); nothing in the library's
-call path launches it yet (`fsla.ops.prefill.prefill` refuses by name).
+owed. The carry's op runs it and launches the carry dependent on it ([`../carry/carry.md`](../carry/carry.md)), reading the range words by the layout
+`carry_plan_launch` returns; the prefill's call path does not reach it yet (`fsla.ops.prefill.prefill` refuses by name: the intra is not built).
 
 ## <a id="entry"></a>The entry
 
@@ -26,7 +26,8 @@ device only). Each is checked by name: a mask is int32 `[B, H_w, ceil(T / 32), w
 uint8, 16-byte aligned and at least `fsla::carry_plan_bytes(widths, masked, heads, tokens, device)` long, the layout's
 ([`../common/plan/carry_plan.md`](../common/plan/carry_plan.md#layout)); the card has a window. The launch's facts (`args_of`) are the call's shape's
 alone: the host reads no density (R24), so the codes and the boxes are counted on a cell of whole densities, and the search's shared part is laid out
-without the chunks' count (the chunks go in batches, [`carry_plan_kernel.md`](carry_plan_kernel.md#search)).
+without the chunks' count (the chunks go in batches, [`carry_plan_kernel.md`](carry_plan_kernel.md#search)). `carry_plan_launch` is the same launch
+returning the workspace's layout it wrote, so the carry's op reads the words by the planning launch's one derivation of it; the op `carry_plan` drops it.
 
 ## <a id="writers"></a>The writers
 

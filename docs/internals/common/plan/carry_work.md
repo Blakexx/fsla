@@ -7,8 +7,8 @@ the call's floor with its wave tail. It is the desk model ([`measure/floors/carr
 `desk.py`'s `best_box`, its tile costs and `refine.py`'s) in C++, and reproduces it cell for cell
 ([below](#reference)). THE PLANNING LAUNCH RUNS ITS SEARCH ON THE DEVICE once a call ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search)),
 `plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) on the host, and the lab's [`carry_carve`](../../../lab/carry_carve.md) times the device's.
-NOT BUILT: the matcher's comparison of arms on the host ([`prefill_launch.md`](prefill_launch.md#arm)), the carry's read of the plan (its entry reads the
-record, [`carry_entry.md`](../../carry/carry_entry.md); its body is not built), the floor gate pricing the same function through warpline.
+The carry reads the plan's record at its entry ([`carry_entry.md`](../../carry/carry_entry.md)). NOT BUILT: the matcher's comparison of arms on the host
+([`prefill_launch.md`](prefill_launch.md#arm)), the floor gate pricing the same function through warpline.
 
 Symbols: `W` the window, the card's (`CarryRates::window`, `kCarryCardWindow`: the tree's one statement of it, [`levels.h`](levels.md)'s `window_of_cc`, 1,024 tokens on hopper); a TILE is `t[l]` digits a level, `L` its leaves, a power of two a level; the
 BOX is the CTA's extent a level, its leaves `min(N, budget)` (`carry_box_leaves`, `N` the state's leaves); `p[l]` a side's density on
