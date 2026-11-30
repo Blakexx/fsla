@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RUFF BLANK-LINE SPACING, GATING (a finding fails the commit):
+# RUFF BLANK-LINE SPACING, GATING (a finding fails the gate):
 # pycodestyle's blank-line-spacing family, preview-gated in ruff
 # 0.16.5 (see pyproject.toml's `[tool.fsla_lint.preview]` comment for the
 # measurement). Reads the code list from THAT table rather than hardcoding

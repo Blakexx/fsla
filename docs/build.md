@@ -264,7 +264,7 @@ or `fla` dependency.
 ## Standards lint
 
 `KERNEL_STANDARDS.md` is enforced by the lint family under `tools/lint/` — the ast-grep rules, `lint_standards.py`,
-the two pinned clang-tidy profiles and the ratchets — run by the gate (`bazel test //:gate`, the merge queue's), and by CI through
+the two pinned clang-tidy profiles and the ratchets — run by `bazel test //:gate`, which the landing gate holds (the merge queue's: the whole graph less what needs a device, `bazel test //...`, `//:gate`'s checks among it), and by CI through
 the graph (`.github/workflows/lint.yml`). Its roster, how each gates, how the clang-tidy
 profiles read each unit's own compile and how to run them by hand are
 [`internals/tools/lint.md`](internals/tools/lint.md).

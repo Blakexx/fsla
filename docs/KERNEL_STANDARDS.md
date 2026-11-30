@@ -694,7 +694,7 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    sanitizer row, the budget and the phase ledger -- a pointer, an exemption with its reason, or an owed entry --
    and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the gate; owed entries
    are the reviewed backlog, printed with their reasons (a new kernel lands owing its budget).
-4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (`bazel test //:gate`, the merge queue's); the binary gates
+4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (the merge queue's: the whole graph less what needs a device, `bazel test //...`, `//:gate`'s checks among it); the binary gates
    (the SASS gate) after every build; the census is on demand.
 5. A TOOL THAT CANNOT PARSE A UNIT HAS NOT GATED IT. The analyzer is pinned to a release that parses every unit
    (fsla-devtools' `pins/clang_tidy_pin.json`), and a parse error is a gate failure: the distro's clang 14 reported used

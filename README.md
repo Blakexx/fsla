@@ -114,7 +114,7 @@ bazel run //:check                     # every dependency, one row each
 bazel run //:library                   # build the extension for the built architectures
 bazel run //:wheels                    # the two wheels (fsla, fsla-cu13) of a clean commit
 
-bazel test //:gate                     # the commit checks: lints, docrefs, the committed generated files, the lab's tests
+bazel test //:gate                     # the checks: lints, docrefs, the committed generated files, the lab's tests
 bazel test //tests:cpu                 # each unit's public contract, no device
 bazel test //tests:unit_cuda           # the unit tier's CUDA rows
 bazel test //tests:oracle              # kernels against the fp64 oracle

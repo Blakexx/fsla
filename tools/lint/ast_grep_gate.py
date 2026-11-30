@@ -9,7 +9,7 @@ own must-fire fixture reachable without a second config file -- so a scan
 with no path argument (the whole repo) would report every fixture's
 deliberate violation as a gating error.
 
-**Commit gate (default, no flag):** `ast-grep scan --config sgconfig.yml
+**The gate's scan (default, no flag):** `ast-grep scan --config sgconfig.yml
 csrc` -- csrc/ only. A rule's fixtures/** glob is irrelevant to this
 invocation because the scan root excludes it outright, not because the rule
 was told to ignore it.
@@ -40,7 +40,7 @@ def rule_ids() -> list[str]:
     return sorted(yaml.safe_load(p.read_text())["id"] for p in RULES_DIR.glob("*.yml"))
 
 
-def commit_gate() -> int:
+def csrc_scan() -> int:
     proc = subprocess.run(["ast-grep", "scan", "--config", "sgconfig.yml", "csrc"], cwd=ROOT)
     return proc.returncode
 
@@ -73,7 +73,7 @@ def main() -> int:
                      help="assert every rule fires on tools/lint/fixtures/, instead of "
                           "running the csrc/ gate scan")
     args = ap.parse_args()
-    return test_fixtures() if args.test_fixtures else commit_gate()
+    return test_fixtures() if args.test_fixtures else csrc_scan()
 
 
 if __name__ == "__main__":

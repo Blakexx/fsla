@@ -75,7 +75,7 @@ force-sort-within-sections = false
 
 # E30x (pycodestyle's blank-line-spacing family, E301-E306) is not in `[tool.ruff.lint].select` above: ruff gates the
 # family behind `--preview`, and turning preview on there would gate every other family's preview rules too. This table
-# is read only by `tools/lint/run_ruff_e3.sh`, which runs `ruff check --select E3 --preview` and fails the commit on any
+# is read only by `tools/lint/run_ruff_e3.sh`, which runs `ruff check --select E3 --preview` and fails the gate on any
 # finding; ruff itself ignores it (`[tool.fsla_lint]` is not a ruff key).
 [tool.fsla_lint.preview]
 ruff_preview_select = ["E3"]

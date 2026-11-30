@@ -5,7 +5,8 @@ sets and the hermetic CUDA toolkit), `.bazelrc` (the graph's settings), `.bazelv
 release and its digest), `bazel/` (the graph's machinery: its rules, the environment, the platform and the scripts its
 actions run) and `bazel/bazel` (the front door); each `BUILD.bazel` sits beside what it describes. The graph builds the
 extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs the checks ([below](#checks)).
-The gate is `bazel test //:gate` (the merge queue's, on each landing's rebased range), and the
+The landing gate is the whole graph less what needs a device (`bazel test //...`, the merge queue's, on each landing's
+rebased range; `bazel test //:gate` is its checks' suite), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
 ([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
@@ -144,7 +145,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   same objects and listings in every checkout, output base and executor.
 - ONE ARCHITECTURE SPEC A CARD: the library's transition writes `//bazel:cuda_archs` as
   `compute_90a:sm_90a`, one spec an architecture; a comma list is one spec, which compiles every card from the
-  lowest virtual architecture.
+  lowest virtual architecture. A unit built on its own, outside the library (`bazel build //...`, the landing gate),
+  has no transition's value and compiles for the build's architectures (`//:archs`) instead.
 - THE INCLUDE ORDER IS SETUP.PY'S: the repository's headers, then CUTLASS's, then the generated headers (and the stamp,
   for the one unit that reads it), then torch's, Python's and the toolkit's, so a repository header wins any name
   collision (`bazel/defs.bzl`'s `include_root`).
@@ -224,9 +226,11 @@ whose record is no iteration build.
 
 `bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
-tests; and `//:commit_checks`, the checks of the commit -- and is the landing gate: the merge queue (fsla-devtools'
-`fsla_devtools.merge_queue`) runs it on each submission rebased onto the default branch, after the range's review, and
-fast-forwards the branch only when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
+tests; and `//:commit_checks`, the checks of the commit. The landing gate holds it and every other target the CPU
+workers can serve: the merge queue (fsla-devtools' `fsla_devtools.merge_queue`) runs `bazel test --keep_going //...`
+with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
+target skipped, since it runs in a GPU session) on each landing rebased onto the default branch, after its review, and fast-forwards the branch only
+when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
 content checks run: `tools/git-hooks/pre-commit` over the staged diff, `bazel run //:tripwire -- --staged` (the tree
 the commit's index, `GIT_INDEX_FILE`), and `tools/git-hooks/pre-push` over every commit pushed, `-- --range`: the full
 history is public, so a home path, another person's email, an IPv4 address, a credential format, a provider id or a
@@ -422,7 +426,7 @@ names one).
     python3 bazel/bazel --bootstrap                                 # the pinned bazelisk, `bazel` linked to it
     bazel run //:init                                               # the machine's dev config and hooks
     bazel run //:dev_env                                            # this checkout's venv, which its hooks run from
-    bazel test //:gate                                              # every check the graph holds
+    bazel test //:gate                                              # every check the graph holds (the landing gate's)
     bazel build //:compile_commands                                 # the editor's .bazel/bin/compile_commands.json
     bazel test //:lane                                              # every test tier
     bazel run //:library                                            # the shipped build, in .bazel/bin/fsla_cu13/
