@@ -14,7 +14,7 @@
 {"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/README.md"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/building_with_warpline.md"}
 {"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "e3e0c4dedc43f6b5", "target": "docs/internals/tools/lab.md#the-loop"}
+{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "2ebbdacb6409683e", "target": "docs/internals/tools/lab.md#the-loop"}
 {"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/internals/tools/lint.md#action-hooks"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab"}

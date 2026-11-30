@@ -31,11 +31,11 @@ def result(name, median):
     return {"name": name, "unit": "u", "median": median, "min": median * 0.99, "max": median * 1.01}
 
 
-def stored(root, name, body, blocks=0):
+def stored(root, name, body):
     """A record body stored as the lab stores a run: a sample of its record in the data's `records/`."""
-    body_file = root / f"{name}.{blocks}.json"
+    body_file = root / f"{name}.json"
     body_file.write_text(json.dumps(body))
-    Store(f"@fsla//measure/lab:{name}.run", root / "records").put(lab_semantics(name, "sm_90a", blocks=blocks), output_file=body_file)
+    Store(f"@fsla//measure/lab:{name}.run", root / "records").put(lab_semantics(name, "sm_90a"), output_file=body_file)
 
 
 def record(root, name, results, checked):

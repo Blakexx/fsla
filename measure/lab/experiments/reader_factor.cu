@@ -1,7 +1,7 @@
 // measure/lab/experiments/reader_factor.cu -- QUESTION: does the prefill readout's reader factor read the producer's
 // scales head-major no slower than token-major? The owner ruled the scales' layout a free axis (2026-11-28: the fastest,
 // where no consumer is slower); the producer writes them head-major `[B, H, T]` at ~36 us less than token-major
-// `[B, T, H]` at its cell (`write_pattern`), and the readout (`fsla/ops/prefill.py`'s `reader_factor`) is the one
+// `[B, T, H]` at its cell (data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json), and the readout (`fsla/ops/prefill.py`'s `reader_factor`) is the one
 // built reader of a whole call's scales: each token's read levels' scales multiplied, into `[B H, T]`. METHOD: the
 // factor at the cell (`layer-alt-entmax1.5-256x256-T65536-h4`: B 1, T 65,536, the read side's H = H_w G = 4 heads,
 // two levels), a thread a (head, token), `t` fastest, its levels' two scales read and their product stored: from the

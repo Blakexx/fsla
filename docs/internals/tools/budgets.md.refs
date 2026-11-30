@@ -1,6 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json"}
+{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/clock_time.run/20261118T074318Z-3aaf9f55/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json"}

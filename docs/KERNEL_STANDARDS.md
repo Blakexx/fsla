@@ -743,12 +743,12 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
    `[MACHINE]` rules take new letters as its labs run.
    b. `[COMPILER]` COLLECTIVES (`collective_branch`): a warp collective under control flow that depends on the thread —
-      a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_90a it holds one
-      inline `WARPSYNC.COLLECTIVE` before it and no CALL (toolkit 13.5's build of the experiment, which declared that form
-      for its five forms; its H100 cost unmeasured), and on sm_86 it compiled into a CALL into a convergence subroutine
-      (~1.65x the inline shuffle's cycles, the branch `ampere`'s measurement:
+      a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_86 it compiled into a
+      CALL into a convergence subroutine (~1.65x the inline shuffle's cycles, the branch `ampere`'s measurement:
       `data:records/fsla/measure/lab/collective_branch.run/20261004T185721Z-6e41ebae/output.json`); under a branch on the block index or a kernel argument it
       stays inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
+      UNMEASURED ON sm_90a: its form there is recorded nowhere (owed: a new experiment when this rule is next changed);
+      the library's SASS gate refuses an undeclared convergence call on every build (`convergence_call`).
    s. `[COMPILER]` A STEP'S BODY IS ONE BASIC BLOCK (`read_step` modes 6-8, the branch's): ptxas schedules within a
       block and does not speculate a memory operation, so `in ? load : 0`, `if (lane) atomic` and a predicated atomic
       in inline asm each compile to a branch with a convergence barrier, and a runtime `switch` selecting

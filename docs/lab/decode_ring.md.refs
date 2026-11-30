@@ -1,9 +1,9 @@
 {"python": "3.11"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/clock_time.run/20261118T172613Z-8072ad45/output.json"}
+{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/clock_time.run/20261118T074318Z-3aaf9f55/output.json"}
 {"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/decode_ring.run/20261128T100741Z-556521-1c50af33/output.json"}
 {"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json"}
 {"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/gather_rate.run/20261120T235122Z-a6009362/output.json"}
 {"pinned_at": "3db2b4458ea1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "2a5f03d7e049e739", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/decode_ring.cu"}

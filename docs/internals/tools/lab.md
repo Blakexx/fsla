@@ -113,7 +113,7 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe`, `stream_rate` and the producer's rows
+a new record and a `page` run, and `LABEL` (the rented box's id) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe`, `stream_rate` and the producer's rows
 (`newton_row`, `projection_tile`, `produce_skeleton`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
@@ -375,9 +375,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
 - THE READING: a record's timed rows are read from the session of the record's own commit (`measure/data.py`'s `lab_session`
   and `timed_rows`): each row's figure from a call's milliseconds -- its `bytes` over the time where it moves bytes (GB/s),
   else the time times `scale` over `per` -- its median, quartiles and extremes over the session's samples. A record held to
-  a grid (`blocks`) other than the session's has no timed rows of its grid. A long call's CARD'S CLOCK is the reader's: the
-  plain run's span of the call in SM cycles over the session's milliseconds (`measure/lab/pages/_record.py`'s
-  `long_call_clocks`).
+  a grid (`blocks`) other than the session's has no timed rows of its grid.
 - A TRACED ROW's stamped twin that times a launch (`produce_skeleton`'s) is a timed row too, judged beside its plain twin in
   the same session; the stamps' record is the plain run's (`warpline run --stamps`), the profiled run's counters the counted
   action's, both unchanged.
@@ -445,10 +443,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * `lab::WarpClock` — a warp's cycles over a region, lane 0's `clock64`, stored at `(block, warp)`.
 * `lab::WarpSpan` — a warp's start and end `clock64`; `Bench::span(warps)` (it exits on a block one of whose warps recorded no clock: a timed launch starts from cleared clocks) is the mean block's span (last end less
   first start), the throughput when warps finish apart.
-* `lab::touch` — a line asked into the L2 cache ahead of the load that uses it (`prefetch.global.L2`). MEASURED on
-  sm_90a under CUDA 13.0 (`carry_window`'s ahead rows): a plain `ld.global` whose result nothing reads compiled to no
-  instruction at all; a row that asks states the asks its binary must hold.
-* The operand pieces the kernels use: `ldsm` and `ldsm_t` (`ldmatrix.x4`, `.trans`), `pack_half2`, `smem`;
+* The operand pieces the kernels use: `ldsm` and `ldsm_t` (`ldmatrix.x4`, `.trans`), `smem`;
   the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_wait` (polled), `mbar_wait_suspended` (sm_90: `try_wait`, the thread may be suspended), `mbar_test` (once).
 * WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
   `csrc/fsla/src` is on the lab's include path) and offers `opaque`, `uniform_warp<Warps>()` and `uniform_switch<N>(v, body)`
@@ -485,29 +480,15 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * <a id="wgmma"></a>Hopper's atoms, each one PTX instruction of sm_90a (an experiment calling one compiles for sm_90a
   only): `wg_desc` (wgmma's unswizzled K-major shared operand: lines in bricks of 8, 16 bytes a line, the K halves and
   the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA
-  wrote, held behind its wait), `wg_bf16_n16_ss`, `wg_bf16_n64_ss`, `wg_u8_n64_ss` (the integer step, u8 by u8 into s32), `wg_bf16_n64_rs` (A from registers; `wg_bf16_n64_rs_mn` with B M|N-major), `wg_bf16_n72_rs` (the same 72 columns wide; `wg_bf16_n72_rs_mn` with B M|N-major), `wg_bf16_n8_ss_mn` (8 columns, both operands M|N-major), `wg_bf16_n16_ss_mna` (A alone M|N-major; its `add` false makes a step the accumulator's first, with nothing
-  cleared), `wg_bf16_n16_ss_mn`, `wg_bf16_n64_ss_mn`, `stsm_t` (`stmatrix.x4.trans`: four 8 x 8 matrices of 16-bit pairs
-  stored transposed, a lane naming a stored row),
-  `wg_bf16_n256_ss_mn` (both operands M|N-major: a line is one K's 8 rows or columns; `wg_desc` describes either
-  major's tile); and the bulk reduction
-  out of shared memory, `bulk_add_f32` (`cp.reduce.async.bulk`, fp32 added into global) with the writers' proxy fence
-  before an asynchronous reader of their stores (`bulk_fence`: a bulk copy out, another warp's wgmma), `bulk_commit`,
-  `bulk_wait<N>`, beside `red_add_f32` (one value by its thread), `red_add_u32` and `red_add_u64` (an integer) and
-  `red_add_f16x2` (a pair of f16, each half its own sum, from `pack_half2`); `red_add_f16x2_v4` (four such pairs a lane in one vector add, 16 bytes); the plain bulk copy out, `bulk_store`; the tensor copies in,
-  the multicast tensor copy `tensor_cast_2d` (a CTA's own tensor copy is the production atom `stage_box_2d`/`stage_box_3d`, `common/atoms/copy.cuh`) (one copy landed in every CTA of a cluster a mask names); the bulk copy
-  in, `bulk_load`, under a barrier whose
-  arrival states its bytes (the production atom `mbar_expect_bytes`); and a warpgroup's registers a thread,
-  `regs_down<N>` and `regs_up<N>` (`setmaxnreg`). The lab's step checks read `HGMMA` and the integer `IGMMA` as they read `HMMA`
-  and `IMMA`; a wgmma kernel states `Bench::exempt`, a budgeted one being refused until the hopper counters' model
-  names its per-MMA divisor.
-* <a id="cluster"></a>Hopper's clusters (a kernel of them carries `__cluster_dims__`): `cluster_rank`,
-  `cluster_addr` (this CTA's shared address as a mate holds it), `cluster_store_f32` and `cluster_add_f32`
-  (a value stored or added into a mate's shared memory by its thread), `cluster_bulk_copy` and `cluster_bulk_add_u64`
-  (a span of this CTA's shared memory copied, or added as 64-bit integers, into a mate's, its bytes completing the
-  mate's barrier), `cluster_add_u64` (the warps' integer add), `cluster_fence` (a thread's stores and adds into
-  a mate ordered for the cluster), `cluster_arrive` (at a mate's barrier, releasing to the cluster) with
-  `cluster_wait` (acquiring from it) and `cluster_fence_init`,
-  and `cluster_sync` (the cluster's own barrier: before any CTA reaches into a mate, and before any exits).
+  wrote, held behind its wait), `wg_bf16_n64_ss`, `wg_bf16_n64_rs` (A from registers; `wg_bf16_n64_rs_mn` with B M|N-major),
+  `wg_bf16_n72_rs` (the same 72 columns wide); the writers' proxy fence before an asynchronous reader of their stores
+  (`bulk_fence`: a bulk copy, another warp's wgmma) and `red_add_f32` (one value added into global memory by its thread);
+  the bulk copy in, `bulk_load`, under a barrier whose arrival states its bytes (the production atom `mbar_expect_bytes`);
+  and a warpgroup's registers a thread, `regs_down<N>` and `regs_up<N>` (`setmaxnreg`). The lab's step checks read `HGMMA`
+  and the integer `IGMMA` as they read `HMMA` and `IMMA`; a wgmma kernel states `Bench::exempt`, a budgeted one being
+  refused until the hopper counters' model names its per-MMA divisor.
+* <a id="cluster"></a>Hopper's clusters (a kernel of them carries `__cluster_dims__`): `cluster_arrive` (at a mate's
+  barrier, releasing to the cluster).
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, judged by
   warpline's checker in the experiment's validation before anything is measured: a hazard's rule, or an opcode's `sum`,
   [above](#hazards)), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
@@ -540,8 +521,8 @@ Every item below cost a wrong number before the lab existed; each is now a guard
   (`IADD3|IMAD.IADD`).
 * **Collectives under role-dependent control flow.** A warp collective under a branch on a thread-derived value — even
   a warp-uniform role like `threadIdx.x >> 5`, and even when the role only sets a loop's trip count — is not inline as
-  written: on sm_90a it holds an inline `WARPSYNC.COLLECTIVE` before it. Guard: the driver refuses an undeclared CALL
-  into a convergence subroutine (KERNEL_STANDARDS 26.3 `b`).
+  written: on sm_86 it compiled into a CALL into a convergence subroutine (KERNEL_STANDARDS 26.3 `b`). Guard: the driver
+  refuses an undeclared CALL into a convergence subroutine.
 * **A sink that cancels.** XOR-folding a value twice folds to zero, and ptxas deleted a whole kernel's MMAs behind
   it. Guard: the expectations.
 * **The mean warp undercounts.** When warps finish apart, the mean warp's cycles read below the tensor floor; the
