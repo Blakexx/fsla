@@ -5,11 +5,11 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "9ef7bb01015ca930", "target": "docs/build.md#kernel-identity"}
 {"pinned_at": "4405470868a4", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "ad670ccf7893", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "75e66714aeeecbed", "target": "docs/internals/tools/lab.md#rows"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "234394aead10bb40", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "493a9a4782121494", "target": "docs/measurement.md#a-commit"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "e70a62ece74851eb", "target": "docs/measurement.md#a-commit"}
 {"pinned_at": "369148dcc02f", "reviewed": true, "sha256": "0ec665aa7c54ce8e", "target": "docs/measurement.md#bundles"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "22a2512c0e0f39ee", "target": "docs/measurement.md#preconditions"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}

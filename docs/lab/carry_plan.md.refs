@@ -4,7 +4,7 @@
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_kernel.md"}
 {"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "c28af09eb087b26c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "234394aead10bb40", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/lab/carry_carve.md"}
 {"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/desk.py"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_plan.cu"}

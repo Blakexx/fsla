@@ -33,7 +33,7 @@
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "e19b51f1c6c3a459", "target": "docs/internals/tools/sass_gate.md#graph"}
 {"pinned_at": "c2edf01ec0c1", "reviewed": true, "sha256": "eee213330b4ecec8", "target": "docs/internals/tools/sass_gate.md#sass-text"}
 {"pinned_at": "0790ad5d11fe", "reviewed": true, "sha256": "979e147f72ad5fa8", "target": "docs/measurement.md#instruments"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "24228383c5df5e4d", "target": "docs/measurement.md#sessions"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "51ca5c782d45fa8c", "target": "docs/measurement.md#sessions"}
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "9a58a5b7e10b3d35", "target": "docs/measurement.md#the-diffs"}
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/setup.md#the-build-limit"}

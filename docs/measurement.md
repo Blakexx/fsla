@@ -44,7 +44,7 @@ to (`TIMING_NEEDS`: the timing architecture and the device to itself), and its s
 outlives the run. Its entries --
 a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `entmax_solve`, `entmax_backward`,
 `layer_prefill`, `layer_op`, `decode_step`, `layer_decode`), fsla-bench's `flash`, or a LAB EXPERIMENT'S TIMED ROW (its
-binary's launch, served to the session, on the lab's cell: [`internals/tools/lab.md#timed`](internals/tools/lab.md#timed)) -- are set up in worker processes, one a bundle, each on the bundle's interpreter
+binary's launch, served to the session, on the lab's cell: [`internals/tools/lab.md#timed`](internals/tools/lab.md#timed)) -- are set up in worker processes, `processes_per_bundle` a bundle (one unless the session says more), each on the bundle's interpreter
 with the bundle as its whole import path, behind a barrier: nothing is timed until every entry has set up. A worker that
 draws a cell with other code than the cell's description names, or loads a bound module from outside its bundle, fails
 that member. Each member is warmed (`warmup`, 10 calls, the program's floor), and then every rep of every round calls

@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/stream_rate.run/20261128T014429Z-424977-ce56362c/output.json"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "234394aead10bb40", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/stream_rate.cu"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
