@@ -15,6 +15,7 @@ probe of it compiles without the CUDA runtime headers.
 |---|---|
 | `Tensor`, `Dtype`, `Shape`, `DeviceGuard` | the stable tensor, the header-only dtype enum and array reference, and the stable device guard |
 | `STD_TORCH_CHECK(cond, ...)` | the refusal: raises with the arguments streamed into the message (`shape()` prints a shape) |
+| `check_operand(t, dtype, device, name)` | an operand a kernel reads or writes refused by `name` unless it is a contiguous `dtype` array on the call's card: the one check the host halves share (the producer's `produce.cu`, which adds its sizes, and the carry's planning launch `carry_plan.cu`) |
 | `FSLA_CUDA_CHECK(expr)`, `FSLA_CUDA_LAUNCH_CHECK()` | a CUDA runtime call's status, and the last launch's, refused with the runtime's own error name and string |
 | `current_stream(device)` | the native CUDA stream torch is issuing work on (`accelerator::getCurrentStream(...).nativeHandle()`, torch 2.13) |
 | `current_device()` | the CUDA runtime's own answer |
