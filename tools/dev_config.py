@@ -99,6 +99,8 @@ HANDOFFS = {
     "CUDA_VISIBLE_DEVICES": "the devices a test tier lets its tests see (fsla-devtools' `pytest_tier`: none for a tier with no "
                             "device), which tells a shard whether it is CPU work (tests/conftest.py's `_quiet_worker`)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
+    "FSLA_MERGE_QUEUE": "set by fsla-devtools' merge queue on its own push to the default branch (after the range's review and "
+                        "the gate), the one push tools/git-hooks/pre-push lets through to it",
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
     "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",
     "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's `repos`)",

@@ -88,8 +88,8 @@ a plan, a tracker) is a block; another project's design cited as the reason ours
 """
 
 
-def git(*args: str, stdin: str | None = None) -> str:
-    return subprocess.run(["git", *args], cwd=ROOT, input=stdin, check=True, capture_output=True, text=True).stdout
+def git(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
 def store() -> Path:

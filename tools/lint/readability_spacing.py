@@ -58,7 +58,7 @@ def sig_close(line: str) -> bool:
     """"...) [const] [noexcept] {": the text after the LAST `)` is words and spaces and the
     line ends in `{`. Linear: the first form, `\)\s*(\w+\s*)*\{\s*$`, backtracked
     exponentially on a `)` followed by words and no `{` -- every `__launch_bounds__(...) void
-    kernel(` line -- and hung the gate for minutes."""
+    kernel(` line -- and hung the commit gate for minutes."""
     s = line.rstrip()
     if not s.endswith("{"):
         return False
@@ -110,7 +110,7 @@ def csrc_body_findings(path: Path, lines: list[str]) -> list[str]:
     each line's end is summed ONCE (`depth_end`), so a candidate whose braces never balance
     (a `{` in a string or a comment, a straddling macro) is skipped in constant time; the
     first form re-scanned to the end of the file per candidate and took minutes on a
-    1,500-line kernel -- long enough that the gate looked hung."""
+    1,500-line kernel -- long enough that the commit gate looked hung."""
     findings = []
     n = len(lines)
     depth_end = [0] * n
@@ -179,7 +179,7 @@ FIXDIR = ROOT / "tools" / "lint" / "fixtures"
 
 
 def self_test() -> int:
-    """Excluded from the gate (K46 convention)."""
+    """Excluded from the commit gate (K46 convention)."""
     ok = True
 
     cu = FIXDIR / "readability_long_body.cu"
