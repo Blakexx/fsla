@@ -6,7 +6,7 @@
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/ARCHITECTURE.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
 {"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
-{"pinned_at": "4a3921a03293", "reviewed": true, "sha256": "8ea81b0bf52b1814", "target": "docs/KERNEL_STANDARDS.md#every-rule-has-a-row"}
+{"pinned_at": "60ede26da136", "reviewed": true, "sha256": "9915a4eb5afb3471", "target": "docs/KERNEL_STANDARDS.md#every-rule-has-a-row"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/README.md"}
 {"pinned_at": "2e0d3e8077da", "reviewed": true, "sha256": "50576e5c2f5079da", "target": "docs/build-graph.md#checks"}
 {"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/build.md"}

@@ -56,7 +56,7 @@ rule of [`CONSTITUTION.md`](../../CONSTITUTION.md) and [`KERNEL_STANDARDS.md`](.
 order: its `site`, an `id`, a `statement` (25 words at most) and a `mechanism` -- `gate` (a check of `bazel test //:gate`),
 `tool` (a tool refuses when run), `hook` (a git hook tracked in `tools/git-hooks/`, or an action hook: a file under `.claude/hooks/` listed in
 [`.claude/action-hooks.json`](../../../.claude/action-hooks.json), [below](#action-hooks)), `review` (the LLM review of every pull request,
-`.github/workflows/review.yml` on fsla-devtools' prompt, whose `block` is a comment review that withholds the approval,
+`.github/workflows/review.yml` on fsla-devtools' prompt, whose finding -- a `block` or a `warn` -- is a comment review that withholds the approval,
 and the merge queue lands only an approved PR: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet) or `none` (a definition, a
 history note, a section that states no rule). Each carries what that mechanism needs: `enforcer` (a list of paths,
 `path::symbol` and Bazel labels) and `coverage` (`full`, or `partial: <what is not checked>`); `why_not_mechanical` for a

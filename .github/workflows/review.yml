@@ -1,20 +1,8 @@
+# THE AUTOMATED REVIEW of this repository's pull requests: the caller of fsla-devtools' reusable review workflow, which
+# states the review whole (.github/workflows/review.yml there). On `pull_request_target`, so this caller is always the base
+# branch's, and it pins the review by an exact fsla-devtools commit: a pull request never rewrites its own reviewer.
 name: review
-# THE AUTOMATED REVIEW OF A PULL REQUEST (Blake, 2026-11-30: "review is decoupled from the merge queue, through real
-# pull requests"; "pull requests are Blake's own identity"): each PR Blake's account opens from a branch of this
-# repository (the agents submit as him) is reviewed against the repository's standards by claude-code-action; the prompt
-# is fsla-devtools' `fsla_devtools/merge_queue/review.py` at a pinned commit (one prompt for every repository, each
-# with its own standards). It posts ONE comment opening "[automated review]" that names the model, then approves the PR
-# as github-actions[bot] where no finding blocks, else posts a comment review carrying the blocks (it never requests
-# changes). The merge queue lands a PR once GitHub's verdict is APPROVED at its head under the ruleset (one approval, a
-# stale one dismissed on push): this review's, for every PR, `.github/` and the review's prompt included. Blake overrides
-# its blocks by his admin bypass.
-# A PULL REQUEST CAN NEVER REWRITE ITS OWN REVIEWER (Blake, 2026-11-30): `pull_request_target`, so this definition is
-# always the base branch's, and so is the working directory's checkout; the PR's head is checked out ONLY as files under
-# `pr/` for the reviewer to read -- nothing from it is run, built or installed -- and the reviewer's tools read that
-# checkout, the repositories it pins (checked out under `pinned/` at the pinned commits) and the prompt beside it
-# (.review/) alone. THE REVIEW'S TEXT NEVER
-# CARRIES A SECRET: the verdict is written to files, and a step (not the reviewer) scans them for the secrets' values and
-# token shapes before anything is posted; a hit posts nothing and fails the job.
+
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
@@ -27,160 +15,13 @@ concurrency:
   group: review-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  # the prompt's code: fsla-devtools at this commit (raised by hand when the prompt changes, in a PR of its own: the bot's approval
-  # lands it like any other)
-  PROMPT_URL: https://raw.githubusercontent.com/Blakexx/fsla-devtools/0f9400c09e6060b56adf562ed55f1392b6fe827d/fsla_devtools/merge_queue/review.py
-
 jobs:
   review:
-    if: github.event.pull_request.user.login == 'Blakexx' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      # the base branch at the working directory (trusted: the action reads its own settings there), the PR's head
-      # beside it under pr/
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, by its commit
-        with:
-          persist-credentials: false
-
-      # the PR's head, as files only: never run, built or installed
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2, by its commit
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: pr
-          fetch-depth: 0
-          persist-credentials: false
-
-      # THE CODE THE PR DEPENDS ON: every fsla-org repository its MODULE.bazel pins, at the pinned commits, read-only, under
-      # pinned/ (fsla-devtools' shared action, by commit; it only fetches, nothing from them is run)
-      - uses: fsla-org/fsla-devtools/.github/actions/pinned-siblings@ec4ab4000c6dad906d928b3423f404ec2739ea6b # by its commit
-        with:
-          module: pr/MODULE.bazel
-          dir: pinned
-          self: ${{ github.event.repository.name }}
-
-      - name: the prompt
-        id: prompt
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          curl -fsSL "$PROMPT_URL" -o "$RUNNER_TEMP/review.py"
-          mkdir -p .review
-          (cd pr && python3 -I "$RUNNER_TEMP/review.py" prompt --name "${GITHUB_REPOSITORY#*/}" --base "$BASE" \
-            --head "$HEAD" --standard docs/CONSTITUTION.md --standard docs/KERNEL_STANDARDS.md --out ../.review/prompt.md)
-          echo "schema=$(python3 -I "$RUNNER_TEMP/review.py" schema)" >> "$GITHUB_OUTPUT"
-
-      # THE REVIEWER'S MODEL (Blake, 2026-11-30): the PR's review:sonnet|review:opus label (none: sonnet), read when the
-      # review runs, so a label set just after the PR opened counts; a change under csrc/ is reviewed at Opus whatever
-      # the label
-      - name: the model
-        id: model
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          labels="$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')"
-          files="$(git -C pr diff --name-only "$BASE...$HEAD")"
-          model=sonnet
-          if printf '%s\n' "$labels" | grep -qx 'review:opus'; then model=opus; fi
-          if printf '%s\n' "$files" | grep -q '^csrc/'; then model=opus; fi
-          echo "the review runs on $model"
-          echo "model=$model" >> "$GITHUB_OUTPUT"
-
-      # THE AUTHOR'S DISPUTES (Blake, 2026-11-30): the PR author's "[dispute]" replies to this review's earlier findings
-      # (each names the finding and says why it is wrong) are given to the reviewer with its last blocks; for each, it
-      # withdraws the finding or keeps it and says in the finding why the dispute does not hold
-      - name: the disputes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-        run: |
-          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[]' > "$RUNNER_TEMP/comments.jsonl"
-          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --jq '.[]' > "$RUNNER_TEMP/reviews.jsonl"
-          python3 -I - "$RUNNER_TEMP/comments.jsonl" "$RUNNER_TEMP/reviews.jsonl" .review/prompt.md <<'PY'
-          import json, os, sys
-          rows = lambda p: [json.loads(x) for x in open(p) if x.strip()]
-          author = os.environ["AUTHOR"]
-          disputes = [c for c in rows(sys.argv[1]) if c["user"]["login"] == author and c["body"].lstrip().startswith("[dispute]")]
-          if not disputes:
-              sys.exit(0)
-          blocks = [r for r in rows(sys.argv[2]) if r["user"]["login"] == "github-actions[bot]" and r["state"] == "COMMENTED" and r["body"]]
-          with open(sys.argv[3], "a") as f:
-              f.write("\n\n## The author's disputes of your earlier findings\n\nThe PR's author disputes findings of an earlier"
-                      " review of this PR. For each dispute below: if it is right, withdraw the finding (do not report it"
-                      " again); if it is not, keep the finding and say in its claim why the dispute does not hold. Judge each"
-                      " against the standards and the code.\n")
-              if blocks:
-                  f.write(f"\n### Your last blocks (at {blocks[-1]['commit_id'][:12]})\n\n{blocks[-1]['body']}\n")
-              for d in disputes:
-                  f.write(f"\n### Dispute ({d['created_at']})\n\n{d['body']}\n")
-          print(f"{len(disputes)} dispute(s) given to the reviewer")
-          PY
-
-      - name: the review
-        id: review
-        uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1.0.276, by its commit
-        with:
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          github_token: ${{ github.token }}
-          prompt: >-
-            Read the file .review/prompt.md (in parts if it is long) and do what the instructions at its top say: review
-            the change it gives against the standards it gives. The repository's checkout at the PR's head is the
-            directory pr/, and the repositories it pins are pinned/<repo>@<commit>/ at exactly the pinned commits: read them as you
-            need (Read, Grep, Glob under pr/ and pinned/ only). Answer with the findings in the JSON
-            schema you were given.
-          # read-only tools, confined to the PR's files, the commits it pins and the prompt (a Read rule binds Grep and Glob too); the
-          # machine's own files -- /proc, /sys, the home directory's dotfiles, the runner's env and temp files -- denied
-          # by name
-          claude_args: >-
-            --model ${{ steps.model.outputs.model }} --tools Read,Grep,Glob
-            --allowedTools "Read(./pr/**)" "Read(./pinned/**)" "Read(./.review/**)" Grep Glob
-            --disallowedTools "Read(//proc/**)" "Read(//sys/**)" "Read(//etc/**)" "Read(//tmp/**)" "Read(//run/**)"
-            "Read(//var/**)" "Read(//opt/**)" "Read(//root/**)" "Read(~/.*)" "Read(~/.*/**)"
-            "Read(~/work/_temp/**)" "Read(~/work/_actions/**)" "Read(~/runners/**)"
-            "mcp__github_inline_comment" "mcp__github_comment" "mcp__github"
-            --json-schema '${{ steps.prompt.outputs.schema }}'
-
-      - name: the verdict, scanned for secrets
-        id: verdict
-        env:
-          ANSWER: ${{ steps.review.outputs.structured_output }}
-          EXECUTION: ${{ steps.review.outputs.execution_file }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-          HELD_OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          HELD_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p "$RUNNER_TEMP/verdict"
-          decision="$(python3 -I "$RUNNER_TEMP/review.py" verdict --answer "$ANSWER" --head "$HEAD" --execution "$EXECUTION" --dir "$RUNNER_TEMP/verdict")"
-          python3 -I "$RUNNER_TEMP/review.py" scan --secret-env HELD_OAUTH --secret-env HELD_TOKEN \
-            "$RUNNER_TEMP/verdict/comment.md" "$RUNNER_TEMP/verdict/review.md"
-          echo "decision=$decision" >> "$GITHUB_OUTPUT"
-
-      - name: the verdict, posted
-        env:
-          GH_TOKEN: ${{ github.token }}
-          DECISION: ${{ steps.verdict.outputs.decision }}
-          PR: ${{ github.event.pull_request.number }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        # AN APPROVAL NEVER OUTLIVES WHAT IT APPROVED (Blake, 2026-11-30): before it posts blocks, the review dismisses its
-        # own earlier approvals of the PR, so only its current verdict stands
-        run: |
-          if [ "$DECISION" != approve ]; then
-            for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
-                -q '.[] | select(.user.login == "github-actions[bot]" and .state == "APPROVED") | .id'); do
-              gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$id/dismissals" -f event=DISMISS \
-                -f message="The automated review blocks at ${HEAD:0:12}: this earlier approval no longer stands." > /dev/null
-            done
-          fi
-          gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/verdict/comment.md"
-          if [ "$DECISION" = approve ]; then
-            gh pr review "$PR" -R "$GITHUB_REPOSITORY" --approve
-          else
-            gh pr review "$PR" -R "$GITHUB_REPOSITORY" --comment --body-file "$RUNNER_TEMP/verdict/review.md"
-          fi
+    uses: fsla-org/fsla-devtools/.github/workflows/review.yml@347fc0d771a8616015ad106e517e6a6ccfbcc535
+    secrets: inherit
+    with:
+      standards: |
+        docs/CONSTITUTION.md
+        docs/KERNEL_STANDARDS.md
+      # the kernel code: a change under it is reviewed at Opus whatever the PR's label
+      opus_paths: csrc/

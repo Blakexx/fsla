@@ -9,7 +9,7 @@ The landing gate is the whole graph less what needs a device (`bazel test --conf
 rebased range; `bazel test //:gate` is its checks' suite), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
-([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate, `bazel test --config=gate //...` (the whole graph less what needs a device, built for sm_90a), through the graph, on a pull request, in the merge group and on a push to master (`.github/workflows/gate.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a device
+([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate, `bazel test --config=gate //...` (the whole graph less what needs a device, built for sm_90a), through the graph, on each push to master, after the landing (`.github/workflows/gate.yml`, fsla-devtools' reusable gate on a fresh runner): the backstop to the merge queue's gate, and a red master is fixed forward first. A timing session is a device
 action (`bazel build //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
 entry's bundle and the session's manifest, and its worker holds what the session's needs name -- the card to itself,
 the quiet lock, a clock where one is declared -- for the program it runs, which takes no lock. An instrument's record is a build target (`bazel build //measure:store_oracle_tier`,

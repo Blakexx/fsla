@@ -31,7 +31,7 @@ gates; every GPU test and every measurement runs on a rented H100.
 an item, a principle), its statement, and the mechanism -- `gate` (a check of `bazel test //:gate`), `tool` (a tool refuses
 when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hook -- a tool-call hook under `.claude/` listed in
 `.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review of every pull request against
-these standards, the constitution and the rules table's `review` rows, `.github/workflows/review.yml` on fsla-devtools' prompt, whose `block` finding withholds the approval the merge queue lands on: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet: the forcing point it will take, and how)
+these standards, the constitution and the rules table's `review` rows, `.github/workflows/review.yml` on fsla-devtools' prompt, whose finding -- a `block` or a `warn` -- withholds the approval the merge queue lands on: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet: the forcing point it will take, and how)
 or `none` (a definition, or a section that states no rule) -- with its enforcer named and what that enforcer does not
 check. A NEW RULE LANDS WITH ITS MECHANISM, NEVER AS `owed`, and the `owed` list only shrinks. `tools/lint/rules_table.py`
 holds the table in the gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not
