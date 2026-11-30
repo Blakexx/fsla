@@ -52,7 +52,7 @@ the producer and the kernels. THE ORDER OF A PLANE'S BYTES FOLLOWS ITS READERS' 
 the producer writes each plane in the layout its readers' cheapest access wants. On hopper a level's rows are
 TILE-MAJOR -- a tile of 64 tokens its 16-digit blocks one after another, each block a token's 16 bytes a line, the
 layout an integer step reads -- since the intra stages a tile's level as one copy so and as 16 strided ones
-otherwise (`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)), and the carry reads a level in pieces of at most 16 bytes. The
+otherwise (`intra_window`, record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`), and the carry reads a level in pieces of at most 16 bytes. The
 VALUES STAY TOKEN-MAJOR, MEASURED on both readers: the carry's producers read a token's values as one run and lose
 most of a window to them tile-major (12,201 cycles a window against 6,590, and 48,903 against 16,385 once-read:
 `carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`)), where the intra's window moves 5% with their order. A level-side's SCALES ARE
@@ -317,12 +317,12 @@ suggestion, [`architecture/hopper-intra.md`](architecture/hopper-intra.md)). The
 no state: every pair it computes is written and read inside the one window. No intra kernel is built on this line
 ([`open-work.md`](open-work.md)). ON HOPPER it is a kernel of its own BESIDE THE CARRY, not a role in its CTA (Blake, 2026-11-13): its
 chain alone is MEASURED at 985 cycles a tile pair of 64 readers by 64 writers at 256 digits a level
-(`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)); its WINDOW as a kernel of its own is MEASURED at 176 SM-cycles a token with
+(`intra_chain`, record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`); its WINDOW as a kernel of its own is MEASURED at 176 SM-cycles a token with
 the levels tile-major and the values token-major, and 418 with every plane token-major (`intra_window`); and the carry's CTA has no
 register for it. The two are LAUNCHED CONCURRENTLY on two streams (Blake, 2026-11-13): MEASURED WITH THE TABLES CACHED -- the upside, not the
 price (R22.2: the call with tables the cache does not hold is unmeasured) -- a call of 65,536 tokens with the carry,
 its den and the intra is 0.39 ms a head so and 0.40 one after the other, at one cell
-(`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)); nothing closer is built on that measurement.
+(`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`); nothing closer is built on that measurement.
 THE DESIGN its kernel is built
 from -- FA3's CTA, the carry's output plane, its cost by cell and the order of the build -- is
 [`architecture/hopper-intra.md`](architecture/hopper-intra.md).

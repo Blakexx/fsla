@@ -5,8 +5,8 @@
 {"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "7c9e93ca6d3f0ee9", "target": "docs/build-graph.md#gates"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "258efba3db0cd704", "target": "docs/build.md#what-the-build-checks"}
 {"pinned_at": "ee4ac299aab5", "reviewed": true, "sha256": "352490186ce5ad88", "target": "docs/internals/entmax/factor.md#backward-stages"}
-{"pinned_at": "1bd91984992f", "reviewed": true, "sha256": "8540ca06473fbe0e", "target": "docs/internals/tools/lab.md#hazards"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "14049c40c190612f", "target": "docs/internals/tools/lab.md#ledger"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "934a4811ba9b4d7d", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "3dde0d2fb6d84b1f", "target": "docs/internals/tools/sass_gate.md#declarations"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "e19b51f1c6c3a459", "target": "docs/internals/tools/sass_gate.md#graph"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "", "target": "docs/rules.json"}

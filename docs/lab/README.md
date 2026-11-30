@@ -5,6 +5,8 @@ method, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run
 and recorded, and what guards a measurement, is [`docs/internals/tools/lab.md`](../internals/tools/lab.md); a law
 about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26)).
 
+AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, not code"): its rule cites its stored record, which stays in the data repository, and the lab keeps an experiment only while a current component's part harness, a tool at run time or a queued row uses it; a re-measurement of a deleted one is a new experiment written for it when its rule is next changed.
+
 | experiment | kind |
 |---|---|
 | [`collective_branch`](collective_branch.md) | experiment |
@@ -79,5 +81,15 @@ Every record under `data:records/fsla/measure/lab/` but `carry_token`'s carries 
 is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new toolkit re-runs the experiments its rules cite). A
 `[COMPILER]` or `[MACHINE]` rule's records, by what each needs:
 
-- OWED, NOT A RE-RUN OF A DELETED EXPERIMENT: a rule whose record predates the toolkit stands on that record (its `data:` path in the rule's citation); an experiment the lab no longer keeps
-  (it keeps what a current component's part harness or a tool at run time needs) is re-measured by a new experiment written for it when the rule it serves is next changed.
+- RE-READ UNDER 13.5, no GPU (`bazel build //measure/lab:<name>`, its validation, and `bazel run //measure/lab:<name>.lab -- sass` for the registers: the build's declared SASS counts hold, no
+  `setmaxnreg` notice, and each kernel's registers are the record's): `collective_branch` (sm_90a: no `CALL` in any of the five
+  forms, one `WARPSYNC.COLLECTIVE` before each of the 8 shuffles in the two role forms, none in the others -- the form its page
+  declares), `reg_trade` (no `setmaxnreg` notice, registers 128 and 126, [§5](../KERNEL_STANDARDS.md#s5)'s `[COMPILER]` form),
+  
+- OWED TO THE NEXT H100 SESSION (cycles or rates: a GPU run; the record is replaced by the run, its rule stands on the 13.0
+  record until then): `reg_trade` sm_90a (§5's trade of about 200 cycles a
+  warp); `state_move` sm_90a ([§33](../KERNEL_STANDARDS.md#s33)'s scattered 128-byte row);
+  `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite); `collective_branch` sm_90a (§26.3 `b`: what the
+  inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
+- OWED, NOT RE-READABLE HERE: `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
+  sources not kept: their 13.5 compile is owed with the next `reg_trade` run).

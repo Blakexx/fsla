@@ -41,7 +41,7 @@ Mirrors `csrc/fsla/src/common/atoms/copy.cuh`, a concern of the baseline operati
 
 - <a id="stage-box"></a>`stage_box_2d`, `stage_box_3d`: the tensor copy in (`cp.async.bulk.tensor`, sm_90), one thread's
   issue a box of the tensor a `__grid_constant__` map describes, its bytes completing an `mbarrier` whose arrival stated
-  them (`mbar_expect_bytes`, [`barrier.md`](barrier.md#expect-bytes)). MEASURED (`tma_box` (record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`)):
+  them (`mbar_expect_bytes`, [`barrier.md`](barrier.md#expect-bytes)). MEASURED (`tma_box`, record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`):
   a 48 KB stage of 128-byte lines, 128-byte swizzled, 966 cycles a CTA (50.9 bytes a cycle an SM) where one warp's
   `cp.async` takes 5,664 and the same box of 16-byte lines 5,360 -- so a box's lines are 128 bytes (the swizzled form a
   swizzled `wgmma` descriptor reads), never 16.

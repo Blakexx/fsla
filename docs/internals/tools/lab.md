@@ -191,8 +191,10 @@ THE ONE ROW TYPE. A row is `tool, code, text, rule, allow, reason, fix`: the not
 notices of one rule are summed over its rows), and `allow` is the row's default allowance -- 0 when absent (a refusal: the experiment is not what it
 measures, or the code is defective: a `setmaxnreg` the toolkit ignored, a variable read before it is set, a kernel that spills registers or keeps a stack frame;
 the refusal prints the row's fix), a count, or `null` for a notice accepted by default (counted, printed in the run's report where it may matter and its cost is not
-measured -- C7519, the arrive the toolkit injected; #128-D, a loop proved unreachable: a measured loop that is not run measures nothing -- and silent for
-the toolkit's per-function summary and a name nothing reads, #177-D). A DECLARATION beside the kernel overrides the row's allowance for the kernels its
+measured -- C7519, the arrive the toolkit injected -- and silent for
+the toolkit's per-function summary and a name nothing reads, #177-D). An ACCEPTED NOTICE IS SILENT ON THE CONSOLE: a compile that succeeds prints nothing (`bazel/cuda_compile.py`),
+the build's checks read its report, and a notice they refuse is quoted whole. fsla's own rows (`tools/checked.py`'s `_PROJECT_ROWS`, merged over the base ledger) hold #128-D, a loop
+proved unreachable, at no allowance: a measured loop that is not run measures nothing, so a form that instantiates a zero-trip loop on purpose declares its count with its reason. A DECLARATION beside the kernel overrides the row's allowance for the kernels its
 pattern names, with its own reason, and may tighten as well as allow: an experiment declares the count of its hazard (`STEPS_SERIALIZED`, `WAIT_INJECTED`: the rules
 `mma_serialized` and `wait_injected`, a kernel's notices of a hazard summed over its codes -- the form is sometimes the point), a production arm's
 declarations (`docs/internals/tools/sass_gate.md#declarations`) do the same for the library. A row's reason names the `docs/lab/` page where it is a measured cost.

@@ -59,4 +59,4 @@ lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an 
   bytes, 8 rows an atom of 1,024 bytes (the descriptor's stride, 64 lines), the K offset unused under the swizzle (1),
   layout type 1 at bit 62; a step's K slice is the atom's address plus 32 bytes a k16 step. It is what lets the projection's operands be staged by one thread's tensor copy
   ([`projection_tile`](../../../lab/projection_tile.md)) where one warp's `cp.async` binds at ~9 bytes a cycle an SM
-  (`tma_box` (record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`)).
+  (`tma_box`, record `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json`).

@@ -15,7 +15,7 @@
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_launch.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "ab8e3e3f6e4f7346", "target": "docs/internals/common/atoms/barrier.md#dependent-launch"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "6a4333483d27c29d", "target": "docs/internals/common/atoms/barrier.md#grid-flag"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "73c04be440d4a375", "target": "docs/internals/common/atoms/copy.md#prefetch-l2"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "f20e4e5c528e2347", "target": "docs/internals/common/atoms/copy.md#prefetch-l2"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "fc4f8a37e8c030cd", "target": "docs/internals/common/plan/carry_plan.md#flag"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}

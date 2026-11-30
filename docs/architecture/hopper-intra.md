@@ -4,9 +4,9 @@
 
 <a id="today"></a>THERE IS NO INTRA KERNEL. `fsla.ops.intra.intra_forward` raises `KernelNotBuilt` and nothing calls it;
 `csrc/fsla/src/` has no `intra/`. What exists is the lab's: the chain of one tile pair
-(`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)), the window as a kernel of its own on real rows, exact
-(`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)), and the call with the carry on one and two streams
-(`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
+(`intra_chain`, record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`), the window as a kernel of its own on real rows, exact
+(`intra_window`, record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`), and the call with the carry on one and two streams
+(`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
 module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WIDTH`) and its `reads` are not this design's shape law: they go when the kernel lands ([the contract](#contract)).
 
 ## The design

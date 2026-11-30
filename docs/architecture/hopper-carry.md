@@ -49,7 +49,7 @@ NOT BUILT against this one.
   answers it is [the light supply](#supply), which holds the schedule and builds no coefficient, and the skeleton holds the accumulators
   aside from the start ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)).
 - MEASURED of the parts that carry over (an H100): a scattered value line fetched by token index lands whole in 2.70 cycles a line a CTA
-  with 16 warps issuing (`value_fetch` (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)); the listing's cost by live tokens
+  with 16 warps issuing (`value_fetch`, record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`); the listing's cost by live tokens
   ([`lab/carry_list.md`](../lab/carry_list.md)). THE FLOOR of the built kernel is NOT COMPUTED: no model of its timeline exists
   ([Target](#target)).
 

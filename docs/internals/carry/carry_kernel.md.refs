@@ -10,7 +10,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6a1f7f6c5ee206a0", "target": "docs/architecture/hopper-carry.md#den"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "075866e3ec1a5ed7", "target": "docs/architecture/hopper-carry.md#entry-and-exit"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "1284695c727d49de", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1709538c29f3d9bf", "target": "docs/internals/carry/carry.md#kernel"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
@@ -24,7 +24,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "d911de27a437ef15", "target": "docs/internals/carry/carry_read.md#role"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6de56d4341f08717", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "a1fc3874a470149a", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "97695c3dcd748e44", "target": "docs/internals/common/atoms/tensor.md#rows"}
 {"pinned_at": "8d14595e3eaa", "reviewed": true, "sha256": "", "target": "docs/internals/common/trace.md"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}

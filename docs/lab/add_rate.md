@@ -4,8 +4,8 @@ Mirrors `measure/lab/experiments/add_rate.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
 The carry's output is a line added to global memory a token a pair of boxes
-(`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`)), and four warps adding lines from registers read 9.8 cycles a line a CTA
-(`drain_role` (record `data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json`)). What holds an add to global memory: a limit a warp, the lanes an instruction
+(`carry_window`, record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`), and four warps adding lines from registers read 9.8 cycles a line a CTA
+(`drain_role`, record `data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json`). What holds an add to global memory: a limit a warp, the lanes an instruction
 carries, the lines it touches, the add's type, or its being atomic?
 
 THE FORM. A CTA an SM of 1, 2, 4 or 8 warps. Each warp issues 16 instructions a trip to its own rows of global

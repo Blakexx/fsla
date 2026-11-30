@@ -24,7 +24,7 @@ a 128-byte line a CTA, the median):
 | every token live: listed, and their value lines fetched | 2.10 |
 
 PREDICTED, before the run: 3.5 to 9.0 and 2.7 to 5.5, the copies alone at 2.72 a line with rows whole and turned
-(`value_fetch` (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)) and the listing at 2.00 and 1.01 a token ([`carry_list`](carry_list.md)) where the
+(`value_fetch`, record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`) and the listing at 2.00 and 1.01 a token ([`carry_list`](carry_list.md)) where the
 two add -- BOTH MISSED, LOW. THE WRONG PRICE IS THE SUM: the listing costs the warp nothing beside its copies (2.96
 against the copies' own 2.72 at 64 live tokens, the last round's dead places filled with zeros), so the warp's time
 is its copies'. With every token live a line costs LESS than `value_fetch`'s row, 2.10 against 2.72: its rows are a

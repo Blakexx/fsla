@@ -10,7 +10,7 @@ value's 128 bytes and the token's 16 dense bytes, each by the warps' own load --
 
 THE FORM. A CTA an SM: a fold warpgroup holding the box's state (16 accumulators of 16 leaves × 64 channels) and 2, 4
 or 8 producer warps. A window is the box's 16 lists of 16 entries, in one of two slots of tiles. A warp's scattered
-load costs less the more rows it keeps in flight (`load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`)), so a producer takes the
+load costs less the more rows it keeps in flight (`load_rate`, record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`), so a producer takes the
 entries of its residue in batches of 32:
 - 8 VALUE instructions of FOUR entries, 8 lanes an entry: a lane loads 16 bytes of its entry's value and stores
   them as one line of the list's value tile (M|N-major; a row's 8 lanes cover the 32 banks once);

@@ -174,7 +174,7 @@ walked whole: the floor the fp16 family kept under a dense level's zero went wit
 [`architecture/precision.md`](architecture/precision.md)). The performance targets are stated for the regime the design
 is built for; outside it a pattern is correct and its cost is its own.
 NOT YET SO: what is built and measured is one listed and one whole level a side at depth two
-(`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)); which patterns have arms is the contract's to state.
+(`carry_token`, record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`); which patterns have arms is the contract's to state.
 
 <a id="r11"></a>
 ## R11. The axis law

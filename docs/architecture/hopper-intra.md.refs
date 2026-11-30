@@ -3,7 +3,7 @@
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "8e18b47352426167", "target": "docs/ARCHITECTURE.md#64-the-intra--the-within-window-term"}
+{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "31ec072f07a8615e", "target": "docs/ARCHITECTURE.md#64-the-intra--the-within-window-term"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "0bb754eac9f1c6ec", "target": "docs/CONSTITUTION.md#r22"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
