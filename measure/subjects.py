@@ -239,6 +239,18 @@ def layer_op(fx) -> Launch:
     return Launch(call=run)
 
 
+def _decode_seed(routes, values, state):
+    """A DECODE STATE MADE READY ONCE, as `fsla.decode_step` makes its own on a sequence's first step: the per-sequence scratch
+    held against the state under the step's own descriptor and width (`fsla.engine.decode_step`'s `descriptor_of`, `scratch`,
+    `stored_width`), so the step finds it held, and the plane the step updates in place (its `backing`), which the reset zeroes."""
+    from fsla._state import stored_width
+    from fsla.engine.decode_step import descriptor_of, scratch
+
+    scratch(state, descriptor_of(routes, values, state), routes.batch, routes.heads, routes.write_heads,
+            stored_width(values.shape[-1]) + 1, routes.device)
+    return state._entry(routes, d_v=values.shape[-1])
+
+
 def decode_step(fx) -> Launch:
     """ONE carried single-token step, on a state the seeding call populated.
 
@@ -251,7 +263,6 @@ def decode_step(fx) -> Launch:
     otherwise allocate and zero inside the timed call and every later step of a sequence reuses.
     """
     import fsla
-    from fsla.engine.decode_step import descriptor_of, scratch
     from fsla.ops.produce import produce_decode
 
     spec = fx["cell"]
@@ -263,9 +274,7 @@ def decode_step(fx) -> Launch:
         step_routes, _v = produce_decode(token, layer.routing, layer._weights(token))
         values = fx["v"][:, spec.tokens:spec.tokens + 1].to(torch.bfloat16).contiguous()
     state = layer.new_state(spec.B, token.device)
-    scratch(state, descriptor_of(step_routes, values, None, state), step_routes.batch, step_routes.heads,
-            step_routes.write_heads, state.format.cols, token.device)
-    plane = state._entry(step_routes, d_v=values.shape[-1])
+    plane = _decode_seed(step_routes, values, state)
 
     def run():
         with torch.no_grad():
@@ -280,7 +289,6 @@ def layer_decode(fx) -> Launch:
     the layer decodes it (`FSLA._decode`: the producer's launch, its envelope, the decode step); the output projection
     is the same GEMM as attention's and is outside both entries. The state's plane is mutated by the call, so the reset
     restores only it, zeroed as it was seeded; the state and its per-sequence scratch are made once (`decode_step`'s)."""
-    from fsla.engine.decode_step import descriptor_of, scratch
     from fsla.ops.produce import produce_decode
 
     spec, layer = fx["cell"], fx["layer"]
@@ -288,9 +296,7 @@ def layer_decode(fx) -> Launch:
     with torch.no_grad():
         routes, values = produce_decode(token, layer.routing, layer._weights(token))
     state = layer.new_state(spec.B, token.device)
-    scratch(state, descriptor_of(routes, values, None, state), routes.batch, routes.heads, routes.write_heads,
-            state.format.cols, token.device)
-    plane = state._entry(routes, d_v=values.shape[-1])
+    plane = _decode_seed(routes, values, state)
 
     def run():
         with torch.no_grad():
