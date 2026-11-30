@@ -1,6 +1,6 @@
 """WHAT FSLA'S RULES SHARE (bazel/private/): the graph's environment by label (`VENV_ATTRS`), the build's parameters
 (the root package's settings, `setting_attrs`, `setting_value`, `parameters`), the CUDA settings a transition sets
-(`cuda_settings`), and the directory that holds warpline's package (`warpline_root`)."""
+(`cuda_settings`, the architectures' specs `cuda_specs`), and the directory that holds warpline's package (`warpline_root`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@fsla_env//:flags.bzl", "VENV")
@@ -25,11 +25,13 @@ def parameters(ctx, args):
 
 #: the build's architectures as the compile's (`//bazel:cuda_archs`): the units carry the runtime's headers alone, the library links
 #: the runtime itself, so no unit carries a dynamic library whose search path the link would write into the binary
+def cuda_specs(archs):
+    """The architectures (`90a`) as the compile's specs: one spec an architecture, each its own virtual one (a comma list
+    would compile every card from the first's)."""
+    return ";".join(["compute_%s:sm_%s" % (a, a) for a in archs])
+
 def cuda_settings(archs):
-    return {
-        #: one spec an architecture, each its own virtual one: a comma list would compile every card from the first's
-        str(Label("//bazel:cuda_archs")): ";".join(["compute_%s:sm_%s" % (a, a) for a in archs]),
-    }
+    return {str(Label("//bazel:cuda_archs")): cuda_specs(archs)}
 
 def warpline_root(ctx, target):
     """The directory that holds the `warpline` package of `target` (a warpline module's target: the package's `__init__.py` is the

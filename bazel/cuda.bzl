@@ -9,6 +9,7 @@ load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolcha
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
+load("//bazel/private:common.bzl", "cuda_specs")
 
 CudaUnitInfo = provider(
     doc = "The units a target compiled or links, for ratify's census (bazel/defs.bzl's `ratify_census`), and what is declared beside them: the SASS gate " +
@@ -160,7 +161,10 @@ def _prunable(header):
 
 def _cuda_unit_impl(ctx):
     cc_toolchain = find_cc_toolchain(ctx)
-    archs = ctx.attr.archs or [ctx.attr._default_archs[BuildSettingInfo].value]
+    #: a unit's own, else the build's as the library's transition wrote them, else -- a unit built on its own, outside the
+    #: library (`bazel build //...`) -- the build's architectures (`//:archs`, the shipped set by default)
+    written = ctx.attr._default_archs[BuildSettingInfo].value
+    archs = ctx.attr.archs or [written or cuda_specs(ctx.attr._build_archs[BuildSettingInfo].value)]
     arch_flags = _gencode(archs)
     if not arch_flags:
         fail("%s: no architecture to build for (`archs`, or `--//bazel:cuda_archs`)" % ctx.label)
@@ -290,10 +294,11 @@ _cuda_unit = rule(
         "deps": attr.label_list(providers = [CcInfo], doc = "the headers and include roots the units compile against"),
         "copts": attr.string_list(doc = "nvcc's options (tools/build_flags.py's, through the committed bazel/flags.bzl)"),
         "hdrs": attr.label_list(allow_files = True, doc = "headers beside the units (candidates for pruning, like the deps')"),
-        "archs": attr.string_list(doc = "the architectures as `compute_XX:sm_XX`; none: the build's (`--//bazel:cuda_archs`, written by the library's transition)"),
+        "archs": attr.string_list(doc = "the architectures as `compute_XX:sm_XX`; none: the build's (`--//bazel:cuda_archs`, written by the library's transition, else `--//:archs`)"),
         "declarations": attr.string_list(doc = "the declarations of the units' kernels (`declaration`), each as JSON"),
         "_cuda_headers": attr.label(default = "//bazel:cuda_headers", providers = [CcInfo]),
         "_default_archs": attr.label(default = "//bazel:cuda_archs"),
+        "_build_archs": attr.label(default = "//:archs"),
         "_nvcc": attr.label(default = "@cuda_tools//:bin/nvcc", allow_single_file = True, cfg = "exec"),
         "_nvcc_files": attr.label(default = "@cuda_tools//:nvcc_files", cfg = "exec"),
         "_cc_toolchain": attr.label(default = "@rules_cc//cc:current_cc_toolchain"),
