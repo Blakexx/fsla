@@ -298,7 +298,7 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
   3 and 4. DESK MODEL (`refine.py`): the sum costs about 2 instructions a value on the issue slots -- a priced trade,
   reported, not reopened. THE READOUT'S DEN under the new operands is NOT RULED: the build steps the readers' A on the den plane (an 8-column step, column 0 the leaves' den)
   in the same commit group as the image's step, 4 accumulators a thread ([`carry_read.md`](../internals/carry/carry_read.md#steps)).
-- <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17, the 2026-11-30 fp32-only ruling): every
+- <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17): every
   CTA adds its pieces of a token's line in fp32, by the widest vector reduction its channel span allows
   (`red.global.add.v4.f32` where a warp owns 4 contiguous channels a lane: a vector add costs by the lines it touches, so
   it saves issued instructions, not L2 work). An f16 line is a follow-up, taken only if a measurement shows the adds bind.

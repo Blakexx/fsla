@@ -53,8 +53,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
   level products are computed once; inside a slice the value step's N is the call's channels rounded up to the step's
   granule of 8, not a fixed 64.
 - THE SAME OUTPUT PLANE AS THE CARRY (RULED 2026-11-29; Blake, to "the intra adds into the same output plane in the same
-  format and with the same per-channel scale as the carry, each kernel deriving both on its own": "ok"), in fp32 since the
-  2026-11-30 fp32-only ruling (CONSTITUTION R17). [Where the two meet](#meeting) says what the intra must compute for it.
+  format and with the same per-channel scale as the carry, each kernel deriving both on its own": "ok"), in fp32 (CONSTITUTION R17). [Where the two meet](#meeting) says what the intra must compute for it.
 - TIED READ HEADS ARE MATERIALIZED COPIES (RULED 2026-11-27, Blake's answer "a" among the producer's forms for tied heads): each
   read head has its own rows, so the intra reads `G · Σw` read bytes a write head's token whatever the tying.
 - THE VALUES ARE RAW bf16 (RULED 2026-11-28; Blake: "lets just be simple and use raw bf16"): no per-token value scale,
@@ -170,7 +169,7 @@ PROPOSED.
 ### <a id="meeting"></a>Where the intra and the carry meet
 
 - THE OUTPUT PLANE (RULED, above). The plane is the carry's ([`hopper-carry.md`](hopper-carry.md#output-line)): fp32, the
-  intra's adds fp32 likewise (CONSTITUTION R17, the 2026-11-30 fp32-only ruling), so there is no format or scale for the
+  intra's adds fp32 likewise (CONSTITUTION R17), so there is no format or scale for the
   two kernels to agree on and neither reads the other's workspace.
   - THE DEN'S LINE is whatever the carry's readout den takes, which is NOT DESIGNED
     ([`hopper-carry.md`](hopper-carry.md#den)).

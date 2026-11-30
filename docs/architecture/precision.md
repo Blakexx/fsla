@@ -26,7 +26,7 @@ nothing bounds what accumulation embeds.
 | the fold | the coefficient of a (token, leaf) -- its levels' bytes with the token's row scales, multiplied in fp32 where the bytes are expanded -- rounded to bf16 once; the values bf16 as stored | fp32 |
 | the readout | the state as a bf16 operand; the read coefficient bf16 | fp32 |
 | <a id="intra"></a>the intra | a window's token pairs' products exact: the u8 rows' Grams, an integer MMA or a bf16 MMA on the digits widened exactly at staging, the form the card's ([below](#mma-form)); the pair's weight bf16; the values bf16 | fp32, or the integer MMA's exact sum |
-| the output's sum | a token's partial sums from every CTA that reads it | fp32 inside a CTA and across CTAs (CONSTITUTION R17, the 2026-11-30 fp32-only ruling) |
+| the output's sum | a token's partial sums from every CTA that reads it | fp32 inside a CTA and across CTAs (CONSTITUTION R17) |
 | decode | the bundle's token, the stored state | each written element updated in fp32 and rounded to its group's unit (2^-23 of the group's largest) |
 | the output | `y = num / den`, divided once by the finish step from the sums and written in bf16, the one rounding on the output side; `o_proj`'s bf16 GEMM reads it as it is | -- |
 
@@ -72,7 +72,7 @@ everywhere; the fold's coefficient, the state as an operand and the read coeffic
 reads, and each alone costs under 0.02% at the 99th percentile on the dense cells and at most 0.10% on the alt-k4
 ones.
 
-THE SUM ACROSS CTAS IS FP32 (CONSTITUTION R17, the 2026-11-30 fp32-only ruling); an f16 line is a follow-up taken only if a
+THE SUM ACROSS CTAS IS FP32 (CONSTITUTION R17); an f16 line is a follow-up taken only if a
 measurement shows the output's adds bind.
 
 <a id="why"></a>

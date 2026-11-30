@@ -20,7 +20,7 @@
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "c05d3967e0e2943e", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "4b6c61aae22129f6", "target": "docs/architecture/hopper-carry.md#output-adds"}
-{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "9254c3ccee54d37b", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "c3df08bc6eeb", "reviewed": true, "sha256": "29fb19708c5431b2", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "43e41074a9b1d095", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "4e11d9bb0b6e2707", "target": "docs/architecture/hopper-carry.md#target"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "501a41c2be18642b", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
@@ -28,7 +28,7 @@
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
 {"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "da06ccb49e94564d", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
-{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "674c9b3f638cfbe1", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"}
+{"pinned_at": "c3df08bc6eeb", "reviewed": true, "sha256": "a278ebb1f25634c4", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "e7d8cd333139cd5e", "target": "docs/internals/carry/carry_fold.md#budget"}
@@ -40,9 +40,9 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "cbd7c88166e6773c", "target": "docs/internals/carry/carry_kernel.md#today"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "3ce09341b49d44d8", "target": "docs/internals/carry/carry_read.md#access"}
-{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "fa37004ebd45fa5e", "target": "docs/internals/carry/carry_read.md#adds"}
+{"pinned_at": "c3df08bc6eeb", "reviewed": true, "sha256": "24e6201ed57878bd", "target": "docs/internals/carry/carry_read.md#adds"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "2c4f88a0c8f1537f", "target": "docs/internals/carry/carry_read.md#budget"}
-{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "9b33359b3e6475a6", "target": "docs/internals/carry/carry_read.md#steps"}
+{"pinned_at": "c3df08bc6eeb", "reviewed": true, "sha256": "aab18ff9cfb87eb3", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "d0265f037c062efd", "target": "docs/internals/carry/carry_supply.md#budget"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "2581d9a2f142becf", "target": "docs/internals/carry/carry_supply.md#registers"}
