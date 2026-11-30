@@ -559,12 +559,12 @@ _PRE_29 = lab_verified.PRE_29
 #: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
 #: state its TIMELINE and every kernel's loops were held to the checker's hazards (`HAZARD_RULES`); each is held to them when it is next
 #: changed, and the list only shrinks
-_PRE_TIMELINE = {"bulk_drain", "byte_expand", "cluster_sum", "collective_branch",
-                 "reg_trade", "row_ring", "state_move", "wgmma_rate", "wgmma_regs"}
+_PRE_TIMELINE = {"byte_expand", "cluster_sum", "collective_branch",
+                 "reg_trade", "state_move", "wgmma_rate"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
-_PRE_WAIT = {"clock_time", "fold_stream", "intra_chain", "intra_window", "pool_fill", "readout_role", "stamp_cost",
-             "state_image", "step_queue", "wgmma_width"}
+_PRE_WAIT = {"clock_time", "intra_window", "pool_fill", "readout_role", "stamp_cost",
+             "state_image", "wgmma_width"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
 _SELECTED = re.compile(r"\?[^;{}]*\b__(?:shfl\w*|reduce_\w+|ballot|any|all)_sync\s*\(")
 

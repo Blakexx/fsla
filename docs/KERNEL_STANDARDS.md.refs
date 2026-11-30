@@ -9,7 +9,11 @@
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/atoms"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/ARCHITECTURE.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
@@ -17,10 +21,10 @@
 {"pinned_at": "f336aa653549", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "6b6c4e6839c827ce", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e03e49cc26ffbc6d", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "1716ff21d90f52ba", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "009c854e6a6fbc18", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "13de98d29755", "reviewed": true, "sha256": "", "target": "docs/internals"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
@@ -37,12 +41,8 @@
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}
 {"pinned_at": "c04f0300708b", "reviewed": true, "sha256": "", "target": "docs/lab/carry_token.md"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "", "target": "docs/lab/collective_branch.md"}
-{"pinned_at": "227717917bc9", "reviewed": true, "sha256": "", "target": "docs/lab/intra_chain.md"}
-{"pinned_at": "acdbc8478db4", "reviewed": true, "sha256": "", "target": "docs/lab/load_rate.md"}
 {"pinned_at": "49e6532cef57", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
 {"pinned_at": "acdbc8478db4", "reviewed": true, "sha256": "", "target": "docs/lab/state_move.md"}
-{"pinned_at": "5c1ccc751a0c", "reviewed": true, "sha256": "", "target": "docs/lab/value_fetch.md"}
-{"pinned_at": "acdbc8478db4", "reviewed": true, "sha256": "", "target": "docs/lab/value_gather.md"}
 {"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "f784bfe78c53", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "docs/rules.json"}

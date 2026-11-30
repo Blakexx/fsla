@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/newton_row.run/20261128T045839Z-149866-f2c33cba/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/entmax_solve.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_regs.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/newton_row.cu"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/oracle/tolerances.py"}

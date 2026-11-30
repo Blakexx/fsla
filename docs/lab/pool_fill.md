@@ -4,13 +4,13 @@ Mirrors `measure/lab/experiments/pool_fill.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
 A 16 × 16 box's fold takes, for each of its 16 lists, the listed tokens' values and their coefficients on the box's
-16 dense leaves. [`value_gather`](value_gather.md) priced a scattered value row alone at 8.5 cycles by four warps.
+16 dense leaves. `value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`) priced a scattered value row alone at 8.5 cycles by four warps.
 What does an ENTRY cost a CTA when producer warps fill both pools from scattered rows of global memory -- the
 value's 128 bytes and the token's 16 dense bytes, each by the warps' own load -- and the fold's steps consume them?
 
 THE FORM. A CTA an SM: a fold warpgroup holding the box's state (16 accumulators of 16 leaves × 64 channels) and 2, 4
 or 8 producer warps. A window is the box's 16 lists of 16 entries, in one of two slots of tiles. A warp's scattered
-load costs less the more rows it keeps in flight ([`load_rate`](load_rate.md)), so a producer takes the
+load costs less the more rows it keeps in flight (`load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`)), so a producer takes the
 entries of its residue in batches of 32:
 - 8 VALUE instructions of FOUR entries, 8 lanes an entry: a lane loads 16 bytes of its entry's value and stores
   them as one line of the list's value tile (M|N-major; a row's 8 lanes cover the 32 banks once);
@@ -39,7 +39,7 @@ WHAT IT SHOWS.
   from scattered rows and stored as the steps' operands. The fold's 16 steps beside the producers add 0.7 cycles
   with two producers and nothing with four or eight.
 - THE PRODUCERS DO NOT SCALE: two warps take an entry in 6.1 cycles, four in 6.3, eight in 5.3. Two warps load at
-  the rate [`load_rate`](load_rate.md) gives a warp with these rows in flight; past two the entry's 160 bytes of
+  the rate `load_rate` gives a warp with these rows in flight; past two the entry's 160 bytes of
   shared stores, or its loads' path, binds, and no row here separates them.
 
 Record: `data:records/fsla/measure/lab/pool_fill.run/20261112T055006Z-1b3afa6e/output.json`.

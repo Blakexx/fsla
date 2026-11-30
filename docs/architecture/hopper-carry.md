@@ -49,7 +49,7 @@ NOT BUILT against this one.
   answers it is [the light supply](#supply), which holds the schedule and builds no coefficient, and the skeleton holds the accumulators
   aside from the start ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)).
 - MEASURED of the parts that carry over (an H100): a scattered value line fetched by token index lands whole in 2.70 cycles a line a CTA
-  with 16 warps issuing ([`lab/value_fetch.md`](../lab/value_fetch.md)); the listing's cost by live tokens
+  with 16 warps issuing (`value_fetch` (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)); the listing's cost by live tokens
   ([`lab/carry_list.md`](../lab/carry_list.md)). THE FLOOR of the built kernel is NOT COMPUTED: no model of its timeline exists
   ([Target](#target)).
 
@@ -208,7 +208,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   layout A) fits no 512-thread CTA with it.
 - ITS VALUE LINES. A tile's live tokens' value lines, fetched by token index straight into a ring slot in shared
   memory by asynchronous copies, 8 lanes a line, in list order. MEASURED ALONE
-  ([`lab/value_fetch.md`](../lab/value_fetch.md)): 16 warps fetch a scattered line in 2.70 cycles where it lands as
+  (`value_fetch`): 16 warps fetch a scattered line in 2.70 cycles where it lands as
   its 128 bytes whole, and in 16.6 where it lands as a step's tile; so A LINE LANDS WHOLE, a row of the slot in the
   order the step's 128-byte swizzle reads ([`carry_values.md`](../internals/carry/carry_values.md#tile)).
 - <a id="fold-operands"></a>THE FOLD'S OPERANDS (RULED 2026-11-29; Blake, asked "The fold's form: under the new model,

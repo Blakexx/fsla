@@ -7,7 +7,7 @@ What does a warp take to expand a tile of u8 bytes into bf16 times each token's 
 loop -- no ring, no barrier?
 
 THE FORM. 1, 4 or 8 warps a CTA, a CTA an SM. Each warp expands its own 1 KB of bytes (64 tokens × 16 K, in shared
-memory) into its own 2 KB operand tile, over and over: [`row_ring`](row_ring.md)'s expansion -- a lane's two tokens, a
+memory) into its own 2 KB operand tile, over and over: `row_ring` (record `data:records/fsla/measure/lab/row_ring.run/20261111T044541Z-7e72e388/output.json`)'s expansion -- a lane's two tokens, a
 byte to `2^23 + byte` by one `PRMT`, the product by one `FFMA`, a pair to a bf16 word by one conversion. A lane stores
 its bytes from registers every round and loads them back (ptxas forwards one of the two loads). The checked forms'
 last tile is the host's. Four forms each drop a class: the pair packed by truncation (a `PRMT` in place of the

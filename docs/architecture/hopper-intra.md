@@ -4,7 +4,7 @@
 
 <a id="today"></a>THERE IS NO INTRA KERNEL. `fsla.ops.intra.intra_forward` raises `KernelNotBuilt` and nothing calls it;
 `csrc/fsla/src/` has no `intra/`. What exists is the lab's: the chain of one tile pair
-([`lab/intra_chain.md`](../lab/intra_chain.md)), the window as a kernel of its own on real rows, exact
+(`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)), the window as a kernel of its own on real rows, exact
 ([`lab/intra_window.md`](../lab/intra_window.md)), and the call with the carry on one and two streams
 ([`lab/call_pair.md`](../lab/call_pair.md)). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
 module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WIDTH`) and its `reads` are not this design's shape law: they go when the kernel lands ([the contract](#contract)).
@@ -185,7 +185,7 @@ PROPOSED.
 ### <a id="cost"></a>The cost by cell
 
 DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles in a group of 16
-([`lab/intra_chain.md`](../lab/intra_chain.md)); the bf16 step 18 / 20 / 24 / 32 cycles at 8 / 16 / 32 / 64 columns
+(`intra_chain`); the bf16 step 18 / 20 / 24 / 32 cycles at 8 / 16 / 32 / 64 columns
 ([`lab/wgmma_width.md`](../lab/wgmma_width.md)); HBM 12.415 bytes a cycle an SM (warpline's H100 `hbm.read` row,
 [`lab/decode_ring.md`](../lab/decode_ring.md)); a 128-byte line of adds about every 9.6 cycles an SM
 ([`lab/drain_rate.md`](../lab/drain_rate.md)).

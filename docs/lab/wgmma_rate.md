@@ -10,7 +10,7 @@ THE FORM. One or two warpgroups a CTA, a CTA an SM. A step issues K wgmmas into 
 and waits for it, K = 1, 2, 4 and 6, with A in registers or in shared memory. Every operand descriptor and register
 A's words are held in registers, so the step loop is the fence, the K `HGMMA`, the wait and the branch -- read in the
 SASS (sm_90a): no descriptor arithmetic inside it. The slope of a step's cycles over K is a wgmma's own time and the
-intercept the group's round trip; the K = 1 rows are [`wgmma_regs`](wgmma_regs.md)'s readout-alone forms with the
+intercept the group's round trip; the K = 1 rows are `wgmma_regs` (record `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`)'s readout-alone forms with the
 descriptors held. Every accumulator is checked against the host's.
 
 MEASURED (H100 SXM, 132 SMs, a rented box: vast.ai instance 60165936, driver 595.91.07; 2026-11-11, one session, 7
@@ -31,7 +31,7 @@ WHAT IT SHOWS.
   spends two thirds of itself not on the pipe, and a lone warpgroup reaches the pipe's rate only as its groups deepen
   (41 a wgmma at six).
 - With one warpgroup, A in registers is 9 cycles a step UNDER A in shared memory at every depth; with two the gap is
-  5 and 12 at one and two a group and nothing once the pipe binds. [`wgmma_regs`](wgmma_regs.md)'s slow fixed-register
+  5 and 12 at one and two a group and nothing once the pipe binds. `wgmma_regs`'s slow fixed-register
   row (136) reads 96 here, in a kernel that differs from that one in three ways (descriptors held, A's words held,
   launch bounds): the register operand is not what was slow, and which difference was is not isolated.
 

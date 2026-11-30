@@ -147,7 +147,7 @@ __device__ __forceinline__ void compute_role(uint32_t base, long long* times, ui
     lab::wg_wait<0>();
     //: THE PAIR'S WEIGHT: the levels' products multiplied in fp32, nothing on the diagonal tile where the writer is
     //: after the reader, a bf16 pair a word in the registers a value step reads as A -- writer group `c`'s words
-    //: `4 c` on. The conversions are the conversion unit's (docs/lab/intra_chain.md)
+    //: `4 c` on. The conversions are the conversion unit's (`data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)
     const uint32_t keeps = writers == mine ? kept : 0xffffffffu;
     uint32_t a[16];
 #pragma unroll

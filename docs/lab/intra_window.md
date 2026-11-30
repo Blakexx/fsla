@@ -3,7 +3,7 @@
 Mirrors `measure/lab/experiments/intra_window.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-[`intra_chain`](intra_chain.md) measured the intra's chain a tile pair on constant tiles. What does the intra cost a
+`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`) measured the intra's chain a tile pair on constant tiles. What does the intra cost a
 WINDOW on hopper as a kernel of its own, on real rows -- every pair of a window's 1,024 tokens whose writer is not
 after its reader, exact against the host -- and so what is its share of a call beside the carry's
 ([`carry_window`](carry_window.md))? The hopper intra is a kernel run beside the carry, not a role in its CTA
@@ -53,7 +53,7 @@ WHAT IT SHOWS.
 - THE INTRA COMPOSES, EXACTLY, as a kernel of its own: the integer steps' operands as tensor copies land them, the
   weights in place as the value steps' A, the den as the 65th column, a token's line from registers.
 - THE LEVELS' LAYOUT IS THE COST: token-major, a trip is 3,148 cycles where its chain alone is 985
-  ([`intra_chain`](intra_chain.md)) -- 40 copies of a kilobyte a writer tile hold it -- and with the levels
+  (`intra_chain`) -- 40 copies of a kilobyte a writer tile hold it -- and with the levels
   tile-major it is 1,327, the values' order then worth 63 cycles a trip (1,264 with the values tile-major too).
 - THE VALUES STAY TOKEN-MAJOR: their order is 5% of the intra's window, and the carry's producers, who read a
   token's values as one run, lose most of a window to them tile-major ([`carry_window`](carry_window.md)). The

@@ -49,7 +49,7 @@
 {"pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "2c9491dbd56e191c", "target": "csrc/fsla/src/common/plan/carry_work.h::tokens"}
 {"pinned_at": "f5acbe922585", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "282a422e6bcedce4", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "6b6c4e6839c827ce", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "024d0f5a72eb79e6", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}

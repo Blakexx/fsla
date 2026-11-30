@@ -853,7 +853,7 @@ method is a procedure with a gate, not a memory.
    we can drop the gather that would be great. If it is actually possible to do the in cta scatter loads for both sides
    it's ideal"): a carry CTA compacts each tile's live tokens of a window itself (ruled 2026-11-29: its light supply,
    `docs/architecture/hopper-carry.md#supply`), fetches their value lines by token index straight into shared memory
-   and stages their rows' bytes by it (`docs/lab/value_fetch.md`). There are no leaf groups and no sets (RULED
+   and stages their rows' bytes by it (`data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`). There are no leaf groups and no sets (RULED
    2026-11-29, `docs/architecture/hopper-carry.md#no-groups`). A coefficient is one carry CTA's alone, and that
    CTA forms it where it stages its step's operands (Blake, 2026-11-15: "the expansion is unique to each final cta,
    not something shared. each final cta should own it"). The tile unions are the planning
@@ -865,7 +865,7 @@ method is a procedure with a gate, not a memory.
    rounded integer in the low bits), a pair packed by one PRMT; the conversion unit (F2I/I2F/F2F/MUFU) never in a step. ON HOPPER (amended 2026-11-13) a step's trip keeps a conversion instruction
    where a lab row on the card measures it against the float-pipe form, and declares it: an integer under 2^24 made
    fp32 by a cast (compiled `I2FP.F32.S32`) is 985 cycles a tile pair of the intra's chain against 1,336 by two adds
-   and a multiply-add (`docs/lab/intra_chain.md`); the declaration is the lab's `STEP_XU`.
+   and a multiply-add (`data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`); the declaration is the lab's `STEP_XU`.
 7. GLOBAL MEMORY NEVER IN A STEP: a step's operands are staged ahead by the family's copy (TMA on hopper); a reduction
    to global memory is a drain outside the steps.
 8. A LAB'S NUMBERS ARE A CORRECT KERNEL'S: every recorded variant checks its outputs against a host reference
@@ -1065,4 +1065,4 @@ bulk copy on hopper), never loaded to registers direct. SCATTERED rows, each its
 list's tokens lie anywhere in the table), are loaded by warps and stored (amended 2026-11-12, Blake's "The
 amendment makes sense"): a copy engine takes scattered requests one after another, and warps' own loads overlap
 (`[MACHINE]` sm_90, a scattered 128-byte row: the bulk copy 32.8 cycles, [`state_move`](lab/state_move.md); one
-warp's loads 33.0 and four warps' 8.5, [`load_rate`](lab/load_rate.md), [`value_gather`](lab/value_gather.md)). sm_90: item 4 stages B.
+warp's loads 33.0 and four warps' 8.5, `load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`), `value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`)). sm_90: item 4 stages B.

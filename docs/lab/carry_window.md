@@ -38,7 +38,7 @@ the readout's steps at 80, and with A in two sets (16 words, the lean row) at 72
 memory and serializes the steps); the den's 4 readout accumulators take the lean readout to 88 (serialized at
 80) and the fourth warpgroup to 104, its producers still two batches. NO REGISTER IS LEFT for a fifth warpgroup: one beside these roles takes its registers from them. A form
 of five warpgroups (640 threads) launches at 96 a thread, 61,440 in all, and its roles' counts sum to that
-([`reg_five`](reg_five.md)): one whose counts summed to the SM's whole file hung on the device, a raise waiting
+(`reg_five` (record `data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json`)): one whose counts summed to the SM's whole file hung on the device, a raise waiting
 for registers the kernel never entered with.
 
 THE DEN (its own rows). The den is the num with every value 1: a box's den state is a value a (list, digit), 256
@@ -76,7 +76,7 @@ lines of 16 bytes: token-major they are one run of 128 bytes, tile-major a kilob
 tile-major with the tables cached and once-read, each beside its token-major row.
 
 ENTRIES FROM LISTS (its own rows; the fold's side). A pass turns a sparse level's mask into a window's tokens by
-digit ([`facts_lists`](facts_lists.md)), an entry the token's place in its window and no byte. In these rows a
+digit (`facts_lists` (record `data:records/fsla/measure/lab/facts_lists.run/20261114T053859Z-71d6f27b/output.json`)), an entry the token's place in its window and no byte. In these rows a
 producer loads a batch's 32 places from such lists, a batch ahead of the loads they address; a window's tokens are
 its own 1,024, so their rows are one stretch of each table where the other rows' tokens are spread over 65,536;
 and an entry's byte on its list's digit and its 16 dense bytes are each a block of a level's tile-major row. The
@@ -405,7 +405,7 @@ exact. The drains' instructions on the queue are not what slows the fold; only t
 
 THE WIDE-FOLD ROWS (the digit form with the panel by stmatrix, the drain warps at 40 registers a thread and the folds
 at 184; plain and with the uniform row's operands made once a slot, each clocked and unclocked) ask where the uniform
-row's loss was: [`step_queue`](step_queue.md) measured a fold step holding its operands at some 27 cycles beside every
+row's loss was: `step_queue` (record `data:records/fsla/measure/lab/step_queue.run/20261116T080252Z-88c352c8/output.json`) measured a fold step holding its operands at some 27 cycles beside every
 kind of traffic, against 58 composed, yet the uniform row lost; at 168 registers its clocked twin spills. PREDICTED:
 the plain form near its own (the drains' registers are not on the path); the uniform form some 5,500-6,100 cycles a
 window, its steps' issue some 900-1,100 a window against some 1,880, and the clocks naming what holds it if not.
@@ -419,7 +419,7 @@ chosen inside the phase, where step_queue's held table moves one held word a ste
 THE PACKED-TABLE ROW (the digit form with the panel by stmatrix at its own registers, 168 and 72; the counted rows'
 counts; a slot's 16 steps' operand addresses made once in the expansion's phase -- a step's A and B address fields and
 its round's liveness one held word -- and a step's operands unpacked from its word) asks whether the carry's fold can
-hold its operands as [`step_queue`](step_queue.md)'s held table does, some 25-27 cycles a step beside every traffic.
+hold its operands as `step_queue`'s held table does, some 25-27 cycles a step beside every traffic.
 Its binary: no shared load among a slot's steps and no local memory, 131 instructions a slot's 16 steps (some 8 a
 step: the unpacking, the pitch chosen, the moves to the uniform registers) against the plain form's 79 and the held
 table's some 5 a step. Checked exactly. PREDICTED: its steps some 27-32 cycles each, the window some 5,600-6,000
@@ -467,7 +467,7 @@ READOUT LEAN -- a chunk's four digits take turns in TWO sets of A registers, a d
 a set written again once the group two back is done, 16 words of A where every step's own are 32; the readout then
 lowers to 80 registers a thread and the fourth warpgroup to 112, where a producer holds two batches, its loads two
 batches ahead (at 72 the toolkit serializes the readout's steps); and, both and each side alone, with FIVE
-WARPGROUPS -- 640 threads, which enter with 96 registers a thread ([`reg_five`](reg_five.md)): the folds at 160,
+WARPGROUPS -- 640 threads, which enter with 96 registers a thread (`reg_five`): the folds at 160,
 the lean readout at 80, a fourth warpgroup of four producers and a fifth of four drain warps at 40 each. At 40 a
 producer holds one value instruction's four entries at a time and a drain warp one batch of 4 tokens, and neither
 holds a clock or a count (a producer holding two instructions' entries fits at 48 and four's at 56; a drain warp

@@ -11,7 +11,7 @@
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "f51cd83353484e76", "target": "docs/api.md#26-the-masks-are-data-in-each-consumers-native-layout"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "7ad22b820b45ba36", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "1284695c727d49de", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "docs/build-graph.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}

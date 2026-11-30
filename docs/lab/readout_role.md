@@ -6,7 +6,7 @@ Mirrors `measure/lab/experiments/readout_role.cu`, an experiment of the lab
 A CTA's two boxes share their read digits, and each leaves its state as an image in shared memory
 ([`state_image`](state_image.md)). What does a token cost when ONE readout warpgroup reads both images into one
 accumulator -- the two boxes added in fp32 by the steps themselves -- stores the token's partial to a panel, and
-drain warps issue it as one line of f16 pairs ([`drain_role`](drain_role.md) priced two panels merged by the drain)?
+drain warps issue it as one line of f16 pairs (`drain_role` (record `data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json`) priced two panels merged by the drain)?
 
 THE FORM. A CTA an SM: a readout warpgroup and 1, 2 or 4 drain warps. The images (16 tiles a box) and a coefficient
 tile a read digit are written once. A chunk is 4 read digits of 16 tokens: 8 `m64n16k16` steps in one commit group,
@@ -29,7 +29,7 @@ WHAT IT SHOWS.
 - ONE READOUT WARPGROUP OVER BOTH IMAGES WORKS: the two boxes are one partial a token, exact, with the steps not
   serialized.
 - IT NEEDS FEWER DRAIN WARPS THAN A MERGE DOES: 21.7, 15.6 and 12.0 cycles a token with one, two and four, the
-  readout's steps and its panel's stores included, where [`drain_role`](drain_role.md)'s two panels merged by the
+  readout's steps and its panel's stores included, where `drain_role`'s two panels merged by the
   drain read 36.2, 21.1 and 11.7. With four it is a fifth over the line's own 9.8; with two it is three fifths over it.
 
 Record: `data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`.

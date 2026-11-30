@@ -498,7 +498,7 @@ __device__ __forceinline__ uint32_t row_of(uint32_t t, uint32_t at) {
   else return t;
 }
 //: THE FIVE-WARPGROUP row: 640 threads, a fourth warpgroup of four producers and a fifth of four drain warps. A
-//: kernel of 640 threads enters with 96 registers a thread (docs/lab/reg_five.md), and the roles' counts sum to
+//: kernel of 640 threads enters with 96 registers a thread (`data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json`), and the roles' counts sum to
 //: that: the folds' 160, the lean readout's 80, and 40 a producer and a drain warp -- a producer holds one value
 //: instruction's four entries at a time and a drain warp one batch of 4 tokens (the shapes 40 registers hold: a
 //: producer of two instructions' entries or a drain warp of 8 tokens spills), and neither holds a clock or a count

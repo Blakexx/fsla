@@ -5,7 +5,7 @@ Mirrors `measure/lab/experiments/wgmma_selfpipe.cu`, an experiment of the lab
 
 Does a warpgroup that pipelines itself -- every `m64n64k16` its own commit group, two groups in flight, its
 descriptors held outside the loop, the next step's register A expanded from bytes under the running step -- reach the
-tensor pipe's 32 cycles a step? Where do [`wgmma_regs`](wgmma_regs.md)' 40 unexplained cycles come from? And do a
+tensor pipe's 32 cycles a step? Where do `wgmma_regs` (record `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`)' 40 unexplained cycles come from? And do a
 readout's `red.global` adds from its registers overlap its next block's steps?
 
 THE FORM. One or two warpgroups a CTA, a CTA an SM. Six step rows: A held or from shared memory, each step waited out

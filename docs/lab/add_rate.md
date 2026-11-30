@@ -5,7 +5,7 @@ Mirrors `measure/lab/experiments/add_rate.cu`, an experiment of the lab
 
 The carry's output is a line added to global memory a token a pair of boxes
 ([`carry_window`](carry_window.md)), and four warps adding lines from registers read 9.8 cycles a line a CTA
-([`drain_role`](drain_role.md)). What holds an add to global memory: a limit a warp, the lanes an instruction
+(`drain_role` (record `data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json`)). What holds an add to global memory: a limit a warp, the lanes an instruction
 carries, the lines it touches, the add's type, or its being atomic?
 
 THE FORM. A CTA an SM of 1, 2, 4 or 8 warps. Each warp issues 16 instructions a trip to its own rows of global
@@ -53,6 +53,6 @@ WHAT IT SHOWS.
   sector an SM whether an instruction holds one line (4 sectors), four (the vector form, 16), or 32 lines of 4 bytes
   each (32 sectors carrying an eighth of their bytes). A vector add saves instructions, not cycles.
 - A PLAIN STORE OF THE SAME LINE IS 1.8 CYCLES AND DOES NOT SLOW WITH THE WARPS -- of lines it rewrites, which
-  its cache holds. That is no store's cost to a line nothing has touched; [`slot_sum`](slot_sum.md) asks that.
+  its cache holds. That is no store's cost to a line nothing has touched; `slot_sum` (record `data:records/fsla/measure/lab/slot_sum.run/20261112T095959Z-730bab71/output.json`) asks that.
 
 Record: `data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`.

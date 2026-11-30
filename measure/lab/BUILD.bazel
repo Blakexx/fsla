@@ -116,7 +116,6 @@ TIMED_ROWS = {
     "carry_window": 4,
     "decode_ring": 78,
     "decode_step": 37,
-    "dependent_launch": 3,
     "l2_policy": 4,
     "launch_gap": 24,
     "produce_skeleton": 5,

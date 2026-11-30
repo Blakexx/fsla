@@ -1,11 +1,11 @@
 {"python": "3.11"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_fetch.run/20261125T053037Z-4d67ac68/output.json"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json"}
+{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_list.md"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_values.md"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
 {"pinned_at": "ded43e54df78", "reviewed": true, "sha256": "", "target": "docs/lab/carry_list.md"}
-{"pinned_at": "ded43e54df78", "reviewed": true, "sha256": "", "target": "docs/lab/value_fetch.md"}
 {"pinned_at": "34b9a08d89e9", "reviewed": true, "sha256": "", "target": "measure/lab/carry_select.cuh"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_fetch.cu"}

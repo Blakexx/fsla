@@ -317,7 +317,7 @@ suggestion, [`architecture/hopper-intra.md`](architecture/hopper-intra.md)). The
 no state: every pair it computes is written and read inside the one window. No intra kernel is built on this line
 ([`open-work.md`](open-work.md)). ON HOPPER it is a kernel of its own BESIDE THE CARRY, not a role in its CTA (Blake, 2026-11-13): its
 chain alone is MEASURED at 985 cycles a tile pair of 64 readers by 64 writers at 256 digits a level
-([`intra_chain`](lab/intra_chain.md)); its WINDOW as a kernel of its own is MEASURED at 176 SM-cycles a token with
+(`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)); its WINDOW as a kernel of its own is MEASURED at 176 SM-cycles a token with
 the levels tile-major and the values token-major, and 418 with every plane token-major ([`intra_window`](lab/intra_window.md)); and the carry's CTA has no
 register for it. The two are LAUNCHED CONCURRENTLY on two streams (Blake, 2026-11-13): MEASURED WITH THE TABLES CACHED -- the upside, not the
 price (R22.2: the call with tables the cache does not hold is unmeasured) -- a call of 65,536 tokens with the carry,

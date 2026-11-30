@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "819a33c0179d", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_list.cuh"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "1716ff21d90f52ba", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "009c854e6a6fbc18", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "5fb4291dbeaa547c", "target": "docs/internals/carry/carry_supply.md#copies"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bef45a553d6272fc", "target": "docs/internals/carry/carry_supply.md#ring"}
 {"pinned_at": "819a33c0179d", "reviewed": true, "sha256": "", "target": "docs/lab/carry_list.md"}

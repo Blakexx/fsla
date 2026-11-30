@@ -3,7 +3,7 @@
 Mirrors `measure/lab/experiments/drain_rate.cu`, an experiment of the lab
 ([`docs/internals/tools/lab.md`](../internals/tools/lab.md)).
 
-[`bulk_drain`](bulk_drain.md) read a token's fp32 partial at about 20 cycles into global memory, by one bulk
+`bulk_drain` (record `data:records/fsla/measure/lab/bulk_drain.run/20261111T043959Z-35088a9c/output.json`) read a token's fp32 partial at about 20 cycles into global memory, by one bulk
 reduction a panel and by 4 warps' own adds alike. Is that the SM's CAPACITY for such adds, or only what one issuer or
 4 warps can keep in flight? And what do the adds cost when the CTAs' rows are spread over a window, as a carry's are,
 and not all the same? [`carry_floor`](../internals/tools/carry_floor.md) prices a partial's drain from this record.

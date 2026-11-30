@@ -2,14 +2,14 @@
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "0e9553078083169d", "target": "docs/KERNEL_STANDARDS.md#s12"}
 {"pinned_at": "5c80434f84f3", "reviewed": true, "sha256": "f3ce137f35817380", "target": "docs/KERNEL_STANDARDS.md#s26"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "6a97134878ef7fd5", "target": "docs/KERNEL_STANDARDS.md#s27"}
-{"pinned_at": "f4ba0833cdfb", "reviewed": true, "sha256": "19dbd8e7a1350973", "target": "docs/KERNEL_STANDARDS.md#s29"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "1a50efc426d3306e", "target": "docs/KERNEL_STANDARDS.md#s29"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "fe0b21547db0c107", "target": "docs/KERNEL_STANDARDS.md#s32"}
-{"pinned_at": "b711fc6111c0", "reviewed": true, "sha256": "c473d80929d886fa", "target": "docs/KERNEL_STANDARDS.md#s33"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "68533b1d6656de6c", "target": "docs/KERNEL_STANDARDS.md#s33"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
 {"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "docs/lab/step_rolled.md"}
 {"pinned_at": "367652a2d6a5", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_window.cu"}
 {"pinned_at": "f6a5a5685bd0", "reviewed": true, "sha256": "", "target": "measure/lab/lab.cuh"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "tools/lab.py"}
-{"pinned_at": "5c80434f84f3", "reviewed": true, "sha256": "87962d20131f441c", "target": "tools/lab.py::_PRE_TIMELINE"}
+{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "e554b8458325c030", "target": "tools/lab.py::_PRE_TIMELINE"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "tools/lint/learnings.py"}
