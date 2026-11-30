@@ -31,8 +31,9 @@ kernel:
 - A build or tool that will not start: `bazel run //:check` (`docs/internals/tools/dev.md`).
 - A tool call is refused by `.claude/hooks/` (a polling wait, `--no-verify`, a toolchain or install command typed by hand: `.claude/hooks/graph_only.py`, override `GRAPH_OVERRIDE="<why>"`) through the dispatcher `bazel run //:init` installs; the refusal names the rule and its override (`docs/internals/tools/lint.md#action-hooks`).
 - Only the merge queue pushes to the default branch: commit freely, submit (`fsla_devtools.merge_queue submit`: your HEAD
-  as a pull request, reviewed by `.github/workflows/review.yml`), read the verdict; the queue lands an approved PR, and
-  a request for changes, a conflict or a gate failure rejects with its reasons, fixed and resubmitted
+  as a pull request, reviewed by `.github/workflows/review.yml`), read the verdict; the queue lands a PR the review
+  approved, and the review's blocks (a comment review, which withholds the approval), a conflict or a gate failure
+  rejects with its reasons, fixed and resubmitted
   (`tools/git-hooks/pre-push`; the queue and its gate are fsla-devtools' `fsla_devtools.merge_queue`).
 
 ## The instruments
