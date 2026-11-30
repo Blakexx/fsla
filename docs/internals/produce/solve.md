@@ -63,6 +63,7 @@ pass. Its price is the special-function unit's exponent, one a value.
 
 ## What the format reads
 
-After the solve, the accumulators hold the shifted row (entmax) or `e` (softmax). The level is `((x - tau) / 2)_+^2`,
-`(x - tau)_+` or `e` times the scale, and its digit is `rint(255 level / scale)`. The format component (a stub today)
-reads them there.
+After the solve, the accumulators hold the shifted row (entmax) or `e` (softmax). The level over the scale (the row's
+max) is `(1 - x / tau)_+^2` at entmax 1.5, `(1 - x / tau)_+` at entmax 2 (`x` and `tau` the shifted row's), or `e`;
+the job (`run_job`) makes each entmax value that ratio in place, and the format
+([`produce.md#format`](produce.md#format)) takes each digit `rint(255 r)` and the mask from the accumulators there.

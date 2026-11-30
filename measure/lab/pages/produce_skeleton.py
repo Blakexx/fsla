@@ -15,7 +15,6 @@ NO_STAGES = CELL + ", hidden 0"
 TWO = CELL + ", two CTAs an SM"
 LO = CELL + ", the lo plane"
 STORES = CELL + ", the stores alone, three CTAs an SM"
-STORES_TWO = CELL + ", the stores alone, two CTAs an SM"
 
 #: THE STORES' FLOOR, the form the stores' runs measured: the cell's outputs at HBM's write rate, without and with the
 #: lo plane
