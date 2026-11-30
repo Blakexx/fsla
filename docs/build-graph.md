@@ -228,8 +228,8 @@ whose record is no iteration build.
 tests; and `//:commit_checks`, the checks of the commit. The gate holds it and every other target the CPU
 workers can serve: `bazel test --config=gate //...` (`--keep_going` among its options) runs it
 with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
-target skipped, since it runs in a GPU session) on each landing rebased onto the default branch, after its review, and fast-forwards the branch only
-when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
+target skipped, since it runs in a GPU session), and CI runs it on each push to master (`.github/workflows/gate.yml`).
+At a commit only the
 content checks run: `tools/git-hooks/pre-commit` over the staged diff, `bazel run //:tripwire -- --staged` (the tree
 the commit's index, `GIT_INDEX_FILE`), and `tools/git-hooks/pre-push` over every commit pushed, `-- --range`: the full
 history is public, so a home path, another person's email, an IPv4 address, a credential format, a provider id or a

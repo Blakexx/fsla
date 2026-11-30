@@ -11,7 +11,7 @@
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
-{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "fc185477df3d3486", "target": "docs/build-graph.md#checks"}
+{"pinned_at": "01056d170f5e", "reviewed": true, "sha256": "dcfabac1a2c86cfb", "target": "docs/build-graph.md#checks"}
 {"pinned_at": "b438582105e5", "reviewed": true, "sha256": "", "target": "docs/internals"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "docs/internals/LEARNINGS.md"}
 {"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "fd11d3c82e64ceae", "target": "docs/internals/common/plan/planner.md#the-reader"}
