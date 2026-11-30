@@ -8,9 +8,10 @@ has nowhere to hide. ``num`` and ``den`` are compared in the recurrence's units 
 token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against each
 slot's envelope (the same reference on ``|v|``).
 
-OWED: no carry kernel is built on this line, so each test that launches it is reported owed (`requires_kernel("carry")`,
-`tests/conftest.py`): a strict xfail on the carry's not-built refusal, so the day the carry is built a marked test that passes is a
-failure until its marker comes off; the decomposition test runs no kernel and holds.
+THE CARRY IS BUILT at depth 2 and a value width of 64, from a zero state (`fsla.ops.carry`): the oracle's cells of that form run
+against the reference here, the device tier (written, run in a GPU session); a cell of another depth or width asserts the op's
+refusal by name; a cell with an entry state waits on the state's load at entry, NOT BUILT, and is not run. The
+decomposition test runs no kernel.
 
 Symbols: ``W`` the window (`fsla.ops.window.window_of`, the device's), ``L`` tokens, ``C`` value channels.
 """
@@ -33,7 +34,11 @@ from tests.oracle.tolerances import CARRY_DEN, CARRY_NUM
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
 ORACLE_CELLS = carry_cells(tier="oracle")
-IDS = [cell.name for cell in ORACLE_CELLS]
+#: the cells the carry builds: depth 2, 64 value channels, a fresh state
+BUILT = [c for c in ORACLE_CELLS if len(c.routing.topology) == 2 and c.dv == 64 and c.state == "fresh"]
+#: the cells of a form the op refuses by name: another depth or value width
+REFUSED = [c for c in ORACLE_CELLS if c.state == "fresh" and c not in BUILT]
+IDS = [cell.name for cell in BUILT]
 
 
 def _entry(spec, routes):
@@ -44,19 +49,18 @@ def _entry(spec, routes):
 
 def run(spec):
     """``(routes, values, num, den)``: one carry launch over the cell, from its bundle."""
-    routes, values, _masks, _density = bundle_of(spec, realize(spec))
-    num, den = carry_ops.carry(routes, values)[:2]
+    routes, values, masks, density = bundle_of(spec, realize(spec))
+    num, den = carry_ops.carry(routes, values, masks, density)
     torch.cuda.synchronize()
     return routes, values, num, den
 
 
 def in_truth(x: torch.Tensor, routes) -> torch.Tensor:
-    """The carry's ``num`` ``[BH, L, C]`` or ``den`` ``[BH, L]`` in the recurrence's units, ``[B, T, H(, C)]`` fp64:
-    times each token's reader factor, which the kernels leave out of both sums."""
+    """The carry's ``num`` ``[B, T, H, C]`` or ``den`` ``[B, T, H]`` in the recurrence's units, fp64: times each token's reader
+    factor, which the kernels leave out of both sums."""
     B, T, H = routes.batch, routes.tokens, routes.heads
-    r = reader_factor(routes).double()
-    got = x[:, :T].double() * (r if x.dim() == 2 else r.unsqueeze(-1))
-    return got.reshape(B, H, T, *x.shape[2:]).transpose(1, 2)
+    r = reader_factor(routes).double().reshape(B, H, T).transpose(1, 2)
+    return x.double() * (r if x.dim() == 3 else r.unsqueeze(-1))
 
 
 def ref(spec, routes, values, magnitudes=False):
@@ -78,16 +82,14 @@ def check(spec, routes, values, num, _den):
                        envelope=ref(spec, routes, values, magnitudes=True)[0], what=f"{spec.name} num")
 
 
-@pytest.mark.parametrize("spec", ORACLE_CELLS, ids=IDS)
-@pytest.mark.requires_kernel("carry")
+@pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_inter_numerator_is_the_fp64_reference(spec):
     """Every token and channel of ``num`` over the whole call, in the recurrence's units, against the inter term's
     numerator: the state before each window read by the window's tokens, nothing within the window."""
     check(spec, *run(spec))
 
 
-@pytest.mark.parametrize("spec", ORACLE_CELLS, ids=IDS)
-@pytest.mark.requires_kernel("carry")
+@pytest.mark.parametrize("spec", BUILT, ids=IDS)
 def test_the_inter_denominator_is_the_fp64_reference(spec):
     """Every token's ``den`` over the whole call, in the recurrence's units, against the inter term's denominator."""
     routes, values, _num, den = run(spec)
@@ -95,16 +97,23 @@ def test_the_inter_denominator_is_the_fp64_reference(spec):
     assert_slots_close(in_truth(den, routes), den_ref, output=CARRY_DEN, envelope=den_ref, what=f"{spec.name} den")
 
 
-@pytest.mark.requires_kernel("carry")
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     """THE RULE HAS TEETH on the carry's numerator: on a real cell the kernel's output passes, and a wiped median slot
     and the smallest slots moved past their allowance fail."""
     #: two windows at least, at the card's W: a one-window call's inter term is identically zero, nothing to plant
-    base = next(c for c in ORACLE_CELLS if c.name == "carry-alt-k4-256x256-T1024")
+    base = next(c for c in BUILT if c.name == "carry-alt-k4-256x256-T1024")
     spec = dataclasses.replace(base, tokens=max(base.tokens, 2 * window_of()))
     routes, values, num, _den = run(spec)
     assert_planted_errors_fail(in_truth(num, routes), ref(spec, routes, values)[0], output=CARRY_NUM,
                                envelope=ref(spec, routes, values, magnitudes=True)[0], what=f"{spec.name} num")
+
+
+@pytest.mark.parametrize("spec", REFUSED, ids=[c.name for c in REFUSED])
+def test_a_form_the_carry_does_not_build_is_refused_by_name(spec):
+    """A depth other than 2 or a value width other than 64 is refused by the op's entry, before any launch, naming the form."""
+    routes, values, masks, density = bundle_of(spec, realize(spec))
+    with pytest.raises(RuntimeError, match="is not built"):
+        carry_ops.carry(routes, values, masks, density)
 
 
 def test_the_decomposition_is_exact():

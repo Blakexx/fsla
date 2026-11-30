@@ -115,7 +115,6 @@ def check_solve(cell, py, cc):
     assert cc["binding"] == stream
     seen = max([rel(cc["cycles"], cycles)] + [worst(py[k], cc[k]) for k in ("fold", "read", "publish", "total")])
     assert seen <= TOLERANCE
-    assert cc["read"]["kmax"] == py["read"]["kmax"] and cc["read"]["f16"] == py["read"]["f16"]
     return seen
 
 

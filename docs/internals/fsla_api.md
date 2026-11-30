@@ -42,6 +42,7 @@ reaches into the module itself.
 | the producer's solves | `entmax_factor_forward`, `entmax_factor_backward`, `routing_softmax_forward`, `routing_softmax_backward` |
 | the planner's descriptor | `fsla_call_facts`, `fsla_descriptor`, `fsla_owed_kernels` |
 | the segments of a call | `fsla_segment_plan` (`fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]`: the steps and the tokens a step, and a head block's sequences and write heads, a maximum 0 no limit), `fsla_step_bytes` (`fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]`: a step's workspace and operand bytes), `fsla_step_policy` (`fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]`: a step's most tokens and most write heads under `limit` bytes, 0 for no limit); [`common/plan/segments.md`](common/plan/segments.md#entries) |
+| the carry ([`carry/carry.md`](carry/carry.md)) | `carry_plan`, `carry_plan_bytes` (the planning launch), `carry` (the planning launch and the carry dependent on it) |
 | the T=1 decode path | `fsla_decode_forward`, `fsla_decode_launch`, `fsla_decode_build_stamp`, `fsla_decode_arms` |
 | the stamped variant's rows and records (`--//:stamped` alone: the shipped build registers none) | `fsla_trace_bind`, `fsla_trace_launches`, `fsla_trace_write` ([`common/trace.md`](common/trace.md#ops)) |
 

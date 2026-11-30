@@ -63,7 +63,6 @@ PLAN_ITEM_WORDS = 32
 PREDICTED_LONE_STEP = 48.0     # a PREDICTION, docs/lab/wgmma_selfpipe.md's rows: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512
-F16_KMAX = 150
 
 
 def l2_row(footprint):
@@ -264,9 +263,7 @@ def read_tile_cost(cell: Cell, r, coef="high", mask="per_level"):
         c["smem"] += tiles * ER * row_lines(r, P) * LDG_LINE_HIGH   # a reader's row: one quad of one warp loads it
         c["supply_issue"] = tiles * cell.G * (20 + 2 * words + more) + tiles * ER * 2 / 32
     c["smem"] += tiles * cell.G * words * LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * cell.G * mask_smem
-    kmax = cell.N / L
-    f16 = kmax <= F16_KMAX
-    line = (DV * 2 + 4) if f16 else (DV * 4 + 4)
+    line = DV * 4 + 4                       # a reader's line of adds: its fp32 channels and its den (fp32 only, ruled 2026-11-30)
     c["drain"] = tiles * ER * line * DRAIN
     c["adds_lines"] = tiles * ER
     c["issue"] += (tiles * ER * L * VALUE_OPS(cell.D) / 32
@@ -279,7 +276,6 @@ def read_tile_cost(cell: Cell, r, coef="high", mask="per_level"):
     masks = tiles * cell.G * words * 128 if mask == "per_level" else tiles * cell.G * mask_l2
     c["l2"] += tiles * ER * 32 * sec + masks + tiles * ER * line
     c["lists"], c["list_tokens"] = tiles * cell.G, tiles * ER
-    c["kmax"], c["f16"] = kmax, f16
     return c
 
 
@@ -592,7 +588,6 @@ def run():
             "cta_window": {k: round(v, 1) for k, v in s_best["total"].items() if isinstance(v, float)},
             "fold": {k: round(v, 2) for k, v in s_best["fold"].items() if isinstance(v, (int, float))},
             "read": {k: (round(v, 2) if isinstance(v, float) else v) for k, v in s_best["read"].items()},
-            "kmax": s_best["read"]["kmax"], "f16": s_best["read"]["f16"],
             "registers": registers(cell, s_best),
             "mask": mf,
         })

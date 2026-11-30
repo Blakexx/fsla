@@ -8,8 +8,8 @@ whichever fixed point someone named. Opt-in (the `hypothesis_cells` marker, dese
 `pyproject.toml`'s `addopts`), so its search runs on request, never inside the default battery's budget.
 
 The strategy draws only over shapes the registry declares (widths, tokens and value width together) and over
-properties of the DRAW the kernel is never told (``k_tok``, ``seed``, ``cohort``). RED BY PLAN with the rest of the
-tier while the carry is not built.
+properties of the DRAW the kernel is never told (``k_tok``, ``seed``, ``cohort``), over the form the carry builds (depth 2,
+64 value channels, a fresh state: `test_carry_vs_oracle.py`'s `BUILT`).
 """
 from __future__ import annotations
 
@@ -29,10 +29,12 @@ pytestmark = [
 ]
 
 #: THE SHAPES THE REGISTRY DECLARES, read off it: a topology or a value width added there is picked up here
-_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")})
+_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")
+                  if len(cell.routing.topology) == 2 and cell.dv == 64})
 #: the shapes a sparse declaration is drawn on: those where one of the registry's cells declares a sparse side
 _SPARSE_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")
-                         if any(read or write for read, write in declared_sparsity(cell))})
+                         if (cell.routing.topology, cell.tokens, cell.dv) in _SHAPES
+                         and any(read or write for read, write in declared_sparsity(cell))})
 
 
 @st.composite
@@ -54,7 +56,6 @@ def drawn_cells(draw) -> Cell:
 
 @settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(spec=drawn_cells())
-@pytest.mark.requires_kernel("carry")
 def test_the_inter_numerator_is_the_fp64_reference_on_a_drawn_cell(spec):
     """The tier's own comparison over a drawn cell: the same `run` and `check`, per slot against the same envelopes --
     only the cell is drawn, never the assertion."""

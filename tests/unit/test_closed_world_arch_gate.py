@@ -159,7 +159,8 @@ def test_every_launching_entry_passes_the_gate_first(name: str, entry: str):
     """
     match = None
     for path in (*DEVICE_TUS, REGISTRATION_TU):
-        match = re.search(rf"^[\w:<>,\s&*]+?\b{entry}\(.*?\)\s*\{{\n(.*?)\n^\}}",
+        #: a definition at namespace scope: its line starts at the margin, so an indented call of the same name is no match
+        match = re.search(rf"^[\w:<>,&*][\w:<>,\s&*]*?\b{entry}\(.*?\)\s*\{{\n(.*?)\n^\}}",
                           path.read_text(), re.M | re.S)
         if match:
             break

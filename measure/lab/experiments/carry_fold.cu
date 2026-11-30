@@ -16,7 +16,7 @@
 #include <cstring>
 #include <random>
 
-#include "carry_stamps.cuh"
+#include "carry_harness.cuh"
 
 namespace carry_fold {
 
@@ -44,11 +44,11 @@ struct Log {
   }
 };
 
-//: THE CTA through the carry's stamped harness (`carry_stamps.cuh`): `LOG` copies the images, `TRACE` marks every warp's launch entry and exit
+//: THE CTA through the carry's stamped harness (`carry_harness.cuh`): `LOG` copies the images, `TRACE` marks every warp's launch entry and exit
 template <bool LOG, bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
   Log<LOG> tr;
-  carry_stamps::cta<Bt, TRACE>(a, tr, times);
+  carry_harness::cta<Bt, TRACE>(a, tr, times);
 }
 
 float bf16_round(float x) {
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
   b.traces();
   if (b.expect_only) return 0;
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8, kCh = 64;
-  unsigned long long* const trace_rows = carry_stamps::rows(b);
+  unsigned long long* const trace_rows = carry_harness::rows(b);
   auto run_call = [&](const Cell& c, int windows, bool logged, bool traced, const std::string& name) {
     const int ctas = (kWidth / c.box[0]) * (kWidth / c.box[1]);
     const int tokens = windows * 1024, words = tokens / 32;
@@ -163,10 +163,14 @@ int main(int argc, char** argv) {
     ce::CarryArgs a{};
     for (int s = 0; s < 2; ++s)
       for (int l = 0; l < kLevels; ++l) {
-        LAB_CHECK(cudaMalloc(&drows[s][l], rows[s][l].size()));
-        LAB_CHECK(cudaMemcpy(drows[s][l], rows[s][l].data(), rows[s][l].size(), cudaMemcpyHostToDevice));
+        //: the bundle's rows tile-major, as the supply reads them
+        const std::vector<uint8_t> tiled = carry_harness::tile_major(rows[s][l], tokens, heads[s], kWidth);
+        LAB_CHECK(cudaMalloc(&drows[s][l], tiled.size()));
+        LAB_CHECK(cudaMemcpy(drows[s][l], tiled.data(), tiled.size(), cudaMemcpyHostToDevice));
         LAB_CHECK(cudaMalloc(&dscales[s][l], scales[s][l].size() * 4));
-        LAB_CHECK(cudaMemcpy(dscales[s][l], scales[s][l].data(), scales[s][l].size() * 4, cudaMemcpyHostToDevice));
+        //: the bundle's scales head-major, as the supply reads them
+        const std::vector<float> held = carry_harness::head_major(scales[s][l], tokens, heads[s]);
+        LAB_CHECK(cudaMemcpy(dscales[s][l], held.data(), held.size() * 4, cudaMemcpyHostToDevice));
         a.rows[s][l] = static_cast<const uint8_t*>(drows[s][l]);
         a.scales[s][l] = static_cast<const float*>(dscales[s][l]);
       }
@@ -257,7 +261,7 @@ int main(int argc, char** argv) {
     const lab::Samples cycles = b.variant([&] { k<<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);
-    if (traced) carry_stamps::trace(b, name, trace_rows, static_cast<int>(grid.x));
+    if (traced) carry_harness::trace(b, name, trace_rows, static_cast<int>(grid.x));
   };
   //: the design cell's plan: the folds alternate tiles of one block
   const Cell design{{32, 16}, {4, 16}, {32, 4}, 0, 1};

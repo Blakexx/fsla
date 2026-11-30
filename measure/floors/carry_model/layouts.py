@@ -52,7 +52,7 @@ def run():
             d["adds"] = {"add_cycles": round(adds), "readout_mma_cycles": round(mma), "adds_over_mma": round(adds / max(1, mma), 2),
                          "serialized_chain": round(adds + lone), "overlapped_chain": round(max(adds, lone)),
                          "window": round(cyc), "serialized_over_window": round((adds + lone) / cyc, 2),
-                         "per_block": {"adds": round(64 * (desk.DV * (2 if s["read"]["f16"] else 4) + 4) / 128 * 9.6),
+                         "per_block": {"adds": round(64 * (desk.DV * 4 + 4) / 128 * 9.6),
                                        "mma": round(max(1, math.prod(s["read_tile"]) // 16) * desk.STEP)}}
             row[layout] = d
         out.append(row)

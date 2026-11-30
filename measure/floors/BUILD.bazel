@@ -120,6 +120,15 @@ perf_run(
     standard = True,
 )
 
+#: - the carry (its planning launch and the carry dependent on it) on the same cell: its work function is the desk model's
+#:   (measure/floors/carry_model), not yet a `kernel_floor` work file, so its metrics are warpline's standard counters
+perf_run(
+    name = "carry",
+    arm = "carry",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
+)
+
 #: - the carry's planning launch on the long alternating carry cell (the design's (256, 256), 4 live digits a side, 64K tokens):
 #:   no work function prices it yet (its search's work is its data's: docs/internals/carry_plan/carry_plan_kernel.md#budget), so
 #:   its metrics are warpline's standard counters, the counts its work function is written against

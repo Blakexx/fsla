@@ -59,11 +59,26 @@ __device__ __forceinline__ const void* address_of(std::uint32_t lo, std::uint32_
   return reinterpret_cast<const void*>(static_cast<std::uint64_t>(hi) << 32 | lo);
 }
 
+//: THE ROWS' TILE-MAJOR FORM (docs/api.md, the bundle): a level-side's rows u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`, a token's 16 digits
+//: of a block one 16-byte line of its 64-token tile, a tile's blocks 1 KB apart. A token's TILE PLACE `q` is `(b H + h) ceil(T / 64) 64 + t`; its
+//: line of block 0 is the `q + (q >> 6) skip`-th 16-byte line of the plane, `skip` 64 (`ceil(width / 16) - 1`) a level -- see
+//: docs/internals/carry/carry_supply.md#rows
+constexpr int kTileTokens = 64, kBlockDigits = 16, kBlockBytes = kTileTokens * kBlockDigits;
+
+__device__ __forceinline__ int tile_skip(int width_bits) {
+  return kTileTokens * ((width_bits > 4 ? 1 << (width_bits - 4) : 1) - 1);
+}
+
+//: a digit's byte from its token's line of block 0: its block's 1 KB, its place in the line
+__device__ __forceinline__ std::uint32_t digit_byte(std::uint32_t digit) {
+  return (digit / kBlockDigits) * kBlockBytes + digit % kBlockDigits;
+}
+
 __device__ __forceinline__ void store_address(ops::SmemAddr at, std::uintptr_t p) {
   ops::store_shared_u64(at, static_cast<std::uint32_t>(p), static_cast<std::uint32_t>(p >> 32));
 }
 
-//: A RING'S LEVEL TABLE, ITS SIDE'S FACTS, written once, lane `l` level `l`: the scales plane, the rows plane's row stride, the place a level's bytes take
+//: A RING'S LEVEL TABLE, ITS SIDE'S FACTS, written once, lane `l` level `l`: the scales plane, the rows plane's tile skip, the place a level's bytes take
 //: in a staged row, its copy's kind, what a tile's facts are formed from (the rows plane, the range words of the CTA's first side head, a range's
 //: stride of them, the level's place in a tile's index and in the box) and a masked level's entry in the words table, where its head's stride of the
 //: range words and its place in a half are written -- see docs/internals/carry/carry_supply.md#table
@@ -93,17 +108,19 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place&
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
 
     store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[kFold ? 1 : 0][l]));
-    ops::store_shared_u64(at + kFactsAt, 1u << width,
+    ops::store_shared_u64(at + kFactsAt, static_cast<std::uint32_t>(tile_skip(width)),
                           static_cast<std::uint32_t>(in ? level_pick(t.stage, l) : 0));
     ops::store_shared_u32(at + kFactsAt + 8, bits >= 4   ? 1u << (bits - 4)
                                              : bits == 3 ? kKindEight
                                                          : 0u);
     store_address(at + kRowsBaseAt, reinterpret_cast<std::uintptr_t>(a.rows[kFold ? 1 : 0][l]));
+    //: the CTA's first side head's range words (`plan::carry_range_word`'s place of its first range): its ranges' index by a range's bytes, one
+    //: widening multiply-add
     store_address(at + kWordsBaseAt,
-                  reinterpret_cast<std::uintptr_t>(a.workspace) + (masked ? region : 0)
-                      + 4
-                            * static_cast<std::uintptr_t>(plan::carry_range_word(
-                                a.layout.words, ranges, write_head(a) * group_of<kFold>(a), 0, 0)));
+                  reinterpret_cast<std::uintptr_t>(ops::gather_wide(
+                      a.workspace + (masked ? region : 0),
+                      static_cast<std::uint32_t>(write_head(a) * group_of<kFold>(a) * ranges),
+                      static_cast<std::uint32_t>(4 * a.layout.words))));
     ops::store_shared_u64(
         at + kPlaceAt,
         static_cast<std::uint32_t>(shift | grid << 8 | bits << 16 | level_pick(p.first, l) << 24),
@@ -137,7 +154,7 @@ __device__ __forceinline__ void level_tile(ops::SmemAddr table, ops::SmemAddr wo
         (words.z >> 24) + (((static_cast<std::uint32_t>(next) >> shift) & along) << bits);
     const void* const base = address_of(words.x, words.y);
     store_address(at, reinterpret_cast<std::uintptr_t>(ops::gather_ptr(
-                          address_of(rows.x, rows.y), bits < 2 ? digit & ~3u : digit)));
+                          address_of(rows.x, rows.y), digit_byte(bits < 2 ? digit & ~3u : digit))));
     //: a masked level's this tile's and next tile's range words, at its entry of the words table
     const std::uint32_t entry = ops::load_shared_u32(at + kRankAt);
     const auto now =
@@ -196,40 +213,42 @@ __device__ __forceinline__ std::uint32_t tile_word(ops::SmemAddr from, std::uint
   return live;
 }
 
-//: A LEVEL'S COPIES OF A SLOT: a lane a token, its first 32 tokens' and, where `two`, its next 32's (`row` their rows of the plane) -- see
+//: A LEVEL'S COPIES OF A SLOT: a lane a token, its first 32 tokens' and, where `two`, its next 32's (`line` their 16-byte lines of the plane) -- see
 //: docs/internals/carry/carry_supply.md#copies
 template <int kBytes, bool kTwo>
 __device__ __forceinline__ void level_copies(ops::SmemAddr into, const void* plane,
-                                             std::uint32_t stride, const std::uint32_t (&row)[2]) {
+                                             const std::uint32_t (&line)[2]) {
   constexpr int kHalf = ops::kBallotLanes * kStagedRow;
-  ops::stage_run_lanes<kBytes>(into, ops::gather_wide(plane, row[0], stride), true);
+  ops::stage_run_lanes<kBytes>(into, ops::gather_wide(plane, line[0], kBlockDigits), true);
   if constexpr (kTwo) {
-    ops::stage_run_lanes<kBytes>(into + kHalf, ops::gather_wide(plane, row[1], stride), true);
+    ops::stage_run_lanes<kBytes>(into + kHalf, ops::gather_wide(plane, line[1], kBlockDigits),
+                                 true);
   }
 }
 
-//: A LEVEL'S SCALES OF A SLOT, a lane a token as `level_copies`; a place at or past the slot's count copies none and stores a zero (the slot's
+//: A LEVEL'S SCALES OF A SLOT, a lane a token as `level_copies` (`scale` their places in the head-major scales); a place at or past the slot's count copies none and stores a zero (the slot's
 //: arrival behind its stores): its staged row's coefficients are zero, the pad the fold steps over -- see docs/internals/carry/carry_supply.md#copies
 template <bool kTwo>
 __device__ __forceinline__ void scale_copies(ops::SmemAddr into, const void* plane,
-                                             const std::uint32_t (&row)[2], int lane, int count) {
+                                             const std::uint32_t (&scale)[2], int lane, int count) {
   constexpr int kHalf = ops::kBallotLanes * kStagedRow;
-  ops::stage_run_lanes<4>(into, ops::gather_wide(plane, row[0], 4), lane < count);
+  ops::stage_run_lanes<4>(into, ops::gather_wide(plane, scale[0], 4), lane < count);
   ops::store_shared_u32_if(into, 0u, lane >= count);
   if constexpr (kTwo) {
     const int second = lane + ops::kBallotLanes;
-    ops::stage_run_lanes<4>(into + kHalf, ops::gather_wide(plane, row[1], 4), second < count);
+    ops::stage_run_lanes<4>(into + kHalf, ops::gather_wide(plane, scale[1], 4), second < count);
     ops::store_shared_u32_if(into + kHalf, 0u, second >= count);
   }
 }
 
-//: A SLOT'S STAGED ROWS: a level at a time, its copy's kind the warp's -- a lane a token, two a lane (`row` their rows of the plane; the second where
-//: `kTwo`, compiled so a slot's copies hold no branch on it), the token's bytes on the tile's digits and its row's scale, a pad's scale zero; on a
+//: A SLOT'S STAGED ROWS: a level at a time, its copy's kind the warp's -- a lane a token, two a lane (the second where
+//: `kTwo`, compiled so a slot's copies hold no branch on it; `place` their tile places, `scale` their places in the head-major scales), the token's bytes on the tile's digits
+//: and its row's scale, a pad's scale zero; on a
 //: fold ring a place's row is `staged_row`'s; uncommitted copies of the warp -- see docs/internals/carry/carry_supply.md#copies
 template <bool kFold, bool kTwo>
 __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAddr table,
-                                            ops::SmemAddr staged, const std::uint32_t (&row)[2],
-                                            int count) {
+                                            ops::SmemAddr staged, const std::uint32_t (&place)[2],
+                                            const std::uint32_t (&scale)[2], int count) {
   const int lane = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
   const ops::SmemAddr to =
       staged + static_cast<ops::SmemAddr>((kFold ? staged_row(lane) : lane) * kStagedRow);
@@ -241,19 +260,22 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
     const uint4 planes = ops::load_shared_u128(d), fact = ops::load_shared_u128(d + 16);
     const void* const bytes = address_of(planes.x, planes.y);
     const ops::SmemAddr into = to + (fact.y ^ turn);
+    //: the tokens' lines of block 0 by their tile places and the level's skip
+    const std::uint32_t line[2] = {place[0] + (place[0] / kTileTokens) * fact.x,
+                                   place[1] + (place[1] / kTileTokens) * fact.x};
     if (fact.z == 0) {
-      level_copies<4, kTwo>(into, bytes, fact.x, row);
+      level_copies<4, kTwo>(into, bytes, line);
     } else if (fact.z == kKindEight) {
-      level_copies<8, kTwo>(into, bytes, fact.x, row);
+      level_copies<8, kTwo>(into, bytes, line);
     } else {
 #pragma unroll 1
       for (std::uint32_t c = 0; c < fact.z; ++c) {
-        level_copies<16, kTwo>(to + ((fact.y + 16 * c) ^ turn), ops::gather_ptr(bytes, 16 * c),
-                               fact.x, row);
+        level_copies<16, kTwo>(to + ((fact.y + 16 * c) ^ turn),
+                               ops::gather_ptr(bytes, kBlockBytes * c), line);
       }
     }
-    scale_copies<kTwo>(to + ((kStagedScalesAt + 4 * l) ^ turn), address_of(planes.z, planes.w), row,
-                       lane, count);
+    scale_copies<kTwo>(to + ((kStagedScalesAt + 4 * l) ^ turn), address_of(planes.z, planes.w),
+                       scale, lane, count);
   }
 }
 
@@ -275,24 +297,40 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, ops::SmemAddr
   if (count > 0) {
     const bool two = count > ops::kBallotLanes;
     const auto heads = static_cast<std::uint32_t>(heads_of<kFold>(a));
-    //: a token's row of the side's planes; on the fold side its value line's too
-    std::uint32_t row[2];
+    //: a token's tile place in the side's rows (`tile0` the window's first token's of the CTA's first side head, the call's tokens padded to the
+    //: tile), its place in the side's head-major scales `[B, H, T]` (`scale0` the same) and, on the fold side, its value line's row (the values
+    //: `[B, T, H_w, d_v]`); 32 bits each
+    const std::uint32_t tokens = static_cast<std::uint32_t>(a.tokens),
+                        padded = (tokens + kTileTokens - 1)
+                                 & ~static_cast<std::uint32_t>(kTileTokens - 1);
+    const std::uint32_t head0 = static_cast<std::uint32_t>(blockIdx.z) * heads
+                                + blockIdx.y * static_cast<std::uint32_t>(group_of<kFold>(a));
+    const std::uint32_t first = static_cast<std::uint32_t>(window) * kWindowTokens;
+    const std::uint32_t tile0 = head0 * padded + first, scale0 = head0 * tokens + first;
+
+    std::uint32_t row[2], place[2], scale[2];
 #pragma unroll
     for (int h = 0; h < 2; ++h) {
-      const std::uint32_t place = ops::load_shared_u16(
+      const std::uint32_t at = ops::load_shared_u16(
           list + static_cast<ops::SmemAddr>(2 * (h * ops::kBallotLanes + lane)));
-      row[h] = kFold ? (row0 + place) * heads + blockIdx.y
-                     : (row0 + (place & (kWindowTokens - 1))) * heads
-                           + blockIdx.y * static_cast<std::uint32_t>(group_of<kFold>(a))
-                           + (place >> kPlaceHeadShift);
+      if constexpr (kFold) {
+        row[h] = (row0 + at) * heads + blockIdx.y;
+        place[h] = tile0 + at;
+        scale[h] = scale0 + at;
+      } else {
+        const std::uint32_t token = at & (kWindowTokens - 1), head = at >> kPlaceHeadShift;
+        place[h] = tile0 + head * padded + token;
+        scale[h] = scale0 + head * tokens + token;
+      }
     }
+
     const ops::SmemAddr staged = slot + static_cast<ops::SmemAddr>(kFold ? kFoldStagedAt : 0);
     if (two) {
       if constexpr (kFold) copy_lines<true>(slot, row, a.values);
-      copy_staged<kFold, true>(a, table, staged, row, count);
+      copy_staged<kFold, true>(a, table, staged, place, scale, count);
     } else {
       if constexpr (kFold) copy_lines<false>(slot, row, a.values);
-      copy_staged<kFold, false>(a, table, staged, row, count);
+      copy_staged<kFold, false>(a, table, staged, place, scale, count);
     }
   }
   ops::store_shared_u32_if(slot + static_cast<ops::SmemAddr>(word_at), slot_word(count, last),

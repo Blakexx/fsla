@@ -28,8 +28,8 @@ THE FOLD'S TENSOR TIME is its steps': a token in a list of a box is a sixteenth 
 list's leaves in the box, a step's own time MEASURED at 8, 16, 32 and 64 columns and whole 64-column steps past
 that ([`wgmma_width`](../../lab/wgmma_width.md)); the readout's leaves run whole steps of sixteen.
 
-THE PAIR (`--pair f16 | fp32`) is the carry's form for the output's sum, the model taking its line's width as a parameter:
-fp32 is the built line ([`CONSTITUTION.md`](../../CONSTITUTION.md#r17-one-family-one-form-a-component)), f16 the follow-up's price. A CTA holds two boxes
+THE PAIR (`--pair f16 | fp32`) is a form of the output's sum the model takes as a parameter; the library's line is fp32
+([`CONSTITUTION.md`](../../CONSTITUTION.md#r17-one-family-one-form-a-component)), and `f16` prices the known follow-up. A CTA holds two boxes
 neighbouring along a level the read side is dense on, so a token that reads one reads both; one readout warpgroup
 runs each read digit's step on both boxes' images into ONE accumulator, and drain warps add one line a token.
 - `f16`: the steps, the panel and the drain are MEASURED whole ([`readout_role`](../../lab/readout_role.md): 12.0 to

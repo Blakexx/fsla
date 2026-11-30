@@ -13,10 +13,10 @@ place); a ROW of the density and the masks, read head `g` at `g` and the write s
 
 ## <a id="record"></a>The record
 
-`CarryPlan`, 96 bytes at the workspace's start, read as whole 16-byte words: `box[l]`, `fold_box[l]` (the folds' half, `carry_fold_box`),
+`CarryPlan`, 96 bytes at the workspace's start (16-byte aligned), read as whole 16-byte words: `box[l]`, `fold_box[l]` (the folds' half, `carry_fold_box`),
 `fold_tile[l]` and `read_tile[l]`, a level's extent in digits each (1 past the call's levels); `cycles`, the binding stream's cycles a (CTA, window) by
-the work function, and `stream`, which stream binds (`CarryStream`); `kmax`, the readout's piece count, and `f16`, the work function's line choice, which the fp32 line
-([the output's line](../../../architecture/hopper-carry.md#output-line)) does not take and the carry's rewrite deletes; `levels` and `read_heads`, the call's. Every field is the
+the work function, and `stream`, which stream binds (`CarryStream`); `levels` and `read_heads`, the call's. It holds no output line: the line is fp32
+([the output's line](../../../architecture/hopper-carry.md#output-line)). Every field is the
 search's winner's ([`carry_work.md`](carry_work.md#tile-rule): the least binding cycles, the first in code order on a tie); `carry_plan_is` holds a record to a host solve, every field exact and the cycles within 1e-9 (the device's
 reciprocals are `carry_rcp`'s). The record's line is 128 bytes (`kPlanRecordBytes`).
 

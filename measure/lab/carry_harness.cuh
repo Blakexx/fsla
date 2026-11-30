@@ -1,15 +1,18 @@
-// measure/lab/carry_stamps.cuh -- THE CARRY'S STAMPED CTA: the library's CTA (`carry_cta`) between every warp's launch entry and exit marks (the
-// lab's warpline stamps), and its plain twin under `WarpSpan`. The carry's part harnesses (`carry_fold`, `carry_read`) time and trace their CTA
-// through it, so each component's stamped row is one form. see docs/lab/carry_read.md#stamped
+// measure/lab/carry_harness.cuh -- THE CARRY'S PART HARNESSES' SHARED PIECES: the STAMPED CTA, the library's CTA (`carry_cta`) between every warp's
+// launch entry and exit marks (the lab's warpline stamps) and its plain twin under `WarpSpan`, through which `carry_fold` and `carry_read` time and
+// trace their CTA, so each component's stamped row is one form; and the BUNDLE'S FORMS the carry reads, the rows tile-major and the scales
+// head-major. see
+// docs/lab/carry_read.md#stamped
 #pragma once
 
+#include <cstddef>
 #include <string>
 #include <vector>
 
 #include "lab.cuh"
 #include "carry/carry_kernel.cuh"
 
-namespace carry_stamps {
+namespace carry_harness {
 
 namespace ce = fsla::carry::entry;
 
@@ -84,4 +87,25 @@ inline void trace(lab::Bench& b, const std::string& name, const unsigned long lo
   b.trace(name, rows, ce::kThreads / 32, stamped, roles, legend);
 }
 
-}  // namespace carry_stamps
+//: A SIDE-LEVEL'S SCALES AS THE BUNDLE HOLDS THEM, head-major `[H, T]` (docs/api.md#head-major-scales), from the harness's token-major `[T, H]`
+inline std::vector<float> head_major(const std::vector<float>& scales, int tokens, int heads) {
+  std::vector<float> out(scales.size());
+  for (int t = 0; t < tokens; ++t)
+    for (int h = 0; h < heads; ++h) out[static_cast<size_t>(h) * tokens + t] = scales[static_cast<size_t>(t) * heads + h];
+  return out;
+}
+
+//: A SIDE-LEVEL'S ROWS AS THE BUNDLE HOLDS THEM, tile-major `[H, ceil(T / 64), ceil(width / 16), 64, 16]` (docs/api.md), the padding zero, from the
+//: harness's token-major `[T, H, width]`
+inline std::vector<uint8_t> tile_major(const std::vector<uint8_t>& rows, int tokens, int heads, int width) {
+  const int tiles = (tokens + 63) / 64, blocks = (width + 15) / 16;
+  std::vector<uint8_t> out(static_cast<size_t>(heads) * tiles * blocks * 1024, 0);
+  for (int t = 0; t < tokens; ++t)
+    for (int h = 0; h < heads; ++h)
+      for (int d = 0; d < width; ++d)
+        out[((static_cast<size_t>(h) * tiles + t / 64) * blocks + d / 16) * 1024 + (t % 64) * 16 + d % 16] =
+            rows[(static_cast<size_t>(t) * heads + h) * width + d];
+  return out;
+}
+
+}  // namespace carry_harness

@@ -283,7 +283,7 @@ fp64 reference and the path a gradient takes (`fsla/ops/produce.py`).
 ### 6.2 The planning launch
 
 THE MASK FORM IS THE PLANNING LAUNCH (RULED 2026-11-29): one launch a call, between the producer and the carry, runs the carve's search and
-writes the plan's record (the box, each side's execution tile, the output line's choice) and the per-level range words at the plan's tiles into
+writes the plan's record (the box, each side's execution tile) and the per-level range words at the plan's tiles into
 the op's workspace; the carry launches dependent on it and runs no search
 ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#mask-pass), [`internals/carry_plan/carry_plan.md`](internals/carry_plan/carry_plan.md)).
 There are no leaf groups. THERE IS NO GATHER KERNEL (RULED 2026-11-25): a carry CTA makes everything it uses, on both sides -- its tiles'

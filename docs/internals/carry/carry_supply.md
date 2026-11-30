@@ -12,11 +12,12 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   the read heads a write head and the CTA's heads are read where used (`heads_of`, `group_of`, `write_head`: the grid's y is the write
   head, z the batch).
 - <a id="table"></a>THE LEVEL TABLE (`kTablesAt`, a ring's 4 levels, a level's entry 80 bytes on, its offsets `kScalesAt` to `kRankAt`):
-  THE SIDE'S FACTS written once (`level_facts`, lane `l` level `l`) -- the scales plane, the rows plane's row stride, the place the level's
+  THE SIDE'S FACTS written once (`level_facts`, lane `l` level `l`) -- the scales plane, the rows plane's tile skip ([the rows](#rows)), the place the level's
   bytes take in a staged row, its copy's kind (a 4-byte copy, an 8-byte one, or its count of 16-byte copies), what a tile's facts are formed from (the rows plane, the range words of the CTA's
   first side head, a range's stride of them and the level's place in a tile's index and in the box), and a masked level's entry in the
   words table (`kRankAt`, its rank among the side's masked levels), where its head's stride of the range words and its place in a half are. A TILE'S FACTS rewritten each tile (`level_tile`, behind a `__syncwarp`
-  so the last tile's copies have read them): the first byte the copies read (a tile of under 4 digits from the word that holds them), and
+  so the last tile's copies have read them): the first byte the copies read from a token's line of block 0 (`digit_byte`: the digit's block 1 KB a
+  block, its place in the 16-byte line; a tile of under 4 digits from the word that holds them), and
   in the words table the tile's range words and the next tile's. The 80-byte pitch (20 words) puts the 4 lanes' 8- and 16-byte accesses on
   distinct banks; every copy's read of an entry is the warp's, a broadcast.
 - <a id="words"></a>A (TILE, WINDOW)'S WORDS, PRELOADED A HEAD AHEAD (each warp pipelines itself, RULED 2026-11-29): a ring's WORD BLOCK
@@ -48,7 +49,18 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   the next 32) is a zero store, not a copy, so its coefficients are zero, the pad the consumers step over (ruled: zero bytes in its pad places), and
   a slot's stores are fenced to the asynchronous proxy before its arrivals; on a fold ring a place's row is `staged_row`'s
   ([`carry_form.md`](carry_form.md#access)). Every source is its plane's base and
-  the row by its stride, one widening multiply-add (`gather_wide`): a plane may pass 2^32 bytes, a row index may not.
+  an index by its stride, one widening multiply-add (`gather_wide`): a plane may pass 2^32 bytes, an index may not.
+- <a id="rows"></a>THE BUNDLE'S FORMS AS THE SUPPLY READS THEM (docs/api.md): a level-side's rows TILE-MAJOR, u8
+  `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` -- a token's 16 digits of a block one 16-byte line of its 64-token tile, a tile's blocks
+  1 KB apart -- its scales HEAD-MAJOR fp32 `[B, H, T]`, the values raw bf16 `[B, T, H_w, d_v]`. `close_slot` forms a token's three places
+  once: its TILE PLACE `q = (b H + h) ceil(T / 64) 64 + t` (the window's first of the CTA's first side head, `tile0`, plus the list's place, and
+  on the read side its head's `ceil(T / 64) 64`), its scale's `(b H + h) T + t` (`scale0` the same) and, on the fold side, its value row
+  `(b T + t) H_w + w`. A level's copies take the token's line of block 0, `q + (q >> 6) skip` with `skip = 64 (ceil(width / 16) - 1)`
+  (`tile_skip`, the table's), as a 16-byte-line index of the plane; a tile's later 16-digit blocks are 1 KB on. PRICED FROM SASS (the supply
+  harness's build against the token-major form it replaces): the function 8,039 to 8,074 instructions, a ring's slot loop 204 to 209 and
+  207 to 212 (the slot's places), its copies' loop 630 to 640 (a level's line, a shift and a multiply-add a half) -- about 15 a slot of the 358 and 450
+  ([the budget](#budget)), 3 to 4%; no spill at 64. A warp's copies of a tile's consecutive tokens now read adjacent 16-byte lines (the
+  token-major rows were `H width` bytes apart).
 - <a id="registers"></a>ITS REGISTERS: BUILT AT 64 A THREAD beside the folds' 184 and the readout's 80 (184 / 80 / 64 fills the
   multiprocessor's 65,536: the folds' fit, [`carry_fold.md`](carry_fold.md#registers)), no stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
   held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's

@@ -30,13 +30,13 @@ a batch-head's 32-word blocks. `args_of` makes them from the call's shape alone.
 `search_cta<LEVELS>`: THE CELL first -- the density's `(1 + G) x LEVELS` bytes, a lane a byte, into shared memory, then every thread's `carry_plan_cell` --
 then the carve's phases behind barriers, as the lab measured them ([`../../lab/carry_carve.md`](../../lab/carry_carve.md)): the factors, the keys (and the
 boxes, claimed by one 64-bit scan of the CTA a pass), THE CHUNKS AND THE JOINS IN BATCHES, the entries, the boxes (a warp a box: its free tiles, its grows
-over its lattices), the least; then THE RECORD, written by one thread (the winner's box and the folds' half, both tiles, its cycles, stream, piece count
-and output line, the levels and the read heads), and THE FLAG released (`flag_release`, [`barrier.md`](../common/atoms/barrier.md#grid-flag)) where the
+over its lattices), the least; then THE RECORD, written by one thread (the winner's box and the folds' half, both tiles, its cycles and stream,
+the levels and the read heads), and THE FLAG released (`flag_release`, [`barrier.md`](../common/atoms/barrier.md#grid-flag)) where the
 launch has writers.
 
 <a id="smem"></a>THE SHARED PART (`Sizes`, `sizes_of`): every array exactly its count -- the spare line (32 doubles, where a lane's store that is not
 real goes), the factor tables, the table (a row at a time over every item, `carry_table_at`), the items' and the keys' words (a key's binomial at its
-slot), the boxes' cycles, piece counts, tiles, streams and output lines, a warp's lattice words -- then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last. The chunks' count is the
+slot), the boxes' cycles, tiles and streams, a warp's lattice words -- then THE CHUNKS' THREE ARRAYS at the room the launch's bytes leave, the neutral chunk last. The chunks' count is the
 density's (a key's binomial span), so the host cannot size them: THE KEYS ARE JOINED IN BATCHES, each the most keys from the first not yet joined whose
 chunks fit the room (a search over the slots' first chunks, the same steps in every thread), a key's chunks never split (the room holds at least 64, more
 than a key's most, 47 at eight read heads). At every desk cell the chunks fit in one batch (the most, 1,041, at (64,64,16) sparse, against a room of

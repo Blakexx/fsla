@@ -159,9 +159,7 @@ def read_cost(cell, r, _coef, mask):
     masks = tiles * cell.G * D * desk.LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * cell.G * mask_smem
     c["smem"] += (steps * desk.B_READ + tiles * ER * staged_landing(r, D) + staged_instr * 2
                   + masks + tiles * ER * 2 / 128)  # + the token indices' slot words
-    kmax = cell.N / L
-    f16 = kmax <= desk.F16_KMAX
-    line = (desk.DV * 2 + 4) if f16 else (desk.DV * 4 + 4)
+    line = desk.DV * 4 + 4                  # a reader's fp32 line and its den
     c["drain"] = tiles * ER * line * desk.DRAIN
     c["adds_lines"] = tiles * ER
     supply = tiles * (supply_tile(r, D, cell.G, ER, P, False) + cell.G * more)
@@ -170,7 +168,7 @@ def read_cost(cell, r, _coef, mask):
                    + tiles * ER * (line / 8 / 32 + 1 / 16)               # the adds: red.v2 (8 B a lane), the den
                    + supply)
     c["l2"] += tiles * ER * (32 * desk.sectors(r) + line) + (tiles * cell.G * D * 128 if mask == "per_level" else tiles * cell.G * mask_l2)
-    c["lists"], c["list_tokens"], c["kmax"], c["f16"] = tiles * cell.G, tiles * ER, kmax, f16
+    c["lists"], c["list_tokens"] = tiles * cell.G, tiles * ER
     return c
 
 
@@ -247,8 +245,7 @@ def run():
                 "box": s["box"], "fold_tile": s["fold_tile"], "read_tile": s["read_tile"], "us": cu["us"], "binding": cu["binding"],
                 "us_sustained": cu["us_sustained"], "rows": cu["rows"], "window_cycles": cyc, "regs": registers(cell, s),
                 "supply_busy_4warps": sup / (4 * cyc), "supply_busy_lone_warp": sup / cyc,
-                "adds_over_mma": adds / max(1.0, s["read"]["steps"] * desk.STEP), "serialized_over_window": (adds + lone) / cyc,
-                "kmax": s["read"]["kmax"], "f16": s["read"]["f16"]}
+                "adds_over_mma": adds / max(1.0, s["read"]["steps"] * desk.STEP), "serialized_over_window": (adds + lone) / cyc}
         MAPPING = "square"
         row["mask"] = mask_rows(cell)
         out.append(row)

@@ -110,6 +110,7 @@ GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
 ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "factor_forward"),
         "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
         "decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
+        "carry": ("carry", "carry-alt-k4-256x256-T65536", "standard"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard")}
 
 

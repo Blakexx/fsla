@@ -37,10 +37,12 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   are exact zeros, the den plane's zeroed columns). A warp's 8 rows add nothing where all are at or past the slot's count, by a vote (a predicate
   on each add compiles to a branch and a convergence region an add); a row past the count within a warp's 8 lies below the supply's padding to
   32 places, so its place is 0 and its scales zero ([`carry_supply.md`](carry_supply.md#copies)): it adds zeros at the window's first token.
-  THE LINE IS FP32 (CONSTITUTION R17). The line's set still holds an f16 case (`kReadLines`) because the work function still chooses
-  one; it is a NAMED REFUSAL (`refuse_f16_line_not_built`, a trap), so a call whose record takes f16 -- a read tile of at least `1/150` of
-  the state's leaves -- fails its launch there, until the carry's rewrite deletes the choice and the case.
-- <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the line and the form chosen once; a window behind the folds' image (`kImageReadyId`),
+  THE LINE IS fp32 (ruled 2026-11-30, [the output's line](../../architecture/hopper-carry.md#output-line)). THE VECTOR IS v2, THE WIDEST THE
+  SPAN ALLOWS: a thread owns its row's channel pairs `8 q + 2 t`, `+ 1`, so a `v4` needs a pair exchange (two shuffles and six selects a
+  pair of groups); PRICED FROM THE HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
+  200, `SEL` 212 to 311, 8,039 to 8,229 instructions -- about 29 more a row half, 58 a slot a thread, on the readout's issue that binds; a `v4`
+  add costs the L2 by its lines as the `v2` does ([`../../lab/add_rate.md`](../../lab/add_rate.md)), so it buys nothing there.
+- <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the form chosen once; a window behind the folds' image (`kImageReadyId`),
   its read tiles' slots in order, a slot released after its adds' places are read, the image after the window's last slot (`kImageReadId`).
 - <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the
   288-byte pitch (72 words, 8 mod 32) rows `g` and `g + 4` would share banks at any order of the slot's rows (the 8 rows fall in 4 bank classes),

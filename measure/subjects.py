@@ -107,6 +107,22 @@ def bundle_of(spec, drawn, tokens: slice = slice(None)):
     return routes, values, masks, density
 
 
+def carry(fx) -> Launch:
+    """THE CARRY on this cell's bundle (`fsla.ops.carry.carry`, docs/internals/carry/carry.md): the planning launch and the carry
+    launched dependent on it, from a zero state, its outputs and workspace made zeroed by the op each call; a form the op does not
+    build is refused by name."""
+    from fsla.ops.carry import carry as carry_op
+    from measure.cells import realize
+
+    routes, values, masks, density = bundle_of(fx["cell"], realize(fx["cell"]))
+
+    def run():
+        return carry_op(routes, values, masks, density)
+
+    run()
+    return Launch(call=run)
+
+
 def carry_plan(fx) -> Launch:
     """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/internals/carry_plan/carry_plan.md):
     the search over the cell's density and the writers' range words over its masks, one cooperative launch, as the carry's call
@@ -285,6 +301,8 @@ def layer_decode(fx) -> Launch:
 SUBJECTS = {
     #: the stateless prefill as `prefill` runs it: carry, intra, glue and readout
     "prefill": Subject("prefill", "carry", prefill_op, level="op", stamp="csrc_build_stamp"),
+    #: the carry from a zero state: its planning launch and the carry dependent on it
+    "carry": Subject("carry", "carry", carry, level="kernel", stamp="csrc_build_stamp"),
     #: the carry's planning launch: the search and the writers' range words, one cooperative launch
     "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's batched multi-level solve

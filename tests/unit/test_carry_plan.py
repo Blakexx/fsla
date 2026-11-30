@@ -61,25 +61,6 @@ def test_a_ranges_words_are_the_calls_token_words_rounded_up_to_whole_windows(to
     assert out["bytes"] == at and out["items"] == (8 + 8 + 1 + 1) * (words // 32)
 
 
-#: the cells where the readout's tile leaves at most 150 pieces a reader's sum (`kmax` 128: an f16 line), and the design's 512 (an f32 line)
-LINES = [
-    ("(256,256) sparse", [256, 256], "ss", "ss", 128, True),
-    ("(256,256) dense", [256, 256], "dd", "dd", 128, True),
-    ("(16,16,16,16) alt", [16, 16, 16, 16], "sddd", "dsdd", 128, True),
-    ("design", [256, 256], "sd", "ds", 512, False),
-]
-
-
-@pytest.mark.parametrize("name, widths, write, read, kmax, f16", LINES, ids=[c[0] for c in LINES])
-def test_the_devices_search_takes_its_output_line_from_its_read_tile_as_the_hosts_does(name, widths, write, read, kmax, f16):
-    # the device's search prices from the table, which holds the streams alone: its solve's output line must be its read tile's, as the work function's is
-    byte = lambda kinds, w: [1024 // x - 1 if k == "s" else 255 for x, k in zip(w, kinds)]  # noqa: E731
-    density = torch.tensor([byte(read, widths), byte(write, widths)], dtype=torch.uint8)
-    out = _host_search(widths, density, len(widths) - 1, 1, 65536, 64)
-    assert (out["read"]["kmax"], out["read"]["f16"]) == (kmax, f16)
-    assert out["search"]["tables_agree"]
-
-
 # ------------------------------------------------------------------------------------------------ on a card
 def _words(bits: torch.Tensor) -> torch.Tensor:
     word = (bits.to(torch.int64) << torch.arange(32)).sum(-1)
@@ -187,7 +168,7 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
     assert (plan["box"], plan["fold_box"], plan["fold_tile"], plan["read_tile"]) == (
         want["box"], want["fold_box"], want["fold_tile"], want["read_tile"])
     assert plan["stream"] == want["binding"] and abs(plan["cycles"] - want["cycles"]) <= 1e-9 * want["cycles"]
-    assert (plan["kmax"], plan["f16"]) == (want["read"]["kmax"], want["read"]["f16"]) and (plan["levels"], plan["read_heads"]) == (len(widths), G)
+    assert (plan["levels"], plan["read_heads"]) == (len(widths), G)
     masked = [sum(1 << l for l in range(len(widths)) if any(kinds[l] == "s" for kinds in read)),
               sum(1 << l for l, k in enumerate(write) if k == "s")]
     layout = _layout(widths, masked, [G, 1], tokens)

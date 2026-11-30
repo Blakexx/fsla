@@ -12,6 +12,27 @@
   "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`"
  },
  "kernels": {
+  "carry_cta_kernel": {
+   "oracle": "tests/oracle/test_carry_vs_oracle.py",
+   "sanitizer": {
+    "owed": "no sanitizer row launches it: memcheck and synccheck of //measure/lab:carry_read (the composed CTA) owed to an H100, the op's one-CTA cell a row of tools/sanitize_oracle.py with them"
+   },
+   "budget": {
+    "owed": "no budget line under tools/budgets/: its components' lines are docs/internals/carry/carry_supply.md#budget, carry_fold.md#budget and carry_read.md#budget, priced from SASS (a wgmma kernel's budget divisor is owed with the hopper counters model)"
+   },
+   "phases": {
+    "owed": "books no phase ledger: its stamped variant marks the launch's two edges (trace::edge), its phases' marks owed with the composed kernel's traced rows"
+   },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:carry.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
+   "floor": {
+    "owed": "its work function is the desk model's (measure/floors/carry_model's refine.py), not a measure/floors/<name>_work.py the floor gate prices; its row `//measure/floors:carry.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536 until it is"
+   }
+  },
   "carry_plan_kernel": {
    "oracle": "tests/unit/test_carry_plan.py",
    "sanitizer": {

@@ -183,8 +183,6 @@ enum CarryStream : int {
 struct CarryWork {
   double cost[kCarryStreams];
   double steps, lists, list_tokens, adds_lines, supply_issue;
-  double kmax;
-  bool f16;
 };
 
 FSLA_CARRY_FN inline CarryWork carry_add(const CarryWork& a, const CarryWork& b) {
@@ -408,14 +406,6 @@ FSLA_CARRY_FN inline double carry_row_lines(const int* t, int levels, double p) 
 FSLA_CARRY_FN inline double carry_value_ops(int levels) { return 2.5 + 0.2 * (levels - 1); }
 
 inline constexpr double kCarryDenOps = 2.0;
-inline constexpr double kCarryF16Kmax = 150;
-
-//: A READOUT TILE'S OUTPUT LINE: its pieces a reader's sum (`kmax`, the leaves past the tile) and whether its line is f16 -- the tile's alone, so a solve
-//: takes it from its read tile whatever its pricer (a table holds the streams alone)
-FSLA_CARRY_FN inline void carry_read_line(const CarryCell& c, const int* t, CarryWork* w) {
-  w->kmax = static_cast<double>(carry_leaves(c) >> carry_bits(carry_product(t, c.levels)));
-  w->f16 = w->kmax <= kCarryF16Kmax;
-}
 
 //: a fold warp's 16 rows of a tile, an extent a level: along the inner level (line), or as square as the tile allows (the level of the least extent with room doubled, the
 //: higher on a tie); in bits, each choice a select
@@ -629,8 +619,8 @@ FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRate
   const double steps = tiles * Em * ks;
   w.steps = steps;
   w.cost[kCarryTensor] = steps * carry_step(c, r);
-  carry_read_line(c, t, &w);
-  const double line = w.f16 ? c.dv * 2 + 4 : c.dv * 4 + 4;
+  //: a reader's line of adds: its fp32 channels and its den (the output line is fp32, ruled 2026-11-30)
+  const double line = c.dv * 4 + 4;
   w.cost[kCarryDrain] = tiles * ER * line * r.drain_a_byte;
   w.adds_lines = tiles * ER;
   w.lists = tiles * G;
@@ -1269,7 +1259,6 @@ FSLA_CARRY_FN CarrySolve carry_solver_end(const CarrySolver& s, const CarryCell&
   }
   out.fold = price(kCarryFold, out.fold_tile, carry_code_of(codes, out.fold_tile));
   out.read = price(kCarryRead, out.read_tile, carry_code_of(codes, out.read_tile));
-  carry_read_line(c, out.read_tile, &out.read);
   out.publish = carry_publish(c, r);
   out.total = carry_add(carry_add(out.fold, out.read), out.publish);
   out.cycles = carry_binding(out.total.cost, s.scales, &out.stream);

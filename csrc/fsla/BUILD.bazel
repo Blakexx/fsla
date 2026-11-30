@@ -147,12 +147,21 @@ _CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
 _CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/internals/carry_plan/carry_plan_kernel.md#sass)"
 _CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/internals/carry_plan/carry_plan_kernel.md#flag)"
 
+#: THE CARRY'S FINDINGS, its part harnesses' declared expectations (KERNEL_STANDARDS section 26 item 2) on the composed CTA: the folds' issue loops'
+#: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
+#: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
+_CARRY_KERNEL = "^void fsla::carry::detail::carry_cta_kernel<"
+_CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/internals/carry/carry_fold.md#steps)"
+_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops: the part harnesses' LOOP_CONVERGENCE (docs/lab/carry_read.md)"
+
 cuda_unit(
     name = "units",
     srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
     declarations = [
         declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
         declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
+        declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
+        declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,
     deps = _DEPS,

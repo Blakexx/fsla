@@ -18,25 +18,22 @@ inline constexpr int kPlanMaxReadHeads = 8;
 inline constexpr int kPlanRows = kPlanMaxReadHeads + 1;
 
 //: THE PLAN'S RECORD, the first bytes of the workspace -- see docs/internals/common/plan/carry_plan.md#record
-struct CarryPlan {
+struct alignas(16) CarryPlan {
   std::int32_t box[kCarryMaxLevels];
   std::int32_t fold_box[kCarryMaxLevels];
   std::int32_t fold_tile[kCarryMaxLevels];
   std::int32_t read_tile[kCarryMaxLevels];
   double cycles;
-  double kmax;
   std::int32_t stream;
-  std::int32_t f16;
   std::int32_t levels;
   std::int32_t read_heads;
 };
 
-//: THE RECORD AS A SOLVE'S: the box, the folds' half, both tiles, the binding stream and the output line exactly, the cycles within 1e-9 (the device's
-//: reciprocals are `carry_rcp`'s)
+//: THE RECORD AS A SOLVE'S: the box, the folds' half, both tiles and the binding stream exactly, the cycles within 1e-9 (the device's reciprocals are
+//: `carry_rcp`'s)
 inline bool carry_plan_is(const CarryPlan& got, const CarrySolve& want) {
   const double off = got.cycles - want.cycles;
-  bool ok = got.stream == want.stream && (off < 0 ? -off : off) <= 1e-9 * want.cycles
-            && got.kmax == want.read.kmax && (got.f16 != 0) == want.read.f16;
+  bool ok = got.stream == want.stream && (off < 0 ? -off : off) <= 1e-9 * want.cycles;
   for (int l = 0; l < kCarryMaxLevels; ++l) {
     ok = ok && got.box[l] == want.box[l] && got.fold_box[l] == want.fold_box[l]
          && got.fold_tile[l] == want.fold_tile[l] && got.read_tile[l] == want.read_tile[l];

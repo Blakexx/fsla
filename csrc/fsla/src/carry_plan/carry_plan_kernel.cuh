@@ -52,7 +52,6 @@ enum Array : int {
   kKeyRatio,
   kKeyE,
   kBoxCycles,
-  kBoxKmax,
   kNodeB,
   kKeyHi,
   kKeyBase,
@@ -64,7 +63,6 @@ enum Array : int {
   kBoxCode,
   kBoxTiles,
   kBoxStream,
-  kBoxF16,
   kNodeNext,
   kChunkW,
   kChunkR,
@@ -86,11 +84,11 @@ inline Sizes sizes_of(int codes, int boxes, int bytes) {
       codes, (2 * codes + kThreads - 1) / kThreads, (codes + kThreads - 1) / kThreads, boxes, 0, {},
       0};
   const int items = 2 * codes, nodes = kWarps * kSlots * 32;
-  const int doubles[] = {
-      kSpareWords, 2 * kFactorSide, 2 * kCarryEntry * codes, items, items, boxes, boxes, nodes};
+  const int doubles[] = {kSpareWords, 2 * kFactorSide, 2 * kCarryEntry * codes, items, items, boxes,
+                         nodes};
   const int ints[] = {
       items, items, items, items, items, items, items, boxes, 2 * kCarryMaxLevels * boxes,
-      boxes, boxes, nodes};
+      boxes, nodes};
   int at = 0, a = 0;
   for (int n : doubles) z.at[a++] = at, at += n * static_cast<int>(sizeof(double));
   for (int n : ints) z.at[a++] = at, at += n * static_cast<int>(sizeof(int));
@@ -109,7 +107,6 @@ struct Layout {
   double* key_ratio;
   double* key_e;
   double* box_cycles;
-  double* box_kmax;
   double* node_b;
   int* key_hi;
   int* key_base;
@@ -121,7 +118,6 @@ struct Layout {
   int* box_code;
   int* box_tiles;
   int* box_stream;
-  int* box_f16;
   int* node_next;
   double* chunk_w;
   double* chunk_r;
@@ -139,7 +135,6 @@ __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
                 d(kKeyRatio),
                 d(kKeyE),
                 d(kBoxCycles),
-                d(kBoxKmax),
                 d(kNodeB),
                 i(kKeyHi),
                 i(kKeyBase),
@@ -151,7 +146,6 @@ __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
                 i(kBoxCode),
                 i(kBoxTiles),
                 i(kBoxStream),
-                i(kBoxF16),
                 i(kNodeNext),
                 d(kChunkW),
                 d(kChunkR),
@@ -540,9 +534,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     const CarrySolve got = carry_solver_end(sv, cell, rates, codes, table);
     const bool first = in & (lane == 0);
     store_if(&s.box_cycles[x], got.cycles, first);
-    store_if(&s.box_kmax[x], got.read.kmax, first);
     store_if(&s.box_stream[x], got.stream, first);
-    store_if(&s.box_f16[x], got.read.f16 ? 1 : 0, first);
 #pragma unroll
     for (int l = 0; l < kCarryMaxLevels; ++l) {
       store_if(&s.box_tiles[(2 * x) * kCarryMaxLevels + l], got.fold_tile[l], first);
@@ -593,9 +585,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
       plan->read_tile[l] = s.box_tiles[(2 * winner + 1) * kCarryMaxLevels + l];
     }
     plan->cycles = s.box_cycles[winner];
-    plan->kmax = s.box_kmax[winner];
     plan->stream = s.box_stream[winner];
-    plan->f16 = s.box_f16[winner];
     plan->levels = LEVELS;
     plan->read_heads = a.read_heads;
     if (a.writers > 0)

@@ -27,8 +27,6 @@ struct CarryArgs {
   const float* scales[plan::kPlanSides][plan::kCarryMaxLevels];
   const __nv_bfloat16* state_in;
   __nv_bfloat16* state_out;
-  float* bound;
-  const float* growth;
   float* num;
   float* den;
   std::int64_t tokens;
@@ -77,7 +75,6 @@ __device__ __forceinline__ void prologue(std::uint64_t* barriers) {
 struct Read {
   int box[plan::kCarryMaxLevels], fold_tile[plan::kCarryMaxLevels],
       read_tile[plan::kCarryMaxLevels];
-  int f16;
 };
 
 __device__ __forceinline__ Read read_plan(const std::uint8_t* workspace) {
@@ -89,7 +86,6 @@ __device__ __forceinline__ Read read_plan(const std::uint8_t* workspace) {
     r.fold_tile[l] = __ldcg(&p->fold_tile[l]);
     r.read_tile[l] = __ldcg(&p->read_tile[l]);
   }
-  r.f16 = __ldcg(&p->f16);
   return r;
 }
 

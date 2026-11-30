@@ -2,8 +2,9 @@
 
 ## What the library does today
 
-<a id="today"></a>THE CARRY'S DEVICE CODE IS THE RULED FORM'S CTA, EVERY COMPONENT BUILT AT DEPTH 2 AND 64 CHANNELS, NONE RUN, AND NOTHING IN THE LIBRARY
-LAUNCHES IT: `fsla.ops.carry.carry` raises `KernelNotBuilt`, and only the lab compiles the code. The code is walked end to end,
+<a id="today"></a>THE CARRY'S DEVICE CODE IS THE RULED FORM'S CTA, EVERY COMPONENT BUILT AT DEPTH 2 AND 64 CHANNELS, NONE RUN; THE LIBRARY
+LAUNCHES IT through its op, `fsla.ops.carry.carry`, from a zero state ([`carry.md`](../internals/carry/carry.md)), and the labs compile it in their part
+harnesses. The code is walked end to end,
 every claim a string to search for, on its page ([`carry_kernel.md`](../internals/carry/carry_kernel.md#today)); this
 section is the status, and the sections after it are the design the kernel is built toward, each form marked BUILT or
 NOT BUILT against this one.
@@ -32,13 +33,15 @@ NOT BUILT against this one.
   PRICE a k-step about 56 warp instructions (the wide form) and 48 (the narrow) against lines of 48 and 40 restated to 52 and 44 with the
   read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
   1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
-  the readout's 80 registers (R0 to R76). The line is fp32 ([the output's line](#output-line)); the readout's f16 case is refused by name until the carry's rewrite removes it.
+  the readout's 80 registers (R0 to R76), its adds on the fp32 line ([the output's line](#output-line)).
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
   its prologue as designed, each role's wait and plan read ([`carry_entry.md`](../internals/carry/carry_entry.md)), whose body the skeleton is.
-- NOT BUILT: the state at entry and exit, the carry's launch in the library and
-  the CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
+- BUILT, NOT RUN: THE CARRY'S OP in the library, from a zero state -- its checks and refusals by name before any launch, the planning
+  launch, the carry launched dependent on it ([`carry.md`](../internals/carry/carry.md)), its stamped variant's launch edges, its oracle
+  tier and its perf-cell row written for a GPU session.
+- NOT BUILT: the state at entry and exit, the CTAs of a wider value, a value width other than 64, and calls of depth 3 and 4.
 - <a id="fold-registers"></a>THE FOLD'S REGISTERS DO NOT FIT BESIDE ITS ACCUMULATORS IN THE FOLD SUPPLYING ITSELF, WHICH IS WHY THE SUPPLY IS
   A WARPGROUP APART (Blake, 2026-11-29: "i remember why we wanted the supply warpgroup, its becasue we did not have enough registers even
   with the leaf-group mask pass"): the leaf-group fold's operand code wanted about 105 to 110 registers beside its 128 accumulators (the
@@ -301,10 +304,10 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
 - <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17): every
   CTA adds its pieces of a token's line in fp32, by the widest vector reduction its channel span allows
   (`red.global.add.v4.f32` where a warp owns 4 contiguous channels a lane: a vector add costs by the lines it touches, so
-  it saves issued instructions, not L2 work: [`add_rate`](../lab/add_rate.md)). An f16 line is a follow-up, taken only if a measurement shows the adds bind.
-  THE INTRA ADDS INTO THE SAME PLANE (RULED 2026-11-29; Blake: "ok"), fp32 likewise. NOT YET SO in the code, which the
-  carry's rewrite removes: the work function's line choice and its piece count (`carry_work.h`'s `f16` and `kmax`), the plan record's field, the
-  readout's switch on it (`carry_read.cuh`, its f16 case refused by name) and `CarryArgs`' `bound` and `growth` pointers.
+  it saves issued instructions, not L2 work: [`add_rate`](../lab/add_rate.md)); the readout's lane owns two contiguous channels of its
+  m64nN accumulator, so its adds are `red.global.add.v2.f32` ([`carry_read.md`](../internals/carry/carry_read.md#adds)). An f16 line is a
+  follow-up, taken only if a measurement shows the adds bind.
+  THE INTRA ADDS INTO THE SAME PLANE (RULED 2026-11-29; Blake: "ok"), fp32 likewise.
 - THE FINISH. `num` and `den` are summed in fp32, and a finish step divides and writes the op's
   `y` once, in bf16 ([`api.md`](../api.md#output)). It is likely a tiny kernel of its own; a last-arriver finisher in
   the carry's CTAs is the other form, a free axis. NOT BUILT.

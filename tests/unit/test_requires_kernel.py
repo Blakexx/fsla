@@ -1,13 +1,13 @@
-"""THE OWED MARKER on a CPU-runnable case (`tests/conftest.py`: `requires_kernel`): the carry's launch refuses by name, so this
-test is a strict xfail (`carry not built`), counted in the owed line; were the carry built, it would pass and the marker would turn it
+"""THE OWED MARKER on a CPU-runnable case (`tests/conftest.py`: `requires_kernel`): the intra's launch refuses by name, so this
+test is a strict xfail (`intra not built`), counted in the owed line; were the intra built, it would pass and the marker would turn it
 into a failure. No device."""
 from __future__ import annotations
 
 import pytest
 
-from fsla.ops import carry
+from fsla.ops import intra
 
 
-@pytest.mark.requires_kernel("carry")
-def test_a_call_of_the_unbuilt_carry_is_owed():
-    carry.carry(None, None, None)
+@pytest.mark.requires_kernel("intra")
+def test_a_call_of_the_unbuilt_intra_is_owed():
+    intra.intra_forward(None, None, None)

@@ -21,6 +21,7 @@
 #include "common/torch_seam.cuh"
 #include "common/trace.h"
 #include "plan/prefill_launch.h"
+#include "src/carry/carry.cuh"
 #include "src/carry_plan/carry_plan.cuh"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
@@ -99,6 +100,12 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "int dv, int writers, Tensor density, Tensor(a!) workspace) -> ()");
   m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
 
+  // ---- the carry, dependent on its planning launch ------------------------------
+  m.def(
+      "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] read_scales, Tensor[] write_rows, "
+      "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, Tensor(a!) workspace, Tensor(b!) num, "
+      "Tensor(c!) den) -> ()");
+
   m.def("entmax_max_levels() -> int");
   m.def("entmax_width_class(int width) -> int");
   m.def("fsla_factor_forward_arms() -> int[][]");
@@ -155,6 +162,7 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("routing_softmax_backward", TORCH_BOX(&fsla::entmax::softmax_backward));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
+  m.impl("carry", TORCH_BOX(&fsla::carry::carry));
   m.impl("entmax_max_levels", TORCH_BOX(&fsla::entmax::max_levels));
   m.impl("entmax_width_class", TORCH_BOX(&fsla::entmax::width_class));
   m.impl("fsla_factor_forward_arms", TORCH_BOX(&fsla::entmax::factor_forward_arms));

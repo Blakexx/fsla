@@ -196,7 +196,7 @@ op, never a side effect of a call. See
 [`internals/state.md`](internals/state.md#format).
 
 **Status.** `prefill` validates the call against the envelope and runs the prefill call.
-No carry kernel is built (`fsla.ops.carry.carry` raises `KernelNotBuilt`), so a prefill does not run
+The carry is built from a zero state (`fsla.ops.carry.carry`, not run on a device), the intra is not, so a prefill does not run
 ([`docs/open-work.md`](open-work.md)).
 
 ### <a id="l2-fetch-grain"></a>1.4 The L2 fetch grain: the caller's opt-in, set once

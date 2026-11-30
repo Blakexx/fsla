@@ -265,29 +265,18 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
   }
 }
 
-//: FIXED by the readout's compiled forms, no card's fact: the inner level's tile 16 digits or more (0), 2 to 8 (1); and its output lines: fp32
-//: (0) and f16 (1, refused)
-constexpr int kReadForms = 2, kReadLines = 2;
+//: FIXED by the readout's compiled forms, no card's fact: the inner level's tile 16 digits or more (0), 2 to 8 (1)
+constexpr int kReadForms = 2;
 
-//: THE f16 OUTPUT LINE'S REFUSAL: the line is fp32 (CONSTITUTION R17), and a call whose record still takes f16 is refused on the device, the
-//: launch failing -- see docs/internals/carry/carry_read.md#adds
-__device__ __forceinline__ void refuse_f16_line_not_built() { __trap(); }
-
-//: THE READOUT'S WARPGROUP: its form from the read tile, its line from the plan -- see docs/internals/carry/carry_read.md#role
+//: THE READOUT'S WARPGROUP: its form from the read tile, its line fp32 (ruled 2026-11-30) -- see docs/internals/carry/carry_read.md#role
 template <int kN, int kDepth, class Tr>
-__device__ __forceinline__ void read_role(const ce::CarryArgs& a, const Place& p, int f16,
+__device__ __forceinline__ void read_role(const ce::CarryArgs& a, const Place& p,
                                           ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
   static_assert(kDepth == 2,
                 "the readout's inner and outer level: depth 2's (depth 1, 3 and 4 NOT BUILT)");
   const int inner = p.read.bits[1] >= 1 ? p.read.bits[1] : p.read.bits[0];
-  uniform_switch<kReadLines>(f16 != 0 ? 1 : 0, [&](auto line) __attribute__((always_inline)) {
-    if constexpr (decltype(line)::value == 1) {
-      refuse_f16_line_not_built();
-    } else {
-      uniform_switch<kReadForms>(inner >= 4 ? 0 : 1, [&](auto k) __attribute__((always_inline)) {
-        read_windows<kN, decltype(k)::value == 0>(a, p, base, bars, tr);
-      });
-    }
+  uniform_switch<kReadForms>(inner >= 4 ? 0 : 1, [&](auto k) __attribute__((always_inline)) {
+    read_windows<kN, decltype(k)::value == 0>(a, p, base, bars, tr);
   });
 }
 

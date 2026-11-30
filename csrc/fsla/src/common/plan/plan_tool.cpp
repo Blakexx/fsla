@@ -261,9 +261,9 @@ std::string work_json(const fsla::plan::CarryWork& w) {
       text, sizeof text,
       "{\"tensor\": %.17g, \"smem\": %.17g, \"issue\": %.17g, \"drain\": %.17g, \"l2\": %.17g, "
       "\"steps\": %.17g, \"lists\": %.17g, \"list_tokens\": %.17g, \"adds_lines\": %.17g, "
-      "\"supply_issue\": %.17g, \"kmax\": %.17g, \"f16\": %s}",
+      "\"supply_issue\": %.17g}",
       w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.steps, w.lists, w.list_tokens,
-      w.adds_lines, w.supply_issue, w.kmax, w.f16 ? "true" : "false");
+      w.adds_lines, w.supply_issue);
   return text;
 }
 
@@ -359,8 +359,7 @@ void print_carry_carve(const std::string& text) {
   std::int64_t grows = 0;
   bool agree = true;
   const auto same = [](const CarrySolve& a, const CarrySolve& b) {
-    bool out = a.cycles == b.cycles && a.stream == b.stream && a.read.kmax == b.read.kmax
-               && a.read.f16 == b.read.f16;
+    bool out = a.cycles == b.cycles && a.stream == b.stream;
     for (int l = 0; l < kCarryMaxLevels; ++l) {
       out = out && a.box[l] == b.box[l] && a.fold_tile[l] == b.fold_tile[l]
             && a.read_tile[l] == b.read_tile[l];

@@ -14,8 +14,7 @@
 #include <cstring>
 #include <random>
 
-#include "lab.cuh"
-#include "carry/carry_kernel.cuh"
+#include "carry_harness.cuh"
 
 namespace carry_supply {
 
@@ -151,10 +150,14 @@ int main(int argc, char** argv) {
     ce::CarryArgs a{};
     for (int s = 0; s < 2; ++s)
       for (int l = 0; l < kLevels; ++l) {
-        LAB_CHECK(cudaMalloc(&drows[s][l], rows[s][l].size()));
-        LAB_CHECK(cudaMemcpy(drows[s][l], rows[s][l].data(), rows[s][l].size(), cudaMemcpyHostToDevice));
+        //: the bundle's rows tile-major, as the supply reads them
+        const std::vector<uint8_t> tiled = carry_harness::tile_major(rows[s][l], tokens, heads[s], kWidth);
+        LAB_CHECK(cudaMalloc(&drows[s][l], tiled.size()));
+        LAB_CHECK(cudaMemcpy(drows[s][l], tiled.data(), tiled.size(), cudaMemcpyHostToDevice));
         LAB_CHECK(cudaMalloc(&dscales[s][l], scales[s][l].size() * 4));
-        LAB_CHECK(cudaMemcpy(dscales[s][l], scales[s][l].data(), scales[s][l].size() * 4, cudaMemcpyHostToDevice));
+        //: the bundle's scales head-major, as the supply reads them
+        const std::vector<float> held = carry_harness::head_major(scales[s][l], tokens, heads[s]);
+        LAB_CHECK(cudaMemcpy(dscales[s][l], held.data(), held.size() * 4, cudaMemcpyHostToDevice));
         a.rows[s][l] = static_cast<const uint8_t*>(drows[s][l]);
         a.scales[s][l] = static_cast<const float*>(dscales[s][l]);
       }

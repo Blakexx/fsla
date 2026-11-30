@@ -11,8 +11,9 @@ with every tenant at its size, every edge at its barrier and every component at 
 [`../../lab/carry_fold.md`](../../lab/carry_fold.md), [`../../lab/carry_read.md`](../../lab/carry_read.md)).
 
 - <a id="today"></a>WHAT THE CODE DOES TODAY (the design's account: [`hopper-carry.md`](../../architecture/hopper-carry.md#today)):
-  - NO CALLER REACHES IT: `fsla.ops.carry.carry` and `fsla.ops.prefill.prefill` raise `KernelNotBuilt`; only the lab compiles `carry_cta`
-    (`carry_skeleton.cu`, `carry_supply.cu`, `carry_fold.cu`, `carry_read.cu`), which define the kernel around it; the library defines no carry kernel until its op does.
+  - ITS CALLER IS THE CARRY'S OP (`fsla.ops.carry.carry`, [`carry.md`](carry.md)): the library's `carry_cta_kernel` around it, from a zero state;
+    `fsla.ops.prefill.prefill` raises `KernelNotBuilt` (the intra is not built), and the labs define their own kernels around it (`carry_skeleton.cu`,
+    `carry_supply.cu`, `carry_fold.cu`, `carry_read.cu`).
   - A CALL'S WINDOWS RUN TO THE END in the composed order below, every slot of every (tile, window) handed from the supply to its
     consumers and released, the image's two edges a window.
   - THE ARM: 64 channels (`kChannels`), so a value line and an image row are 128 bytes, the rows form of the step's operand
@@ -34,9 +35,9 @@ with every tenant at its size, every edge at its barrier and every component at 
   512 threads, `__launch_bounds__(512, 1)`.
 - <a id="sass"></a>ITS SASS (the lab's build of `carry_cta`, sm_90a): no stack frame; a slot's wait is a spin each role loop wraps in a
   convergence region, declared by the lab (`LOOP_CONVERGENCE`).
-- <a id="warpline"></a>ITS WARPLINE SETUP ([`../common/trace.md`](../common/trace.md)): its launch edges, `trace::edge` at the CTA's start and
-  end, compiled in by the stamped variant alone (`FSLA_STAMPED`), none in the shipped build or the labs' default. The rest of the chain lands
-  with the carry's op, which puts the kernel in the library (NOT BUILT): its rows' bind (`trace::bind` before the launch), its place in the
-  clock gate's `STAMPED_KERNELS` (`bazel/clock_gate.py`), its row in the coverage table (`tools/coverage.json`: the static manifest,
-  `//:static_manifest`; the stamps, `//:library_stamped`; the run manifests, a perf-cell row under `measure/floors/`, stored by its label;
-  the floor, the work function's `kernel_floor`), and the device rows that store them, written and not run.
+- <a id="warpline"></a>ITS WARPLINE SETUP ([`../common/trace.md`](../common/trace.md)), the op's ([`carry.md`](carry.md#kernel)): the
+  launch's edges, `trace::edge` at the kernel's start and end around this CTA, compiled in by the stamped variant alone (`FSLA_STAMPED`),
+  none in the shipped build or the labs'; its rows' bind (`trace::bind` before the launch); its place in the clock gate's `STAMPED_KERNELS`
+  (`bazel/clock_gate.py`); its row in the coverage table (`tools/coverage.json`: the static manifest `//:static_manifest`, the stamps
+  `//:library_stamped`, the run manifests its perf-cell row `//measure/floors:carry.perf_run`; the stored sample and the floor owed, the
+  floor with the work function as a `kernel_floor`). The part harnesses stamp their own CTA's edges (`measure/lab/carry_harness.cuh`).

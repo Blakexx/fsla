@@ -78,8 +78,8 @@ the masked levels. Not priced in either: tiles sharing a range re-read its words
 
 `carry_fold(cell, rates, form, t)`, `carry_read(...)` and `carry_publish(cell, rates)` return a `CarryWork`: the five streams'
 totals a (CTA, window) -- `cost[kCarryTensor]`, `[kCarrySmem]` and `[kCarryDrain]` in cycles, `[kCarryIssue]` in warp instructions, `[kCarryL2]` in bytes -- and
-the counts beside them (steps, lists, listed tokens, the adds' lines, the supply's instructions; the readout's `kmax` and `f16`, a line choice
-the fp32 [output line](../../../architecture/hopper-carry.md#output-line) does not take). <a id="read"></a>Each is `desk.py`'s
+the counts beside them (steps, lists, listed tokens, the adds' lines -- a reader's fp32 line, [the output's
+line](../../../architecture/hopper-carry.md#output-line) -- and the supply's instructions). <a id="read"></a>Each is `desk.py`'s
 `fold_tile_cost` / `read_tile_cost` / `publish_cost` or `refine.py`'s `fold_cost` / `read_cost`, term for term in the same order of
 operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry_read_at`; `carry_fold` and `carry_read` compute both;
 `kRefined` compiles the refined supply's alone, the device's form). `carry_binding` is the binding stream and its cycles, issue and L2
@@ -152,9 +152,8 @@ them takes a PRICER, a tile's work by side and code: `CarryDirect` calls the wor
 the device's threads fill, an entry a side's code (`carry_table_at`: seven rows, laid out a row at a time over every item so a warp's stores are
 consecutive -- the five streams, the tile's share and, at a key's
 code, its binomial; `CarryItem`, `CarryKeySum` and `carry_entry` are its items; `kMask` compiles one mask form's entry in, the
-device's). The table holds the streams alone, so a solve takes its readout's output line (`kmax` and `f16`) from its read tile whatever its
-pricer (`carry_read_line`, the work function's own). On the host the two give the same search on every cell, bit for bit, output line
-included (`plan_tool`'s `tables_agree`).
+device's). The table holds the streams alone. On the host the two give the same search on every cell, bit for bit (`plan_tool`'s
+`tables_agree`).
 
 <a id="register-shaped"></a>REGISTER-SHAPED: what the device calls is straight code.
 A loop over levels, a chunk's 16 terms or a prefix's levels is unrolled

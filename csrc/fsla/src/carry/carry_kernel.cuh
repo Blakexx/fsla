@@ -13,7 +13,6 @@
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
 #include "common/atoms/tensor.cuh"
-#include "common/trace.cuh"
 
 namespace fsla {
 namespace carry {
@@ -39,10 +38,9 @@ __device__ __forceinline__ void zero_values(ops::SmemAddr base) {
 }
 
 //: THE CTA AT DEPTH `kDepth`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body,
-//: between each warp's launch edges (the stamped variant's alone) -- see docs/internals/carry/carry_kernel.md#the-cta
+//: the kernel's launch edges around it (carry.cu's) -- see docs/internals/carry/carry_kernel.md#the-cta
 template <class Bt, int kDepth, class Tr>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
-  trace::edge<warpline::kLaunchBegin>();
   std::uint64_t* const barriers = Smem<Bt>::template get<Barriers>();
   const ops::SmemAddr base = tenants<Bt>(), bars = ops::smem_addr(barriers);
   zero_values(base);
@@ -52,13 +50,12 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
     if (role < kFolds) {
       fold_role<kDepth>(a, p, role, base, bars, tr);
     } else if (role == kReadRole) {
-      read_role<kChannels, kDepth>(a, p, r.f16, base, bars, tr);
+      read_role<kChannels, kDepth>(a, p, base, bars, tr);
     } else {
       supply_role(a, p, base, bars);
     }
   };
   ce::roles(a, body);
-  trace::edge<warpline::kLaunchEnd>();
 }
 
 namespace carry_proof {

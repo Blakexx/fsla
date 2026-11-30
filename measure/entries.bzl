@@ -10,6 +10,7 @@ load("//bazel:defs.bzl", "diff_side", "timing_entry")
 #: (a test holds this table to the roster)
 SUBJECTS = {
     "prefill": ("carry", False),
+    "carry": ("carry", False),
     "carry_plan": ("carry", False),
     "entmax_solve": ("layer", False),
     "entmax_backward": ("layer", False),

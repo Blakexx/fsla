@@ -65,13 +65,13 @@ config_setting(
     flag_values = {":no_counters": ""},
 )
 
-#: `carry_select.cuh`, the select two experiments measure, `carry_stamps.cuh`, the carry's stamped CTA its part harnesses time and trace, and
+#: `carry_select.cuh`, the select two experiments measure, `carry_harness.cuh`, the carry's part harnesses' stamped CTA and head-major scales, and
 #: `lab.cuh`, which every experiment includes (with the harness's own kernel headers, `//csrc/fsla:harness_headers`, and warpline's `@warpline//:stamp`)
 include_root(
     name = "lab_headers",
     hdrs = [
         "carry_select.cuh",
-        "carry_stamps.cuh",
+        "carry_harness.cuh",
         "lab.cuh",
     ],
     roots = ["."],
