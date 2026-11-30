@@ -52,12 +52,9 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
 - THE WHOLE VALUE WIDTH IN ONE CTA (RULED 2026-11-29; Blake, to "the whole value width in one CTA, up to 128 channels as one or two 64-channel slices, the value step's N the call's channels rounded up to the granule of 8": "Yes"): up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
   level products are computed once; inside a slice the value step's N is the call's channels rounded up to the step's
   granule of 8, not a fixed 64.
-- THE SAME OUTPUT PLANE AS THE CARRY, IN ITS FORMAT AND ITS PER-CHANNEL SCALE, DERIVED BY THE INTRA ITSELF (RULED
-  2026-11-29; Blake, to "the intra adds into the same output plane in the same format and with the same per-channel
-  scale as the carry, each kernel deriving both on its own": "ok"). Sound because the intra's term is a readout of the
-  window's own state change, so every partial sum stays under the carry's bound; the bound states its u8 rounding
-  margin ([`hopper-carry.md`](hopper-carry.md#output-line)). [Where the two meet](#meeting) says what the intra must
-  compute for it.
+- THE SAME OUTPUT PLANE AS THE CARRY (RULED 2026-11-29; Blake, to "the intra adds into the same output plane in the same
+  format and with the same per-channel scale as the carry, each kernel deriving both on its own": "ok"), in fp32 since the
+  2026-11-30 fp32-only ruling (CONSTITUTION R17). [Where the two meet](#meeting) says what the intra must compute for it.
 - TIED READ HEADS ARE MATERIALIZED COPIES (RULED 2026-11-27, Blake's answer "a" among the producer's forms for tied heads): each
   read head has its own rows, so the intra reads `G · Σw` read bytes a write head's token whatever the tying.
 - THE VALUES ARE RAW bf16 (RULED 2026-11-28; Blake: "lets just be simple and use raw bf16"): no per-token value scale,
@@ -172,28 +169,15 @@ PROPOSED.
 
 ### <a id="meeting"></a>Where the intra and the carry meet
 
-- THE OUTPUT PLANE (RULED, above). The plane is the carry's ([`hopper-carry.md`](hopper-carry.md#output-line)): fp32,
-  or one f16 line a CTA a token scaled by a power of two a channel, the host allocating it at fp32 size. The intra
-  must reach the same choice and the same scales WITHOUT READING THE CARRY'S -- the two run on two streams, so neither
-  waits for the other's workspace; that is what "each kernel deriving both on its own" buys.
-  - THE FORMAT: `K_max`, how many CTAs' pieces one token's line can sum, against the switch point (about 150). An
-    intra item adds a reader's line once, so THE INTRA IS ONE PIECE A TOKEN, and the count both kernels compute must
-    include it (PROPOSED; the count's formula without groups is OWED by the carry). The carry's term comes from its
-    carve, so the intra evaluates the carve's work function -- one C++ text compiled for host and device,
-    `carry_work.h` -- on the call's densities. OPEN: that evaluation's price in an intra CTA, measured once the work
-    function's C++ exists.
-  - THE SCALE: a channel's power of two from `max|S_entry, ch| + growth[ch]`, the state's per-channel max and the
-    producer's growth input; the intra reads both. OPEN, A HAZARD FOR THE CARRY'S DESIGN: the state advances in place
-    ([`internals/state.md`](../internals/state.md#format)), and the carry keeps `max|S|` by an atomic max at write-back,
-    so on two streams an intra CTA may read a `max|S|` the carry has already raised. Both kernels must derive the
-    scale from the call's INPUT `max|S|`: the new value written apart and swapped in by the finish, or another form
-    the carry's design chooses.
+- THE OUTPUT PLANE (RULED, above). The plane is the carry's ([`hopper-carry.md`](hopper-carry.md#output-line)): fp32, the
+  intra's adds fp32 likewise (CONSTITUTION R17, the 2026-11-30 fp32-only ruling), so there is no format or scale for the
+  two kernels to agree on and neither reads the other's workspace.
   - THE DEN'S LINE is whatever the carry's readout den takes, which is NOT DESIGNED
     ([`hopper-carry.md`](hopper-carry.md#den)).
 - THE STATE'S LEVEL ORDER (RULED 2026-11-28 with the state's layout; Blake: "the state is laid out in memory from the
   topology in a best effort way such that that inner level tends to be what we want to carve anyway"): the intra
   reads no state entry and its level products commute, so its loop over levels is free and the bundle's declared
-  order is taken. The order reaches the intra only through the carve's `K_max` above, which reads it from the format.
+  order is taken.
 - THE DESCRIPTOR: one prefill registry for the carry and the intra ([the contract](#contract)), the window the
   device's and global to both. The window stays provisional; the intra's cost is linear in it (MEASURED: 67 / 103 /
   176 / 346 SM-cycles a token at `W` 256 / 512 / 1,024 / 2,048, [`lab/intra_window.md`](../lab/intra_window.md)), so
@@ -212,7 +196,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
   head.
 - HBM, uncached (R22): bytes a write head's token `G · Σw + Σw + 2 · d_v + 4 · D · (G + 1)`, over 12.415, a query
   head's token.
-- THE ADDS: a line `4 · d_v + 4` bytes fp32, half at f16, at 9.6 cycles a 128 bytes, on the memory path beside the
+- THE ADDS: a line `4 · d_v + 4` bytes fp32 (the f16 column below is the follow-up's price), at 9.6 cycles a 128 bytes, on the memory path beside the
   copies. The plane's own HBM round trip is the call's, shared with the carry, and counted in neither kernel's row.
 
 | cell | tensor a trip (den column / fragment sum) | tensor, SM-cycles a token | HBM, SM-cycles a token | adds fp32 / f16 | expected, 1.2 to 1.35 x the larger |

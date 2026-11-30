@@ -242,7 +242,7 @@ A Python-package user never registers an arm. The shipped set is the arms each f
 <a id="r17"></a>
 ## R17. One family, one form a component
 
-THE OUTPUT LINE IS FP32 ONLY for now (Blake, 2026-11-30, ruling 2026-11-30-p87-the-output-line-is-fp32-only-for-now-the-f16-lin: "lets start fp32, with the fp16 as a known follow up if needed"): the f16 line, its state-carried `max|S|`, the producer's growth input, the per-channel power-of-two scales and the device's line choice are removed; the f16 line is a known follow-up, taken only if a measurement shows the output's adds bind.
+THE OUTPUT LINE IS FP32 ONLY for now (Blake, 2026-11-30, ruling 2026-11-30-p87-the-output-line-is-fp32-only-for-now-the-f16-lin: "lets start fp32, with the fp16 as a known follow up if needed"): the f16 line, its state-carried `max|S|`, the producer's growth input, the per-channel power-of-two scales and the device's line choice are removed; the f16 line is a known follow-up, taken only if a measurement shows the output's adds bind. NOT YET SO in the carry, whose rewrite removes them: its work function's line choice (`carry_work.h`'s `f16`), the plan record's field the planning launch writes, the readout's switch on it (`carry_read.cuh`, the f16 case refused by name) and `CarryArgs`' `bound` and `growth` pointers, which nothing writes.
 
 Operands are the bf16 family (Blake, 2026-11-09). Every level's rows, either side, dense or sparse, are u8 unit-max
 with the row's fp32 scale; THE VALUES ARE RAW BF16, `v_proj`'s output as it is, with no scale a token and no unit-max

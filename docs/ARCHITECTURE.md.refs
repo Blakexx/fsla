@@ -15,10 +15,10 @@
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "cf419ea7c6408cbf", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "238aad2befd4a9a1", "target": "docs/architecture/hopper-carry.md#fold-operands"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "907018594c0b", "reviewed": true, "sha256": "0001ebfbf9831c6f", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "9254c3ccee54d37b", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}
-{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "500327cc116e5bd4", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "da06ccb49e94564d", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "ee71927efed4821f", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-intra.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}

@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab"}
-{"pinned_at": "907018594c0b", "reviewed": true, "sha256": "f6533bb19a43ebca", "target": "docs/CONSTITUTION.md#r17-one-family-one-form-a-component"}
+{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "01d6c811b3fa496e", "target": "docs/CONSTITUTION.md#r17-one-family-one-form-a-component"}
 {"pinned_at": "a6fa1be51dd2", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
 {"pinned_at": "e290c3dc2b82", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
 {"pinned_at": "b870d1e2a9e1", "reviewed": true, "sha256": "", "target": "docs/lab/cluster_sum.md"}
