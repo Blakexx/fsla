@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE LIBRARY HEADERS AN EXPERIMENT COMPILES, and which of them make it a component's part harness (KERNEL_STANDARDS #stepped-component):
 the one include walk, which `tools/lab.py` (the lab's driver, which refuses a part harness's row without its static manifest) and
-`tools/lint/lab_consumed.py` (the gate that keeps a part harness) both read. It imports nothing of the lab, so the lint runs on the
+`tools/lint/lab_consumed.py` (the gate that refuses a part harness outside its debt) both read. It imports nothing of the lab, so the lint runs on the
 graph's plain environment."""
 from __future__ import annotations
 
