@@ -9,12 +9,12 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "bf95686ca8dcff12", "target": "csrc/fsla/src/carry/carry_read.cuh::read_windows"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "054d022da35b0336", "target": "csrc/fsla/src/carry/carry_read.cuh::staged_at"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "79543f276c16b265", "target": "docs/architecture/hopper-carry.md#no-ping-pong"}
-{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "4b6c61aae22129f6", "target": "docs/architecture/hopper-carry.md#output-adds"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "fa5df512b9982d38", "target": "docs/architecture/hopper-carry.md#output-adds"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e648720a382a2aab", "target": "docs/internals/carry/carry_entry.md#prologue"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "0b7a226aa23364ed", "target": "docs/internals/carry/carry_fold.md#expand"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "a7b6da961be787d4", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "a192ad910fcd57ea", "target": "docs/architecture/hopper-carry.md#readout-form"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "d93053d64b84ba38", "target": "docs/internals/carry/carry_entry.md#prologue"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "5edac9180b535734", "target": "docs/internals/carry/carry_fold.md#expand"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "cd78bc402db1386d", "target": "docs/internals/carry/carry_fold.md#image"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "03daa2aea757e4f8", "target": "docs/internals/carry/carry_form.md#access"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "de1c144f2b0dd6b2", "target": "docs/internals/carry/carry_form.md#slots"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}

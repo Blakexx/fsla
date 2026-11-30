@@ -34,6 +34,7 @@ py_library(
         ["carry_model/*.py"],
         exclude = ["carry_model/test_*.py"],
     ),
+    data = ["carry_rates.json"],
     imports = ["carry_model"],
     visibility = ["//visibility:public"],
 )

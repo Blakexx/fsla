@@ -188,7 +188,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
 (`intra_chain`); the bf16 step 18 / 20 / 24 / 32 cycles at 8 / 16 / 32 / 64 columns
 ([`lab/wgmma_width.md`](../lab/wgmma_width.md)); HBM 12.415 bytes a cycle an SM (warpline's H100 `hbm.read` row,
 [`lab/decode_ring.md`](../lab/decode_ring.md)); a 128-byte line of adds about every 9.6 cycles an SM
-([`lab/drain_rate.md`](../lab/drain_rate.md)).
+(`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`).
 
 - TENSOR, a trip: `Σ_l ceil(w_l / 32) · 36` for the level products, plus `4 · Σ_slices step(N)` for the values, plus
   `4 · 18` for the den's column. A window is 136 trips an item, so SM-cycles a token = `136 · trip / 1,024` a query

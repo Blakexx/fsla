@@ -24,11 +24,11 @@ just use. then its fine for us to use those in our descriptor system"): warpline
 reads. NOT BUILT: the descriptor carries no rates yet, so the accessor returns the desk's numbers as literals, the H100 80GB HBM3's --
 the window from `window_of_cc` (no copy of its own); from warpline's card rows the SM count, the clock (2.04 GHz), the issue rate (3.18056 warp instructions a cycle), the HBM read row and
 the four `l2.shared` rows; from the lab's records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
-32.009 cycles, [`wgmma_rate`](../../../lab/wgmma_rate.md), [`wgmma_width`](../../../lab/wgmma_width.md)), the shared-memory port's 128
+32.009 cycles, `data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json`, [`wgmma_width`](../../../lab/wgmma_width.md)), the shared-memory port's 128
 bytes a cycle, a landed 128-byte line (0.257304, a `cp.async.cg` line) and an L2-hit sector (1.183222 / 4, an `ld.global.cg` line's
 quarter), both the H100's [`smem_rates`](../../../lab/smem_rates.md) record (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`,
 as the desk's `LAND` and `LDG_SECTOR_LOW`), an L2-hit line (1.0, ESTIMATED; the same record's `ld.global.cg` line is 1.18), a `stmatrix` wavefront (1.0)
-and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)). The same record prices a `cp.async.ca` line of 16 bytes a lane at
+and a byte of output adds (19.2 / 256, `data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`). The same record prices a `cp.async.ca` line of 16 bytes a lane at
 1.25 (`land_ca_line`, [the supply's landing](#supply)); the supply's `ca` copies are 4 and 8 bytes a lane, priced at it, ESTIMATED: their rows are
 [`smem_rates`](../../../lab/smem_rates.md)' narrow forms, written and not run. The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
 wavefront, the same record); `stmatrix` itself has no row there.

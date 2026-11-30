@@ -13,7 +13,7 @@ digits a token, drawn uniformly; a dense one all of them). A BOX is `--box` digi
 `--cluster` boxes along each level. A token's digits are independent draws, so every count below is an expectation.
 
 THE TERMS, SM-cycles a token (each line of the report says which rate it used and whether that rate is MEASURED --
-read from `tools/carry_floor_rates.json`, which holds each H100 record's rows the model reads with the record's `data:records/...` path -- or ESTIMATED, a constant of this file with
+read from `measure/floors/carry_rates.json`, which holds each H100 record's rows the model reads with the record's `data:records/...` path -- or ESTIMATED, a constant of this file with
 its reason):
 - tensor: the leaves a token reads, times the channels, over the pipe's products a cycle (`wgmma_rate`);
   a value width under 64 runs wgmma's 64 rows (the idle half), and the readout's leaves of a list in a box run
@@ -63,7 +63,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-RATES = ROOT / "tools" / "carry_floor_rates.json"
+RATES = ROOT / "measure" / "floors" / "carry_rates.json"
 
 #: wgmma's rows: the channels a warpgroup's MMA carries
 MMA_ROWS = 64
@@ -80,7 +80,7 @@ SMS = 132
 
 
 def median(lab: str, row: str) -> float:
-    """A stored H100 record's row: its median, as `carry_floor_rates.json` holds it (refused if the record or the row is not there)."""
+    """A stored H100 record's row: its median, as `carry_rates.json` holds it (refused if the record or the row is not there)."""
     records = json.loads(RATES.read_text())["records"]
     if lab not in records:
         raise SystemExit(f"carry_floor: {RATES.name} holds no record `{lab}`")
