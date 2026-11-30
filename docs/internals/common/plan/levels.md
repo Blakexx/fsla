@@ -12,3 +12,11 @@ They are templates over the facts type, each instantiated by the kernel whose la
 because `rules.h` is the rule language and cannot include a kernel's `facts.h` (which includes it), and `Reader` is in the generated `facts.h`.
 
 `levels.h` also holds the cards' constants and the rule that maps a card to its window: `kHopperCc` (900), `kHopperWindow` (1,024 tokens, provisional until the Hopper carry's design picks it) and `window_of_cc(cc)`, THE WINDOW OF A CARD in tokens (`kHopperWindow` at `kHopperCc`, 0 where no window is derived for the card), the one statement of it ([`prefill_launch.md`](prefill_launch.md#window)).
+
+## <a id="rows"></a>The rows' grains
+
+A level-side's rows are tile-major ([`api.md#tile-major`](../../../api.md#tile-major)): `kRowTileTokens` (64) a (sequence,
+head)'s tile, `kRowBlockDigits` (16) a token's block, `kRowBlockBytes` a block's 64 lines of 16 bytes -- the format's, on
+every card, stated once here for every reader and writer: the producer's format (a warpgroup's 64 tokens one tile, a token's
+block one line), the decode step's row address (a digit's block `kRowBlockBytes` on in its token's tile-0 line) and a step's
+operand bytes (a level's width rounded up to its blocks, `segments.h`).

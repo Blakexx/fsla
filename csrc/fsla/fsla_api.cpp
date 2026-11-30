@@ -27,6 +27,7 @@
 #include "src/decode/decode_api.cuh"
 #include "src/entmax/entmax.cuh"
 #include "src/entmax/factor.cuh"
+#include "src/produce/produce_api.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -94,6 +95,14 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "routing_softmax_backward(Tensor values, Tensor d_values, Tensor? d_values_second, Tensor(a!) d_logits, "
       "int[] logit_offsets, int[] value_offsets, int[] widths, int heads) -> ()");
 
+  // ---- the producer's one launch ----------------------------------------------
+  m.def(
+      "produce_forward(Tensor x, Tensor route_W, Tensor? route_bias, Tensor? gain_bias, Tensor v_W, int[] widths, "
+      "int[] write, int[] read, int[] masked, Tensor(a!)[] rows, Tensor(b!)[] scales, Tensor(c!)[] lo, "
+      "Tensor(d!)[] masks, int[] mask_slots, Tensor(e!) values, Tensor(f!) growth, Tensor(g!)? gain, "
+      "Tensor(h!) growth_sums, Tensor(i!) sequence_tickets, Tensor(j!) counts, Tensor(k!) ticket, "
+      "Tensor(l!) density) -> ()");
+
   // ---- the carry's planning launch -------------------------------------------
   m.def(
       "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
@@ -160,6 +169,7 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("entmax_factor_backward", TORCH_BOX(&fsla::entmax::factor_backward));
   m.impl("routing_softmax_forward", TORCH_BOX(&fsla::entmax::softmax_forward));
   m.impl("routing_softmax_backward", TORCH_BOX(&fsla::entmax::softmax_backward));
+  m.impl("produce_forward", TORCH_BOX(&fsla::produce::produce_forward));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
   m.impl("carry", TORCH_BOX(&fsla::carry::carry));

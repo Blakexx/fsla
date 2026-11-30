@@ -42,6 +42,7 @@ STAMPED_KERNELS = (
     "softmax_backward_kernel",
     "carry_plan_kernel",
     "carry_cta_kernel",
+    "produce_kernel",
 )
 
 _ARCH = re.compile(r"^\s*arch\s*=\s*(sm_\w+)")

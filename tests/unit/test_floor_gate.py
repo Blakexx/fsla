@@ -111,7 +111,8 @@ ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "fac
         "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
         "decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "standard"),
-        "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard")}
+        "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard"),
+        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", "standard")}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():

@@ -26,10 +26,9 @@ pytestmark = [pytest.mark.cuda,
 
 WIDTHS = (256, 256)
 
-#: OWED (`requires_kernel`, `tests/conftest.py`): a call of the layer needs the producer and the prefill, a call of the op the
-#: prefill alone; each is owed while its kernel is not built
-_LAYER_PREFILL = pytest.mark.requires_kernel("produce", "prefill")
-_OP_PREFILL = pytest.mark.requires_kernel("prefill")
+#: OWED (`requires_kernel`, `tests/conftest.py`): a call of the layer or the op needs the prefill, owed while its kernel is not
+#: built (the producer's launch is)
+_LAYER_PREFILL = _OP_PREFILL = pytest.mark.requires_kernel("prefill")
 
 
 def _routing() -> fsla.Routing:

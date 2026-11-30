@@ -15,6 +15,7 @@
 #include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
 #include "common/structure_switch.cuh"
+#include "plan/levels.h"
 #include "produce/solve.cuh"
 
 namespace fsla {
@@ -23,14 +24,15 @@ namespace detail {
 
 //: FIXED by the roles: a CTA's token tile, two warpgroups' m64 steps
 constexpr int kTileTokens = 128;
-//: FIXED by the step: a warpgroup's tokens, `wgmma`'s m64, and a row tile of the format
+//: FIXED by the step: a warpgroup's tokens, `wgmma`'s m64, and a row tile of the format (plan/levels.h)
 constexpr int kGroupTokens = 64;
+static_assert(kGroupTokens == plan::kRowTileTokens, "a warpgroup's share is one row tile");
 //: FIXED by the ring's form: the hidden a stage carries, a 128-byte swizzled line of bf16
 constexpr int kKStep = 64;
 //: FIXED by the format: a mask word is 32 tokens
 constexpr int kWordTokens = 32;
-//: FIXED by the format: a row block is a token's 16 bytes, the integer step's K
-constexpr int kBlockDigits = 16;
+//: FIXED by the format: a row block is a token's 16 bytes, the integer step's K (plan/levels.h)
+constexpr int kBlockDigits = plan::kRowBlockDigits;
 //: FIXED by the roles: a warpgroup's threads -- see docs/internals/produce/produce.md#roles
 constexpr int kGroupThreads = 128;
 constexpr int kMathThreads = 2 * kGroupThreads;
@@ -78,6 +80,7 @@ constexpr int kLine = kKStep * 2;
 //: narrower than 64)
 constexpr int kXBytes = kTileTokens * kLine;
 constexpr int kWideBox = 64, kNarrowBox = 16;
+static_assert(kWideBox == 1 << 6 && kNarrowBox == 1 << 4, "a job's box count is its rows' shift");
 
 //: FIXED by the stage's form: the gain's 16-row box after the widest class's weights, on a swizzle atom's boundary
 constexpr int kGainRow = kTileTokens + kMostColumns;
@@ -287,7 +290,9 @@ __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::Sm
     const int steps = k_steps(p), rows = job_rows(p, job);
     const bool value = job.kind == kValueJob, gain = carries_gain(p, job);
     const bool wide = !value && rows >= kWideBox;
-    const int box = wide ? kWideBox : kNarrowBox, boxes = (value ? span_rows(job) : rows) / box;
+    //: a box is 64 rows or 16: its count a shift, no division
+    const int box = wide ? kWideBox : kNarrowBox;
+    const int boxes = (value ? span_rows(job) : rows) >> (wide ? 6 : 4);
     const void* const map = value  ? static_cast<const void*>(&p.values_w)
                             : wide ? static_cast<const void*>(&p.weights)
                                    : static_cast<const void*>(&p.weights16);

@@ -1,0 +1,127 @@
+# Copyright 2026 Blake Bottum
+# SPDX-License-Identifier: Apache-2.0
+"""THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/internals/produce/produce.md#launch): the one
+launch's every plane against the composition in fp64 on the same bf16 inputs -- each scale within 1e-3 of the exact solve's
+row max (write level 0's carrying the gain, a tied read head's copy not), each digit within one of ``rint(255 level / max)``, a
+mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, the
+growth part within 5e-3, and with the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to
+exactly zero, the gain within 1e-3; a second launch writes the same and leaves the tickets' workspace zero. On a card.
+
+Symbols: ``B`` sequences, ``T`` tokens, ``H_w`` write heads, ``G`` read heads a write head, ``d_v`` value channels.
+"""
+from __future__ import annotations
+
+import pytest
+import torch
+
+import fsla
+from fsla.ops.produce import _WORKSPACES, _composition, launch
+from fsla.routing.masks import density_of_masks, head_rows
+from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
+from fsla.routing.types import entmax, softmax, tied
+
+pytestmark = [pytest.mark.cuda,
+              pytest.mark.skipif(not torch.cuda.is_available(), reason="the producer's launch is on a card")]
+
+
+def _routings(alpha: float) -> dict[str, fsla.Routing]:
+    """`tests/integration/test_production_levels.py`'s five routings, with a projection bias."""
+    e = entmax(alpha)
+    return {
+        "tied": fsla.Routing(topology=(4, 5), write=(e, softmax()), read=((tied(), softmax()),), bias=True),
+        "mixed_per_level": fsla.Routing(topology=(3, 5), write=(softmax(), e), read=((e, softmax()),), bias=True),
+        "dense_only": fsla.Routing(topology=(4,), write=(softmax(),), read=((softmax(),),), bias=True),
+        "both_sparse": fsla.Routing(topology=(4, 5), write=(e, softmax()), read=((e, softmax()),), bias=True),
+        "grouped": fsla.Routing(topology=(4, 5), write=(e, softmax()),
+                                read=((tied(), e), (softmax(), softmax()), (e, tied())), bias=True),
+    }
+
+
+#: (B, T, H_w, hidden, d_v): a short call, and one of several 128-token tiles with a partial last one
+SHAPES = [(3, 40, 2, 96, 32), (2, 300, 3, 64, 64)]
+CASES = [(name, alpha, shape) for alpha in (1.5, 2.0) for name in _routings(alpha) for shape in SHAPES]
+
+
+def _layer(routing: fsla.Routing, shape) -> tuple[fsla.FSLA, torch.Tensor]:
+    B, T, H_w, hidden, d_v = shape
+    torch.manual_seed(7)
+    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=H_w, d_v=d_v).cuda().eval()
+    with torch.no_grad():
+        layer.route_bias.normal_(std=0.5)
+        layer.gain_bias.normal_(std=0.5)
+    return layer, torch.randn(B, T, hidden, device="cuda").bfloat16()
+
+
+def _reference(layer, x):
+    """The composition in fp64 on the launch's own bf16 inputs: the weights the launch reads, the bundle, the values, the
+    weights widened, and the exact levels ``(read, write)`` (write level 0 gained)."""
+    weights = layer._weights(x)
+    wide = type(weights)(route_W=weights.route_W.double(),
+                         route_bias=None if weights.route_bias is None else weights.route_bias.double(),
+                         gain_bias=weights.gain_bias.double(), v_W=weights.v_W.double())
+    routes, v, read, write, _support = _composition(x.double(), layer.routing, layer.routing.layout(), wide)
+    return weights, routes, v, wide, (read, write)
+
+
+@pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
+def test_every_plane_of_the_launch_is_the_compositions(name, alpha, shape):
+    layer, x = _layer(_routings(alpha)[name], shape)
+    with torch.no_grad():
+        weights, ref, v_ref, _wide, _levels = _reference(layer, x)
+        made = launch(x, layer.routing, weights)
+        again = launch(x, layer.routing, weights)
+    routes = made.routes
+    for side in ("read", "write"):
+        for level in range(routes.topology.D):
+            got, want = routes.side(side)[level], ref.side(side)[level]
+            torch.testing.assert_close(got.scale.double(), want.scale, rtol=1e-3, atol=1e-30)
+            digits = (got.rows().int() - want.rows().int()).abs()
+            assert int(digits.max()) <= 1, f"{side} level {level}: a digit more than one from the exact solve's"
+            assert int((got.data != 0).sum()) == int((got.rows() != 0).sum()), \
+                f"{side} level {level}: a padded token or digit is not zero"
+    for row in range(made.masks.G + 1):
+        for level in range(routes.topology.D):
+            live = made.masks.live(routes, row, level)
+            if made.masks.entry(row, level) is not None:
+                assert torch.equal(live, head_rows(routes, row, level) != 0), f"row {row} level {level}: a bit is its digit's"
+    assert torch.equal(made.density, density_of_masks(routes, made.masks))
+    torch.testing.assert_close(made.values.double(), v_ref, rtol=2.0 ** -7, atol=2.0 ** -7 * float(v_ref.abs().max()))
+    coefficient = torch.ones_like(routes.write[0].scale, dtype=torch.float64)
+    for block in routes.write:
+        coefficient = coefficient * block.scale.double()
+    growth = (made.values.double().abs() * coefficient.transpose(1, 2).unsqueeze(-1)).sum(1)
+    torch.testing.assert_close(made.growth.double(), growth, rtol=5e-3, atol=1e-30)
+    for first, second in zip(_planes(made), _planes(again), strict=True):
+        assert torch.equal(first, second), "a second launch writes the same"
+    for buffer in _WORKSPACES[(x.device.index, shape[0] * shape[2], shape[4])]:
+        assert int(buffer.abs().sum()) == 0, "the tickets' workspace is left zero"
+
+
+def _planes(made):
+    return [*(b.data for b in made.routes.read + made.routes.write), *(b.scale for b in made.routes.read + made.routes.write),
+            *made.masks.tensors(), made.values, made.growth, made.density]
+
+
+@pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
+def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha, shape):
+    """With a gradient on the forward writes the lo byte, the signed residual at 254 (CONSTITUTION R17): ``(hi + lo / 254)
+    max / 255`` is the exact level within 1e-3 of the row's max, an exact zero (an entmax digit off its support) rebuilds to
+    exactly zero, and the gain plane is the exact softplus of the gain's logit."""
+    layer, x = _layer(_routings(alpha)[name], shape)
+    with torch.no_grad():
+        weights, _ref, _v, wide, levels = _reference(layer, x)
+        made = launch(x, layer.routing, weights, lo=True)
+    read_lo, write_lo = made.lo
+    for side, lo_planes, exacts in (("read", read_lo, levels[0]), ("write", write_lo, levels[1])):
+        for level, lo in enumerate(lo_planes):
+            got, exact = made.routes.side(side)[level], exacts[level].double()
+            hi = got.rows().double()
+            bytes_ = type(got)(data=lo, scale=got.scale, form=got.form, width=got.width).rows().contiguous()
+            residual = bytes_.view(torch.int8).double()
+            rebuilt = (hi + residual / 254) / 255 * got.scale.double().transpose(1, 2).unsqueeze(-1)
+            top = exact.abs().amax(-1, keepdim=True)
+            assert bool(((rebuilt - exact).abs() <= 1e-3 * top + 1e-30).all()), f"{side} level {level}: a rebuilt level"
+            zero = exact == 0
+            assert bool((rebuilt[zero] == 0).all()), f"{side} level {level}: an exact zero rebuilds to zero"
+    logits = torch.einsum("bth,wh->bwt", x.double(), wide.route_W[:, -1].double()) + wide.gain_bias[:, WRITE_GAIN, None]
+    torch.testing.assert_close(made.gain.double(), softplus_side_gain(logits), rtol=1e-3, atol=1e-6)

@@ -104,11 +104,10 @@ to `6e-39`, a *small* number rather than a zero. The rule binds every kernel
 ([`guarantees-choices-preferences.md`](guarantees-choices-preferences.md) §1).
 **That is a live instance of a design choice made to keep this theorem true.**
 
-**(b) The other factor is finite by construction.** `0 * finite == 0` exactly;
-`0 * inf == NaN`. Every multiplicand a kernel reads is bounded by its format: a u8
-digit at every level, a bf16
-value finite as the caller's projection hands it (the raw values, `v_proj`'s output; the op computes on them as they are). Finiteness is
-a property of the operands' formats, not a read-side clamp. So rule 4's
+**(b) The other factor is finite: by construction on the routes, by the caller's precondition on the values.** `0 * finite == 0`
+exactly; `0 * inf == NaN`. A route digit is bounded by its format, a u8 at every level. The values are raw bf16, `v_proj`'s
+output as it is, which bf16 can hold as an inf or a NaN and which no call checks: a finite value is THE CALLER'S PRECONDITION
+(a finite projection of finite inputs is one), as it is FlashAttention's. Neither is a read-side clamp. So rule 4's
 zero-route annihilation is satisfied *branchlessly and structurally* because the
 coefficient is a product of amplitudes, the factor it multiplies is finite by
 rule 3, and `0 * finite == 0`. **There is no test on the amplitude anywhere on

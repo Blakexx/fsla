@@ -129,6 +129,16 @@ perf_run(
     standard = True,
 )
 
+#: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`): its work is declared
+#:   (produce.work.json) but no work function prices the cell's counters yet, so its metrics are warpline's standard
+#:   counters, the counts its floor gate is written against once the row's sample is stored
+perf_run(
+    name = "produce",
+    arm = "produce",
+    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
+    standard = True,
+)
+
 #: - the carry's planning launch on the long alternating carry cell (the design's (256, 256), 4 live digits a side, 64K tokens):
 #:   no work function prices it yet (its search's work is its data's: docs/internals/carry_plan/carry_plan_kernel.md#budget), so
 #:   its metrics are warpline's standard counters, the counts its work function is written against

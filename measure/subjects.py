@@ -208,6 +208,19 @@ def layer_prefill(fx) -> Launch:
     return Launch(call=run)
 
 
+def produce(fx) -> Launch:
+    """THE PRODUCER'S ONE LAUNCH on the layer's stretch of tokens (`fsla.ops.produce.launch`): the projection, every level's
+    solve and format, the masks, the values and their growth, the density -- the bundle the op takes, no gradient."""
+    spec, layer = fx["cell"], fx["layer"]
+    x = fx["x"][:, :spec.tokens].contiguous()
+
+    def run():
+        with torch.no_grad():
+            return layer._produce(x)
+
+    return Launch(call=run)
+
+
 def layer_op(fx) -> Launch:
     """THE OP ALONE on the layer's own bundle (the producer run once, untimed): `fsla.prefill`, stateless --
     the carry, the intra, the glue and the readout. Beside `layer_prefill` it splits the
@@ -305,6 +318,8 @@ SUBJECTS = {
     "carry": Subject("carry", "carry", carry, level="kernel", stamp="csrc_build_stamp"),
     #: the carry's planning launch: the search and the writers' range words, one cooperative launch
     "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),
+    #: the producer's one launch: the projection, the solves, the format, the masks and the values
+    "produce": Subject("produce", "layer", produce, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's batched multi-level solve
     "entmax_solve": Subject("entmax_solve", "layer", entmax_solve, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's solve and its backward, the Jacobian action a level-side

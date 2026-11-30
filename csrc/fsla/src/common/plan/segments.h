@@ -8,6 +8,7 @@
 
 #include "carry_plan.h"
 #include "plan/carry_work.h"
+#include "plan/levels.h"
 
 namespace fsla::plan {
 
@@ -48,9 +49,6 @@ inline constexpr int kScaleBytes = sizeof(float);
 inline constexpr int kValueChannelBytes = sizeof(std::uint16_t);
 inline constexpr int kMaskWordBytes = sizeof(std::int32_t);
 inline constexpr int kMaskWordTokens = kMaskWordBytes * CHAR_BIT;
-//: FIXED by the rows' format: a level's rows are tile-major, a token's digits in 16-digit blocks (docs/api.md#tile-major), its
-//: bytes its width rounded up to them
-inline constexpr int kRowBlockDigits = 16;
 
 //: A STEP'S SHAPE: its levels' widths as log2, each side's masked levels (a bit a level) and batch-heads (the read side first: the query side, a whole number of the write side's), and the values' channels
 struct StepShape {

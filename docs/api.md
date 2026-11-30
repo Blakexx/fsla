@@ -20,7 +20,7 @@ y, _ = layer(hidden_states)                     # stateless: (y, None)
 or, without the layer, from levels you computed yourself -- the format's own utilities build the bundles:
 
 ```python
-factors = fsla.RouteFactors.from_levels(fsla.Topology.opaque(widths), read_levels, write_levels)
+factors = fsla.RouteFactors.from_levels(fsla.Topology.opaque(widths, G), read_levels, write_levels)   # G read heads a write head
 masks, density = fsla.masks_and_density(factors)          # the masks the rows' nonzero digits make, and their density
 y, _ = fsla.prefill(factors, v, masks, density)            # v: the bf16 values, [B, T, H_w, d_v]
 ```
@@ -363,9 +363,9 @@ write gain and the projection bias -- and the layer owns every weight it implies
 packed per-write-head routing projection `route_W`, its bias, the write gain's bias, `v_proj` and `o_proj`. One producer
 call (`fsla.ops.produce.produce_prefill`, or `produce_decode` for the decode step) turns a stretch of tokens into the bundle -- the projection, the exact
 entmax/softmax solves, the write gain, the unit-max rows and the bf16 values -- and on CUDA
-that call is ONE LAUNCH of the fused producer kernel, the bundle's rows and scales views of the planes it writes --
-a kernel not built on this line, so the no-grad call raises `fsla.ops._ext.KernelNotBuilt` there
-([`open-work.md`](open-work.md)). The torch composition behind the same call is the reference: fp64 and the host.
+that call is ONE LAUNCH of the fused producer kernel, the bundle's rows and scales views of the planes it writes
+(`fsla.ops.produce.launch`, [`internals/produce/produce.md`](internals/produce/produce.md#launch)) when no gradient flows. The
+torch composition behind the same call is the reference: fp64 and the host.
 
 <a id="training"></a>**ONE FORWARD SERVES INFERENCE AND TRAINING.** The fused producer kernel is the forward with or
 without a gradient. With a gradient on, the same launch also writes a LO PLANE beside the u8 rows -- one byte a digit,
@@ -376,10 +376,11 @@ nothing reads the lo plane but the producer's backward. The memory a training st
 torch's own checkpointing, so the forward is pure in its inputs and re-runs under `torch.utils.checkpoint` to the
 same result. THE BACKWARD IS SEVERAL LAUNCHES, each with its own partition: the solve's backward, then the `dx` and
 `dW` GEMMs -- `dx` sums over every head's columns and `dW` over every token, so the two want opposite partitions; the
-one-launch rule below binds the forward. NOT BUILT: the fused forward, the lo plane and the backward kernels; until the
-fused forward lands, the composition's CUDA entmax solve stands under the call, taking bf16 logits (the projection's
+one-launch rule below binds the forward. BUILT: the fused forward and its lo plane (the launch's training variant), its device oracle
+tier against the composition in fp64 written (its run owed to an H100). NOT BUILT: the backward kernels, so a call carrying a gradient takes the composition, and
+the composition's CUDA entmax solve stands under it, taking bf16 logits (the projection's
 output) and writing the bf16 stored form -- fp64 logits take the torch lowering, and CUDA logits of any other dtype are
-refused by name -- and it and the composition's CUDA training path go with the fused forward's landing.
+refused by name -- and it and the composition's CUDA training path go with the backward's landing.
 
 Construction validates the whole declaration --
 widths in range, a buildable topology, a gain layout -- so a model the declaration cannot state fails on the line that built it (the one declaration it accepts and the solve refuses is named below).
@@ -422,8 +423,8 @@ one GEMM over the whole parameter, a side's logits column spans of its output. <
 
 <a id="one-launch"></a>**Every level, every head and the values are one launch by design** -- a model pays one launch for the whole
 topology, whatever its levels' operators, alphas and widths. The one launch is the FORWARD's, with or without a gradient; the backward is
-several ([above](#training)). That kernel is not built on this line: the no-grad CUDA call raises `fsla.ops._ext.KernelNotBuilt`, and
-the torch composition behind the same call serves fp64, the host and, until the fused forward lands, a gradient.
+several ([above](#training)). The no-gradient CUDA call is that launch; the torch composition behind the same call serves fp64, the
+host and, until the backward kernels land, a gradient.
 
 <a id="projection-weight"></a>**The projection reads a cast copy of `route_W` when no gradient flows.** The GEMM's
 operands are bf16 and the parameter is stored with each column's hidden run contiguous, so an inference
@@ -456,7 +457,8 @@ refused by name. Correctness is still producer-blind -- liveness is the supplied
 kernel reads and what the oracle gates against.
 
 A level filled by a production that names none of our activations is *opaque*: its topology is
-`Topology.opaque(widths)`, every cell the `("opaque", None)` registry row. What that costs it is the
+`Topology.opaque(widths, read_heads=1)` -- its `G` read tuples a bundle's `H / H_w`, which `RouteFactors` checks -- every cell the
+`("opaque", None)` registry row. What that costs it is the
 activation questions the topology can answer about it -- ratification, in particular -- and
 nothing else.
 
@@ -695,7 +697,7 @@ fsla.segment_plan(length, policy, batch=B, heads=H) # the plan: its head blocks,
   batch, the write heads and query heads a sequence, the value width, the device) that returns a `SegmentPolicy`, or `None` for one op call. It
   is told no window and needs none.
 
-A call of the layer needs the producer and the prefill, which are not built on this line (`KernelNotBuilt`); the plan, the policy, the
+A call of the layer needs the prefill, which is not built on this line (`KernelNotBuilt`); the plan, the policy, the
 handle, their refusals, the state's view and the layer's loop (with a stand-in for the op) are built and tested on the host
 (`tests/unit/test_segmentation.py`, `tests/unit/test_state_view.py`).
 

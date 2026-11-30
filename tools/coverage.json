@@ -165,6 +165,25 @@
     "owed": "work function written (measure/floors/factor_forward_work.py), its gate `//measure/floors:factor_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
+  "produce_kernel": {
+   "oracle": "tests/oracle/test_produce_vs_composition.py",
+   "budget": "tools/budgets/produce.json",
+   "phases": {
+    "owed": "the library kernel books no phase ledger: its phases are the lab twin's (`produce_skeleton`'s Site stamps through its tracer), read by //tools:lab trace; the library's NoTrace keeps none"
+   },
+   "sanitizer": {
+    "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of //measure/lab:produce_skeleton owed to an H100"
+   },
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:produce.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:produce.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
+   "floor": {
+    "owed": "its work is declared (measure/floors/produce.work.json, warpline's floor 145.8 us at the cell) but no work function prices the cell's counters: its row `//measure/floors:produce.perf_run` takes warpline's standard counters on layer-alt-entmax1.5-256x256-T65536-h4, then its `kernel_floor` (row produce)"
+   }
+  },
   "sm_clock_kernel": {
    "oracle": {
     "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"

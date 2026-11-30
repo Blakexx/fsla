@@ -8,6 +8,7 @@
 
 #include "common/hardware.cuh"
 #include "plan/decode_launch.h"
+#include "plan/levels.h"
 
 namespace fsla {
 namespace decode {
@@ -28,8 +29,9 @@ struct DecodePlan {
                 "the step's CTA is whole warps, at most 1024 threads");
 };
 
-//: THE ROWS' TILE-MAJOR GRAINS (docs/api.md#tile-major): a tile's tokens, a block's digits, a block's bytes
-constexpr int kTileTokens = 64, kBlockDigits = 16, kRowBlock = kTileTokens * kBlockDigits;
+//: THE ROWS' TILE-MAJOR GRAINS, the format's (plan/levels.h)
+constexpr int kTileTokens = plan::kRowTileTokens, kBlockDigits = plan::kRowBlockDigits,
+              kRowBlock = plan::kRowBlockBytes;
 
 //: one operand's address as the producer left it: a view's strides, in elements, 32-bit (a level's tile-major rows: a
 //: sequence's and a head's, the digit's from its block); the entry refuses a view whose farthest element is 2^31 elements

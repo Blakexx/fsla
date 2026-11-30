@@ -31,7 +31,8 @@ measured in the lab before it is written into the library.
 | entmax / softmax row solves, the dense state | built |
 | prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored ([`docs/lab/carry_plan.md`](docs/lab/carry_plan.md)) |
 | prefill: the carry | built, not run on a device: its op (`fsla.ops.carry.carry`) from a zero state, the planning launch and the carry launched dependent on it, each unbuilt form refused by name ([`docs/architecture/hopper-carry.md`](docs/architecture/hopper-carry.md#today)) |
-| prefill: the intra, the producer kernel | **not built.** Designed and measured in [`docs/lab/`](docs/lab/README.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
+| prefill: the producer kernel | built (one launch, `fsla.ops.produce.launch`): the projection, the solves, the format, the masks, the gain and the raw values; graded on a card against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`, written, its run owed to an H100) |
+| prefill: the intra | **not built.** Designed and measured in [`docs/lab/`](docs/lab/README.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
 | backward | **not built.** `fsla.prefill` refuses any call that carries a gradient; there is no training path yet |
 | depth three and four, state in and out of a prefill | **not built** (owed: [`docs/open-work.md`](docs/open-work.md)) |
 
