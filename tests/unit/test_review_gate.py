@@ -146,3 +146,68 @@ def test_a_push_to_the_default_branch_with_an_open_block_of_its_own_is_refused(r
     git("update-ref", "refs/remotes/origin/work", unreviewed)
     assert review_gate.push_refusals("mirror", "refs/heads/main", unreviewed, zero)[0].startswith(
         f"UNREVIEWED {unreviewed[:10]}")
+
+
+def lock_text(lock: str, version: str) -> str:
+    """A lock file's text with one entry at `version`, in the lock's own format."""
+    return f"pkg=={version} \\\n    --hash=sha256:{version}\n" if lock.endswith(".lock") else json.dumps({"entry": version}) + "\n"
+
+
+def rebased_onto_a_moved_master(lock: str, resolved: str | None) -> tuple[str, str]:
+    """A commit of `a` and a lock entry at `old`, rebased onto a master that moved the entry to `new`; the rebase keeps
+    master's entry (`resolved` None), or sets `resolved` (a re-resolution). (the old sha, the new)."""
+    git("checkout", "-q", "-b", "work")
+    commit(lock, lock_text(lock, "old"), "own work")
+    old = commit("a", "1\n", "own work")
+    reviewed(old, blocks=1)
+    git("checkout", "-q", "master")
+    commit(lock, lock_text(lock, "new"), "master moves the lock")
+    land()
+    git("checkout", "-q", "work")
+    git("rebase", "-q", "-X", "ours", "master")
+    if resolved is not None:
+        (review_gate.ROOT / lock).write_text(lock_text(lock, resolved))
+        git("add", lock)
+        git("commit", "-q", "--amend", "--no-edit")
+    return old, git("rev-parse", "HEAD")
+
+
+LOCKS = ["MODULE.bazel.lock", "docs/references.lock.json", "requirements.lock"]
+
+
+@pytest.mark.parametrize("lock", LOCKS)
+def test_a_rebase_that_only_merges_reviewed_lock_entries_keeps_its_review(repo, lock):
+    old, new = rebased_onto_a_moved_master(lock, None)
+    assert new != old and review_gate.lock_delta(new, old) == []
+    assert [(sha, n) for sha, n, _ in review_gate.unanswered("next")[0]] == [(new, 1)]
+    assert review_gate.unanswered(f"Review-Fix: {old[:10]}:1 the fix is here")[0] == []
+
+
+@pytest.mark.parametrize("lock", LOCKS)
+def test_a_rebase_that_re_resolves_a_lock_entry_is_reviewed_on_the_delta_alone(repo, lock, monkeypatch):
+    old, new = rebased_onto_a_moved_master(lock, "third")
+    delta = review_gate.lock_delta(new, old)
+    assert len(delta) == 1 and "third" in delta[0]
+    assert review_gate.reports([new]) == {}
+    asked = []
+    finding = {"rule": "R2", "file": lock, "line": 1, "severity": "block", "claim": "stale", "evidence": "e"}
+
+    def fake(rid, text, model):
+        asked.append(text)
+        return {"id": rid, "ok": True, "findings": [finding], "summary": ""}
+
+    monkeypatch.setattr(review_gate, "review", fake)
+    report = review_gate.review_delta(new, old, delta, "m")
+    (review_gate.store() / f"{new}.json").write_text(json.dumps(report))
+    assert delta[0] in asked[0] and "THE DIFF" not in asked[0]
+    assert [f["claim"] for f in review_gate.reports([new])[new]["findings"]] == ["claim 1", "stale"]
+    assert review_gate.reports([new])[new]["reviewed"] == old
+
+
+def test_a_rebase_that_changes_the_code_is_not_the_same_review(repo):
+    old, new = rebased_onto_a_moved_master("MODULE.bazel.lock", None)
+    (review_gate.ROOT / "a").write_text("2\n")
+    git("add", "a")
+    git("commit", "-q", "--amend", "--no-edit")
+    assert review_gate.unanswered("next")[0] == []
+    assert review_gate.reports([git("rev-parse", "HEAD")]) == {}

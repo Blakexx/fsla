@@ -37,9 +37,10 @@ ROOT = Path(__file__).resolve().parents[1]
 STANDARDS = ("docs/CONSTITUTION.md", "docs/KERNEL_STANDARDS.md")
 #: the rules table: each rule's mechanism, the `review` rows being the rules only this review enforces
 RULES = "docs/rules.json"
-#: generated or recorded bytes a review reads nothing in: the pinned locks (the measurement records are the data
-#: repository's, never this tree's)
-EXCLUDED = ("docs/references.lock.json",)
+#: generated or recorded bytes a review reads nothing in, and a commit's change (its patch id) counts nothing of: the
+#: resolved locks, which a rebase onto a moved default branch re-resolves while the commit's own change stays (the
+#: measurement records are the data repository's, never this tree's)
+EXCLUDED = ("docs/references.lock.json", "MODULE.bazel.lock", "requirements.lock")
 #: the most diff a prompt carries inline; past it the reviewer reads the files the stat names
 DIFF_LIMIT = 200_000
 #: bump when the instructions change, so no cached report outlives them
@@ -184,17 +185,18 @@ HOOK = "tools/git-hooks/commit-msg"
 
 
 def patch_ids(shas: list[str]) -> dict[str, str]:
-    """Each commit's `git patch-id --stable` -- its change, whatever its parent, so a rebase keeps it -- remembered under
-    the store's `patch-of/` (a commit's change never changes); "" for a commit with no change or no longer in the
-    repository."""
-    memo = store() / "patch-of"
+    """Each commit's `git patch-id --stable` of the REVIEWED paths (the generated locks left out) -- its change, whatever
+    its parent and whatever a rebase re-resolved, so a rebased commit keeps its review -- remembered under the store's
+    `change-of/` (a commit's change never changes); "" for a commit with no change or no longer in the repository. The
+    one key of a review by change: the index, the commit hook's open blocks and the push refusal all read it."""
+    memo = store() / "change-of"
     memo.mkdir(exist_ok=True)
     out = {sha: (memo / sha).read_text() for sha in shas if (memo / sha).exists()}
     todo = [sha for sha in shas if sha not in out]
     if todo:
         present = [line.split()[0] for line in git("cat-file", "--batch-check", stdin="\n".join(todo) + "\n").splitlines()
                    if line.split()[1:2] == ["commit"]]
-        tree = git("diff-tree", "--stdin", "--root", "-p", "--no-color", stdin="\n".join(present) + "\n") if present else ""
+        tree = git("diff-tree", "--stdin", "--root", "-p", "--no-color", *REVIEWED, stdin="\n".join(present) + "\n") if present else ""
         found = dict(reversed(line.split()) for line in git("patch-id", "--stable", stdin=tree).splitlines()) if tree else {}
         for sha in todo:
             out[sha] = found.get(sha, "")
@@ -202,9 +204,62 @@ def patch_ids(shas: list[str]) -> dict[str, str]:
     return out
 
 
+MISSING = "<absent>"
+
+
+def lock_entries(path: str, text: str) -> dict[str, str]:
+    """A resolved lock's entries by key, each value its serialized content: a JSON lock's leaves by their path (the
+    references' list by `doc -> target`), `requirements.lock`'s packages by name with their hashes."""
+    if not text:
+        return {}
+    if path.endswith(".lock"):
+        blocks: dict[str, str] = {}
+        name = ""
+        for line in text.splitlines():
+            if line.strip() and not line[0].isspace() and not line.startswith("#"):
+                name = re.split(r"[=<>~! ;]", line, maxsplit=1)[0]
+            if name:
+                blocks[name] = blocks.get(name, "") + line + "\n"
+        return blocks
+    out: dict[str, str] = {}
+
+    def walk(key: str, node) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                walk(f"{key}/{k}", v)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                walk(f"{key}/{v['doc']} -> {v['target']}" if isinstance(v, dict) and {"doc", "target"} <= set(v)
+                     else f"{key}/{i}", v)
+        else:
+            out[key] = json.dumps(node)
+
+    walk("", json.loads(text))
+    return out
+
+
+def lock_delta(sha: str, reviewed: str) -> list[str]:
+    """What `sha` set in the resolved locks that neither its parent nor the reviewed commit it inherits its review from
+    holds, one line each: a NEW resolution or acceptance, a judgment the inherited review never saw. A rebase that
+    only merged entries already reviewed (the default branch's, and the commit's own as reviewed) has none."""
+    def at(rev: str, path: str) -> dict[str, str]:
+        shown = subprocess.run(["git", "show", f"{rev}:{path}"], cwd=ROOT, capture_output=True, text=True)
+        return lock_entries(path, shown.stdout if shown.returncode == 0 else "")
+
+    out = []
+    for path in EXCLUDED:
+        mine, theirs, parent = at(sha, path), at(reviewed, path), at(f"{sha}~1", path)
+        for key in sorted(set(mine) | set(theirs) | set(parent)):
+            v = mine.get(key, MISSING)
+            if v != theirs.get(key, MISSING) and v != parent.get(key, MISSING):
+                out.append(f"{path} {key}: {parent.get(key, MISSING)[:200]!r} -> {v[:200]!r} "
+                           f"(the reviewed commit had {theirs.get(key, MISSING)[:200]!r})")
+    return out
+
+
 def index(shas: list[str]) -> None:
-    """The reviewed commits by their patch ids (the store's `patch-id/<id>` names the commit reviewed)."""
-    by_patch = store() / "patch-id"
+    """The reviewed commits by their patch ids (the store's `change-id/<id>` names the commit reviewed)."""
+    by_patch = store() / "change-id"
     by_patch.mkdir(exist_ok=True)
     for sha, pid in patch_ids(shas).items():
         if pid and not (by_patch / pid).exists():
@@ -214,17 +269,42 @@ def index(shas: list[str]) -> None:
 def reports(shas: list[str]) -> dict[str, dict]:
     """The landed review of each commit that has one, by sha: its own, or -- for a commit with none -- that of the
     reviewed commit with its patch id (a rebase's, a cherry-pick's), whose sha the report's `reviewed` names: a finding
-    and its answers follow the change, not the sha."""
+    and its answers follow the change, not the sha. A rebase that put a NEW resolution in a lock (`lock_delta`) inherits
+    nothing: that delta is reviewed first (`review_delta`), the report then its own."""
     st = store()
     out = {sha: json.loads((st / f"{sha}.json").read_text()) for sha in shas if (st / f"{sha}.json").exists()}
     missing = [sha for sha in shas if sha not in out]
     if missing:
         index([p.stem for p in st.glob("*.json") if re.fullmatch(r"[0-9a-f]{40}", p.stem)])
         for sha, pid in patch_ids(missing).items():
-            if pid and (named := st / "patch-id" / pid).exists():
+            if pid and (named := st / "change-id" / pid).exists():
                 reviewed = named.read_text().strip()
-                out[sha] = {**json.loads((st / f"{reviewed}.json").read_text()), "reviewed": reviewed}
+                if not lock_delta(sha, reviewed):
+                    out[sha] = {**json.loads((st / f"{reviewed}.json").read_text()), "reviewed": reviewed}
     return out
+
+
+def inherited(sha: str) -> str | None:
+    """The reviewed commit with `sha`'s patch id, other than `sha`, whose review `sha` would inherit but for a lock delta."""
+    st = store()
+    index([p.stem for p in st.glob("*.json") if re.fullmatch(r"[0-9a-f]{40}", p.stem)])
+    pid = patch_ids([sha])[sha]
+    named = st / "change-id" / pid if pid else None
+    return named.read_text().strip() if named and named.exists() and named.read_text().strip() != sha else None
+
+
+def review_delta(sha: str, reviewed: str, delta: list[str], model: str) -> dict:
+    """A rebase's review where its only unreviewed part is its lock delta: the reviewer reads the delta and the docs
+    it touches, not the commit again; the reviewed commit's findings stand, the delta's added after them."""
+    base = json.loads((store() / f"{reviewed}.json").read_text())
+    text = (INSTRUCTIONS + "\nTHIS IS A REBASE: the commit's own change was reviewed already (its findings stand). Review "
+            "ONLY the lock delta below -- each entry the rebase set that neither the default branch nor the reviewed "
+            "commit held: a re-accepted reference (read its document against its target, whether the pinned sentence "
+            "still holds) or a re-resolved version.\n\n===== THE LOCK DELTA =====\n" + "\n".join(delta)
+            + f"\n\n===== THE CHANGE'S MESSAGE =====\n{git('log', '-1', '--format=%B', sha)}")
+    extra = review(sha, text, model)
+    return {**extra, "id": sha, "reviewed": reviewed, "ok": extra["ok"] and base.get("ok", False),
+            "findings": base.get("findings", []) + extra.get("findings", [])}
 
 
 def open_blocks(commits: list[tuple[str, str]], reports: dict[str, dict], message: str) -> list[tuple[str, int, dict]]:
@@ -354,6 +434,11 @@ def main() -> int:
             print(render(json.loads(p.read_text())))
         return 0
     rid, messages, diff = target(args)
+    if not (args.staged or args.range) and (prior := inherited(rid)) and (delta := lock_delta(rid, prior)):
+        report = review_delta(rid, prior, delta, args.model)
+        (store() / f"{rid}.json").write_text(json.dumps(report, indent=1))
+        print(render(report))
+        return 0
     if not diff.strip():
         print(f"review {rid[:12]}: nothing to review")
         return 0
