@@ -304,7 +304,7 @@ bound is a tool that can report a number nobody ships.
 
 * **A second method.** One program times every subject (`fsla_devtools.timing.session`), whether this tree's session or
   fsla-bench's over two commits runs it: two methods are how a harness comes to disagree with itself.
-* **A committed SQLite database.** A binary blob has no diff and cannot be reviewed in a landing. Any query artifact is
+* **A committed SQLite database.** A binary blob has no diff and cannot be reviewed. Any query artifact is
   derived and ignored — see the record below, which is exactly this design.
 * **A flat percentage threshold.** The IQR-derived line is better than every rule in the surveyed field; replacing it
   would reintroduce the invented number the derivation exists to avoid.

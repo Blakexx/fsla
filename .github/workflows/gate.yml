@@ -1,6 +1,6 @@
 # THE CI GATE: one command -- `bazel test --config=gate //...`, the gate config fsla-devtools' front door reads for every
 # repository (the whole graph less what needs a device; this repository's own needs are `build:gate` lines in its
-# .bazelrc) -- on each push to master (the check after each landing), through the router: BuildBuddy's remote cache and
+# .bazelrc) -- on each push to master, through the router: BuildBuddy's remote cache and
 # executor (the repository secrets REMOTE_EXECUTOR, REMOTE_KEY; without them it builds on the runner's own worker).
 name: ci-gate
 
