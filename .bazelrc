@@ -34,3 +34,6 @@ test --test_env=PYTHONDONTWRITEBYTECODE=1 --test_env=RUFF_NO_CACHE=true
 # with the features its provider names (fsla-devtools' fsla_devtools.graph.worker: its declared inputs and the image's
 # /bin and /usr, no network); a target tagged out of the router (an allowlist's `opt_outs`, named with why) runs here
 build --spawn_strategy=remote,local
+
+# THE GATE (`bazel test --config=gate //...`, the config fsla-devtools ships): fsla's units are built for sm_90a
+build:gate --//bazel:cuda_archs=compute_90a:sm_90a
