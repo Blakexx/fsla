@@ -37,7 +37,8 @@ kernel:
 - Only the merge queue pushes to the default branch: commit freely, submit (`fsla_devtools.merge_queue submit`: your HEAD
   as a pull request, reviewed by `.github/workflows/review.yml`), read the verdict; the queue lands a PR the review
   approved, and the review's blocks (a comment review, which withholds the approval), a conflict or a gate failure
-  rejects with its reasons, fixed and resubmitted
+  rejects with its reasons, fixed and resubmitted; a finding the author holds wrong is answered by a "[dispute]" reply
+  naming it, which the review weighs on its next run, withdrawing the finding or keeping it with its reason
   (`tools/git-hooks/pre-push`; the queue and its gate are fsla-devtools' `fsla_devtools.merge_queue`).
 
 ## The instruments
