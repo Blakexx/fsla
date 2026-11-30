@@ -612,9 +612,9 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
    key with its `init` detection and its `check` row in the same commit.
 3. A FRESH HOST IS PROVEN BY CI'S CLEAN RUNNER (Blake, 2026-11-29). A machine supplies only what `docs/setup.md` §1
    lists, and an action runs in the one action image, the pinned devbox_base (fsla-devtools' `pins/devbox_base_pin.json`).
-   CI starts every push to master and every pull request on a fresh runner with nothing of this tree installed, runs the
-   bootstrap and the gate through the graph (`.github/actions/graph`, `.github/workflows/gate.yml`), and fails
-   when either does.
+   CI starts every push to master on a fresh runner with nothing of this tree installed, runs the bootstrap and the gate
+   through the graph (`.github/workflows/gate.yml`, the caller of fsla-devtools' reusable gate), and fails when either
+   does: the backstop after each landing, which the merge queue's gate precedes.
 4. STABLE BEFORE FASTER (Blake, 2026-09-13: "We should get the package, build, devloop, measure system stable before optimizing kernel. A standard process makes everything easier."): a broken or slow build, dev loop or measurement system is fixed before the next kernel optimization, and a toolchain move lands before more baselines accumulate.
 
 ## <a id="s24"></a>§24 — TWO TIERS: DECIDE COARSELY, BURST STATICALLY (law, 2026-09-17, from the fold's and readout's forms)

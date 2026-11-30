@@ -30,7 +30,7 @@ own rule names, else the fsla-devtools commit `MODULE.bazel` pins, checked out u
 front door, the reader and the locks from that checkout. Run by `python3` (`python3 bazel/bazel --bootstrap`), it is the machine's one step outside
 the graph: fsla-devtools' bootstrap (`fsla_devtools.pinned`), the pinned bazelisk and the `bazel` link (`host.bazel`),
 since nothing can `bazel run` before `bazel` exists; `--bootstrap --bin-dir` prints the link's directory, for a PATH
-that lacks it (CI's runner, `.github/actions/graph`, where the stub fetches the pinned commit). Every tool pin, bazelisk's among them, is fsla-devtools' (`pins/`), read and found by its
+that lacks it (a CI runner, as `.github/actions/graph` or fsla-devtools' reusable gate sets one up, where the stub fetches the pinned commit). Every tool pin, bazelisk's among them, is fsla-devtools' (`pins/`), read and found by its
 `fsla_devtools.pinned` (`read_pin`, `installed`); this tree holds none. The sibling checkouts' location (`SIBLINGS`,
 what `init` names `store.root`) is defined in `tools/dev_config.py`; the stub
 reads no sibling (it runs the pinned commit, or `workspace.devtools` where the dev config sets it).
