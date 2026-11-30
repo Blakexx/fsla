@@ -1,6 +1,7 @@
 """THE GRAPH'S CUDA COMPILE: nvcc from the pinned toolkit (`@cuda_tools`), its command line written here, run by the graph's own
 action, which drops the headers a unit did not read from its cache key and keeps ptxas's report (docs/build-graph.md#compile)."""
 
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 load("@bazel_tools//tools/build_defs/cc:action_names.bzl", CC_ACTION_NAMES = "ACTION_NAMES")
@@ -265,7 +266,11 @@ def _cuda_unit_impl(ctx):
         actions = ctx.actions,
         feature_configuration = cc_features,
         cc_toolchain = cc_toolchain,
-        compilation_outputs = cc_common.create_compilation_outputs(pic_objects = depset(objects)),
+        #: nvcc's objects are position-independent, and they are the unit's objects in both forms: a binary links the
+        #: non-PIC ones under `-c opt` (Bazel uses PIC objects for a binary only outside opt), which a unit named only
+        #: as PIC left empty -- a lab binary built for a tool, in the exec configuration (opt), linked no `main` (GPU
+        #: session 4, `decode_step.sm_90a [for tool]`)
+        compilation_outputs = cc_common.create_compilation_outputs(objects = depset(objects), pic_objects = depset(objects)),
         alwayslink = True,
         linking_contexts = [merged.linking_context],
         disallow_dynamic_library = True,
@@ -318,3 +323,26 @@ def cuda_unit(name, declarations = [], **kwargs):
     hold torch's headers."""
     _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], exec_properties = _EXEC_PROPERTIES, **kwargs)
 
+
+def _cuda_unit_links_test_impl(ctx):
+    env = analysistest.begin(ctx)
+    target = analysistest.target_under_test(env)
+    own = [
+        library
+        for linker_input in target[CcInfo].linking_context.linker_inputs.to_list()
+        if linker_input.owner == target.label
+        for library in linker_input.libraries
+    ]
+    asserts.true(env, len(own) > 0, "the unit names no library of its own")
+    for library in own:
+        asserts.true(env, len(library.pic_objects) > 0, "the unit's library has no PIC objects")
+        asserts.equals(env, library.pic_objects, library.objects, "the unit's non-PIC objects (a binary's under -c opt)")
+    return analysistest.end(env)
+
+#: A UNIT LINKS IN EVERY CONFIGURATION (GPU session 4: `decode_step.sm_90a [for tool]`, built in the exec configuration,
+#: opt, linked no `main`): its library names its objects as PIC and non-PIC alike, so a binary under `-c opt` (which links
+#: the non-PIC ones) links them
+cuda_unit_links_test = analysistest.make(
+    _cuda_unit_links_test_impl,
+    config_settings = {"//command_line_option:compilation_mode": "opt"},
+)

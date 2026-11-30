@@ -609,6 +609,7 @@ test_suite(
         ":hermetic",
         ":lints",
         "//measure/lab:checked",
+        "//measure/lab:unit_links_in_opt",
         "//tests:host_abi",
         "//tests:lab",
         #: THE FLOOR GATES (KERNEL_STANDARDS section 28, bazel/floor.bzl): every kernel's `kernel_floor`

@@ -8,6 +8,7 @@ docs/internals/tools/lab.md#timed), and its run target reads its build (`bazel r
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag", "string_flag", "string_list_flag")
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "include_root", "tree_part", "workspace_stamp")
+load("//bazel:cuda.bzl", "cuda_unit_links_test")
 load("//bazel:lab.bzl", "lab_cell", "lab_checked_test", "lab_experiment")
 
 package(default_visibility = ["//visibility:public"])
@@ -145,6 +146,13 @@ _KERNEL_UNITS = {}
 lab_checked_test(
     name = "checked",
     experiments = [":" + src[len("experiments/"):-len(".cu")] for src in glob(["experiments/*.cu"])],
+)
+
+#: A LAB BINARY LINKS IN THE EXEC CONFIGURATION (opt, a counted row's tool): its unit names its objects non-PIC too
+cuda_unit_links_test(
+    name = "unit_links_in_opt",
+    size = "small",
+    target_under_test = ":decode_step_unit",
 )
 
 #: THE DESKS of the experiments (`desks/<name>.py`): an experiment's arms in numpy as the device runs them, on its own fixtures, the
