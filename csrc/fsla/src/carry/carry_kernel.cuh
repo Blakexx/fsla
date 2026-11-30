@@ -11,6 +11,7 @@
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
 #include "common/atoms/tensor.cuh"
+#include "common/trace.cuh"
 
 namespace fsla {
 namespace carry {
@@ -136,10 +137,11 @@ __device__ __forceinline__ void zero_values(ops::SmemAddr base) {
   }
 }
 
-//: THE CTA: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body -- see
-//: docs/internals/carry/carry_kernel.md#the-cta
+//: THE CTA: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body, between each warp's
+//: launch edges (the stamped variant's alone) -- see docs/internals/carry/carry_kernel.md#the-cta
 template <class Bt, class Tr>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
+  trace::edge<warpline::kLaunchBegin>();
   std::uint64_t* const barriers = Smem<Bt>::template get<Barriers>();
   const ops::SmemAddr base = tenants<Bt>(), bars = ops::smem_addr(barriers);
   zero_values(base);
@@ -155,6 +157,7 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
     }
   };
   ce::roles(a, body);
+  trace::edge<warpline::kLaunchEnd>();
 }
 
 namespace carry_proof {
@@ -163,8 +166,9 @@ static_assert(kBoxLeaves == 512 && kFoldBlocks == 4,
 static_assert(kStagedBytes == 288 && kStagedRow == 288,
               "a staged row: the widest level's 256 bytes, three words, the scales, to 16 bytes");
 static_assert(kFoldSlot == 27 * 1024 && kReadSlot == 19 * 1024, "the slots' sizes");
-static_assert(kTenants == 225 * 1024,
-              "the tenants with the three rings' level tables, 960 bytes, in 219 KB");
+static_assert(
+    kTenants == 225 * 1024,
+    "the tenants with the three rings' word blocks, 6 KB, and level tables, 960 bytes, in 225 KB");
 }  // namespace carry_proof
 
 }  // namespace detail

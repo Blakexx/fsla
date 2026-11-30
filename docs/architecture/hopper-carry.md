@@ -161,8 +161,8 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   13.2 us at the design under the programmatic launch at 33 writers, the plan's work about 13.6 us there (the search 7.24, the writers' tail 6.4); at
   the default writers since (one item a writer) predicted about 9.6. AT 128 WRITERS, a CTA each, the carry's first CTAs take the H100's other 3 SMs (132 less the writers and the search's CTA) and
   pass their prologue under the plan's work; the rest launch as the writers exit and pay theirs after it, so the carry's start is the plan's end and
-  a prologue, 0.4 to 0.6 us (PREDICTED; the programmatic launch starts no CTA early on an SM a writer holds). NOT BUILT: the
-  supply's reading of the range words.
+  a prologue, 0.4 to 0.6 us (PREDICTED; the programmatic launch starts no CTA early on an SM a writer holds). BUILT, NOT RUN: the
+  supply's reading of the range words, a head ahead ([`carry_supply.md`](../internals/carry/carry_supply.md#words)).
 - <a id="supply"></a>THE LIGHT SUPPLY HOLDS THE SCHEDULE (RULED 2026-11-29; Blake: "Record your four design ideas as rulings",
   "ok"; the DESK MODEL's layout): four warps doing only the major loop's bookkeeping
   -- the planning launch's range words ANDed a tile ([the mask form](#mask-pass)), the live tokens compacted into each (tile, window)'s list -- and issuing EVERY

@@ -13,10 +13,9 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   head, z the batch).
 - <a id="table"></a>THE LEVEL TABLE (`kTablesAt`, a ring's 4 levels, a level's entry 80 bytes on, its offsets `kScalesAt` to `kRankAt`):
   THE SIDE'S FACTS written once (`level_facts`, lane `l` level `l`) -- the scales plane, the rows plane's row stride, the place the level's
-  bytes take in a staged row, its copy's kind (a 4-byte copy, an 8-byte one, or its count of 16-byte copies), a head's stride of its
-  range words (0 where the level-side has no mask), what a tile's facts are formed from (the rows plane, the range words of the CTA's
+  bytes take in a staged row, its copy's kind (a 4-byte copy, an 8-byte one, or its count of 16-byte copies), what a tile's facts are formed from (the rows plane, the range words of the CTA's
   first side head, a range's stride of them and the level's place in a tile's index and in the box), and a masked level's entry in the
-  words table (`kRankAt`, its rank among the side's masked levels). A TILE'S FACTS rewritten each tile (`level_tile`, behind a `__syncwarp`
+  words table (`kRankAt`, its rank among the side's masked levels), where its head's stride of the range words and its place in a half are. A TILE'S FACTS rewritten each tile (`level_tile`, behind a `__syncwarp`
   so the last tile's copies have read them): the first byte the copies read (a tile of under 4 digits from the word that holds them), and
   in the words table the tile's range words and the next tile's. The 80-byte pitch (20 words) puts the 4 lanes' 8- and 16-byte accesses on
   distinct banks; every copy's read of an entry is the warp's, a broadcast.
@@ -25,8 +24,10 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   entries in order (this tile's range words, the next tile's, a head's stride and the level's place in a half) and their count.
   `issue_words` copies, for the next (tile, head) -- this tile's next head, or the next tile's first (its byte of the next window's words
   where this tile is the window's last) -- a lane's word of each masked level by a 4-byte asynchronous copy into the other half, committed
-  as a group, as the current head is listed, laid and copied; `tile_word` waits for every committed group (the words, and the slots' copies
-  committed with them, issued a head before) and ANDs the half's four words, a level with no mask a whole word set once, with the call's
+  as a group, as the current head is listed, laid and copied; ITS TWO EDGES (CONSTITUTION R21): a copy into a half is issued behind that half's last read, the previous
+  head's `tile_word` by the same lane (its words read and ANDed into the listing the head before this one was laid from, in the lane's
+  program order); and `tile_word` waits for every committed group (the words, and the slots' copies committed with them, issued a head
+  before) and ANDs the half's four words, a level with no mask a whole word set once, with the call's
   own tokens (`tail`). So no listing waits on a round trip its warp's issue has not covered. The read side lists each read head's tokens in
   turn into the same slots, a reader's place its token and its head (`kPlaceHeadShift`), so the readout's M is its G read heads' readers
   together.
@@ -49,9 +50,9 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   lab, [`../../lab/carry_roles.md`](../../lab/carry_roles.md)) (176 / 96 / 64 fills the multiprocessor's 65,536), no
   stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
   held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's
-  bookkeeping alone: the copies are what the price left out. At 64 the cut's form builds with no stack frame and its slots' loops
-  about 3% longer than at 72 (the fold ring's 637 static instructions against 617): the rest of a 64-register budget is what the
-  range words' prefetch may take.
+  bookkeeping alone: the copies are what the price left out. The range words' prefetch holds no register (its words land in the
+  ring's word block, the masks are the block's preset whole words and the words table's count), and the ring counts its windows by the
+  warp's byte of the window, its tiles from its fold's share: so it builds at 64.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (KERNEL_STANDARDS sections 19, 29; a slot of 64 listed tokens, the design
   cell, warp instructions): about 140 a slot, 2.2 a listed token. THE FIRST BUILD (0790ad5d) PRICED FROM ITS SASS at 3.1 times it. THE LINE
   RESTATED TWICE (section 32.2), each time from the price list ([`../tools/budgets.md`](../tools/budgets.md#prices)), whose rows the line had

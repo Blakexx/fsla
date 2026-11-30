@@ -32,3 +32,9 @@ publish nothing, the readout steps and adds nothing. The lab runs it ([`../../la
   512 threads, `__launch_bounds__(512, 1)`.
 - <a id="sass"></a>ITS SASS (the lab's build of `carry_cta`, sm_90a): no stack frame; a slot's wait is a spin each role loop wraps in a
   convergence region, declared by the lab (`LOOP_CONVERGENCE`).
+- <a id="warpline"></a>ITS WARPLINE SETUP ([`../common/trace.md`](../common/trace.md)): its launch edges, `trace::edge` at the CTA's start and
+  end, compiled in by the stamped variant alone (`FSLA_STAMPED`), none in the shipped build or the labs' default. The rest of the chain lands
+  with the carry's op, which puts the kernel in the library (NOT BUILT): its rows' bind (`trace::bind` before the launch), its place in the
+  clock gate's `STAMPED_KERNELS` (`bazel/clock_gate.py`), its row in the coverage table (`tools/coverage.json`: the static manifest,
+  `//:static_manifest`; the stamps, `//:library_stamped`; the run manifests, a perf-cell row under `measure/floors/`, stored by its label;
+  the floor, the work function's `kernel_floor`), and the device rows that store them, written and not run.

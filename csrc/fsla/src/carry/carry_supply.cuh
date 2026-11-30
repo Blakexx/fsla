@@ -95,11 +95,9 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place&
     store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[kFold ? 1 : 0][l]));
     ops::store_shared_u64(at + kFactsAt, 1u << width,
                           static_cast<std::uint32_t>(in ? level_pick(t.stage, l) : 0));
-    ops::store_shared_u64(at + kFactsAt + 8,
-                          bits >= 4   ? 1u << (bits - 4)
-                          : bits == 3 ? kKindEight
-                                      : 0u,
-                          masked ? static_cast<std::uint32_t>(4 * ranges * a.layout.words) : 0u);
+    ops::store_shared_u32(at + kFactsAt + 8, bits >= 4   ? 1u << (bits - 4)
+                                             : bits == 3 ? kKindEight
+                                                         : 0u);
     store_address(at + kRowsBaseAt, reinterpret_cast<std::uintptr_t>(a.rows[kFold ? 1 : 0][l]));
     store_address(at + kWordsBaseAt,
                   reinterpret_cast<std::uintptr_t>(a.workspace) + (masked ? region : 0)
@@ -346,7 +344,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
       std::uint32_t rest = k.word;
       int rank = k.before;
       ops::mbar_wait(empty_of(bars, consumer, slot_of(fill)), parity_of(fill) ^ 1u);
-      if (shared) ops::mbar_wait(empty_of(bars, 1, slot_of(fill)), parity_of(fill) ^ 1u);
+      ops::mbar_wait(empty_of(bars, shared ? 1 : consumer, slot_of(fill)), parity_of(fill) ^ 1u);
 
       //: a trip lays what fits of the head's tokens; a full slot or the last head's end closes it, and a head's end lists the next head
 #pragma unroll 1
@@ -365,7 +363,8 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
           if (last) break;
           filled = 0;
           ops::mbar_wait(empty_of(bars, consumer, slot_of(fill)), parity_of(fill) ^ 1u);
-          if (shared) ops::mbar_wait(empty_of(bars, 1, slot_of(fill)), parity_of(fill) ^ 1u);
+          ops::mbar_wait(empty_of(bars, shared ? 1 : consumer, slot_of(fill)),
+                         parity_of(fill) ^ 1u);
         }
         if (head_end) {
           ++g;
