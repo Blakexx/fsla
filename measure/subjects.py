@@ -92,19 +92,18 @@ def prefill_op(fx) -> Launch:
 def bundle_of(spec, drawn, tokens: slice = slice(None)):
     """``(routes, values, masks, density)``: the cell's draw over ``tokens`` in the format the kernels read, the
     masks and the density the library's own from the bundle's rows (``fsla.masks_and_density``)."""
-    from fsla.routing import quant
     from fsla.routing.factors import RouteFactors
     from fsla.routing.masks import masks_and_density
     from fsla.routing.types import Topology
 
-    topology = Topology.opaque(spec.routing.topology)
+    topology = Topology.opaque(spec.routing.topology, drawn.read[0].shape[2] // drawn.write[0].shape[2])
     #: the cell's drawn write gain folded into write level 0, as a producer folds its own (docs/CONSTITUTION.md#r23)
     read = [x[:, tokens] for x in drawn.read]
     write = [x[:, tokens] for x in drawn.write]
     write[0] = write[0] * drawn.gain[:, tokens, :, None].float()
     routes = RouteFactors.from_levels(topology, read, write)
     masks, density = masks_and_density(routes)
-    values = quant.ScaledBlock.quantize(drawn.v[:, tokens], quant.VALUES)
+    values = drawn.v[:, tokens].to(torch.bfloat16)
     return routes, values, masks, density
 
 
@@ -121,7 +120,7 @@ def carry_plan(fx) -> Launch:
     spec = fx["cell"]
     routes, values, masks, density = bundle_of(spec, realize(spec))
     heads = (routes.batch * routes.heads, routes.batch * routes.write_heads)
-    share = max((n for n in (8, 16, 32, 64) if values.width % n == 0), default=0)
+    share = max((n for n in (8, 16, 32, 64) if values.shape[-1] % n == 0), default=0)
     inner = level_order(routes.topology)[-1]
     widths = list(spec.routing.topology)
 

@@ -13,13 +13,13 @@ import torch
 
 if TYPE_CHECKING:
     from fsla.routing.factors import RouteFactors
-    from fsla.routing.quant import ScaledBlock
 
 
-def operands_of(routes: RouteFactors, values: ScaledBlock, decay: Any = None) -> tuple:
-    """Every tensor the OPERATION consumes, flat -- the predicate's argument list. A block's differentiable
-    tensor is its gradient anchor (``source``), present only when the producer's inputs require a gradient."""
-    return (*values.tensors(), *routes.tensors(), *(() if decay is None else tuple(decay.dials)))
+def operands_of(routes: RouteFactors, values: torch.Tensor, decay: Any = None) -> tuple:
+    """Every tensor the OPERATION consumes, flat -- the predicate's argument list: the raw values, the bundle's
+    tensors (a block's differentiable tensor is its gradient anchor, ``source``, present only when the producer's
+    inputs require a gradient) and the decay's dials."""
+    return (values, *routes.tensors(), *(() if decay is None else tuple(decay.dials)))
 
 
 def requires_backward(*tensors: Any) -> bool:

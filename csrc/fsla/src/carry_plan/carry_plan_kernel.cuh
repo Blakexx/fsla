@@ -413,12 +413,15 @@ struct Part;
 template <class Bt>
 using Smem =
     SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
-               Fixed<Bytes, std::uint8_t, kPlanSides * kCarryMaxLevels>, Rest<Part, unsigned char>>;
+               Fixed<Bytes, std::uint8_t, kPlanRows * kCarryMaxLevels>, Rest<Part, unsigned char>>;
 
 //: THE LAUNCH'S FACTS, the call's shape's alone -- see docs/internals/carry_plan/carry_plan_kernel.md#args
 struct Args {
-  const std::uint32_t* mask[kPlanLevelSides];
+  //: a (row, level)'s mask, over the write batch-heads (rows: read head `g`, the write side at `read_heads`), null where absent
+  const std::uint32_t* mask[kPlanRows][kCarryMaxLevels];
+  //: each side's masked levels (a read level any read head masks), and each row's
   int masked[kPlanSides];
+  int rows_masked[kPlanRows];
   std::int64_t heads[kPlanSides];
   int width_bits[kCarryMaxLevels];
   int levels, inner, read_heads, dv, budget;
@@ -446,7 +449,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const int tid = static_cast<int>(threadIdx.x), lane = tid & 31, warp = tid >> 5;
 
   //: THE CELL: the density's bytes, a lane a byte, then every thread's cell (the widths, the order and the arm the launch's)
-  if (tid < kPlanSides * LEVELS) bytes[tid] = density[tid];
+  if (tid < (a.read_heads + 1) * LEVELS) bytes[tid] = density[tid];
   const CarryRates rates = carry_card_rates();
   const Sizes& z = a.sizes;
   const CarryForm& form = a.form;
@@ -458,8 +461,8 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     s.chunk_c[z.room] = 0.0;
   }
   __syncthreads();
-  CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, a.masked, bytes, a.read_heads,
-                                   a.tokens, a.dv, a.budget);
+  CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, a.rows_masked, bytes,
+                                   a.read_heads, a.tokens, a.dv, a.budget);
 
   //: THE FACTORS: a thread a side's extent, its levels' live shares
   if (__any_sync(kFull, tid < 2 * kCarryFactors)) {
@@ -616,6 +619,8 @@ constexpr int kStageTrips = kItemWords * (1 << kCarryMaxWidthBits) / kThreads;
 struct Walk {
   int slot, head, block;
   bool live;
+  //: the batch-head as a read head `group` of write batch-head `row` (`head = row G + group`), carried with it: no division
+  int group, row;
 };
 
 //: the first level-side at or after `slot` that has range words, past the last `kPlanLevelSides`
@@ -633,9 +638,14 @@ __device__ inline Walk walk_held(const Args& a, Walk k) {
   while (k.live & (k.block >= a.blocks)) {
     k.block -= a.blocks;
     ++k.head;
+    const bool wrap = ++k.group == a.read_heads;
+    k.group = wrap ? 0 : k.group;
+    k.row += wrap ? 1 : 0;
     const bool past = k.head == static_cast<int>(a.heads[k.slot / kCarryMaxLevels]);
     k.slot = past ? slot_from(a, k.slot + 1) : k.slot;
     k.head = past ? 0 : k.head;
+    k.group = past ? 0 : k.group;
+    k.row = past ? 0 : k.row;
     k.live = k.slot < kPlanLevelSides;
   }
   return k;
@@ -644,7 +654,7 @@ __device__ inline Walk walk_held(const Args& a, Walk k) {
 //: writer `w`'s first item, and the item `W` after one
 __device__ inline Walk walk_first(const Args& a, int w) {
   const int slot = slot_from(a, 0);
-  return walk_held(a, Walk{slot, 0, w, slot < kPlanLevelSides});
+  return walk_held(a, Walk{slot, 0, w, slot < kPlanLevelSides, 0, 0});
 }
 
 __device__ inline Walk walk_on(const Args& a, Walk k) {
@@ -653,9 +663,17 @@ __device__ inline Walk walk_on(const Args& a, Walk k) {
 }
 
 //: AN ITEM'S MASK ROWS: rows `block * 32 ..` of its batch-head's mask (a row a token word, its level's digits), 32-bit word offsets (the op checks a mask holds
-//: fewer than 2^31 words)
-__device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, int bits) {
-  return a.mask[k.slot] + ((k.head * a.mask_words + k.block * kItemWords) << bits);
+//: fewer than 2^31 words); a read batch-head `(b H_w + w) G + g` is read head `g`'s mask's row `b H_w + w`; `dense` where that (head, level) has none
+__device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, int bits,
+                                                 bool& dense) {
+  const bool read = k.slot / kCarryMaxLevels == kPlanRead;
+  const int row = read ? k.group : a.read_heads;
+  const int head = read ? k.row : k.head;
+  const std::uint32_t* const mask = a.mask[row][k.slot % kCarryMaxLevels];
+  dense = mask == nullptr;
+  //: a dense item's address is never read (its loads predicated off): the write side's mask stands for its base
+  return (dense ? a.mask[a.read_heads][0] : mask)
+         + ((head * a.mask_words + k.block * kItemWords) << bits);
 }
 
 //: AN ITEM'S ROWS STAGED in two halves (the next item's loads in flight under this item's ORs), the loads a warp's contiguous words -- see
@@ -670,14 +688,23 @@ __device__ inline int staged_at(int row, int digit, int bits) {
 
 //: a trip's words are the thread's word `kThreads` on, so its load is the item's base plus an immediate; the words the mask holds are its rows up to its last
 //: (a predicated-off load reads nothing)
+//: an absent (dense) read head's words are every token live, but past `tokens` (the item's own, a vote: its row is warp-uniform)
 __device__ inline void load_item(const Args& a, const Walk& k, std::uint32_t* v, int tid) {
   const int bits = a.width_bits[k.slot % kCarryMaxLevels];
-  const std::uint32_t* const from = item_rows(a, k, bits) + tid;
+  bool dense = false;
+  const std::uint32_t* const from = item_rows(a, k, bits, dense) + tid;
   const int left = a.mask_words - k.block * kItemWords;
   const int held = (left < 0 ? 0 : left < kItemWords ? left : kItemWords) << bits;
+  const int tail = static_cast<int>(a.tokens % 32);
+  //: selects, no branch: a dense item's loads are predicated off and its words formed
 #pragma unroll
-  for (int t = 0; t < kStageTrips; ++t)
-    v[t] = ops::load_global_u32_if(from + t * kThreads, t * kThreads + tid < held, 0u);
+  for (int t = 0; t < kStageTrips; ++t) {
+    const int at = t * kThreads + tid;
+    const bool last = k.block * kItemWords + (at >> bits) == a.mask_words - 1;
+    const std::uint32_t all = last && tail != 0 ? (1u << tail) - 1u : ~0u;
+    v[t] = ops::load_global_u32_if(from + t * kThreads, !dense && at < held, 0u)
+           | (dense && at < held ? all : 0u);
+  }
 }
 
 //: a trip's staged place is the thread's first plus a stride: a trip is whole rows, so its digit and rotation are the first trip's, and at 32 digits or
@@ -816,12 +843,13 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
       const int bits = a.width_bits[p.slot % kCarryMaxLevels];
       const int left = a.mask_words - p.block * kItemWords,
                 rows_here = left < kItemWords ? left : kItemWords;
-      const auto from = reinterpret_cast<std::uintptr_t>(item_rows(a, p, bits));
+      bool dense = false;
+      const auto from = reinterpret_cast<std::uintptr_t>(item_rows(a, p, bits, dense));
       const std::uintptr_t lo = (from + 15) & ~std::uintptr_t{15};
       const std::uintptr_t hi =
           (from + (static_cast<std::uintptr_t>(rows_here > 0 ? rows_here : 0) << (bits + 2)))
           & ~std::uintptr_t{15};
-      if (hi > lo)
+      if (hi > lo && !dense)
         ops::prefetch_l2(reinterpret_cast<const void*>(lo), static_cast<std::uint32_t>(hi - lo));
     }
   }
@@ -892,12 +920,13 @@ namespace fsla {
 namespace carry_plan {
 namespace detail {
 
-//: THE LAUNCH'S FACTS of a call from its shape alone (the host reads no density): the levels' widths as log2, the state's storage-innermost level, each side's
-//: masked levels and batch-heads and the masks (`side * 4 + level`, null where none), the read heads a write head, the tokens a head, the arm's channel share,
+//: THE LAUNCH'S FACTS of a call from its shape alone (the host reads no density): the levels' widths as log2, the state's storage-innermost level, each
+//: row's masked levels, each side's batch-heads and the masks (a row's a level, null where none), the read heads a write head, the tokens a head, the arm's channel share,
 //: the card's window, the writers and the search's shared bytes -- see docs/internals/carry_plan/carry_plan_kernel.md#args
-inline Args args_of(int levels, const int* width_bits, int inner, const int* masked,
+inline Args args_of(int levels, const int* width_bits, int inner, const int* rows_masked,
                     const std::int64_t* heads, int read_heads, std::int64_t tokens, int dv,
-                    int window, int writers, int smem_bytes, const std::uint32_t* const* mask) {
+                    int window, int writers, int smem_bytes,
+                    const std::uint32_t* const (*mask)[kCarryMaxLevels]) {
   Args a{};
   a.levels = levels;
   a.inner = inner;
@@ -907,11 +936,12 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* mas
   a.tokens = tokens;
   a.mask_words = static_cast<int>((tokens + 31) / 32);
   for (int l = 0; l < kCarryMaxLevels; ++l) a.width_bits[l] = l < levels ? width_bits[l] : 0;
-  for (int side = 0; side < kPlanSides; ++side) {
-    a.masked[side] = masked[side];
-    a.heads[side] = heads[side];
+  for (int side = 0; side < kPlanSides; ++side) a.heads[side] = heads[side];
+  for (int row = 0; row <= read_heads; ++row) {
+    a.rows_masked[row] = rows_masked[row];
+    a.masked[row < read_heads ? kPlanRead : kPlanWrite] |= rows_masked[row];
+    for (int l = 0; l < kCarryMaxLevels; ++l) a.mask[row][l] = mask[row][l];
   }
-  for (int s = 0; s < kPlanLevelSides; ++s) a.mask[s] = mask[s];
   a.layout = carry_plan_layout(levels, a.width_bits, a.masked, a.heads, tokens, window);
   a.blocks = static_cast<int>(a.layout.words / kItemWords);
   a.region_words = static_cast<int>(a.layout.words);
@@ -924,8 +954,9 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* mas
   a.writers = at > 0 ? writers : 0;
 
   //: the codes and the boxes are the widths', the order's and the arm's: a cell of whole densities states them
-  const std::uint8_t whole[kPlanSides * kCarryMaxLevels] = {255, 255, 255, 255, 255, 255, 255, 255};
-  const int none[kPlanSides] = {0, 0};
+  std::uint8_t whole[kPlanRows * kCarryMaxLevels];
+  int none[kPlanRows] = {};
+  for (std::uint8_t& byte : whole) byte = 255;
   const CarryCell shape =
       carry_plan_cell(levels, a.width_bits, inner, none, whole, read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);

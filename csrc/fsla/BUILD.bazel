@@ -151,7 +151,7 @@ cuda_unit(
     name = "units",
     srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
     declarations = [
-        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[34]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
+        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
         declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,

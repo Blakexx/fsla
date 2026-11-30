@@ -87,7 +87,8 @@ constexpr StepShape write_head_of(const StepShape& s) {
   return one;
 }
 
-//: THE PROJECTED OPERANDS of `windows` windows of `window` tokens, in bytes: each side's rows and scale a level, each masked level-side's mask words, and the write side's values and their scale
+//: THE PROJECTED OPERANDS of `windows` windows of `window` tokens, in bytes: each side's rows and scale a level, each masked level-side's mask words (a read
+//: level's at every read head: the most its heads' masks hold), and the write side's raw values
 constexpr std::int64_t operand_bytes(const StepShape& s, std::int64_t windows, int window) {
   std::int64_t bytes = 0;
   for (int side = 0; side < kPlanSides; ++side) {
@@ -97,7 +98,7 @@ constexpr std::int64_t operand_bytes(const StepShape& s, std::int64_t windows, i
       token += width * kRouteDigitBytes + kScaleBytes;
       if ((s.masked[side] >> l & 1) != 0) word += width * kMaskWordBytes;
     }
-    if (side == kPlanWrite) token += s.value_width * kValueChannelBytes + kScaleBytes;
+    if (side == kPlanWrite) token += s.value_width * kValueChannelBytes;
     bytes += s.heads[side] * windows * (token * window + word * (window / kMaskWordTokens));
   }
   return bytes;
@@ -175,8 +176,8 @@ static_assert(segment_plan(10000, 500, 3, 2, 8, 1024).steps == 0,
 constexpr StepShape kShape = {2, {8, 8}, {3, 1}, {12, 6}, 64};
 constexpr std::int64_t kOne = step_bytes(kShape, 1, 1024);
 constexpr std::int64_t kHead = step_bytes(write_head_of(kShape), 1, 1024);
-static_assert(operand_bytes(kShape, 1, 32) == 12 * (32 * 520 + 2048) + 6 * (32 * 652 + 1024),
-              "rows, scales and mask words a side, and the write side's values");
+static_assert(operand_bytes(kShape, 1, 32) == 12 * (32 * 520 + 2048) + 6 * (32 * 648 + 1024),
+              "rows, scales and mask words a side, and the write side's raw values");
 //: the workspace's record is a step's once; every other byte is a window's and a write head's
 static_assert(step_bytes(kShape, 7, 1024) - kPlanHeadBytes == 7 * (kOne - kPlanHeadBytes),
               "a step is a window's bytes a window");

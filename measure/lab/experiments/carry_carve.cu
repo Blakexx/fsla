@@ -41,7 +41,9 @@ struct Named {
   int width_bits[kCarryMaxLevels];
   int inner;
   int masked[kPlanSides];
-  std::uint8_t density[kPlanSides * kCarryMaxLevels];
+  //: each row's masked levels and its density bytes: read head `g`'s row `g`, the write side's `heads`
+  int rows_masked[kPlanRows];
+  std::uint8_t density[kPlanRows * kCarryMaxLevels];
   int heads;
   std::int64_t tokens;
   int dv;
@@ -49,7 +51,7 @@ struct Named {
 
 Named cell_of(const char* name, std::initializer_list<int> widths, const char* write, const char* read, int heads,
               std::int64_t tokens, int dv) {
-  Named n{name, static_cast<int>(widths.size()), {}, 0, {0, 0}, {}, heads, tokens, dv};
+  Named n{name, static_cast<int>(widths.size()), {}, 0, {0, 0}, {}, {}, heads, tokens, dv};
   int l = 0, most = -1;
   for (int w : widths) {
     n.width_bits[l] = carry_bits(w);
@@ -60,10 +62,13 @@ Named cell_of(const char* name, std::initializer_list<int> widths, const char* w
     if (dense >= most) most = dense, n.inner = l;
     ++l;
   }
-  for (int k = 0; k < n.levels; ++k) {
-    const int w = 1 << n.width_bits[k];
-    n.density[kPlanWrite * n.levels + k] = static_cast<std::uint8_t>((n.masked[kPlanWrite] >> k & 1) != 0 ? 1024 / w - 1 : 255);
-    n.density[kPlanRead * n.levels + k] = static_cast<std::uint8_t>((n.masked[kPlanRead] >> k & 1) != 0 ? 1024 / w - 1 : 255);
+  for (int row = 0; row <= heads; ++row) {
+    const int side = row < heads ? kPlanRead : kPlanWrite;
+    n.rows_masked[row] = n.masked[side];
+    for (int k = 0; k < n.levels; ++k) {
+      const int w = 1 << n.width_bits[k];
+      n.density[row * n.levels + k] = static_cast<std::uint8_t>((n.masked[side] >> k & 1) != 0 ? 1024 / w - 1 : 255);
+    }
   }
   return n;
 }
@@ -88,7 +93,7 @@ std::vector<Named> cells() {
 
 //: the host's search of a cell: the same header's, on the same cell the device builds from the same bytes
 CarrySolve host_search(const Named& n) {
-  const CarryCell c = carry_plan_cell(n.levels, n.width_bits, n.inner, n.masked, n.density, n.heads, n.tokens, n.dv,
+  const CarryCell c = carry_plan_cell(n.levels, n.width_bits, n.inner, n.rows_masked, n.density, n.heads, n.tokens, n.dv,
                                       carry_leaf_budget(n.dv));
   const CarryRates rates = carry_card_rates();
   const CarryForm form = carry_ruled_form(c.budget, CarryMask::kLevelPass);
@@ -122,12 +127,12 @@ int main(int argc, char** argv) {
   //: the search's part, as the planning launch lays it out on this build
   const int smem = cp::part_bytes<Bt>();
   std::uint8_t *density = nullptr, *workspace = nullptr;
-  LAB_CHECK(cudaMalloc(&density, kPlanSides * kCarryMaxLevels));
+  LAB_CHECK(cudaMalloc(&density, kPlanRows * kCarryMaxLevels));
   LAB_CHECK(cudaMalloc(&workspace, kPlanHeadBytes));
-  const std::uint32_t* none[kPlanLevelSides] = {};
+  const std::uint32_t* none[kPlanRows][kCarryMaxLevels] = {};
   for (const Named& n : cells()) {
     const std::int64_t heads[kPlanSides] = {n.heads, 1};
-    const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow, 0,
+    const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.rows_masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow, 0,
                                    smem, none);
     LAB_CHECK(cudaMemcpy(density, n.density, sizeof n.density, cudaMemcpyHostToDevice));
     LAB_CHECK(cudaMemset(workspace, 0, kPlanHeadBytes));

@@ -10,14 +10,15 @@ and everything else is linear attention's own contract.
 
     y, state = fsla.prefill(routes, values, masks, density, state=state, decay=decay)
 
-``routes`` is the ``(q, k)`` pair after the map -- a ``RouteFactors`` bundle, a scaled block a level-side -- ``values``
-is the value stream in the internal format -- a ``ScaledBlock`` in the ``VALUES`` form, ``ScaledBlock.quantize(v, VALUES)``
--- ``masks`` is the DATA beside the rows (a bit per side, level, digit and token; a bit of 0 is the caller's guarantee that the row is zero; a level-side's mask may be absent, ``None``, which means dense),
-``density`` is how full each level is (a uint8 ``[2, D]``, 255 for every digit live, built by ``fsla.masks_and_density`` or ``fsla.density_of_masks``; it chooses how the work is laid out and changes no result),
+``routes`` is the ``(q, k)`` pair after the map -- a ``RouteFactors`` bundle, a scaled block a level-side, its rows tile-major -- ``values``
+is the value stream RAW, ``v_proj``'s bf16 ``[B, T, H_w, d_v]`` output as it is
+-- ``masks`` is the DATA beside the rows (a bit per (head, level), digit and token; a bit of 0 is the caller's guarantee that the row is zero; a (head, level)'s mask may be absent, ``None``, which means dense),
+``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, 255 for every digit live, built by ``fsla.masks_and_density`` or ``fsla.density_of_masks``; it chooses how the work is laid out and changes no result),
 the ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial. The call carries only its inputs: it builds its own descriptor
 and workspace inside. The one-token decode step is ``fsla.decode_step(routes, values, state, decay=decay)``. The layer DECLARES its routing -- the
 topology once, a flat nonnegative activation a write level, and the read heads' tuples -- and computes the bundles itself, in one producer call; a
-caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and ``ScaledBlock.quantize``:
+caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and ``ScaledBlock.quantize``, and hands its
+bf16 values as they are:
 
     routing = Routing(topology=(64, 64), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
     layer = FSLA(routing, hidden_size=1024, num_heads=8, d_v=64,
@@ -34,7 +35,7 @@ and the op decides how it runs, inside the call.
 |---|---|---|
 | op | `prefill`, `decode_step` | STABLE, semver-major to break |
 | feature map | `RouteFactors`, `Masks`, `masks_and_density`, `density_of_masks`, `Routing` | STABLE |
-| scaled blocks | `ScaledBlock` (a routing level-side's rows, the values) | STABLE |
+| scaled blocks | `ScaledBlock` (a routing level-side's rows) | STABLE |
 | recurrence dials | `ConstantDecay`, `LearnedDecay`, `DecaySource`, `LeafMassDecay` | STABLE |
 | layer | `FSLA`, `LayerContinuation` | STABLE |
 | state | `dense_state(...)`, `FSLAState` | STABLE |

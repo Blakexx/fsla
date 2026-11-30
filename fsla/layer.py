@@ -64,7 +64,7 @@ from fsla.ops.produce import (
 from fsla.routing.decay import validate_decay_source
 from fsla.routing.producer import Routing, _init_packed_router
 from fsla.routing.side_gain import init_side_gain_bias
-from fsla.routing.types import LeafMassDecay, activation_walks
+from fsla.routing.types import LeafMassDecay, mask_rows
 from fsla.segmentation import (
     DEFAULT_SEGMENTS,
     HeadBlock,
@@ -385,8 +385,9 @@ class FSLA(nn.Module):
     def _segment_context(self, x: torch.Tensor) -> SegmentContext:
         """What a handle is told of this call: the levels' digits, each side's maskable levels (a read level any read head of
         which can make zeros), the batch, the write and query heads a sequence, the value width and the device."""
-        walks = activation_walks(self.routing.topology)
-        masked = tuple(sum(1 << level for level, walked in enumerate(side) if walked) for side in walks)
+        rows = mask_rows(self.routing.topology)
+        read = tuple(any(head[level] for head in rows[:-1]) for level in range(len(rows[-1])))
+        masked = tuple(sum(1 << level for level, walked in enumerate(side) if walked) for side in (read, rows[-1]))
         return SegmentContext(widths=tuple(self.routing.topology.widths), masked=masked, batch=x.shape[0],
                               write_heads=self.num_heads, query_heads=self.query_heads, value_width=self.head_v_dim,
                               device=x.device)

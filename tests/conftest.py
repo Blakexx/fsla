@@ -59,16 +59,15 @@ device_torch_lib = torch.cuda
 
 def reference_produce(layer, x):
     """THE REFERENCE PRODUCER: ``(routes, values, masks)`` of a layer's prefill producer by the torch composition
-    (`fsla.ops.produce._composition`, the fp64, host and gradient path), never the CUDA produce kernel: the values a
-    ScaledBlock in the VALUES form, the masks token-packed. A test that makes operands for a kernel it tests takes them
-    from here; a test of the producer calls `layer._produce`."""
+    (`fsla.ops.produce._composition`, the fp64, host and gradient path), never the CUDA produce kernel: the values raw,
+    the masks one a (head, level), token-packed. A test that makes operands for a kernel it tests takes them from here; a
+    test of the producer calls `layer._produce`."""
     from fsla.ops.produce import _composition, _masks
-    from fsla.routing import quant
 
     layout = layer.routing.layout()
     routes, v, read_levels, write_levels, support = _composition(x, layer.routing, layout, layer._weights(x))
     masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
-    return routes, quant.ScaledBlock.quantize(v, quant.VALUES), masks
+    return routes, v, masks
 
 
 def _kernels_of(item) -> list[str]:

@@ -244,12 +244,12 @@ writes one tile, a contiguous run of `ceil(width / 16)` KB, with no word or line
 ([`produce.md`](internals/produce/produce.md#plan)). <a id="head-major-scales"></a>THE SCALES ARE HEAD-MAJOR, fp32 `[B, H, T]` (`H_w` on the write side), a (sequence, head)'s scales one contiguous run (the owner's ruling of 2026-11-28: the scales' layout a free axis, the fastest where no consumer is slower): the producer writes a share's scales as whole 32-byte sectors, ~36 us of its 161 at the cell faster than token-major ([`write_pattern`](lab/write_pattern.md), [`produce_skeleton`](lab/produce_skeleton.md)), and the readout's reader factor reads them no slower, a view of their product ([`reader_factor`](lab/reader_factor.md)); decode reads a token's scale `[B, H, 1]` through its strides. Every level is stored as rows, once (ruled 2026-10-01: the
 intra and decode read rows, and the carry reads rows through the words the masks are prepared into). The bundle carries NO liveness: which
 digits are live is the masks' (§2.6), supplied beside the rows and never derived from them or from the activations.
-NOT BUILT: the bundle's reference path (`fsla/routing/quant.py`'s `aligned_rows`) still holds the rows `[B, T, H, width]`
-token-major; the tile-major form [above](#tile-major) is the producer's
-([`ARCHITECTURE.md` §1](ARCHITECTURE.md#1-what-the-kernel-computes)), and the bundle takes it with the producer's launch.
+The reference path holds the same form: `RouteFactors.from_levels` quantizes each level into its tile-major rows
+(`fsla.routing.quant.tile_major`), and a reference reads them token-major through `RouteFactors.rows(level, side)`, a
+copy (`fsla.routing.quant.token_major`).
 <a id="grouped-queries"></a>
 GROUPED QUERIES: the read side is the `H` query heads' (`heads`), the write side the `H_w` write heads' (`write_heads`):
-its rows (`[B, T, H_w, width]`) and scales (`[B, H_w, T]`), and with it the values, the decay dials and the state. `H_w` divides
+its rows (tile-major over `H_w`) and scales (`[B, H_w, T]`), and with it the values, the decay dials and the state. `H_w` divides
 `H`, and query head `h` reads write head `h // group` (`group = H / H_w`, consecutive: PyTorch SDPA's `enable_gqa`
 order); `H_w = H` is the ungrouped layer. The oracle reads grouped bundles (`tests/oracle/test_oracle_grouped.py`: a
 grouped run is the ungrouped run with each write head's side repeated for its query heads). Query head `w * G + g` is READ HEAD `g` of
@@ -257,9 +257,10 @@ write head `w`, produced by the routing's `g`-th read tuple (§2.3): the layer's
 heads' activations and listed levels may differ. A carry reads them a CTA a write head, its query heads' rows with it, as does the intra, so the prefill reads them. The decode step reads them
 a write head a visit, its `G` query heads with it (`G` in `{1, 2, 4, 8}`, a compiled axis of its arm), and the state is constructed
 over the same routing ([`internals/state.md`](internals/state.md)).
-`RouteFactors.rows(level, side)` is a level's rows, and its scale the row's max: the level as its producer handed it
+A block's `data` is a level's tile-major rows, and its scale the row's max: the level as its producer handed it
 over, whatever its sum ([§2.2](#22-the-scaled-block-and-the-gain)). This is what
-the consumers read, and it is written by the framework's producer
+the consumers read (`RouteFactors.rows(level, side)` is the same rows token-major, `[B, T, H, width]`, a copy for the
+references), and it is written by the framework's producer
 alone: the fused kernel's epilogue, and the reference's (`fsla/routing/quant.py`, `RouteFactors.from_levels`),
 the first gated against the second where it is built. The op's oracle takes the
 bundle itself as its input.
@@ -311,12 +312,12 @@ nonnegative at 255 (a routing level, dense or sparse, a zero a zero) -- with the
 VALUES `v` ARE RAW BF16, `v_proj`'s output as it is: no scale a token and no unit-max normalization, the precision
 class FlashAttention's values have (the owner, 2026-11-28: "everyone uses bf16 right. lets just be simple and use raw
 bf16"). ONE type holds every scaled block, `fsla.ScaledBlock(data, scale, form, source=None)`
-(`fsla/routing/quant.py`): a routing level-side's rows (form `ROWS`), `[B, T, H, width]` rows and
-`[B, H, T]` scales (head-major), checked for structure (dtype, shapes, device, the alignment law where the form states it) and never for values. The form
-is `fsla.routing.quant`'s `Form`, quantizing into and dequantizing out of it written once on it
-(`ScaledBlock.quantize(x, form)`, `ScaledBlock.dequantized()`), and the factory refuses an entry its form does not
-hold -- a negative or non-finite routing level -- with one host read a call. NOT BUILT: the values' `VALUES` form
-and `fsla.ScaledBlock.quantize(v, VALUES)` still stand in `fsla/routing/quant.py`. A side's shared scale is the product of its levels'
+(`fsla/routing/quant.py`): a routing level-side's rows (form `ROWS`), `ScaledBlock(data, scale, form, width, source=None)` --
+its `width`-digit rows tile-major ([§2.1](#tile-major)) and `[B, H, T]` scales (head-major), checked for structure (dtype,
+shapes, contiguity, device) and never for values. The form is `fsla.routing.quant`'s `Form`, quantizing into and
+dequantizing out of it written once on it (`ScaledBlock.quantize(x, form)`, `ScaledBlock.dequantized()`), and the factory
+refuses an entry its form does not hold -- a negative or non-finite routing level -- with one host read a call. The
+values are no block. A side's shared scale is the product of its levels'
 scales, STORED FACTORED: each level's scale is written by the producer job that quantizes that
 level and multiplied by the reader as it loads them, so no job waits on another. The op every
 consumer computes, and the fp64 oracle with them:
@@ -345,13 +346,9 @@ SHARE of the token's write, `c = prod_l k_l(d_l(s)) / sum_d k_l(d)`, a row sum a
 scale-free, so no stored level need be a simplex and a gain folded into a scale is invisible to
 it.
 
-**The producer owns packing.** The solve emits `[BH, T, width]`, which is already what
-the kernel's view wants, and the public `[B, T, H, width_l]` layout is a permute of it —
-so exactly one of the two can be the materialized tensor, and it is the kernel's. The
-public tensors are views. Materializing the public layout instead and folding it back is
-an inverse copy pair. A harness measures it directly against the production call it
-rides: 3.085 ms vs 2.732 ms at `L = 4096` and 0.942 ms vs
-0.835 ms at `L = 1024` — 12.9 % and 12.7 % of production-plus-fold, at both lengths.
+**The producer owns packing.** The stored rows are the tile-major form the kernels read ([§2.1](#tile-major)), which the
+producer writes directly (`fsla/routing/quant.py`'s `tile_major` in the reference); a token-major view of a level is a
+copy the references take (`RouteFactors.rows`), never a tensor a consumer reads.
 
 ### 2.3 The declared routing, and the producer
 
@@ -490,7 +487,8 @@ the masks are a suggestion the kernels may take, not part of the op's published 
 
 ```python
 fsla.Masks(consumer, read, write)   # write: one int32 tensor a level; read: one such tuple a read head, G of them
-                                    # (an entry may be None, dense); consumer = "prefill" (the decode step takes no masks)
+                                    # (an entry may be None, dense; a tied head's is the write side's own tensor);
+                                    # consumer = "prefill" (the decode step takes no masks)
 ```
 
 The producer emits the prefill's masks (`produce_prefill`; `produce_decode` returns the routes and the raw values alone), so no
@@ -500,16 +498,16 @@ conversion stands between the producer and the op:
 |---|---|---|
 | `"prefill"` (`prefill`, `FSLA.forward`) | int32 `[B, H_w, ceil(T / 32), width_l]` a (head, level), TOKEN-packed | bit `t % 32` of word `t // 32` = token `t` live at that digit |
 
-Bits past `T` are zero. **THE DENSE FLAG IS THE DENSITY BYTE 255** (CONSTITUTION R9): a level-side whose byte is 255 is computed with every digit live and its mask is never
+Bits past `T` are zero. **THE DENSE FLAG IS THE DENSITY BYTE 255** (CONSTITUTION R9): a (head, level) whose byte is 255 is computed with every digit live and its mask is never
 read, so in the prefill layout its entry in the bundle may be ABSENT (`None`). An absent entry's byte is 255: that is its supplier's duty, as a mask's
 guarantee is, and the call does not check it (it validates no value of the masks or the density, and reads nothing back to the host). The library's
-producer and helpers leave a level-side's mask absent, and state its byte 255, exactly where its declared activation cannot make exact zeros (softmax
-today; on the read side, the head's own entry's, a tied entry reading the write side's; `fsla.routing.types.activation_walks`), from the declaration and never from the data (the owner, 2026-11-24: "like if it's declared no zeroes, we just don't make the masks").
+producer and helpers leave a (head, level)'s mask absent, and state its byte 255, exactly where its declared activation cannot make exact zeros (softmax
+today; on the read side, the head's own entry's, a tied entry reading the write side's; `fsla.routing.types.mask_rows`), from the declaration and never from the data (the owner, 2026-11-24: "like if it's declared no zeroes, we just don't make the masks").
 Each read head's level is its own: one head's level may be absent and 255 while another's on the same level holds a mask, and each has its own
 density byte; a (head, level) that
 can make zeros (entmax, and an opaque level) always gets its mask, however dense its data turns out, and where its count rounds to 255 it is computed
 densely too, which is exact (the owner: "It's fine if we mark something as dense when it's possible it's like 99.99 due to rounding or whatever ... the non zero flag is also data, and in this case there is no mask to disagree with"). The kernels are not built. The oracle multiplies nothing for an absent entry. The rows, scales and values need no conversion: the producer already emits them as the consumers read them
-(u8 `[B, T, H, width_l]` rows and fp32 `[B, H, T]` scales, raw bf16 `[B, T, H_w, d_v]` values).
+(u8 tile-major rows and fp32 `[B, H, T]` scales, raw bf16 `[B, T, H_w, d_v]` values).
 
 **The density is the prefill's own input, beside the masks** (the owner, 2026-11-24: "I almost think weights should be outside the masks? They
 need not be coupled, and are independent variables really. Someone may want to give crazy weights as some experiment. No reason we need to stop
@@ -545,8 +543,7 @@ density, and the kernels need no clamp, no rounding and no NaN case): the planni
 solve, and the layer hands it to `prefill`. <a id="mask-bit"></a>THE PRODUCER'S MASK BIT SAYS THE U8 DIGIT IS NONZERO: it ballots the
 quantized digit in the same epilogue that writes it, so a 0 is written exactly where the digit the op reads is 0 and the density counts the
 work there really is; the solve's support, a looser superset, is not the mask. A 1 over a zero stays legal, as every mask's is (wasted work,
-never a wrong answer), and the backward reads no bit. NOT BUILT: the per-(head, level) masks and the `[1 + G, D]` density -- the helpers
-and `fsla.Masks` still hold one read mask a level over every query head, and a `[2, D]` density. A prefill level-side whose activation cannot make exact zeros has no mask (its entry is absent, dense) and the byte 255, which the
+never a wrong answer), and the backward reads no bit. A prefill level-side whose activation cannot make exact zeros has no mask (its entry is absent, dense) and the byte 255, which the
 helpers write from the declaration without reading any data; `density_of_masks` gives 255 for an absent entry and counts the set bits of a present one. A level-side that can make zeros always has its mask; decode takes none.
 
 ## 3. The decay-source slot

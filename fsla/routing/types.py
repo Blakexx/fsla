@@ -203,10 +203,12 @@ class Topology:
         object.__setattr__(self, "read", tuple(read))
 
     @classmethod
-    def opaque(cls, widths) -> Topology:
-        """The topology of levels this package did not solve: every cell the ``("opaque", None)`` row."""
+    def opaque(cls, widths, read_heads: int = 1) -> Topology:
+        """The topology of levels this package did not solve, ``read_heads`` read heads a write head: every cell the
+        ``("opaque", None)`` row."""
         widths = tuple(widths)
-        return cls(widths=widths, write=(OpaqueActivation(),) * len(widths), read=((OpaqueActivation(),) * len(widths),))
+        return cls(widths=widths, write=(OpaqueActivation(),) * len(widths),
+                   read=((OpaqueActivation(),) * len(widths),) * read_heads)
 
     @property
     def D(self) -> int:
@@ -335,8 +337,13 @@ DecayConfig: TypeAlias = None | LeafMassDecay
 
 
 @cache
-def activation_walks(topology) -> tuple[tuple[bool, ...], tuple[bool, ...]]:
-    """WHICH LEVEL-SIDES CAN MAKE EXACT ZEROS, ``(read, write)`` a bool a level, from the declaration's activation metadata (an opaque level, which
-    may have zeros, included; on the read side, any read head's) and never from the data; asked once a topology. THE PREFILL'S MASKS: the
-    producer and the masks' helpers (:mod:`fsla.routing.masks`) make a mask exactly for these level-sides, and leave the rest absent, dense."""
-    return tuple(tuple(topology.can_zero(side, level) for level in range(topology.D)) for side in ("read", "write"))
+def mask_rows(topology) -> tuple[tuple[bool, ...], ...]:
+    """WHICH (HEAD, LEVEL)S CAN MAKE EXACT ZEROS, in the density's rows: ``G + 1`` tuples of a bool a level, rows
+    ``0 .. G - 1`` read head ``g`` (a tied entry the write side's activation), row ``G`` the write side -- from the
+    declaration's activation metadata (an opaque level, which may have zeros, included) and never from the data; asked
+    once a topology. THE PREFILL'S MASKS: the producer and the masks' helpers (:mod:`fsla.routing.masks`) make a mask
+    exactly for these (head, level)s, and leave the rest absent, dense."""
+    rows = [tuple(activation_properties(topology.read_activation(head, level)).exact_zeros
+                  for level in range(topology.D)) for head in range(topology.G)]
+    rows.append(tuple(topology.can_zero("write", level) for level in range(topology.D)))
+    return tuple(rows)

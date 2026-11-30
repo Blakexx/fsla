@@ -6,11 +6,11 @@
 
 That is the whole functional surface. It is linear attention's contract with the
 feature map named: ``routes`` is the ``(q, k)`` pair AFTER the map -- a
-:class:`~fsla.routing.factors.RouteFactors` bundle -- ``values`` is the value stream in
-the internal format -- a :class:`~fsla.routing.quant.ScaledBlock` in the ``VALUES`` form -- ``masks`` is the DATA beside the rows, like attention's
-mask (:class:`~fsla.routing.masks.Masks`: a bit a side, level, digit and token; a bit of 0 is the caller's guarantee that the row is zero;
-a level-side's mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every digit of every token live),
-``density`` is how full each level is (a uint8 ``[2, D]``, a byte ``b`` the share ``(b + 1) / 256``, 255 for every digit live), the
+:class:`~fsla.routing.factors.RouteFactors` bundle -- ``values`` is the value stream
+RAW, ``v_proj``'s bf16 ``[B, T, H_w, d_v]`` output as it is -- ``masks`` is the DATA beside the rows, like attention's
+mask (:class:`~fsla.routing.masks.Masks`: a bit a (head, level), digit and token; a bit of 0 is the caller's guarantee that the row is zero;
+a (head, level)'s mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every digit of every token live),
+``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, a byte ``b`` the share ``(b + 1) / 256``, 255 for every digit live), the
 ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial: the data changes the mathematics.
 The call carries only its inputs: it builds its own validated descriptor from the bundles, the dial, the state and the operands' device,
 and the workspace it passes around inside (docs/api.md section 1).
@@ -36,7 +36,6 @@ from fsla.engine.types import BackwardNotImplemented
 if TYPE_CHECKING:
     from fsla.routing.factors import RouteFactors
     from fsla.routing.masks import Masks
-    from fsla.routing.quant import ScaledBlock
     from fsla.routing.types import DecayConfig
 
 __all__ = [
@@ -49,7 +48,7 @@ __all__ = [
 
 def prefill(
     routes: RouteFactors,
-    values: ScaledBlock,
+    values: torch.Tensor,
     masks: Masks,
     density: torch.Tensor,
     *,
@@ -58,15 +57,15 @@ def prefill(
 ) -> tuple[torch.Tensor, FSLAState | None]:
     """Run FSLA over one segment: ``(y, state)``.
 
-    ``routes``: a :class:`~fsla.routing.factors.RouteFactors`; ``values``: a :class:`~fsla.routing.quant.ScaledBlock`
-    in the ``VALUES`` form with the write side's ``[B, T, H_w]``; ``masks``: the PREFILL-layout :class:`~fsla.routing.masks.Masks` the producer emitted beside
+    ``routes``: a :class:`~fsla.routing.factors.RouteFactors`; ``values``: the raw bf16
+    ``[B, T, H_w, d_v]`` values with the write side's ``[B, T, H_w]``; ``masks``: the PREFILL-layout :class:`~fsla.routing.masks.Masks` the producer emitted beside
     them (validated for shape and dtype, never values; a bit of 0 is YOUR GUARANTEE that the entry's row is zero, a bit of 1 guarantees
-    nothing). A level-side's entry is its mask tensor or ABSENT (``None``), and ABSENT MEANS DENSE: every digit of every token is live
-    on that level-side. A level-side whose activation cannot make exact zeros (softmax today) gets NO mask from the library's producer
-    and helpers and the density byte 255; a level-side that can make zeros (entmax, an opaque level) always gets its mask, however dense its
+    nothing). A (head, level)'s entry is its mask tensor or ABSENT (``None``), and ABSENT MEANS DENSE: every digit of every token is live
+    there. A (head, level) whose activation cannot make exact zeros (softmax today) gets NO mask from the library's producer
+    and helpers and the density byte 255; one that can make zeros (entmax, an opaque level) always gets its mask, however dense its
     data turns out; an absent entry's density byte is 255 (its supplier's duty, unchecked: the dense flag is the byte), and the call reads nothing back to the host;
-``density``: a ``torch.uint8`` tensor ``[2, D]`` on the rows' device, row 0 the read side and row 1 the write side, an entry a
-    level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits a token is live on, 255 every digit and 0 one in 256
+``density``: a ``torch.uint8`` tensor ``[1 + G, D]`` on the rows' device, rows ``0 .. G - 1`` the read heads and row ``G`` the
+    write side, an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits a token is live on, 255 every digit and 0 one in 256
     (:func:`fsla.masks_and_density` and :func:`fsla.density_of_masks` build it). The call checks its type, shape, dtype and device
     and NOTHING about its values (every byte is a valid density); it is carried with the call's other inputs to where the prefill's kernels will read it, to choose how the work is laid out. The GPU
     prefill is not built (it is refused by name) and the reference path does not use the density: as a fact of the contract, the density

@@ -63,7 +63,7 @@ def ref(spec, routes, values, magnitudes=False):
     """The inter term's ``(num, den)`` in fp64 from the bundle's own operands and the cell's entry state; with
     ``magnitudes``, the same on ``|v|`` and ``|entry|``: each slot's envelope."""
     read, write = routes.dequantized()
-    v = values.dequantized().double()
+    v = values.double()
     state = _entry(spec, routes)
     if magnitudes:
         v, state = v.abs(), None if state is None else state.abs()

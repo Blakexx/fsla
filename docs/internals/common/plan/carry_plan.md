@@ -8,8 +8,8 @@ record's tiles into the call's workspace; the carry launches dependent on it (pr
 (the kernel's writes and the carry's reads): pure, `constexpr`, total, one text for both (`FSLA_CARRY_FN`, as [`carry_work.h`](carry_work.md)).
 
 Symbols: a call's `levels` levels, level `l` `w_l` digits (`width_bits[l]` its log2); a side's tile `t_l` digits on it; `T` tokens a head; a WORD 32
-tokens, `words` a range's token words; `G` the read heads a write head; a level-side's SLOT `side * 4 + level`, the read side first (the density's row 0,
-the masks' order).
+tokens, `words` a range's token words; `G` the read heads a write head; a level-side's SLOT `side * 4 + level`, the read side first (a region's
+place); a ROW of the density and the masks, read head `g` at `g` and the write side at `G` (a (row, level)'s mask slot to the op `row * 4 + level`).
 
 ## <a id="record"></a>The record
 
@@ -51,8 +51,11 @@ region at 256 and the write side's at 256 + 2 MB, 128 items; the plan's tiles (4
 ## <a id="cell"></a>The cell
 
 `carry_plan_cell(levels, width_bits, inner, masked, density, read_heads, tokens, dv, budget)` is the `CarryCell` the search reads: the widths and
-the storage-innermost level the host's (the state's order, [`prefill_launch.md`](prefill_launch.md)), each level-side's density from the density's
-bytes (`carry_density`: `(b + 1) / 256` where the side has a mask on the level, whole where it has none, whatever its byte), the arm the host's (its
+the storage-innermost level the host's (the state's order, [`prefill_launch.md`](prefill_launch.md)), each (row, level)'s density from the density's
+`1 + G` rows of bytes (`carry_density`: `(b + 1) / 256` where the row has a mask on the level, whole where it has none, whatever its byte; `masked` a
+row's masked levels, a bit each), the write side's its row `G`'s and the read side's THE G READ HEADS' MEAN: the readers are `G` x window rows,
+head-major, never a union, so the expected live readers are the sum of the G read densities (the owner's ruling of 2026-11-30, "the planning cell
+reads the G read heads head-major"), the arm the host's (its
 channel share `dv` and leaf budget `budget`, `carry_leaf_budget(dv)`, passed in so the device divides by nothing at run time). The device builds it
 from the density it reads; the host builds the same cell from the same bytes in the tests and the lab, and from whole densities to count the codes and
 the boxes, which are the widths', the order's and the arm's alone.

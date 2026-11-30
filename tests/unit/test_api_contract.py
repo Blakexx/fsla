@@ -19,6 +19,7 @@ with no CPU path by design, and executing a synthetic plan means executing.
 """
 from __future__ import annotations
 
+import dataclasses
 import importlib
 
 import pytest
@@ -39,10 +40,6 @@ def _routes(*, widths=(4, 4), hidden=32, heads=2, read=None, **kwargs):
     return fsla.FSLA(routing, hidden_size=hidden, num_heads=heads, d_v=32)
 
 
-def _values(v):
-    return ScaledBlock.quantize(v, quant.VALUES)
-
-
 def _x(layer, *, B=2, T=6, dtype=torch.float64):
     return torch.randn(B, T, layer.hidden_size, dtype=dtype)
 
@@ -57,8 +54,7 @@ def _validate(routes, v) -> None:
     the bundle contract is gated, before any fact is found."""
     from fsla.engine.prefill_call import validate_context
 
-    values = _values(v) if isinstance(v, torch.Tensor) else v
-    validate_context(_context(routes, values))
+    validate_context(_context(routes, v))
 
 
 def _context(routes, values):
@@ -66,7 +62,7 @@ def _context(routes, values):
     refusal's, which speaks before the masks are read)."""
     from fsla.engine.prefill_call import PrefillContext
 
-    if not isinstance(routes, RouteFactors) or not isinstance(values, ScaledBlock):
+    if not isinstance(routes, RouteFactors) or not isinstance(values, torch.Tensor):
         return PrefillContext(routes=routes, values=values, masks=None, density=None)
     masks, density = fsla.masks_and_density(routes)
     return PrefillContext(routes=routes, values=values, masks=masks, density=density)
@@ -113,9 +109,9 @@ def test_a_well_formed_hand_built_bundle_is_legal():
 @pytest.mark.parametrize("break_it,message", [
     ("width", "wide but the topology"),
     ("levels", "one block per routing level"),
-    ("prefix", "a side's routing levels share one prefix"),
+    ("prefix", "a side's routing levels share one"),
     ("form", "in the u8 rows form"),
-    ("dtype", "form's torch.uint8"),
+    ("dtype", "tile-major torch.uint8"),
     ("scale_shape", "is the rows' maxima"),
 ])
 def test_a_malformed_hand_built_bundle_is_refused_by_its_structure(break_it, message):
@@ -134,30 +130,30 @@ def test_a_malformed_hand_built_bundle_is_refused_by_its_structure(break_it, mes
     read, write = list(f.read), list(f.write)
 
     def rebuilt(block, **changes):
-        return ScaledBlock(**{**{name: getattr(block, name) for name in ("data", "scale", "form")}, **changes})
+        return ScaledBlock(**{**{name: getattr(block, name) for name in ("data", "scale", "form", "width")}, **changes})
 
     with pytest.raises((ValueError, TypeError), match=message):
         if break_it == "width":
-            read[0] = rebuilt(read[0], data=read[0].data[..., :2])
+            read[0] = rebuilt(read[0], width=2)
         elif break_it == "levels":
             read = read[:1]
         elif break_it == "prefix":
             write[1] = rebuilt(write[1], data=write[1].data[:1], scale=write[1].scale[:1])
         elif break_it == "form":
-            #: every level's rows are the ROWS form: plant the values' form over the same rows
-            write[0] = dataclasses.replace(write[0], form=quant.VALUES, data=write[0].data.to(torch.bfloat16),
-                                           source=None)
+            #: every level's rows are the ROWS form: plant another form over the same rows
+            write[0] = dataclasses.replace(write[0], form=quant.Form("other rows", torch.uint8, signed=False, top=255.0))
         elif break_it == "dtype":
             #: every level's rows have one stored type, u8: plant another
             write[0] = rebuilt(write[0], data=write[0].data.to(torch.float16))
         elif break_it == "scale_shape":
-            write[0] = rebuilt(write[0], scale=write[0].scale[..., :1])
+            write[0] = rebuilt(write[0], scale=write[0].scale[0])
         RouteFactors(topology=f.topology, read=read, write=write)
 
 
 def _grouped(heads, write_heads, *, B=2, T=6):
     """A hand-built bundle of ``heads`` query heads over ``write_heads`` write heads, the layer's topology."""
-    topology, gen = _factors(_routes()).topology, torch.Generator().manual_seed(11)
+    base, gen = _factors(_routes()).topology, torch.Generator().manual_seed(11)
+    topology = dataclasses.replace(base, read=base.read * max(heads // write_heads, 1))
 
     def side(h):
         return tuple(torch.rand((B, T, h, w), generator=gen).softmax(-1) for w in topology.widths)
@@ -187,8 +183,8 @@ def test_a_grouped_layer_produces_its_read_heads_each_by_its_own_tuple():
     torch.testing.assert_close(read[0][:, :, 1::2] / read[0][:, :, 1::2].amax(-1, keepdim=True),
                                write[0] / write[0].amax(-1, keepdim=True), rtol=0, atol=1 / 255)
     assert not torch.equal(read[1][:, :, 1::2], write[1]), "the untied head's level is its own solve"
-    _admitted(routes, values.dequantized().double())
-    assert tuple(density.shape) == (2, 2)
+    _admitted(routes, values.double())
+    assert tuple(density.shape) == (3, 2)
 
 
 def test_the_layers_group_is_the_count_of_the_routings_read_tuples():
@@ -209,10 +205,8 @@ def test_the_prefill_reads_groups():
 
 
 def test_the_factory_refuses_an_entry_its_form_does_not_hold():
-    """docs/CONSTITUTION.md#r23: a routing form is nonnegative and every form finite, and the factory refuses what its
-    form does not hold -- a negative or non-finite routing level, a non-finite value -- where a signed value is held."""
-    from fsla.routing import quant
-
+    """docs/CONSTITUTION.md#r23: a routing form is nonnegative and finite, and the factory refuses what its form does not
+    hold -- a negative or non-finite routing level."""
     topology = _factors(_routes()).topology
     good = tuple(torch.rand(1, 2, 2, w, dtype=torch.float64) for w in topology.widths)
     for planted in (-1e-3, float("nan"), float("inf")):
@@ -220,13 +214,6 @@ def test_the_factory_refuses_an_entry_its_form_does_not_hold():
         bad[0][0, 0, 0, 0] = planted
         with pytest.raises(ValueError, match="form holds nonnegative, finite entries"):
             RouteFactors.from_levels(topology, good, bad)
-    v = torch.randn(1, 2, 2, 8, dtype=torch.float64)
-    assert torch.equal(_values(v).data.float() < 0, v < 0), "the signed form holds negative values"
-    v[0, 0, 0, 0] = float("nan")
-    with pytest.raises(ValueError, match="form holds finite entries"):
-        _values(v)
-    with pytest.raises(ValueError, match="bf16 values"):
-        quant.VALUES.quantize(v)
 
 
 def test_a_zero_digit_is_a_zero_at_every_level():
@@ -234,8 +221,9 @@ def test_a_zero_digit_is_a_zero_at_every_level():
     zero in a live row, and a dead row (scale 0) stays zero."""
     from fsla.routing import quant
 
-    scale = torch.tensor([2.0, 0.0])
-    rows = quant.ROWS.dequantize(torch.tensor([[255, 0, 3], [0, 0, 0]], dtype=torch.uint8), scale)
+    scale = torch.tensor([2.0, 0.0]).view(1, 1, 2)
+    data = quant.tile_major(torch.tensor([[255, 0, 3], [0, 0, 0]], dtype=torch.uint8).view(1, 2, 1, 3))
+    rows = quant.ROWS.dequantize(data, scale, 3)[0, :, 0]
     assert rows[0, 1] == 0.0 and rows[0, 0] == 2.0 and torch.equal(rows[1], torch.zeros(3))
 
 
@@ -252,7 +240,7 @@ def test_rows_are_u8_at_every_depth():
         top = level.amax(-1, keepdim=True)
         assert ((got.double() - level).abs() <= top / 510 * (1 + 2 ** -20)).all()
     with pytest.raises(ValueError, match="torch.uint8"):
-        ScaledBlock(data=bundle.read[1].data.to(torch.float16), scale=bundle.read[1].scale, form=quant.ROWS)
+        ScaledBlock(data=bundle.read[1].data.to(torch.float16), scale=bundle.read[1].scale, form=quant.ROWS, width=4)
 
 
 def test_the_op_refuses_anything_that_is_not_a_bundle():
@@ -267,36 +255,16 @@ def test_the_op_refuses_anything_that_is_not_a_bundle():
     _admitted(factors, v)
 
 
-def test_the_op_refuses_a_bare_value_tensor_and_names_the_bundle():
-    """PLANTED VIOLATION: hand the op the value tensor itself, then a routing level's block in its place. The value
-    stream is a scaled block in the VALUES form -- the format the kernels read -- and the refusal says so by name."""
+def test_the_op_takes_the_values_raw_and_refuses_a_block_in_their_place():
+    """The value stream is v_proj's output as it is (docs/api.md#values): a floating ``[B, T, H_w, d_v]`` tensor is admitted, and a
+    routing level's block in its place is refused by name."""
     from fsla.engine.prefill_call import validate_context
 
-    producer = _routes()
-    factors = _factors(producer)
+    factors = _factors(_routes())
     v = torch.randn(2, 6, 2, 8, dtype=torch.float64)
-    with pytest.raises(TypeError, match="VALUES form"):
-        validate_context(_context(factors, v))
-    with pytest.raises(TypeError, match="VALUES form"):
+    with pytest.raises(TypeError, match="values RAW"):
         validate_context(_context(factors, factors.write[0]))
     _admitted(factors, v)
-
-
-def test_the_value_block_is_the_format_and_its_view_is_the_rounded_projection():
-    """`ScaledBlock.quantize(v, VALUES)` writes the value format against the token's largest channel: bf16 with that
-    channel at 1; the scale is its magnitude in fp32, and `dequantized` is the rounded projection carrying its gradient
-    (docs/api.md section 4.1)."""
-    v = torch.randn(2, 6, 2, 8, dtype=torch.float64, requires_grad=True)
-    values = _values(v)
-    assert values.data.dtype is torch.bfloat16 and tuple(values.data.shape) == (2, 6, 2, 8)
-    assert values.form is quant.VALUES and values.scale.dtype is torch.float32
-    torch.testing.assert_close(values.scale, v.detach().abs().amax(-1).float().transpose(1, 2))
-    assert values.data.abs().amax(-1).eq(1).all()
-    torch.testing.assert_close(values.dequantized().double(), v.detach(), rtol=2.0 ** -8, atol=0)
-    values.dequantized().sum().backward()
-    assert torch.equal(v.grad, torch.ones_like(v))
-    with pytest.raises(ValueError, match="bf16"):
-        ScaledBlock(data=values.data.float(), scale=values.scale, form=quant.VALUES)
 
 
 def test_the_bundle_carries_v_shape_disagreement_to_the_caller_not_to_the_kernel():

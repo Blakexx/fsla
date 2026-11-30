@@ -153,9 +153,8 @@ def _routing(sparse: tuple[str | None, str | None] = ("write", "read"), widths: 
 
 
 def _block_tensors(routes, values):
-    """The rows, scales and values a step holds: the rows and values ``[B, T, H, ...]``, the scales ``[B, H, T]``."""
-    return [*routes.read_rows, *routes.write_rows, *routes.scales("read"), *routes.scales("write"), values.data,
-            values.scale]
+    """The rows, scales and values a step holds: the rows (token-major) and the raw values ``[B, T, H, ...]``, the scales ``[B, H, T]``."""
+    return [*routes.read_rows, *routes.write_rows, *routes.scales("read"), *routes.scales("write"), values]
 
 
 def test_the_layer_takes_a_policy_a_handle_or_none_and_its_default_is_64_windows_of_every_head():
@@ -188,11 +187,11 @@ def _step(context: SegmentContext, windows: int, window: int = W) -> dict:
 
 def _operands(context: SegmentContext, windows: int, window: int) -> int:
     """A step's projected inputs from the formats, written out: a row digit a byte, a scale an fp32, a mask word an int32
-    of 32 tokens of a digit, a value channel a bf16 (the values and their scale on the write side)."""
+    of 32 tokens of a digit, a value channel a bf16 (the raw values on the write side)."""
     total = 0
     sides = (context.batch * context.query_heads, context.batch * context.write_heads)
     for side, (masked, heads) in enumerate(zip(context.masked, sides, strict=True)):
-        token = sum(w + 4 for w in context.widths) + (context.value_width * 2 + 4 if side == 1 else 0)
+        token = sum(w + 4 for w in context.widths) + (context.value_width * 2 if side == 1 else 0)
         word = sum(4 * w for level, w in enumerate(context.widths) if masked >> level & 1)
         total += heads * windows * (token * window + word * (window // 32))
     return total
@@ -225,9 +224,10 @@ def test_a_steps_operand_bytes_are_the_bytes_of_the_tensors_a_producer_makes(spa
     assert (context.batch, context.write_heads, context.query_heads) == (3, 2, 2)
     with torch.no_grad():
         routes, values, masks = reference_produce(layer, x)
-    assert context.masked == tuple(sum(1 << level for level, mask in enumerate(side) if mask is not None)
-                                   for side in (masks.read, masks.write))
-    tensors = [*_block_tensors(routes, values), *masks.read, *masks.write]
+    read = tuple(any(head[level] is not None for head in masks.read) for level in range(routes.topology.D))
+    write = tuple(mask is not None for mask in masks.write)
+    assert context.masked == tuple(sum(1 << level for level, held in enumerate(side) if held) for side in (read, write))
+    tensors = [*_block_tensors(routes, values), *(m for head in masks.read for m in head), *masks.write]
     assert _step(context, 2)["operands"] == sum(t.numel() * t.element_size() for t in tensors if t is not None) == _operands(context, 2, W)
 
 
@@ -280,7 +280,7 @@ class _Weighted:
 def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_in_fp64():
     """THE WEIGHTS' SLICING: a head block's producer call, on its sequences with its heads' rows of ``route_W``,
     ``route_bias``, ``gain_bias`` and ``v_W``, is the whole-heads produce's block, routes, values and masks alike (the
-    reference producer, in fp64)."""
+    reference producer, in fp64; the raw values to the GEMM's rounding)."""
     from conftest import reference_produce
 
     for group in (1, 2):
@@ -302,21 +302,23 @@ def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_i
                 for (mine, axis, per), (theirs, _, _) in zip(_leaves(part, group), _leaves(whole, group), strict=True):
                     assert (mine is None) == (theirs is None)
                     if mine is not None:
+                        #: the raw values are the block's own GEMM, fp64 to its rounding; every other leaf exactly
+                        close = 2.0 ** -40 if mine.dtype is torch.float64 else 0.0
                         torch.testing.assert_close(
-                            mine, theirs[b].narrow(axis, h.start * per, (h.stop - h.start) * per), rtol=0, atol=0)
+                            mine, theirs[b].narrow(axis, h.start * per, (h.stop - h.start) * per), rtol=close, atol=close)
 
 
 def _leaves(bundle, group: int) -> list[tuple[torch.Tensor | None, int, int]]:
     """Every tensor of a ``(routes, values, masks)`` bundle with its head axis and its heads a write head (``group`` on
     the read side, the query heads'): the rows and values are ``[B, T, H, ...]``, the scales ``[B, H, T]`` (head-major)
-    and the masks ``[B, H, words, width]``."""
+    and the masks ``[B, H_w, words, width]`` (one a (head, level))."""
     routes, values, masks = bundle
     D = routes.topology.D
     tokens = _block_tensors(routes, values)
-    per = [group] * D + [1] * D + [group] * D + [1] * D + [1, 1]
-    axes = [2] * 2 * D + [1] * 2 * D + [2, 1]
+    per = [group] * D + [1] * D + [group] * D + [1] * D + [1]
+    axes = [2] * 2 * D + [1] * 2 * D + [2]
     return ([(t, a, p) for t, a, p in zip(tokens, axes, per, strict=True)]
-            + [(m, 1, group) for m in masks.read] + [(m, 1, 1) for m in masks.write])
+            + [(m, 1, 1) for head in masks.read for m in head] + [(m, 1, 1) for m in masks.write])
 
 
 def _stand_in(calls: list):
@@ -325,10 +327,10 @@ def _stand_in(calls: list):
 
     def prefill(routes, values, masks, density, *, state=None, decay=None):
         calls.append((routes.batch, routes.heads, routes.tokens))
-        y = values.dequantized().float()
+        y = values.float()
         if state is None:
             return y, None
-        plane = state._entry(routes, d_v=values.width)
+        plane = state._entry(routes, d_v=values.shape[-1])
         plane += 1
         return y, state
 

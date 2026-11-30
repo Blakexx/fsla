@@ -241,10 +241,17 @@ struct Step {
     }
   }
 
-  //: a `[B, 1, heads, w]` operand's element `(b, h, x)`: its offset in 32 bits (the entry's bound), widened once
+  //: a `[B, 1, heads, w]` operand's element `(b, h, x)` (the value, a scale): its offset in 32 bits (the entry's bound),
+  //: widened once
   template <class T>
   __device__ __forceinline__ static const T* at(const Span& s, int b, int h, int x) {
     return static_cast<const T*>(s.base) + (b * s.sb + h * s.sh + x * s.sw);
+  }
+
+  //: a level's tile-major rows' digit `x` of `(b, h)`: its block `kRowBlock` bytes on, the token tile 0's line 0
+  __device__ __forceinline__ static const uint8_t* row_at(const Span& s, int b, int h, int x) {
+    return static_cast<const uint8_t*>(s.base)
+           + (b * s.sb + h * s.sh + (x >> 4) * kRowBlock + (x & 15));
   }
 
   //: a level's chunks at most, the sides a round stages and the rounds over the S sides
@@ -273,7 +280,7 @@ struct Step {
         const Span& rows = write ? p.write[l] : p.read[l];
         const Span& scales = write ? p.write_scale[l] : p.read_scale[l];
         raw[r][l] = *at<float>(scales, b, h, 0);
-        byte[r][l] = *at<uint8_t>(rows, b, h, d < width ? d : width - 1);
+        byte[r][l] = *row_at(rows, b, h, d < width ? d : width - 1);
       }
     }
     const int ch = static_cast<int>(threadIdx.x) % DV;

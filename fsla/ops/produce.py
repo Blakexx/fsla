@@ -8,12 +8,12 @@ The layer declares WHAT it routes (:class:`fsla.routing.producer.Routing`) and o
 consumer that computes the bundle from them, and the masks beside it in the layout of that consumer (:mod:`fsla.routing.masks`). The heads, the
 hidden width and the value width are read off the arguments, never declared twice. It is the whole job --
 the projection, every level's solve, the write gain (folded into write level 0's scale), the quantization into
-unit-max rows and the value digits -- because every step reads the same declaration, and it is one call so that one fused kernel stands
+unit-max tile-major rows and the raw bf16 values -- because every step reads the same declaration, and it is one call so that one fused kernel stands
 behind it (docs/api.md section 2): on CUDA with no gradient, the producer kernel's one launch, which is not built on
 this line. The torch composition is the reference -- fp64, the host -- and, until the
 native backward has the kernel write the levels a gradient reads, the path a gradient takes. The bundles it
-returns are the ones the ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` and
-``ScaledBlock.quantize(v, quant.VALUES)`` (:class:`fsla.routing.quant.ScaledBlock`), the same format utilities.
+returns are the ones the ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` (the
+same format utilities) and hands its bf16 values as they are.
 """
 from __future__ import annotations
 
@@ -27,15 +27,13 @@ from einops import rearrange
 from fsla.engine.facts.operands import requires_backward
 from fsla.ops._ext import not_built
 from fsla.ops.descriptor import Descriptor, call_facts, descriptor
-from fsla.routing import quant
 from fsla.routing.entmax.production import production_routing_levels
 from fsla.routing.factors import RouteFactors
 from fsla.routing.masks import PREFILL, Masks, density_of_masks, pack_tokens
 from fsla.routing.producer import Routing
 from fsla.routing.projection import RouterLayout, router_logits
-from fsla.routing.quant import ScaledBlock
 from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
-from fsla.routing.types import Tied, activation_walks
+from fsla.routing.types import Tied, mask_rows
 
 __all__ = ["ProducerWeights", "level_facts",
            "produce_decode", "produce_prefill", "projection_dtype", "route_logits"]
@@ -64,16 +62,17 @@ def projection_dtype(x: torch.Tensor) -> torch.dtype:
 
 
 def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
-                    ) -> tuple[RouteFactors, ScaledBlock, Masks, torch.Tensor]:
-    """``x [B, T, hidden]`` -> ``(RouteFactors, values, Masks, density)``, the operands the prefill takes, the values a
-    :class:`~fsla.routing.quant.ScaledBlock` in the ``VALUES`` form, the masks token-packed (:data:`fsla.routing.masks.PREFILL`)
-    and the density ``[2, D]`` of those masks (:func:`fsla.routing.masks.density_of_masks`, after the solve; a level-side whose activation
-    cannot make exact zeros is 255): the fused kernel's on CUDA with no gradient -- not built on this line
-    (:func:`fsla.ops._ext.not_built`) -- the composition's otherwise."""
+                    ) -> tuple[RouteFactors, torch.Tensor, Masks, torch.Tensor]:
+    """``x [B, T, hidden]`` -> ``(RouteFactors, v, Masks, density)``, the operands the prefill takes: the values RAW,
+    ``v_proj``'s output as it is (bf16 ``[B, T, H_w, d_v]``; fp64 on the fp64 reference), the masks one a (head, level),
+    token-packed (:data:`fsla.routing.masks.PREFILL`), and the density ``[1 + G, D]`` of those masks
+    (:func:`fsla.routing.masks.density_of_masks`, after the solve; a (head, level) whose activation cannot make exact
+    zeros is 255): the fused kernel's on CUDA with no gradient -- not built on this line (:func:`fsla.ops._ext.not_built`)
+    -- the composition's otherwise."""
     layout = _admitted(x, routing, weights)
     routes, v, read_levels, write_levels, support = _composition(x, routing, layout, weights)
     masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
-    return routes, ScaledBlock.quantize(v, quant.VALUES), masks, density_of_masks(routes, masks)
+    return routes, v, masks, density_of_masks(routes, masks)
 
 
 def produce_decode(x: torch.Tensor, routing: Routing, weights: ProducerWeights) -> tuple[RouteFactors, torch.Tensor]:
@@ -161,49 +160,44 @@ def _public(levels: tuple[torch.Tensor, ...], *, B: int, H: int) -> tuple[torch.
 
 
 def _masks(layout: RouterLayout, read_levels, write_levels, support, *, B: int, H_w: int) -> Masks:
-    """THE PREFILL'S MASKS the producer emits, token-packed: a bit where the producer's own level is nonzero (the producer
-    knows what it gives). A level the CUDA solve wrote support words for takes them as the kernel wrote them
-    (:func:`_solve_words`); the host composition packs the floating level. A level-side whose declared activation cannot
-    make exact zeros -- on the read side, no read head's -- gets no mask (``None``: dense); a read level some heads of which
-    can make zeros has one mask over every query head, a dense head's bits its rows'."""
-    walks = activation_walks(layout.topology)
-    sides = []
-    for side, levels in enumerate((read_levels, write_levels)):
-        out = []
-        for index, level in enumerate(levels):
-            if not walks[side][index]:
-                out.append(None)
-                continue
-            words = None if support is None else _solve_words(layout, index, side, support, B=B, H_w=H_w)
-            out.append(pack_tokens(level != 0) if words is None else words)
-        sides.append(tuple(out))
-    return Masks(PREFILL, *sides)
+    """THE PREFILL'S MASKS the producer emits, one a (head, level), token-packed: a bit where the producer's own level is
+    nonzero (the producer knows what it gives). A (head, level) the CUDA solve wrote support words for takes them as the
+    kernel wrote them (:func:`_solve_words`); the host composition packs the floating level. A (head, level) whose
+    declared activation cannot make exact zeros gets no mask (``None``: dense), and a tied read head takes the write
+    side's own tensor."""
+    rows, G = mask_rows(layout.topology), layout.group
+
+    def made(row: int, level: int, floating: torch.Tensor) -> torch.Tensor | None:
+        if not rows[row][level]:
+            return None
+        words = None if support is None else _solve_words(layout, level, row, support, B=B, H_w=H_w)
+        return pack_tokens(floating != 0) if words is None else words
+
+    write = tuple(made(G, level, floating) for level, floating in enumerate(write_levels))
+    read = tuple(tuple(write[level] if type(layout.heads[head][level]) is Tied
+                       else made(head, level, floating[:, :, head::G]) for level, floating in enumerate(read_levels))
+                 for head in range(G))
+    return Masks(PREFILL, read, write)
 
 
-def _solve_words(layout: RouterLayout, index: int, side: int, support, *, B: int, H_w: int) -> torch.Tensor | None:
-    """The CUDA solve's own support words of ``side``'s level ``index`` as ``[B, H, ceil(T / 32), width]`` (``H`` the
-    side's heads; a free view of the write side's, whose stream axis is ``B * H_w``, ``H_w`` inner), or ``None`` where
-    the solve's words do not cover the side's every head: a level no solve wrote words for, a read level whose heads
-    are not all tied (the write side's words, each write head's for its ``G`` query heads) or all untied with words."""
+def _solve_words(layout: RouterLayout, index: int, row: int, support, *, B: int, H_w: int) -> torch.Tensor | None:
+    """The CUDA solve's own support words of row ``row``'s level ``index`` (read head ``row`` below ``G``, the write side
+    at ``G``) as ``[B, H_w, ceil(T / 32), width]``, or ``None`` where no solve wrote words for it. The write side's are a
+    free view of its plane, whose stream axis is ``B * H_w``; an untied read head's its heads of the read plane, whose
+    stream axis is ``B * H_w * G`` with ``G`` inner (query head ``w * G + g``)."""
     write_support, read_support = support
     width, group = layout.widths[index], layout.group
 
     def words(plane: torch.Tensor, heads: int, offset: int) -> torch.Tensor:
         return plane.view(B, heads, plane.shape[1], -1)[..., offset:offset + width]
 
-    write_offset = layout.write_support_offsets[index]
-    if side == 1:
-        return None if write_offset < 0 else words(write_support, H_w, write_offset)
-    entries = tuple(heads[index] for heads in layout.heads)
-    if all(type(entry) is Tied for entry in entries):
-        if write_offset < 0:
-            return None
-        written = words(write_support, H_w, write_offset)
-        return written.unsqueeze(2).expand(B, H_w, group, *written.shape[2:]).reshape(B, H_w * group, *written.shape[2:])
-    read_offset = layout.read_support_offsets[index]
-    if read_offset >= 0 and all(type(entry) is not Tied and entry.can_zero for entry in entries):
-        return words(read_support, H_w * group, read_offset)
-    return None
+    if row == group:
+        offset = layout.write_support_offsets[index]
+        return None if offset < 0 else words(write_support, H_w, offset)
+    offset = layout.read_support_offsets[index]
+    if offset < 0:
+        return None
+    return words(read_support, H_w * group, offset)[:, row::group].contiguous()
 
 
 def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int]:

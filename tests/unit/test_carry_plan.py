@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/internals/carry_plan/carry_plan.md): its workspace's layout on the host, no GPU (`plan_tool
 --carry-plan`, the header's `carry_plan_layout`), and on a card the launch itself: the record is the host's search of the same cell (`plan_tool --carry-carve`,
-the same work function), every range word is the OR of its range's mask words at the record's tile, the flag words are left zero, a second call over the same
+the same work function, the read heads' densities their mean), every range word is the OR of its range's mask words at the record's tile (a read
+head's its own, an absent head's every token live), the flag words are left zero, a second call over the same
 workspace writes the same, and the op refuses a call outside its contract by name.
 
 Symbols: ``w`` a level's digits, ``t`` a tile's extent on it, ``words`` a range's token words (the call's rounded up to whole windows), ``G`` the read
@@ -80,32 +81,40 @@ def test_the_devices_search_takes_its_output_line_from_its_read_tile_as_the_host
 
 
 # ------------------------------------------------------------------------------------------------ on a card
-def _cell(widths, write, read, G, tokens, seed=0):
-    """A call's masks and density: a level-side `s` has a mask of each bit live at 4 / w (the density byte 1024 / w - 1), a `d` one none (255)."""
+def _words(bits: torch.Tensor) -> torch.Tensor:
+    word = (bits.to(torch.int64) << torch.arange(32)).sum(-1)
+    return word.where(word < 2**31, word - 2**32).to(torch.int32)
+
+
+def _cell(widths, write, read, tokens, seed=0):
+    """A call's masks and density, ``read`` a kinds string a read head: a (head, level) `s` has a mask of each bit live at 4 / w (the density byte
+    1024 / w - 1), a `d` one none (255)."""
     gen = torch.Generator().manual_seed(seed)
     words = -(-tokens // 32)
-    sides = []
-    density = torch.empty(2, len(widths), dtype=torch.uint8)
-    for side, (kinds, heads) in enumerate(((read, G), (write, 1))):
+    rows = []
+    density = torch.empty(len(read) + 1, len(widths), dtype=torch.uint8)
+    for row, kinds in enumerate((*read, write)):
         level_masks = []
         for level, (w, kind) in enumerate(zip(widths, kinds)):
             if kind == "d":
                 level_masks.append(None)
-                density[side, level] = 255
+                density[row, level] = 255
                 continue
-            p = 4 / w
-            bits = torch.rand(1, heads, words, w, 32, generator=gen) < p
-            word = (bits.to(torch.int64) << torch.arange(32)).sum(-1)
-            level_masks.append(word.to(torch.int64).where(word < 2**31, word - 2**32).to(torch.int32).cuda())
-            density[side, level] = 1024 // w - 1
-        sides.append(tuple(level_masks))
-    return Masks(PREFILL, sides[0], sides[1]), density.cuda()
+            bits = torch.rand(1, 1, words, w, 32, generator=gen) < 4 / w
+            level_masks.append(_words(bits).cuda())
+            density[row, level] = 1024 // w - 1
+        rows.append(tuple(level_masks))
+    return Masks(PREFILL, tuple(rows[:-1]), rows[-1]), density.cuda()
 
 
 def _host_search(widths, density, inner, G, tokens, dv):
+    """The host's search of the cell the device builds: the write side's row, and the read heads' mean (G x window readers head-major; its sum in 256ths
+    divides by G at the cells below)."""
     j = lambda v: ",".join(map(str, v))  # noqa: E731
-    write = [int(b) + 1 for b in density[1].tolist()]
-    read = [int(b) + 1 for b in density[0].tolist()]
+    write = [int(b) + 1 for b in density[G].tolist()]
+    sums = [sum(int(density[g, level]) + 1 for g in range(G)) for level in range(len(widths))]
+    assert all(total % G == 0 for total in sums), "a cell whose read heads' mean is a whole 256th"
+    read = [total // G for total in sums]
     budget = 2 * 128 * 128 // dv
     spec = f"{j(widths)}/{j(write)}/{j(read)}/{G},{tokens},{dv},{budget},{dv},1,{inner}/3,0,0,{budget // 2}"
     run = subprocess.run([str(TOOL), "--carry-carve", spec], capture_output=True, text=True, timeout=120)
@@ -113,43 +122,63 @@ def _host_search(widths, density, inner, G, tokens, dv):
     return json.loads(run.stdout)
 
 
-def _range_words(masks, plan, widths, heads, tokens, workspace, regions, words):
-    """Every range word of the workspace against the OR of its range's mask words."""
-    for side, name in enumerate(("read", "write")):
+def _side_words(masks, side, level, tokens, words, w):
+    """A side's mask words over its batch-heads ``[heads, words, w]``: the write side's, or each read head's in query-head order (one write head
+    here), an absent read head's every token live; None where the side has no mask on the level."""
+    rows = [masks.G] if side == 1 else list(range(masks.G))
+    if all(masks.entry(row, level) is None for row in rows):
+        return None
+    live = torch.zeros(words * 32, dtype=torch.bool)
+    live[:tokens] = True
+    dense = _words(live.view(words, 32)).unsqueeze(-1).expand(words, w)
+    return torch.stack([dense if masks.entry(row, level) is None else masks.entry(row, level).reshape(words, w).cpu() for row in rows])
+
+
+def _range_words(masks, plan, widths, tokens, workspace, regions, words):
+    """Every range word of the workspace against the OR of its range's mask words: a read head's its own, no OR across heads."""
+    for side in (0, 1):
         tile = plan["read_tile"] if side == 0 else plan["fold_tile"]
-        for level, mask in enumerate(getattr(masks, name)):
-            if mask is None:
+        for level, w in enumerate(widths):
+            want = _side_words(masks, side, level, tokens, -(-tokens // 32), w)
+            if want is None:
                 assert regions[side * 4 + level] == -1
                 continue
-            w, t = widths[level], tile[level]
-            want = mask.reshape(heads[side], -1, w // t, t).cpu()
-            ored = torch.zeros(heads[side], want.shape[1], w // t, dtype=torch.int32)
+            heads, t = want.shape[0], tile[level]
+            want = want.reshape(heads, -1, w // t, t)
+            ored = torch.zeros(heads, want.shape[1], w // t, dtype=torch.int32)
             for d in range(t):
                 ored |= want[..., d]
             at = regions[side * 4 + level]
-            got = workspace[at:at + heads[side] * (w // t) * words * 4].cpu().view(torch.int32).reshape(heads[side], w // t, words)
-            assert torch.equal(got[:, :, :ored.shape[1]], ored.permute(0, 2, 1)), (name, level)
+            got = workspace[at:at + heads * (w // t) * words * 4].cpu().view(torch.int32).reshape(heads, w // t, words)
+            assert torch.equal(got[:, :, :ored.shape[1]], ored.permute(0, 2, 1)), (side, level)
             assert int(got[:, :, ored.shape[1]:].abs().sum()) == 0
 
 
+def _present(masks):
+    return [(row * 4 + level, masks.entry(row, level)) for row in range(masks.G + 1) for level in range(len(masks.write))
+            if masks.entry(row, level) is not None]
+
+
 CELLS = [
-    ("design", [256, 256], "sd", "ds", 1, 65536, 64),
-    ("sparse, 8 read heads", [256, 256], "ss", "ss", 8, 65536, 64),
-    ("dense", [256, 256], "dd", "dd", 1, 65536, 64),
-    ("three levels", [64, 64, 16], "sss", "sss", 1, 65536, 64),
-    ("four levels of 16, a short call", [16, 16, 16, 16], "sddd", "dsdd", 1, 3000, 64),
-    ("the design at d_v 32", [256, 256], "sd", "ds", 1, 65536, 32),
-    ("one level", [256], "s", "s", 1, 4096, 64),
+    ("design", [256, 256], "sd", ("ds",), 65536, 64),
+    ("sparse, 8 read heads", [256, 256], "ss", ("ss",) * 8, 65536, 64),
+    ("two read heads, one dense on a level", [256, 256], "sd", ("ds", "dd"), 65536, 64),
+    ("dense", [256, 256], "dd", ("dd",), 65536, 64),
+    ("three levels", [64, 64, 16], "sss", ("sss",), 65536, 64),
+    ("four levels of 16, a short call", [16, 16, 16, 16], "sddd", ("dsdd",), 3000, 64),
+    ("the design at d_v 32", [256, 256], "sd", ("ds",), 65536, 32),
+    ("one level", [256], "s", ("s",), 4096, 64),
 ]
 
 
 @pytest.mark.cuda
-@pytest.mark.parametrize("name, widths, write, read, G, tokens, dv", CELLS, ids=[c[0] for c in CELLS])
+@pytest.mark.parametrize("name, widths, write, read, tokens, dv", CELLS, ids=[c[0] for c in CELLS])
 @pytest.mark.parametrize("writers", [-1, 1])
-def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, widths, write, read, G, tokens, dv, writers):
+def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, widths, write, read, tokens, dv, writers):
     from fsla.ops.carry_plan import plan_carry, read_plan
 
-    masks, density = _cell(widths, write, read, G, tokens)
+    G = len(read)
+    masks, density = _cell(widths, write, read, tokens)
     inner = len(widths) - 1
     workspace = plan_carry(masks, density, widths, (G, 1), tokens, inner, dv)
     torch.cuda.synchronize()
@@ -159,14 +188,15 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
         want["box"], want["fold_box"], want["fold_tile"], want["read_tile"])
     assert plan["stream"] == want["binding"] and abs(plan["cycles"] - want["cycles"]) <= 1e-9 * want["cycles"]
     assert (plan["kmax"], plan["f16"]) == (want["read"]["kmax"], want["read"]["f16"]) and (plan["levels"], plan["read_heads"]) == (len(widths), G)
-    masked = [sum(1 << l for l, k in enumerate(read) if k == "s"), sum(1 << l for l, k in enumerate(write) if k == "s")]
+    masked = [sum(1 << l for l in range(len(widths)) if any(kinds[l] == "s" for kinds in read)),
+              sum(1 << l for l, k in enumerate(write) if k == "s")]
     layout = _layout(widths, masked, [G, 1], tokens)
-    _range_words(masks, plan, widths, (G, 1), tokens, workspace, layout["regions"], layout["words"])
+    _range_words(masks, plan, widths, tokens, workspace, layout["regions"], layout["words"])
     # the flag words are left zero, so the next call over the same workspace needs no reset, and writes the same at any count of writers
     assert int(workspace[128:136].abs().sum()) == 0
     again = workspace.clone()
     from fsla.ops._ext import extension
-    present = [(s * 4 + l, m) for s, n in enumerate(("read", "write")) for l, m in enumerate(getattr(masks, n)) if m is not None]
+    present = _present(masks)
     extension().carry_plan([m for _, m in present], [s for s, _ in present], widths, [G, 1], tokens, inner, dv, writers, density, again)
     torch.cuda.synchronize()
     assert torch.equal(again, workspace)
@@ -182,9 +212,9 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
 def test_a_call_outside_the_launchs_contract_is_refused_by_name(change, match):
     from fsla.ops._ext import extension
 
-    masks, density = _cell([256, 256], "sd", "ds", 1, 4096)
+    masks, density = _cell([256, 256], "sd", ("ds",), 4096)
     call = dict(widths=[256, 256], heads=[1, 1], tokens=4096, inner=1, dv=64) | change
-    present = [(s * 4 + l, m) for s, n in enumerate(("read", "write")) for l, m in enumerate(getattr(masks, n)) if m is not None]
+    present = _present(masks)
     workspace = torch.zeros(1 << 22, dtype=torch.uint8, device="cuda")
     with pytest.raises(RuntimeError, match=match):
         extension().carry_plan([m for _, m in present], [s for s, _ in present], call["widths"], call["heads"], call["tokens"], call["inner"],

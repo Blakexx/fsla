@@ -47,7 +47,7 @@ readout is the only normalization the family has.
 **The operands are the bundle's internal format** ([`api.md`
  §2.1](api.md#21-the-bundle-is-the-contract-and-it-is-the-internal-format)): every routing level's rows, dense or
 sparse, are u8 digits unit-max against the row's fp32 maximum, a zero a zero, and each token's values are raw bf16,
-`v_proj`'s output with no scale (CONSTITUTION §R17, §R23; NOT BUILT: the `VALUES` form still scales them). Nothing floating but those values is stored between
+`v_proj`'s output with no scale (CONSTITUTION §R17, §R23). Nothing floating but those values is stored between
 the producer and the kernels. THE ORDER OF A PLANE'S BYTES FOLLOWS ITS READERS' MEASURED ACCESS (Blake, 2026-11-13):
 the producer writes each plane in the layout its readers' cheapest access wants. On hopper a level's rows are
 TILE-MAJOR -- a tile of 64 tokens its 16-digit blocks one after another, each block a token's 16 bytes a line, the
@@ -407,7 +407,7 @@ Each row is the form a kernel's design starts from; a kernel's schedule is desig
 | the page's planes and its codec | [`internals/common/state_page.md`](internals/common/state_page.md) |
 | the carve: the box and the operation plans | [`internals/engine/rules.md#carve`](internals/engine/rules.md#carve) |
 | the host order of a call | [`internals/engine/prefill_call.md`](internals/engine/prefill_call.md), [`internals/engine/decode_step.md`](internals/engine/decode_step.md) |
-| the digits and the row alignment law | [`internals/facts/liveness_contract.md`](internals/facts/liveness_contract.md) |
+| the digits and the rows' layout | [`internals/facts/liveness_contract.md`](internals/facts/liveness_contract.md) |
 | decode: the step, the walk, capture | [`internals/decode/decode.md`](internals/decode/decode.md), [`internals/decode/decode_floor.md`](internals/decode/decode_floor.md) |
 | the segments of a long prefill: the plan and the handles | [`internals/common/plan/segments.md`](internals/common/plan/segments.md), [`api.md`](api.md) section 4.2 |
 | the entmax solves | [`internals/entmax/entmax.md`](internals/entmax/entmax.md), [`internals/entmax/factor.md`](internals/entmax/factor.md) |

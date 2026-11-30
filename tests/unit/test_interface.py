@@ -24,7 +24,6 @@ from conftest import build_layer
 import fsla
 from fsla.engine.rules import envelope
 from fsla.interface import BackwardNotImplemented, requires_backward
-from fsla.routing import quant
 
 # --- the predicate -----------------------------------------------------------
 
@@ -86,8 +85,8 @@ def test_a_grad_bearing_prefill_is_refused_loudly():
     must RAISE, by name, before any launch -- never sever the graph silently (the layer-dispatch autograd gap).
     The same bundle without a gradient is refused by the envelope's device clause, the CPU operands' (the descriptor's device clause)."""
     v, routes, masks, density = _tiny_routing(requires_grad=True)
-    values = quant.ScaledBlock.quantize(v, quant.VALUES)
-    assert requires_backward(*values.tensors(), *routes.tensors()) is True
+    values = v
+    assert requires_backward(values, *routes.tensors()) is True
     with pytest.raises(BackwardNotImplemented, match="has no reverse pass"):
         fsla.prefill(routes, values, masks, density)
     with torch.no_grad(), pytest.raises(NotImplementedError, match="CUDA kernel"):

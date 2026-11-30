@@ -3,8 +3,8 @@
 """THE PREFILL'S DENSITY (docs/api.md section 2.6): the helpers that build it against a brute-force count in integers, the call's refusals by their
 words, and that it changes no defined result. No device.
 
-Symbols: ``B`` batch, ``T`` tokens, ``H`` heads, ``D`` levels, ``w`` a level's width; the density is a uint8 ``[2, D]``, row 0 the read side and row 1 the
-write side; a byte ``b`` is the share ``(b + 1) / 256``; with ``live`` a level's live (token, digit) pairs and ``total`` all of them, ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``.
+Symbols: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``G = H / H_w`` read heads a write head, ``D`` levels, ``w`` a level's width;
+the density is a uint8 ``[1 + G, D]``, rows ``0 .. G - 1`` read head ``g`` and row ``G`` the write side; a byte ``b`` is the share ``(b + 1) / 256``; with ``live`` a level's live (token, digit) pairs and ``total`` all of them, ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``.
 """
 from __future__ import annotations
 
@@ -14,19 +14,14 @@ from conftest import build_layer
 
 import fsla
 from fsla.ops.naive import naive_fsla
-from fsla.routing import quant
 from fsla.routing.factors import RouteFactors
-from fsla.routing.masks import PREFILL, Masks, density_of_masks, masks_and_density, pack_tokens
+from fsla.routing.masks import PREFILL, Masks, density_of_masks, head_rows, masks_and_density, pack_tokens
 from fsla.routing.types import OpaqueActivation, Topology, entmax, softmax, tied
 
 
-def _values(v):
-    return quant.ScaledBlock.quantize(v, quant.VALUES)
-
-
-def _topology(widths):
-    """Opaque levels: every level-side may make zeros, so every level-side has its mask."""
-    return Topology.opaque(widths)
+def _topology(widths, read_heads=1):
+    """Opaque levels: every (head, level) may make zeros, so every one has its mask."""
+    return Topology.opaque(widths, read_heads)
 
 
 def _mixed_topology():
@@ -50,7 +45,8 @@ def _levels(gen, B, T, H, widths, keep):
 
 def _bundle(widths, B, T, H, H_w, keep, seed=5, topology=None):
     gen = torch.Generator().manual_seed(seed)
-    routes = RouteFactors.from_levels(_topology(widths) if topology is None else topology,_levels(gen, B, T, H, widths, keep), _levels(gen, B, T, H_w, widths, keep))
+    topology = _topology(widths, H // H_w) if topology is None else topology
+    routes = RouteFactors.from_levels(topology, _levels(gen, B, T, H, widths, keep), _levels(gen, B, T, H_w, widths, keep))
     return routes, gen
 
 
@@ -59,20 +55,20 @@ def _byte(live, total):
 
 
 def _brute_density(routes):
-    """The byte of each level's live ``(token, digit)`` pairs, counted one entry at a time over the rows, in integers."""
+    """The byte of each (head, level)'s live ``(token, digit)`` pairs, counted one entry at a time over its rows, in integers."""
     out = []
-    for side in ("read", "write"):
+    for head in range(routes.group + 1):
         row = []
         for level in range(routes.topology.D):
-            rows = routes.rows(level, side)
+            rows = head_rows(routes, head, level)
             row.append(_byte(sum(1 for entry in rows.reshape(-1).tolist() if entry != 0), rows.numel()))
         out.append(row)
     return torch.tensor(out, dtype=torch.uint8)
 
 
 def _masks_of(routes, read_live, write_live):
-    """PREFILL masks from one bool ``[B, T, H, w]`` a level and side, for a pattern the rows do not make."""
-    return Masks(PREFILL, tuple(pack_tokens(live) for live in read_live), tuple(pack_tokens(live) for live in write_live))
+    """PREFILL masks of one read head from one bool ``[B, T, H_w, w]`` a level and side, for a pattern the rows do not make."""
+    return Masks(PREFILL, (tuple(pack_tokens(live) for live in read_live),), tuple(pack_tokens(live) for live in write_live))
 
 
 def _one_of(total_tokens, live):
@@ -90,14 +86,14 @@ def test_the_helpers_equal_a_brute_force_count_and_the_masks_are_the_rows_nonzer
     routes, _ = _bundle(widths, B, T, H, H_w, keep=0.4)
     masks, density = masks_and_density(routes)
     want = _brute_density(routes)
-    assert density.dtype is torch.uint8 and tuple(density.shape) == (2, len(widths)) and density.device == routes.device
+    assert density.dtype is torch.uint8 and tuple(density.shape) == (H // H_w + 1, len(widths)) and density.device == routes.device
     torch.testing.assert_close(density, want, rtol=0, atol=0)
     torch.testing.assert_close(density_of_masks(routes, masks), want, rtol=0, atol=0)
     masks.check(routes)
     assert masks.consumer == PREFILL
-    for side in ("read", "write"):
+    for row in range(masks.G + 1):
         for level in range(len(widths)):
-            rows, words = routes.rows(level, side), masks.level(side, level)
+            rows, words = head_rows(routes, row, level), masks.entry(row, level)
             for b, t, h, d in [(0, 0, 0, 0), (B - 1, T - 1, rows.shape[2] - 1, rows.shape[3] - 1), (0, T // 2, 0, rows.shape[3] // 2)]:
                 bit = (int(words[b, h, t // 32, d]) >> (t % 32)) & 1
                 assert bit == int(rows[b, t, h, d] != 0), "a bit is 1 exactly where the row is not zero"
@@ -111,7 +107,7 @@ def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_is_one_in_256_the_
     _, density = masks_and_density(dead)
     assert torch.equal(density, torch.zeros(2, 2, dtype=torch.uint8))
     #: bits past T are not tokens: a word set whole counts only the T tokens it holds
-    whole = Masks(PREFILL, tuple(torch.full_like(m, -1) for m in masks_and_density(routes)[0].read),
+    whole = Masks(PREFILL, tuple(tuple(torch.full_like(m, -1) for m in head) for head in masks_and_density(routes)[0].read),
                   tuple(torch.zeros_like(m) for m in masks_and_density(routes)[0].write))
     assert torch.equal(density_of_masks(routes, whole), torch.tensor([[255, 255], [0, 0]], dtype=torch.uint8))
 
@@ -131,7 +127,7 @@ def test_a_half_rounds_up_and_just_below_a_half_rounds_down():
 def test_the_density_of_masks_a_caller_has_is_the_set_bits_not_the_rows():
     """A bit of 1 over a zero row is allowed (it guarantees nothing) and counts: the density is of the masks."""
     routes, _ = _bundle((4,), 1, 40, 1, 1, keep=0.25)
-    widened = Masks(PREFILL, (torch.full_like(masks_and_density(routes)[0].read[0], -1),), masks_and_density(routes)[0].write)
+    widened = Masks(PREFILL, ((torch.full_like(masks_and_density(routes)[0].read[0][0], -1),),), masks_and_density(routes)[0].write)
     assert int(density_of_masks(routes, widened)[0, 0]) == 255
     assert int(masks_and_density(routes)[1][0, 0]) < 255
 
@@ -139,8 +135,8 @@ def test_the_density_of_masks_a_caller_has_is_the_set_bits_not_the_rows():
 def test_the_density_of_masks_refuses_masks_that_do_not_fit_the_bundle():
     routes, _ = _bundle((4, 8), 1, 40, 1, 1, keep=0.5)
     masks, _ = masks_and_density(routes)
-    short = Masks(PREFILL, (masks.read[0][:, :, :1], *masks.read[1:]), masks.write)
-    with pytest.raises(ValueError, match=r"Masks.read\[0\] \(prefill layout\)"):
+    short = Masks(PREFILL, ((masks.read[0][0][:, :, :1], *masks.read[0][1:]),), masks.write)
+    with pytest.raises(ValueError, match=r"Masks.read\[0\]\[0\] \(prefill layout\)"):
         density_of_masks(routes, short)
 
 
@@ -149,7 +145,7 @@ def test_the_density_of_masks_refuses_masks_that_do_not_fit_the_bundle():
 
 def _call_operands(T=40):
     routes, gen = _bundle((4, 8), 1, T, 2, 2, keep=0.5)
-    values = _values(torch.randn(1, T, 2, 8, generator=gen))
+    values = torch.randn(1, T, 2, 8, generator=gen)
     masks, density = masks_and_density(routes)
     return routes, values, masks, density
 
@@ -161,10 +157,10 @@ def test_a_missing_density_is_refused():
 
 
 @pytest.mark.parametrize(("make", "error", "words"), [
-    (lambda D: [[255] * D, [255] * D], TypeError, r"`density` is a uint8 torch.Tensor \[2, D\], got list"),
-    (lambda D: torch.ones(3, D, dtype=torch.uint8), ValueError, r"`density` is \[2, D\] with D=2 .*got \(3, 2\)"),
-    (lambda D: torch.ones(2, D + 1, dtype=torch.uint8), ValueError, r"`density` is \[2, D\] with D=2 .*got \(2, 3\)"),
-    (lambda D: torch.ones(D, dtype=torch.uint8), ValueError, r"`density` is \[2, D\] with D=2 .*got \(2,\)"),
+    (lambda D: [[255] * D, [255] * D], TypeError, r"`density` is a uint8 torch.Tensor \[1 \+ G, D\], got list"),
+    (lambda D: torch.ones(3, D, dtype=torch.uint8), ValueError, r"`density` is \[1 \+ G, D\]=\(2, 2\) .*got \(3, 2\)"),
+    (lambda D: torch.ones(2, D + 1, dtype=torch.uint8), ValueError, r"`density` is \[1 \+ G, D\]=\(2, 2\) .*got \(2, 3\)"),
+    (lambda D: torch.ones(D, dtype=torch.uint8), ValueError, r"`density` is \[1 \+ G, D\]=\(2, 2\) .*got \(2,\)"),
     (lambda D: torch.ones(2, D), ValueError, r"`density` is a uint8 tensor .*got torch.float32"),
     (lambda D: torch.ones(2, D, dtype=torch.float64), ValueError, r"`density` is a uint8 tensor .*got torch.float64"),
     (lambda D: torch.ones(2, D, dtype=torch.int32), ValueError, r"`density` is a uint8 tensor .*got torch.int32"),
@@ -196,8 +192,8 @@ def test_the_reference_result_does_not_change_with_the_density():
     routes, gen = _bundle((4, 8), 1, 37, 2, 2, keep=0.3)
     v = torch.randn(1, 37, 2, 3, generator=gen, dtype=torch.float64)
     sparse, sparse_density = masks_and_density(routes)
-    full = Masks(PREFILL, tuple(pack_tokens(torch.ones_like(routes.rows(level, "read"), dtype=torch.bool)) for level in range(2)),
-                 tuple(pack_tokens(torch.ones_like(routes.rows(level, "write"), dtype=torch.bool)) for level in range(2)))
+    full = Masks(PREFILL, (tuple(pack_tokens(torch.ones_like(head_rows(routes, 0, level), dtype=torch.bool)) for level in range(2)),),
+                 tuple(pack_tokens(torch.ones_like(head_rows(routes, 1, level), dtype=torch.bool)) for level in range(2)))
     full_density = density_of_masks(routes, full)
     assert int(sparse_density.max()) < 128 and torch.equal(full_density, torch.full((2, 2), 255, dtype=torch.uint8))
     read, write = routes.dequantized()
@@ -210,7 +206,7 @@ def test_the_reference_result_does_not_change_with_the_density():
 
 
 def _absent(masks):
-    return tuple(tuple(m is None for m in side) for side in (masks.read, masks.write))
+    return tuple(tuple(m is None for m in row) for row in (*masks.read, masks.write))
 
 
 def test_a_softmax_side_has_no_mask_and_the_byte_255_where_an_entmax_side_and_an_opaque_level_keep_their_masks():
@@ -227,19 +223,18 @@ def test_a_softmax_side_has_no_mask_and_the_byte_255_where_an_entmax_side_and_an
     torch.testing.assert_close(density, want, rtol=0, atol=0)
     torch.testing.assert_close(density_of_masks(routes, masks), want, rtol=0, atol=0)
     assert int(want[0, 1]) < 255, "the present sides are counted from their bits"
-    for side, level in ((0, 0), (1, 1)):
-        side_name = ("read", "write")[side]
-        live = masks.live(routes, side_name, level)
-        assert live.dtype is torch.bool and tuple(live.shape) == tuple(routes.rows(level, side_name).shape) and bool(live.all())
+    for row, level in ((0, 0), (1, 1)):
+        live = masks.live(routes, row, level)
+        assert live.dtype is torch.bool and tuple(live.shape) == tuple(head_rows(routes, row, level).shape) and bool(live.all())
         with pytest.raises(ValueError, match="is absent"):
-            masks.bits(side_name, level, routes.tokens, routes.rows(level, side_name).shape[-1])
+            masks.bits(row, level, routes.tokens)
     assert len(masks.tensors()) == 4
 
 
 def test_an_all_softmax_bundle_has_every_prefill_entry_absent_and_every_byte_255():
     routes, _ = _bundle((4, 8), 1, 40, 2, 2, keep=0.3, topology=_softmax_topology((4, 8)))
     masks, density = masks_and_density(routes)
-    assert masks.read == (None, None) and masks.write == (None, None) and masks.tensors() == ()
+    assert masks.read == ((None, None),) and masks.write == (None, None) and masks.tensors() == ()
     assert torch.equal(density, torch.full((2, 2), 255, dtype=torch.uint8))
     assert torch.equal(density_of_masks(routes, masks), density)
     masks.check(routes)
@@ -251,11 +246,11 @@ def test_the_oracle_with_an_absent_entry_equals_the_oracle_with_an_all_ones_mask
     v = torch.randn(1, 37, 2, 3, generator=gen, dtype=torch.float64)
     masks, _ = masks_and_density(routes)
 
-    def ones(side, level):
-        return pack_tokens(torch.ones_like(routes.rows(level, side), dtype=torch.bool))
+    def ones(row, level):
+        return pack_tokens(torch.ones_like(head_rows(routes, row, level), dtype=torch.bool))
 
-    filled = Masks(PREFILL, tuple(ones("read", i) if m is None else m for i, m in enumerate(masks.read)),
-                   tuple(ones("write", i) if m is None else m for i, m in enumerate(masks.write)))
+    filled = Masks(PREFILL, tuple(tuple(ones(g, i) if m is None else m for i, m in enumerate(head)) for g, head in enumerate(masks.read)),
+                   tuple(ones(masks.G, i) if m is None else m for i, m in enumerate(masks.write)))
     read, write = routes.dequantized()
     absent_result = naive_fsla(v, read, write, topology, None, masks=masks)[0]
     filled_result = naive_fsla(v, read, write, topology, None, masks=filled)[0]
@@ -272,9 +267,9 @@ def test_a_bundle_for_the_decode_step_is_refused_by_its_words():
 def test_the_call_accepts_a_bundle_with_absent_entries_and_reads_no_density_value():
     """The call validates the absent entries' bundle and meets the built envelope's refusal, whatever bytes the density holds."""
     routes, gen = _bundle((4, 8, 4), 1, 40, 2, 2, keep=0.5, topology=_mixed_topology())
-    values = _values(torch.randn(1, 40, 2, 8, generator=gen))
+    values = torch.randn(1, 40, 2, 8, generator=gen)
     masks, density = masks_and_density(routes)
-    assert any(entry is None for entry in (*masks.read, *masks.write))
+    assert any(entry is None for entry in (*masks.read[0], *masks.write))
     for given in (density, torch.zeros_like(density)):
         with torch.no_grad(), pytest.raises(NotImplementedError, match="CUDA kernel"):
             fsla.prefill(routes, values, masks, given)
@@ -287,15 +282,14 @@ def test_the_prefill_producer_makes_a_mask_for_a_side_that_can_make_zeros_and_no
     layer = build_layer(hidden_size=32, num_heads=2, d_v=32, widths=(16, 16), routing=mixed)
     routes, _values, masks, density = layer._produce(torch.randn(2, 40, 32, dtype=torch.float64))
     masks.check(routes)
-    assert masks.read[0] is None and masks.write[0] is not None and masks.read[1] is not None and masks.write[1] is not None
+    assert masks.read[0][0] is None and masks.write[0] is not None and masks.read[0][1] is masks.write[1] is not None
     assert int(density[0, 0]) == 255
     assert torch.equal(density, density_of_masks(routes, masks))
 
 
-def test_a_grouped_read_level_has_its_mask_where_any_read_head_can_make_zeros():
-    """THE OP'S CONTRACT TODAY, one read mask a level over every query head: a level whose read heads differ -- one
-    entmax, one softmax -- has its mask, the dense head's bits its own rows' (so the guarantee holds), and the density's
-    read byte counts every query head; a level no head of which can make zeros has none."""
+def test_each_read_head_has_its_own_mask_a_tied_one_the_write_sides():
+    """ONE MASK A (HEAD, LEVEL): read heads that differ -- one entmax, one softmax -- each have their own entry, the softmax head's
+    absent (255); a tied head's entry is the write side's own tensor; each head's density byte counts its own query heads."""
     from fsla import FSLA, Routing
 
     routing = Routing(topology=(16, 16), write=(softmax(), entmax(1.5)),
@@ -303,11 +297,12 @@ def test_a_grouped_read_level_has_its_mask_where_any_read_head_can_make_zeros():
     layer = FSLA(routing, hidden_size=32, num_heads=2, d_v=32).double()
     routes, _values, masks, density = layer._produce(torch.randn(2, 40, 32, dtype=torch.float64))
     masks.check(routes)
-    assert masks.read[0] is not None and masks.write[0] is None
-    assert masks.read[1] is not None and masks.write[1] is not None
-    for level in range(2):
-        live = masks.live(routes, "read", level)
-        assert not ((routes.rows(level, "read") != 0) & ~live).any(), "a zero bit over a nonzero row, at some head"
-        assert not live.all(), "the sparse head's zeros are in the mask"
-    assert torch.equal(density, density_of_masks(routes, masks)) and int(density[1, 0]) == 255
-    assert int(density[0, 0]) < 255 and int(density[0, 1]) < 255, "each read byte counts the sparse head's zeros"
+    assert _absent(masks) == ((False, True), (True, False), (True, False))
+    assert masks.read[1][1] is masks.write[1]
+    for row in range(3):
+        for level in range(2):
+            live = masks.live(routes, row, level)
+            assert not ((head_rows(routes, row, level) != 0) & ~live).any(), "a zero bit over a nonzero row"
+    assert torch.equal(density, density_of_masks(routes, masks)) and tuple(density.shape) == (3, 2)
+    assert [int(density[0, 1]), int(density[1, 0]), int(density[2, 0])] == [255, 255, 255]
+    assert int(density[0, 0]) < 255 and int(density[1, 1]) == int(density[2, 1]) < 255, "a tied head's byte is the write side's"

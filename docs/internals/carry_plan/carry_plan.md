@@ -19,10 +19,10 @@ call path launches it yet (`fsla.ops.prefill.prefill` refuses by name).
 ## <a id="entry"></a>The entry
 
 `fsla::carry_plan(masks, slots, widths, heads, tokens, inner, dv, writers, density, workspace)`: the masks present and each one's slot
-(`side * 4 + level`, the read side first), the levels' digits, each side's batch-heads (the read side's first; 1 to 8 read heads a write head), the tokens a
+(`row * 4 + level`: read head `g`'s row `g`, the write side's `G`; one mask a (head, level), a tied head's the write side's tensor), the levels' digits, each side's batch-heads (the read side's first; 1 to 8 read heads a write head), the tokens a
 head, the state's storage-innermost level (0-based), the arm's channel share (8, 16, 32 or 64: the host's, `prefill_channel_share`,
-[`../common/plan/prefill_launch.md`](../common/plan/prefill_launch.md#arm)), the writers (-1 the default) and the density (`uint8 [2, D]`, read on the
-device only). Each is checked by name: a mask is int32 `[B, H, ceil(T / 32), w]`, its batch-heads its side's, fewer than 2^31 words; the workspace is
+[`../common/plan/prefill_launch.md`](../common/plan/prefill_launch.md#arm)), the writers (-1 the default) and the density (`uint8 [1 + G, D]`, read on the
+device only). Each is checked by name: a mask is int32 `[B, H_w, ceil(T / 32), w]`, its batch-heads the write side's, fewer than 2^31 words; the workspace is
 uint8, 16-byte aligned and at least `fsla::carry_plan_bytes(widths, masked, heads, tokens, device)` long, the layout's
 ([`../common/plan/carry_plan.md`](../common/plan/carry_plan.md#layout)); the card has a window. The launch's facts (`args_of`) are the call's shape's
 alone: the host reads no density (R24), so the codes and the boxes are counted on a cell of whole densities, and the search's shared part is laid out
