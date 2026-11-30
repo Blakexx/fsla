@@ -49,14 +49,6 @@ namespace lab {
 
 // ------------------------------------------------------------------------------------------------- device
 
-//: THE PRODUCTION CONTROL ATOMS, included not copied (`tools/lab.py` puts `csrc/fsla/src` on the include path): a branch
-//: on a per-thread value is serialized, so a switch over a CTA-uniform value is `uniform_switch<N>(v, body)`
-//: (`common/structure_switch.cuh`), a warp's index as a value ptxas knows uniform is `uniform_warp<Warps>()`, and a
-//: value made opaque at its use is `opaque(v)` (`common/atoms/warp.cuh`, docs/internals/common/atoms/warp.md)
-using denseref::ops::opaque;
-using denseref::ops::uniform_warp;
-using fsla::uniform_switch;
-
 //: THE WARP'S INDEX as the thread index shifted: PER-THREAD to ptxas's analysis, which `uniform_warp` is not -- a loop
 //: or switch bounded by this one is divergent. Kept beside `uniform_warp` because it differs in meaning; a kernel that
 //: branches on the warp calls `uniform_warp`
@@ -144,22 +136,7 @@ __device__ __forceinline__ uint32_t smem(const void* p) {
   return static_cast<uint32_t>(__cvta_generic_to_shared(p));
 }
 
-//: `v` HELD in a register across the loops that use it: an empty asm hides its derivation, so ptxas cannot
-//: rematerialize it (a lane's constants otherwise come back from `S2R` and their arithmetic at every use). Kept beside
-//: the production `opaque`, which differs in meaning: `held` emits no instruction (an empty `asm volatile`, value in and
-//: out) and takes 32 or 64 bits unsigned, `opaque` is a `mov.b32` of an `int` formed at its use
-__device__ __forceinline__ uint32_t held(uint32_t v) {
-  asm volatile("" : "+r"(v));
-  return v;
-}
-
-//: the same for a 64-bit value (a wgmma operand descriptor)
-__device__ __forceinline__ uint64_t held(uint64_t v) {
-  asm volatile("" : "+l"(v));
-  return v;
-}
-
-//: THE ASYNCHRONOUS COPIES (`cp.async`, sm_80+) as `ops.cuh` spells them: 16 bytes bypassing L1, or 4 through it; a
+//: THE ASYNCHRONOUS COPIES (`cp.async`, sm_80+) as `ops.cuh` spells them: 16 bytes bypassing L1; a
 //: group committed and waited, or an mbarrier arrival when all of the thread's prior copies land.
 __device__ __forceinline__ void cp_async16(uint32_t dst, const void* src) {
   asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" ::"r"(dst), "l"(src));

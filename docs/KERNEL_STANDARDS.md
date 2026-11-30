@@ -882,7 +882,7 @@ method is a procedure with a gate, not a memory.
    into a warp's heads -- in bounds, so memcheck passed, and even a zero atomic add is a read-modify-write that raced
    the next window's copy -- and the corrupted counts were measured as a form's cost; its exact check fails on it.
 9. `[COMPILER]` WHAT PTXAS ADDS IS PREVENTED AT THE SOURCE (measured 2026-10-11 in `read_image`, 13.2 -> 8.2
-   instructions an MMA): a lane's constants are held in registers (`lab::held`, an empty asm; ptxas otherwise
+   instructions an MMA): a lane's constants are held in registers (an empty `asm volatile`, the value in and out; ptxas otherwise
    re-derives them from `S2R` at every digit); every branch on loaded data is a vote (`__any_sync`), so ptxas sees it
    warp-uniform and puts no convergence barrier (BSSY/BSYNC, WARPSYNC, BRA.DIV) around the collectives it guards; a
    loop whose trip count is data is bottom-tested on a vote, its entry test outside it; a prefetch is issued
@@ -943,8 +943,8 @@ still read global memory is a named debt with what replaces it, and the list onl
 conversion unit in a step but a hopper one under item 6's amendment, so it names no such debt. A
 lab variant that keeps one on purpose declares STEP_XU or STEP_GLOBAL, and an instrument's probe declares it beside its
 source (§20).
-A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and (past the experiments recorded before the
-rule, its named debts) none without a check or a stated reason, and builds no MMA kernel without a budget or exemption.
+A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and none without a check or a stated
+reason, and builds no MMA kernel without a budget or exemption.
 Measured: `read_image` (sm_86, the branch's).
 
 ## <a id="s30"></a>§30 — SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION (law, 2026-10-11, from Blake's "Should we create principles to ensure things are consistently designed to minimize bank conflicts always from ground up")

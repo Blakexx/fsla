@@ -173,9 +173,7 @@ the experiment's own source -- an experiment is
 refused by a row unless its header comment states a `TIMELINE:` -- each phase's stream, which load is a stage ahead of which use,
 the live registers -- and where its source has a warp collective after a conditional's `?` (`collective_selected`: only the lanes the condition
 takes reach a collective every lane must). Every kernel of an experiment, budgeted or exempt, is held to every hazard. An experiment that keeps a hazard on
-purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, and
-`carry_window`'s packed rows their steps in a loop, `wgmma_regs`'s narrowed forms their injected wait, `carry_token` and `carry_window` their waits
-straight after the group's steps). The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
+purpose declares its count in `main` with its reason. The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
 `step_port` and `step_work` over each region of a kernel) never refuse.
 
 <a id="ledger"></a>THE LEDGER OF THE TOOLKIT'S NOTICES (warpline's base ledger, `warpline/checker/base_ledger.py`), the default for every build, the lab's and the production gate's
@@ -410,7 +408,7 @@ the entries are the lab's own but in three places -- the sites `entry` and `exit
 named `... steps` is a warp's own steps, count 0; a copy's site is released by the copy, its one arrival not stamped, the copy its
 issue, declared by `Record::operation`; a named barrier's arrival is not stamped, declared by `Record::rendezvous` with the skew
 `kRendezvousSkew`, 128 cycles: a named barrier's warps are released by one event and each reads its clock after its
-`bar.sync` returns, so one phase's wait ends differ by the read's lag -- in `carry_window`'s one-CTA record (its traced rows) by at most 87 cycles,
+`bar.sync` returns, so one phase's wait ends differ by the read's lag -- in the carry lab's one-CTA record (`data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`, its traced rows) by at most 87 cycles,
 median 11, each at least 50 after the phase's last begin; 128 is the next power of two over that, not yet read from a
 full grid's record; any other's count is the warps that arrive at it), and the variant by `Record::variant`.
 
@@ -419,7 +417,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
 - THE PLAIN RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
-  `carry_token`, `carry_window`, `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
+  `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
@@ -442,28 +440,19 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * A shared-memory address, `smem`;
   the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
 * WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
-  `csrc/fsla/src` is on the lab's include path) and offers `opaque`, `uniform_warp<Warps>()` and `uniform_switch<N>(v, body)`
-  to the experiments under their production names: a branch on a per-thread value serializes, so a switch over a CTA-uniform
-  value goes through `uniform_switch`. Two lab helpers stay beside them because they differ in meaning: `lab::warp_id` is a
-  per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
-  (`opaque` is a `mov.b32` of an `int`).
+  `csrc/fsla/src` is on the lab's include path), which an experiment calls by their production names. `lab::warp_id` stays
+  beside `uniform_warp` because it differs in meaning: it is a per-thread value (`uniform_warp` is warp-uniform to ptxas).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
-* `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
-  coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
-  with one named group of waits and arrivals beside them): the lab's switch and its row's head over warpline's cursor, whose
+* `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's): the lab's switch and its row's head over warpline's cursor, whose
   `stamp` and `mark` are the instructions a stamp is. A `mark` is a stamp on BOTH clocks -- the stamp, then an entry of
   kind `kTime` whose clock word is the nanosecond timer's low word: one moment tied between the cycle counter and time
-  (the carry lab's traced rows mark each phase's start, and its coarse rows and its edges row the launch's entry and
-  exit; `lab trace` reads both, through warpline). A stamp always stamps: WHICH stamps a kernel takes is its
+  (`lab trace` reads both, through warpline). A stamp always stamps: WHICH stamps a kernel takes is its
   author's, by an ordinary condition around the call -- a compile-time one compiles the stamp to nothing, a run-time
-  branch costs more than the stamp it skips (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`) -- and `ON` false makes the whole recorder nothing (the carry lab's
-  traced rows are coarse, their phases' starts and the launch's two edges, and its `kFine` adds the rest and drops the edges, its kernels being at their
-  registers' limit; `kFine` alone is the edges row): `stamp(kind, site)` and `at(kind, bar)` (a barrier's site its
+  branch costs more than the stamp it skips (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`) -- and `ON` false makes the whole recorder nothing: `stamp(kind, site)` and `at(kind, bar)` (a barrier's site its
   shared address over 8, read against the CTA's base `close(base)` stores), a stamp the SM's clock's low word beside an
   event's (a kind of warpline's, `warpline/entry.hpp`, and a site), written by the warp's first lane, one predicated store a stamp to the warp's row in global memory, with no compiler
   barrier (a branch on the count would hold its loops' convergence); priced a stamp by the stamp-cost experiment
-  (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). Its cost is each traced row's window beside its untraced twin's
-  (`carry_window`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
+  (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). Its cost is each traced row's window beside its untraced twin's; `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
   WHAT THE LAB'S TRACED ROWS CARRY, AND WHY: a phase's start is a MARK -- on both clocks, the cycle counter tied to
   the nanosecond timer, so a stamp's cycles can be laid beside anything measured in time -- and a coarse row and an
   edges row carry THE LAUNCH'S TWO EDGES, each warp's entry and exit (a fine row holds none: its kernels are at their

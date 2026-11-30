@@ -13,9 +13,9 @@ ledger, and writes the record as a SAMPLE DIRECTORY (fsla-devtools' `store_step`
 record its question keys (`measure/data.py`'s `lab_semantics`), its traced rows and profiled launches the sample's parts,
 which the store step stores.
 
-    bazel build //measure/lab:add_rate.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
-    bazel build //measure/lab:add_rate.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
-    bazel run //measure/lab:add_rate.lab -- sass [KERNEL_REGEX] [--full]
+    bazel build //measure/lab:device_probe.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
+    bazel build //measure/lab:device_probe.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
+    bazel run //measure/lab:device_probe.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
     bazel run //tools:lab -- trace carry_plan [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
@@ -506,7 +506,7 @@ def notice_report(built: Built) -> list[str]:
             f"{row.text.replace(unplaced, '')} -- {row.reason}" for row, ns in found.values()]
 
 
-def held_rules(experiment: str) -> set[str]:
+def held_rules() -> set[str]:
     """The checker's rules every experiment is held to: every hazard."""
     return {"step_port", "step_work", "step_branches", "step_conversion", "step_global", "convergence_call", "loop_convergence",
             "load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "step_serialized", "accumulator_moved",
@@ -525,7 +525,7 @@ def checker_verdict(built: Built, expected: list[dict]) -> tuple[list[str], list
     kernels with tensor steps (demangled), which a bound declares of (`bound_failures`); and THE STATIC MANIFEST the judgment read
     (warpline's `warpline-manifest/1`, its file's text: `checked.manifest`), which the unit's check writes."""
     experiment = built.name
-    names = held_rules(experiment)
+    names = held_rules()
     kernels = model_of(built)
     path = experiments().get(experiment)
     reasons = declared_reasons(path.read_text()) if path else {}

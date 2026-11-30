@@ -14,10 +14,9 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
 | [`carry_supply`](carry_supply.md) | experiment |
 | [`carry_fold`](carry_fold.md) | experiment |
+| [`carry_read`](carry_read.md) | experiment |
 | [`carry_list`](carry_list.md) | experiment |
 | [`carry_fetch`](carry_fetch.md) | experiment |
-| [`carry_carve`](carry_carve.md) | what the carry's carve -- the planning launch's search, the work function's over every budget-filling box -- costs on the device once a call, in one CTA | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184046Z-772263-22500115`) | the carve ([`hopper-carry.md`](../architecture/hopper-carry.md#carve)), [`carry_work.md`](../internals/common/plan/carry_work.md#device) |
-| [`carry_plan`](carry_plan.md) | what the planning launch costs a call alone, and how much of it the carry sees launched dependent on it (eager, a graph, programmatic or plain) | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184120Z-011567-0540838d`; the narrow tiles' cut and the writers from the items since, their rows predicted) | the mask form ([`hopper-carry.md`](../architecture/hopper-carry.md#mask-pass)), [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget), [`carry_entry.md`](../internals/carry/carry_entry.md#prologue) |
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`decode_step`](decode_step.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |

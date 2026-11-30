@@ -1,18 +1,13 @@
 {"python": "3.11"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab"}
 {"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "18f176a2c37efd28", "target": "docs/KERNEL_STANDARDS.md#s26"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
-{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "d93053d64b84ba38", "target": "docs/internals/carry/carry_entry.md#prologue"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
 {"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_list.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_values.md"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "c28af09eb087b26c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "ca8fe07629b1511b", "target": "docs/internals/common/plan/carry_work.md#device"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "docs/lab/carry_carve.md"}
 {"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fetch.md"}

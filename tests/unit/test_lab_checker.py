@@ -215,7 +215,7 @@ def test_a_conflict_free_profile_passes_and_a_file_that_is_no_dump_is_named(tmp_
 
 def test_every_experiment_is_held_to_every_hazard():
     assert {"load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "wait_after_issue",
-            "loop_convergence"} <= lab.held_rules("an_experiment")
+            "loop_convergence"} <= lab.held_rules()
 
 
 @needs_checker
