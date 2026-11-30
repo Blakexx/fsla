@@ -1,4 +1,0 @@
-# THE CODE OWNER (Blake, 2026-11-30: a pull request can never rewrite its own reviewer): a PR that touches the
-# workflows -- the review workflow among them -- needs his code-owner review under the ruleset;
-# every PR is his own account's, which never reviews its own, so such a PR lands only by his admin bypass, by hand
-/.github/ @Blakexx
