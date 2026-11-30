@@ -17,7 +17,7 @@
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23a0da3420a43fbb", "target": "docs/api.md#head-major-scales"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "081875519d797756", "target": "docs/api.md#tile-major"}
+{"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "56dcb286092f1365", "target": "docs/api.md#tile-major"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "8e48cc0d2846886c", "target": "docs/api.md#training"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "97e23e6c61d36c17", "target": "docs/internals/produce/produce.md#budget"}
 {"pinned_at": "5abed0854211", "reviewed": true, "sha256": "14ca95279bb9a1e5", "target": "docs/internals/produce/produce.md#format"}
