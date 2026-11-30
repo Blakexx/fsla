@@ -11,9 +11,9 @@
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "081875519d797756", "target": "docs/api.md#tile-major"}
 {"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "ea40178f92381969", "target": "docs/api.md#training"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "f12d4ef2c373490f", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "1459bba86c706eec", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "c38b0c7dc67c494e", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "c35214d9ff37de27", "target": "docs/architecture/precision.md#quality"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9f2dbed769bcd379", "target": "docs/internals/common/plan/carry_plan.md#layout"}
@@ -31,7 +31,7 @@
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "docs/internals/padding.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0a3195d4f2894ea5", "target": "docs/internals/produce/produce.md#plan"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
-{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "934852c9b3fdfb0f", "target": "docs/internals/state.md#format"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "42da6470117ac9c5", "target": "docs/internals/state.md#format"}
 {"pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "bbf5bc7ad0476c06", "target": "docs/internals/state.md#interface"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "91a01d8ab8c181c0", "target": "docs/internals/state.md#view"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/intra_window.md"}
@@ -51,7 +51,7 @@
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "", "target": "fsla/layer.py"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/ops/carry.py"}
-{"pinned_at": "c98cbf59c46c", "reviewed": true, "sha256": "951bf5de449b1ffc", "target": "fsla/ops/carry.py::carry"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/ops/constants.py"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/ops/decode.py"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "12dc8c099b4857b7", "target": "fsla/ops/intra.py::VALUE_WIDTH"}

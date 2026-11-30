@@ -11,7 +11,7 @@
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/tools/lab/20261116T063015Z-02b8d046"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/tools/lab/20261117T233232Z-344f437c"}
 {"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "314ab4e67fed287e", "target": "docs/ARCHITECTURE.md#1-what-the-kernel-computes"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "ee71927efed4821f", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "2f2679c15dfb1e9f", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "a8995eb21ed3f7fb", "target": "docs/internals/LEARNINGS.md#lap-in-uniform"}
 {"pinned_at": "18aee859836d", "reviewed": true, "sha256": "", "target": "docs/internals/tools/carry_floor.md"}
 {"pinned_at": "8b1174b3fdcf", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}

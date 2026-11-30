@@ -4,8 +4,8 @@
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "46ea933ef4b7e091", "target": "csrc/fsla/src/carry/carry.cu::carry"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "24e165c65218db0a", "target": "docs/architecture/hopper-carry.md#d-v"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "cc9c9074e12195fc", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "c6fe7908f7811e03", "target": "docs/internals/carry/carry.md#refusals"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "2a256ac257a6ef7e", "target": "docs/internals/carry/carry_entry.md#args"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}

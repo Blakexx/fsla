@@ -8,8 +8,8 @@
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "93b45739872f3108", "target": "csrc/fsla/src/common/atoms/tensor.cuh::steps_fence"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "a5aee51e2b1f7112", "target": "docs/internals/carry/carry_fold.md#steps"}
-{"pinned_at": "c3df08bc6eeb", "reviewed": true, "sha256": "aab18ff9cfb87eb3", "target": "docs/internals/carry/carry_read.md#steps"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "cfdac9aaec8bbfab", "target": "docs/internals/carry/carry_fold.md#steps"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6de56d4341f08717", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "9280b4a455f3dc14", "target": "docs/internals/carry/carry_values.md#copies"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "a7530e5eb23c2015", "target": "docs/internals/common/atoms/copy.md#stage-box"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}

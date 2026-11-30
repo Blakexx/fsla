@@ -8,9 +8,9 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "fe0b21547db0c107", "target": "docs/KERNEL_STANDARDS.md#s32"}
 {"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "389cc004da881158", "target": "docs/api.md#simplex"}
-{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "62e13aaf532c04de", "target": "docs/architecture/hopper-carry.md#den"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6a1f7f6c5ee206a0", "target": "docs/architecture/hopper-carry.md#den"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "79543f276c16b265", "target": "docs/architecture/hopper-carry.md#no-ping-pong"}
-{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "f12d4ef2c373490f", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "91d47e66fd36f0f1", "target": "docs/architecture/hopper-carry.md#the-order-of-the-build"}
 {"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "50d4f13d274c3f1b", "target": "docs/architecture/hopper-intra.md#contract"}

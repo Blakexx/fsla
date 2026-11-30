@@ -128,9 +128,17 @@ then the fold of the window's writes into the state.
 - <a id="d-v"></a>THE VALUE WIDTH IS ON N (the owner's side note of 2026-11-29): with the values on B the channels are
   the step's N, whose granule is 8, so `d_v` is any multiple of 8 -- no 64-channel value tile and no zeroed channels
   -- and the box grows as `d_v` falls (at `d_v` 32 twice the leaves at the same 128 accumulator registers). DESK
-  MODEL: at `d_v` 32 a step is `m64n32k16`, 24 cycles. OPEN: a `d_v` above 64 (the 2026-11-25 ruling carves a wider value
-  across CTAs of 64 channels; the leaf budget over `d_v` would hold it in one CTA with fewer leaves) -- the owner's to
-  settle. NOT BUILT: the code's CTA takes 64 channels (`kChannels`).
+  MODEL: at `d_v` 32 a step is `m64n32k16`, 24 cycles. <a id="channel-share"></a>A CTA'S CHANNEL SHARE IS AT MOST 64 TO START (RULED
+  2026-11-30; Blake: "dv 128 why cant planner pick it in the right cases, anyway 64 max dv per cta is fine initially"): a head with
+  `d_v` above 64 runs as slices of 64 channels, and the carve's share axis searches shares of at most 64. A 128-channel arm
+  (`m64n128`, 256 leaves) is a later compiled form the planner then picks where it wins, once a register split and its shared memory
+  fit. PRICED IN THE DESK MODEL (refine's square form, each share's best box, a write head's floor as its slices' sum): at `d_v` 64 the
+  64-channel share wins at all eleven desk cells (32 channels in two slices 1.16 to 2.40 times, 16 in four 1.90 to 4.68); at `d_v` 128
+  the 128-channel arm is 0.52 to 0.99 of two 64-channel slices at nine of the eleven and 1.43 times at the design cell, where the adds
+  bind -- a leaf's coefficients expanded once for twice the channels, the box half the leaves so a reader's adds come from twice the
+  boxes. What it would need: the readout's `m64n128` holds 64 sums a thread (about 112 registers against its 80, past the split), and a
+  fold slot's value rows double (16 KB more over the fold rings, against 225 of 227 KB). NOT BUILT: the code's CTA takes 64 channels
+  (`kChannels`), a head's other shares refused by name at the op's launch.
 
 ## The execution tile
 

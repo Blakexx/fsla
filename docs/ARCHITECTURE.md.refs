@@ -12,14 +12,14 @@
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/factored-representation.md"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "fd4f26f0816e", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "b58cbeb71421d51a", "target": "docs/architecture/hopper-carry.md#carve"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "282a422e6bcedce4", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "238aad2befd4a9a1", "target": "docs/architecture/hopper-carry.md#fold-operands"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "f12d4ef2c373490f", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "9da65ee6bdc5229a", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}
-{"pinned_at": "bdec31b7fba7", "reviewed": true, "sha256": "da06ccb49e94564d", "target": "docs/architecture/hopper-carry.md#today"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "ee71927efed4821f", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "7ad22b820b45ba36", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "2f2679c15dfb1e9f", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-intra.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
@@ -70,6 +70,7 @@
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "4d61eba9f71d116f", "target": "fsla/__init__.py::Routing"}
 {"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "", "target": "fsla/_state.py"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "141e19b97ca0e16b", "target": "fsla/_state.py::STATE_DTYPE"}
+{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
 {"pinned_at": "c0ad0f2926d0", "reviewed": true, "sha256": "", "target": "tools/carry_floor.py"}
