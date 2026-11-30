@@ -17,8 +17,8 @@
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
 {"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "4f02bcd0614ccbc3", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "4edb0028c2c1", "reviewed": true, "sha256": "f2a642a0c5348b19", "target": "docs/internals/tools/lab.md#trace"}
-{"pinned_at": "4edb0028c2c1", "reviewed": true, "sha256": "7955800a73174b0a", "target": "docs/internals/tools/lab.md#warpline"}
-{"pinned_at": "4edb0028c2c1", "reviewed": true, "sha256": "c77b2e617aac8fd0", "target": "docs/internals/tools/lab.md#warpline-run"}
+{"pinned_at": "504049161472", "reviewed": true, "sha256": "a1db0e75608f8a66", "target": "docs/internals/tools/lab.md#warpline"}
+{"pinned_at": "504049161472", "reviewed": true, "sha256": "e2a3fdaaa374ed36", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
 {"pinned_at": "16dbd09c76d7", "reviewed": true, "sha256": "", "target": "docs/internals/tools/pipe_counters.md"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "3dde0d2fb6d84b1f", "target": "docs/internals/tools/sass_gate.md#declarations"}

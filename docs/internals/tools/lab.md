@@ -417,7 +417,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
 - THE PLAIN RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
-  `decode_ring`) is `warpline run --stamps -o DIR -- <binary>
+  `carry_fold`, `carry_read`, `carry_skeleton`, `carry_supply`, `decode_ring`, `decode_step`, `produce_skeleton`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
@@ -439,9 +439,9 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   first start), the throughput when warps finish apart.
 * A shared-memory address, `smem`;
   the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
-* WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
-  `csrc/fsla/src` is on the lab's include path), which an experiment calls by their production names. `lab::warp_id` stays
-  beside `uniform_warp` because it differs in meaning: it is a per-thread value (`uniform_warp` is warp-uniform to ptxas).
+* WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` (no copy; `csrc/fsla/src` is on the lab's
+  include path), whose `opaque` the carry's harness header calls. `lab::warp_id` stays beside `uniform_warp` because it
+  differs in meaning: it is a per-thread value (`uniform_warp` is warp-uniform to ptxas).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's): the lab's switch and its row's head over warpline's cursor, whose
   `stamp` and `mark` are the instructions a stamp is. A `mark` is a stamp on BOTH clocks -- the stamp, then an entry of

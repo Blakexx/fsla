@@ -30,7 +30,6 @@
 #include "common/atoms/tensor.cuh"
 #include "common/atoms/warp.cuh"
 #include "common/hardware.cuh"
-#include "common/structure_switch.cuh"
 #include "warpline/host.hpp"
 #include "warpline/run.hpp"
 #include "warpline/stamp.cuh"

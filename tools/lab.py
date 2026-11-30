@@ -17,9 +17,9 @@ which the store step stores.
     bazel build //measure/lab:device_probe.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
     bazel run //measure/lab:device_probe.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
-    bazel run //tools:lab -- trace carry_plan [--blocks N] [--row REGEX] [--sample DIR]
+    bazel run //tools:lab -- trace decode_ring [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
-    bazel run //tools:lab -- page carry_plan --instance LABEL
+    bazel run //tools:lab -- page decode_ring --instance LABEL
 
 A record is stored in the store's checkout (the dev config's `store.root`, the store step's results mount), cited once a
 pushed commit of it is the pin; `bazel build //measure/lab:<name>.run` alone keeps the sample directory a build output,
