@@ -430,5 +430,5 @@ expected union growth of the tile's token list. Skipping happens only in the maj
 [`architecture/hopper-carry.md`](architecture/hopper-carry.md#the-execution-tile); the rule as priced is the carry's
 desk model ([`measure/floors/carry_model/desk.py`](../measure/floors/carry_model/desk.py)). NOT BUILT.
 A TENSOR STEP IS NEVER WIDER THAN 64 COLUMNS. MEASURED: a step's own time is 32, 64 and 128 cycles at 64, 128 and 256
-columns ([`lab/wgmma_width.md`](lab/wgmma_width.md)): past 64 a wider step buys no tensor time.
+columns (`data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`): past 64 a wider step buys no tensor time.
 THE DEPENDENCY: a wgmma step's shape pins its accumulator's registers, and the 64-column price is an H100 record.

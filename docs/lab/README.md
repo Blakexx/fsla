@@ -10,13 +10,11 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | experiment | kind |
 |---|---|
 | [`collective_branch`](collective_branch.md) | experiment |
-| [`smem_rates`](smem_rates.md) | experiment |
 | [`reg_trade`](reg_trade.md) | experiment |
 | [`carry_carve`](carry_carve.md) | experiment |
 | [`stamp_cost`](stamp_cost.md) | experiment |
 | [`clock_time`](clock_time.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
-| [`wgmma_width`](wgmma_width.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
 | [`carry_supply`](carry_supply.md) | experiment |
 | [`carry_fold`](carry_fold.md) | experiment |
@@ -31,7 +29,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`step_rolled`](step_rolled.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
 | [`carry_plan`](carry_plan.md) | experiment |
-| [`stream_rate`](stream_rate.md) | experiment |
 | [`newton_row`](newton_row.md) | experiment |
 | [`projection_tile`](projection_tile.md) | experiment |
 | [`produce_skeleton`](produce_skeleton.md) | experiment |
@@ -68,7 +65,7 @@ is 13.5 ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26): a new too
   declares), `reg_trade` (no `setmaxnreg` notice, registers 128 and 126, [§5](../KERNEL_STANDARDS.md#s5)'s `[COMPILER]` form)
 - OWED TO THE NEXT H100 SESSION (cycles or rates: a GPU run; the record is replaced by the run, its rule stands on the 13.0
   record until then): `reg_trade` sm_90a (§5's trade of about 200 cycles a
-  warp); `smem_rates` sm_90a (the shared-memory and global-path prices §29's price list and hardware.md cite); `collective_branch` sm_90a (§26.3 `b`: what the
+  warp); `collective_branch` sm_90a (§26.3 `b`: what the
   inline `WARPSYNC.COLLECTIVE` form costs on an H100 is unmeasured).
 - OWED, NOT RE-READABLE HERE: `reg_trade`'s two refused forms (compiled once, recorded on [`reg_trade`](reg_trade.md), their
   sources not kept: their 13.5 compile is owed with the next `reg_trade` run).

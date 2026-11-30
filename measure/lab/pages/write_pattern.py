@@ -22,7 +22,7 @@ RUNS = (
     (
         "20261128T141016Z-962820-c55fb716",
         "2026-11-28",
-        "the floor prices the producer's 323.0 MB at HBM's write rate as stream_rate measured it, each CTA one "
+        "the floor prices the producer's 323.0 MB at HBM's write rate as `data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json` measured it, each CTA one "
         "contiguous slice: 3,170 GB/s, 101.9 us; the library's stores alone at the cell (produce_skeleton, run "
         "20261128T130545Z-524606-99b4f497) took 161.4 us, ~2.0 TB/s, at the same grid and occupancy as these rows, and "
         "ncu on its traced twin read DRAM at 58% of its peak whether one CTA an SM or two (warps active 11% and 22%), "

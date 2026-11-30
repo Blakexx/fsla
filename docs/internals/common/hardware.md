@@ -83,10 +83,10 @@ A rate (`measure/rates.json`) is `{"cycles": ..., <source>}` -- or, a stream's, 
 
 The rates: `schedulers` (an SM), `issue` (an instruction a scheduler), `wavefront` (a shared-memory load
 wavefront an SM), `atomic` and `atomic_wavefront` (a shared atomic instruction's least and each of its
-wavefronts an SM), and `mma.<kind>` (an MMA a scheduler); the schema lists the MMA kinds. A card may also state the optional family `stream.*`, in bytes a cycle an SM: `stream.hbm_read`, `stream.hbm_write` and `stream.hbm_copy` (HBM's read, write and a copy's read and write together, every SM streaming; sm_90a's measured by [`stream_rate`](../../lab/stream_rate.md) on the H100). NVIDIA documents
+wavefronts an SM), and `mma.<kind>` (an MMA a scheduler); the schema lists the MMA kinds. A card may also state the optional family `stream.*`, in bytes a cycle an SM: `stream.hbm_read`, `stream.hbm_write` and `stream.hbm_copy` (HBM's read, write and a copy's read and write together, every SM streaming; sm_90a's measured by `data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json` on the H100). NVIDIA documents
 issue, the shared-memory bank rate, peak tensor rates and the arithmetic pipes' throughputs; a shared atomic's cost,
 the shared pipe's and the global path's other prices are measured
-([`smem_rates`](../../lab/smem_rates.md)); the instruction taxes and latencies the
+(`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`); the instruction taxes and latencies the
 ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper schedule's are owed to its own labs.
 
 <a id="shared"></a>
@@ -94,7 +94,7 @@ ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper sc
 ### The shared-memory pipe's other prices
 
 What the pipe takes, an SM, beyond a load's wavefront (`wavefront`) and a shared atomic's (`atomic`,
-`atomic_wavefront`), measured in [`smem_rates`](../../lab/smem_rates.md) on the H100. The table holds no rate for the kinds
+`atomic_wavefront`), measured in `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` on the H100. The table holds no rate for the kinds
 below; the figures are that record's: `store` and `store_wavefront` (a 4-byte-a-lane store's one wavefront 1.45 cycles
 at 8 warps and 1.17 at 16, an 8- or 16-byte store's about a cycle a wavefront); `copy_bypass` and `copy_access` (a
 `cp.async.cg` copy's write into shared memory, 0.26 cycles a 128 bytes; a `.ca` copy's of 16 bytes a lane, 1.25; of 4 and 8 bytes, not yet run); `global_read` and
@@ -108,7 +108,7 @@ No rate row states them. Where a row does state a rate, a count times it bounds 
 ### The SM's global path
 
 HBM's stream rates are the table's `stream.*` rows (above). Measured with every SM busy, on the H100; the table holds no rate for these:
-`l2_line`, the cycles an SM's share of L2 takes to deliver a 128-byte line (`smem_rates`' `cp.async.cg` stream alone:
+`l2_line`, the cycles an SM's share of L2 takes to deliver a 128-byte line (the `cp.async.cg` stream alone of `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`:
 3.95 cycles a line, ~32 bytes a cycle an SM).
 
 <a id="pipes"></a>

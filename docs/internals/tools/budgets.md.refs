@@ -3,6 +3,7 @@
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "376773e2b3d6e39c", "target": "docs/KERNEL_STANDARDS.md#s29"}

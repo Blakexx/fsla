@@ -108,14 +108,14 @@ measures it. Pipe cycles are an SM's, from `measure/rates.json` and the labs ([h
 | job | the form | its cost | measured in |
 |---|---|---|---|
 | a maximum over values held in different units (scaled exponents) | integer keys: the fp32 bits plus the unit's shift in the exponent field (zero the least key, the shift clamped), compared as integers | an integer add and max a value, no conversion | `handoff` |
-| a reduction across warps into a slot an item | one shared atomic (max, add) a lane at the item's slot, then one wide load of a lane's slots | an atomic instruction's one wavefront 1.45 pipe cycles at 8 warps (1.17 at 16); one `LDS.128` for four slots | `handoff`, `smem_rates` |
+| a reduction across warps into a slot an item | one shared atomic (max, add) a lane at the item's slot, then one wide load of a lane's slots | an atomic instruction's one wavefront 1.45 pipe cycles at 8 warps (1.17 at 16); one `LDS.128` for four slots | `handoff`, `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` |
 | an address at every access of a level | a base held for the level plus compile-time offsets (§29.3); a lane's constants held (`lab::held`) | 0-1 instructions an access | `read_image`, `handoff` |
-| a lane's several words into shared memory | the widest store the layout allows | a 4-byte store 1.45 pipe cycles a wavefront at 8 warps (1.17 at 16), 8 or 16 bytes ~1.0-1.13 | `smem_rates` |
-| contiguous global rows into shared memory | `cp.async.cg` | 0.26 pipe cycles a 128 B (`.ca` 1.25 at 16 bytes a lane, its 4- and 8-byte copies NOT MEASURED: `smem_rates`' narrow forms; a load into registers 1.11-1.18 and its registers in flight) | `smem_rates` |
+| a lane's several words into shared memory | the widest store the layout allows | a 4-byte store 1.45 pipe cycles a wavefront at 8 warps (1.17 at 16), 8 or 16 bytes ~1.0-1.13 | `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` |
+| contiguous global rows into shared memory | `cp.async.cg` | 0.26 pipe cycles a 128 B (`.ca` 1.25 at 16 bytes a lane, its 4- and 8-byte copies NOT MEASURED: the record's narrow forms; a load into registers 1.11-1.18 and its registers in flight) | `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` |
 | a stream's per-step scalars (coefficients, tokens, entries) | in the record riding the stage copy, read lane-ready | one 8-byte load a lane a step | `row_stream`, `read_stream` |
 | a pad in a stream | not copied: its zero coefficient cancels the stale row | nothing | `row_stream` |
 | fp32 to integer | one FFMA adding 1.5 x 2^23, a pair packed by one PRMT (§29.6) | 1.5 instructions a value, the FMA pipe | `read_image` |
-| an accumulation into shared memory from many lanes | the 32-bit integer `red.shared.add` (their only native shared atomic add) | 1.45 pipe cycles an instruction at 8 warps (1.17 at 16), a cycle a wavefront when lanes share a bank | `read_image`, `smem_rates` |
+| an accumulation into shared memory from many lanes | the 32-bit integer `red.shared.add` (their only native shared atomic add) | 1.45 pipe cycles an instruction at 8 warps (1.17 at 16), a cycle a wavefront when lanes share a bank | `read_image`, `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` |
 | a branch on loaded data around collectives | a vote (`__any_sync`), a loop bottom-tested on it (§29.9) | no convergence barrier | `read_image` |
 | a value every lane needs from a warp reduction | `__reduce_*_sync` | 2 instructions (its uniform-register move) | `color_union` |
 

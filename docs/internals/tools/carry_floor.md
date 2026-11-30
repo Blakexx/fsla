@@ -26,7 +26,7 @@ memory and gathers the values into list order, that copy ESTIMATED at the shared
 working sets the cache holds.
 THE FOLD'S TENSOR TIME is its steps': a token in a list of a box is a sixteenth of a step as wide as the
 list's leaves in the box, a step's own time MEASURED at 8, 16, 32 and 64 columns and whole 64-column steps past
-that ([`wgmma_width`](../../lab/wgmma_width.md)); the readout's leaves run whole steps of sixteen.
+that (`data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`); the readout's leaves run whole steps of sixteen.
 
 THE PAIR (`--pair f16 | fp32`) is a form of the output's sum the model takes as a parameter; the library's line is fp32
 ([`CONSTITUTION.md`](../../CONSTITUTION.md#r17-one-family-one-form-a-component)), and `f16` prices the known follow-up. A CTA holds two boxes
@@ -95,7 +95,7 @@ WHAT IT SHOWS. A token's cost is bytes moved and steps run, a (token, box) each;
   what the roles cost composed is `carry_window`'s to state.
 - A box the whole of the read side's dense level pays 4 partials, and then every token writes every box: 1,024
   (token, list, box) steps' sixteenths a token, each of an 8-column step
-  ([`wgmma_width`](../../lab/wgmma_width.md)), beside its operands.
+  (`data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`), beside its operands.
 - WHERE BOTH SIDES ARE SPARSE ON THE SAME LEVEL the read-aligned box is the write-aligned one too, and every term is
   small: 190 to 218.
 - A DENSE WRITE SIDE is the fold's whole dense product: its tensor time alone is about the floor.

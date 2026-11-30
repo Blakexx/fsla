@@ -12,11 +12,11 @@
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "a41239867a7e250d", "target": "docs/internals/tools/lab.md#composed"}
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "070cfe7e676a755c", "target": "docs/internals/tools/lab.md#counters"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "7cf5b480c98a484d", "target": "docs/internals/tools/lab.md#graph"}
-{"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "11c1ee39752ce4d9", "target": "docs/internals/tools/lab.md#hazards"}
-{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
+{"pinned_at": "5a9cbf5b6e7c", "reviewed": true, "sha256": "b64243a9457b4a15", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "5a9cbf5b6e7c", "reviewed": true, "sha256": "15a8e2dc7d329ac9", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
 {"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "fb0ab13b353db5e6", "target": "docs/internals/tools/lab.md#timed"}
-{"pinned_at": "6d59f2a069ec", "reviewed": true, "sha256": "343c25e3cbaa3f4d", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "5a9cbf5b6e7c", "reviewed": true, "sha256": "4eb8c7a1de5640bf", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "2a2507ac2d9d62c6", "target": "docs/internals/tools/lab.md#warpline"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
@@ -42,11 +42,8 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/reader_factor.md"}
 {"pinned_at": "452b6de42b8e", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
 {"pinned_at": "e49f3661d769", "reviewed": true, "sha256": "", "target": "docs/lab/stamp_cost.md"}
 {"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "docs/lab/step_rolled.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
-{"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/write_pattern.md"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "51ca5c782d45fa8c", "target": "docs/measurement.md#sessions"}
 {"pinned_at": "e87f4979d33e", "reviewed": true, "sha256": "cd45f3aee85d0032", "target": "docs/measurement.md#the-data"}
@@ -72,7 +69,7 @@
 {"pinned_at": "bcd065e103df", "reviewed": true, "sha256": "4bd11042b1f29c43", "target": "tools/lab.py::PROFILE_CLOCK"}
 {"pinned_at": "8ab26012b8bb", "reviewed": true, "sha256": "d4dc882dd37ad8fc", "target": "tools/lab.py::REFUSAL_TEXT"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "4d58b93aa4d6455b", "target": "tools/lab.py::_PRE_TIMELINE"}
-{"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "a3c6a08a54cb8217", "target": "tools/lab.py::_PRE_WAIT"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "2ca636a6d6a2042c", "target": "tools/lab.py::_PRE_WAIT"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "29bfd32c65fc0e11", "target": "tools/lab.py::bound_failures"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "316a42012fb90133", "target": "tools/lab.py::check"}
 {"pinned_at": "4cb2a75041d5", "reviewed": true, "sha256": "7ff3238b6ff81ed7", "target": "tools/lab.py::collective_selected"}

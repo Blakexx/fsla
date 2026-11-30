@@ -254,9 +254,9 @@ step.
 `layer-alt-entmax1.5-256x256-T65536-h4` -- the windows' projection (the level jobs' and the value job's m64n64k16
 steps, `x` read from L2 once a job, `route_W` -- the gain's column with write level 0's -- and `v_W` from L2; the gain's
 products on the CUDA cores, issue under the steps) and the epilogues' outputs, 323.0 MB written to HBM -- and
-[`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's rates (the streams the lab's `stream_rate`'s,
-the tensor row `wgmma_width`'s): warpline's floor is 145.8 us, the tensor row binding (the epilogues' writes alone
-101.9 us). The weights' 544.5 KB shared footprint is priced by `stream_rate`'s row at 128 KB, the largest measured
+[`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's rates (the streams of `data:records/fsla/measure/lab/stream_rate.run/20261128T014429Z-424977-ce56362c/output.json`,
+the tensor row of `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`): warpline's floor is 145.8 us, the tensor row binding (the epilogues' writes alone
+101.9 us). The weights' 544.5 KB shared footprint is priced by that record's row at 128 KB, the largest measured
 footprint under it. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the library launch's stamped run
 manifest (`//measure/floors:produce.perf_run`, warpline's standard counters).
 

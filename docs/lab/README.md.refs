@@ -37,10 +37,7 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/reader_factor.md"}
 {"pinned_at": "452b6de42b8e", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
 {"pinned_at": "e49f3661d769", "reviewed": true, "sha256": "", "target": "docs/lab/stamp_cost.md"}
 {"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "docs/lab/step_rolled.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
-{"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/write_pattern.md"}
 {"pinned_at": "55039b29ae79", "reviewed": true, "sha256": "", "target": "tools/lint/lab_consumed.py"}

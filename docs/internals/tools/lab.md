@@ -113,7 +113,7 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled`, `stream_rate` and the producer's rows
+a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled` and the producer's rows
 (`newton_row`, `projection_tile`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
@@ -247,8 +247,7 @@ the most.
 only: undeclared, nothing is refused; declared, a region of the kernel over it refuses the run, and a bound that matches
 no kernel with a step is refused too. The registers a kernel holds are not a bound here: ptxas's allocation is in the
 record's kernels and a kernel that does not fit its launch bounds spills and is refused for local memory; nothing holds a
-lab kernel to a role's register budget. `carry_token` bounds both by
-the most of its rows and `wgmma_width` bounds `STEP_PORT` at 2,048 + 32 N.
+lab kernel to a role's register budget. An experiment declares each bound at the most of its rows.
 NOT COUNTED: the copy engine's writes (bulk copies, the tensor memory access), bank conflicts, lanes masked off, generic
 loads and stores that reach shared memory, atomics, a shared access outside the region, and trip counts: a loop's
 figures are its mean over its steps, and both sides of a branch count once.
@@ -575,12 +574,10 @@ Each experiment's question, method, record and verdict is its own page under [`d
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
 - <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
-- <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
 - <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)
 - <a id="stamp-cost"></a>[`stamp_cost`](../../lab/stamp_cost.md)
 - <a id="clock-time"></a>[`clock_time`](../../lab/clock_time.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
-- <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
@@ -592,7 +589,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
 - <a id="carry-plan"></a>[`carry_plan`](../../lab/carry_plan.md)
-- <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
 - <a id="produce-skeleton"></a>[`produce_skeleton`](../../lab/produce_skeleton.md)

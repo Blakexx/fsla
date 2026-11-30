@@ -109,7 +109,6 @@ TIMED_ROWS = {
     "decode_step": 37,
     "produce_skeleton": 5,
     "reader_factor": 2,
-    "stream_rate": 10,
     "write_pattern": 5,
 }
 

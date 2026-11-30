@@ -1,6 +1,6 @@
 // measure/lab/experiments/write_pattern.cu -- QUESTION: at what rate does the H100 write the producer's outputs at its
 // cell, and which part of their address pattern prices it? The producer's floor prices its 323.0 MB at HBM's write rate
-// as `stream_rate` measured it (3,170 GB/s, each CTA one contiguous slice), and the library's stores alone at the cell
+// as the stream rate record measured it (3,170 GB/s, each CTA one contiguous slice), and the library's stores alone at the cell
 // (`produce_skeleton`) wrote them at ~2.0 TB/s. METHOD: one kernel, one store form, three address maps of the same
 // bytes. The producer's grid (2,048 CTAs: a sequence's 128-token tile and a write head, tiles fastest) at its stores
 // alone's occupancy (three CTAs an SM, held by reserved shared memory), two warpgroups a CTA, each its 64-token share,

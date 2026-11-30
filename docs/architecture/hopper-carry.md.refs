@@ -33,7 +33,7 @@
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "ed8757b069308e22", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "e16bd41c2dfd7325", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
