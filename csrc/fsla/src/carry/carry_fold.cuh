@@ -358,19 +358,22 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
 
 //: the fold's share's blocks a tile, compiled: one (two folds alternating tiles of one block) or two (a tile of four split between them); the
 //: plan's cap holds a fold tile at a fold's 256 leaves (carry_work.h's `fold_cap`)
+//: FIXED by the fold's compiled forms, no card's fact: one block a tile (0), two with the second's rows on level 1 (1) or level 0 (2)
+constexpr int kFoldForms = 3;
+
 template <int kDepth, class Tr>
 __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p, int fold,
                                           ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
-  const FoldShare share = fold_share(p.fold, fold);
   static_assert(kDepth == 2, "the second block's level: depth 2's (depth 1 and 3 and 4 NOT BUILT)");
-  if (share.blocks == 1) {
-    fold_blocks<kDepth, 1, 0>(a, p, share, fold, base, bars, tr);
-  } else if (p.fold.bits[1] > 6) {
-    //: a tile's row bit 6 is its inner level's digit's
-    fold_blocks<kDepth, 2, 1>(a, p, share, fold, base, bars, tr);
-  } else {
-    fold_blocks<kDepth, 2, 0>(a, p, share, fold, base, bars, tr);
-  }
+  const FoldShare share = fold_share(p.fold, fold);
+  //: a tile's row bit 6 is its inner level's digit's where that level holds more than 6 bits; a share past two blocks takes the trap
+  const int form = share.blocks == 1   ? 0
+                   : share.blocks == 2 ? (p.fold.bits[1] > 6 ? 1 : 2)
+                                       : kFoldForms;
+  uniform_switch<kFoldForms>(form, [&](auto f) __attribute__((always_inline)) {
+    constexpr int kForm = decltype(f)::value;
+    fold_blocks<kDepth, kForm == 0 ? 1 : 2, kForm == 1 ? 1 : 0>(a, p, share, fold, base, bars, tr);
+  });
 }
 
 }  // namespace detail

@@ -74,7 +74,7 @@ int main(int argc, char** argv) {
     b.exempt(k, "the supply's part harness: the composed kernel, its consumers' steps the folds' (carry_fold's harness prices them)");
   }
   b.expect("carry_supply::timed<\\(bool\\)0>\\(", "LOCAL_MEMORY_USED", "<=", 0);
-  //: THE LOG: the checked row's tracer copies a slot's 27 KB on a fold thread inside the fold's loop, which spills the fold's registers there; the
+  //: THE LOG: the checked row's tracer's copies inside the fold's loop spill the fold's registers there, so the checked row records no time; the
   //: timed row's build holds none
   b.expect("carry_supply::timed<\\(bool\\)1>\\(", "LOCAL_MEMORY_USED", "<=", 64);
   //: the folds' steps (built): a slot's issues under its count's exits and the block's switch
@@ -232,6 +232,8 @@ int main(int argc, char** argv) {
     } else {
       b.unchecked(name, "the checked row's call at 256 windows with the log off: its slots are the checked schedule's");
     }
+    //: a time only of the log-off build (the logged one holds a frame: KERNEL_STANDARDS section 26.2)
+    if (logged) return;
     const lab::Samples cycles = b.variant([&] { k<<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);

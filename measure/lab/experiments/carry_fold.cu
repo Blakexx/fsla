@@ -86,7 +86,9 @@ int main(int argc, char** argv) {
     b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
     //: a slot's issues under its count's exits and the block's switch (carry_fold.md#steps)
     b.expect(k, "BSSY", "<=", 104);
-    b.exempt(k, "the fold's part harness: the composed kernel with the readout a stub; the fold's budget is its page's");
+    //: THE BUDGET is its page's (carry_fold.md#budget: an issue 77, its classes there): a wgmma kernel's `Bench::budget` divides by counters the
+    //: hopper model does not name yet, and the check refuses it, so the line is held by the page and the SASS price until that model lands
+    b.exempt(k, "a wgmma kernel's budget divisor is owed with the hopper counters model; the fold's line is carry_fold.md#budget");
   }
   //: the supply's loops and the slots' waits (carry_supply's), the folds' slot loops
   b.expect("carry_fold::timed<\\(bool\\)", "LOOP_CONVERGENCE", "<=", 190);

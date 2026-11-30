@@ -58,6 +58,8 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 
 | primitive | price | read in |
 |---|---|---|
+| an offset held two to a register (16-bit halves) and unpacked at its use | 1 a half (`LOP3` low, `SHF`/`LEA.HI` high) | the carry's fold, sm_90a (`carry_fold`'s build: 4 an issue for its 2 rows' 2 levels) |
+| a step's shared-memory descriptor moved to uniform registers | 2 (`R2UR` a word) a step whose descriptor is not uniform-formed | the carry's fold, sm_90a (`carry_fold`'s build) |
 | a warp reduction (`__reduce_*_sync`) used by every lane | 2: `REDUX` + a move from its uniform register | `color_union` |
 | a warp collective inside a loop ptxas cannot prove convergent | +1 `BRA.DIV` per collective | `color_union` |
 | a conditional single-lane or selected-value store (`if (lane == 0)`, `in ? a : b`) | +3-4: `BSSY`, `BRA`, `BSYNC` | `color_union` |
@@ -169,6 +171,7 @@ the entry's last column.
 
 | lab | stated | measured | correction |
 |---|---|---|---|
+| the carry's fold, an issue (static, `carry_fold`'s build, sm_90a) | ~71 | ~85 one share block, ~92 two | the offsets' unpack (4: the price above, held packed for the fold's fit at 184), the descriptor's `R2UR` pair (2: above), the uniform switch's dispatch and the count's exits (~8, the line's 3): restated 77, 1.10 and 1.19 times |
 | `read_image` readout (instructions an MMA) | ~9 | 18.7 -> 8.2 | the §29.9 source patterns; ptxas's additions priced above |
 | `color_union` serial (a box-window) | ~45 a token + 1.15K | ~64 a token + 2.6K | `REDUX` moves, uniform-index counters, `BRA.DIV`; the fixed part itemized |
 | `color_union` batched (a box-window) | 1.8K / 3.7K / 1.1K | 3.8K / 7.8K / 1.6K | the warp's longest lane, swizzled addresses, both-sided selects, conditional stores |
