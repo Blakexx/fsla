@@ -13,9 +13,9 @@ ledger, and writes the record as a SAMPLE DIRECTORY (fsla-devtools' `store_step`
 record its question keys (`measure/data.py`'s `lab_semantics`), its traced rows and profiled launches the sample's parts,
 which the store step stores.
 
-    bazel build //measure/lab:smem_rates.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
-    bazel build //measure/lab:smem_rates.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
-    bazel run //measure/lab:smem_rates.lab -- sass [KERNEL_REGEX] [--full]
+    bazel build //measure/lab:add_rate.store [--//measure/lab:reps=7] [--//measure/lab:blocks=N] [--//measure/lab:force]
+    bazel build //measure/lab:add_rate.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
+    bazel run //measure/lab:add_rate.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
     bazel run //tools:lab -- trace carry_plan [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
@@ -581,7 +581,7 @@ _PRE_29 = lab_verified.PRE_29
 _PRE_TIMELINE = {"collective_branch", "reg_trade"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
-_PRE_WAIT = {"clock_time", "stamp_cost", "wgmma_width"}
+_PRE_WAIT = {"clock_time", "stamp_cost"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
 _SELECTED = re.compile(r"\?[^;{}]*\b__(?:shfl\w*|reduce_\w+|ballot|any|all)_sync\s*\(")
 

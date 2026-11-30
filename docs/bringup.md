@@ -18,7 +18,7 @@ Take the FACT fields (`smem_per_sm` from `cudaDevAttrMaxSharedMemoryPerMultiproc
 `max_threads_per_sm` from `cudaDeviceProp::maxThreadsPerMultiProcessor`, `regs_per_sm` from
 `cudaDeviceProp::regsPerMultiprocessor`, and the rest) from the CUDA C Programming Guide's
 *Compute Capabilities* table, state them in the device part (the rates too, in `measure/rates.json`: the documented
-ones with their document, the undocumented ones measured by `smem_rates` and the other labs on the
+ones with their document, the undocumented ones measured by the stored lab records on the
 card). **Do not guess**: an overstated resource makes `ptxas`
 silently discard the launch bound, which is a silent occupancy loss on the architecture
 nobody checked. `check_arch_table()` (`csrc/fsla/src/common/arch_runtime.cu`, called from

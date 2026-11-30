@@ -215,7 +215,7 @@ def fold_tile_cost(cell: Cell, t, coef="high", mask="per_level"):
     c["smem"] += steps * B_READ + tiles * En * LAND
     sec = sectors(t)
     lines = row_lines(t, P)
-    # the coefficient rows into register A through L1 (sm_86's smem_rates counters: a load from L2 passes the banks): a wavefront a
+    # the coefficient rows into register A through L1 (sm_86's counters: a load from L2 passes the banks): a wavefront a
     # distinct line a warp load touches (ESTIMATED). "high": each of the warpgroup's 4 warps loads the tokens its
     # fragments hold (the same tokens: leaves are on M); "low": one warp loads, the others take them by shuffles
     # (the shuffles' cost on the port UNVERIFIED, priced as issue only)

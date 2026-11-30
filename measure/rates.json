@@ -23,13 +23,13 @@
         },
         "atomic": {
           "cycles": 1.449,
-          "measured": "smem_rates",
+          "measured": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
           "row": "red.shared.add, a lane a bank, 1 wavefront a warp / 8 warps",
           "on": "h10080gbhbm3"
         },
         "atomic_wavefront": {
           "cycles": 1.0,
-          "measured": "smem_rates",
+          "measured": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
           "row": "red.shared.add, four lanes a bank, 4 wavefronts a warp / 8 warps",
           "on": "h10080gbhbm3"
         },
@@ -50,19 +50,19 @@
         "stream": {
           "hbm_read": {
             "bytes_a_cycle": 12.879,
-            "measured": "stream_rate",
+            "measured": "data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json",
             "row": "HBM read, a CTA its own slice of a 1 GiB table: a CTA",
             "on": "h10080gbhbm3"
           },
           "hbm_write": {
             "bytes_a_cycle": 13.123,
-            "measured": "stream_rate",
+            "measured": "data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json",
             "row": "HBM write, a CTA its own slice of a 1 GiB table: a CTA",
             "on": "h10080gbhbm3"
           },
           "hbm_copy": {
             "bytes_a_cycle": 12.522,
-            "measured": "stream_rate",
+            "measured": "data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json",
             "row": "HBM copy, a CTA its own slice of 512 MB into 512 MB: a CTA",
             "on": "h10080gbhbm3"
           }

@@ -76,7 +76,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
   about the layout, we should just pick the most optimal one. As long as it doesn't compromise performance
   elsewhere."): the intra's read of them is priced before a change lands.
 - NO STEP WIDER THAN 64 COLUMNS ([`CONSTITUTION.md` R25](../CONSTITUTION.md#r25), MEASURED by
-  [`lab/wgmma_width.md`](../lab/wgmma_width.md): past 64 a step is whole 64-column steps). It binds the value
+  `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`: past 64 a step is whole 64-column steps). It binds the value
   slices, the den's column and the level products' writer width.
 - THE PLATFORM'S FEATURES (RULED 2026-11-22; Blake: "many of the featurers you list i feel we plan to use or absolutely
   should be using, like wait group N, l2 management, Programmatic dependent launch,"): `wgmma.wait_group` with groups
@@ -155,7 +155,7 @@ PROPOSED.
    accumulation.
 5. <a id="den"></a>THE DEN. RULED with the raw values: a ones column beside the values in the value product, so the den
    sums the same bf16 weights `num` does. Under R25 the column is a step of its own, `m64n8k16` on a constant tile of
-   ones, 18 cycles (MEASURED, [`lab/wgmma_width.md`](../lab/wgmma_width.md)): 72 tensor cycles a trip, 4 accumulator
+   ones, 18 cycles (MEASURED, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`): 72 tensor cycles a trip, 4 accumulator
    registers. FOR THE OWNER: the carry's folds take the den as the PER-THREAD FRAGMENT SUM of the same rounded weights
    ([`hopper-carry.md`](hopper-carry.md#den)), about 2 instructions a value on the issue slots and no tensor cycle; at
    two levels of 256 it takes the trip from 776 tensor cycles to 704 ([the table](#cost)), where the issue slots have
@@ -186,7 +186,7 @@ PROPOSED.
 
 DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles in a group of 16
 (`intra_chain`); the bf16 step 18 / 20 / 24 / 32 cycles at 8 / 16 / 32 / 64 columns
-([`lab/wgmma_width.md`](../lab/wgmma_width.md)); HBM 12.415 bytes a cycle an SM (warpline's H100 `hbm.read` row,
+(`data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`); HBM 12.415 bytes a cycle an SM (warpline's H100 `hbm.read` row,
 [`lab/decode_ring.md`](../lab/decode_ring.md)); a 128-byte line of adds about every 9.6 cycles an SM
 (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`).
 
@@ -216,7 +216,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
   (no lab here reads a shared table past L1), so whether it sits under the tensor time is the build's row 2 to measure,
   not a figure this page states.
 - THE SHARED-MEMORY PIPE: a level-product step with both operands in shared memory reads 4 KB, 32 wavefronts in its 32
-  pipe cycles ([`lab/smem_rates.md`](../lab/smem_rates.md)), which would explain 36 against 32; the value steps add
+  pipe cycles (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`), which would explain 36 against 32; the value steps add
   half that. A step's A from registers (the reader rows held a pair, 64 registers a thread at two levels of 256) halves
   it: TO TRY in the climb, not measured for integer steps.
 - DENSE, SPARSE AND MIXED ROUTING cost the same (no skip in this design). At 65,536 tokens, one head, the flagship:

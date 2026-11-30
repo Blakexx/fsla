@@ -2,6 +2,7 @@
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "csrc"}
 {"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
 {"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json"}
+{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "dbbb7e096e40", "reviewed": true, "sha256": "57443234edbed99e", "target": "docs/KERNEL_STANDARDS.md#s17"}
 {"pinned_at": "a91be1e98087", "reviewed": true, "sha256": "", "target": "docs/api.md"}
@@ -17,7 +18,6 @@
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
 {"pinned_at": "a3bc7fc4d3fe", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}
 {"pinned_at": "302c5190a965", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}
-{"pinned_at": "d8dd0936f7c2", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
 {"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "b44b4127b9a954d9", "target": "docs/open-work.md#the-surface"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/testing.md"}

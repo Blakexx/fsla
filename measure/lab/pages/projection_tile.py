@@ -25,7 +25,7 @@ RUNS = (
         "20261128T034916Z-771677-038e8f02",
         "2026-11-28",
         "a K-step's tensor floor 1,024 cycles (8 steps x 128, two warpgroups on one pipe); its x, 16 KB of the CTA's own "
-        "lines, through L2 at stream_rate's distinct-line rate (30.8 bytes a cycle an SM, an aggregate limit at 132 SMs), "
+        "lines, through L2 at the distinct-line rate of `data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json` (30.8 bytes a cycle an SM, an aggregate limit at 132 SMs), "
         "its weights, the job's 128 KB (hidden 256), 256 KB (512) or 1 MB (2,048) every CTA reads, at the shared rate of "
         "that footprint (55.2 at 128 KB, 42.6 at 4 MB: ~53 and ~48 between); whether the two paths add on the SM or run "
         "apart is unmeasured, so a K-step is 1,024-1,126 cycles at hidden 256 (532 + 594 adding, or the tensor floor) and "
@@ -57,7 +57,7 @@ RUNS = (
         "20261128T054809Z-812849-2c3bf2e7",
         "2026-11-28",
         "the second run's jobs at hidden 256 and 512 (5,591 and 10,191 cycles, x and the weights both from L2) fit a job "
-        "= K-steps x 1,150 + 991: a K-step's 48 KB through L2 at 42.7 bytes a cycle an SM, stream_rate's shared-table "
+        "= K-steps x 1,150 + 991: a K-step's 48 KB through L2 at 42.7 bytes a cycle an SM, the shared-table "
         "rate (42.6-43.5); at 2,048 a K-step is (50,772 - 991) / 32 = 1,556, x's 16 KB re-read from HBM each job "
         "(12.95 bytes a cycle an SM: 1,265) with 0.38 of the weights' 767 L2 cycles exposed past it (between the max, "
         "1,265, and the sum, 2,032). SPREAD, a tile's four jobs on four SMs at once (a CTA job blockIdx % 4, tiles "

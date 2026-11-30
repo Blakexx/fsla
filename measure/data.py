@@ -87,6 +87,15 @@ def lab_record(experiment: str, arch: str, *, kind: str = "run", blocks: int = 0
     return LabSample(store, ok[0])
 
 
+def cited_record(citation: str) -> dict:
+    """The body of the sample a doc cites, `data:records/<label path>/<run>/output.json`, in the pinned data; refused by name where
+    the data holds none."""
+    path = root() / "records" / citation.removeprefix(PREFIX).removeprefix("records/")
+    if not path.is_file():
+        raise SystemExit(f"the pinned data holds no record {citation}")
+    return json.loads(path.read_text())
+
+
 def _commits(sample: dict) -> set[str]:
     """The commits a stored timing ran: every bundle's stamp in its provenance."""
     return {stamp.get("git_sha") for stamp in sample.get("provenance", {}).get("checkouts", {}).values()}
