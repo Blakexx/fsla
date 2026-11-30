@@ -114,7 +114,7 @@ def test_the_static_manifest_a_units_check_writes_is_warplines(tmp_path, monkeyp
     built.part("units").write_text("1\n")
     monkeypatch.setattr(lab, "model_of", lambda b: [])
     monkeypatch.setattr(lab, "experiments", lambda: {})
-    failures, stepped, found = lab.checker_verdict(built, [], set())
+    failures, stepped, found = lab.checker_verdict(built, [])
     assert failures == [] and stepped == []
     assert json.loads(found)["format"] == "warpline-manifest/1"
     (tmp_path / "src" / "k").mkdir(parents=True)

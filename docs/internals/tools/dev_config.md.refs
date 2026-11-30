@@ -1,14 +1,14 @@
 {"python": "3.11"}
 {"pinned_at": "1ec38c498250", "reviewed": true, "sha256": "", "target": "bazel"}
 {"pinned_at": "8d5d62ec4f80", "reviewed": true, "sha256": "", "target": "bazel/front_door.py"}
-{"pinned_at": "7c87fa518055", "reviewed": true, "sha256": "814705d0ab9ae384", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "4409b56b63df0b05", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "607f821dab32", "reviewed": true, "sha256": "606da2f38d5d00d1", "target": "docs/internals/common/trace.md#the-stamped-variant"}
 {"pinned_at": "fd50388906a8", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"}
 {"pinned_at": "173460bc3734", "reviewed": true, "sha256": "03111d18e278b666", "target": "docs/internals/tools/dev_config.md#bootstrap"}
 {"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "7cf5b480c98a484d", "target": "docs/internals/tools/lab.md#graph"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/setup.md#the-build-limit"}
 {"pinned_at": "fd50388906a8", "reviewed": true, "sha256": "", "target": "tools/dev_config.py"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "5bbfd85c9b864a26", "target": "tools/dev_config.py::HANDOFFS"}
+{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "dca6e453458d2707", "target": "tools/dev_config.py::HANDOFFS"}
 {"pinned_at": "0bc2b6107110", "reviewed": true, "sha256": "4b41dbae1508b210", "target": "tools/dev_config.py::SCHEMA"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "815c9e160d090c16", "target": "tools/dev_config.py::SIBLINGS"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "173af1e37b37444f", "target": "tools/dev_config.py::cuda_home"}

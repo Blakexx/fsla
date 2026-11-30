@@ -46,7 +46,7 @@ constexpr int kFoldRegisters = 184, kReadRegisters = 80, kSupplyRegisters = 64;
 static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * kSupplyRegisters
                   <= 65536,
               "the roles' registers fit the multiprocessor's file");
-//: THE SLOTS' BARRIERS (docs/lab/carry_roles.md's composed CTA; the rings' depths are NOT DESIGNED): a full barrier a (ring, slot) and an empty one a
+//: THE SLOTS' BARRIERS (the rings' depths are NOT DESIGNED): a full barrier a (ring, slot) and an empty one a
 //: (consumer, slot), the two folds' and the readout's, two slots each; a full one counts its supply warp's lanes twice (each lane's copies landed, and
 //: its stores into the slot released), an empty one its consumer warpgroup's threads
 constexpr int kConsumers = 3, kSlots = 2, kBarriers = 2 * kConsumers * kSlots;

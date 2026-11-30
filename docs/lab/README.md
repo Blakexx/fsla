@@ -10,27 +10,19 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | experiment | kind |
 |---|---|
 | [`smem_rates`](smem_rates.md) | experiment |
-| [`wgmma_rate`](wgmma_rate.md) | experiment |
-| [`wgmma_selfpipe`](wgmma_selfpipe.md) | experiment |
-| [`carry_roles`](carry_roles.md) | experiment |
 | [`carry_carve`](carry_carve.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
-| [`byte_expand`](byte_expand.md) | experiment |
-| [`drain_rate`](drain_rate.md) | experiment |
 | [`wgmma_width`](wgmma_width.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
 | [`carry_supply`](carry_supply.md) | experiment |
 | [`carry_fold`](carry_fold.md) | experiment |
 | [`carry_list`](carry_list.md) | experiment |
 | [`carry_fetch`](carry_fetch.md) | experiment |
-| [`carry_roles`](carry_roles.md) | do the 2026-11-29 form's four roles -- two folds with register A, the readout with its own adds, a light 4-warp supply -- fit a 512-thread CTA's registers under `setmaxnreg` | CURRENT EVIDENCE | the form's register pool ([`hopper-carry.md`](../architecture/hopper-carry.md#the-cta)) |
-| [`wgmma_selfpipe`](wgmma_selfpipe.md) | does a self-pipelined warpgroup, its next register A expanded under the running step, reach the tensor pipe's rate; do a readout's adds from registers overlap its next block's steps | CURRENT EVIDENCE | the form's no-ping-pong and the adds' overlap ([`hopper-carry.md`](../architecture/hopper-carry.md#no-ping-pong), [`#output-adds`](../architecture/hopper-carry.md#output-adds)) |
 | [`carry_carve`](carry_carve.md) | what the carry's carve -- the planning launch's search, the work function's over every budget-filling box -- costs on the device once a call, in one CTA | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184046Z-772263-22500115`) | the carve ([`hopper-carry.md`](../architecture/hopper-carry.md#carve)), [`carry_work.md`](../internals/common/plan/carry_work.md#device) |
 | [`carry_plan`](carry_plan.md) | what the planning launch costs a call alone, and how much of it the carry sees launched dependent on it (eager, a graph, programmatic or plain) | CURRENT EVIDENCE (an H100, stored 2026-11-29: sample `20261129T184120Z-011567-0540838d`; the narrow tiles' cut and the writers from the items since, their rows predicted) | the mask form ([`hopper-carry.md`](../architecture/hopper-carry.md#mask-pass)), [`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md#budget), [`carry_entry.md`](../internals/carry/carry_entry.md#prologue) |
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`decode_step`](decode_step.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
-| [`launch_gap`](launch_gap.md) | experiment |
 | [`carry_plan`](carry_plan.md) | experiment |
 | [`stream_rate`](stream_rate.md) | experiment |
 | [`newton_row`](newton_row.md) | experiment |
@@ -40,7 +32,7 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 
 ## The carry's experiments
 
-<a id="carry"></a>Seven experiments measure the carry's components. The library's carry code is what
+<a id="carry"></a>Six experiments measure the carry's components. The library's carry code is what
 [`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states, and the design it is built toward is
 the rest of that page; each row names the form an experiment measures and what cites its record.
 
@@ -52,7 +44,6 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`carry_read`](carry_read.md) | does the library's readout leave `num` and `den` equal to the oracle's readout of the folds' image, at both of its forms and narrow levels, and what does a window cost with every component built | [`carry_read.md`](../internals/carry/carry_read.md) |
 | [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`, a (tile, window)'s tokens listed by the supply) cost by live tokens and ANDed words | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`), and the library's supply lays its tokens by `lay` |
 | [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
-| [`drain_rate`](drain_rate.md) | an SM's capacity for fp32 adds into global memory, by warps issuing and by how the rows spread | hopper-carry (the readout's own adds, the rate the desk model prices them at) |
 
 ## The toolkit's move to 13.5: records that carry the 13.0 build
 

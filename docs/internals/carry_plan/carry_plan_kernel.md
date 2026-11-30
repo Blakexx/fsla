@@ -63,8 +63,7 @@ to finish clears the flag words. THE WRITERS' COUNT is the call's items' ([`carr
 <a id="wait"></a>WHY A WRITER WAITS ON CTA 0 (CONSTITUTION R22: a CTA waiting on another's progress states its reason with its numbers): the ruling
 is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- under a programmatic launch the
 dependent kernel's first read 0.77 us after the first's last CTA exits eager and 0.51 in a graph, its prologue hidden behind a search of 6.4 us; a
-plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it ([`launch_gap`](../../lab/launch_gap.md)'s stored record,
-sample `20261129T160255Z-875986-2955c04e`, H100; the desk model's `PLAN_LAUNCH_US`) -- and
+plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it (the stored H100 record `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json`; the desk model's `PLAN_LAUNCH_US`) -- and
 loses the masks' prefetch and first item staged under the search, against the flag's one acquire and the writers' SMs held through the search
 ([`carry_plan.md`](carry_plan.md#writers)). Measured beside it (the planning launch's stored record of 2026-11-29,
 [`../../lab/carry_plan.md`](../../lab/carry_plan.md#attribution)): the writers' tail past the search has a fixed part of about 1.1 us -- the flag's

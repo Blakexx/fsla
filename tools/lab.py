@@ -507,14 +507,12 @@ def notice_report(built: Built) -> list[str]:
 
 
 def held_rules(experiment: str) -> set[str]:
-    """The checker's rules an experiment is held to: the steps' and the calls' in every experiment, `loop_convergence` too (in the
-    budgeted kernels only, for an experiment in `_PRE_TIMELINE`), and past `_PRE_TIMELINE` the rest -- `wait_after_issue` past `_PRE_WAIT`."""
-    names = {"step_port", "step_work", "step_branches", "step_conversion", "step_global", "convergence_call", "loop_convergence"}
-    if experiment not in _PRE_TIMELINE:
-        names |= {"load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled",
-                  "step_serialized", "accumulator_moved", "wait_all_with_work"}
-        if experiment not in _PRE_WAIT:
-            names.add("wait_after_issue")
+    """The checker's rules an experiment is held to: every hazard, `wait_after_issue` past `_PRE_WAIT`."""
+    names = {"step_port", "step_work", "step_branches", "step_conversion", "step_global", "convergence_call", "loop_convergence",
+             "load_in_trip", "store_reload", "store_unfenced", "clock_uniform", "step_rolled", "step_serialized", "accumulator_moved",
+             "wait_all_with_work"}
+    if experiment not in _PRE_WAIT:
+        names.add("wait_after_issue")
     return names
 
 
@@ -524,21 +522,19 @@ def model_of(built: Built) -> list:
     return checked.kernels_in(built.text("sass"), built.text("usage"), built.text("graph"), built.names)
 
 
-def checker_verdict(built: Built, expected: list[dict], budgeted: set[str]) -> tuple[list[str], list[str], str]:
+def checker_verdict(built: Built, expected: list[dict]) -> tuple[list[str], list[str], str]:
     """What the checker refuses of the build (of its unit, where `built` is one): the rules the experiment is held to (`held_rules`)
     over every kernel and every notice of the build against the ledger -- under the declarations its expectations translate to; the
     kernels with tensor steps (demangled), which a bound declares of (`bound_failures`); and THE STATIC MANIFEST the judgment read
     (warpline's `warpline-manifest/1`, its file's text: `checked.manifest`), which the unit's check writes."""
     experiment = built.name
     names = held_rules(experiment)
-    held = experiment not in _PRE_TIMELINE
     kernels = model_of(built)
     path = experiments().get(experiment)
     reasons = declared_reasons(path.read_text()) if path else {}
     declarations = load_declarations(expected, reasons)
     found = checked.manifest(kernels, names, notices=read_notices(built))
     refusals = checked.judge(found, declarations, guidance(), checked.checks(sum_entries(expected, reasons)))
-    refusals = [r for r in refusals if held or r.rule != "loop_convergence" or r.kernel in budgeted]
     return ([line for r in refusals for line in render_refusal(r, experiment)], [k.demangled for k in kernels if k.regions],
             checked.manifest_text(found))
 
@@ -575,11 +571,7 @@ def count(ops: dict[str, int], prefixes: str) -> int:
 _PRE_29 = lab_verified.PRE_29
 
 
-#: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
-#: state its TIMELINE and every kernel's loops were held to the checker's hazards (`HAZARD_RULES`); each is held to them when it is next
-#: changed, and the list only shrinks
-_PRE_TIMELINE = {"byte_expand", "wgmma_rate"}
-#: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
+#: KERNEL_STANDARDS 29.16's DEBTS: the experiments whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
 _PRE_WAIT = {"wgmma_width"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
@@ -795,8 +787,7 @@ def unit_check(built: Built, table: dict[str, dict], expected: list[dict]) -> tu
     of its kernels and its source's own checks, is `experiment_check`'s."""
     failures = []
     experiment = built.name
-    budgeted = {k for b in budgets(built.binary) for k in table if re.search(b["kernel"], k)}
-    refused, stepped, found = checker_verdict(built, expected, budgeted)
+    refused, stepped, found = checker_verdict(built, expected)
     failures += refused
     if experiment not in _PRE_29:
         stated = budgets(built.binary) + budgets(built.binary, "exempt")
@@ -821,13 +812,12 @@ def experiment_check(built: Built, expected: list[dict], kernels: list[str], ste
     for at in host_stopwatch(experiments()[experiment]):
         failures.append(f"{experiment}: line {at}: a host stopwatch -- a launch's time is a timed row, `Bench::timed`, which the "
                         "timing session calls interleaved on its one stopwatch (docs/internals/tools/lab.md#timed)")
-    if experiment not in _PRE_TIMELINE:
-        if not timeline(experiments()[experiment]):
-            failures.append(f"{experiment}: its header states no TIMELINE -- each phase's stream and which load is a "
-                            "stage ahead of which use, written before the kernel (docs/internals/LEARNINGS.md)")
-        for at in collective_selected(experiments()[experiment]):
-            failures.append(f"{experiment}: line {at}: a warp collective is an operand of a conditional -- every "
-                            "lane takes it, and the select follows (docs/internals/LEARNINGS.md)")
+    if not timeline(experiments()[experiment]):
+        failures.append(f"{experiment}: its header states no TIMELINE -- each phase's stream and which load is a "
+                        "stage ahead of which use, written before the kernel (docs/internals/LEARNINGS.md)")
+    for at in collective_selected(experiments()[experiment]):
+        failures.append(f"{experiment}: line {at}: a warp collective is an operand of a conditional -- every "
+                        "lane takes it, and the select follows (docs/internals/LEARNINGS.md)")
     return failures
 
 

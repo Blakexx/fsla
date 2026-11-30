@@ -169,11 +169,10 @@ A loop is a natural loop of the kernel's graph (a back edge to a block that domi
 toolkit laid them out: an address span between a backward branch and its target is no loop of it (a `try_wait`'s out-of-line retry, a stub's return jump
 and a cold block laid inside such a span are not in one). The static ledger reads the same loops. What stays in `tools/lab.py` is the project's own: a bound
 declared `<=` and naming a kernel with tensor steps (`bound_failures`), the DEBTS below, the refusals' texts (`REFUSAL_TEXT`), and the checks of
-the experiment's own source -- an experiment outside `_PRE_TIMELINE` (the experiments written before these checks; the list only shrinks) is
+the experiment's own source -- an experiment is
 refused by a row unless its header comment states a `TIMELINE:` -- each phase's stream, which load is a stage ahead of which use,
 the live registers -- and where its source has a warp collective after a conditional's `?` (`collective_selected`: only the lanes the condition
-takes reach a collective every lane must). Past `_PRE_TIMELINE` every kernel of an experiment, budgeted or exempt, is held to every hazard;
-inside it, `LOOP_CONVERGENCE` is held in budgeted kernels only and the others not at all. The experiments past `_PRE_TIMELINE` that had
+takes reach a collective every lane must). Every kernel of an experiment, budgeted or exempt, is held to every hazard; the experiments that had
 `WAIT_AFTER_ISSUE` when the check landed are `_PRE_WAIT` (held to it when next changed; the list only shrinks). An experiment that keeps a hazard on
 purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, and
 `carry_window`'s packed rows their steps in a loop, `wgmma_regs`'s narrowed forms their injected wait, `carry_token` and `carry_window` their waits
@@ -359,7 +358,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   `call K` (the device drained, an event on the row's stream, the launch, an event, the device drained: the milliseconds) and
   `reset K` on its stdin until it ends. A row's RESET restores, untimed, what its first call saw where another call changes it:
   the L2's fetch granularity (`decode_ring`, `decode_step`), a plane another row's layout overwrote (`decode_ring`), the
-  symbols another cell set (`carry_plan`), buffers a chain consumes (`launch_gap`).
+  symbols another cell set (`carry_plan`).
 - THE ENTRY (`measure/lab/entry.py`, `timed`): one a timed row, `<name>.row<k>`, on the lab's one cell (`//measure/lab:fixture`,
   `lab_cell`: its data the experiment's own inputs, drawn by its binary; its description's draw digest the pinned
   fsla_devtools'), in the experiment's bundle (`<name>.bundle`: its binary and the entry). Its set-up starts the experiment's
@@ -450,10 +449,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   to the experiments under their production names: a branch on a per-thread value serializes, so a switch over a CTA-uniform
   value goes through `uniform_switch`. Two lab helpers stay beside them because they differ in meaning: `lab::warp_id` is a
   per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
-  (`opaque` is a `mov.b32` of an `int`). The two narrowings of an fp32 pair to bf16, `bf16x2_trunc` and `bf16x2_round`, are the instructions of
-  `common/atoms/math.cuh`'s `hi_bf16x2` and `pack_bf16x2` and stay beside them for the same reason: they are `asm volatile`, the
-  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of two experiments (`byte_expand`,
-  `carry_window`; the others are equal).
+  (`opaque` is a `mov.b32` of an `int`).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
   coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
@@ -479,16 +475,11 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   row without them cannot be laid under samples.
 * <a id="wgmma"></a>Hopper's atoms, each one PTX instruction of sm_90a (an experiment calling one compiles for sm_90a
   only): `wg_desc` (wgmma's unswizzled K-major shared operand: lines in bricks of 8, 16 bytes a line, the K halves and
-  the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA
-  wrote, held behind its wait), `wg_bf16_n64_ss`, `wg_bf16_n64_rs` (A from registers; `wg_bf16_n64_rs_mn` with B M|N-major),
-  `wg_bf16_n72_rs` (the same 72 columns wide); the writers' proxy fence before an asynchronous reader of their stores
-  (`bulk_fence`: a bulk copy, another warp's wgmma) and `red_add_f32` (one value added into global memory by its thread);
-  the bulk copy in, `bulk_load`, under a barrier whose arrival states its bytes (the production atom `mbar_expect_bytes`);
-  and a warpgroup's registers a thread, `regs_down<N>` and `regs_up<N>` (`setmaxnreg`). The lab's step checks read `HGMMA`
-  and the integer `IGMMA` as they read `HMMA` and `IMMA`; a wgmma kernel states `Bench::exempt`, a budgeted one being
-  refused until the hopper counters' model names its per-MMA divisor.
-* <a id="cluster"></a>Hopper's clusters (a kernel of them carries `__cluster_dims__`): `cluster_arrive` (at a mate's
-  barrier, releasing to the cluster).
+  the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA wrote,
+  held behind its wait); the writers' proxy fence before an asynchronous reader of their stores (`bulk_fence`: a bulk copy,
+  another warp's wgmma); and the bulk copy in, `bulk_load`, under a barrier whose arrival states its bytes (the production
+  atom `mbar_expect_bytes`). The lab's step checks read `HGMMA` and the integer `IGMMA` as they read `HMMA` and `IMMA`; a
+  wgmma kernel states `Bench::exempt`, a budgeted one being refused until the hopper counters' model names its per-MMA divisor.
 * `lab::Bench` — the host runner: `expect(kernel, op, cmp, count)` declares SASS (printed under `--expect`, judged by
   warpline's checker in the experiment's validation before anything is measured: a hazard's rule, or an opcode's `sum`,
   [above](#hazards)), `variant(launch, measure)` warms up and repeats a launch whose `measure` reads the
@@ -551,10 +542,7 @@ Each experiment's question, method, record and verdict is its own page under [`d
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
-- <a id="wgmma-rate"></a>[`wgmma_rate`](../../lab/wgmma_rate.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
-- <a id="byte-expand"></a>[`byte_expand`](../../lab/byte_expand.md)
-- <a id="drain-rate"></a>[`drain_rate`](../../lab/drain_rate.md)
 - <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
@@ -563,7 +551,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
-- <a id="launch-gap"></a>[`launch_gap`](../../lab/launch_gap.md)
 - <a id="carry-plan"></a>[`carry_plan`](../../lab/carry_plan.md)
 - <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)

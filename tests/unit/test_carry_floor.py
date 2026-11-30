@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The hopper carry's floor model (tools/carry_floor.py): its counts are the expectations they claim, and a cluster
-moves the terms it is said to move. No GPU: the rates are read from tools/carry_floor_rates.json, whose medians a test holds to the H100 labs' stored records."""
+moves the terms it is said to move. No GPU: the rates are read from measure/floors/carry_rates.json, whose medians a test holds to the H100 labs' stored records."""
 from __future__ import annotations
 
 import json
@@ -109,7 +109,7 @@ def test_a_pair_is_priced_only_where_it_was_measured():
 
 
 def test_the_rates_file_holds_its_records_medians():
-    """`tools/carry_floor_rates.json`'s medians are the stored records' (`data:records/...`, in the pinned data), the card's, row for row."""
+    """`measure/floors/carry_rates.json`'s medians are the stored records' (`data:records/...`, in the pinned data), the card's, row for row."""
     from measure import data
 
     for lab, held in json.loads(carry_floor.RATES.read_text())["records"].items():

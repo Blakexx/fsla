@@ -107,7 +107,6 @@ TIMED_ROWS = {
     "carry_plan": 60,
     "decode_ring": 78,
     "decode_step": 37,
-    "launch_gap": 24,
     "produce_skeleton": 5,
     "reader_factor": 2,
     "stream_rate": 10,

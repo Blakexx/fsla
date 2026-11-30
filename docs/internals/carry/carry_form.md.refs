@@ -11,12 +11,12 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json"}
 {"pinned_at": "0790ad5d11fe", "reviewed": true, "sha256": "f5040124747d5769", "target": "docs/KERNEL_STANDARDS.md#s22"}
 {"pinned_at": "f49098ad2ebf", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "009c854e6a6fbc18", "target": "docs/architecture/hopper-carry.md#supply"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e648720a382a2aab", "target": "docs/internals/carry/carry_entry.md#prologue"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "d93053d64b84ba38", "target": "docs/internals/carry/carry_entry.md#prologue"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "0b7a226aa23364ed", "target": "docs/internals/carry/carry_fold.md#expand"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "b0fde2ac6c6dfd36", "target": "docs/internals/carry/carry_fold.md#facts"}
-{"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "a7b6da961be787d4", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "5edac9180b535734", "target": "docs/internals/carry/carry_fold.md#expand"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "ab03865e7bc0d7fe", "target": "docs/internals/carry/carry_fold.md#facts"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "cd78bc402db1386d", "target": "docs/internals/carry/carry_fold.md#image"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "03daa2aea757e4f8", "target": "docs/internals/carry/carry_form.md#access"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}

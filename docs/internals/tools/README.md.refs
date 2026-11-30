@@ -2,7 +2,7 @@
 {"pinned_at": "9548e6243f7d", "reviewed": true, "sha256": "", "target": "bazel/flags.py"}
 {"pinned_at": "9548e6243f7d", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab"}
-{"pinned_at": "2e0d3e8077da", "reviewed": true, "sha256": "50576e5c2f5079da", "target": "docs/build-graph.md#checks"}
+{"pinned_at": "01056d170f5e", "reviewed": true, "sha256": "dcfabac1a2c86cfb", "target": "docs/build-graph.md#checks"}
 {"pinned_at": "bf797997b3e5", "reviewed": true, "sha256": "", "target": "docs/build.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/bank_model.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/budgets.md"}

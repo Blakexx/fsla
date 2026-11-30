@@ -96,11 +96,10 @@ struct WarpSpan {
 
 //: a mark's entries
 constexpr uint32_t kMarkEntries = 2;
-
 //: A WARP'S TIMELINE: stamps -- the SM's clock's low word beside an event's, its kind and its site -- written by the
 //: warp's first lane, one predicated store a stamp to the warp's row in global memory, the row's head its count and
-//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by the stamp-cost experiment
-//: (data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json). `ON` false: nothing (docs/internals/tools/lab.md#trace)
+//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by `stamp_cost` as the
+//: lab's trace. `ON` false: nothing (docs/internals/tools/lab.md#trace)
 template <bool ON>
 struct Trace {
   //: a warp's stamps, and its row's words: a line of head, then the stamps
@@ -273,82 +272,6 @@ __device__ __forceinline__ void wg_wait() {
 __device__ __forceinline__ void wg_hold(float& r) { ::denseref::ops::step_hold(r); }
 __device__ __forceinline__ void wg_hold(int& r) { asm volatile("" : "+r"(r) : : "memory"); }
 
-#define LAB_WG_D32(d)                                                                                              \
-  "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3]), "+f"(d[4]), "+f"(d[5]), "+f"(d[6]), "+f"(d[7]), "+f"(d[8]),      \
-      "+f"(d[9]), "+f"(d[10]), "+f"(d[11]), "+f"(d[12]), "+f"(d[13]), "+f"(d[14]), "+f"(d[15]), "+f"(d[16]),       \
-      "+f"(d[17]), "+f"(d[18]), "+f"(d[19]), "+f"(d[20]), "+f"(d[21]), "+f"(d[22]), "+f"(d[23]), "+f"(d[24]),      \
-      "+f"(d[25]), "+f"(d[26]), "+f"(d[27]), "+f"(d[28]), "+f"(d[29]), "+f"(d[30]), "+f"(d[31])
-#define LAB_WG_D32_LIST                                                                                            \
-  "{%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, %16, %17, %18, %19, %20, %21, %22, %23, " \
-  "%24, %25, %26, %27, %28, %29, %30, %31}"
-
-//: m64n64k16, bf16 x bf16 into fp32, both operands shared memory: `d` += A [64 x 16] B [16 x 64]
-__device__ __forceinline__ void wg_bf16_n64_ss(float (&d)[32], uint64_t a, uint64_t b) {
-  asm volatile("{ .reg .pred p; setp.ne.b32 p, %34, 0;\n"
-               "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 " LAB_WG_D32_LIST ", %32, %33, p, 1, 1, 0, 0; }"
-               : LAB_WG_D32(d)
-               : "l"(a), "l"(b), "r"(1));
-}
-
-//: the same with A from the warpgroup's registers: a thread's 8 bf16 of A as 4 words, in the layout of an m64n16
-//: accumulator's 8 fp32 (word `j` its values `2j`, `2j + 1`); `d` added to, or written whole
-__device__ __forceinline__ void wg_bf16_n64_rs(float (&d)[32], const uint32_t (&a)[4], uint64_t b, bool add = true) {
-  asm volatile("{ .reg .pred p; setp.ne.b32 p, %37, 0;\n"
-               "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 " LAB_WG_D32_LIST
-               ", {%32, %33, %34, %35}, %36, p, 1, 1, 0; }"
-               : LAB_WG_D32(d)
-               : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
-}
-
-//: m64n64k16 with A from the warpgroup's registers and B M|N-major in shared memory (a line one K's 8 columns):
-//: `d` += A [64 x 16] B [16 x 64], or written whole
-__device__ __forceinline__ void wg_bf16_n64_rs_mn(float (&d)[32], const uint32_t (&a)[4], uint64_t b, bool add = true) {
-  asm volatile("{ .reg .pred p; setp.ne.b32 p, %37, 0;\n"
-               "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 " LAB_WG_D32_LIST
-               ", {%32, %33, %34, %35}, %36, p, 1, 1, 1; }"
-               : LAB_WG_D32(d)
-               : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
-}
-
-//: the same 72 columns wide: `d` += A [64 x 16] B [16 x 72], B a K-major tile of 9 bricks
-__device__ __forceinline__ void wg_bf16_n72_rs(float (&d)[36], const uint32_t (&a)[4], uint64_t b, bool add = true) {
-  asm volatile("{ .reg .pred p; setp.ne.b32 p, %41, 0;\n"
-               "wgmma.mma_async.sync.aligned.m64n72k16.f32.bf16.bf16 {%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, %16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27, %28, %29, %30, %31, %32, %33, %34, %35}"
-               ", {%36, %37, %38, %39}, %40, p, 1, 1, 0; }"
-               : "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3]), "+f"(d[4]), "+f"(d[5]), "+f"(d[6]), "+f"(d[7]), "+f"(d[8]), "+f"(d[9]), "+f"(d[10]), "+f"(d[11]), "+f"(d[12]), "+f"(d[13]), "+f"(d[14]), "+f"(d[15]), "+f"(d[16]), "+f"(d[17]), "+f"(d[18]), "+f"(d[19]), "+f"(d[20]), "+f"(d[21]), "+f"(d[22]), "+f"(d[23]), "+f"(d[24]), "+f"(d[25]), "+f"(d[26]), "+f"(d[27]), "+f"(d[28]), "+f"(d[29]), "+f"(d[30]), "+f"(d[31]), "+f"(d[32]), "+f"(d[33]), "+f"(d[34]), "+f"(d[35])
-               : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
-}
-
-//: two fp32 narrowed to a bf16 pair by TRUNCATION, each value's high 16 bits in one byte permute, and ROUNDED to
-//: nearest in one conversion: the instructions of `common/atoms/math.cuh`'s `hi_bf16x2` and `pack_bf16x2`, kept beside
-//: them because they differ in meaning -- the atoms are plain code (`asm` and `__floats2bfloat162_rn`) that nvcc may
-//: merge, hoist or schedule among their neighbours, and these are `asm volatile`, so a probe's narrowing stays where its
-//: row wrote it -- see docs/internals/tools/lab.md
-__device__ __forceinline__ uint32_t bf16x2_trunc(float lo, float hi) {
-  uint32_t r;
-  asm volatile("prmt.b32 %0, %1, %2, 0x7632;" : "=r"(r) : "r"(__float_as_uint(lo)), "r"(__float_as_uint(hi)));
-  return r;
-}
-
-__device__ __forceinline__ uint32_t bf16x2_round(float lo, float hi) {
-  uint32_t r;
-  asm volatile("cvt.rn.bf16x2.f32 %0, %1, %2;" : "=r"(r) : "f"(hi), "f"(lo));
-  return r;
-}
-
-//: A WARPGROUP'S REGISTERS A THREAD, lowered or raised (sm_90): 24 to 256 in eights; a raise waits for registers
-//: another warpgroup of the CTA released. Honoured only in a kernel whose `__launch_bounds__` give the count at entry,
-//: each role's whole body in its own branch (data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json)
-template <int N>
-__device__ __forceinline__ void regs_down() {
-  ::denseref::ops::registers_down<N>();
-}
-
-template <int N>
-__device__ __forceinline__ void regs_up() {
-  ::denseref::ops::registers_up<N>();
-}
-
 //: A BULK COPY IN (sm_90): `bytes` of global memory at `src` into shared memory at `dst`, asynchronous; the bytes
 //: complete the barrier `bar`'s phase once its one arrival has stated them (`mbar_expect_bytes`). Multiples of 16 bytes
 __device__ __forceinline__ void bulk_load(uint32_t dst, const void* src, uint32_t bytes, uint32_t bar) {
@@ -361,21 +284,6 @@ __device__ __forceinline__ void bulk_load(uint32_t dst, const void* src, uint32_
 //: THE WRITERS' EDGE to an asynchronous reader of shared memory -- a bulk copy out, a wgmma in another warp: a
 //: thread's ordinary stores made visible to it
 __device__ __forceinline__ void bulk_fence() { ::denseref::ops::async_fence(); }
-
-//: one fp32 added into global memory by its thread
-__device__ __forceinline__ void red_add_f32(float* dst, float v) {
-  asm volatile("red.global.add.f32 [%0], %1;" : : "l"(dst), "f"(v) : "memory");
-}
-
-// ------------------------------------------------------------------------------------------ hopper clusters
-// a cluster's CTAs reach each other's shared memory; a kernel of them carries `__cluster_dims__`
-// see docs/internals/tools/lab.md#cluster
-
-//: an arrival at a cluster-mate's barrier, RELEASING to the cluster: what this CTA wrote into the mate's shared memory
-//: before it is ordered before the mate's wait
-__device__ __forceinline__ void cluster_arrive(uint32_t a) {
-  asm volatile("mbarrier.arrive.release.cluster.shared::cluster.b64 _, [%0];" : : "r"(a) : "memory");
-}
 
 // --------------------------------------------------------------------------------------------------- host
 

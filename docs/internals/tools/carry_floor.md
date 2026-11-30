@@ -3,7 +3,7 @@
 No hopper carry exists. This model prices one before it does: for a declared routing shape, a box and a cluster it
 counts what a token costs an SM, term by term, so a design is compared by one calculation and not by arithmetic redone
 each time the question is asked. Its rates are of two kinds and every line of its report says which: MEASURED, a row of an H100
-lab's stored record, held with the record's stored path in `tools/carry_floor_rates.json` (the tool refuses a record or a row it does not hold), and
+lab's stored record, held with the record's stored path in `measure/floors/carry_rates.json` (the tool refuses a record or a row it does not hold), and
 ESTIMATED, a constant of the file with its reason. A total built on an estimate is an estimate.
 
     bazel run //tools:carry_floor -- --widths 256 256 --read-sparse 0 1 --write-sparse 1 0 --k 4 \
@@ -35,7 +35,7 @@ runs each read digit's step on both boxes' images into ONE accumulator, and drai
 - `f16`: the steps, the panel and the drain are MEASURED whole (`data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`: 12.0 to
   21.7 cycles a token a pair by 4 to 1 drain warps) and stand in place of the readout's tensor term and a drain a
   box.
-- `fp32`: that measurement and one more line of the drain ([`drain_rate`](../../lab/drain_rate.md)), an ESTIMATED
+- `fp32`: that measurement and one more line of the drain (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`), an ESTIMATED
   sum of two measurements.
 Both store an image of the state once a window (`data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json`), which the readout
 warpgroup reads. The pair is priced at 64 channels and for sides sparse on different levels alone: nothing else was

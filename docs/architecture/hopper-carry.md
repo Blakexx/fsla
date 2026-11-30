@@ -122,7 +122,7 @@ then the fold of the window's writes into the state.
 - ONE CTA A MULTIPROCESSOR (R15), a CTA a (box, batch-head). Where a call has more CTAs than the card has
   multiprocessors they run in waves (the carve prices the tail); carry CTAs meet each other only at the output's adds
   (R22). THE SCHEDULE -- which CTAs run together -- is OPEN: its form of 2026-11-25 ordered the write side's leaf groups
-  and went with the groups. MEASURED ([`lab/drain_rate.md`](../lab/drain_rate.md)): a line of adds is 19.2 cycles into a
+  and went with the groups. MEASURED (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`): a line of adds is 19.2 cycles into a
   CTA's own rows, 24.8 spread over a window, 46.7 with every CTA on the same 64 rows.
 - THE WINDOW is the card's (1,024 tokens on hopper, provisional), global to every CTA.
 - <a id="d-v"></a>THE VALUE WIDTH IS ON N (the owner's side note of 2026-11-29): with the values on B the channels are
@@ -173,7 +173,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   choosing between no mask pass, or per level mask pass, both of which supply will consume and convert into tokens and async loads for the other
   warpgroups to consume (readout is the only that needs acutal tokens, the rest just read the operands from smem)"): THERE IS NO PASS KEYED BY
   THE TILE and no line a tile. THE PRICE (DESK MODEL, `refine.py`'s `mask_rows`, its `plan_over_no_pass_us`; the launch at
-  [`launch_gap`](../lab/launch_gap.md)'s H100 record, sample `20261129T160255Z-875986-2955c04e`: a programmatic consumer's first read of the plan
+  the H100 record `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json`: a programmatic consumer's first read of the plan
   0.77 us after the producer ends eager, 0.51 in a graph, its prologue hidden behind the search): THE SEARCH DOES NOT HIDE (the pair's rows below,
   whose checks passed: the carry's prologue 0.42 us), so it is on the plan form's path and on no pass's alike, and the plan form's call is no pass's
   less the no-pass carry and plus the per-level carry, 0.77 us and past the search the writers' tail or its pass's floor, the larger (`desk.py`'s
@@ -201,7 +201,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
   supply, priced from its SASS ([`carry_work.md`](../internals/common/plan/carry_work.md#supply)), is 19 to 28% busy on its four warps at the
   two-level cells (the read ring's one warp 24 to 76%) and 23% at the design, where it makes the issue stream bind (the floor 187.6 us); its lists alone built at 32 to 40 registers a thread
-  ([`lab/carry_roles.md`](../lab/carry_roles.md)), and with its copies it builds at 64 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
+  (the roles' compile (ptxas, sm_90a, commit 4d267748)), and with its copies it builds at 64 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
   the RAW routing bytes and scales in shared memory once, and the consumers' warps read and expand them there (the
   one-load-many-readers effect); "no coefficient touches shared memory" means the EXPANDED coefficients only. The fold
   supplying itself is the form this is priced against ([the registers](#fold-registers)), and the desk model (`layouts.py`,
@@ -232,11 +232,10 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   first thing to try"): the readout's warps add their sums straight from registers at the readers' output lines, each
   warp owning whole channel spans so an add is a full 32-byte sector (`red` of 2 or 4 values); NO PANEL AND NO DRAIN
   RING. THE FALLBACK, if the adds' back-pressure idles the readout's own steps: a small ring and one or two drain warps.
-  MEASURED ([`lab/drain_rate.md`](../lab/drain_rate.md)): an SM takes a 128-byte line of adds about every 9.6 cycles,
-  whatever the warps issuing. DESK MODEL (`refine.py`): the adds exceed the readout's steps in 9 of 12 cells (1.6 to 3.9 times)
+  MEASURED (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`): an SM takes a 128-byte line of adds about every 9.6 cycles,
+  whatever the warps issuing. DESK MODEL (`refine.py`, on the drain rate's 9.6 cycles a line, which the adds' record below puts at about 15.9): the adds exceed the readout's steps in 9 of 12 cells (1.6 to 3.9 times)
   and bind the design cell's window; elsewhere they fit beside the steps only if a block's adds overlap the next
-  block's steps -- PREDICTED, NOT MEASURED: [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s adds rows (about
-  1,290 cycles a block if they overlap, 1,660 if they serialize) wait for their run. BUILT, NOT RUN, on the fp32 line
+  block's steps -- MEASURED (`data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`): a block's 8 steps alone 340 cycles, its 64 readers' adds alone 2,036 and the steps then the adds before the next block's steps 1,846 (predicted 430, 1,230 and 1,290 if they overlap or 1,660 if they serialize: the adds alone cost two thirds more than the drain rate prices them (1.66 times), about 15.9 cycles a 128-byte line, and the steps hide wholly beside them). BUILT, NOT RUN, on the fp32 line
   ([`carry_read.md`](../internals/carry/carry_read.md#adds)): a slot's adds after its last step, before the next slot's steps.
 - SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([`KERNEL_STANDARDS.md` section 30](../KERNEL_STANDARDS.md#s30)): the
   layout picks every address a value line, a staged byte or an image entry is stored at: the slots' and the image's access table is
@@ -245,24 +244,24 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
 ## The CTA
 
 THE DESK MODEL'S LAYOUT (`refine.py`), 512 threads at the multiprocessor's whole register file, its registers
-COMPILED by [`lab/carry_roles.md`](../lab/carry_roles.md) (ptxas, sm_90a, at depth 2; no device run yet); NOT BUILT:
+COMPILED by the roles' compile (ptxas, sm_90a, commit 4d267748) at depth 2; no device run yet; NOT BUILT:
 
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
 | a FOLD warpgroup, two | 128 each | 184 (128 the box's accumulators, 8 the den's sums, 48 the rest: the build's) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
-| the READOUT warpgroup | 128 | 80 (the build's split; its body built within it, R0 to R76, one block of sums; the roles' lab compiled a form of two reader blocks at 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
+| the READOUT warpgroup | 128 | 80 (the build's split; its body built within it, R0 to R76, one block of sums; the roles' compile built a form of two reader blocks at 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
 | the SUPPLY, four warps | 128 | 64 (the build's, its copies included; 32 to 40 its lists alone) | [the schedule](#supply): the range words, the compacted lists, every copy |
 
 THE POOL: the build's 184 / 80 / 64 is the 65,536 (the fold's run-time tiles spill it at 176:
-[`carry_fold.md`](../internals/carry/carry_fold.md#registers)); the roles' lab's 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
+[`carry_fold.md`](../internals/carry/carry_fold.md#registers)); the roles' compile's 176 / 104 / 40 is 63,488 and 176 / 96 / 32 is 61,440, both building with no spill at
 both mappings; 168 a fold thread spills, and a ones-column den would need 184 (MEASURED by compile,
-[`lab/carry_roles.md`](../lab/carry_roles.md)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
+the roles' compile (ptxas, sm_90a, commit 4d267748)). DESK MODEL: at depth 3 and 4 the fold counts 184 (63,488 at 96 / 32);
 the mapping of a fold warp's rows -- SQUARE (a 4 x 4 piece of the tile) or LINE (along the tile's inner level) -- is an
 issue trade at equal registers: equal floors where the adds or the shared-memory port bind, the line mapping faster where issue binds
 (524 against 642 us at the four-level alternating cell). THE FOLD SUPPLYING ITSELF fits no 512-thread CTA in any cell (`layouts.py`, 192 to 200 a
 fold thread). A warpgroup's registers are set once, at its role's head; two counts in one warpgroup hang the CTA. The
 next step's register A is written after the wait that retires the step two back, never between a step's commit and
-its wait: inside the open stage ptxas serializes every step ([`lab/carry_roles.md`](../lab/carry_roles.md), C7513).
+its wait: inside the open stage ptxas serializes every step (the roles' compile (ptxas, sm_90a, commit 4d267748), C7513).
 
 <a id="fold-share"></a>THE TWO FOLD WARPGROUPS SHARE ONE EXECUTION CARVE (RULED 2026-11-29; Blake: "if the execution carve is bigger than M,
 split it across the warpgroups. sure, thats fine. but if its equal to M, you need to split the major loop and not the execution carve"): a
@@ -344,10 +343,9 @@ Skeleton first ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)):
 real signature, shared-memory tenants and barriers, the composition correct in shape; then one component at a time,
 each exact against the fp64 oracle at the skeleton's cell before the next.
 
-0. Owed before the build: the H100 rows -- [`lab/carry_roles.md`](../lab/carry_roles.md)'s roles timed and
-   [`lab/wgmma_selfpipe.md`](../lab/wgmma_selfpipe.md)'s self-pipelined step and adds' overlap, against their
-   predictions (a lone warpgroup's step 48 cycles, `desk.py`'s `PREDICTED_LONE_STEP`); the roles' compile at depth 2 is
-   [`lab/carry_roles.md`](../lab/carry_roles.md)'s.
+0. Owed before the build: the H100 rows of the roles timed (a new experiment measuring one thing), and the desk model repriced
+   to the self-pipelined step's record (its adds 2,036 cycles a block, and `data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`: 40 cycles a lone warpgroup's step with A held, 42 with A expanded under the running
+   step, `desk.py`'s `PREDICTED_LONE_STEP` still the predicted 48); the compile at depth 2 is the roles' compile (ptxas, sm_90a, commit 4d267748).
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its stored H100 record 2.3 to 3.0 times its
    SASS-priced prediction, [the carve](#carve), [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the

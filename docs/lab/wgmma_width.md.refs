@@ -1,6 +1,6 @@
 {"python": "3.11"}
+{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/carry_floor.md"}
 {"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_rate.md"}
 {"pinned_at": "2636653f664f", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/wgmma_width.cu"}

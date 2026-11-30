@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
 {"pinned_at": "270a2ba4442d", "reviewed": true, "sha256": "34f7037466f3faa6", "target": "docs/CONSTITUTION.md#r13"}
 {"pinned_at": "6dd8d1e6e193", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
 {"pinned_at": "bc0c883570c3", "reviewed": true, "sha256": "02350ba597a4b36c", "target": "docs/CONSTITUTION.md#r24"}
@@ -10,12 +10,12 @@
 {"pinned_at": "907018594c0b", "reviewed": true, "sha256": "da2b0c8b6444a140", "target": "docs/api.md#output"}
 {"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "d586f9a109f7fcad", "target": "docs/api.md#simplex"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "d9efbea67b484733", "target": "docs/api.md#the-state"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "d87c0ccdf36d59ce", "target": "docs/api.md#tile-major"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "d87c0ccdf36d59ce", "target": "docs/api.md#tile-major"}
 {"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "8e48cc0d2846886c", "target": "docs/api.md#training"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
-{"pinned_at": "ab82af2eaf31", "reviewed": true, "sha256": "6b6c4e6839c827ce", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "cceef5d95aa6465d", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "cceef5d95aa6465d", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "c35214d9ff37de27", "target": "docs/architecture/precision.md#quality"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9f2dbed769bcd379", "target": "docs/internals/common/plan/carry_plan.md#layout"}
