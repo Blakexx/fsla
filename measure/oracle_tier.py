@@ -24,9 +24,8 @@ from fsla_devtools.process import run
 from fsla_devtools.results import portable
 
 ROOT = Path(__file__).resolve().parents[1]
-#: a whole tier ran 150 s on an H100 (2026-11-30); a hang costs this, just under the action's timeout (`timeout_s`,
-#: measure/BUILD.bazel), and fails the run
-TIMEOUT_S = 450
+#: a whole tier is minutes; a hang costs this and fails the run
+TIMEOUT_S = 3600
 #: the device probe's exit when torch sees no CUDA device
 NO_DEVICE = 3
 

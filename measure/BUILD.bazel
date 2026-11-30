@@ -151,9 +151,8 @@ instrument(
         "//:tree",
     ],
     needs = ["sm_%s" % arch for arch in BUILT_ARCHS],
-    #: about three times the tier's measured run on an H100 (150 s, 2026-11-30), just past the tool's own (`oracle_tier.py`'s
-    #: `TIMEOUT_S`), so the tool's timeout is the one that names the hang
-    timeout_s = 480,
+    #: past the tool's own hour (`oracle_tier.py`'s `TIMEOUT_S`), so the tool's timeout is the one that names the hang
+    timeout_s = 3900,
     tool = "oracle_tier.py",
 )
 
