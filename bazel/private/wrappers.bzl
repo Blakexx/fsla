@@ -75,7 +75,7 @@ def diff_side(name, **kwargs):
     _diff_side(name = name, bundle = Label("//measure:side_bundle"), **kwargs)
 
 def device_session(name, **kwargs):
-    """An interleaved session over timing entries, its null gate or a memory pass, a device action routed by its needs
+    """An interleaved session over timing entries or a memory pass, a device action routed by its needs
     and stored by its store step at its own label (`bazel build`: docs/measurement.md#sessions)."""
     _device_session(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
 

@@ -31,8 +31,9 @@ import torch
 @dataclass(frozen=True)
 class Launch:
     """One thing to time: the zero-argument callable that issues it. `reset`, for a launch that changes what
-    its next call reads (a carried state, a decode step), restores exactly what the first call saw, and is run untimed
-    before every call, so every call does the same work on the same data. `outside_allocator`, for a launch that holds
+    its next call reads (a carried state, a decode step), restores ONLY WHAT A CALL CHANGED back to what the first call
+    saw -- never a fresh draw, build or allocation of the rest -- and is run untimed between two calls (fsla-devtools'
+    timing session, never before the first), so every call does the same work on the same data at the same addresses. `outside_allocator`, for a launch that holds
     device memory torch's caching allocator does not see, returns those bytes now."""
 
     call: Callable[[], object]
@@ -241,12 +242,13 @@ def layer_op(fx) -> Launch:
 def decode_step(fx) -> Launch:
     """ONE carried single-token step, on a state the seeding call populated.
 
-    The state is MUTATED by the call, which is what a decode step is, so the launch's reset
-    seeds a fresh state before every call: each timed call is the same step, at the same
-    context position, over the same plane. What the step is HANDED is built once, here: the
-    token's operands produced by the layer's producer (the subject prices the op, `op`, and the
-    producer is the layer's), and in every reset the fresh state's per-sequence scratch, which
-    its first step would otherwise allocate and zero inside the timed call.
+    The state's plane is MUTATED by the call, which is what a decode step is, so the launch's
+    reset restores ONLY WHAT A CALL CHANGED -- the plane, zeroed again as it was seeded -- and
+    nothing else: each timed call is the same step, at the same context position, over the
+    same plane at the same addresses. What the step is HANDED is built once, here: the token's
+    operands produced by the layer's producer (the subject prices the op, `op`, and the producer
+    is the layer's), the state, and its per-sequence scratch, which its first step would
+    otherwise allocate and zero inside the timed call and every later step of a sequence reuses.
     """
     import fsla
     from fsla.engine.decode_step import descriptor_of, scratch
@@ -260,30 +262,24 @@ def decode_step(fx) -> Launch:
     with torch.no_grad():
         step_routes, _v = produce_decode(token, layer.routing, layer._weights(token))
         values = fx["v"][:, spec.tokens:spec.tokens + 1].to(torch.bfloat16).contiguous()
-    seeded: dict = {}
-
-    def reset():
-        seeded.clear()
-        state = layer.new_state(spec.B, token.device)
-        scratch(state, descriptor_of(step_routes, values, None, state), step_routes.batch, step_routes.heads,
-                step_routes.write_heads, state.format.cols, token.device)
-        seeded.update(state=state)
-
-    reset()
+    state = layer.new_state(spec.B, token.device)
+    scratch(state, descriptor_of(step_routes, values, None, state), step_routes.batch, step_routes.heads,
+            step_routes.write_heads, state.format.cols, token.device)
+    plane = state._entry(step_routes, d_v=values.shape[-1])
 
     def run():
         with torch.no_grad():
-            y, _state = fsla.decode_step(step_routes, values, seeded["state"])
+            y, _state = fsla.decode_step(step_routes, values, state)
         return y
 
-    return Launch(call=run, reset=reset)
+    return Launch(call=run, reset=plane.zero_)
 
 
 def layer_decode(fx) -> Launch:
     """THE LAYER'S DECODED TOKEN, one step on a state the reset seeds: the token's hidden state to the op's output as
     the layer decodes it (`FSLA._decode`: the producer's launch, its envelope, the decode step); the output projection
-    is the same GEMM as attention's and is outside both entries. The state is mutated by the call, so the reset seeds a
-    fresh one before every call, its per-sequence scratch made there (`decode_step`'s)."""
+    is the same GEMM as attention's and is outside both entries. The state's plane is mutated by the call, so the reset
+    restores only it, zeroed as it was seeded; the state and its per-sequence scratch are made once (`decode_step`'s)."""
     from fsla.engine.decode_step import descriptor_of, scratch
     from fsla.ops.produce import produce_decode
 
@@ -291,22 +287,16 @@ def layer_decode(fx) -> Launch:
     token = fx["x"][:, spec.tokens:spec.tokens + 1].contiguous()
     with torch.no_grad():
         routes, values = produce_decode(token, layer.routing, layer._weights(token))
-    seeded: dict = {}
-
-    def reset():
-        seeded.clear()
-        state = layer.new_state(spec.B, token.device)
-        scratch(state, descriptor_of(routes, values, None, state), routes.batch, routes.heads, routes.write_heads,
-                state.format.cols, token.device)
-        seeded.update(state=state)
-
-    reset()
+    state = layer.new_state(spec.B, token.device)
+    scratch(state, descriptor_of(routes, values, None, state), routes.batch, routes.heads, routes.write_heads,
+            state.format.cols, token.device)
+    plane = state._entry(routes, d_v=values.shape[-1])
 
     def run():
         with torch.no_grad():
-            return layer._decode(token, seeded["state"])
+            return layer._decode(token, state)
 
-    return Launch(call=run, reset=reset)
+    return Launch(call=run, reset=plane.zero_)
 
 
 #: THE ROSTER: one entry per kernel this line carries; no kernel of the op is built on this line, so an op-level launch

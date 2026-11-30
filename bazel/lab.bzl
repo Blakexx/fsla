@@ -343,7 +343,7 @@ def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S,
 #: read by fsla-devtools' timing session alone -- interleaved call by call in a fresh order each rep, behind its barrier, past its
 #: warm-up floor, on its one stopwatch (`cuda_events`) -- never by the lab's own loop. The session is measured as a DEVICE ACTION
 #: (`device_session`) on the timing needs, at the card's own clocks (the ruling 2026-11-27: a real launch's time, recorded),
-#: and stored at its own label; its null gate likewise
+#: and stored at its own label
 _SESSION_TIMEOUT_S = 1800
 
 #: THE LAB'S CELL'S DESCRIPTION, as fsla-devtools' `cell` describes one: its record (the lab's provider, `measure/lab/entry.py`'s
@@ -380,9 +380,10 @@ def lab_session(name, timed_rows):
     """THE EXPERIMENT'S TIMED ROWS AS TIMING ENTRIES (docs/internals/tools/lab.md#timed), every target `manual`: `<name>.bundle`, the
     experiment's binary, its verdict (`<name>.verdict`: the checks' validation output, so nothing times a binary they refuse) and the
     lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
-    (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; and `<name>.session` and `<name>.null`, the
-    session over them and its null gate at the card's own clocks, each a DEVICE ACTION on the timing needs (`TIMED_NEEDS`), its
-    worker holding the card, storing its sample at its own label (`@fsla//measure/lab:<name>.session`)."""
+    (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; and `<name>.session`, the session over them at
+    the card's own clocks, a DEVICE ACTION on the timing needs (`TIMED_NEEDS`), its worker holding the card, storing its
+    sample at its own label (`@fsla//measure/lab:<name>.session`). Its rows are compared with each other inside it, one
+    bundle's, so it runs at fsla-devtools' default of one process a bundle: no difference it reads crosses two bundles."""
     #: the experiment's verdict (its checks' validation output): the bundle carries it, so nothing times a binary its checks refuse
     native.filegroup(name = name + ".verdict", srcs = [":" + name], output_group = "_validation", tags = ["manual"])
     timing_bundle(
@@ -404,9 +405,7 @@ def lab_session(name, timed_rows):
             tags = ["manual"],
         )
         entries.append(":%s.row%d" % (name, k))
-    for session, gate in ((".session", False), (".null", True)):
-        device_session(name = name + session, entries = entries, null_gate = gate, needs = TIMED_NEEDS, venv = VENV,
-                       timeout_s = _SESSION_TIMEOUT_S)
+    device_session(name = name + ".session", entries = entries, needs = TIMED_NEEDS, venv = VENV, timeout_s = _SESSION_TIMEOUT_S)
 
 def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_rows = 0):
     """The lab experiment `name` (`src`, its source): its units, its binary, the outputs the lab reads and its run target

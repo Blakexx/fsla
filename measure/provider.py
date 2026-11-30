@@ -19,9 +19,10 @@ family (its stamp entry; a path or a hash cannot catch a stale binary), and refu
 That `fsla` and the extension loaded from inside the entry's bundle is the session's check (the bundle's `binds`).
 
 A built arm is a `fsla_devtools.timing.Timed`: its call times one launch between two CUDA events (the canonical
-instrument, `cuda_events`) and returns milliseconds; its reset is the launch's (a carried state restored, a decode state
-re-seeded), run untimed before every call. What an arm reports is the cell's facts beside the binary's: the family stamp, the device, torch, the assembler, and the SM clock read when the
-arm was built (docs/measurement.md).
+instrument, `cuda_events`) and returns milliseconds; its reset is the launch's (a carried state restored, a decode
+plane zeroed again), run untimed between two calls and never before the first, restoring only what a call changed.
+What an arm reports is the cell's facts beside the binary's: the family stamp, the device, torch, the assembler, and
+the SM clock read when the arm was built (docs/measurement.md).
 """
 from __future__ import annotations
 

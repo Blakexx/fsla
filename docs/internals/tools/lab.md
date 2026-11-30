@@ -310,7 +310,7 @@ A LAB ROW IS A BUILD (Blake, 2026-11-29: measurements declare their needs like t
 | `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body and the build's static manifests; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
 | `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock` |
 | `<name>.store`, `<name>.counters.store` | fsla-devtools' store step over `<name>.run`'s and `<name>.counters`' sample directories | the machine's own sandbox, whose results mount is the store's records |
-| `<name>.session`, `<name>.null` | an experiment with timed rows: fsla-devtools' `device_session`, its session or its null gate, measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
+| `<name>.session` | an experiment with timed rows: fsla-devtools' `device_session`, its session, measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
 
 A profiled row (`.counted`, `.counters`) needs the card's clock held (`gpu_clock_lock`): its worker locks it, and the
 profiler leaves the clocks as they are (warpline's `clock-control=none`, `tools/lab.py`'s `PROFILE_CLOCK`) -- Nsight
@@ -338,7 +338,7 @@ entry; the lab's own repetition loop as a bare clock goes). A row whose figure i
 a pair, a step; GB/s the device over the bytes it moves; a call's milliseconds -- is a TIMED ROW, declared by
 `Bench::timed(name, unit, launch[, reset], Timing{per, scale, bytes, stream})`, and only the timing session times it
 ([`measurement.md`](../../measurement.md#sessions)): its entries interleaved call by call in a fresh order each rep, behind
-its barrier, past its warm-up floor, on its one stopwatch, `cuda_events`, with its null gate beside it. No experiment reads a
+its barrier, past its warm-up floor, on its one stopwatch, `cuda_events`. No experiment reads a
 host stopwatch: the lab's check refuses an event pair's elapsed time or a host clock in an experiment's source
 (`host_stopwatch`), so the repetition loop (`Bench::variant`) reads only the kernel's own clocks -- a warp's cycles, a span, a
 `%globaltimer` mark, which attribute a launch's time and never are it, as warpline's stamps do.
@@ -362,10 +362,10 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   plain run would refuse it (KERNEL_STANDARDS 29's rule, one statement for both: `tools/lab_verified.py`); its `call()` is one
   call of the row's launch, its `reset()` the row's where it states one. The bundle carries the experiment's VERDICT (its
   checks' validation output, `<name>.verdict`), so no session times a binary its checks refuse.
-- THE SESSION (`<name>.session`, its null gate `<name>.null`): every timed row of the experiment, `unlocked` -- the card's own
-  clocks (Blake, 2026-11-27) -- measured only as a DEVICE ACTION (`<name>.session`, `<name>.null`: fsla-devtools'
-  `device_session` on `sm_90a` and `gpu_exclusive`, 1800 s), never a `bazel run`, and stored at its own label,
-  `@fsla//measure/lab:<name>.session` (`.null`). The rows of one experiment are compared inside its one session.
+- THE SESSION (`<name>.session`): every timed row of the experiment, `unlocked` -- the card's own clocks (Blake,
+  2026-11-27) -- measured only as a DEVICE ACTION (fsla-devtools' `device_session` on `sm_90a` and `gpu_exclusive`, 1800
+  s), never a `bazel run`, and stored at its own label, `@fsla//measure/lab:<name>.session`. The rows of one experiment
+  are compared inside its one session, all of one bundle, so it runs at one process a bundle (fsla-devtools' default).
 - THE READING: a record's timed rows are read from the session of the record's own commit (`measure/data.py`'s `lab_session`
   and `timed_rows`): each row's figure from a call's milliseconds -- its `bytes` over the time where it moves bytes (GB/s),
   else the time times `scale` over `per` -- its median, quartiles and extremes over the session's samples. A record held to

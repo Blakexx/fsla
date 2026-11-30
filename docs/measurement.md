@@ -50,8 +50,9 @@ draws a cell with other code than the cell's description names, or loads a bound
 that member. Each member is warmed (`warmup`, 10 calls, the program's floor), and then every rep of every round calls
 every member once, in a fresh random order, one call at a time: the next call is sent only when the last has replied.
 Each sample is one launch on the entry's own stopwatch, taken inside its worker, so the pipe between processes is never
-in a sample; an entry whose launch changes what its next call reads (a carried state, a decode step) is reset to exactly
-what its first call saw before every call, untimed, so every call does the same work on the same data. A session runs 8
+in a sample; an entry whose launch changes what its next call reads (a carried state, a decode step) is reset between
+two calls, untimed and never before the first, restoring only what a call changed to what the first call saw, so every
+call does the same work on the same data. A session runs 8
 rounds of 11 reps; reps are odd, so a round's median is one of its samples. The session keeps every sample in the order
 taken, with its round, rep and position; which entry is the reference is chosen when the samples are read, never when
 they are taken. Each rep's order is drawn from a seed of the run's own identity, stored with the session, so two runs
@@ -64,10 +65,12 @@ each entry's executor, parameters, cells, bundle digest and environment, the rou
 clock it ran at, and the machine's devices -- and its provenance each bundle's stamp and the host it ran on; a session
 that fails stores nothing.
 
-A NULL GATE (`device_session(null_gate = True)`: fsla-bench's `null_<group>_<arms>`) times a session's entries as
-two copies of each, every copy in a worker of its own (`<owner>#a`, `<owner>#b`), stored at its own label: where the
-per-rep ratios of the two copies put one outside their interquartile range, a worker's bias is found, and the verdict
-reports such a pair `untrusted` and does not judge it. A MEMORY PASS (`device_session(memory = True)`, `bazel build //measure:memory`)
+PROCESSES PER BUNDLE (`device_session(processes_per_bundle = N)`, default 1; Blake, 2026-11-30): each entry's calls
+are spread over N processes of its bundle and pooled, and the record holds each member's pooled time and its spread
+across the processes; the verdict refuses a difference between two bundles' members no larger than that spread
+(`within_spread`). fsla-bench compares at 2; this tree's sessions compare rows of one bundle and run at 1. The record
+also splits the run's wall time (start, cell, warm-up, timed calls, resets), and a reset restores only what a call
+changed, between two calls and never before the first. A MEMORY PASS (`device_session(memory = True)`, `bazel build //measure:memory`)
 takes each entry on each cell alone: the caching allocator's peak over its calls and what it holds outside it, stored at
 its own label (`@fsla//measure:memory`).
 
@@ -222,7 +225,6 @@ holds both bundles' entries of its arms (below, [bundles](#bundles)):
 
 ```bash
 bazel build //measure:session_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>    # in fsla-bench
-bazel build //measure:null_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>       # its null gate
 ```
 
 Each session interleaves both commits' entries call by call, so the ratio between them is read from one session's
@@ -279,8 +281,8 @@ repository or package (`@reference`, `@candidate`, `//measure`) and its arm the 
 the reference label's arm on a cell, each other label's member of that arm on that cell is paired with it and judged
 inside the session. A unit is the arm, the cell, the two labels, the level, the device and the code each ran (its
 commit, the tree clean: [a stored number names a commit](#a-commit)); its sessions, oldest first, are the runs, and the newest is judged. A member whose provenance names
-no commit is not read; a pair of two levels is a refused row of its own; a pair whose null gate found a worker's bias is
-`untrusted`, and every other row says what its gate found (`trusted`, or `none`). Nothing is stored: a verdict is a
+no commit is not read; a pair of two levels is a refused row of its own; a pair whose medians differ by no more than
+the larger of its members' spreads across processes is `within_spread`, never judged. Nothing is stored: a verdict is a
 reading of the records, taken again whenever it is asked for. `bazel run //:results -- dashboard --out FILE --reference
 LABEL` is one run as a page.
 
@@ -414,11 +416,10 @@ and a timing only compares within the session that interleaved it.
 | `@fsla//measure:store_static_manifest` | `bazel build //measure:store_static_manifest` (the store step) | the source, the manifest's name (its architecture) and the content digests of the library and warpline's checker | the manifest |
 | `@fsla//measure:session_entmax`, `@fsla_bench//measure:session_<group>_<arms>` (a session's own) | the session program (`bazel build //measure:session_entmax`, fsla-bench's sessions) | every entry's label, executor, parameters, cells, bundle digest and environment, the timing parameters, the claim, the clock's state, the machine's devices | every sample in order with its round, rep and position, each member's status, the seed, the clock reads, each bundle's manifest |
 | `@fsla//measure:memory`, `@fsla_bench//measure:memory_<group>` | the session program's memory pass | every entry's label, executor, parameters, cells, bundle digest and environment, the calls, the machine's devices | each entry's peak memory on each cell |
-| `@fsla_bench//measure:null_<group>_<arms>` | the session program's null gate | the session's semantics, a null gate | the session of the two copies and, per entry and cell, whether they agree |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
 | `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, its timed rows' declarations, the kernels, the counters) and its traced rows as parts |
-| `@fsla//measure/lab:<experiment>.session`, `.null` | the session program as a device action (`bazel build //measure/lab:<experiment>.session`, `.null`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
+| `@fsla//measure/lab:<experiment>.session` | the session program as a device action (`bazel build //measure/lab:<experiment>.session`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and
@@ -429,7 +430,7 @@ terminal print.
 
 `bazel run //:results -- sql "..."` queries every label through a derived SQLite index in the machine's cache
 (`history` and `latest` for one label; views flatten the stored outputs: `cells`, `diff_cells`,
-`instrument_metrics`, `memory_rows`, `null_gates`, `timing_members`, `timing_samples`);
+`instrument_metrics`, `memory_rows`, `timing_members`, `timing_samples`);
 `bazel run //:results -- verdict` is the regression judgement above; `bazel run //:results -- check` holds every
 sample to its label's folder and its key; `bazel run //:results -- commit -m <message>` commits the records, after that
 check. Pushing is the owner's act.
