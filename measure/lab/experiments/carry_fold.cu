@@ -6,7 +6,8 @@
 // masked level's byte zero where its mask bit is, random elsewhere; random scales and bf16 values). The readout's tracer copies each window's image and
 // den plane, as it reads them, into a log for the first CTAs; the host computes the state as of each window's start from every token's bf16 coefficient
 // (the kernel's own rounding: the bytes' product times the scales' product, one rounding, then bf16) in double, and compares the image's bf16 within
-// bf16's rounding and the sum's order. ROWS: three plans checked (4 windows), and the design plan timed with the log off (256 windows).
+// bf16's rounding and the sum's order. ROWS: three plans checked (4 windows), the design plan timed with the log off (256 windows), and its stamped
+// twin (the lab's warpline stamps: every warp's launch entry and exit), read by `lab trace`.
 // TIMELINE: the supply lists and copies; a fold warp waits a slot, expands its first issue's A, then a step and the next issue's A under it, a slot's
 // issues its count's steps by its share's blocks; a window's image published (four matrix stores a block, its den by lanes 0 to 15) behind the readout's
 // release; live a fold thread's 136 state registers, 8 of A, its packed offsets.
@@ -15,8 +16,7 @@
 #include <cstring>
 #include <random>
 
-#include "lab.cuh"
-#include "carry/carry_kernel.cuh"
+#include "carry_stamps.cuh"
 
 namespace carry_fold {
 
@@ -44,13 +44,11 @@ struct Log {
   }
 };
 
-template <bool LOG>
+//: THE CTA through the carry's stamped harness (`carry_stamps.cuh`): `LOG` copies the images, `TRACE` marks every warp's launch entry and exit
+template <bool LOG, bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
   Log<LOG> tr;
-  lab::WarpSpan clock;
-  clock.start();
-  carry::carry_cta<Bt, 2>(a, tr);
-  clock.stop(times);
+  carry_stamps::cta<Bt, TRACE>(a, tr, times);
 }
 
 float bf16_round(float x) {
@@ -81,7 +79,8 @@ struct Cell {
 int main(int argc, char** argv) {
   using namespace carry_fold;
   lab::Bench b(argc, argv);
-  for (const char* k : {"carry_fold::timed<\\(bool\\)0>\\(", "carry_fold::timed<\\(bool\\)1>\\("}) {
+  for (const char* k : {"carry_fold::timed<\\(bool\\)0, \\(bool\\)0>\\(", "carry_fold::timed<\\(bool\\)1, \\(bool\\)0>\\(",
+                        "carry_fold::timed<\\(bool\\)0, \\(bool\\)1>\\("}) {
     b.expect(k, "HGMMA", ">=", 1);
     b.expect(k, "LOCAL_MEMORY_USED", "<=", 0);
     //: a slot's issues under its count's exits and the block's switch (carry_fold.md#steps)
@@ -92,9 +91,12 @@ int main(int argc, char** argv) {
   }
   //: the supply's loops and the slots' waits (carry_supply's), the folds' slot loops
   b.expect("carry_fold::timed<\\(bool\\)", "LOOP_CONVERGENCE", "<=", 190);
+  //: its traced row runs under `warpline run --stamps`
+  b.traces();
   if (b.expect_only) return 0;
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8, kCh = 64;
-  auto run_call = [&](const Cell& c, int windows, bool logged, const std::string& name) {
+  unsigned long long* const trace_rows = carry_stamps::rows(b);
+  auto run_call = [&](const Cell& c, int windows, bool logged, bool traced, const std::string& name) {
     const int ctas = (kWidth / c.box[0]) * (kWidth / c.box[1]);
     const int tokens = windows * 1024, words = tokens / 32;
     std::mt19937 rng(20261129);
@@ -186,7 +188,7 @@ int main(int argc, char** argv) {
     const size_t log_bytes = static_cast<size_t>(kLogged) * kLoggedWindows * kImageBytes;
     LAB_CHECK(cudaMalloc(&dlog, logged ? log_bytes : 16));
     const int bytes = static_cast<int>(carry::Smem<Bt>::bytes);
-    auto k = logged ? timed<true> : timed<false>;
+    auto k = logged ? timed<true, false> : traced ? timed<false, true> : timed<false, false>;
     LAB_CHECK(cudaFuncSetAttribute(k, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes));
     const dim3 grid(static_cast<unsigned>(std::min(ctas, b.sms)));
     LAB_CHECK(cudaMemcpyToSymbol(g_log, &dlog, sizeof(dlog)));
@@ -255,14 +257,16 @@ int main(int argc, char** argv) {
     const lab::Samples cycles = b.variant([&] { k<<<grid, ce::kThreads, bytes>>>(a, b.times); },
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);
+    if (traced) carry_stamps::trace(b, name, trace_rows, static_cast<int>(grid.x));
   };
   //: the design cell's plan: the folds alternate tiles of one block
   const Cell design{{32, 16}, {4, 16}, {32, 4}, 0, 1};
-  run_call(design, 4, true, "the design plan (fold tile 4 x 16, one block), the images checked");
+  run_call(design, 4, true, false, "the design plan (fold tile 4 x 16, one block), the images checked");
   //: a tile of four blocks, two a fold from one ring (its second block's rows on level 0)
-  run_call(Cell{{32, 16}, {16, 16}, {32, 4}, 0, 1}, 4, true, "fold tile 16 x 16 (two blocks a fold), the images checked");
+  run_call(Cell{{32, 16}, {16, 16}, {32, 4}, 0, 1}, 4, true, false, "fold tile 16 x 16 (two blocks a fold), the images checked");
   //: a narrow level: the box 2 x 256, the fold tile 2 x 32 (level 0's two digits staged from the word that holds them)
-  run_call(Cell{{2, 256}, {2, 32}, {2, 64}, 0, 1}, 4, true, "box 2 x 256, fold tile 2 x 32 (a narrow level), the images checked");
-  run_call(design, 256, false, "the design plan, the log off");
+  run_call(Cell{{2, 256}, {2, 32}, {2, 64}, 0, 1}, 4, true, false, "box 2 x 256, fold tile 2 x 32 (a narrow level), the images checked");
+  run_call(design, 256, false, false, "the design plan, the log off");
+  run_call(design, 256, false, true, "the design plan, the log off, the launch's two edges stamped");
   return 0;
 }

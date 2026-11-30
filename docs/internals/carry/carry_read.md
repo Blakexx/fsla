@@ -37,8 +37,10 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   are exact zeros, the den plane's zeroed columns). A warp's 8 rows add nothing where all are at or past the slot's count, by a vote (a predicate
   on each add compiles to a branch and a convergence region an add); a row past the count within a warp's 8 lies below the supply's padding to
   32 places, so its place is 0 and its scales zero ([`carry_supply.md`](carry_supply.md#copies)): it adds zeros at the window's first token.
-  THE f16 LINE IS NOT BUILT: its bound (`max|S|` and the producer's growth) is not built; the line's set is fp32 alone (`kReadLines`), and a
-  plan whose record chose f16 takes the switch's trap.
+  THE f16 LINE IS NOT BUILT: its bound (`max|S|` and the producer's growth) is not built. The line's set holds both (`kReadLines`), and the
+  f16 case is a NAMED REFUSAL (`refuse_f16_line_not_built`, a trap): the planning launch chooses the line on the device a call at a time
+  (CONSTITUTION R17), so no host refusal can see it before the launch (a launch never depends on a device value), and a call whose plan
+  takes f16 -- a read tile of at least `1/150` of the state's leaves -- fails its launch there.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the line and the form chosen once; a window behind the folds' image (`kImageReadyId`),
   its read tiles' slots in order, a slot released after its adds' places are read, the image after the window's last slot (`kImageReadId`).
 - <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the
@@ -47,7 +49,7 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   `m`'s bit 2 is set, the supply's copies and the readout's loads XORing their offsets alike. A load's 8 rows then sit on 16 banks: each staged
   load ONE WAVEFRONT (a reader's bytes of a load lie in one piece: the wide form's 16 leaves are one 16-byte piece of the inner level, a narrow
   level's bytes one word). The steps' B: 16 wavefronts the image's rows, 2 the den plane's, a k-step.
-- <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R74 at the harness's build,
+- <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R76 at the harness's build,
   [`carry_entry.md`](carry_entry.md#prologue)): 36 sums (32 and the den step's 4), 8 of A, its readers' scales and biases, the tile's facts.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions): A K-STEP, WIDE about 48 --
   addresses 4, shared loads 6, the bytes' unpack 8, `IMAD` 8, `FFMA` 8, packs 4, the steps' edges about 10 (the fence, two steps, their
@@ -65,6 +67,10 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   groups' votes; the head's addresses and turns, [`budgets.md`](../tools/budgets.md#prices)) ABOUT 131, 1.18 times. At the design plan
   (8 k-steps a slot) a slot's share is about 19 instructions a k-step. ITS WARPLINE REGION: the part harness's stamped row
   ([`../../lab/carry_read.md`](../../lab/carry_read.md)), the launch's span from every warp's entry to its exit, a window the span over the
-  call's windows; its floor band, warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS: every thread of a reader's four adds its den step's
-  column (three of them exact zeros) at the reader's den word, one instruction a row group, rather than a predicated add (a branch and a
-  convergence region an add): the three zero adds land in the same 32-byte sector as the den's; their cost on the adds' stream is NOT MEASURED.
+  call's windows; its floor band, warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS, BOTH FORMS PRICED: every thread of a reader's four adds
+  its den step's column (three of them exact zeros) at the reader's den word, one instruction a row group. The add predicated on `t == 0`
+  (`red_global_add_f32_if`, one `@p RED` in its assembly) compiles to a branch around the add inside a convergence region of its own (the
+  harness's build: 100 and 101 `BSSY` a variant become 104 and 105), about 3 instructions an add, 6 a slot a warp, about 4% of the slot's
+  155 on the readout's issue, which binds its step; it saves 3 of a reader's 4 lane adds, 192 a slot beside the num's 1,024 lane floats, at
+  most about 15% of the adds' L2 operations where same-word lanes of one request cost an operation each and nothing where they merge (NOT
+  MEASURED: the adds' device row reads it). THE UNPREDICATED FORM STANDS: it spends no issue, which binds.

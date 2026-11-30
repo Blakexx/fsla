@@ -17,8 +17,7 @@
 #include <cstring>
 #include <random>
 
-#include "lab.cuh"
-#include "carry/carry_kernel.cuh"
+#include "carry_stamps.cuh"
 
 namespace carry_read {
 
@@ -30,56 +29,11 @@ using Bt = ::denseref::arch::BuildTag<::denseref::arch::Build{900}>;
 //: FIXED by the check: the first CTAs' boxes are read out and compared
 constexpr int kChecked = 4;
 
-//: THE STAMPS' SITES (warpline's phase sites): a warp's launch entry and exit
-constexpr uint32_t kSites = 0xc000u, kEntry = 0, kExit = 1;
-//: the traced row's rows, a device symbol so no role holds its address across its loops
-__device__ unsigned long long* g_rows;
-
-//: THE CTA, its stamped variant (`TRACE`) marking every warp's launch entry and exit -- each mark's row bound where it is made, so no register
-//: crosses a role's body (a readout's mark a window, bound in its loop, spills the readout's 80: the build's)
-//: A WARP'S ROW BOUND from an opaque thread index (`Trace::bind`'s, made here): the roles' own lane and warp facts are formed apart from it, so none
-//: is held across the roles from the entry's mark (held, they spill the supply's 64)
-template <bool TRACE>
-__device__ __forceinline__ void bound(lab::Trace<TRACE>& tr, uint32_t after) {
-  if constexpr (TRACE) {
-    const int thread = ::denseref::ops::opaque(static_cast<int>(threadIdx.x));
-    tr.row.to = reinterpret_cast<warpline::Entry*>(
-        g_rows + static_cast<long long>(blockIdx.x * (ce::kThreads / 32) + thread / 32) * lab::Trace<true>::kRow + 32);
-    tr.row.n = after;
-    tr.row.mine = (thread & 31) == 0;
-  }
-}
-
-//: THE STAMPED VARIANT'S CLOCK, `WarpSpan`'s words stored as read (`end` 0 the start, 1 the end) by an opaque thread index: a start held across the
-//: roles spills the supply's 64 beside the stamps
-__device__ __forceinline__ void clocked(long long* times, int end) {
-  const long long t = clock64();
-  const int thread = ::denseref::ops::opaque(static_cast<int>(threadIdx.x));
-  if ((thread & 31) == 0) times[2 * (blockIdx.x * (ce::kThreads / 32) + thread / 32) + end] = t;
-}
-
+//: THE CTA through the carry's stamped harness (`carry_stamps.cuh`): `TRACE` marks every warp's launch entry and exit
 template <bool TRACE>
 __global__ void __launch_bounds__(ce::kThreads, 1) timed(const __grid_constant__ ce::CarryArgs a, long long* times) {
-  {
-    lab::Trace<TRACE> tr;
-    bound(tr, 0);
-    tr.mark(warpline::kPhaseBegin, kSites + kEntry);
-  }
   carry::NoTrace none;
-  if constexpr (TRACE) {
-    clocked(times, 0);
-    carry::carry_cta<Bt, 2>(a, none);
-    clocked(times, 1);
-  } else {
-    lab::WarpSpan clock;
-    clock.start();
-    carry::carry_cta<Bt, 2>(a, none);
-    clock.stop(times);
-  }
-  lab::Trace<TRACE> tr;
-  bound(tr, lab::kMarkEntries);
-  tr.mark(warpline::kPhaseBegin, kSites + kExit);
-  tr.close(0);
+  carry_stamps::cta<Bt, TRACE>(a, none, times);
 }
 
 float bf16_round(float x) {
@@ -125,12 +79,7 @@ int main(int argc, char** argv) {
   b.traces();
   if (b.expect_only) return 0;
   constexpr int kWidth = 256, kG = 2, kLevels = 2, kBits = 8, kCh = 64;
-  //: the traced row's rows: a row a warp of every CTA an SM
-  unsigned long long* trace_rows;
-  const size_t trace_words = static_cast<size_t>(b.sms) * (ce::kThreads / 32) * lab::Trace<true>::kRow;
-  LAB_CHECK(cudaMalloc(&trace_rows, trace_words * 8));
-  LAB_CHECK(cudaMemset(trace_rows, 0, trace_words * 8));
-  LAB_CHECK(cudaMemcpyToSymbol(g_rows, &trace_rows, sizeof(trace_rows)));
+  unsigned long long* const trace_rows = carry_stamps::rows(b);
   auto run_call = [&](const Cell& c, int windows, bool checked, bool traced, const std::string& name) {
     const int ctas = (kWidth / c.box[0]) * (kWidth / c.box[1]);
     const int tokens = windows * 1024, words = tokens / 32;
@@ -302,16 +251,7 @@ int main(int argc, char** argv) {
     const lab::Samples cycles = b.variant(launch,
                                           [&] { return b.span(ce::kThreads / 32, static_cast<int>(grid.x)) / windows; });
     b.record(name, "cycles a window a CTA", cycles);
-    if (traced) {
-      //: the roles a warp, the folds' 8, the readout's 4, the supply's 4; CTA 0 and the middle one stamped
-      std::vector<std::string> roles;
-      for (int w = 0; w < ce::kThreads / 32; ++w) roles.push_back(w < 8 ? "fold" : w < 12 ? "readout" : "supply");
-      const std::vector<std::pair<uint32_t, std::string>> legend = {
-          {kSites + kEntry, "entry"}, {kSites + kExit, "exit"}};
-      std::vector<int> stamped = {0};
-      if (grid.x > 1) stamped.push_back(static_cast<int>(grid.x) / 2);
-      b.trace(name, trace_rows, ce::kThreads / 32, stamped, roles, legend);
-    }
+    if (traced) carry_stamps::trace(b, name, trace_rows, static_cast<int>(grid.x));
   };
   //: the design cell's plan: the read tile 32 x 4, its inner level 4 digits (the narrow form)
   const Cell design{{32, 16}, {4, 16}, {32, 4}, 0, 1};

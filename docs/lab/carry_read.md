@@ -18,7 +18,8 @@ rounding, then bf16); `num` and `den` are compared within 1% of their terms' abs
 and the steps'). ROWS: the design plan (box 32 x 16, read tile 32 x 4: its inner level 4 digits, the NARROW form), a read tile of 4 x 16 (the WIDE
 form; the fold tile 16 x 16, two blocks a fold), a box of 2 x 256 with a read tile of 2 x 64 (level 0 two digits, staged from the word that holds
 them), and a read tile of 32 x 1 (level 1 one digit: the inner level is level 0), each checked over 4 windows; and the design plan timed over the
-whole grid (256 windows, unchecked: its readout is the checked one's), with its STAMPED TWIN (`timed<true>`, the lab's compile switch: warpline's
+whole grid (256 windows, unchecked: its readout is the checked one's), with its <a id="stamped"></a>STAMPED TWIN (`timed<true>`, the lab's compile switch, through the carry's stamped CTA
+`measure/lab/carry_stamps.cuh`, which `carry_fold` shares: warpline's
 stamps of every warp's launch entry and exit and its clock's words stored as read, each from an opaque thread index, so no fact crosses a role's
 body -- held, they spill the supply's 64, the build's; a readout mark a window spills the readout's 80), an edges row `lab trace` reads ([`../internals/tools/lab.md`](../internals/tools/lab.md#trace)). Its warpline static checkers (the
 lab's SASS check, `LOOP_CONVERGENCE`, `BSSY`, no local memory) are the build's validation, in the gate. NOT RUN: the stamped row's run-time

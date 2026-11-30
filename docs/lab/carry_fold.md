@@ -18,13 +18,16 @@ and compares each image entry within 0.008 of its value and 1e-5 of its terms' a
 den plane's column 0 the same. ROWS: the design plan (box 32 x 16, fold tile 4 x 16, one block: the folds alternate the tiles; read tile
 32 x 4), a fold tile of 16 x 16 (four blocks, two a fold, the second block's rows on level 0), and a box 2 x 256 with a fold tile 2 x 32 (level
 0 two digits, staged from the word that holds them: the tile's shift), each checked over 4 windows; and the design plan timed with the log off
-(256 windows, unchecked: its fold is the checked one's).
+(256 windows, unchecked: its fold is the checked one's), with its STAMPED TWIN (`timed<false, true>`, through the carry's stamped CTA,
+[`carry_read`](carry_read.md#stamped)'s form: every warp's launch entry and exit), an edges row `lab trace` reads. Its warpline static
+checkers (the lab's SASS check over the three kernels) are the build's validation, in the gate; the stamped row's run-time check against a
+floor band is NOT BUILT (no band for a part harness's window yet, owed with the op's floor gate).
 
 ITS BUILD (sm_90a): no stack frame at the folds' 184 registers; a slot's issues under its count's exits and the block's switch (`BSSY` at
 most 104); the loops' convergence regions at most 190 (`LOOP_CONVERGENCE`); the fold's loop bodies are its SASS price
 ([`internals/carry/carry_fold.md`](../internals/carry/carry_fold.md#budget)).
 
-NOT RUN: no H100 row exists (`bazel build //measure/lab:carry_fold.store`, about 5 to 8 minutes). PREDICTED, before a run, from the SASS
+NOT RUN: no H100 row exists (`bazel build //measure/lab:carry_fold.store`, about 6 to 9 minutes with the stamped twin). PREDICTED, before a run, from the SASS
 prices: at the design plan a fold's window is its 4 tiles of about 62 listed tokens, 4 steps each -- 16 issues of about 85, 4 slots of
 about 20 and a publish of about 197: about 1,640 warp instructions a fold warp, two fold warps a scheduler, so about 3,300 issue cycles a
 window, beside the supply's 3,000 to 4,000 ([`carry_supply`](carry_supply.md)) and, with the readout built, its 4,300 a readout warp on each

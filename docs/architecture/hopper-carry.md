@@ -32,7 +32,7 @@ NOT BUILT against this one.
   PRICE a k-step about 56 warp instructions (the wide form) and 48 (the narrow) against lines of 48 and 40 restated to 52 and 44 with the
   read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
   1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
-  the readout's 80 registers (R0 to R76). THE f16 LINE IS NOT BUILT (its bound is not): a plan that chooses it takes the readout's trap.
+  the readout's 80 registers (R0 to R76). THE f16 LINE IS NOT BUILT (its bound is not): a plan that chooses it is refused on the device by name (the readout's `refuse_f16_line_not_built`, a trap).
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
@@ -237,7 +237,7 @@ COMPILED by [`lab/carry_roles.md`](../lab/carry_roles.md) (ptxas, sm_90a, at dep
 | the role | threads | registers a thread | what it holds |
 |---|---|---|---|
 | a FOLD warpgroup, two | 128 each | 184 (128 the box's accumulators, 8 the den's sums, 48 the rest: the build's) | half the box's state; it expands its tiles' coefficients from the staged bytes and steps them on the slots' value lines |
-| the READOUT warpgroup | 128 | 80 (the build's split; its body built within it, R0 to R74, one block of sums; the roles' lab compiled a form of two reader blocks at 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
+| the READOUT warpgroup | 128 | 80 (the build's split; its body built within it, R0 to R76, one block of sums; the roles' lab compiled a form of two reader blocks at 96 to 104) | a read tile's sums; it expands its readers' coefficients, steps them on the image and issues the [adds](#output-adds) |
 | the SUPPLY, four warps | 128 | 64 (the build's, its copies included; 32 to 40 its lists alone) | [the schedule](#supply): the range words, the compacted lists, every copy |
 
 THE POOL: the build's 184 / 80 / 64 is the 65,536 (the fold's run-time tiles spill it at 176:
