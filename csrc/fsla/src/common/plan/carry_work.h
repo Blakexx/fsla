@@ -530,10 +530,10 @@ FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int head
   const double slots = fmax(1.0, E / 64 + 0.5), halves = E / 32 + 0.5;
   const double trips = 32 * P + 2.07 * carry_sqrt(32 * P * (1 - P) + 1e-300);
   const double copies =
-      10 * slots * levels + halves * (7.5 * (carry_chunks(t, levels) - 1) + 6 * levels);
-  const double fold_price = 128 + 74 * slots + 12 * trips + 40 * halves;
+      10 * slots * levels + halves * (7.5 * (carry_chunks(t, levels) - 1) + 7 * levels);
+  const double fold_price = 146 + 79 * slots + 12 * trips + 40 * halves;
   const double read_price =
-      119 + 64.0 * (heads - 1) + 36 * (slots + heads - 1) + 12 * trips * heads + 44 * slots;
+      133 + 64.0 * (heads - 1) + 41 * (slots + heads - 1) + 12 * trips * heads + 44 * slots;
   return (fold ? fold_price : read_price) + copies;
 }
 

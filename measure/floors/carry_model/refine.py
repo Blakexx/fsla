@@ -100,13 +100,14 @@ def supply_tile(t, D, heads, E, P, fold):
     """THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS price at the design cell (docs/internals/carry/carry_supply.md#budget;
     carry_work.h's carry_supply_tile): the tile's facts, words, listing and waits; a slot's iteration and close; the lay's
     trips, the expected most of 32 lanes' words (mean and 2.07 deviations); the value lines a half of 32 tokens; each level's
-    head a slot and its 16-byte chunks and scale a half. ESTIMATED: within 10% of the static counts at the cell."""
+    head a slot and its 16-byte chunks and scale a half. RE-FITTED to the built supply's static counts (the prefetch's tile 146 and
+    133; the tile-major rows' slot places +5 a slot and a level's line +1 a half): within 10% at the cell."""
     slots, halves = max(1.0, E / 64 + 0.5), E / 32 + 0.5
     trips = 32 * P + 2.07 * math.sqrt(32 * P * (1 - P) + 1e-300)
-    copies = 10 * slots * D + halves * (7.5 * (chunks(t[:D]) - 1) + 6 * D)
+    copies = 10 * slots * D + halves * (7.5 * (chunks(t[:D]) - 1) + 7 * D)
     if fold:
-        return 128 + 74 * slots + 12 * trips + 40 * halves + copies
-    return 119 + 64 * (heads - 1) + 36 * (slots + heads - 1) + 12 * trips * heads + 44 * slots + copies
+        return 146 + 79 * slots + 12 * trips + 40 * halves + copies
+    return 133 + 64 * (heads - 1) + 41 * (slots + heads - 1) + 12 * trips * heads + 44 * slots + copies
 
 
 MAPPING = "square"

@@ -88,10 +88,12 @@ order); the two reciprocals are `carry_rcp`'s (the host's `1 / x`, the device's 
 
 <a id="supply"></a>THE LIGHT SUPPLY'S ISSUE (`carry_supply_tile`, `refine.py`'s `supply_tile`) a (tile, window) is its SASS's price, read off
 the static counts at the design cell ([`../../carry/carry_supply.md`](../../carry/carry_supply.md#budget)) and within 10% of them there: the
-bookkeeping a tile and a slot, the lay's trips at the expected longest of 32 lanes, the value lines and each level's copies a half. ESTIMATED
+bookkeeping a tile (146 a fold ring's, 133 a read ring's, with the range words' prefetch) and a slot (79 and 41, with the tile-major rows'
+slot places), the lay's trips at the expected longest of 32 lanes, the value lines and each level's copies a half (7 a level, with its line
+in the tile-major rows, [`../../carry/carry_supply.md`](../../carry/carry_supply.md#rows)). ESTIMATED
 AT ONE CELL: two levels and two read heads; its terms a level and a head are extrapolated, unmeasured, to the three- and four-level cells and
 the eight-head ones. A STAGED ROW LANDS (`carry_staged_landing`) at the record's two lines: a wide level's 16-byte `cg` chunks at 0.257, a
-narrow level's word and every scale by `ca` at 1.25. The supply's issue enters the issue stream; on the CTA's four supply warps it is 18 to
+narrow level's word and every scale by `ca` at 1.25. The supply's issue enters the issue stream; on the CTA's four supply warps it is 19 to
 28% of the window at the desk's two-level cells, the read ring's one warp 24 to 76% (`refine.py`).
 
 <a id="keys"></a>A TILE'S SHARE `P` is a product over levels, and tiles share it: a dense level's factor is 1 whatever its extent, and

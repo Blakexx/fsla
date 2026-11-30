@@ -189,7 +189,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   step's valid count beside it, or zero bytes in its pad places); the readout's slot also carries its readers' token
   indices, 2 bytes each, the one list datum its adds need. If the fold's coefficient has a per-token positional term (a
   decay in the window), the supply folds it into the staged scale: OPEN, to check against the source. DESK MODEL (`refine.py`): the
-  supply, priced from its SASS ([`carry_work.md`](../internals/common/plan/carry_work.md#supply)), is 18 to 28% busy on its four warps at the
+  supply, priced from its SASS ([`carry_work.md`](../internals/common/plan/carry_work.md#supply)), is 19 to 28% busy on its four warps at the
   two-level cells (the read ring's one warp 24 to 76%) and 23% at the design, where it makes the issue stream bind (the floor 184.2 us); its lists alone built at 32 to 40 registers a thread
   ([`lab/carry_roles.md`](../lab/carry_roles.md)), and with its copies it builds at 64 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)). RULED 2026-11-29: the supply stages
   the RAW routing bytes and scales in shared memory once, and the consumers' warps read and expand them there (the
