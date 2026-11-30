@@ -57,7 +57,7 @@ VALUES STAY TOKEN-MAJOR, MEASURED on both readers: the carry's producers read a 
 most of a window to them tile-major (12,201 cycles a window against 6,590, and 48,903 against 16,385 once-read:
 `carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`)), where the intra's window moves 5% with their order. A level-side's SCALES ARE
 HEAD-MAJOR, fp32 `[B, H, T]`, MEASURED on the writer and the reader: the producer writes a share's scales as whole
-sectors, ~36 us of its cell faster than token-major ([`write_pattern`](lab/write_pattern.md)), and the readout's reader
+sectors, ~36 us of its cell faster than token-major (`data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`), and the readout's reader
 factor reads them no slower ([`reader_factor`](lab/reader_factor.md); [`api.md`](api.md#head-major-scales)).
 
 **Declared arithmetic, per kernel.** Every kernel's arithmetic is declared and mirrored by its gate's reference: every

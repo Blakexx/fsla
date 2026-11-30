@@ -113,8 +113,8 @@ a line from its releaser. The traced row's window beside its untraced twin's is 
 record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data, instance)`, which reads, in the pinned data,
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
-a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `clock_time`, `decode_ring`, `device_probe`, `gather_rate`, `stamp_cost`, `step_rolled`, `stream_rate` and the producer's rows
-(`newton_row`, `projection_tile`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
+a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the pages of `decode_ring`, `device_probe`, `stream_rate` and the producer's rows
+(`newton_row`, `projection_tile`, `produce_skeleton`, `reader_factor`, through `measure/lab/pages/_banded.py`) have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
 `ledger <name> [--per <n>] [--top N]` divides every count by the launch's CTA-windows (`--per`) and shows the `N` source lines issuing the most
@@ -468,13 +468,13 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   (the carry lab's traced rows mark each phase's start, and its coarse rows and its edges row the launch's entry and
   exit; `lab trace` reads both, through warpline). A stamp always stamps: WHICH stamps a kernel takes is its
   author's, by an ordinary condition around the call -- a compile-time one compiles the stamp to nothing, a run-time
-  branch costs more than the stamp it skips ([`stamp_cost`](../../lab/stamp_cost.md)) -- and `ON` false makes the whole recorder nothing (the carry lab's
+  branch costs more than the stamp it skips (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`) -- and `ON` false makes the whole recorder nothing (the carry lab's
   traced rows are coarse, their phases' starts and the launch's two edges, and its `kFine` adds the rest and drops the edges, its kernels being at their
   registers' limit; `kFine` alone is the edges row): `stamp(kind, site)` and `at(kind, bar)` (a barrier's site its
   shared address over 8, read against the CTA's base `close(base)` stores), a stamp the SM's clock's low word beside an
   event's (a kind of warpline's, `warpline/entry.hpp`, and a site), written by the warp's first lane, one predicated store a stamp to the warp's row in global memory, with no compiler
-  barrier (a branch on the count would hold its loops' convergence); priced a stamp by `stamp_cost`
-  ([`docs/lab/stamp_cost.md`](../../lab/stamp_cost.md)). Its cost is each traced row's window beside its untraced twin's
+  barrier (a branch on the count would hold its loops' convergence); priced a stamp by the stamp-cost experiment
+  (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). Its cost is each traced row's window beside its untraced twin's
   (`carry_window`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
   WHAT THE LAB'S TRACED ROWS CARRY, AND WHY: a phase's start is a MARK -- on both clocks, the cycle counter tied to
   the nanosecond timer, so a stamp's cycles can be laid beside anything measured in time -- and a coarse row and an
@@ -541,7 +541,7 @@ Every item below cost a wrong number before the lab existed; each is now a guard
 * **Collectives under role-dependent control flow.** A warp collective under a branch on a thread-derived value — even
   a warp-uniform role like `threadIdx.x >> 5`, and even when the role only sets a loop's trip count — is not inline as
   written: on sm_90a it holds an inline `WARPSYNC.COLLECTIVE` before it. Guard: the driver refuses an undeclared CALL
-  into a convergence subroutine, and `collective_branch` declares the form its build holds.
+  into a convergence subroutine (KERNEL_STANDARDS 26.3 `b`).
 * **A sink that cancels.** XOR-folding a value twice folds to zero, and ptxas deleted a whole kernel's MMAs behind
   it. Guard: the expectations.
 * **The mean warp undercounts.** When warps finish apart, the mean warp's cycles read below the tensor floor; the
@@ -575,12 +575,8 @@ worked example, is [building a kernel with warpline](building_with_warpline.md).
 Each experiment's question, method, record and verdict is its own page under [`docs/lab/`](../../lab/README.md), one
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
-- <a id="collective-branch"></a>[`collective_branch`](../../lab/collective_branch.md)
 - <a id="smem-rates"></a>[`smem_rates`](../../lab/smem_rates.md)
-- <a id="reg-trade"></a>[`reg_trade`](../../lab/reg_trade.md)
 - <a id="wgmma-rate"></a>[`wgmma_rate`](../../lab/wgmma_rate.md)
-- <a id="stamp-cost"></a>[`stamp_cost`](../../lab/stamp_cost.md)
-- <a id="clock-time"></a>[`clock_time`](../../lab/clock_time.md)
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
 - <a id="byte-expand"></a>[`byte_expand`](../../lab/byte_expand.md)
 - <a id="drain-rate"></a>[`drain_rate`](../../lab/drain_rate.md)
@@ -589,9 +585,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
 - <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
 - <a id="carry-fetch"></a>[`carry_fetch`](../../lab/carry_fetch.md)
-- <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
-- <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)
-- <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)
@@ -601,5 +594,4 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
 - <a id="produce-skeleton"></a>[`produce_skeleton`](../../lab/produce_skeleton.md)
-- <a id="write-pattern"></a>[`write_pattern`](../../lab/write_pattern.md)
 - <a id="reader-factor"></a>[`reader_factor`](../../lab/reader_factor.md)

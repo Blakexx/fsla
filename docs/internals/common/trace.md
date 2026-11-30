@@ -11,7 +11,7 @@ the shipped build in the same session, which gives the floor gate's time figure 
 
 <a id="switch"></a>**Why a compile-time switch.** A stamp switched off by a run-time branch costs more than the stamp itself.
 The lab measured 22.1 to 25.0 cycles a site behind a branch never taken, against 1.0 to 17.0 for the stamp
-([`docs/lab/stamp_cost.md`](../../lab/stamp_cost.md)). So the switch is the build's: `//:stamped`, a bool flag, which
+(`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). So the switch is the build's: `//:stamped`, a bool flag, which
 `//csrc/fsla:trace_switch` turns into the define `FSLA_STAMPED`, 1 or 0. Every unit compiles with that define, because the
 include root `//csrc/fsla:headers` depends on the switch, and `trace.h` refuses a unit that has none. Each device function
 and the rows pointer are under `#if FSLA_STAMPED`, so the shipped build has none of them. Its SASS was compared with the base

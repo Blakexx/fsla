@@ -115,8 +115,8 @@ struct WarpMark {
 constexpr uint32_t kMarkEntries = 2;
 //: A WARP'S TIMELINE: stamps -- the SM's clock's low word beside an event's, its kind and its site -- written by the
 //: warp's first lane, one predicated store a stamp to the warp's row in global memory, the row's head its count and
-//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by `stamp_cost` as the
-//: lab's trace. `ON` false: nothing (docs/internals/tools/lab.md#trace)
+//: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by the stamp-cost experiment
+//: (data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json). `ON` false: nothing (docs/internals/tools/lab.md#trace)
 template <bool ON>
 struct Trace {
   //: a warp's stamps, and its row's words: a line of head, then the stamps
@@ -447,7 +447,7 @@ __device__ __forceinline__ uint32_t bf16x2_round(float lo, float hi) {
 
 //: A WARPGROUP'S REGISTERS A THREAD, lowered or raised (sm_90): 24 to 256 in eights; a raise waits for registers
 //: another warpgroup of the CTA released. Honoured only in a kernel whose `__launch_bounds__` give the count at entry,
-//: each role's whole body in its own branch (docs/lab/reg_trade.md)
+//: each role's whole body in its own branch (data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json)
 template <int N>
 __device__ __forceinline__ void regs_down() {
   ::denseref::ops::registers_down<N>();

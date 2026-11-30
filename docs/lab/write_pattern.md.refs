@@ -1,9 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23a0da3420a43fbb", "target": "docs/api.md#head-major-scales"}
-{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "56dcb286092f1365", "target": "docs/api.md#tile-major"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "47f54c360b6228d1", "target": "docs/internals/produce/produce.md#floor"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/produce_skeleton.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/write_pattern.cu"}

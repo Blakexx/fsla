@@ -7,6 +7,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "faedfce374ea5273", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "9f108d593e0bee08", "target": "docs/ARCHITECTURE.md#9-portability"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
+{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "45badfce6a1b2269", "target": "docs/KERNEL_STANDARDS.md#s5"}
 {"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "bb1337d6c9d0", "reviewed": true, "sha256": "196aaacde86a17aa", "target": "docs/api.md#11-the-built-envelope-is-the-surface"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "b0530393707b076e", "target": "docs/api.md#3-the-decay-source-slot"}
@@ -32,7 +33,6 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "018f3769d6911864", "target": "docs/internals/state.md#the-dense-continuation"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/coverage.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/lab/carry_plan.md"}
-{"pinned_at": "d8dd0936f7c2", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
 {"pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "760ae90224e24724", "target": "fsla/__init__.py::dense_state"}

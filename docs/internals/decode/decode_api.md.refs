@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "b82fafddfefb", "reviewed": true, "sha256": "", "target": "csrc/fsla/fsla_api.cpp"}
 {"pinned_at": "b82fafddfefb", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/decode/decode_api.cuh"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23a0da3420a43fbb", "target": "docs/api.md#head-major-scales"}
+{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "02531d270751eace", "target": "docs/api.md#head-major-scales"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "8c2479d568fd47d4", "target": "docs/build.md#narrowed"}
 {"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/decode_launch.md"}
 {"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/environment.md"}

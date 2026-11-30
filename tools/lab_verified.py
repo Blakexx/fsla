@@ -8,7 +8,7 @@ from __future__ import annotations
 
 #: KERNEL_STANDARDS section 29's debts: the experiments recorded before a lab had to budget its MMA kernels and check
 #: its outputs; each is held to both when it is next changed, and the list only shrinks
-PRE_29 = frozenset({"collective_branch", "mma_k8"})
+PRE_29 = frozenset({"mma_k8"})
 
 
 def unverified(experiment: str, checks: list[dict], names: list[str]) -> list[str]:

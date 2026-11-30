@@ -10,6 +10,7 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
+{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/collective_branch.run/20261004T185721Z-6e41ebae/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json"}
@@ -35,14 +36,12 @@
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "e1195741e68167f9", "target": "docs/internals/tools/dev.md#action-hooks"}
 {"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "6d59f2a069ec", "reviewed": true, "sha256": "343c25e3cbaa3f4d", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "39b2dbe51d61", "reviewed": true, "sha256": "cd8e3d4eeabf010e", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
 {"pinned_at": "16dbd09c76d7", "reviewed": true, "sha256": "", "target": "docs/internals/tools/pipe_counters.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "eabcce4d936b6798", "target": "docs/internals/tools/sass_gate.md#probes"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "87401e4114ca984c", "target": "docs/internals/tools/sass_gate.md#step-branches"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}
-{"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "", "target": "docs/lab/collective_branch.md"}
-{"pinned_at": "49e6532cef57", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
 {"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "f784bfe78c53", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "docs/rules.json"}

@@ -43,19 +43,19 @@ def handed(tmp_path, monkeypatch):
     (tmp_path / "stamp.json").write_text(json.dumps(STAMP))
     monkeypatch.setattr(lab, "_dev_config", lambda: Config(tmp_path))
     monkeypatch.setattr(lab, "HANDED", {"built": tmp_path / "built", "stamp": tmp_path / "stamp.json",
-                                        "label": "@fsla//measure/lab:add_rate.run"})
+                                        "label": "@fsla//measure/lab:device_probe.run"})
     return tmp_path
 
 
 def body(median: float) -> dict:
-    return {"experiment": "add_rate", "arch": "sm_90a", "device": "NVIDIA H100 80GB HBM3", "git": lab.stamped_git(),
+    return {"experiment": "device_probe", "arch": "sm_90a", "device": "NVIDIA H100 80GB HBM3", "git": lab.stamped_git(),
             "results": [{"name": "an add", "unit": "cycles", "median": median}], "checks": []}
 
 
 def stored(handed: Path, name: str, run: str, body_: dict, **kw) -> str:
     """The row's sample directory written (`write_row`) and stored by the store step into the test's data; its citation."""
     out = handed / "samples" / run
-    cited = lab.write_row(out, "add_rate", "sm_90a", body_, run=run, **kw)
+    cited = lab.write_row(out, "device_probe", "sm_90a", body_, run=run, **kw)
     assert store_step.store(out, handed / "data" / "records", run)["stored"]
     return cited
 
@@ -64,64 +64,64 @@ def test_a_run_is_stored_as_a_sample_and_read_back_as_the_newest(handed):
     data = handed / "data"
     provenance = {"checkouts": {"fsla": lab.workspace_stamp()}, "binary": "b" * 64}
     traces = ['{"format":"warpline/0"}\n', '{"format":"warpline/0","row":1}\n']
-    cited = stored(handed, "add_rate", "20261129T000000Z-a", body(4.0), kind="run", provenance=provenance, traces=traces)
-    first = lab_record("add_rate", "sm_90a", data=data)
-    assert cited == first.cited and cited.startswith("data:records/fsla/measure/lab/add_rate.run/")
+    cited = stored(handed, "device_probe", "20261129T000000Z-a", body(4.0), kind="run", provenance=provenance, traces=traces)
+    first = lab_record("device_probe", "sm_90a", data=data)
+    assert cited == first.cited and cited.startswith("data:records/fsla/measure/lab/device_probe.run/")
     assert cited.endswith(f"{first.sample['run']}/output.json") and first.sample["run"] == "20261129T000000Z-a"
     assert first.body()["results"][0]["median"] == 4.0 and first.body()["git"] == {"sha": "a" * 40, "dirty": False}
     assert (first.part("trace") / "row1.json").read_text() == traces[1]
     assert first.sample["provenance"]["checkouts"]["fsla"] == STAMP and first.sample["provenance"]["run"]
-    stored(handed, "add_rate", "20261129T000001Z-b", body(5.0), kind="run", provenance=provenance)
-    newest = lab_record("add_rate", "sm_90a", data=data)
+    stored(handed, "device_probe", "20261129T000001Z-b", body(5.0), kind="run", provenance=provenance)
+    newest = lab_record("device_probe", "sm_90a", data=data)
     assert newest.sample["run"] > first.sample["run"] and newest.body()["results"][0]["median"] == 5.0
 
 
 def test_a_grid_a_variant_and_a_kind_are_records_of_their_own(handed):
     data = handed / "data"
     for i, (kind, blocks) in enumerate((("run", 1), ("counters", 0))):
-        stored(handed, "add_rate", f"20261129T00000{i}Z-a", body(float(blocks)), kind=kind, blocks=blocks, provenance={})
-    assert lab_record("add_rate", "sm_90a", blocks=1, data=data).body()["results"][0]["median"] == 1.0
-    counters = Store("@fsla//measure/lab:add_rate.run", data / "records").samples(
-        key(lab_semantics("add_rate", "sm_90a", kind="counters")))
+        stored(handed, "device_probe", f"20261129T00000{i}Z-a", body(float(blocks)), kind=kind, blocks=blocks, provenance={})
+    assert lab_record("device_probe", "sm_90a", blocks=1, data=data).body()["results"][0]["median"] == 1.0
+    counters = Store("@fsla//measure/lab:device_probe.run", data / "records").samples(
+        key(lab_semantics("device_probe", "sm_90a", kind="counters")))
     assert len(counters) == 1
     with pytest.raises(SystemExit, match="no lab record"):
-        lab_record("add_rate", "sm_90a", data=data)
+        lab_record("device_probe", "sm_90a", data=data)
     with pytest.raises(SystemExit, match="no lab record"):
-        lab_record("add_rate", "sm_90a", variant="unlocked", data=data)
-    assert lab_semantics("add_rate", "sm_90a", blocks=1, variant="unlocked") == {
-        "experiment": "add_rate", "arch": "sm_90a", "kind": "run", "blocks": 1, "variant": "unlocked"}
+        lab_record("device_probe", "sm_90a", variant="unlocked", data=data)
+    assert lab_semantics("device_probe", "sm_90a", blocks=1, variant="unlocked") == {
+        "experiment": "device_probe", "arch": "sm_90a", "kind": "run", "blocks": 1, "variant": "unlocked"}
     with pytest.raises(ValueError, match="a lab record is of"):
-        lab_semantics("add_rate", "sm_90a", kind="trace")
+        lab_semantics("device_probe", "sm_90a", kind="trace")
 
 
 def test_an_unstored_sample_is_read_by_its_directory(handed):
     out = handed / "unstored"
-    lab.write_row(out, "add_rate", "sm_90a", body(4.0), kind="run", run="20261129T000000Z-r1", provenance={}, traces=['{"t":0}\n'])
-    found = lab.record_of("add_rate", {"sample": out})
+    lab.write_row(out, "device_probe", "sm_90a", body(4.0), kind="run", run="20261129T000000Z-r1", provenance={}, traces=['{"t":0}\n'])
+    found = lab.record_of("device_probe", {"sample": out})
     assert found.body()["results"][0]["median"] == 4.0 and (found.part("trace") / "row0.json").read_text() == '{"t":0}\n'
 
 
 def test_the_run_targets_command_line_is_the_drivers(monkeypatch):
     monkeypatch.setattr(lab, "HANDED", {})
-    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:add_rate.run", "add_rate"]
-    assert lab.handed([*handed, "sass", "k", "--full"]) == ["sass", "add_rate", "k", "--full"]
-    assert {"built": Path("/b"), "stamp": Path("/s.json"), "label": "@fsla//measure/lab:add_rate.run"} == lab.HANDED
-    assert lab.handed([*handed, "timed", "--out", "o"]) == ["timed", "add_rate", "--out", "o"]
-    assert lab.handed(["trace", "add_rate"]) == ["trace", "add_rate"]
+    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:device_probe.run", "device_probe"]
+    assert lab.handed([*handed, "sass", "k", "--full"]) == ["sass", "device_probe", "k", "--full"]
+    assert {"built": Path("/b"), "stamp": Path("/s.json"), "label": "@fsla//measure/lab:device_probe.run"} == lab.HANDED
+    assert lab.handed([*handed, "timed", "--out", "o"]) == ["timed", "device_probe", "--out", "o"]
+    assert lab.handed(["trace", "device_probe"]) == ["trace", "device_probe"]
     with pytest.raises(SystemExit, match="runs `trace`"):
         lab.handed([*handed, "trace"])
 
 
 def test_a_measurement_typed_as_a_command_is_refused_naming_its_row(monkeypatch):
     monkeypatch.setattr(lab, "HANDED", {})
-    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:add_rate.run", "add_rate"]
-    with pytest.raises(SystemExit, match=r"bazel build //measure/lab:add_rate.store"):
+    handed = ["--built", "/b", "--stamp", "/s.json", "--label", "@fsla//measure/lab:device_probe.run", "device_probe"]
+    with pytest.raises(SystemExit, match=r"bazel build //measure/lab:device_probe.store"):
         lab.handed([*handed, "run"])
-    with pytest.raises(SystemExit, match=r"bazel build //measure/lab:add_rate.counters.store"):
-        lab.handed(["ncu", "add_rate", "--metric", "m"])
+    with pytest.raises(SystemExit, match=r"bazel build //measure/lab:device_probe.counters.store"):
+        lab.handed(["ncu", "device_probe", "--metric", "m"])
 
 
 def test_a_command_that_reads_a_build_is_refused_without_one(monkeypatch):
     monkeypatch.setattr(lab, "HANDED", {})
-    with pytest.raises(SystemExit, match=r"bazel run //measure/lab:add_rate.lab -- sass"):
-        lab.build("add_rate", "sm_90a", "sass")
+    with pytest.raises(SystemExit, match=r"bazel run //measure/lab:device_probe.lab -- sass"):
+        lab.build("device_probe", "sm_90a", "sass")

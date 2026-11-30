@@ -314,7 +314,7 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
 - <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17): every
   CTA adds its pieces of a token's line in fp32, by the widest vector reduction its channel span allows
   (`red.global.add.v4.f32` where a warp owns 4 contiguous channels a lane: a vector add costs by the lines it touches, so
-  it saves issued instructions, not L2 work: [`add_rate`](../lab/add_rate.md)); the readout's lane owns two contiguous channels of its
+  it saves issued instructions, not L2 work: `data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`); the readout's lane owns two contiguous channels of its
   m64nN accumulator, so its adds are `red.global.add.v2.f32` ([`carry_read.md`](../internals/carry/carry_read.md#adds)). An f16 line is a
   follow-up, taken only if a measurement shows the adds bind.
   THE INTRA ADDS INTO THE SAME PLANE (RULED 2026-11-29; Blake: "ok"), fp32 likewise.

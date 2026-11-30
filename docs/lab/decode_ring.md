@@ -40,9 +40,9 @@ and masses) over the launch's time, a timed row (a timed row: the timing session
 |---|---|---|
 | P1 HBM read | warpline's H100 rates, its floor fixture of the H100 80GB HBM3 (the row `hbm.read`) | 12.415 bytes a cycle an SM at 1.963 GHz: 3,218 GB/s |
 | P2 HBM copy | the same, `hbm` (the bytes read and written) | 11.097 at 1.979 GHz: 2,899 GB/s |
-| P3 a scattered row | [`gather_rate`](gather_rate.md), a 2 GB table, 512 rows in flight a CTA | 9.71 cycles a 128-byte row a CTA: a scattered line at the stream's rate when 64 KB a CTA are in flight |
+| P3 a scattered row | `gather_rate` (`data:records/fsla/measure/lab/gather_rate.run/20261120T235122Z-a6009362/output.json`), a 2 GB table, 512 rows in flight a CTA | 9.71 cycles a 128-byte row a CTA: a scattered line at the stream's rate when 64 KB a CTA are in flight |
 | P4 the copy engine's requests | `tma_box`'s record in the pinned data, `data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json` (a 48 KB stage by tensor copies, its rows `a tensor copy, 16-byte lines` and `a tensor copy, 128-byte lines swizzled`) | a 16-byte-line box 5.55x the 128-byte box (5,360 against 966 cycles a stage): about 0.57 requests a cycle an SM |
-| P5 a dependent DRAM load | [`clock_time`](clock_time.md), four chained scattered loads of a 64 MB table | 2,069 ns: about 517 ns, 1,015 cycles at 1.963 GHz, unloaded |
+| P5 a dependent DRAM load | `clock_time` (`data:records/fsla/measure/lab/clock_time.run/20261118T172613Z-8072ad45/output.json`), four chained scattered loads of a 64 MB table | 2,069 ns: about 517 ns, 1,015 cycles at 1.963 GHz, unloaded |
 | P6 issue | warpline's H100 rates, `issue` | 3.18 warp instructions a cycle an SM |
 
 A row's FLOOR is its bytes at P1 (a read-only pattern) or P2 (a written one). HYPOTHESIS H-L, no record: under a
