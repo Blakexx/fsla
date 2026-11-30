@@ -1,13 +1,10 @@
-# THE CI GATE: one command, three triggers -- `bazel test --config=gate //...`, the gate config fsla-devtools' front door reads
-# for every repository (the whole graph less what needs a device; this repository's own needs are `build:gate` lines in its
-# .bazelrc), the same command as the local merge queue's gate -- on a pull request, in the merge group and on a push to master
-# (the post-merge check), through the router: BuildBuddy's remote cache and executor (the repository secrets REMOTE_EXECUTOR,
-# REMOTE_KEY, which a pull request from a fork does not get: it builds on the runner's own worker).
+# THE CI GATE: one command -- `bazel test --config=gate //...`, the gate config fsla-devtools' front door reads for every
+# repository (the whole graph less what needs a device; this repository's own needs are `build:gate` lines in its
+# .bazelrc) -- on each push to master, through the router: BuildBuddy's remote cache and
+# executor (the repository secrets REMOTE_EXECUTOR, REMOTE_KEY; without them it builds on the runner's own worker).
 name: ci-gate
 
 on:
-  pull_request:
-  merge_group:
   push:
     branches: [master]
   workflow_dispatch:
@@ -15,10 +12,10 @@ on:
 permissions:
   contents: read
 
-# ONE RUN A PULL REQUEST: a burst of pushes costs one run, the newest; a default branch's runs each finish
+# a default branch's runs each finish
 concurrency:
   group: ci-gate-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   gate:

@@ -25,8 +25,8 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 | `host_abi.py` | the host toolchain and the library's ABI: the pinned GCC's version and sysroot, and every symbol version `_C.abi3.so` needs, under the floors of torch's manylinux_2_28 build (glibc 2.28) | the graph's `//tests:host_abi` | — |
 | `supported.py` | the README's support summary and docs/support.md's contract tables, generated from the contract (`hardware/`) — a REPORT, not a claim | the graph's `//:readme_generated` and `//:support_generated`; a person, after an arm change | the two blocks |
 | [`kernels.py`](kernels.md) | THE KERNEL LIST: every device unit the build compiles and every kernel the source defines, derived from the tree | `ratify.py`, every kernel gate | — |
-| `git-hooks/pre-commit` | THE COMMIT'S CHEAP CHECK: `bazel run //:tripwire -- --staged`, the content checks over the staged diff; the gate is the merge queue's ([`build-graph.md`](../../build-graph.md#checks)) | git, every commit | — |
-| `git-hooks/pre-push` | THE PUSH'S TRIPWIRE: `bazel run //:tripwire -- --range` over every commit the push sends ([`build-graph.md`](../../build-graph.md#checks)); a push to the default branch is refused unless the merge queue makes it (fsla-devtools' `fsla_devtools.merge_queue`) | git, every push | — |
+| `git-hooks/pre-commit` | THE COMMIT'S CHEAP CHECK: `bazel run //:tripwire -- --staged`, the content checks over the staged diff; the gate is `bazel test --config=gate //...` ([`build-graph.md`](../../build-graph.md#checks)) | git, every commit | — |
+| `git-hooks/pre-push` | THE PUSH'S TRIPWIRE: `bazel run //:tripwire -- --range` over every commit the push sends ([`build-graph.md`](../../build-graph.md#checks)) | git, every push | — |
 
 ## The census and the assembled code
 

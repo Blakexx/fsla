@@ -8,7 +8,7 @@
 {"pinned_at": "6649fa06b870", "reviewed": true, "sha256": "", "target": "docs/build-graph.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
-{"pinned_at": "7c87fa518055", "reviewed": true, "sha256": "814705d0ab9ae384", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "4409b56b63df0b05", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "ead06a59406428d1", "target": "docs/build-graph.md#front-door"}
 {"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "7c9e93ca6d3f0ee9", "target": "docs/build-graph.md#gates"}
 {"pinned_at": "d15674575367", "reviewed": true, "sha256": "1a30faa245302a8f", "target": "docs/build.md#compile-ledger"}

@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
-{"pinned_at": "4a3921a03293", "reviewed": true, "sha256": "0d0f8100ee562ad4", "target": "docs/KERNEL_STANDARDS.md#cards"}
+{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "dedb54cec8b3a52e", "target": "docs/KERNEL_STANDARDS.md#cards"}
 {"pinned_at": "b53676095c58", "reviewed": true, "sha256": "49756e013939902e", "target": "docs/build-graph.md#stamp"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "9ef7bb01015ca930", "target": "docs/build.md#kernel-identity"}
 {"pinned_at": "4405470868a4", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}

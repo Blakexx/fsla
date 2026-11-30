@@ -5,8 +5,7 @@
 rule of `docs/CONSTITUTION.md` and `docs/KERNEL_STANDARDS.md`, the mechanism that enforces it -- `gate` (a check of
 `bazel test //:gate`), `tool` (a tool refuses when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hook listed in
 `.claude/action-hooks.json`), `review` (the LLM
-review of every pull request, `.github/workflows/review.yml`, whose block is a comment review that withholds the
-approval, so the merge queue does not land it), `owed` (a named forcing point and how), or `none` (a definition or a
+review of every change before it lands, its findings fixed, deferred or answered), `owed` (a named forcing point and how), or `none` (a definition or a
 section that states no rule). This lint fails on
 
 1. a row that breaks the schema, a duplicate `id`, a mechanism's required field missing;

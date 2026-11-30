@@ -5,7 +5,7 @@ name: the graph on a fresh runner
 description: room for the environment, the pinned bazelisk on PATH
 inputs:
   remote_executor:
-    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty (a fork's pull request) builds on the runner's own workers
+    description: the remote executor's endpoint (the REMOTE_EXECUTOR secret); empty builds on the runner's own workers
     default: ''
   remote_key:
     description: the remote executor's API key (the REMOTE_KEY secret); empty builds on the runner's own workers
@@ -48,7 +48,7 @@ runs:
     # door reads. With the repository secrets, BuildBuddy is the router's executor and its last cache tier, the key a
     # mode-0600 file the credential helper hands Bazel and NativeLink reads through a pipe, so no key is in an rc, a command
     # line or a log, and no file names the service; the executor's image is the action environment this tree pins
-    # (MODULE.bazel's `devbox_base`). Without them (a fork's pull request) the router is local-only: the runner's own worker,
+    # (MODULE.bazel's `devbox_base`). Without them the router is local-only: the runner's own worker,
     # in the one image's container, the hardened container alone (the runner's AppArmor refuses linux-sandbox's namespaces
     # in a container without the box's profile)
     - name: the router, from the repository secrets

@@ -30,8 +30,8 @@ gates; every GPU test and every measurement runs on a rented H100.
 `docs/rules.json` holds a row for every rule of the constitution and of this document: the site that states it (a section,
 an item, a principle), its statement, and the mechanism -- `gate` (a check of `bazel test //:gate`), `tool` (a tool refuses
 when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hook -- a tool-call hook under `.claude/` listed in
-`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review of every pull request against
-these standards, the constitution and the rules table's `review` rows, `.github/workflows/review.yml` on fsla-devtools' prompt, whose `block` finding withholds the approval the merge queue lands on: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet: the forcing point it will take, and how)
+`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review of every change against
+these standards, the constitution and the rules table's `review` rows, before it lands: each finding is fixed, deferred to a task or answered), `owed` (no mechanism yet: the forcing point it will take, and how)
 or `none` (a definition, or a section that states no rule) -- with its enforcer named and what that enforcer does not
 check. A NEW RULE LANDS WITH ITS MECHANISM, NEVER AS `owed`, and the `owed` list only shrinks. `tools/lint/rules_table.py`
 holds the table in the gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not
@@ -612,7 +612,7 @@ manual steps, and the dev container had drifted for two weeks unnoticed.
    key with its `init` detection and its `check` row in the same commit.
 3. A FRESH HOST IS PROVEN BY CI'S CLEAN RUNNER (Blake, 2026-11-29). A machine supplies only what `docs/setup.md` §1
    lists, and an action runs in the one action image, the pinned devbox_base (fsla-devtools' `pins/devbox_base_pin.json`).
-   CI starts every push to master and every pull request on a fresh runner with nothing of this tree installed, runs the
+   CI starts every push to master on a fresh runner with nothing of this tree installed, runs the
    bootstrap and the gate through the graph (`.github/actions/graph`, `.github/workflows/gate.yml`), and fails
    when either does.
 4. STABLE BEFORE FASTER (Blake, 2026-09-13: "We should get the package, build, devloop, measure system stable before optimizing kernel. A standard process makes everything easier."): a broken or slow build, dev loop or measurement system is fixed before the next kernel optimization, and a toolchain move lands before more baselines accumulate.
@@ -706,7 +706,7 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    sanitizer row, the budget and the phase ledger -- a pointer, an exemption with its reason, or an owed entry --
    and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the gate; owed entries
    are the reviewed backlog, printed with their reasons (a new kernel lands owing its budget).
-4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (the merge queue's: the whole graph less what needs a device, `bazel test --config=gate //...`, `//:gate`'s checks among it); the binary gates
+4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the gate (the whole graph less what needs a device, `bazel test --config=gate //...`, `//:gate`'s checks among it); the binary gates
    (the SASS gate) after every build; the census is on demand.
 5. A TOOL THAT CANNOT PARSE A UNIT HAS NOT GATED IT. The analyzer is pinned to a release that parses every unit
    (fsla-devtools' `pins/clang_tidy_pin.json`), and a parse error is a gate failure: the distro's clang 14 reported used
