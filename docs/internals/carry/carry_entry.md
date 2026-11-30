@@ -23,7 +23,7 @@ proxy's fence and the CTA's barrier. THEN EACH ROLE'S HEAD (`roles`): its regist
 down to 64: [the supply's registers](carry_supply.md#registers)), then `griddepcontrol.wait` in every thread
 ([`dependency_wait`](../common/atoms/barrier.md#dependent-launch)), then the plan's record read (`read_plan`: the box, both tiles, the output line).
 EVERYTHING ELSE THE DESIGN'S CTA DOES READS THE PLAN: the box's state load at entry (the box's shape is the plan's), the tiles' lists (the range words
-and the tiles are the plan's), the readout's piece count (`kmax`, the carve's). So the prologue the search can hide behind is the barriers and the
+and the tiles are the plan's), the work function's piece count (`kmax`, the carve's, read only by its line choice). So the prologue the search can hide behind is the barriers and the
 registers alone, predicted a few hundred cycles against the search's measured 5.4 to 17.5 us ([`../../lab/carry_plan.md`](../../lab/carry_plan.md)):
 THE SEARCH IS PREDICTED NOT TO HIDE. The ruling owes this check ("the built carry's prologue measured against the search; if the search does not hide,
 the cost is re-examined"); it is reported, not decided here.

@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "e5f06c945765", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/decode"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "05637e4800d26940", "target": "docs/ARCHITECTURE.md#1-what-the-kernel-computes"}
+{"pinned_at": "288c3fb63849", "reviewed": true, "sha256": "314ab4e67fed287e", "target": "docs/ARCHITECTURE.md#1-what-the-kernel-computes"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "252f15cee3f905f3", "target": "docs/ARCHITECTURE.md#5-the-axis-law"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "395db966deb82834", "target": "docs/ARCHITECTURE.md#62-the-planning-launch"}
 {"pinned_at": "907018594c0b", "reviewed": true, "sha256": "e7d807c54b5ab326", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}

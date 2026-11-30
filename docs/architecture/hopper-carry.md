@@ -301,9 +301,9 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
 - <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is FP32 (CONSTITUTION R17): every
   CTA adds its pieces of a token's line in fp32, by the widest vector reduction its channel span allows
   (`red.global.add.v4.f32` where a warp owns 4 contiguous channels a lane: a vector add costs by the lines it touches, so
-  it saves issued instructions, not L2 work). An f16 line is a follow-up, taken only if a measurement shows the adds bind.
+  it saves issued instructions, not L2 work: [`add_rate`](../lab/add_rate.md)). An f16 line is a follow-up, taken only if a measurement shows the adds bind.
   THE INTRA ADDS INTO THE SAME PLANE (RULED 2026-11-29; Blake: "ok"), fp32 likewise. NOT YET SO in the code, which the
-  carry's rewrite removes: the work function's line choice (`carry_work.h`'s `f16`), the plan record's field, the
+  carry's rewrite removes: the work function's line choice and its piece count (`carry_work.h`'s `f16` and `kmax`), the plan record's field, the
   readout's switch on it (`carry_read.cuh`, its f16 case refused by name) and `CarryArgs`' `bound` and `growth` pointers.
 - THE FINISH. `num` and `den` are summed in fp32, and a finish step divides and writes the op's
   `y` once, in bf16 ([`api.md`](../api.md#output)). It is likely a tiny kernel of its own; a last-arriver finisher in

@@ -61,8 +61,7 @@ sectors, ~36 us of its cell faster than token-major ([`write_pattern`](lab/write
 factor reads them no slower ([`reader_factor`](lab/reader_factor.md); [`api.md`](api.md#head-major-scales)).
 
 **Declared arithmetic, per kernel.** Every kernel's arithmetic is declared and mirrored by its gate's reference: every
-accumulation fp32 or an exact integer -- but the output's sum across CTAs, fp32 or f16 as the device chooses a call
-at a time (R17) -- the operands one family on every card
+accumulation fp32 or an exact integer, the output's sum across CTAs included (R17), the operands one family on every card
 ([`architecture/precision.md`](architecture/precision.md#components)).
 
 **The window decomposition.** A call's token axis is cut into fixed windows of `W` tokens, global to every box. The
