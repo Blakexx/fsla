@@ -47,6 +47,7 @@
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/facts/liveness_contract.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/internals/fsla_api.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/produce/produce.md"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "ad6d412ba528d581", "target": "docs/internals/produce/produce.md#launch"}
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/internals/produce/solve.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "bbf5bc7ad0476c06", "target": "docs/internals/state.md#interface"}

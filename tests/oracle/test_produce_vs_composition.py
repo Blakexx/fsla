@@ -3,9 +3,9 @@
 """THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/internals/produce/produce.md#launch): the one
 launch's every plane against the composition in fp64 on the same bf16 inputs -- each scale within 1e-3 of the exact solve's
 row max (write level 0's carrying the gain, a tied read head's copy not), each digit within one of ``rint(255 level / max)``, a
-mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, the
-growth part within 5e-3, and with the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to
-exactly zero, the gain within 1e-3; a second launch writes the same and leaves the tickets' workspace zero. On a card.
+mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, and with
+the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to exactly zero, the gain within 1e-3; a
+second launch writes the same. On a card.
 
 Symbols: ``B`` sequences, ``T`` tokens, ``H_w`` write heads, ``G`` read heads a write head, ``d_v`` value channels.
 """
@@ -15,7 +15,7 @@ import pytest
 import torch
 
 import fsla
-from fsla.ops.produce import _WORKSPACES, _composition, launch
+from fsla.ops.produce import _composition, launch
 from fsla.routing.masks import density_of_masks, head_rows
 from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
 from fsla.routing.types import entmax, softmax, tied
@@ -86,20 +86,13 @@ def test_every_plane_of_the_launch_is_the_compositions(name, alpha, shape):
                 assert torch.equal(live, head_rows(routes, row, level) != 0), f"row {row} level {level}: a bit is its digit's"
     assert torch.equal(made.density, density_of_masks(routes, made.masks))
     torch.testing.assert_close(made.values.double(), v_ref, rtol=2.0 ** -7, atol=2.0 ** -7 * float(v_ref.abs().max()))
-    coefficient = torch.ones_like(routes.write[0].scale, dtype=torch.float64)
-    for block in routes.write:
-        coefficient = coefficient * block.scale.double()
-    growth = (made.values.double().abs() * coefficient.transpose(1, 2).unsqueeze(-1)).sum(1)
-    torch.testing.assert_close(made.growth.double(), growth, rtol=5e-3, atol=1e-30)
     for first, second in zip(_planes(made), _planes(again), strict=True):
         assert torch.equal(first, second), "a second launch writes the same"
-    for buffer in _WORKSPACES[(x.device.index, shape[0] * shape[2], shape[4])]:
-        assert int(buffer.abs().sum()) == 0, "the tickets' workspace is left zero"
 
 
 def _planes(made):
     return [*(b.data for b in made.routes.read + made.routes.write), *(b.scale for b in made.routes.read + made.routes.write),
-            *made.masks.tensors(), made.values, made.growth, made.density]
+            *made.masks.tensors(), made.values, made.density]
 
 
 @pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])

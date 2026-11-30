@@ -1,5 +1,5 @@
 // THE PRODUCER'S LAUNCH -- hand CUDA: one launch a call, a CTA a sequence's 128-token tile and a write head, writing every
-// level-side's tile-major rows and scales, the masks, the raw values and their growth, the density, and with a gradient on
+// level-side's tile-major rows and scales, the masks, the raw values, the density, and with a gradient on
 // the lo plane and the gain. Design of record: docs/internals/produce/produce.md#launch.
 // Gate: `tests/oracle/test_produce_vs_composition.py` (the device oracle tier: every plane against the composition's).
 //
@@ -109,9 +109,9 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::vector<int64_t>& read, const std::vector<int64_t>& masked,
                      const std::vector<Tensor>& rows, const std::vector<Tensor>& scales,
                      const std::vector<Tensor>& lo, const std::vector<Tensor>& masks,
-                     const std::vector<int64_t>& mask_slots, Tensor& values, Tensor& growth,
-                     const std::optional<Tensor>& gain, Tensor& growth_sums,
-                     Tensor& sequence_tickets, Tensor& counts, Tensor& ticket, Tensor& density) {
+                     const std::vector<int64_t>& mask_slots, Tensor& values,
+                     const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
+                     Tensor& density) {
   check_arch_table();
   using namespace detail;
   STD_TORCH_CHECK(x.is_cuda() && x.dim() == 3, "x is a CUDA [B, T, hidden] tensor, got ",
@@ -203,7 +203,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
 
   //: THE PLANES, a level-side's rows and scales (the read side's over H query heads), the lo plane exactly with a gradient
   const bool with_lo = !lo.empty();
-  const int64_t tiles = (T + 63) / 64, words = (T + kWordTokens - 1) / kWordTokens;
+  const int64_t tiles = (T + plan::kRowTileTokens - 1) / plan::kRowTileTokens,
+                words = (T + kWordTokens - 1) / kWordTokens;
   STD_TORCH_CHECK(
       static_cast<int>(rows.size()) == kSides * levels && rows.size() == scales.size()
           && (!with_lo || lo.size() == rows.size()) && with_lo == gain.has_value(),
@@ -213,18 +214,21 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     for (int l = 0; l < levels; ++l) {
       const size_t at = static_cast<size_t>(side * levels + l);
       const int64_t heads = side == kWrite ? H_w : H,
-                    blocks = (widths[static_cast<size_t>(l)] + 15) / 16;
-      check(rows[at], Dtype::Byte, device, {B, heads, tiles, blocks, 64, 16},
+                    blocks = (widths[static_cast<size_t>(l)] + plan::kRowBlockDigits - 1)
+                             / plan::kRowBlockDigits;
+      check(rows[at], Dtype::Byte, device,
+            {B, heads, tiles, blocks, plan::kRowTileTokens, plan::kRowBlockDigits},
             "a level-side's rows");
       check(scales[at], Dtype::Float, device, {B, heads, T}, "a level-side's scales");
       p.rows[side][l] = static_cast<uint8_t*>(rows[at].data_ptr());
       p.scales[side][l] = static_cast<float*>(scales[at].data_ptr());
       if (with_lo)
-        check(lo[at], Dtype::Byte, device, {B, heads, tiles, blocks, 64, 16},
+        check(lo[at], Dtype::Byte, device,
+              {B, heads, tiles, blocks, plan::kRowTileTokens, plan::kRowBlockDigits},
               "a level-side's lo plane");
       p.lo[side][l] = with_lo ? static_cast<uint8_t*>(lo[at].data_ptr()) : nullptr;
     }
-  STD_TORCH_CHECK(masks.size() == mask_slots.size(), "a mask its slot (row * 4 + level)");
+  STD_TORCH_CHECK(masks.size() == mask_slots.size(), "a mask its slot (row * kMaxLevels + level)");
   for (int row = 0; row <= group; ++row)
     for (int l = 0; l < levels; ++l)
       p.masked[row][l] = masked[static_cast<size_t>(row * levels + l)] != 0;
@@ -245,18 +249,12 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
           "every masked (row, level) but a tied read head's has its mask, and no other");
     }
   check(values, Dtype::BFloat16, device, {B, T, H_w, d_v}, "values");
-  check(growth, Dtype::Float, device, {B, H_w, d_v}, "growth");
   if (with_lo) check(*gain, Dtype::Float, device, {B, H_w, T}, "gain");
-  check(growth_sums, Dtype::Float, device, {B, H_w, d_v}, "growth_sums");
-  check(sequence_tickets, Dtype::Int, device, {B * H_w}, "sequence_tickets");
   check(counts, Dtype::Long, device, {kMaxRows * kMaxLevels}, "counts");
   check(ticket, Dtype::Int, device, {1}, "ticket");
   check(density, Dtype::Byte, device, {group + 1, levels}, "density");
   p.values = static_cast<__nv_bfloat16*>(values.data_ptr());
-  p.growth = static_cast<float*>(growth.data_ptr());
   p.gain = with_lo ? static_cast<float*>(gain->data_ptr()) : nullptr;
-  p.growth_sums = static_cast<float*>(growth_sums.data_ptr());
-  p.sequence_tickets = static_cast<uint32_t*>(sequence_tickets.data_ptr());
   p.counts = static_cast<unsigned long long*>(counts.data_ptr());
   p.ticket = static_cast<uint32_t*>(ticket.data_ptr());
   p.density = static_cast<uint8_t*>(density.data_ptr());

@@ -210,7 +210,7 @@ def layer_prefill(fx) -> Launch:
 
 def produce(fx) -> Launch:
     """THE PRODUCER'S ONE LAUNCH on the layer's stretch of tokens (`fsla.ops.produce.launch`): the projection, every level's
-    solve and format, the masks, the values and their growth, the density -- the bundle the op takes, no gradient."""
+    solve and format, the masks, the raw values, the density -- the bundle the op takes, no gradient."""
     spec, layer = fx["cell"], fx["layer"]
     x = fx["x"][:, :spec.tokens].contiguous()
 

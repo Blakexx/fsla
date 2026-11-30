@@ -6,10 +6,10 @@
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "b0530393707b076e", "target": "docs/api.md#3-the-decay-source-slot"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "3d8d90ffc7f120cf", "target": "docs/api.md#grouped-queries"}
 {"pinned_at": "907018594c0b", "reviewed": true, "sha256": "da2b0c8b6444a140", "target": "docs/api.md#output"}
-{"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "389cc004da881158", "target": "docs/api.md#simplex"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "d586f9a109f7fcad", "target": "docs/api.md#simplex"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "d9efbea67b484733", "target": "docs/api.md#the-state"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "081875519d797756", "target": "docs/api.md#tile-major"}
-{"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "ea40178f92381969", "target": "docs/api.md#training"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "8e48cc0d2846886c", "target": "docs/api.md#training"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
@@ -29,6 +29,7 @@
 {"pinned_at": "cfb8cae42fc5", "reviewed": true, "sha256": "6c44d5f931e22d4b", "target": "docs/internals/entmax/factor.md#read-heads"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "fc1cddd06eec0145", "target": "docs/internals/hardware/registry.md#the-owed-folder"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "docs/internals/padding.md"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "ad6d412ba528d581", "target": "docs/internals/produce/produce.md#launch"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0a3195d4f2894ea5", "target": "docs/internals/produce/produce.md#plan"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "42da6470117ac9c5", "target": "docs/internals/state.md#format"}
@@ -49,7 +50,6 @@
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "fsla/engine/prefill_call.py"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/engine/rules/envelope.py"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "", "target": "fsla/layer.py"}
-{"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/ops/carry.py"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/ops/constants.py"}
@@ -60,7 +60,8 @@
 {"pinned_at": "09ff4850f503", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
 {"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "97b9bef004234e2d", "target": "fsla/ops/prefill.py::readout"}
 {"pinned_at": "09ff4850f503", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "6d2bca235ca2c824", "target": "fsla/ops/produce.py::produce_prefill"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "50d35c2294f3e24b", "target": "fsla/ops/produce.py::launch"}
+{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "9d2966ced0602ee0", "target": "fsla/ops/produce.py::produce_prefill"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/routing/activations.py"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "d402494d990afb10", "target": "fsla/routing/projection.py::RouterLayout"}
 {"pinned_at": "d95fc2035a84", "reviewed": true, "sha256": "", "target": "fsla/routing/quant.py"}

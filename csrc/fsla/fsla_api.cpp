@@ -99,9 +99,8 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def(
       "produce_forward(Tensor x, Tensor route_W, Tensor? route_bias, Tensor? gain_bias, Tensor v_W, int[] widths, "
       "int[] write, int[] read, int[] masked, Tensor(a!)[] rows, Tensor(b!)[] scales, Tensor(c!)[] lo, "
-      "Tensor(d!)[] masks, int[] mask_slots, Tensor(e!) values, Tensor(f!) growth, Tensor(g!)? gain, "
-      "Tensor(h!) growth_sums, Tensor(i!) sequence_tickets, Tensor(j!) counts, Tensor(k!) ticket, "
-      "Tensor(l!) density) -> ()");
+      "Tensor(d!)[] masks, int[] mask_slots, Tensor(e!) values, Tensor(f!)? gain, Tensor(g!) counts, "
+      "Tensor(h!) ticket, Tensor(i!) density) -> ()");
 
   // ---- the carry's planning launch -------------------------------------------
   m.def(

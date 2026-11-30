@@ -209,30 +209,28 @@ barrier's wait and arrival through warpline, so the composed kernel is read by i
 <a id="launch"></a>
 ## The launch
 
-`fsla::produce::produce_forward` (`produce.cu`, the op `produce_forward`) is the library's one launch: `produce_kernel<Bt, LO>`, a
-CTA an item at one CTA an SM, the ring's stages and their slack reserved (`kReserved`), its launch's edges stamped behind the
-compile switch (`trace::edge`, the stamped variant's alone; the production kernel carries none). The host half checks every
-operand by name -- `x` bf16 `[B, T, hidden]` (hidden a multiple of 8, a row's 16-byte stride), `route_W` bf16 `[H_w, C, hidden]`
-with C the routing's columns and the gain's, `route_bias` and `gain_bias` fp32, `v_W` bf16 `[H_w d_v, hidden]` (`d_v` even, at
-most 256), every output plane in its form ([the plan](#plan)) and the workspace (the growth's sums, the tickets and the counts,
-zeroed once and left zero by every launch) -- builds the job table from the routing's codes (softmax 0, entmax 1.5 1, entmax 2 2,
-a tied read entry -1, the levels' widths, each (row, level)'s masked flag), and encodes the four tensor maps through the driver's
-encoder, reached by the runtime's entry-point query (no link to the driver library). A (row, level) masked but tied reads the write
-side's mask and takes none of its own. `fsla.ops.produce` calls it for every no-gradient CUDA call ([`produce.py`](../../../fsla/ops/produce.py));
-a call carrying a gradient takes the composition until the backward kernels land ([`api.md#training`](../../api.md#training)).
+`fsla::produce::produce_forward` (`produce.cu`, the op `produce_forward`) is the library's one launch of the CTA above:
+`produce_kernel<Bt, LO>`, a CTA an item at one CTA an SM, its launch's edges stamped behind the compile switch (the stamped
+variant's alone; the production kernel carries none). It exists so that the call's bundle is the kernel's planes as written:
+`fsla.ops.produce` ([`produce.py`](../../../fsla/ops/produce.py)) allocates every plane in its reader's form ([the plan](#plan)),
+and the call's own zeroed tickets (CONSTITUTION R24: a call builds its workspace), and hands them with `x` and the weights to the
+op; the host half checks them against the routing's facts, lowers the routing to the job table and encodes the four tensor maps
+through the driver's encoder (reached by the runtime's entry-point query, so the library links no driver). The integers the call
+passes carry the C++'s meaning -- the solve's codes, a mask's slot, the counts' size, the rows' grains -- and
+`tests/unit/test_produce_plan_facts.py` holds the Python's names to the headers'. Every no-gradient CUDA call takes it; a call
+carrying a gradient takes the composition until the backward reads the lo plane ([`api.md#training`](../../api.md#training)).
+The device oracle tier is `tests/oracle/test_produce_vs_composition.py`.
 
 <a id="sass"></a>
 ## As compiled (sm_90a)
 
-The SASS gate's findings the kernel keeps, DECLARED beside its unit (`csrc/fsla/BUILD.bazel`), each the design's: the CTA's item
-by two divisions once (`item_of`); a level-side's tile address in 64 bits, the head's and the tile's products once a job (the
-planes the plan admits pass 2^31 bytes; 24 sites, 32 with the lo plane); a tied read head's copy reading back the lane's own
-stored words, one round trip a tied head a job, and the tickets' counts read once a launch (the loads in and behind a trip:
-62 and 57, 124 and 119 with the lo plane); the joins of a lane's own stores and adds once a job (20, 22 with the lo plane:
-quad lane 0's scales, lane 0's live count, the growth's adds, the gain's quad lanes, the share's last-token guards); and write
-level 0's gain part, a branch on a vote around CUDA-core products that touch no accumulator, in each of the five width classes'
-step loops ([the gain](#gain)). A job's weight boxes are counted by a shift (a box 64 rows or 16), so the loader divides by
-nothing.
+The SASS gate's findings the kernel keeps are DECLARED beside its unit (`csrc/fsla/BUILD.bazel`, with their counts), each the
+design's: the CTA's item by two divisions once (`item_of`); a level-side's tile address in 64 bits once a job (the planes the
+plan admits pass 2^31 bytes); a tied read head's copy reading back the lane's own stored words, and the tickets' counts read
+once a launch (loads in and behind a trip); the joins of a lane's own stores once a job (quad lane 0's scales, lane 0's live
+count, the gain's quad lanes, the share's last-token guards); and write level 0's gain part, a branch on a vote around
+CUDA-core products that touch no accumulator, in each width class's step loop ([the gain](#gain)). A job's weight boxes are
+counted by a shift (a box 64 rows or 16), so the loader divides by nothing.
 
 <a id="decode"></a>
 ## The decode producer

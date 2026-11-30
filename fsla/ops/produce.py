@@ -114,10 +114,15 @@ def _fused(x: torch.Tensor, weights: ProducerWeights) -> bool:
     return x.is_cuda and x.dtype != torch.float64 and not requires_backward(*(t for t in operands if t is not None))
 
 
-#: THE SOLVE'S CODES (produce/solve.cuh's `Activation`), a registry tag each -- the tag lowered to the kernel's solve, a
-#: dispatch: softmax, entmax 1.5, entmax 2; a tied read entry -1
+#: THE SOLVE'S CODES, produce/solve.cuh's `Activation` in its order, a registry tag each -- the tag lowered to the kernel's
+#: solve, a dispatch: softmax, entmax 1.5, entmax 2; a tied read entry -1 (produce.cu's `code_of`). These and the plan's
+#: bounds below are the C++'s facts; tests/unit/test_produce_plan_facts.py reads the headers and holds them equal
 _CODES = {("softmax", None): 0, ("entmax", 1.5): 1, ("entmax", 2.0): 2}
 _TIED = -1
+#: THE PLAN'S BOUNDS (produce/produce.cuh): levels at most (`kMaxLevels`, a mask slot's stride) and rows (`kMaxRows`, the
+#: read heads and the write side), whose product sizes the live counts
+_MAX_LEVELS = 4
+_MAX_ROWS = 17
 
 
 def _code(entry) -> int:
@@ -133,34 +138,21 @@ def _code(entry) -> int:
 
 @dataclass(frozen=True)
 class Produced:
-    """Every plane one launch writes: the bundle, the raw values, the masks and their density, the values' growth part
-    ``[B, H_w, d_v]`` (docs/CONSTITUTION.md#r17), and with ``lo`` the lo plane a level-side and the gain ``[B, H_w, T]``
-    the backward reads (``None`` without)."""
+    """Every plane one launch writes: the bundle, the raw values, the masks and their density, and with ``lo`` the lo
+    plane a level-side and the gain ``[B, H_w, T]`` the backward reads (``None`` without)."""
 
     routes: RouteFactors
     values: torch.Tensor
     masks: Masks
     density: torch.Tensor
-    growth: torch.Tensor
     lo: tuple[tuple[torch.Tensor, ...], tuple[torch.Tensor, ...]] | None
     gain: torch.Tensor | None
 
 
-#: THE TICKETS' WORKSPACE a (device, batch-write-heads, d_v): the growth's running sums, the sequence tickets, the live
-#: counts and the launch's ticket, zeroed once and left zero by every launch (docs/internals/produce/produce.md#density)
-_WORKSPACES: dict[tuple[int, int, int], tuple[torch.Tensor, ...]] = {}
-#: FIXED by the kernel's plan: its rows (read heads and the write side) and levels at most (`kMaxRows`, `kMaxLevels`)
-_COUNTS = 17 * 4
-
-
-def _workspace(device: torch.device, B: int, H_w: int, d_v: int) -> tuple[torch.Tensor, ...]:
-    key = (device.index, B * H_w, d_v)
-    if key not in _WORKSPACES:
-        _WORKSPACES[key] = (torch.zeros(B, H_w, d_v, dtype=torch.float32, device=device),
-                            torch.zeros(B * H_w, dtype=torch.int32, device=device),
-                            torch.zeros(_COUNTS, dtype=torch.int64, device=device),
-                            torch.zeros(1, dtype=torch.int32, device=device))
-    return _WORKSPACES[key]
+def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
+    """THE CALL'S TICKETS, its own (docs/internals/produce/produce.md#density): the live counts and the launch's ticket,
+    zeroed, which the launch leaves zero."""
+    return (torch.zeros(_MAX_ROWS * _MAX_LEVELS, dtype=torch.int64, device=device), torch.zeros(1, dtype=torch.int32, device=device))
 
 
 def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Produced:  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward kernels read it (docs/api.md#training)
@@ -197,10 +189,9 @@ def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: b
     for row, entries in enumerate((*read_masks, write_masks)):
         for level, mask in enumerate(entries):
             if mask is not None:
-                slots.append(row * 4 + level)
+                slots.append(row * _MAX_LEVELS + level)
                 masks.append(mask)
     values = torch.empty(B, T, H_w, d_v, dtype=torch.bfloat16, device=device)
-    growth = torch.empty(B, H_w, d_v, dtype=torch.float32, device=device)
     gain = torch.empty(B, H_w, T, dtype=torch.float32, device=device) if lo else None
     density = torch.empty(G + 1, D, dtype=torch.uint8, device=device)
     route_bias = None if weights.route_bias is None else weights.route_bias.float().contiguous()
@@ -209,8 +200,8 @@ def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: b
         x.to(torch.bfloat16).contiguous(), weights.route_W.to(torch.bfloat16).contiguous(), route_bias, gain_bias,
         weights.v_W.to(torch.bfloat16).contiguous(), list(widths), write, read,
         [int(flag) for row in masked_rows for flag in row], [*read_rows, *write_rows], [*read_scales, *write_scales],
-        [] if lo_planes is None else [*lo_planes[0], *lo_planes[1]], masks, slots, values, growth, gain,
-        *_workspace(device, B, H_w, d_v), density)
+        [] if lo_planes is None else [*lo_planes[0], *lo_planes[1]], masks, slots, values, gain,
+        *_tickets(device), density)
 
     def blocks(rows, scales):
         return tuple(ScaledBlock(data=r, scale=s, form=quant.ROWS, width=w) for r, s, w in zip(rows, scales, widths))
@@ -219,7 +210,7 @@ def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: b
     tied_masks = tuple(tuple(write_masks[level] if read[head * D + level] == _TIED else read_masks[head][level]
                              for level in range(D)) for head in range(G))
     return Produced(routes=routes, values=values, masks=Masks(PREFILL, tied_masks, tuple(write_masks)), density=density,
-                    growth=growth, lo=None if lo_planes is None else (tuple(lo_planes[0]), tuple(lo_planes[1])), gain=gain)
+                    lo=None if lo_planes is None else (tuple(lo_planes[0]), tuple(lo_planes[1])), gain=gain)
 
 
 def _geometry(x: torch.Tensor, weights: ProducerWeights) -> tuple[int, int]:

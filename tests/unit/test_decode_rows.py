@@ -3,8 +3,8 @@
 """THE DECODE STEP'S ROW ADDRESS ON THE HOST (csrc/fsla/src/decode/decode.cu's `rows_of`, decode_kernel.cuh's `row_at`,
 docs/internals/decode/decode.md#decodeparams): a level's digit ``d`` of ``(b, h)`` at ``b sb + h sh + (d >> 4) kRowBlock + (d & 15)``
 of the tile-major rows, ``sb`` and ``sh`` the view's strides -- read here exactly as the kernel reads it, from the producer's own
-bundle, and a one-token step computed on those digits against the fp64 oracle. No device: it is the layout a kernel and its lab
-must address, checked where a wrong address would show before a card runs.
+bundle, against the bundle's stored digits. No device: it is the layout a kernel and its lab must address, checked where a wrong
+address would show before a card runs.
 
 Symbols: ``B`` sequences, ``H_w`` write heads, ``G`` read heads a write head, ``H = H_w G`` query heads, ``d_v`` channels.
 """
@@ -15,10 +15,9 @@ import torch
 from conftest import reference_produce
 
 import fsla
-from fsla.ops.naive import naive_fsla
-from fsla.routing.quant import AMP_LEVELS, BLOCK_DIGITS, TILE_TOKENS
+from fsla.routing.quant import BLOCK_DIGITS, TILE_TOKENS
 
-#: the step's block stride: a tile's 64 lines of 16 bytes (plan::kRowBlockBytes)
+#: the step's block stride: a tile's 64 lines of 16 bytes (common/plan/levels.h's `kRowBlockBytes`, decode.cuh's `kRowBlock`)
 ROW_BLOCK = TILE_TOKENS * BLOCK_DIGITS
 
 
@@ -35,30 +34,17 @@ def _step_digits(block) -> torch.Tensor:
                          for b in range(B)], dtype=torch.uint8).unsqueeze(1)
 
 
-def _levels(digits: torch.Tensor, block) -> torch.Tensor:
-    """fp64 levels of ``[B, 1, heads, width]`` digits: each over 255 times its row's scale."""
-    return digits.double() / AMP_LEVELS * block.scale.double().transpose(1, 2).unsqueeze(-1)
-
-
 @pytest.mark.parametrize("widths, G", [((16, 32), 1), ((64, 256), 2), ((256, 256), 4)])
-def test_the_steps_row_address_reads_the_bundles_digits_and_its_step_is_the_oracles(widths, G):
+def test_the_steps_row_address_reads_the_bundles_stored_digits(widths, G):
     routing = fsla.Routing(topology=widths, write=(fsla.entmax(1.5), fsla.softmax()),
                            read=((fsla.softmax(), fsla.entmax(1.5)),) * G)
     torch.manual_seed(3)
     layer = fsla.FSLA(routing, hidden_size=32, num_heads=2, d_v=16).double()
     x = torch.randn(3, 1, 32, dtype=torch.float64)
     with torch.no_grad():
-        routes, v, _masks = reference_produce(layer, x)
-    read, write = [], []
-    for side, out in (("read", read), ("write", write)):
-        for block in routes.side(side):
+        routes, _v, _masks = reference_produce(layer, x)
+    for side in ("read", "write"):
+        for level, block in enumerate(routes.side(side)):
             digits = _step_digits(block)
-            #: the address reads the stored digits exactly
-            assert torch.equal(digits, block.rows()), f"{side}: the step's address reads another digit"
-            out.append(_levels(digits, block))
-    #: and the one-token step on them is the oracle's on the bundle's token-major rows
-    y, _ = naive_fsla(v, tuple(read), tuple(write), routes.topology, None)
-    rows = [tuple(_levels(b.rows(), b) for b in routes.side(side)) for side in ("read", "write")]
-    ref, _ = naive_fsla(v, *rows, routes.topology, None)
-    torch.testing.assert_close(y, ref, rtol=0, atol=0)
-    assert int((y != 0).sum()) > 0
+            assert torch.equal(digits, block.rows()), f"{side} level {level}: the step's address reads another digit"
+            assert int((digits != 0).sum()) > 0, f"{side} level {level}: the check reads a nonzero digit"

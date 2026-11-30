@@ -19,9 +19,9 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::vector<int64_t>& read, const std::vector<int64_t>& masked,
                      const std::vector<Tensor>& rows, const std::vector<Tensor>& scales,
                      const std::vector<Tensor>& lo, const std::vector<Tensor>& masks,
-                     const std::vector<int64_t>& mask_slots, Tensor& values, Tensor& growth,
-                     const std::optional<Tensor>& gain, Tensor& growth_sums,
-                     Tensor& sequence_tickets, Tensor& counts, Tensor& ticket, Tensor& density);
+                     const std::vector<int64_t>& mask_slots, Tensor& values,
+                     const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
+                     Tensor& density);
 
 }  // namespace produce
 }  // namespace fsla
