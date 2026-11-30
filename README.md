@@ -39,9 +39,9 @@ measured in the lab before it is written into the library.
 [`docs/open-work.md`](docs/open-work.md) is the full list of what is owed, with where each item's contract lives.
 Nothing here is a speed claim: no end-to-end performance number is stated for the built decode kernel. The measured
 facts the designs rest on are the lab pages; for example the intra's window as a kernel of its own costs 176 SM-cycles a
-token at 1,024 tokens with the levels tile-major ([`docs/lab/intra_window.md`](docs/lab/intra_window.md)), and a carry,
+token at 1,024 tokens with the levels tile-major (`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)), and a carry,
 its denominator and an intra together run 0.392 ms a head on two streams against 0.401 on one at 65,536 tokens, one
-cell, tables cached ([`docs/lab/call_pair.md`](docs/lab/call_pair.md)). Those are measurements of lab kernels on one
+cell, tables cached (`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)). Those are measurements of lab kernels on one
 H100, not of the library.
 
 ## What the interface looks like

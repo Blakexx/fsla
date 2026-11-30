@@ -1,8 +1,8 @@
 {"python": "3.11"}
+{"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/step_rolled.run/20261121T020118Z-fbeca9d3/output.json"}
 {"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/step_rolled.run/20261121T020121Z-0bc6a268/output.json"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "6a97134878ef7fd5", "target": "docs/KERNEL_STANDARDS.md#s27"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "511670d5881614bc", "target": "docs/internals/LEARNINGS.md#step-rolled"}
 {"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_token.md"}
 {"pinned_at": "bf48ca16783c", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/step_rolled.cu"}

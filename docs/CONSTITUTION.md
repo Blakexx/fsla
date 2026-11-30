@@ -174,7 +174,7 @@ walked whole: the floor the fp16 family kept under a dense level's zero went wit
 [`architecture/precision.md`](architecture/precision.md)). The performance targets are stated for the regime the design
 is built for; outside it a pattern is correct and its cost is its own.
 NOT YET SO: what is built and measured is one listed and one whole level a side at depth two
-([`lab/carry_token.md`](lab/carry_token.md)); which patterns have arms is the contract's to state.
+(`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)); which patterns have arms is the contract's to state.
 
 <a id="r11"></a>
 ## R11. The axis law
@@ -269,7 +269,7 @@ IMAGE in shared memory, stored once a window, WHETHER THE TWO SIDES' CARVES DIFF
 amended 2026-11-13): laid across the fold's sparse digits
 where they differ and along one sparse digit's dense digits where they are equal, the readout the same. A readout
 from the fold's own registers is not built until a measurement shows it wins: the image's cost at the equal cell is
-the lab's record (`docs/lab/carry_window.md`). Each
+the lab's record (`data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`). Each
 component has one form across densities and cards, unless measurements show that no single form wins or ties
 everywhere. The family's error is its own class, 0.16 to 0.20% a token against the fp64 oracle on the flagship cells
 (measured), accepted on every card and recorded in `docs/architecture/precision.md`.

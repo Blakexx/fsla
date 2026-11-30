@@ -206,7 +206,7 @@ def floor(widths, read_listed, write_listed, k: int, box, cluster, dv: int, toke
         if tuple(read_listed) == tuple(write_listed):
             raise SystemExit("carry_floor: a pair's readout reads both boxes' images; where the two sides are sparse "
                              "on the same levels the image is laid along a sparse digit's dense digits, which "
-                             "the lab `carry_window` measures and this tool has no term for")
+                             "an older lab form measured and this tool has no term for")
         if dv != MMA_ROWS:
             raise SystemExit(f"carry_floor: a pair's line and image are measured at {MMA_ROWS} channels alone")
         #: an fp32 line is the f16 line's measurement and one more line of the drain (`drain_rate`), ESTIMATED so

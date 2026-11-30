@@ -407,10 +407,9 @@ def lab_session(name, timed_rows):
         entries.append(":%s.row%d" % (name, k))
     device_session(name = name + ".session", entries = entries, needs = TIMED_NEEDS, venv = VENV, timeout_s = _SESSION_TIMEOUT_S)
 
-def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_rows = 0):
+def lab_experiment(name, src, deps = [], kernel_units = 0, timed_rows = 0):
     """The lab experiment `name` (`src`, its source): its units, its binary, the outputs the lab reads and its run target
-    `<name>.run` (the package's `:stamp`, `workspace_stamp`, the commit its records name). `includes`: the sources of
-    other experiments it includes by name (`call_pair` is built of two others'). `deps`: the kernels' headers it includes beyond the
+    `<name>.run` (the package's `:stamp`, `workspace_stamp`, the commit its records name). `deps`: the kernels' headers it includes beyond the
     harness's own (`//csrc/fsla:harness_headers`), so that an edit to a kernel's header rebuilds only the experiments that name it.
     `kernel_units`: how many kernels the source parts out (`lab.cuh`'s `LAB_HOST`): the source is compiled once a kernel, each unit
     `-DFSLA_LAB_UNIT=<k>` its kernel alone, and once more as the host's unit (`FSLA_LAB_UNIT` 0), all linked into the one binary, so
@@ -421,7 +420,6 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_
         cuda_unit(
             name = unit,
             srcs = [src],
-            hdrs = includes,
             archs = ["compute_90a:" + _ARCH],
             copts = _COPTS + (["-DFSLA_LAB_UNIT=%d" % k] + _UNIT_COPTS if kernel_units else []),
             deps = [

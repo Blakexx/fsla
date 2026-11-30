@@ -84,11 +84,6 @@ filegroup(
     srcs = glob(["*.cuh"]),
 )
 
-#: the experiments that include another experiment's source (`#include "carry_window.cu"`): the sources they name
-_INCLUDES = {
-    "call_pair": ["experiments/carry_window.cu", "experiments/intra_window.cu"],
-}
-
 #: the experiments that include a kernel's own headers: the header sets they name
 _DEPS = {
     "carry_carve": ["//csrc/fsla:headers"],
@@ -110,10 +105,7 @@ _DEPS = {
 #: THE TIMED ROWS each experiment's binary reaches (`Bench::timed`, docs/internals/tools/lab.md#timed): a launch's time, read by
 #: the timing session alone, one entry a row (`lab_session`); the plain run refuses an experiment that reaches another count
 TIMED_ROWS = {
-    "call_pair": 5,
     "carry_plan": 60,
-    "carry_token": 1,
-    "carry_window": 4,
     "decode_ring": 78,
     "decode_step": 37,
     "l2_policy": 4,
@@ -144,7 +136,6 @@ _KERNEL_UNITS = {}
 [lab_experiment(
     name = src[len("experiments/"):-len(".cu")],
     src = src,
-    includes = _INCLUDES.get(src[len("experiments/"):-len(".cu")], []),
     deps = _DEPS.get(src[len("experiments/"):-len(".cu")], []),
     kernel_units = _KERNEL_UNITS.get(src[len("experiments/"):-len(".cu")], 0),
     timed_rows = TIMED_ROWS.get(src[len("experiments/"):-len(".cu")], 0),

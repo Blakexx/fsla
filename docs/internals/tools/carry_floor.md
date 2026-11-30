@@ -40,7 +40,7 @@ runs each read digit's step on both boxes' images into ONE accumulator, and drai
 Both store an image of the state once a window ([`state_image`](../../lab/state_image.md)), which the readout
 warpgroup reads. The pair is priced at 64 channels and for sides sparse on different levels alone: nothing else was
 measured by the labs this tool reads; where the sides are sparse on the same levels the image is laid along a
-sparse digit's dense digits ([`carry_window`](../../lab/carry_window.md) measures it), and this tool has no term
+sparse digit's dense digits (`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`) measures it), and this tool has no term
 for it.
 
 THE CLUSTER. A cluster shares no load -- a multicast copy costs each CTA more than its own does
@@ -92,7 +92,7 @@ WHAT IT SHOWS. A token's cost is bytes moved and steps run, a (token, box) each;
   pair's readout, panel and f16 drain 349 to 633, the state's image 138, the fold's operands 345 to 438 and its
   steps 80. THESE ARE ROLES MEASURED APART AND SUMMED; the low end's 8 producer warps
   and 4 drain warps do not fit the SM's register file beside two fold warpgroups and a readout warpgroup, and
-  what the roles cost composed is [`carry_window`](../../lab/carry_window.md)'s to state.
+  what the roles cost composed is `carry_window`'s to state.
 - A box the whole of the read side's dense level pays 4 partials, and then every token writes every box: 1,024
   (token, list, box) steps' sixteenths a token, each of an 8-column step
   ([`wgmma_width`](../../lab/wgmma_width.md)), beside its operands.

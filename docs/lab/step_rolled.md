@@ -14,7 +14,7 @@ each ending in one commit and one wait. Every sum is checked exactly: 16 a step 
 - STRAIGHT: the 16 steps one block behind one fence.
 - FENCED: the same with a fence before every step.
 - ROLLED: for each of the 16 accumulators a loop of a run-time count (one) around its step, a fence before every step --
-  the form of a list's steps issued by its count ([`carry_token`](carry_token.md)'s fold).
+  the form of a list's steps issued by its count (`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)'s fold).
 The row's cost is a CTA's span over the timed trips' steps, in cycles a step. It is recorded at one CTA and at the full
 grid of 132.
 

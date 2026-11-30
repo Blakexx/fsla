@@ -5,8 +5,8 @@
 <a id="today"></a>THERE IS NO INTRA KERNEL. `fsla.ops.intra.intra_forward` raises `KernelNotBuilt` and nothing calls it;
 `csrc/fsla/src/` has no `intra/`. What exists is the lab's: the chain of one tile pair
 (`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)), the window as a kernel of its own on real rows, exact
-([`lab/intra_window.md`](../lab/intra_window.md)), and the call with the carry on one and two streams
-([`lab/call_pair.md`](../lab/call_pair.md)). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
+(`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)), and the call with the carry on one and two streams
+(`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)). The oracle is `tests/oracle/reference.py`'s `intra_reference`. The
 module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WIDTH`) and its `reads` are not this design's shape law: they go when the kernel lands ([the contract](#contract)).
 
 ## The design
@@ -36,7 +36,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
 - ITS OWN KERNEL, AFTER THE PRODUCER, BESIDE THE CARRY ON TWO STREAMS (RULED 2026-11-13; Blake: "We can start with
   after carry to see it's impact, if it's very cheap we can avoid explicit overlap", and on the streams: "Thoughts on
   overlapping the launches at least? So overlap at sm level ... Ok"). MEASURED with the tables cached
-  ([`lab/call_pair.md`](../lab/call_pair.md)): 0.39 ms a head on two streams against 0.40 one after the other at
+  (`call_pair`): 0.39 ms a head on two streams against 0.40 one after the other at
   65,536 tokens. Nothing closer is built on that measurement.
 - THE LEVEL PRODUCTS ARE INTEGER u8 MMAS ON HOPPER AND B200, AT THE FULL INT8 RATE (RULED 2026-11-10, Blake: "Why
   would I have a problem with the int mma ruling? It sounds fine and is an actual benefit of it works, as long as
@@ -71,7 +71,7 @@ into the output plane the carry adds into. The `[W x W]` matrix is never materia
   mask and no density for its sums, and may later skip what a mask marks dead ([the climb](#build)).
 - THE LEVELS TILE-MAJOR, THE VALUES TOKEN-MAJOR (RULED 2026-11-13, Blake: "The layout should follow the optimal
   access patterns."; the public form, 2026-11-28: "q5: why not just update the documentation"). MEASURED
-  ([`lab/intra_window.md`](../lab/intra_window.md)): 176 SM-cycles a token so, 418 with every plane token-major. The
+  (`intra_window`): 176 SM-cycles a token so, 418 with every plane token-major. The
   write scales' layout is the producer's free axis provided no consumer slows (RULED 2026-11-28; Blake: "I don't care
   about the layout, we should just pick the most optimal one. As long as it doesn't compromise performance
   elsewhere."): the intra's read of them is priced before a change lands.
@@ -179,7 +179,7 @@ PROPOSED.
   order is taken.
 - THE DESCRIPTOR: one prefill registry for the carry and the intra ([the contract](#contract)), the window the
   device's and global to both. The window stays provisional; the intra's cost is linear in it (MEASURED: 67 / 103 /
-  176 / 346 SM-cycles a token at `W` 256 / 512 / 1,024 / 2,048, [`lab/intra_window.md`](../lab/intra_window.md)), so
+  176 / 346 SM-cycles a token at `W` 256 / 512 / 1,024 / 2,048, `intra_window`), so
   a window is chosen by one measurement of the composed call at 512 and 1,024 once both kernels exist (PROPOSED).
 
 ### <a id="cost"></a>The cost by cell
@@ -220,7 +220,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
   half that. A step's A from registers (the reader rows held a pair, 64 registers a thread at two levels of 256) halves
   it: TO TRY in the climb, not measured for integer steps.
 - DENSE, SPARSE AND MIXED ROUTING cost the same (no skip in this design). At 65,536 tokens, one head, the flagship:
-  about 34 to 38 us at 1.8 GHz, against [`call_pair`](../lab/call_pair.md)'s 72 cached.
+  about 34 to 38 us at 1.8 GHz, against `call_pair`'s 72 cached.
 - SMALL `T`: a window's pairs fall with its tiles; a call under one tile runs one item, the second consumer idle.
 
 NOT MEASURED: an integer step with A in registers; two consumer warpgroups on the intra; the intra on uncached rows;

@@ -469,7 +469,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   event's (a kind of warpline's, `warpline/entry.hpp`, and a site), written by the warp's first lane, one predicated store a stamp to the warp's row in global memory, with no compiler
   barrier (a branch on the count would hold its loops' convergence); priced a stamp by `stamp_cost`
   ([`docs/lab/stamp_cost.md`](../../lab/stamp_cost.md)). Its cost is each traced row's window beside its untraced twin's
-  (`docs/lab/carry_window.md`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
+  (`carry_window`, its traced rows); `Bench::trace` writes chosen CTAs' rows as a warpline record of the run (`trace_record`, `Record::write_to_run`), named for the variant, into the directory `warpline run --stamps` gives it.
   WHAT THE LAB'S TRACED ROWS CARRY, AND WHY: a phase's start is a MARK -- on both clocks, the cycle counter tied to
   the nanosecond timer, so a stamp's cycles can be laid beside anything measured in time -- and a coarse row and an
   edges row carry THE LAUNCH'S TWO EDGES, each warp's entry and exit (a fine row holds none: its kernels are at their
@@ -588,8 +588,8 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="state-image"></a>[`state_image`](../../lab/state_image.md)
 - <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="intra-chain"></a>`intra_chain` (record `data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`)
-- <a id="intra-window"></a>[`intra_window`](../../lab/intra_window.md)
-- <a id="call-pair"></a>[`call_pair`](../../lab/call_pair.md)
+- <a id="intra-window"></a>`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)
+- <a id="call-pair"></a>`call_pair` (record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`)
 - <a id="facts-lists"></a>`facts_lists` (record `data:records/fsla/measure/lab/facts_lists.run/20261114T053859Z-71d6f27b/output.json`)
 - <a id="gather-pass"></a>`gather_pass` (record `data:records/fsla/measure/lab/gather_pass.run/20261115T060925Z-6eefd5f3/output.json`)
 - <a id="value-gather"></a>`value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`)
@@ -603,8 +603,8 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="value-cast"></a>[`value_cast`](../../lab/value_cast.md)
 - <a id="pool-fill"></a>[`pool_fill`](../../lab/pool_fill.md)
 - <a id="load-rate"></a>`load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`)
-- <a id="carry-window"></a>[`carry_window`](../../lab/carry_window.md)
-- <a id="carry-token"></a>[`carry_token`](../../lab/carry_token.md)
+- <a id="carry-window"></a>`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`)
+- <a id="carry-token"></a>`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)
 - <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
 - <a id="slot-sum"></a>`slot_sum` (record `data:records/fsla/measure/lab/slot_sum.run/20261112T095959Z-730bab71/output.json`)
 - <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)

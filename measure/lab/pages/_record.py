@@ -37,19 +37,6 @@ def timed_line(session: LabSession | None) -> str:
             f"past {s['warmup']} warm-up calls, by `{s['instrument']}` (`{session.cited}`)")
 
 
-#: A LONG CALL'S two rows (`carry_window`'s and `carry_token`'s): its span in SM cycles (the kernel's own clocks) and its time, a timed row (the timing session's)
-SPAN = ": the long call's span"
-LONG = ": the long call, launch to finish, scaled to 65,536 tokens"
-#: the card's clock as the page reads it of a long call: its span's cycles over its call's time
-CLOCK = ": the card's clock, the long call's span over its time"
-
-
-def long_call_clocks(every: dict[str, dict]) -> dict[str, float]:
-    """THE CARD'S CLOCK of each long call, GHz: its span's median cycles over its timed row's median milliseconds."""
-    return {name[: -len(LONG)] + CLOCK: every[name[: -len(LONG)] + SPAN]["median"] / (r["ms"] * 1e6)
-            for name, r in every.items() if name.endswith(LONG) and "ms" in r}
-
-
 class Record(dict):
     def __missing__(self, name):
         raise SystemExit(

@@ -17,9 +17,9 @@ which the store step stores.
     bazel build //measure/lab:smem_rates.counters.store --//measure/lab:metrics=lts__t_sectors_srcunit_tex_op_read.sum
     bazel run //measure/lab:smem_rates.lab -- sass [KERNEL_REGEX] [--full]
     bazel run //tools:lab -- list
-    bazel run //tools:lab -- trace carry_window [--blocks N] [--row REGEX] [--sample DIR]
+    bazel run //tools:lab -- trace carry_plan [--blocks N] [--row REGEX] [--sample DIR]
     bazel run //tools:lab -- trace entmax_solve.perf_run [--row REGEX] [--sample DIR | --data DIR]   # a library kernel's
-    bazel run //tools:lab -- page carry_window --instance LABEL
+    bazel run //tools:lab -- page carry_plan --instance LABEL
 
 A record is stored in the store's checkout (the dev config's `store.root`, the store step's results mount), cited once a
 pushed commit of it is the pin; `bazel build //measure/lab:<name>.run` alone keeps the sample directory a build output,
@@ -563,7 +563,7 @@ _PRE_TIMELINE = {"byte_expand", "cluster_sum", "collective_branch",
                  "reg_trade", "state_move", "wgmma_rate"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
-_PRE_WAIT = {"clock_time", "intra_window", "pool_fill", "readout_role", "stamp_cost",
+_PRE_WAIT = {"clock_time", "pool_fill", "readout_role", "stamp_cost",
              "state_image", "wgmma_width"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
 _SELECTED = re.compile(r"\?[^;{}]*\b__(?:shfl\w*|reduce_\w+|ballot|any|all)_sync\s*\(")

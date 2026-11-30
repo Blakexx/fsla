@@ -1,8 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
-{"pinned_at": "d253829d948d", "reviewed": true, "sha256": "9efbfc6db2232ca8", "target": "docs/ARCHITECTURE.md#64-the-intra--the-within-window-term"}
-{"pinned_at": "a71331ddad1f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "529a32c77b38", "reviewed": true, "sha256": "", "target": "docs/lab/call_pair.md"}
-{"pinned_at": "a71331ddad1f", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
-{"pinned_at": "a71331ddad1f", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/intra_window.cu"}

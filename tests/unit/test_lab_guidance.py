@@ -57,7 +57,7 @@ def hook(path, **args):
 
 
 def test_an_edit_that_adds_a_branch_around_a_tensor_step_is_given_the_step_rules_guidance():
-    out = hook("measure/lab/experiments/carry_token.cu", old_string="wg_bf16_n16_ss(acc, a, b);",
+    out = hook("measure/lab/experiments/carry_fold.cu", old_string="wg_bf16_n16_ss(acc, a, b);",
                new_string="if (live) {\n  wg_bf16_n16_ss(acc, a, b);\n}")
     assert out["hookEventName"] == "PreToolUse" and "permissionDecision" not in out
     assert "- step_branches (KERNEL_STANDARDS#s27.1)" in out["additionalContext"] and "- step_predicated" in out["additionalContext"]
@@ -66,7 +66,7 @@ def test_an_edit_that_adds_a_branch_around_a_tensor_step_is_given_the_step_rules
 
 def test_an_edit_that_only_renames_a_variable_is_given_nothing():
     assert hook("csrc/fsla/src/common/ops.cuh", old_string="int slot = base;", new_string="int lane_slot = base;") is None
-    assert hook("measure/lab/experiments/carry_token.cu", old_string="acc_a", new_string="acc_b") is None
+    assert hook("measure/lab/experiments/carry_fold.cu", old_string="acc_a", new_string="acc_b") is None
 
 
 def test_a_file_that_is_no_kernel_source_is_given_nothing_whatever_it_holds():

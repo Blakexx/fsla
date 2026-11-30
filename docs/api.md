@@ -239,7 +239,7 @@ line: digit `d` of token `t` of head `h` of sequence `b` at `((((b H + h) ceil(T
 `width` zero to its last block; both are exact zeros a reader multiplies (a padded token is a dead token, a padded digit
 a dead digit). Why this order: a CTA reads a (sequence, head)'s level a tile at a time, so batch and head are outermost and
 a tile is one contiguous run (the intra stages a tile's level as one copy so, against 16 strided ones token-major:
-[`intra_window`](lab/intra_window.md)); a block is the 16 bytes a token's integer step reads; and the producer's warpgroup
+`intra_window` (record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`)); a block is the 16 bytes a token's integer step reads; and the producer's warpgroup
 writes one tile, a contiguous run of `ceil(width / 16)` KB, with no word or line shared with another CTA
 ([`produce.md`](internals/produce/produce.md#plan)). <a id="head-major-scales"></a>THE SCALES ARE HEAD-MAJOR, fp32 `[B, H, T]` (`H_w` on the write side), a (sequence, head)'s scales one contiguous run (the owner's ruling of 2026-11-28: the scales' layout a free axis, the fastest where no consumer is slower): the producer writes a share's scales as whole 32-byte sectors, ~36 us of its 161 at the cell faster than token-major ([`write_pattern`](lab/write_pattern.md), [`produce_skeleton`](lab/produce_skeleton.md)), and the readout's reader factor reads them no slower, a view of their product ([`reader_factor`](lab/reader_factor.md)); decode reads a token's scale `[B, H, 1]` through its strides. Every level is stored as rows, once (ruled 2026-10-01: the
 intra and decode read rows, and the carry reads rows through the words the masks are prepared into). The bundle carries NO liveness: which

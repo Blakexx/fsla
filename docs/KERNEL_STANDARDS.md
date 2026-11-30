@@ -921,7 +921,7 @@ method is a procedure with a gate, not a memory.
    cheaper replaces its row in the commit that measures it.
 16. A WAIT ON A COMMIT GROUP IS PRECEDED BY THE WORK THAT DOES NOT DEPEND ON IT (2026-11-18, from the owner's reading of
    `carry_token`'s fold): a warpgroup that issues its steps, commits and at once waits (`wgmma.wait_group 0`) idles its
-   warps for the steps' whole run and the tensor pipe for the rest of the window (`docs/lab/carry_token.md`: the
+   warps for the steps' whole run and the tensor pipe for the rest of the window (`data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`: the
    fold's 32 steps are a third of its window, its fill another). Work that reads none of the group's accumulators --
    the next window's fill, a copy's issue, an arrival -- goes between the issue and the wait; a wait straight after
    its issue is declared (`WAIT_AFTER_ISSUE`), with the reason. The check reads the SASS: a `WARPGROUP.DEPBAR` leaving

@@ -4,7 +4,7 @@ Mirrors `csrc/fsla/src/common/atoms/tensor.cuh`, a concern of the baseline opera
 PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. The producer's projection calls
 `step_k` ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)); the rest are the carry's
 ([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), built and not run on a device; the
-forms are the lab's, measured there ([`../../../lab/carry_token.md`](../../../lab/carry_token.md)), and the
+forms are the lab's, measured there (`../../../`carry_token` (record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`)), and the
 lab's harness (`measure/lab/lab.cuh`) calls these atoms by its own names, so an instruction has one definition.
 
 - <a id="operand"></a>`step_operand(a, lbo, sbo)`, `step_operand_lines(line, lbo, sbo)`: a step's shared-memory
