@@ -1,6 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_role.run/20261112T024640Z-2be030a9/output.json"}
-{"pinned_at": "9600f71cf827", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
-{"pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "docs/lab/drain_rate.md"}
-{"pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/drain_role.cu"}

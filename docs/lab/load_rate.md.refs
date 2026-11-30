@@ -1,6 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json"}
-{"pinned_at": "b8dd7f41da01", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "e6e638f81e89", "reviewed": true, "sha256": "", "target": "docs/lab/state_move.md"}
-{"pinned_at": "b8dd7f41da01", "reviewed": true, "sha256": "", "target": "docs/lab/value_gather.md"}
-{"pinned_at": "b8dd7f41da01", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/load_rate.cu"}
