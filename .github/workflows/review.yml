@@ -64,6 +64,56 @@ jobs:
             --head "$HEAD" --standard docs/CONSTITUTION.md --standard docs/KERNEL_STANDARDS.md --out ../.review/prompt.md)
           echo "schema=$(python3 -I "$RUNNER_TEMP/review.py" schema)" >> "$GITHUB_OUTPUT"
 
+      # THE REVIEWER'S MODEL (Blake, 2026-11-30): the PR's review:sonnet|review:opus label (none: sonnet), read when the
+      # review runs, so a label set just after the PR opened counts; a change under csrc/ is reviewed at Opus whatever
+      # the label
+      - name: the model
+        id: model
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          labels="$(gh pr view "$PR" -R "$GITHUB_REPOSITORY" --json labels -q '.labels[].name')"
+          files="$(git -C pr diff --name-only "$BASE...$HEAD")"
+          model=sonnet
+          if printf '%s\n' "$labels" | grep -qx 'review:opus'; then model=opus; fi
+          if printf '%s\n' "$files" | grep -q '^csrc/'; then model=opus; fi
+          echo "the review runs on $model"
+          echo "model=$model" >> "$GITHUB_OUTPUT"
+
+      # THE AUTHOR'S DISPUTES (Blake, 2026-11-30): the PR author's "[dispute]" replies to this review's earlier findings
+      # (each names the finding and says why it is wrong) are given to the reviewer with its last blocks; for each, it
+      # withdraws the finding or keeps it and says in the finding why the dispute does not hold
+      - name: the disputes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --jq '.[]' > "$RUNNER_TEMP/comments.jsonl"
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" --jq '.[]' > "$RUNNER_TEMP/reviews.jsonl"
+          python3 -I - "$RUNNER_TEMP/comments.jsonl" "$RUNNER_TEMP/reviews.jsonl" .review/prompt.md <<'PY'
+          import json, os, sys
+          rows = lambda p: [json.loads(x) for x in open(p) if x.strip()]
+          author = os.environ["AUTHOR"]
+          disputes = [c for c in rows(sys.argv[1]) if c["user"]["login"] == author and c["body"].lstrip().startswith("[dispute]")]
+          if not disputes:
+              sys.exit(0)
+          blocks = [r for r in rows(sys.argv[2]) if r["user"]["login"] == "github-actions[bot]" and r["state"] == "COMMENTED" and r["body"]]
+          with open(sys.argv[3], "a") as f:
+              f.write("\n\n## The author's disputes of your earlier findings\n\nThe PR's author disputes findings of an earlier"
+                      " review of this PR. For each dispute below: if it is right, withdraw the finding (do not report it"
+                      " again); if it is not, keep the finding and say in its claim why the dispute does not hold. Judge each"
+                      " against the standards and the code.\n")
+              if blocks:
+                  f.write(f"\n### Your last blocks (at {blocks[-1]['commit_id'][:12]})\n\n{blocks[-1]['body']}\n")
+              for d in disputes:
+                  f.write(f"\n### Dispute ({d['created_at']})\n\n{d['body']}\n")
+          print(f"{len(disputes)} dispute(s) given to the reviewer")
+          PY
+
       - name: the review
         id: review
         uses: anthropics/claude-code-action@f3b070c88125d33dbae5653df5f143101d4ea9dc # v1.0.276, by its commit
@@ -79,7 +129,7 @@ jobs:
           # machine's own files -- /proc, /sys, the home directory's dotfiles, the runner's env and temp files -- denied
           # by name
           claude_args: >-
-            --model opus --tools Read,Grep,Glob
+            --model ${{ steps.model.outputs.model }} --tools Read,Grep,Glob
             --allowedTools "Read(./pr/**)" "Read(./.review/**)" Grep Glob
             --disallowedTools "Read(//proc/**)" "Read(//sys/**)" "Read(//etc/**)" "Read(//tmp/**)" "Read(//run/**)"
             "Read(//var/**)" "Read(//opt/**)" "Read(//root/**)" "Read(~/.*)" "Read(~/.*/**)"
@@ -107,7 +157,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DECISION: ${{ steps.verdict.outputs.decision }}
           PR: ${{ github.event.pull_request.number }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        # AN APPROVAL NEVER OUTLIVES WHAT IT APPROVED (Blake, 2026-11-30): before it posts blocks, the review dismisses its
+        # own earlier approvals of the PR, so only its current verdict stands
         run: |
+          if [ "$DECISION" != approve ]; then
+            for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews" \
+                -q '.[] | select(.user.login == "github-actions[bot]" and .state == "APPROVED") | .id'); do
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/pulls/$PR/reviews/$id/dismissals" -f event=DISMISS \
+                -f message="The automated review blocks at ${HEAD:0:12}: this earlier approval no longer stands." > /dev/null
+            done
+          fi
           gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/verdict/comment.md"
           if [ "$DECISION" = approve ]; then
             gh pr review "$PR" -R "$GITHUB_REPOSITORY" --approve
