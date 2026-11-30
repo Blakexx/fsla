@@ -163,7 +163,7 @@ static_assert(kBoxLeaves == 512 && kFoldBlocks == 4,
 static_assert(kStagedBytes == 288 && kStagedRow == 288,
               "a staged row: the widest level's 256 bytes, three words, the scales, to 16 bytes");
 static_assert(kFoldSlot == 27 * 1024 && kReadSlot == 19 * 1024, "the slots' sizes");
-static_assert(kTenants == 219 * 1024,
+static_assert(kTenants == 225 * 1024,
               "the tenants with the three rings' level tables, 960 bytes, in 219 KB");
 }  // namespace carry_proof
 

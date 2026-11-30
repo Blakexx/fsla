@@ -65,10 +65,17 @@ constexpr int kDenPlane = kBoxLeaves * kDenColumns * 2;
 constexpr int kSlots = ce::kSlots;
 constexpr int kFoldRingsAt = 0, kReadRingAt = kFoldRingsAt + kFolds * kSlots * kFoldSlot;
 constexpr int kImageAt = kReadRingAt + kSlots * kReadSlot, kDenAt = kImageAt + kImageRows;
+//: A SUPPLY WARP'S WORD BLOCK, on a 2,048-byte boundary: its prefetched range words, two heads' halves (a lane's word a level; the halves a bit of
+//: the address apart), then its WORDS TABLE, its masked levels' entries in order, 32 bytes each (this tile's range words, the next tile's, a
+//: head's stride and the level's place in a half), and their count after them -- see docs/internals/carry/carry_supply.md#words
+constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32, kWordsTableAt = 2 * kWordHead;
+constexpr int kWordBlock = 2048, kWordsBufAt = kDenAt + kDenPlane;
+static_assert(kWordsTableAt + kLevels * kWordEntry + 4 <= kWordBlock,
+              "a word block holds its table");
 //: A SUPPLY WARP'S LEVEL TABLE, a level's 64 bytes at these offsets, its entry 80 bytes on -- see docs/internals/carry/carry_supply.md#table
-constexpr int kScalesAt = 8, kFactsAt = 16, kWordsAt = 32, kRowsBaseAt = 40, kWordsBaseAt = 48,
-              kPlaceAt = 56;
-constexpr int kLevelCopyBytes = 80, kTablesAt = kDenAt + kDenPlane;
+constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48, kPlaceAt = 56,
+              kRankAt = 72;
+constexpr int kLevelCopyBytes = 80, kTablesAt = kWordsBufAt + (kFolds + 1) * kWordBlock;
 constexpr int kTenants = align_up(kTablesAt + (kFolds + 1) * kLevels * kLevelCopyBytes);
 
 struct Barriers;
@@ -180,14 +187,19 @@ struct FoldShare {
   bool shared;
 };
 
+//: a fold's first tile and its tiles' step: every tile where the folds share them, else every other from its own
+__device__ __forceinline__ int share_first(bool shared, int fold) { return shared ? 0 : fold; }
+
+__device__ __forceinline__ int share_step(bool shared) { return shared ? 1 : kFolds; }
+
 __device__ __forceinline__ FoldShare fold_share(const Tiling& t, int fold) {
   const int tile_blocks = t.leaf_bits > 6 ? 1 << (t.leaf_bits - 6) : 1;
   const bool shared = tile_blocks >= 2;
   FoldShare s{};
   s.shared = shared;
   s.ring = shared ? 0 : fold;
-  s.first_tile = shared ? 0 : fold;
-  s.tile_step = shared ? 1 : 2;
+  s.first_tile = share_first(shared, fold);
+  s.tile_step = share_step(shared);
   s.blocks = shared ? tile_blocks / 2 : 1;
   s.first_block = shared ? fold * s.blocks : 0;
   return s;

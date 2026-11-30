@@ -20,8 +20,7 @@ ITS BUILD (sm_90a): no stack frame at the supply's 64 registers; the supply's lo
 (`LOOP_CONVERGENCE` at most 90 plain, 110 with the log); its loop bodies are the supply's SASS price
 ([`internals/carry/carry_supply.md`](../internals/carry/carry_supply.md#budget)).
 
-NOT RUN: no H100 row exists. PREDICTED, before a run, from the SASS price of the cut (about 712 warp instructions a read (tile, window)
-of 2 slots, 436 a fold one of 1; [`internals/carry/carry_supply.md`](../internals/carry/carry_supply.md#budget)): the read ring is the
-path, its one warp's 4 tiles a window about 2,850 cycles of issue and 8 (tile, head) listings each behind its range words' round trip
-(about 600 to 700 cycles, unhidden), a window of a CTA 6,000 to 9,000 cycles; the fold rings' about 1,750 of issue and 4 round trips
-under it; every slot of the 4 CTAs exact.
+NOT RUN: no H100 row exists. PREDICTED, before a run, from the SASS price (about 716 warp instructions a read (tile, window) of 2 slots, 450
+a fold one of 1; [`internals/carry/carry_supply.md`](../internals/carry/carry_supply.md#budget)): the read ring is the path, its one warp's 4 tiles
+a window about 2,900 instructions, each (tile, head)'s range words issued a head ahead under that issue; a window of a CTA 3,000 to 4,000 cycles,
+issue-bound; the fold rings' about 1,800 of issue under it; every slot of the 4 CTAs exact.

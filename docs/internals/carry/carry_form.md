@@ -28,10 +28,10 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   reads 32 consecutive places an instruction (a lane's two tokens' rows, from which the value lines and staged rows are copied):
   conflict-free. (iv) THE SLOT'S WORD: one lane's store, a
   warpgroup's read of one word, a broadcast. (v) THE LEVEL TABLE: lanes 0 to 3 load and store their levels' entries 80 bytes (20 words) apart, so
-  their 8- and 16-byte accesses meet on no bank; every copy's and word's read of an entry is the warp's, a broadcast. (vi) THE IMAGE: NOT BUILT, its layout is the folds' publish's to design.
+  their 8- and 16-byte accesses meet on no bank; every copy's and word's read of an entry is the warp's, a broadcast. (vi) A WORD BLOCK: a lane's 4-byte copy and its read of its own word, 32 consecutive words an instruction: conflict-free; the words table's entries a lane each (`level_tile`, distinct 32-byte entries) and every lane's read of one, a broadcast. (vii) THE IMAGE: NOT BUILT, its layout is the folds' publish's to design.
 - <a id="smem"></a>THE CTA'S SHARED MEMORY is one tenant block (`Smem`, [`../common/smem_layout.md`](../common/smem_layout.md), its base
   the reserved bytes' first 1,024-byte boundary, `tenants`): the two fold rings (27 KB a slot), the readout's ring (19 KB a slot), the
-  image (the box's 512 leaves, a 128-byte row each, 64 KB) and its den plane (8 KB), and the supply's level tables (`kTablesAt`, 320 bytes a ring) -- 219 KB of an H100's 227. The slots' barriers (the entry's
+  image (the box's 512 leaves, a 128-byte row each, 64 KB) and its den plane (8 KB), the supply's word blocks (`kWordsBufAt`, 2 KB a ring: two heads' prefetched range words and the words table) and its level tables (`kTablesAt`, 320 bytes a ring) -- 225 KB of an H100's 227. The slots' barriers (the entry's
   `kBarriers`) are the layout's other tile (`Barriers`, its own object).
 - <a id="place"></a>THE CTA'S PLACE (`place_of`, after the plan's read): its write batch-head (the grid's z its batch, y its write head) and its box (the grid's x)
   (a level's first digit and extent, the boxes along a level its width over the extent, level 0 the most significant), and each side's

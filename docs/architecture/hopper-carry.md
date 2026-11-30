@@ -10,14 +10,14 @@ NOT BUILT against this one.
 
 - BUILT: THE SKELETON ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)) -- [the CTA](#the-cta)'s four roles at their
   registers through the carry's entry, the fold's accumulators set aside first, the tenants at their sizes (the two fold rings, the
-  readout's ring, the image and its den plane, the supply's level tables: 219 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
+  readout's ring, the image and its den plane, the supply's word blocks and level tables: 225 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
   [the folds' share of the tiles](#fold-share) -- so that each component is built into the shape it will live in
   ([`carry_kernel.md`](../internals/carry/carry_kernel.md)). The folds step and publish nothing and the readout steps and adds nothing (stubs).
 - BUILT, NOT RUN: THE LIGHT SUPPLY ([`carry_supply.md`](../internals/carry/carry_supply.md)) -- a (tile, window)'s list from the range words,
   64 a slot, each read head's in turn, the value lines and staged rows copied -- its part harness written
-  ([`lab/carry_supply.md`](../lab/carry_supply.md)). ITS SASS PRICE is 5.7 warp instructions a listed token on the read ring
-  and 7.0 on the fold's, 1.9 and 1.45 times its line restated from the price list (the first line, 2.2, priced a copy at about 3) -- THE GATE NOT MET, its rest the (tile, window)'s bookkeeping at the cell's
-  one slot a (tile, head) ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 64 registers a thread beside the
+  ([`lab/carry_supply.md`](../lab/carry_supply.md)). ITS SASS PRICE is 5.6 warp instructions a listed token on the read ring
+  and 7.3 on the fold's, 1.08 and 1.07 times its line restated from the price list (the first line, 2.2, priced a copy at about 3 and the lay at
+  its mean), each (tile, head)'s range words preloaded a head ahead ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 64 registers a thread beside the
   readout's 96, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
 - BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
@@ -159,7 +159,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
   nanoseconds, against the search's 5.4 to 18.4 us on the H100 -- MEASURED (the stored record): the prologue 416 ns, the carry's wait past it 12.7 to
   13.2 us at the design under the programmatic launch at 33 writers, the plan's work about 13.6 us there (the search 7.24, the writers' tail 6.4); at
-  the default writers since (one item a writer) predicted about 9.6. AT 128 WRITERS, a CTA each, the carry's first CTAs take the H100's other 4 SMs and
+  the default writers since (one item a writer) predicted about 9.6. AT 128 WRITERS, a CTA each, the carry's first CTAs take the H100's other 3 SMs (132 less the writers and the search's CTA) and
   pass their prologue under the plan's work; the rest launch as the writers exit and pay theirs after it, so the carry's start is the plan's end and
   a prologue, 0.4 to 0.6 us (PREDICTED; the programmatic launch starts no CTA early on an SM a writer holds). NOT BUILT: the
   supply's reading of the range words.

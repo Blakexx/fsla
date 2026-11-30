@@ -66,6 +66,7 @@ struct CarryRates {
   double l2_footprint[kCarryL2Rows];
   double l2_rate[kCarryL2Rows];
   double l2_clock_ghz[kCarryL2Rows];
+  double land_ca_line;
 };
 
 //: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/internals/common/plan/carry_work.md#rates
@@ -85,7 +86,8 @@ FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
                     1.9634,
                     {131072, 1048576, 4194304, 16777216},
                     {62.2725, 48.268, 44.559, 50.536},
-                    {1.9065, 1.9452, 1.9487, 1.9545}};
+                    {1.9065, 1.9452, 1.9487, 1.9545},
+                    1.246808};
 }
 
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division
@@ -513,16 +515,26 @@ FSLA_CARRY_FN inline double carry_extent_sum(const int* t, int levels) {
   return out;
 }
 
-//: THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), priced from its SASS at the design cell (warp instructions; `E` the (tile, window)'s listed tokens of
-//: its `heads` side heads, `P` a token's share): the tile's facts, words, listing and waits, a slot's iteration and close, the lay's trips (the
-//: most of a lane's word, its mean and 2.07 deviations: the expected most of 32), the value lines a half of 32 tokens, each level's head a slot and
-//: its chunks and scale a half -- see docs/internals/common/plan/carry_work.md#supply
+//: A STAGED ROW'S LANDING a listed token, in the shared port's cycles: a level of 16 digits or more its 16-byte cg chunks, a narrower one's word or
+//: two and each level's scale ca copies, at the card's two lines' rates -- see docs/internals/common/plan/carry_work.md#supply
+FSLA_CARRY_FN inline double carry_staged_landing(const int* t, int levels, const CarryRates& r) {
+  double cg = 0, ca = 4.0 * levels;
+  FSLA_CARRY_UNROLL
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    const bool in = l < levels, wide = t[l] >= 16;
+    cg += in && wide ? 16 * ((t[l] + 15) / 16) : 0;
+    ca += in && !wide ? (t[l] <= 4 ? 4 : t[l]) : 0;
+  }
+  return (cg * r.land_a_line + ca * r.land_ca_line) / 128;
+}
+
+//: THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS's price at the design cell (`E` its listed tokens of `heads` side heads, `P` a token's
+//: share) -- see docs/internals/common/plan/carry_work.md#supply
 FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int heads, double E,
                                               double P, bool fold) {
-  //: no branch on the share (a search's lanes price different tiles): the deviation's root of a positive normal however small the variance
+  //: no branch on the share (a search's lanes price different tiles)
   const double slots = fmax(1.0, E / 64 + 0.5), halves = E / 32 + 0.5;
   const double trips = 32 * P + 2.07 * carry_sqrt(32 * P * (1 - P) + 1e-300);
-  //: each level's head a slot, and a half's copies (7.5 a 16-byte chunk, a level's chunks `carry_chunks` less the scales') and scales (6 a level)
   const double copies =
       10 * slots * levels + halves * (7.5 * (carry_chunks(t, levels) - 1) + 6 * levels);
   const double fold_price = 128 + 74 * slots + 12 * trips + 40 * halves;
@@ -557,10 +569,11 @@ FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRate
   const CarryMaskReads m = carry_no_pass(c, r, t, c.write_p);
   const int more = level ? 0 : m.more;
   if (kRefined || f.supply == CarrySupply::kRefined) {
-    const double line = 2.0 * c.dv, chunks = carry_chunks(t, D);
+    const double line = 2.0 * c.dv;
     const double masks = level ? tiles * D * r.ldg_sector * 4 : tiles * m.smem;
     w.cost[kCarrySmem] += steps * b_read + tiles * En * line / 128 * land
-                          + tiles * En * 16 * chunks / 128 * land + tiles * En * (D + 1) + masks;
+                          + tiles * En * carry_staged_landing(t, D, r) + tiles * En * (D + 1)
+                          + masks;
     const double supply = tiles * (carry_supply_tile(t, D, 1, En, P, true) + more);
     w.supply_issue = supply;
     w.cost[kCarryIssue] += tiles * En * L * carry_fold_ops(t, D, f.mapping) / 32
@@ -626,9 +639,9 @@ FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRate
   const CarryMaskReads m = carry_no_pass(c, r, t, c.read_p);
   const int more = level ? 0 : m.more;
   if (kRefined || f.supply == CarrySupply::kRefined) {
-    const double chunks = carry_chunks(t, D), staged = tiles * ER * ks * 1.5 / 8;
+    const double staged = tiles * ER * ks * 1.5 / 8;
     const double masks = level ? tiles * G * D * r.ldg_sector * 4 : tiles * G * m.smem;
-    w.cost[kCarrySmem] += steps * b_read + tiles * ER * 16 * chunks / 128 * land + staged * 2
+    w.cost[kCarrySmem] += steps * b_read + tiles * ER * carry_staged_landing(t, D, r) + staged * 2
                           + masks + tiles * ER * 2 / 128;
     const double supply = tiles * (carry_supply_tile(t, D, G, ER, P, false) + G * more);
     w.supply_issue = supply;

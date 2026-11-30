@@ -38,6 +38,7 @@ STEP = 384.11148 / 12          # wgmma_rate: an m64n64k16 a 32.01 cycles of the 
 B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
 LAND = 0.257304                # the H100's smem_rates row (20261115T223226Z-d0b5016e), cp.async.cg, L2 hits, pipe cycles a 128 B
 LDG_SECTOR_LOW = 1.183222 / 4  # the same record, ld.global.cg, L2 hits, pipe cycles a 128 B -> a 32 B sector
+LAND_CA = 1.246808             # the same record, cp.async.ca (a 4- or 8-byte copy), L2 hits, pipe cycles a 128 B
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
 STMATRIX = 1.0                 # smem_rates (H100): a 16-byte-a-lane store, a cycle a wavefront (128 B)
 ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM

@@ -7,8 +7,8 @@ cell. The lone-warp supply (416 threads) as an UNVERIFIED option. Desk only; reg
 Run: python3 refine.py   (prints every cell's row as JSON)
 
 PRICES BEYOND desk.py'S:
-- A STAGED CHUNK: the supply copies a listed token's bytes on a tile in 16-byte cp.async.cg chunks (desk.LAND, the H100's
-  0.257 port cycles a 128 B; its 4- and 8-byte copies are cp.async.ca, 1.25, priced here as cg): a chunk a level (a tile range of at most
+- A STAGED ROW LANDS (staged_landing): a level of 16 digits or more in 16-byte cp.async.cg chunks (desk.LAND, 0.257 port cycles a 128 B),
+  a narrower level's word or two and each level's scale by cp.async.ca (desk.LAND_CA, 1.25): a chunk a level (a tile range of at most
   16 digits lies in one aligned chunk of the tile-major row; past 16, ceil(t / 16)) and one for the token's scales.
 - A STAGED READ is an ld.shared INSTRUCTION, a wavefront each: a fold warp's instruction serves 4 listed tokens (the
   lanes t = 0..3; the 8 lanes g broadcast), a b32 or v4 of the chunk that holds the warp's piece on a level, and the
@@ -88,6 +88,14 @@ def chunks(t):
     return sum(math.ceil(x / 16) for x in t) + 1
 
 
+def staged_landing(t, D):
+    """A STAGED ROW'S LANDING a listed token (carry_work.h's carry_staged_landing): a level of 16 digits or more its 16-byte cg chunks, a
+    narrower one's word or two and each level's scale ca copies."""
+    cg = sum(16 * math.ceil(x / 16) for x in t[:D] if x >= 16)
+    ca = 4 * D + sum((4 if x <= 4 else x) for x in t[:D] if x < 16)
+    return (cg * desk.LAND + ca * desk.LAND_CA) / 128
+
+
 def supply_tile(t, D, heads, E, P, fold):
     """THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS price at the design cell (docs/internals/carry/carry_supply.md#budget;
     carry_work.h's carry_supply_tile): the tile's facts, words, listing and waits; a slot's iteration and close; the lay's
@@ -122,7 +130,7 @@ def fold_cost(cell, t, _coef, mask):
     masks = tiles * D * desk.LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * mask_smem
     c["smem"] += (steps * desk.B_READ                                    # B, the value tile
                   + tiles * En * line / 128 * desk.LAND                  # the value lines' landing
-                  + tiles * En * 16 * chunks(t) / 128 * desk.LAND        # the routing chunks' landing
+                  + tiles * En * staged_landing(t, D)                    # the staged row's landing
                   + tiles * En * (D + 1)                                 # the staged reads: D + 1 wavefronts a token
                   + masks)                                               # the supply's mask reads
     supply = tiles * (supply_tile(t, D, 1, En, P, True) + more)          # the light supply's SASS price a (tile, window)
@@ -149,7 +157,7 @@ def read_cost(cell, r, _coef, mask):
     staged_instr = tiles * ER * ks * 1.5 / 8                              # a reader a k-step 1.5 a thread, 2 readers, 16 a warp
     more, mask_smem, mask_l2 = desk.no_pass_reads(cell, r, cell.rp) if mask == "no_pass" else (0, 0.0, 0)   # a read head's
     masks = tiles * cell.G * D * desk.LDG_SECTOR_LOW * 4 if mask == "per_level" else tiles * cell.G * mask_smem
-    c["smem"] += (steps * desk.B_READ + tiles * ER * 16 * chunks(r) / 128 * desk.LAND + staged_instr * 2
+    c["smem"] += (steps * desk.B_READ + tiles * ER * staged_landing(r, D) + staged_instr * 2
                   + masks + tiles * ER * 2 / 128)  # + the token indices' slot words
     kmax = cell.N / L
     f16 = kmax <= desk.F16_KMAX

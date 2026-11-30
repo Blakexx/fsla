@@ -29,7 +29,7 @@ bytes a cycle, a landed 128-byte line (0.257304, a `cp.async.cg` line) and an L2
 quarter), both the H100's [`smem_rates`](../../../lab/smem_rates.md) record (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`,
 as the desk's `LAND` and `LDG_SECTOR_LOW`), an L2-hit line (1.0, ESTIMATED; the same record's `ld.global.cg` line is 1.18), a `stmatrix` wavefront (1.0)
 and a byte of output adds (19.2 / 256, [`drain_rate`](../../../lab/drain_rate.md)). The same record prices a `cp.async.ca` line, the supply's 4- and
-8-byte copies, at 1.25: the desk lands every staged chunk at the `cg` line's price (NOT RE-PRICED). The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
+8-byte copies, at 1.25 (`land_ca_line`, [the supply's landing](#supply)). The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
 wavefront, the same record); `stmatrix` itself has no row there.
 
 ## <a id="cell"></a>The cell and the arm
@@ -80,14 +80,13 @@ operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry
 read at the reciprocal of the issue rate and of the cell's row (`CarryScales`, `carry_l2_row`; a tie the first in `CarryStream`'s
 order); the two reciprocals are `carry_rcp`'s (the host's `1 / x`, the device's approximation and two Newton steps: no IEEE division on the device).
 
-<a id="supply"></a>THE LIGHT SUPPLY'S ISSUE (`carry_supply_tile`, `refine.py`'s `supply_tile`) a (tile, window) is its SASS's price at the design cell
-([`../../carry/carry_supply.md`](../../carry/carry_supply.md#budget)), ESTIMATED from the static counts and within 10% of them there: the tile's facts,
-words, listing and waits (128 on the fold, 119 and 64 a further head on the read side), a slot's iteration and close (74 on the fold; 36 an
-iteration and 44 a close on the read side, an iteration a slot and a further head), the lay's trips at 12 (the expected most of 32 lanes' words, their
-mean and 2.07 deviations), the fold's value lines 40 a half of 32 tokens, and each level's head 10 a slot and its chunks and scale a half (7.5 a 16-byte
-chunk, a level of 8 digits or fewer priced as one, 6 the scale); a slot is `max(1, E / 64 + 1/2)`, a half `E / 32 + 1/2`, `E` the (tile, window)'s listed
-tokens. Its issue enters the issue stream; on the CTA's four supply warps it is 18 to 28% of the window at the desk's two-level cells, the read
-ring's one warp 24 to 76% (`refine.py`).
+<a id="supply"></a>THE LIGHT SUPPLY'S ISSUE (`carry_supply_tile`, `refine.py`'s `supply_tile`) a (tile, window) is its SASS's price, read off
+the static counts at the design cell ([`../../carry/carry_supply.md`](../../carry/carry_supply.md#budget)) and within 10% of them there: the
+bookkeeping a tile and a slot, the lay's trips at the expected longest of 32 lanes, the value lines and each level's copies a half. ESTIMATED
+AT ONE CELL: two levels and two read heads; its terms a level and a head are extrapolated, unmeasured, to the three- and four-level cells and
+the eight-head ones. A STAGED ROW LANDS (`carry_staged_landing`) at the record's two lines: a wide level's 16-byte `cg` chunks at 0.257, a
+narrow level's word and every scale by `ca` at 1.25. The supply's issue enters the issue stream; on the CTA's four supply warps it is 18 to
+28% of the window at the desk's two-level cells, the read ring's one warp 24 to 76% (`refine.py`).
 
 <a id="keys"></a>A TILE'S SHARE `P` is a product over levels, and tiles share it: a dense level's factor is 1 whatever its extent, and
 levels of one density have one factor function. A tile's KEY (`carry_key_tile`) drops its dense levels' extents and sorts its extents

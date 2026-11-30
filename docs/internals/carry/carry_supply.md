@@ -11,26 +11,34 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   lane its level's by a select a level (`level_pick`, so no fact is indexed at run time); the ring holds only the side's tile count. The side's heads,
   the read heads a write head and the CTA's heads are read where used (`heads_of`, `group_of`, `write_head`: the grid's y is the write
   head, z the batch).
-- <a id="table"></a>THE LEVEL TABLE (`kTablesAt`, a ring's 4 levels, a level's entry 80 bytes on, its offsets `kScalesAt` to `kPlaceAt`):
+- <a id="table"></a>THE LEVEL TABLE (`kTablesAt`, a ring's 4 levels, a level's entry 80 bytes on, its offsets `kScalesAt` to `kRankAt`):
   THE SIDE'S FACTS written once (`level_facts`, lane `l` level `l`) -- the scales plane, the rows plane's row stride, the place the level's
   bytes take in a staged row, its copy's kind (a 4-byte copy, an 8-byte one, or its count of 16-byte copies), a head's stride of its
-  range words (0 where the level-side has no mask), and what a tile's facts are formed from: the rows plane, the range words of the CTA's
-  first side head, a range's stride of them and the level's place in a tile's index and in the box. A TILE'S FACTS rewritten each tile
-  (`level_tile`, behind a `__syncwarp` so the last tile's copies have read the entry): the tile's first digit on the level, the first byte
-  the copies read (a tile of under 4 digits from the word that holds them) and the tile's range words. The 80-byte pitch (20 words) puts
-  the 4 lanes' 8- and 16-byte accesses on distinct banks; every copy's read of an entry is the warp's, a broadcast.
-- <a id="words"></a>A (TILE, WINDOW)'S WORDS (`tile_word`): a lane's word, the AND of the tile's range word on each masked level
-  (the side's masks, a bit a level, held by the ring) from the table at the head (`gather_wide` by the head's stride on the read side)
-  and the lane's word of the window, and of the call's own tokens (`tail`, a window's, held); a level with no mask is whole. The read
-  side lists each read head's tokens in turn into the same slots, a reader's place its token and its head (`kPlaceHeadShift`), so the
-  readout's M is its G read heads' readers together.
-- <a id="ring"></a>THE RING (`supply_ring`, one per consumer kind, its slot's layout compiled): a (tile, window) at a time -- its tile's
-  facts, its first head's listing, the wait for its first slot's release (both folds' empty barriers where they share the ring; a fresh
-  barrier's phase before its first is complete, so a ring's first fills pass at once with no branch) -- then trips that lay what fits
+  range words (0 where the level-side has no mask), what a tile's facts are formed from (the rows plane, the range words of the CTA's
+  first side head, a range's stride of them and the level's place in a tile's index and in the box), and a masked level's entry in the
+  words table (`kRankAt`, its rank among the side's masked levels). A TILE'S FACTS rewritten each tile (`level_tile`, behind a `__syncwarp`
+  so the last tile's copies have read them): the first byte the copies read (a tile of under 4 digits from the word that holds them), and
+  in the words table the tile's range words and the next tile's. The 80-byte pitch (20 words) puts the 4 lanes' 8- and 16-byte accesses on
+  distinct banks; every copy's read of an entry is the warp's, a broadcast.
+- <a id="words"></a>A (TILE, WINDOW)'S WORDS, PRELOADED A HEAD AHEAD (each warp pipelines itself, RULED 2026-11-29): a ring's WORD BLOCK
+  (`kWordsBufAt`, 2,048 bytes a ring) holds two heads' halves of a lane's word a level and its WORDS TABLE, the side's masked levels'
+  entries in order (this tile's range words, the next tile's, a head's stride and the level's place in a half) and their count.
+  `issue_words` copies, for the next (tile, head) -- this tile's next head, or the next tile's first (its byte of the next window's words
+  where this tile is the window's last) -- a lane's word of each masked level by a 4-byte asynchronous copy into the other half, committed
+  as a group, as the current head is listed, laid and copied; `tile_word` waits for every committed group (the words, and the slots' copies
+  committed with them, issued a head before) and ANDs the half's four words, a level with no mask a whole word set once, with the call's
+  own tokens (`tail`). So no listing waits on a round trip its warp's issue has not covered. The read side lists each read head's tokens in
+  turn into the same slots, a reader's place its token and its head (`kPlaceHeadShift`), so the readout's M is its G read heads' readers
+  together.
+- <a id="ring"></a>THE RING (`supply_ring`, one per consumer kind, its slot's layout compiled; a fold ring every other tile from its fold's,
+  or every tile where the folds share them): a window a trip, its count the warp's byte of the window in a range's words (one register for
+  the window and the lane's word), a (tile, window) at a time -- its tile's facts, its first head's listing and the next head's words
+  issued, the wait for its first slot's release (fold ring 0's both folds' empty barriers where they share it; a fresh barrier's phase
+  before its first is complete, so a ring's first fills pass at once with no branch) -- then trips that lay what fits
   ([`carry_list.md`](carry_list.md#lay)); a full slot or the last head's end closes the slot (`close_slot`: its list padded with place 0 to
   the next 32, a lane's two tokens' rows, its copies, its word stored by lane 0, every lane's arrival as its copies land,
-  `mbar_arrive_landed`, and behind its stores, `mbar_arrive`: 64 a full barrier), and a head's end lists the next head. A (tile, window)
-  with no live token is one slot of none.
+  `mbar_arrive_landed`, and behind its stores, `mbar_arrive`: 64 a full barrier), and a head's end lists the next head and issues the one
+  after. A (tile, window) with no live token is one slot of none.
 - <a id="copies"></a>THE COPIES, a lane a token, the slot's first 32 tokens and, past 32, its next 32 (two compiled forms, so no copy
   holds a branch on the count; a pad place is place 0, a real row, so every copy of a form is unpredicated and a pad copy lands in a row
   past the count): a fold slot's value lines ([`carry_values.md`](carry_values.md#copies), the token's row its line) and every slot's
@@ -45,26 +53,28 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   about 3% longer than at 72 (the fold ring's 637 static instructions against 617): the rest of a 64-register budget is what the
   range words' prefetch may take.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (KERNEL_STANDARDS sections 19, 29; a slot of 64 listed tokens, the design
-  cell, warp instructions): about 140 a slot, 2.2 a listed token -- the (tile, window)'s words and listing about 25, the lay about 30, the
-  value lines 16 copies at about 4, the staged rows 2 trips of about 12, the word and the arrivals about 5. THE FIRST BUILD (0790ad5d) PRICED
-  FROM ITS SASS at 3.1 times it: a level's copy a token 39 instructions where about 6 were budgeted, the value lines 8 trips of 43.
-  THE LINE RESTATED (section 32.2) BEFORE THE CUT, priced from the price list
-  ([`../tools/budgets.md`](../tools/budgets.md#prices)), its cause the first line's: a copy is 4 issue with ptxas's three never-executed
-  `LDS` and 1 to 3 for its address, which the line priced at about 3 with none, and the value lines' copies need an address each -- a read
-  slot about 185 (2.9 a listed token), a fold slot about 300 (4.7). THE CUT (this build; static SASS counts of the paths the design cell
+  cell, warp instructions): about 140 a slot, 2.2 a listed token. THE FIRST BUILD (0790ad5d) PRICED FROM ITS SASS at 3.1 times it. THE LINE
+  RESTATED TWICE (section 32.2), each time from the price list ([`../tools/budgets.md`](../tools/budgets.md#prices)), whose rows the line had
+  priced below: (1) a copy is 4 issue with ptxas's three never-executed `LDS` at a block's first copy, and a gathered row's source 3, not 1
+  (`gather_wide`, ptxas's split); (2) the lay is a lane-divergent loop, its body times the warp's longest lane (12 a trip, the cell's
+  longest lane about 5.5 of a head's 62 listed tokens), not 8 a trip at the mean; (3) the tile's facts are a lane-predicated region (a
+  conditional single-lane store's branch and join), the listing 5 shuffles and their selects, a slot's turn a warp reduction (2) and a
+  collective ptxas cannot prove convergent (a divergence branch each), and the prefetch a copy and its source a masked level. RESTATED: A
+  READ SLOT ABOUT 330 (5.3 a listed token), A FOLD SLOT ABOUT 420 (6.8). PRICED FROM ITS SASS (static counts of the paths the design cell
   takes, the harness's build, sm_90a): THE READ RING a (tile, window) of the cell's 2 heads of about 62 listed tokens each, 2 slots: the
-  tile's facts, words, listing and waits 119, the ring's 3 iterations about 36 each, the lay about 12 trips of 12, the next head's words
-  and listing 50 and a slot's wait 14, and each slot's close about 136 (its pad and rows about 30, its staged rows 92 -- level 0's 32 digits
-  two 16-byte copies a token, about 60 with its scale; level 1's word about 32 -- its word and arrivals 14): about 712, 356 A SLOT, 5.7 A
-  LISTED TOKEN. THE FOLD RING a (tile, window) of one slot of about 62: the tile 128,
-  its iteration 35, the lay about 6 trips of 12, the close about 196 (the value lines 81: 16 copies of a shuffle, two address instructions
-  and the copy, ptxas's three `LDS` twice; the staged rows 76; pad, rows, word and arrivals about 39): about 436 A SLOT, 7.0 A LISTED TOKEN. AGAINST THE RESTATED LINE: THE READ RING 1.9 TIMES, THE FOLD RING 1.45: THE GATE (1.3 times) IS NOT MET. THE
-  REMAINING PRICE (section 32.2): the (tile, window)'s bookkeeping, about 120 a tile and 36 an iteration, which the line amortized over many
-  slots and the cell's (tile, head)s fill about one; and the lay's trips, the most tokens a lane holds (about 5.5 of a head's 62), 12 each.
+  tile's facts, first listing, next head's words and wait 133, the ring's 3 iterations about 36 each, the lay about 12 trips of 12, the
+  second head's listing and words about 45, and each slot's close about 136 (its pad and rows about 30, its staged rows 92 -- level 0's 32
+  digits two 16-byte copies a token, about 60 with its scale; level 1's word about 32 -- its word and arrivals 14): ABOUT 716, 358 A SLOT,
+  1.08 TIMES THE LINE. THE FOLD RING a (tile, window) of one slot of about 62: the tile 146, its iteration 35, the lay about 6 trips of 12,
+  the close about 196 (the value lines 81: 16 copies of a shuffle, two address instructions and the copy, ptxas's three `LDS` twice; the
+  staged rows 76; pad, rows, word and arrivals about 39): ABOUT 450 A SLOT, 1.07 TIMES THE LINE. THE GATE (1.3 times) HOLDS against the
+  line restated; against the first line's 2.2 a listed token, the supply is 5.6 and 7.3.
   ITS WAVEFRONTS (section 30.4), the copies' landing counted by the global lines they read ([section 22](../../KERNEL_STANDARDS.md#s22) item 8):
   a slot's staged rows 32 an instruction, 4 instructions a level (bytes and scale, two halves) -- 256 a slot at two levels, the read tile's
-  32-digit level's second chunk 64 more; a fold slot's value lines 16 instructions of 4 whole lines, 64; the list's places 2 loads an
-  instruction's 32, and its stores a trip's (the owner's exception, [`carry_list.md`](carry_list.md#lay)). NOT MEASURED (no H100 row).
-  THE SCHEDULE'S OPEN RISK: each (tile, head)'s listing waits on its range words' round trip (no prefetch: one to four loads a lane, then
-  the listing's shuffles), 8 a window on the read ring -- a latency of about 5,000 cycles a window beside its 2,850 of issue; the next
-  (tile, head)'s words issued before the current one's copies is the cut that answers it (NOT BUILT).
+  32-digit level's second chunk 64 more; a fold slot's value lines 16 instructions of 4 whole lines, 64; a (tile, head)'s words 32 a masked
+  level; the list's places 2 loads an instruction's 32, and its stores a trip's (the owner's exception, [`carry_list.md`](carry_list.md#lay)).
+  NOT MEASURED (no H100 row).
+  ITS SCHEDULE: a (tile, head)'s range words are issued a head ahead, under the head before's lay and copies (about 300 to 450 instructions
+  of the warp's issue), so its listing's wait is what that issue leaves of one L2 round trip; PREDICTED, the read ring's window issue-bound
+  at about 2,900 of its warp's instructions a window (4 tiles), a window of a CTA 3,000 to 4,000 cycles with every other component a stub
+  ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)).
