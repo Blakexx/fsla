@@ -298,7 +298,8 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
   3 and 4. DESK MODEL (`refine.py`): the sum costs about 2 instructions a value on the issue slots -- a priced trade,
   reported, not reopened. THE READOUT'S DEN under the new operands is NOT RULED: the build steps the readers' A on the den plane (an 8-column step, column 0 the leaves' den)
   in the same commit group as the image's step, 4 accumulators a thread ([`carry_read.md`](../internals/carry/carry_read.md#steps)).
-- <a id="output-line"></a>THE OUTPUT'S LINE across CTAs is fp32, or one f16 line a CTA a token scaled by a power of
+- <a id="output-line"></a>FP32 ONLY (CONSTITUTION R17, the 2026-11-30 fp32-only ruling): the f16 line, its bound and the
+  device's choice below are not built, and the producer emits no growth. THE OUTPUT'S LINE across CTAs is fp32, or one f16 line a CTA a token scaled by a power of
   two from a coarse bound (R17), and THE CHOICE IS MADE ON THE DEVICE, A CALL AT A TIME. Every CTA computes the same
   piece count `K_max` -- how many CTAs' pieces one token's line can sum -- from its carve and the call's live digits,
   and takes f16 where `K_max` is at most about 150 and fp32 above: the switch point is where the f16 running sum's

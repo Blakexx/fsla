@@ -3,7 +3,7 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "d744dfd81279596c", "target": "csrc/fsla/src/carry/carry_entry.cuh::prologue"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "34299863dedf4ef8", "target": "csrc/fsla/src/carry/carry_entry.cuh::read_plan"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "88621686842fcf1c", "target": "csrc/fsla/src/carry/carry_entry.cuh::roles"}
-{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "1ea9db20fe72c7b9", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
+{"pinned_at": "907018594c0b", "reviewed": true, "sha256": "892c3cea97052239", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "98420c669ed10da6", "target": "docs/internals/carry/carry_kernel.md#the-cta"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "2581d9a2f142becf", "target": "docs/internals/carry/carry_supply.md#registers"}
 {"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "264a0951a71ac785", "target": "docs/internals/carry_plan/carry_plan.md#writers"}

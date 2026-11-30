@@ -2,14 +2,14 @@
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan/carry_work.h"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json"}
 {"pinned_at": "ffb19531bb24", "reviewed": true, "sha256": "7fd480b65c86ab57", "target": "docs/ARCHITECTURE.md#3-the-state"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "ab833ccbf7810f0d", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
+{"pinned_at": "907018594c0b", "reviewed": true, "sha256": "e7d807c54b5ab326", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
 {"pinned_at": "1f1ccb18a4c8", "reviewed": true, "sha256": "8bbb4b37b020f98c", "target": "docs/CONSTITUTION.md#r20"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
 {"pinned_at": "435aa5530fca", "reviewed": true, "sha256": "62a2245e2701014d", "target": "docs/KERNEL_STANDARDS.md#s28"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
 {"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
-{"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "d48d1db489477a31", "target": "docs/api.md#output"}
+{"pinned_at": "907018594c0b", "reviewed": true, "sha256": "da2b0c8b6444a140", "target": "docs/api.md#output"}
 {"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "389cc004da881158", "target": "docs/api.md#simplex"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "cf419ea7c6408cbf", "target": "docs/architecture/hopper-carry.md#carve"}

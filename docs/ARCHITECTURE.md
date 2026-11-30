@@ -300,8 +300,8 @@ The carry's form is [`architecture/hopper-carry.md`](architecture/hopper-carry.m
 and 64 channels and NOT RUN, priced at the desk. One CTA a box of leaves and batch-head, one CTA an SM, the box's fp32 state in the folds' accumulators for
 the call, the box chosen by the carry's one cost model ([`#carve`](architecture/hopper-carry.md#carve)). Per window: the
 READOUT of the state as of the window's start by the window's readers -- the published image B, the readers'
-coefficients register A -- its sums added from registers on the output's line (fp32, or the f16 line the device
-chooses a call: [`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
+coefficients register A -- its sums added from registers on the output's line (fp32:
+[`#output-line`](architecture/hopper-carry.md#output-line)) into `num` and `den`; then the FOLD of the
 window's writes into the state -- the coefficients register A with the tile's leaves on M, the values B. No groups: each
 side executes its box by an execution tile; carry CTAs join only at the output's adds (R22). No carry kernel is
 launched on this line: its device code is the ruled form's CTA with its supply, folds and readout built at depth 2 and 64 channels

@@ -630,7 +630,7 @@ reduced-precision-reduction knob is deliberately left alone, so this is the same
 environment the FlashAttention comparison arm runs in.
 
 <a id="output"></a>THE OP RETURNS `y` IN BF16, as FlashAttention and torch's SDPA do: `num` and `den` are summed in fp32 (inside a CTA
-always; across CTAs fp32 or the f16 line, [`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)), and a
+and across CTAs, [`architecture/hopper-carry.md`](architecture/hopper-carry.md#output-line)), and a
 FINISH step divides and writes the bf16 `y` once -- likely a tiny kernel of its own. `o_proj`'s bf16 GEMM reads `y`
 directly, with no cast pass: the output store's one bf16 rounding, about 0.16% a token, is the one rounding on the
 output side and inside the family's accepted class ([`architecture/precision.md`](architecture/precision.md#quality)).

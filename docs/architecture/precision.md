@@ -1,7 +1,7 @@
 # Precision
 
-> **Every accumulator is fp32 or an exact integer, but one: the output's sum across CTAs is fp32 or f16, chosen on the
-> device a call at a time.** Storage and operands are one family on every card: u8 rows,
+> **Every accumulator is fp32 or an exact integer, the output's sum across CTAs included (fp32 only: CONSTITUTION
+> R17).** Storage and operands are one family on every card: u8 rows,
 > raw bf16 values, bf16 operands and a bf16 output (`docs/CONSTITUTION.md#r17`).
 
 The distinction is the whole document, so state it first.
@@ -26,7 +26,7 @@ nothing bounds what accumulation embeds.
 | the fold | the coefficient of a (token, leaf) -- its levels' bytes with the token's row scales, multiplied in fp32 where the bytes are expanded -- rounded to bf16 once; the values bf16 as stored | fp32 |
 | the readout | the state as a bf16 operand; the read coefficient bf16 | fp32 |
 | <a id="intra"></a>the intra | a window's token pairs' products exact: the u8 rows' Grams, an integer MMA or a bf16 MMA on the digits widened exactly at staging, the form the card's ([below](#mma-form)); the pair's weight bf16; the values bf16 | fp32, or the integer MMA's exact sum |
-| the output's sum | a token's partial sums from every CTA that reads it | fp32 inside a CTA; across CTAs fp32, or one f16 line a CTA a token, scaled by a power of two from a per-channel bound, `max|S_entry, ch|` carried with the state plus the call's growth from its inputs; f16 where the carve's piece count is at most about 150, chosen on the device a call at a time ([`hopper-carry.md`](hopper-carry.md#output-line)) -- 0.083% a token at the median with 512 leaves a CTA (recorded 2026-11-11) |
+| the output's sum | a token's partial sums from every CTA that reads it | fp32 inside a CTA and across CTAs (CONSTITUTION R17, the 2026-11-30 fp32-only ruling) |
 | decode | the bundle's token, the stored state | each written element updated in fp32 and rounded to its group's unit (2^-23 of the group's largest) |
 | the output | `y = num / den`, divided once by the finish step from the sums and written in bf16, the one rounding on the output side; `o_proj`'s bf16 GEMM reads it as it is | -- |
 
@@ -72,15 +72,8 @@ everywhere; the fold's coefficient, the state as an operand and the read coeffic
 reads, and each alone costs under 0.02% at the 99th percentile on the dense cells and at most 0.10% on the alt-k4
 ones.
 
-THE SUM'S WIDTH IS THE CALL'S because f16 costs by the partials it joins: 29 f16 lines
-a token (512 leaves a CTA, added in fp32 first) are 0.083% a token at the median on carry-alt-k4-256x256-T65536, 58 are 0.115%, the
-family's own error being 0.115% (recorded 2026-11-11; MODELLED on that one
-sparse cell -- a dense read side and wider levels are NOT modelled). So every CTA computes the same piece count from its
-carve and the call's live digits and takes f16 where it is at most about 150, fp32 above, the host allocating the sum's
-buffer at fp32 size so no launch waits on the choice ([`hopper-carry.md`](hopper-carry.md#output-line)). The
-per-channel bound's error is NOT MODELLED here. A sum a fold group with the groups merged in fp32 reads
-0.023%, and is no form: its merge costs what the fp32 line does
-([`panel_merge`](../lab/panel_merge.md)).
+THE SUM ACROSS CTAS IS FP32 (CONSTITUTION R17, the 2026-11-30 fp32-only ruling); an f16 line is a follow-up taken only if a
+measurement shows the output's adds bind.
 
 <a id="why"></a>
 ## Why accumulation stays fp32
