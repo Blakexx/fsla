@@ -39,10 +39,7 @@ LAB_HEADERS = "measure/lab"
 NOT_CONSUMERS = ("docs/", EXPERIMENTS, "measure/lab/BUILD.bazel", "tools/lint/lab_consumed.py", "tools/lint/fixtures/")
 SKIPPED_DIRS = {".git", "node_modules", "__pycache__"}
 #: the experiments that still compile a kernel's own header: each leaves with its figures' move into its kernel, and the list only shrinks
-PART_HARNESSES = frozenset({
-    "carry_carve", "carry_fetch", "carry_fold", "carry_list", "carry_plan", "carry_read", "carry_skeleton", "carry_supply",
-    "decode_step", "entmax_solve", "produce_skeleton",
-})
+PART_HARNESSES = frozenset({"carry_plan", "decode_step", "entmax_solve", "produce_skeleton"})
 
 
 def experiments(files: dict[str, str]) -> list[str]:

@@ -88,7 +88,7 @@ registers -- RULED 2026-11-29, `docs/architecture/hopper-carry.md#readout-form`.
 FSLA: the intra's P is the first case -- unbuilt; the carry is the second: the fold's fp32 accumulators narrowed to
 bf16 as they are published as the image in shared memory (`carry_fold.cuh`), which the readout reads through the
 step's descriptor (`carry_read.cuh`; the readout's operands RULED 2026-11-29,
-`docs/architecture/hopper-carry.md#readout-form`) -- BUILT, its run on a device owed (`docs/lab/carry_read.md`). `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
+`docs/architecture/hopper-carry.md#readout-form`) -- BUILT, its run on a device owed. `[MACHINE]` MEASURED (H100, 2026-11-11, `wgmma_regs`:
 `data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json`): wgmma's `m64n16` accumulator is its register operand A's layout, so
 the narrowing is one instruction a bf16 pair with no relayout -- four a thread a step, truncated or rounded at the same
 110 cycles a fold-and-readout step; a phase change that moves state is the transfer the design names, never an ad-hoc copy.

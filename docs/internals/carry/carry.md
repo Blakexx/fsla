@@ -15,11 +15,11 @@ launch, and the carry's kernel launched dependent on it. The CTA it launches is 
   (`carry_plan::carry_plan_launch`), and the box, channel share, slices and grid are the prefill launch function's host half's
   (`plan::prefill_launch_of`), so the host launches every box the device's plan may lay out. The carry is launched dependent on the planning
   launch (programmatic serialization), its prologue hidden behind the search.
-- <a id="kernel"></a>THE KERNEL (`carry_cta_kernel<Bt>`): `__launch_bounds__(512, 1)` around `carry_cta<Bt, 2>` with no component's tracer;
+- <a id="kernel"></a>THE KERNEL (`carry_cta_kernel<Bt>`): `__launch_bounds__(512, 1)` around `carry_cta<Bt, 2>`;
   its launch's two edges (`trace::edge`) are compiled in by the stamped variant alone (`--//:stamped`, `bazel/clock_gate.py`'s
   `STAMPED_KERNELS`). Its findings the library's SASS gate holds as declared (`csrc/fsla/BUILD.bazel`'s `_CARRY_KERNEL`): the folds'
   issue loops' branches (96: a slot's count exits and the uniform switch to an issue's block, [`carry_fold.md`](carry_fold.md#steps)) and
-  the roles' loops' convergence regions (176), the part harnesses' own expectations.
+  the roles' loops' convergence regions (176).
 - <a id="refusals"></a>THE REFUSALS, each by name before any launch: a depth other than 2 (the readout's inner and outer level); a value
   width other than 64 (the image's rows form: the channel share's other arms are owed, [the box axis](../../architecture/hopper-carry.md#d-v));
   a form whose fold tile may pass the fold's compiled forms (`carry_ruled_form(carry_leaf_budget(64)).fold_cap` against

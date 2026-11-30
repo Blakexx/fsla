@@ -2,7 +2,7 @@
 
 Mirrors `csrc/fsla/src/carry/carry_fold.cuh`: A FOLD WARPGROUP of the carry's CTA ([`carry_kernel.md`](carry_kernel.md)), in the ruled form
 ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#fold-operands): the coefficients register A with the tile's leaves on M,
-the values B, the den the fragment sum). BUILT, NOT RUN: its part harness is written ([`../../lab/carry_fold.md`](../../lab/carry_fold.md)), no
+the values B, the den the fragment sum). BUILT, NOT RUN: no
 H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 NOT BUILT: at depth 3 the bytes' product passes 2^23).
 
 - <a id="state"></a>THE STATE (`FoldState`): a fold thread's four blocks of 64 leaves by the 64 channels (`kFoldBlocks`, 32 accumulators each)
@@ -45,18 +45,16 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
 - <a id="role"></a>THE ROLE (`fold_role`, `fold_blocks`): the fold's compiled form (`kMB`, `kAlt`) chosen once by a uniform switch, its
   offsets and facts formed from the place before its state is set so the place's registers are free first; a window is the image's hand-off to
   the readout, then the fold's tiles' slots as the supply fills them.
-- <a id="registers"></a>ITS REGISTERS: BUILT AT 184 A THREAD with no spill (R0 to R181 at the harness's build), beside the readout's 80 and the
+- <a id="registers"></a>ITS REGISTERS: BUILT AT 184 A THREAD with no spill (R0 to R181 at the library's build), beside the readout's 80 and the
   supply's 64 (the 65,536). At 176 it spills: its run-time tile's offsets, the facts it reads and its loop over the 136 state and 8 of A; the
   fold built at 176 on one tile shape's compiled offsets (the roles' compile (ptxas, sm_90a, commit 4d267748)).
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions an issue, the desk's
   `refine.py` at depth 2: 7 a value and `D + 1` loads a token): AN ISSUE ABOUT 71 -- 20 shared loads, 24 float and integer, 4 packs, 16 the den, 4
   the step's edges, 3 the switch; a publish about 200 a window a thread, which the desk does not price. ITS WAVEFRONTS (section 30.4): an
   issue's 20 shared loads one wavefront each ([`carry_form.md`](carry_form.md#access): conflict-free), its step's B 16 (the value rows, the
-  descriptor's); a publish's 16 matrix stores 2 each at the design plan and 4 den stores 1 to 8 each, a warp a window. PRICED FROM ITS SASS (the harness's build,
+  descriptor's); a publish's 16 matrix stores 2 each at the design plan and 4 den stores 1 to 8 each, a warp a window. PRICED FROM ITS SASS (the library's build,
   the paths of an issue): AN ISSUE ABOUT 85 with one share block a tile, ABOUT 92 with two -- 1.20 and 1.30 times the line; THE LINE RESTATED with
   its causes (section 32.2: the offsets' unpack, 4, the price of the fit at 184; the descriptor's two moves to uniform registers, 2; the uniform switch's
   dispatch and the count's exits, about 8 against the line's 3: [`budgets.md`](../tools/budgets.md#prices)) ABOUT 85, 1.0 and 1.08 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
   of the SM's one pipe; two folds' warps share a scheduler, so issue binds (about 170 issue against 64 tensor cycles a pair of issues).
- ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the part harness's stamped row ([`../../lab/carry_fold.md`](../../lab/carry_fold.md)),
-  the launch's span from every warp's entry to its exit through `measure/lab/carry_harness.cuh`, a window the span over the call's windows; its floor band,
-  warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate).
+ ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate).

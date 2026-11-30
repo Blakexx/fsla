@@ -2,7 +2,7 @@
 
 Mirrors `csrc/fsla/src/carry/carry_supply.cuh`: THE LIGHT SUPPLY ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)),
 BUILT: a warp a ring, each (tile, window)'s live tokens from the planning launch's range words compacted 64 a slot, and every copy a slot's
-consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carry_supply.md) (written, not run).
+consumer reads. Not run on a card.
 
 - <a id="warps"></a>THE WARPS (`supply_role`): warp 0 fills fold ring 0 (both folds' where they share the tiles,
   [`carry_form.md`](carry_form.md#share)), warp 1 fold ring 1 (where the folds alternate them), warp 2 the readout's ring; warp 3 holds
@@ -71,7 +71,7 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   conditional single-lane store's branch and join), the listing 5 shuffles and their selects, a slot's turn a warp reduction (2) and a
   collective ptxas cannot prove convergent (a divergence branch each), and the prefetch a copy and its source a masked level. RESTATED: A
   READ SLOT ABOUT 330 (5.3 a listed token), A FOLD SLOT ABOUT 420 (6.8). PRICED FROM ITS SASS (static counts of the paths the design cell
-  takes, the harness's build, sm_90a): THE READ RING a (tile, window) of the cell's 2 heads of about 62 listed tokens each, 2 slots: the
+  takes, the library's build, sm_90a): THE READ RING a (tile, window) of the cell's 2 heads of about 62 listed tokens each, 2 slots: the
   tile's facts, first listing, next head's words and wait 133, the ring's 3 iterations about 36 each, the lay about 12 trips of 12, the
   second head's listing and words about 45, and each slot's close about 136 (its pad and rows about 30, its staged rows 92 -- level 0's 32
   digits two 16-byte copies a token, about 60 with its scale; level 1's word about 32 -- its word and arrivals 14): ABOUT 716, 358 A SLOT,
@@ -87,8 +87,5 @@ consumer reads. Its part harness is [`../../lab/carry_supply.md`](../../lab/carr
   NOT MEASURED (no H100 row).
   ITS SCHEDULE: a (tile, head)'s range words are issued a head ahead, under the head before's lay and copies (about 300 to 450 instructions
   of the warp's issue), so its listing's wait is what that issue leaves of one L2 round trip; PREDICTED, the read ring's window issue-bound
-  at about 2,900 of its warp's instructions a window (4 tiles), a window of a CTA 3,000 to 4,000 cycles with every other component a stub
-  ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)).
- ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the part harness's stamped row ([`../../lab/carry_supply.md`](../../lab/carry_supply.md)),
-  the launch's span from every warp's entry to its exit through `measure/lab/carry_harness.cuh`, a window the span over the call's windows; its floor band,
-  warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate).
+  at about 2,900 of its warp's instructions a window (4 tiles), a window of a CTA 3,000 to 4,000 cycles with every other component a stub.
+ ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate).

@@ -14,7 +14,7 @@
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
-{"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "2008b7a84a53bc9b", "target": "docs/internals/carry/carry_supply.md#words"}
+{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "64e584e385f7eb3a", "target": "docs/internals/carry/carry_supply.md#words"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan"}

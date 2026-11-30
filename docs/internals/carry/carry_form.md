@@ -22,7 +22,7 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   16-byte copies write a lane a token, 32 rows an instruction at the 288-byte pitch; an asynchronous copy's wavefronts are the global lines it
   reads ([`../../KERNEL_STANDARDS.md` section 22](../../KERNEL_STANDARDS.md#s22) item 8, sm_86's calibration: a line a lane 32 of an ideal 4),
   so each of these instructions is 32 whatever the pitch or a swizzle, and no pitch buys the supply a wavefront -- on sm_86; THE H100'S IS NOT
-  MEASURED (no counters row of the supply's harness is written yet; owed with its device rows). The pitch is the row's bytes, 16-byte aligned for the
+  MEASURED (no counters row of the carry is written yet; owed with its perf-cell row). The pitch is the row's bytes, 16-byte aligned for the
   16-byte copies; THE FOLD'S READS ([`carry_fold.md`](carry_fold.md#expand)) take a row's byte a lane, a load's four `t` lanes four tokens of a step:
   at the 288-byte pitch (72 words) tokens `2 t` would lie 16 words apart a `t` and meet two to a bank, so a fold slot lays a step's place
   `8 a + 2 t + b` at row `8 a + 4 b + t` (`staged_row`), its four a row apart, 8 banks: conflict-free. THE READOUT'S READS ([`carry_read.md`](carry_read.md#access)) take a reader's bytes by 8 rows `g` an
@@ -51,7 +51,4 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   window before, fences and arrives; the readout syncs on it, reads its window and arrives on the release. A hand-off between roles is a
   named barrier because on the earlier skeleton a window's 16 such hand-offs cost 528 cycles against 849 as shared barriers with
   suspending waits (H100, 2026-11-25, `data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json`); a copy's
-  landing is not one -- it stays the copies' own barrier, a slot's.
-- <a id="trace"></a>THE TRACER (`Tr`, a template parameter of `carry_cta` and of each consumer role): told each slot a consumer thread
-  takes (`slot`, with the consumer's count of slots before it, so a tracer holds no register across a role's loop) and, on the readout's threads,
-  each window's image as it reads it (`image`). The library's is `NoTrace`; the labs' count the slots, log them or log the images.
+  landing is not one -- it stays the copies' own barrier, a slot's. Named barrier 0 is the CTA's; the two after the image's edges are each a fold's own, its facts written before its first publish.

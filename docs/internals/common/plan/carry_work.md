@@ -6,7 +6,7 @@ does a (CTA, window), stream by stream on the card's rates; the tile rule; the s
 the call's floor with its wave tail. It is the desk model ([`measure/floors/carry_model/`](../../../../measure/floors/carry_model/desk.py):
 `desk.py`'s `best_box`, its tile costs and `refine.py`'s) in C++, and reproduces it cell for cell
 ([below](#reference)). THE PLANNING LAUNCH RUNS ITS SEARCH ON THE DEVICE once a call ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search)),
-`plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) on the host, and the lab's [`carry_carve`](../../../lab/carry_carve.md) times the device's.
+`plan_tool --carry-carve` ([`plan_tool.md`](plan_tool.md)) on the host; the device's was timed alone (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`).
 The carry reads the plan's record at its entry ([`carry_entry.md`](../../carry/carry_entry.md)). NOT BUILT: the matcher's comparison of arms on the host
 ([`prefill_launch.md`](prefill_launch.md#arm)), the floor gate pricing the same function through warpline.
 
@@ -112,7 +112,7 @@ MULTIPLY AND A SHIFT (`carry_digits`): `(n x magic) >> 16`, `magic` = ceil(2^16 
 2^16 / 8 -- a code is below 9^4, a lattice's node below 3^4 -- where a division by a radix chosen at run time is a slow sequence on
 the device. The device's magic is 2^16 times the reciprocal's approximation rounded up: the ceiling, or one past it where the radix
 is a power of two -- the reciprocal is within 2^-7 of the quotient, which is whole or at least a ninth from the next integer -- and both take every digit below 2^16 / 8 exactly (`test_carry_work.py` checks every number, radix and magic).
-A cell's codes are taken once a call (the lab's kernel takes them as a parameter).
+A cell's codes are taken once a call.
 
 <a id="binomial"></a>THE BINOMIAL, `carry_e_ceil(n, p, k)` = `E[ceil(X / k)]` for `X ~ Binomial(n, p)`, `k` the step's granule (16 a
 fold step's rows, 64 a readout step's): THE SPAN (`carry_e_ceil_span`) is eight deviations a side and seven terms more above, for a
@@ -162,8 +162,8 @@ A loop over levels, a chunk's 16 terms or a prefix's levels is unrolled
 (`FSLA_CARRY_UNROLL`) and every choice in it a select, a conjunction or a blend, never an index chosen at run time (the compiler turns
 `l == inner ? a[l] : x` back into `a[inner]`, a stack frame) and never a short-circuit or a ternary around an expensive arm (a branch
 and a join); a power of two's log2 is the count of its leading zeros on the device; a division by a power of two a shift, by a
-radix a multiply-shift; a grow's side a template argument, so neither lattice is chosen at run time. The lab's kernels keep no stack
-frame and no convergence instruction in a loop ([`carry_carve`](../../../lab/carry_carve.md)).
+radix a multiply-shift; a grow's side a template argument, so neither lattice is chosen at run time. The search keeps no stack
+frame and no convergence instruction in a loop (the library's SASS gate).
 
 ## <a id="call"></a>The call's floor
 
@@ -187,15 +187,14 @@ binomial's (`python test_carry_work.py <plan_tool>` prints the table). The desk 
 
 ## <a id="device"></a>On the device
 
-THE PLANNING LAUNCH'S FIRST CTA runs the search ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search), the lab's
-[`carry_carve`](../../../lab/carry_carve.md) timing it alone) in one CTA of 512 threads, the table in shared memory: the
+THE PLANNING LAUNCH'S FIRST CTA runs the search ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#search)) in one CTA of 512 threads, the table in shared memory: the
 factor tables (a thread a side's extent), the keys (a thread a side's code: its share from the factors, a key's span; the chunks, the
 keys with a sum and the boxes claimed in thread order by one 64-bit scan of the CTA), the chunks (a thread a chunk, its key found by a
 search of the keys' first chunks), the joins (a thread a key with a sum, four chunks a trip), the entries (a thread a side's code,
 the mask's form compiled in), then a warp a box -- its free tiles a prefix a lane, each grow over its lattice a node a lane, its
 bindings and next nodes through the warp's own shared words -- and the least by one warp's shuffles; checked against the host's
-search. ITS COST: the SASS-priced prediction ([the page](../../../lab/carry_carve.md#prediction)) was about 5,000 cycles a call at the
-design cell, 3,600 to 15,200 over the desk's cells; the H100's stored record (sample `20261129T184046Z-772263-22500115`, 14,331 cycles at the
+search. ITS COST: the SASS-priced prediction was about 5,000 cycles a call at the
+design cell, 3,600 to 15,200 over the desk's cells; the H100's stored record (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`, 14,331 cycles at the
 design) took 2.3 to 3.0 times that on every cell, 1.7 to 2.2 times its recount at the current build (about 6,700 at the design), the missed price
 named only in part ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#budget)). OPEN, the next cuts, once the miss is attributed: the
 cell computed once a CTA, not by every thread (about 1,500 cycles at two levels), the boxes' prologue (a lattice's fields from the host, the ranks once a call), the keys and the

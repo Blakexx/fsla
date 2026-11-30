@@ -14,5 +14,5 @@
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "tools/lab.py"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "tools/lab_check.py"}
-{"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "7eaf555c722c9a94", "target": "tools/lint/lab_consumed.py::PART_HARNESSES"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "f0149b87df1c935a", "target": "tools/lint/lab_consumed.py::PART_HARNESSES"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "tools/lint/learnings.py"}

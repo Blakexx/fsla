@@ -207,7 +207,7 @@ def mask_rows(cell):
     pass it needs (desk.mask_forms); `no_pass_over_per_level` the no-pass carry's floor over the per-level one's, and
     `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced). THE PLAN
     (`plan`): the per-level form's box, tiles and floor, its search moved into a launch of its own (desk.mask_forms; the
-    search's microseconds are the device's, docs/lab/carry_carve.md, not this model's); `plan_over_no_pass_us` its call over no pass's with the
+    search's microseconds are the device's, data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json, not this model's); `plan_over_no_pass_us` its call over no pass's with the
     search on both paths."""
     out = {}
     for mask in desk.MASK_FORMS:

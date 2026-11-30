@@ -136,8 +136,7 @@ __device__ __forceinline__ SlotWord read_slot_word(ops::SmemAddr at) {
   return {static_cast<int>(w & 0xFFFFu), (w & 0x10000u) != 0u};
 }
 
-//: FIXED by the instruction: named barrier 0 is the CTA's; the image's two edges the next, a fold's own (its facts before its first publish) the two
-//: after -- see docs/internals/carry/carry_form.md#image
+//: FIXED by the instruction: barrier 0 the CTA's, the image's two edges the next, a fold's own the two after -- see docs/internals/carry/carry_form.md#image
 constexpr int kImageReadyId = 1, kImageReadId = 2, kFoldPlacesId = 3;
 constexpr int kImageThreads = (kFolds + 1) * kGroup;
 
@@ -266,14 +265,6 @@ __device__ __forceinline__ int slot_of(int fill) { return fill & (kSlots - 1); }
 __device__ __forceinline__ std::uint32_t parity_of(int fill) {
   return static_cast<std::uint32_t>(fill / kSlots) & 1u;
 }
-
-//: THE LIBRARY'S TRACER: nothing; told each slot a consumer thread takes (its count of slots taken before it) and, on the readout's threads, each window's image as it reads it -- see docs/internals/carry/carry_form.md#trace
-struct NoTrace {
-  __device__ __forceinline__ void slot(int /*role*/, int /*taken*/, const SlotWord& /*word*/,
-                                       ops::SmemAddr /*at*/) {}
-
-  __device__ __forceinline__ void image(int /*window*/, ops::SmemAddr /*image*/) {}
-};
 
 }  // namespace detail
 }  // namespace carry

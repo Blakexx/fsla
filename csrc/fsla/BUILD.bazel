@@ -147,12 +147,12 @@ _CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
 _CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/internals/carry_plan/carry_plan_kernel.md#sass)"
 _CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/internals/carry_plan/carry_plan_kernel.md#flag)"
 
-#: THE CARRY'S FINDINGS, its part harnesses' declared expectations (KERNEL_STANDARDS section 26 item 2) on the composed CTA: the folds' issue loops'
+#: THE CARRY'S FINDINGS, its design's (docs/internals/carry/carry.md), on the composed CTA: the folds' issue loops'
 #: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
 #: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
 _CARRY_KERNEL = "^void fsla::carry::detail::carry_cta_kernel<"
 _CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/internals/carry/carry_fold.md#steps)"
-_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops: the part harnesses' LOOP_CONVERGENCE (docs/lab/carry_read.md)"
+_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/internals/carry/carry_kernel.md)"
 #: the producer's findings, each its design's (docs/internals/produce/produce.md#sass): a CTA's item by two divisions once (its tile, sequence and
 #: write head); a level-side's plane addressed in 64 bits (a head's and a tile's products once a job: the planes the plan admits pass 2^31 bytes);
 #: a tied read head's copy reading back the lane's own stored words and the tickets' counts once a launch (the loads in and behind a trip); the

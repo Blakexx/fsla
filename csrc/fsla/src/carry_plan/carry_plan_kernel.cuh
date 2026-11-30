@@ -21,7 +21,7 @@ namespace detail {
 using namespace ::fsla::plan;
 namespace ops = ::denseref::ops;
 
-//: FIXED by the search's form (docs/lab/carry_carve.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
+//: FIXED by the search's form (docs/internals/common/plan/carry_work.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
 constexpr int kThreads = 512;
 constexpr int kWarps = kThreads / 32;
 //: FIXED by the card's warp: 32 lanes, a vote's mask all of them

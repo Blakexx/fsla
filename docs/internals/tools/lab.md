@@ -417,7 +417,7 @@ full grid's record; any other's count is the warps that arrive at it), and the v
 constructor (the device's line printed, its buffers allocated) to its destructor, so a profiled run captures every launch
 the experiment makes, as a profiler from the start did; outside a profiler the region's two calls do nothing.
 - THE PLAIN RUN of an experiment that traces (it states `traces`, `Bench::traces`, before `--expect` returns:
-  `carry_fold`, `carry_read`, `carry_skeleton`, `carry_supply`, `decode_ring`, `decode_step`, `produce_skeleton`) is `warpline run --stamps -o DIR -- <binary>
+  `decode_ring`, `decode_step`, `produce_skeleton`) is `warpline run --stamps -o DIR -- <binary>
   --reps N ...`: the runner gives the run its records' directory, `Bench::trace` writes a record there a traced row, and the
   runner refuses a run that writes none. A traced row run any other way writes nothing and stops the run (exit 4), so none
   is lost. An experiment that traces nothing runs as itself: a run with no instrument is no `warpline run`. Either is killed
@@ -519,8 +519,8 @@ An experiment may include the kernels' own headers (its compile has `csrc/fsla/s
 CUDA rule's flags), so a component is measured as the kernel runs it, alone and on real inputs, before its
 cost is read in the composed ledger (KERNEL_STANDARDS section 19). Such an experiment is the component's PART HARNESS, built
 warpline-native ([#stepped-component](../../KERNEL_STANDARDS.md#stepped-component)): its stamped twin behind the compile switch, its
-static manifest of its build's checks, its record refused without one ([above](#composed)); the loop, with the carry's folds as the
-worked example, is [building a kernel with warpline](building_with_warpline.md).
+static manifest of its build's checks, its record refused without one ([above](#composed)); a component is built in its kernel instead
+([building a kernel with warpline](building_with_warpline.md)).
 
 ## <a id="experiments"></a>The experiments
 
@@ -528,10 +528,6 @@ Each experiment's question, method, record and verdict is its own page under [`d
 a source in `measure/lab/experiments/`. The anchors below are where the sources' citations land:
 
 - <a id="device-probe"></a>[`device_probe`](../../lab/device_probe.md)
-- <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
-- <a id="carry-supply"></a>[`carry_supply`](../../lab/carry_supply.md)
-- <a id="carry-list"></a>[`carry_list`](../../lab/carry_list.md)
-- <a id="carry-fetch"></a>[`carry_fetch`](../../lab/carry_fetch.md)
 - <a id="decode-ring"></a>[`decode_ring`](../../lab/decode_ring.md)
 - <a id="decode-step"></a>[`decode_step`](../../lab/decode_step.md)
 - <a id="entmax-solve"></a>[`entmax_solve`](../../lab/entmax_solve.md)

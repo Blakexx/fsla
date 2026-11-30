@@ -1,19 +1,12 @@
 {"python": "3.11"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "18f176a2c37efd28", "target": "docs/KERNEL_STANDARDS.md#s26"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "cba749de2474dcd0", "target": "docs/internals/carry/carry_fold.md#budget"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "ed29ae83148c9ec5", "target": "docs/internals/common/trace.md#edges"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "606da2f38d5d00d1", "target": "docs/internals/common/trace.md#the-stamped-variant"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "5a9cbf5b6e7c", "reviewed": true, "sha256": "350d2f84a81b9eeb", "target": "docs/internals/tools/lab.md#steps"}
-{"pinned_at": "504049161472", "reviewed": true, "sha256": "e2a3fdaaa374ed36", "target": "docs/internals/tools/lab.md#warpline-run"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "measure/lab/carry_harness.cuh"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_fold.cu"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
-{"pinned_at": "576985e4a008", "reviewed": true, "sha256": "0d139c6e80310ede", "target": "tools/lab.py::components"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "8b3c194a579ca23b", "target": "tools/lab.py::unmanifested"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tools/lab_check.py"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tools/lab_facts.py"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "docs/internals/tools/sass_gate.md"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "3dde0d2fb6d84b1f", "target": "docs/internals/tools/sass_gate.md#declarations"}

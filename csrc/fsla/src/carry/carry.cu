@@ -30,8 +30,7 @@ template <class Bt>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
   trace::edge<warpline::kLaunchBegin>();
-  NoTrace none;
-  carry_cta<Bt, kDepth>(a, none);
+  carry_cta<Bt, kDepth>(a);
   trace::edge<warpline::kLaunchEnd>();
 }
 

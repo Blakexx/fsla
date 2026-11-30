@@ -3,8 +3,7 @@
 ## What the library does today
 
 <a id="today"></a>THE CARRY'S DEVICE CODE IS THE RULED FORM'S CTA, EVERY COMPONENT BUILT AT DEPTH 2 AND 64 CHANNELS, NONE RUN; THE LIBRARY
-LAUNCHES IT through its op, `fsla.ops.carry.carry`, from a zero state ([`carry.md`](../internals/carry/carry.md)), and the labs compile it in their part
-harnesses. The code is walked end to end,
+LAUNCHES IT through its op, `fsla.ops.carry.carry`, from a zero state ([`carry.md`](../internals/carry/carry.md)). The code is walked end to end,
 every claim a string to search for, on its page ([`carry_kernel.md`](../internals/carry/carry_kernel.md#today)); this
 section is the status, and the sections after it are the design the kernel is built toward, each form marked BUILT or
 NOT BUILT against this one.
@@ -15,21 +14,20 @@ NOT BUILT against this one.
   [the folds' share of the tiles](#fold-share) -- so that each component is built into the shape it will live in
   ([`carry_kernel.md`](../internals/carry/carry_kernel.md)).
 - BUILT, NOT RUN: THE LIGHT SUPPLY ([`carry_supply.md`](../internals/carry/carry_supply.md)) -- a (tile, window)'s list from the range words,
-  64 a slot, each read head's in turn, the value lines and staged rows copied -- its part harness written
-  ([`lab/carry_supply.md`](../lab/carry_supply.md)). ITS SASS PRICE is 5.6 warp instructions a listed token on the read ring
+  64 a slot, each read head's in turn, the value lines and staged rows copied. ITS SASS PRICE is 5.6 warp instructions a listed token on the read ring
   and 7.3 on the fold's, 1.08 and 1.07 times its line restated from the price list (the first line, 2.2, priced a copy at about 3 and the lay at
   its mean), each (tile, head)'s range words preloaded a head ahead ([`carry_supply.md`](../internals/carry/carry_supply.md#budget)) -- and it builds at 64 registers a thread beside the
   readout's 80, not the table's 32 to 40 ([`carry_supply.md`](../internals/carry/carry_supply.md#registers)).
 - BUILT, NOT RUN: THE FOLDS ([`carry_fold.md`](../internals/carry/carry_fold.md)) at depth 2 -- a slot's coefficients expanded from the staged
   bytes into register A, stepped on its value lines, the den the fragment sum, the image and its den plane published a window in the readout's
-  order -- their part harness written, checking the image against the oracle's state ([`lab/carry_fold.md`](../lab/carry_fold.md)). ITS SASS
+  order. ITS SASS
   PRICE about 85 warp instructions an issue (92 with two share blocks a fold) against a line of 71 restated to 85 with its causes, 1.0 and
   1.08 times; a publish about 197 a window a thread, which the desk does not price ([`carry_fold.md`](../internals/carry/carry_fold.md#budget)).
   It builds at 184 registers a thread, not 176 ([`carry_fold.md`](../internals/carry/carry_fold.md#registers)).
 - BUILT, NOT RUN: THE READOUT ([`carry_read.md`](../internals/carry/carry_read.md)) at depth 2 -- a read slot's 64 readers' coefficients
   expanded from the staged bytes into register A, stepped on the image's rows and on its den plane (an 8-column step: the readout's den, the
   build's form) over the read tile's leaves, two compiled forms by the inner level's tile width, the sums added from registers on the fp32 line
-  -- its part harness written, checking `num` and `den` against the oracle's readout ([`lab/carry_read.md`](../lab/carry_read.md)). ITS SASS
+  -- ITS SASS
   PRICE a k-step about 56 warp instructions (the wide form) and 48 (the narrow) against lines of 48 and 40 restated to 52 and 44 with the
   read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
   1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
@@ -50,7 +48,7 @@ NOT BUILT against this one.
   aside from the start ([`carry_kernel.md`](../internals/carry/carry_kernel.md#registers)).
 - MEASURED of the parts that carry over (an H100): a scattered value line fetched by token index lands whole in 2.70 cycles a line a CTA
   with 16 warps issuing (`value_fetch`, record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`); the listing's cost by live tokens
-  ([`lab/carry_list.md`](../lab/carry_list.md)). THE FLOOR of the built kernel is NOT COMPUTED: no model of its timeline exists
+  (`data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json`). THE FLOOR of the built kernel is NOT COMPUTED: no model of its timeline exists
   ([Target](#target)).
 
 ## The design
@@ -97,7 +95,7 @@ then the fold of the window's writes into the state.
   fsla's hardware descriptor (RULED 2026-11-29; Blake: "then its fine for us to use those in our descriptor system"); the work
   function reads them through one accessor, `carry_card_rates()`, whose numbers are the desk's literal ones until the descriptor
   carries them (NOT BUILT). It needs warpline rows that do not exist yet: the combined shared-memory, the summed tensor and the L2
-  adds rows. THE SEARCH'S COST ON THE DEVICE was PREDICTED from the build's SASS ([`lab/carry_carve.md`](../lab/carry_carve.md#prediction)):
+  adds rows. THE SEARCH'S COST ON THE DEVICE was PREDICTED from the build's SASS:
   about 5,000 cycles a call at the design cell, 3,600 to 15,200 over the desk's cells; recounted at the current build, about 6,700 at the
   design and 5,300 to 19,300 over the cells. MEASURED on an H100 (the production body's stored record, sample
   `20261129T184046Z-772263-22500115`): 10,708 to 36,449 cycles, 14,331 at the design -- 2.3 to 3.0 times the first prediction on every cell
@@ -348,7 +346,7 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    step, `desk.py`'s `PREDICTED_LONE_STEP` still the predicted 48); the compile at depth 2 is the roles' compile (ptxas, sm_90a, commit 4d267748).
 1. The carve: the work function in C++, reproducing `desk.py`'s `best_box` cell for cell (BUILT, [the carve](#carve)), and the
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its stored H100 record 2.3 to 3.0 times its
-   SASS-priced prediction, [the carve](#carve), [`lab/carry_carve.md`](../lab/carry_carve.md)); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
+   SASS-priced prediction, [the carve](#carve), `data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
 2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows stored on an H100 ([`lab/carry_plan.md`](../lab/carry_plan.md);
    the narrow tiles' ORs and the writers from the items since, their rows owed); then the supply's reading of its range

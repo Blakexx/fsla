@@ -235,9 +235,9 @@ __device__ __forceinline__ void read_slot(ReadSums<kN>& s, const ce::CarryArgs& 
 
 //: THE READOUT'S WARPGROUP in its compiled form: a window at a time, behind the folds' image, its read tiles' slots in order; the image released
 //: after its last
-template <int kN, bool kWide, class Tr>
+template <int kN, bool kWide>
 __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place& p,
-                                             ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
+                                             ops::SmemAddr base, ops::SmemAddr bars) {
   ReadSums<kN> s{};
   hold(s);
   const ops::SmemAddr ring = base + kReadRingAt;
@@ -245,7 +245,6 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
     ops::rendezvous_group(kImageReadyId, kImageThreads);
-    tr.image(w, base + kImageAt);
 #pragma unroll 1
     for (int tile = 0; tile < p.read.tiles; ++tile) {
       const ReadTile f = read_tile_of(p, tile, base);
@@ -255,7 +254,6 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
         const ops::SmemAddr at = ring + static_cast<ops::SmemAddr>(slot * kReadSlot);
         ops::mbar_wait(full_of(bars, kReadRole, slot), parity_of(fill));
         word = read_slot_word(at + kReadWordAt);
-        tr.slot(kReadRole, fill, word, at);
         read_slot<kN, kWide>(s, a, f, w, at, word);
         ops::mbar_arrive(empty_of(bars, kReadRole, slot));
         ++fill;
@@ -269,14 +267,14 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
 constexpr int kReadForms = 2;
 
 //: THE READOUT'S WARPGROUP: its form from the read tile, its line fp32 (ruled 2026-11-30) -- see docs/internals/carry/carry_read.md#role
-template <int kN, int kDepth, class Tr>
+template <int kN, int kDepth>
 __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const Place& p,
-                                          ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
+                                          ops::SmemAddr base, ops::SmemAddr bars) {
   static_assert(kDepth == 2,
                 "the readout's inner and outer level: depth 2's (depth 1, 3 and 4 NOT BUILT)");
   const int inner = p.read.bits[1] >= 1 ? p.read.bits[1] : p.read.bits[0];
   uniform_switch<kReadForms>(inner >= 4 ? 0 : 1, [&](auto k) __attribute__((always_inline)) {
-    read_windows<kN, decltype(k)::value == 0>(a, p, base, bars, tr);
+    read_windows<kN, decltype(k)::value == 0>(a, p, base, bars);
   });
 }
 

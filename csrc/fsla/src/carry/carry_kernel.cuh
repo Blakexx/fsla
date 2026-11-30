@@ -39,8 +39,8 @@ __device__ __forceinline__ void zero_values(ops::SmemAddr base) {
 
 //: THE CTA AT DEPTH `kDepth`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body,
 //: the kernel's launch edges around it (carry.cu's) -- see docs/internals/carry/carry_kernel.md#the-cta
-template <class Bt, int kDepth, class Tr>
-__device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
+template <class Bt, int kDepth>
+__device__ __forceinline__ void carry_cta(const ce::CarryArgs& a) {
   std::uint64_t* const barriers = Smem<Bt>::template get<Barriers>();
   const ops::SmemAddr base = tenants<Bt>(), bars = ops::smem_addr(barriers);
   zero_values(base);
@@ -48,9 +48,9 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, Tr& tr) {
   auto body = [&](const ce::Read& r, int role) {
     const Place p = place_of(a, r);
     if (role < kFolds) {
-      fold_role<kDepth>(a, p, role, base, bars, tr);
+      fold_role<kDepth>(a, p, role, base, bars);
     } else if (role == kReadRole) {
-      read_role<kChannels, kDepth>(a, p, base, bars, tr);
+      read_role<kChannels, kDepth>(a, p, base, bars);
     } else {
       supply_role(a, p, base, bars);
     }

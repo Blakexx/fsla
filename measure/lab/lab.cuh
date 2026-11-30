@@ -73,8 +73,6 @@ struct WarpSpan {
   }
 };
 
-//: a mark's entries
-constexpr uint32_t kMarkEntries = 2;
 //: A WARP'S TIMELINE: stamps -- the SM's clock's low word beside an event's, its kind and its site -- written by the
 //: warp's first lane, one predicated store a stamp to the warp's row in global memory, the row's head its count and
 //: the CTA's shared base. A stamp is a clock read, its predicate and one store, priced a stamp by the stamp-cost experiment

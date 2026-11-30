@@ -1,7 +1,6 @@
 # The planning launch's device code (`csrc/fsla/src/carry_plan/carry_plan_kernel.cuh`, `carry_plan_launch.cuh`)
 
-The device half of [the planning launch](carry_plan.md), in a header of its own so that the library's unit (`carry_plan.cu`) and the lab's
-(`measure/lab/experiments/carry_carve.cu`, which times `search_cta` alone, and `carry_plan.cu`, which runs the whole launch) compile ONE TEXT. The search
+The device half of [the planning launch](carry_plan.md), in a header of its own, apart from the launch on the host, which the library's unit (`carry_plan.cu`) compiles. The search
 is the work function's ([`../common/plan/carry_work.md`](../common/plan/carry_work.md)). `carry_plan_launch.cuh` holds the launch on the host
 ([`carry_plan_launch.md`](carry_plan_launch.md)).
 
@@ -28,7 +27,7 @@ a batch-head's 32-word blocks. `args_of` makes them from the call's shape alone.
 ## <a id="search"></a>The search (CTA 0)
 
 `search_cta<LEVELS>`: THE CELL first -- the density's `(1 + G) x LEVELS` bytes, a lane a byte, into shared memory, then every thread's `carry_plan_cell` --
-then the carve's phases behind barriers, as the lab measured them ([`../../lab/carry_carve.md`](../../lab/carry_carve.md)): the factors, the keys (and the
+then the carve's phases behind barriers, as they were measured (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`): the factors, the keys (and the
 boxes, claimed by one 64-bit scan of the CTA a pass), THE CHUNKS AND THE JOINS IN BATCHES, the entries, the boxes (a warp a box: its free tiles, its grows
 over its lattices), the least; then THE RECORD, written by one thread (the winner's box and the folds' half, both tiles, its cycles and stream,
 the levels and the read heads), and THE FLAG released (`flag_release`, [`barrier.md`](../common/atoms/barrier.md#grid-flag)) where the
@@ -100,11 +99,11 @@ gathers (section 30.2), their spread the codes':
 
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
-THE SEARCH: the lab's stored medians on an H100 ([`carry_carve`](../../lab/carry_carve.md)'s sample `20261129T184046Z-772263-22500115`, the production
+THE SEARCH: the stored medians on an H100 (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`, the production
 body at the table's row-major form), 10,708 (the dense cell) to 36,449 (four sparse levels of 16) cycles, 14,331 at the design (15,571 at
 eight read heads alt, 13,353 / 15,486 sparse at one / eight, 16,308 / 20,011 at (64,64,16) alt / sparse, 34,253 at four alt levels of 16); its
 SASS-priced prediction (about 5,000 at the
-design, recounted at this build to about 6,700, [`../../lab/carry_carve.md`](../../lab/carry_carve.md#prediction)) MISSED BY 2.3 TO 3.0 TIMES on every
+design, recounted at this build to about 6,700) MISSED BY 2.3 TO 3.0 TIMES on every
 cell (1.7 to 2.2 against the recount), the missed price named only in part (every thread computes the cell before the factors)
 (section 32.2: the rows resting on those prices wait for it; this launch's prediction rests on the measured medians). The production body adds the
 cell's byte loads (one global load's latency, about 600 cycles exposed) and the record's write and release (about 700 cycles to visibility), and its
@@ -130,7 +129,7 @@ to 1.4 us an item at 64 digits or more, 0.9 to 1.0 at 16 (the four-level cells' 
 
 THE LAUNCH'S SPAN, the stored record (H100): about 5.9 us before the kernel's work -- the dense cell, which has no writers, spans 10.9 to 11.3 us
 around a search of 5.4 -- the cooperative launch's own cost from an idle card, which a chain's launch does not pay in full (a pair's span is the
-carry's, the plan's work and the launch gap); the search, the carve's cycles ([`../../lab/carry_carve.md`](../../lab/carry_carve.md), 14,331 at the
+carry's, the plan's work and the launch gap); the search, the carve's cycles (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`, 14,331 at the
 design: 7.24 us); the writers' tail, about 1.1 us and an item's price for each item the slowest writer takes (the desk model's `writers_tail`), at
 the call's writers ([`carry_plan.md`](carry_plan.md#writers): one item a writer at the design, 2.4 us of tail). Predicted
 ([`../../lab/carry_plan.md`](../../lab/carry_plan.md#prediction)).

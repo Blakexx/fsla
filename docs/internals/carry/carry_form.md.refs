@@ -1,9 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_form.cuh"}
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "8a6bb139a3f6c907", "target": "csrc/fsla/src/carry/carry_form.cuh::fold_share"}
-{"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "a9c0f517ad7eabab", "target": "csrc/fsla/src/carry/carry_form.cuh::image"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "810c038ed8695107", "target": "csrc/fsla/src/carry/carry_form.cuh::place_of"}
-{"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "b3baa3af54ba7385", "target": "csrc/fsla/src/carry/carry_form.cuh::slot"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "53e2a3123f3b7338", "target": "csrc/fsla/src/carry/carry_form.cuh::staged_bytes"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "03e10487144b03f9", "target": "csrc/fsla/src/carry/carry_form.cuh::staged_row"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "40a0527ea28d7f56", "target": "csrc/fsla/src/carry/carry_form.cuh::staged_turn"}
@@ -14,13 +12,13 @@
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "d93053d64b84ba38", "target": "docs/internals/carry/carry_entry.md#prologue"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "5edac9180b535734", "target": "docs/internals/carry/carry_fold.md#expand"}
-{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "ab03865e7bc0d7fe", "target": "docs/internals/carry/carry_fold.md#facts"}
-{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "cd78bc402db1386d", "target": "docs/internals/carry/carry_fold.md#image"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "03daa2aea757e4f8", "target": "docs/internals/carry/carry_form.md#access"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "e021df200e832f4f", "target": "docs/internals/carry/carry_fold.md#expand"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "1efb770c753f12c6", "target": "docs/internals/carry/carry_fold.md#facts"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "6a17a81f951d7936", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "56c4478f0310879e", "target": "docs/internals/carry/carry_form.md#access"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
-{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "3ce09341b49d44d8", "target": "docs/internals/carry/carry_read.md#access"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "824b4629fa44661f", "target": "docs/internals/carry/carry_read.md#access"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "a8130d7715f98693", "target": "docs/internals/common/plan/carry_plan.md#record"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}

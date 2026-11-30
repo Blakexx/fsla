@@ -98,7 +98,7 @@ cudaError_t launch_idle(int ctas, cudaStream_t stream) {
   return cudaLaunchKernelEx(&config, idle);
 }
 
-//: a cell of the desk model's (as carry_carve's): a sparse level-side a mask with 4 live digits of its width a token on average (the density byte
+//: a cell of the desk model's: a sparse level-side a mask with 4 live digits of its width a token on average (the density byte
 //: 1024 / w - 1), a dense one none (255); `inner` the level the most parties read dense, a tie the later
 struct Named {
   const char* name;

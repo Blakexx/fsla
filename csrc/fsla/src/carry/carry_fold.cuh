@@ -283,10 +283,10 @@ __device__ __forceinline__ void publish(const FoldState& s, ops::SmemAddr facts,
 
 //: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order -- see
 //: docs/internals/carry/carry_fold.md#role
-template <int kDepth, int kMB, int kAlt, class Tr>
+template <int kDepth, int kMB, int kAlt>
 __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place& p,
                                             const FoldShare& share, int fold, ops::SmemAddr base,
-                                            ops::SmemAddr bars, Tr& tr) {
+                                            ops::SmemAddr bars) {
   //: the lanes' facts and the fold's from the place first, the state after: the place's registers are free before the accumulators are set
   using Lanes = FoldLanes<kDepth, kMB, kAlt>;
   Lanes f = fold_lanes<Lanes>(p, share);
@@ -322,7 +322,6 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
         //: the value rows the copies landed, read by the steps' asynchronous proxy
         ops::async_fence();
         word = read_slot_word(at + kFoldWordAt);
-        tr.slot(fold, fill, word, at);
         fold_slot(s, f, block, at, word);
         ops::mbar_arrive(empty_of(bars, fold, slot));
         ++fill;
@@ -346,9 +345,9 @@ static_assert(
         <= plan::kCarryFoldTileMost,
     "the arm's ruled fold cap is a tile the fold's forms hold");
 
-template <int kDepth, class Tr>
+template <int kDepth>
 __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p, int fold,
-                                          ops::SmemAddr base, ops::SmemAddr bars, Tr& tr) {
+                                          ops::SmemAddr base, ops::SmemAddr bars) {
   static_assert(kDepth == 2, "the second block's level: depth 2's (depth 1 and 3 and 4 NOT BUILT)");
   const FoldShare share = fold_share(p.fold, fold);
   //: a tile's row bit 6 is its inner level's digit's where that level holds more than 6 bits; a share past two blocks takes the trap
@@ -357,7 +356,7 @@ __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p
                                        : kFoldForms;
   uniform_switch<kFoldForms>(form, [&](auto f) __attribute__((always_inline)) {
     constexpr int kForm = decltype(f)::value;
-    fold_blocks<kDepth, kForm == 0 ? 1 : 2, kForm == 1 ? 1 : 0>(a, p, share, fold, base, bars, tr);
+    fold_blocks<kDepth, kForm == 0 ? 1 : 2, kForm == 1 ? 1 : 0>(a, p, share, fold, base, bars);
   });
 }
 
