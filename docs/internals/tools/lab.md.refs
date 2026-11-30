@@ -1,4 +1,5 @@
 {"python": "3.11"}
+{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "", "target": "bazel/cuda_compile.py"}
 {"pinned_at": "c373b81a8e3d", "reviewed": true, "sha256": "aed7167ab839db33", "target": "csrc/fsla/src/common/atoms/math.cuh::hi_bf16x2"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/bulk_drain.run/20261111T043959Z-35088a9c/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json"}
@@ -31,11 +32,11 @@
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "a41239867a7e250d", "target": "docs/internals/tools/lab.md#composed"}
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "070cfe7e676a755c", "target": "docs/internals/tools/lab.md#counters"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "7cf5b480c98a484d", "target": "docs/internals/tools/lab.md#graph"}
-{"pinned_at": "2e0d3e8077da", "reviewed": true, "sha256": "8540ca06473fbe0e", "target": "docs/internals/tools/lab.md#hazards"}
-{"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "14049c40c190612f", "target": "docs/internals/tools/lab.md#ledger"}
+{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "934a4811ba9b4d7d", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
-{"pinned_at": "2e0d3e8077da", "reviewed": true, "sha256": "3e6e5c98de50d21e", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "7e074fe344ec6b36", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "2a2507ac2d9d62c6", "target": "docs/internals/tools/lab.md#warpline"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
@@ -95,6 +96,7 @@
 {"pinned_at": "1bd91984992f", "reviewed": true, "sha256": "09499cf30f609539", "target": "measure/lab/pages/_record.py::read"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
 {"pinned_at": "20b6d2a919cd", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
+{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "102703e18bd18753", "target": "tools/checked.py::_PROJECT_ROWS"}
 {"pinned_at": "56e6db164873", "reviewed": true, "sha256": "", "target": "tools/lab.py"}
 {"pinned_at": "c4f563d96255", "reviewed": true, "sha256": "638022b8cc1b66bb", "target": "tools/lab.py::HAZARDS"}
 {"pinned_at": "aa96d3dd70b6", "reviewed": true, "sha256": "7fc8a5b24804793f", "target": "tools/lab.py::HAZARD_RULES"}
