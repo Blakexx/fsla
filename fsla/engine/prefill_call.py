@@ -76,7 +76,7 @@ def descriptor_of(ctx: PrefillContext):
 
     routes = ctx.routes
     order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology)
-    return _prefill_descriptor(routes.topology, ctx.values.shape[-1], ctx.decay is not None, routes.tokens, routes.batch * routes.heads,
+    return _prefill_descriptor(routes.topology, ctx.values.width, ctx.decay is not None, routes.tokens, routes.batch * routes.heads,
                                ctx.state is not None, order, device_index(routes.device))
 
 
@@ -87,13 +87,14 @@ def validate_context(ctx: PrefillContext) -> None:
     It runs before the call's first step, so nothing here can refuse a call whose
     operands a launch has already consumed.
 
-    THE MASKS' RULE: THE DENSE FLAG IS THE DENSITY BYTE 255 -- a (head, level) at 255 is computed with every digit live and its mask is
-    never read -- so a ``Masks`` bundle's entry for such a (head, level) may be ABSENT (``None``). An absent entry's byte is 255: its
+    THE MASKS' RULE: THE DENSE FLAG IS THE DENSITY BYTE 255 -- a level-side at 255 is computed with every digit live and its mask is
+    never read -- so a ``Masks`` bundle's entry for such a (side, level) may be ABSENT (``None``). An absent entry's byte is 255: its
     supplier's duty, as a mask's guarantee is. The library's producer and helpers leave the mask absent and state the 255 where the
-    (head, level)'s activation cannot make exact zeros (softmax); one that can make zeros (entmax, an opaque level) always gets
+    level-side's activation cannot make exact zeros (softmax); a level-side that can make zeros (entmax, an opaque level) always gets
     its mask. The call validates no value of the masks or the density and reads nothing back to the host.
     """
     from fsla._state import FSLAState
+    from fsla.routing import quant
     from fsla.routing.factors import RouteFactors
 
     routes, values, decay = ctx.routes, ctx.values, ctx.decay
@@ -103,19 +104,19 @@ def validate_context(ctx: PrefillContext) -> None:
             f"{type(routes).__name__}. The routing sides are the feature-mapped (q, k) pair; "
             "a layer builds one with its producer, and RouteFactors.from_levels builds one from any levels -- "
             "its invariants are checked either way.")
-    if not isinstance(values, torch.Tensor) or values.ndim != 4 or not values.dtype.is_floating_point:
+    if type(values) is not quant.ScaledBlock or values.form is not quant.VALUES:
         raise TypeError(
-            "prefill's second argument is the values RAW, v_proj's floating [B, T, H_w, d_v] output as it is (bf16 on "
-            f"the kernels; docs/api.md#values), got {getattr(values, 'dtype', type(values).__name__)} "
-            f"{tuple(getattr(values, 'shape', ()))}")
+            "prefill's second argument must be the values' ScaledBlock in the VALUES form, got "
+            f"{getattr(values, 'form', type(values).__name__)!r}. The value stream reaches the op in the internal "
+            "format; build it with ScaledBlock.quantize(v, fsla.routing.quant.VALUES).")
     #: THE LAST DIM IS NOT CHECKED, IT IS READ. `d_v` is the value stream's own width
     #: and the routing carries no value geometry, so there is nothing to agree with;
     #: what must match the bundle is the token addressing, `[B, T, H_w]`, a write head's.
     expected = (routes.batch, routes.tokens, routes.write_heads)
-    if tuple(values.shape[:3]) != expected:
+    if (values.batch, values.tokens, values.heads) != expected:
         raise ValueError(
             f"values must be [B, T, H_w, d_v] with [B, T, H_w]={expected} (a write head's) to match the routing "
-            f"bundle, got {tuple(values.shape)}")
+            f"bundle, got {tuple(values.data.shape)}")
     if values.device != routes.device:
         raise ValueError(f"values are on {values.device} but the routing bundle is on {routes.device}")
     if decay is not None:
@@ -137,13 +138,13 @@ def validate_context(ctx: PrefillContext) -> None:
 
 def _check_density(density, routes) -> None:
     """The density's type, shape, uint8 dtype and device against the rows, and nothing about its values: every byte is a valid density."""
-    shape = (routes.group + 1, routes.topology.D)
+    D = routes.topology.D
     if not isinstance(density, torch.Tensor):
-        raise TypeError(f"prefill's `density` is a uint8 torch.Tensor [1 + G, D], got {type(density).__name__}; build it with "
+        raise TypeError(f"prefill's `density` is a uint8 torch.Tensor [2, D], got {type(density).__name__}; build it with "
                         "fsla.masks_and_density or fsla.density_of_masks (docs/api.md section 2.6)")
-    if tuple(density.shape) != shape:
-        raise ValueError(f"prefill's `density` is [1 + G, D]={shape} (rows 0 .. G - 1 the read heads, row G the write side, an "
-                         f"entry a level), got {tuple(density.shape)}")
+    if tuple(density.shape) != (2, D):
+        raise ValueError(f"prefill's `density` is [2, D] with D={D} (row 0 the read side, row 1 the write side, an entry a level), "
+                         f"got {tuple(density.shape)}")
     if density.dtype is not torch.uint8:
         raise ValueError(f"prefill's `density` is a uint8 tensor (a byte b is the share (b + 1) / 256 of a level's digits; 255 is every digit live), got {density.dtype}")
     if density.device != routes.device:
@@ -159,7 +160,7 @@ def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Te
     """
     from fsla.ops import prefill as prefill_ops
 
-    plane = backing(ctx.state, ctx.routes, ctx.values.shape[-1])
+    plane = backing(ctx.state, ctx.routes, ctx.values.width)
     workspace = prefill_ops._build_workspace(descriptor)
     num, den = launch(descriptor, workspace, ctx.routes, ctx.values, ctx.masks, ctx.density, ctx.decay, plane, plane)
     return post(num, den, ctx.routes), plane

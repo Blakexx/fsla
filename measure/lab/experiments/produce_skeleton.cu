@@ -368,8 +368,8 @@ struct Outputs {
     h.resize(density.bytes + kGuard);
     LAB_CHECK(cudaMemcpy(h.data(), density.at, h.size(), cudaMemcpyDeviceToHost));
     //: a masked row's density byte from its mask's set bits, the nearest 256th held to 1..256 less one (api.md
-    //: section 2.6); a tied read head's the write side's mask's, by its write job's tied bits (its entry null); 255
-    //: unmasked
+    //: section 2.6); a tied read head's the write side's mask's, by its write job's tied bits (its own buffer unread);
+    //: 255 unmasked
     for (size_t i = 0; i < h.size(); ++i) {
       int row = static_cast<int>(i) / plan.levels;
       const int level = static_cast<int>(i) % plan.levels;
@@ -421,7 +421,7 @@ void refuse_unsized(const Outputs& o, bool lo) {
       if (lo) want.push_back(heads * streams * tiles * tile);
     }
     for (int row = p.group; row >= 0; --row)
-      if (p.masks[row][l] != nullptr) want.push_back(streams * words * p.widths[l] * 4);
+      if (p.masked[row][l]) want.push_back(streams * words * p.widths[l] * 4);
   }
   if (lo) want.push_back(streams * p.tokens * 4);
   want.push_back(streams * p.tokens * p.d_v * 2);
@@ -460,8 +460,8 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
   for (int l = 0; l < levels; ++l) {
     p.widths[l] = r.widths[l];
     const size_t width = r.widths[l], blocks = (width + 15) / 16;
-    //: the level-sides' tensors, then each row's mask (the write side's, then each read head's): a tied head none -- it
-    //: reads the write side's, and the kernel reads no tied entry (its density is the write side's by the job's tied bits)
+    //: the level-sides' tensors, then each row's mask (the write side's, then each read head's): a tied head its own
+    //: buffer, which nothing writes, so its density is the write side's by the job's tied bits and never by its mask
     p.masked[group][l] = zeros(r.write[l]);
     for (int side = 0; side < pk::kSides; ++side) {
       const size_t heads = side == pk::kWrite ? 1 : group;
@@ -471,14 +471,13 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
     }
     uint16_t tied = 0;
     for (int row = group; row >= 0; --row) {
-      const bool tie = row < group && r.read[row][l] == kTied;
-      if (tie) {
+      if (row < group && r.read[row][l] == kTied) {
         tied |= static_cast<uint16_t>(1u << row);
         p.masked[row][l] = p.masked[group][l];
       } else if (row < group) {
         p.masked[row][l] = zeros(r.read[row][l]);
       }
-      p.masks[row][l] = p.masked[row][l] && !tie
+      p.masks[row][l] = p.masked[row][l]
                             ? reinterpret_cast<uint32_t*>(o.formatted(streams * words * width * 4))
                             : nullptr;
     }

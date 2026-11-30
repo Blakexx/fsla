@@ -57,7 +57,7 @@ value channel); the library's entries and `plan_tool --step` and `--policy` all 
 | part | function | what sizes the real thing |
 |---|---|---|
 | the op's workspace, the planning launch's | `workspace_bytes(shape, windows, window)` | `carry_plan_layout` ([`carry_plan.md`](carry_plan.md#layout)), the function `carry_plan_bytes` allocates the workspace by: the same code |
-| the projected operands | `operand_bytes(shape, windows, window)` | the op's operand formats: a route digit a byte over the level's width padded to its 16-digit blocks (the rows tile-major) and a scale an fp32 a level a side, a mask word an int32 of 32 tokens of one digit on each masked level-side (a read level's at every read head: the most its heads' masks hold), a value channel a bf16 on the write side (the values raw). PyTorch allocates these from the producer's formats, so this figure is a statement of them, tied to a real bundle's stored tensors by `tests/unit/test_segmentation.py` |
+| the projected operands | `operand_bytes(shape, windows, window)` | the op's operand formats: a route digit a byte and a scale an fp32 a level a side, a mask word an int32 of 32 tokens of one digit on each masked level-side, a value channel a bf16 and the values' scale an fp32 on the write side. PyTorch allocates these from the producer's formats, so this figure is a statement of them, tied to a real bundle's tensors by `tests/unit/test_segmentation.py` |
 
 `step_bytes` is their sum. Every part is a window's bytes a window and a batch-head's bytes a batch-head of its side, so a step's bytes are
 `windows` times its one window's, and its one window's are its write heads times ONE WRITE HEAD's: `write_head_of(shape)`, one write head with every

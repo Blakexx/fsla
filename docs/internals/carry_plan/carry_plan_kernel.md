@@ -18,8 +18,7 @@ of the plan until the plan's grid has ended. The dynamic shared memory is the ca
 
 ## <a id="args"></a>The launch's facts
 
-`Args` (a `__grid_constant__` parameter): the masks a (row, level) -- read head `g`'s row `g`, the write side's `G`, null where absent -- each
-row's and each side's masked levels, each side's batch-heads, the levels' width bits, the levels, the
+`Args` (a `__grid_constant__` parameter): the masks a slot, each side's masked levels and batch-heads, the levels' width bits, the levels, the
 storage-innermost level, the read heads a write head, the arm's channel share and its leaf budget (the host's `carry_leaf_budget`: the device divides by
 nothing at run time), the tokens and the masks' token words, the workspace's layout, the search's form (`carry_ruled_form` with the per-level range
 words, `CarryMask::kLevelPass`), its codes (`carry_codes_of`, the host's magic), its shared part (`Sizes`), the writers, each level-side's first item and
@@ -27,7 +26,7 @@ a batch-head's 32-word blocks. `args_of` makes them from the call's shape alone.
 
 ## <a id="search"></a>The search (CTA 0)
 
-`search_cta<LEVELS>`: THE CELL first -- the density's `(1 + G) x LEVELS` bytes, a lane a byte, into shared memory, then every thread's `carry_plan_cell` --
+`search_cta<LEVELS>`: THE CELL first -- the density's `2 x LEVELS` bytes, a lane a byte, into shared memory, then every thread's `carry_plan_cell` --
 then the carve's phases behind barriers, as the lab measured them ([`../../lab/carry_carve.md`](../../lab/carry_carve.md)): the factors, the keys (and the
 boxes, claimed by one 64-bit scan of the CTA a pass), THE CHUNKS AND THE JOINS IN BATCHES, the entries, the boxes (a warp a box: its free tiles, its grows
 over its lattices), the least; then THE RECORD, written by one thread (the winner's box and the folds' half, both tiles, its cycles, stream, piece count
@@ -46,10 +45,7 @@ several thousand).
 
 THE RANGE WORDS NEED THE PLAN'S TILES, the masks' rows do not: so a writer does everything that reads no plan while the search runs -- its items' rows
 prefetched into L2 by one bulk instruction an item ([`prefetch_l2`](../common/atoms/copy.md#prefetch-l2)), its first item staged in shared memory -- and
-waits on the flag only for the OR. Writer `w` of `W` takes the items `w, w + W, ...` in slot order (`Walk`: no division). A read side's
-batch-heads are its query heads, head-major: batch-head `(b H_w + w) G + g` reads read head `g`'s mask at its row `b H_w + w` (the walk carries `g`
-and the row as it steps, so nothing divides), and a read head with no mask on a masked level (dense) has every token live -- its words formed by
-selects, its loads predicated off, no branch -- so each read head's range words are its own and no OR crosses heads. After the flag, an item's
+waits on the flag only for the OR. Writer `w` of `W` takes the items `w, w + W, ...` in slot order (`Walk`: no division). After the flag, an item's
 range words are the OR of each range's `t_l` digits on each of its 32 rows, a lane a token word (its row) so a warp's 32 words of a range are one
 128-byte store. THE ITEM'S DIGITS ARE SPLIT EVENLY OVER THE 16 WARPS (`Ranges`, `ranges_of`): a warp's share is `w_l / 16` digits (one below 16
 digits, the warps past the width idle), so every warp ORs the same digits whatever the tile. A range within a share is ORed and stored by its warp
@@ -138,10 +134,10 @@ the call's writers ([`carry_plan.md`](carry_plan.md#writers): one item a writer 
 ## <a id="sass"></a>As compiled (sm_90a)
 
 No local memory; 83 registers live at the search's hot loop (the gate's `loop_held`). The SASS gate's findings this kernel keeps, DECLARED beside its
-unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: one at two levels, up to eight at three and four -- `carry_product`'s
+unit (`csrc/fsla/BUILD.bazel`): the work function's 64-bit counts (`expansion_wide_integer`: none at two levels, up to eight at three and four -- `carry_product`'s
 leaves and the binomial's trials, the one text with the host's search, a few a box) and the writers' spin on the flag (`load_in_trip` 1: the load is the
 wait). The form keeps the gate's other rules by construction: the device divides by nothing at run time (the leaf budget is the host's, a writer's item
-walk adds and wraps, a read batch-head's read head and write batch-head carried with it, `carry_scales`' reciprocals are `carry_rcp`'s), the writers' offsets are 32-bit (the op checks a mask holds fewer than 2^31 words), and
+walk adds and wraps, `carry_scales`' reciprocals are `carry_rcp`'s), the writers' offsets are 32-bit (the op checks a mask holds fewer than 2^31 words), and
 a writer's loop reads the plan's tiles once and issues the next item's loads before this item's ORs, so no load waits behind another. 95 to 127 registers
 over the four level counts, no stack.
 

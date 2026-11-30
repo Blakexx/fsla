@@ -4,8 +4,8 @@
 
 :func:`plan_carry` runs the planning launch over a call -- one grid: its first CTA builds the call's cell from the density and runs the carve's search (the
 work function's, ``csrc/fsla/src/common/plan/carry_work.h``), writing the PLAN'S RECORD (the box, the folds' half, each side's execution tile, the binding
-stream, the output line's choice); its other CTAs, the writers, OR each read head's and the write side's mask words into the RANGE WORDS of its side's
-batch-heads (a read head's are its query heads', head-major: no OR across heads) at the record's tile on that level -- into one uint8 workspace at the layout of ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/internals/common/plan/carry_plan.md). The carry
+stream, the output line's choice); its other CTAs, the writers, OR each masked level-side's mask words into its RANGE WORDS at the record's tile on that
+level -- into one uint8 workspace at the layout of ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/internals/common/plan/carry_plan.md). The carry
 launches dependent on it (programmatic dependent launch) and reads both; it is not built (:func:`fsla.ops.prefill.prefill` refuses by name).
 :func:`read_plan` is the record as the host reads it back, for tests and tools: the host never reads it on a call's path.
 """
@@ -20,7 +20,7 @@ from fsla.routing.masks import PREFILL, Masks
 
 __all__ = ["plan_carry", "read_plan"]
 
-#: a density's levels at most (`plan::kCarryMaxLevels`): a (row, level)'s slot is `row * LEVELS + level`, read head `g`'s row `g`, the write side's `G`
+#: a density's levels at most (`plan::kCarryMaxLevels`): a level-side's slot is `side * LEVELS + level`, the read side first
 LEVELS = 4
 #: THE RECORD'S FORM (`plan::CarryPlan`): four int32 a level for the box, the folds' half, the fold's tile and the readout's; the binding cycles and the
 #: readout's piece count (float64); the binding stream, the output line's choice, the levels and the read heads (int32)
@@ -33,21 +33,18 @@ def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, 
     words must be zero before a call, and every call leaves them so). ``widths`` are the digits of each of the call's levels; ``heads`` is
     ``(read batch-heads, write batch-heads)``, 1 to 8 read heads a write head; ``tokens`` the call's tokens a head; ``inner`` the state's storage-innermost
     level (0-based); ``dv`` the arm's channel share (8, 16, 32 or 64: the host's, `prefill_channel_share`). The writers are the launch's default (the fewest
-    items a writer the card allows beside the search, at the fewest writers that hold them; the op's ``writers`` argument, -1 here). A present mask is int32
-    ``[B, H_w, ceil(tokens / 32), width]``, one a (head, level); ``density`` is ``[1 + G, D]``; the op checks them against all of these. The window is the card's, which the op derives from the density's device."""
+    items a writer the card allows beside the search, at the fewest writers that hold them; the op's ``writers`` argument, -1 here). A present mask is int32 ``[B, H, ceil(tokens / 32), width]``; the op checks it against all of
+    these. The window is the card's, which the op derives from the density's device."""
     if masks.consumer != PREFILL:
         raise ValueError(f"the planning launch is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")
     if not density.is_cuda:
         raise ValueError("the planning launch runs on a card: the density is on the host")
     if len(heads) != 2:
         raise ValueError(f"heads is (read batch-heads, write batch-heads), got {tuple(heads)}")
-    present = [(row * LEVELS + level, masks.entry(row, level))
-               for row in range(masks.G + 1) for level in range(len(masks.write)) if masks.entry(row, level) is not None]
-    rows = [sum(1 << level for level in range(len(masks.write)) if masks.entry(row, level) is not None) for row in range(masks.G + 1)]
-    read = 0
-    for bits in rows[:-1]:
-        read |= bits
-    masked = [read, rows[-1]]
+    present = [(side * LEVELS + level, mask)
+               for side, name in enumerate(("read", "write"))
+               for level, mask in enumerate(getattr(masks, name)) if mask is not None]
+    masked = [sum(1 << level for level, mask in enumerate(getattr(masks, name)) if mask is not None) for name in ("read", "write")]
     ext = extension()
     widths = [int(w) for w in widths]
     heads = [int(h) for h in heads]

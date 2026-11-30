@@ -106,9 +106,7 @@ struct Named {
   int width_bits[kCarryMaxLevels];
   int inner;
   int masked[kPlanSides];
-  //: each row's masked levels and its density bytes: read head `g`'s row `g`, the write side's `heads`
-  int rows_masked[kPlanRows];
-  std::uint8_t density[kPlanRows * kCarryMaxLevels];
+  std::uint8_t density[kPlanSides * kCarryMaxLevels];
   int heads;
   std::int64_t tokens;
   int dv;
@@ -116,7 +114,7 @@ struct Named {
 
 Named cell_of(const char* name, std::initializer_list<int> widths, const char* write, const char* read, int heads,
               std::int64_t tokens, int dv) {
-  Named n{name, static_cast<int>(widths.size()), {}, 0, {0, 0}, {}, {}, heads, tokens, dv};
+  Named n{name, static_cast<int>(widths.size()), {}, 0, {0, 0}, {}, heads, tokens, dv};
   int l = 0, most = -1;
   for (int w : widths) {
     n.width_bits[l] = carry_bits(w);
@@ -127,13 +125,10 @@ Named cell_of(const char* name, std::initializer_list<int> widths, const char* w
     if (dense >= most) most = dense, n.inner = l;
     ++l;
   }
-  for (int row = 0; row <= heads; ++row) {
-    const int side = row < heads ? kPlanRead : kPlanWrite;
-    n.rows_masked[row] = n.masked[side];
-    for (int k = 0; k < n.levels; ++k) {
-      const int w = 1 << n.width_bits[k];
-      n.density[row * n.levels + k] = static_cast<std::uint8_t>((n.masked[side] >> k & 1) != 0 ? 1024 / w - 1 : 255);
-    }
+  for (int k = 0; k < n.levels; ++k) {
+    const int w = 1 << n.width_bits[k];
+    n.density[kPlanWrite * n.levels + k] = static_cast<std::uint8_t>((n.masked[kPlanWrite] >> k & 1) != 0 ? 1024 / w - 1 : 255);
+    n.density[kPlanRead * n.levels + k] = static_cast<std::uint8_t>((n.masked[kPlanRead] >> k & 1) != 0 ? 1024 / w - 1 : 255);
   }
   return n;
 }
@@ -155,41 +150,40 @@ std::vector<Named> cells() {
   };
 }
 
-//: THE CALL'S MASKS on the host and the card: each masked (row, level)'s int32 [1, 1, ceil(T / 32), width] (one write head), a bit a (token, digit) live
-//: at the density's share, at `row * 4 + level`
+//: THE CALL'S MASKS on the host and the card: each masked level-side's int32 [heads, ceil(T / 32), width], a bit a (token, digit) live at the density's share
 struct Masks {
   std::vector<std::vector<std::uint32_t>> host;
   std::vector<std::uint32_t*> device;
-  const std::uint32_t* rows[kPlanRows][kCarryMaxLevels] = {};
+  const std::uint32_t* slot[kPlanLevelSides] = {};
 };
 
 Masks masks_of(const Named& n) {
   Masks m;
   std::mt19937 rng(0x5eedu);
-  const std::int64_t words = (n.tokens + 31) / 32;
-  m.host.resize(kPlanRows * kCarryMaxLevels);
-  m.device.assign(kPlanRows * kCarryMaxLevels, nullptr);
-  for (int s = 0; s < (n.heads + 1) * kCarryMaxLevels; ++s) {
-    const int row = s / kCarryMaxLevels, level = s % kCarryMaxLevels;
-    if (level >= n.levels || (n.rows_masked[row] >> level & 1) == 0) continue;
+  const std::int64_t words = (n.tokens + 31) / 32, heads[kPlanSides] = {n.heads, 1};
+  m.host.resize(kPlanLevelSides);
+  m.device.assign(kPlanLevelSides, nullptr);
+  for (int s = 0; s < kPlanLevelSides; ++s) {
+    const int side = s / kCarryMaxLevels, level = s % kCarryMaxLevels;
+    if (level >= n.levels || (n.masked[side] >> level & 1) == 0) continue;
     const int width = 1 << n.width_bits[level];
-    const double p = (n.density[row * n.levels + level] + 1) / 256.0;
+    const double p = (n.density[side * n.levels + level] + 1) / 256.0;
     std::bernoulli_distribution live(p);
     std::vector<std::uint32_t>& h = m.host[static_cast<std::size_t>(s)];
-    h.assign(static_cast<std::size_t>(words * width), 0u);
+    h.assign(static_cast<std::size_t>(heads[side] * words * width), 0u);
     for (std::size_t i = 0; i < h.size(); ++i) {
       for (int b = 0; b < 32; ++b) h[i] |= live(rng) ? 1u << b : 0u;
     }
     LAB_CHECK(cudaMalloc(&m.device[static_cast<std::size_t>(s)], h.size() * 4));
     LAB_CHECK(cudaMemcpy(m.device[static_cast<std::size_t>(s)], h.data(), h.size() * 4, cudaMemcpyHostToDevice));
-    m.rows[row][level] = m.device[static_cast<std::size_t>(s)];
+    m.slot[s] = m.device[static_cast<std::size_t>(s)];
   }
   return m;
 }
 
 //: the host's search of a cell: the same header's, on the cell the device builds from the same bytes
 CarrySolve host_search(const Named& n) {
-  const CarryCell c = carry_plan_cell(n.levels, n.width_bits, n.inner, n.rows_masked, n.density, n.heads, n.tokens, n.dv,
+  const CarryCell c = carry_plan_cell(n.levels, n.width_bits, n.inner, n.masked, n.density, n.heads, n.tokens, n.dv,
                                       carry_leaf_budget(n.dv));
   const CarryRates rates = carry_card_rates();
   const CarryForm form = carry_ruled_form(c.budget, CarryMask::kLevelPass);
@@ -197,8 +191,7 @@ CarrySolve host_search(const Named& n) {
   return carry_search(c, rates, form, direct, nullptr, nullptr, nullptr);
 }
 
-//: every range word of the workspace against the host's OR of the masks at the record's tiles, a read batch-head its read head's mask's (one write head);
-//: the words past the masks' token words zero
+//: every range word of the workspace against the host's OR of the masks at the record's tiles; the words past the masks' token words zero
 long long range_misses(const Named& n, const Masks& m, const cp::Args& a, const std::vector<std::uint8_t>& ws, const CarryPlan& plan) {
   long long bad = 0;
   const std::int64_t words = (n.tokens + 31) / 32, heads[kPlanSides] = {n.heads, 1};
@@ -207,13 +200,12 @@ long long range_misses(const Named& n, const Masks& m, const cp::Args& a, const 
     const int side = s / kCarryMaxLevels, level = s % kCarryMaxLevels, width = 1 << n.width_bits[level];
     const int extent = side == kPlanRead ? plan.read_tile[level] : plan.fold_tile[level], ranges = width / extent;
     const auto* const out = reinterpret_cast<const std::uint32_t*>(ws.data() + a.layout.region[s]);
+    const std::vector<std::uint32_t>& h = m.host[static_cast<std::size_t>(s)];
     for (std::int64_t head = 0; head < heads[side]; ++head) {
-      const int row = side == kPlanRead ? static_cast<int>(head) : n.heads;
-      const std::vector<std::uint32_t>& h = m.host[static_cast<std::size_t>(row * kCarryMaxLevels + level)];
       for (int r = 0; r < ranges; ++r) {
         for (std::int64_t w = 0; w < a.layout.words; ++w) {
           std::uint32_t want = 0;
-          for (int d = r * extent; w < words && d < (r + 1) * extent; ++d) want |= h[static_cast<std::size_t>(w * width + d)];
+          for (int d = r * extent; w < words && d < (r + 1) * extent; ++d) want |= h[static_cast<std::size_t>((head * words + w) * width + d)];
           bad += out[carry_range_word(a.layout.words, ranges, head, r, w)] != want;
         }
       }
@@ -262,7 +254,7 @@ int main(int argc, char** argv) {
     //: server once `main` reaches `serve`
     Masks m = masks_of(n);
     std::uint8_t* density = nullptr;
-    LAB_CHECK(cudaMalloc(&density, kPlanRows * kCarryMaxLevels));
+    LAB_CHECK(cudaMalloc(&density, kPlanSides * kCarryMaxLevels));
     LAB_CHECK(cudaMemcpy(density, n.density, sizeof n.density, cudaMemcpyHostToDevice));
     const std::int64_t heads[kPlanSides] = {n.heads, 1};
     const CarrySolve want = host_search(n);
@@ -280,8 +272,8 @@ int main(int argc, char** argv) {
     //: THE PLANNING LAUNCH ALONE, at the default writers (the fewest items a writer, from the items) and at a quarter of the SMs (the tail's second
     //: point: more items a writer)
     for (const int writers : {defaults, std::min<int>(std::max(1, b.sms / 4), static_cast<int>(layout.items))}) {
-      const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.rows_masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
-                                     writers, smem, m.rows);
+      const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
+                                     writers, smem, m.slot);
       std::uint8_t* const first = ws[0];
       const auto planning = [a, density, first, stream] { LAB_CHECK(cp::launch<Bt>(a, density, first, stream)); };
       planning();
@@ -305,8 +297,8 @@ int main(int argc, char** argv) {
     }
     //: THE PAIR, at the default writers, at the design cell and the longest search's (four levels of 16, sparse)
     if (c != 0 && c != 8) continue;
-    const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.rows_masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
-                                   defaults, smem, m.rows);
+    const cp::Args a = cp::args_of(n.levels, n.width_bits, n.inner, n.masked, heads, n.heads, n.tokens, n.dv, kCarryCardWindow,
+                                   defaults, smem, m.slot);
     const int ctas = carry_ctas(n);
     std::vector<ce::CarryArgs> args(kPairs);
     for (int k = 0; k < kPairs; ++k) {

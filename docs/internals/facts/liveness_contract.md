@@ -1,8 +1,8 @@
-# The liveness contract: the digits and the rows' layout
+# The liveness contract: the digits and the row alignment law
 
 Mirror doc for the liveness the masks state. The Hopper design reads
-the digits in its planning launch (`docs/architecture/hopper-carry.md#mask-pass`); this page holds the digits' statement and the rows'
-layout. No per-atom activity byte is folded from the masks: the state is the dense plane and every atom is resident ([`../state.md`](../state.md#dense-state)).
+the digits in its planning launch (`docs/architecture/hopper-carry.md#mask-pass`); this page holds the digits' statement and the row
+alignment law. No per-atom activity byte is folded from the masks: the state is the dense plane and every atom is resident ([`../state.md`](../state.md#dense-state)).
 
 Vocabulary, defined here and used unqualified below: `D` = routing depth;
 `B_l` = level `l`'s PADDED width (a power of two at or above 16 — the descriptor's,
@@ -18,14 +18,14 @@ Every level's row is stored unit-max: u8 digits with the row's largest at 255 (`
 it as an fp32 scale. A digit `b` is the amplitude `b / 255 × scale`. An all-zero row, its scale 0, is a dead token at
 that level.
 
-## <a id="alignment"></a>The rows' layout
+## <a id="alignment"></a>The row alignment law
 
-Every level's rows are TILE-MAJOR ([`api.md#tile-major`](../../api.md#tile-major)): u8 `[B, H, ceil(T / 64), ceil(b_l / 16),
-64, 16]`, contiguous, a (sequence, head)'s 64-token tiles one after another, each tile its 16-digit blocks, each block its
-tokens' 16-byte lines; a padded token and a padded digit are zeros. `RouteFactors`' check holds the shape and the
-contiguity (`fsla.routing.quant.ScaledBlock`). A token's block is one 16-byte line on a 16-byte boundary and a tile's
-block one 1 KB run, so a kernel moves a tile's level as whole lines (the intra one copy a tile, the decode step a line a
-block of the token's tile 0) with no alignment of its own to ask.
+Every level's rows start on 32 bytes and step batch, token and head by multiples of 32 bytes (a dimension of length one
+is free), in `RouteFactors`' check; `quant.ROW_ALIGN` states it. The producer and `RouteFactors.from_levels` pack each side's levels in 32-byte slots
+(`fsla.routing.quant.row_slot`: a level's width rounded up), the slot's tail zero — at power-of-two widths of 32 and up
+the slots are the widths, so the law costs nothing there. It is what lets a kernel move a token's run as 16-byte
+asynchronous quanta whose source is 16-byte aligned and whose 32-byte run is one sector. A level whose width is not a multiple of 16 is copied whole
+up to its last digit and no further (a partial quantum zero-fills the rest).
 
 ## <a id="digits"></a>The digits, dense or sparse
 

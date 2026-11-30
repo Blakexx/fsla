@@ -28,12 +28,8 @@ struct DecodePlan {
                 "the step's CTA is whole warps, at most 1024 threads");
 };
 
-//: THE ROWS' TILE-MAJOR GRAINS (docs/api.md#tile-major): a tile's tokens, a block's digits, a block's bytes
-constexpr int kTileTokens = 64, kBlockDigits = 16, kRowBlock = kTileTokens * kBlockDigits;
-
-//: one operand's address as the producer left it: a view's strides, in elements, 32-bit (a level's tile-major rows: a
-//: sequence's and a head's, the digit's from its block); the entry refuses a view whose farthest element is 2^31 elements
-//: or more past its base -- see docs/internals/decode/decode.md#decodeparams
+//: one operand's address as the producer left it: a `[B, 1, heads, w]` view's strides, in elements, 32-bit: the entry
+//: refuses a view whose farthest element is 2^31 elements or more past its base -- see docs/internals/decode/decode.md#decodeparams
 struct Span {
   const void* base;
   int32_t sb;

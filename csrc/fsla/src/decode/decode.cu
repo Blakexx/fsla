@@ -77,19 +77,6 @@ Span span_of(const Tensor& t, int64_t B, int64_t heads, int64_t width, const cha
   return span_from(t, {B, heads, width}, {t.stride(0), t.stride(2), t.stride(3)}, name);
 }
 
-//: a level's u8 rows, tile-major `[B, heads, 1, ceil(width / 16), 64, 16]` (the token is tile 0's line 0), refused unless
-//: that shape with its tile contiguous: the view's strides are a sequence's and a head's, a block `kRowBlock` bytes on
-Span rows_of(const Tensor& t, int64_t B, int64_t heads, int64_t width, const char* name) {
-  const int64_t blocks = (width + kBlockDigits - 1) / kBlockDigits;
-  STD_TORCH_CHECK(t.is_cuda() && t.scalar_type() == Dtype::Byte && t.dim() == 6 && t.size(0) == B
-                      && t.size(1) == heads && t.size(2) == 1 && t.size(3) == blocks
-                      && t.size(4) == kTileTokens && t.size(5) == kBlockDigits && t.stride(5) == 1
-                      && t.stride(4) == kBlockDigits && t.stride(3) == kRowBlock,
-                  name, " must be the CUDA u8 tile-major rows [", B, ", ", heads, ", 1, ", blocks,
-                  ", 64, 16], a tile contiguous, got ", shape(t.sizes()));
-  return span_from(t, {B, heads, blocks * kRowBlock}, {t.stride(0), t.stride(1), 1}, name);
-}
-
 //: a head-major `[B, heads, 1]` fp32 scale's view
 Span scale_of(const Tensor& t, int64_t B, int64_t heads, const char* name) {
   STD_TORCH_CHECK(t.is_cuda() && t.scalar_type() == Dtype::Float && t.dim() == 3 && t.size(0) == B
@@ -162,7 +149,7 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   STD_TORCH_CHECK(
       v.is_cuda() && v.dim() == 4 && v.size(1) == 1 && v.scalar_type() == Dtype::BFloat16,
       "v is the raw bf16 [B, 1, H_w, d_v] value, got ", shape(v.sizes()));
-  const int64_t B = v.size(0), H_w = v.size(2), d_v = v.size(3), H = read[0].size(1);
+  const int64_t B = v.size(0), H_w = v.size(2), d_v = v.size(3), H = read[0].size(2);
   STD_TORCH_CHECK(H_w >= 1 && H % H_w == 0, "the read side's ", H,
                   " query heads are a whole group of the ", H_w, " write heads");
   const int64_t bh_w = B * H_w;
@@ -190,8 +177,11 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   DecodeParams p{};
   for (int l = 0; l < D; ++l) {
     const int width = launch.args.widths[l];
-    p.read[l] = detail::rows_of(read[l], B, H, width, "read[l]");
-    p.write[l] = detail::rows_of(write[l], B, H_w, width, "write[l]");
+    STD_TORCH_CHECK(read[l].scalar_type() == Dtype::Byte && write[l].scalar_type() == Dtype::Byte,
+                    "the coefficient rows are u8; level ", l, " is ", read[l].scalar_type(),
+                    " and ", write[l].scalar_type());
+    p.read[l] = detail::span_of(read[l], B, H, width, "read[l]");
+    p.write[l] = detail::span_of(write[l], B, H_w, width, "write[l]");
     p.read_scale[l] = detail::scale_of(read_scale[l], B, H, "read_scale[l]");
     p.write_scale[l] = detail::scale_of(write_scale[l], B, H_w, "write_scale[l]");
     p.widths[l] = width;

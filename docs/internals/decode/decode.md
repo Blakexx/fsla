@@ -73,9 +73,8 @@ positions; at a large one each head is one visit and a CTA takes heads by the cu
 ## <a id="decodeparams"></a>`DecodeParams` — the operands, as addresses
 
 The parameter block holds every pointer and extent a step needs and copies nothing: the read side's u8 rows over the `H` query
-heads and the write side's over the `H_w` write heads, as the producer left them, tile-major (a level's `Span` is its base and a
-sequence's and a head's strides, a digit `d` at its block `d / 16` 1 KB on and `d % 16` into the token's line of tile 0; a value's
-and a scale's `Span` a `[B, 1, heads, w]` view's base and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the state's plane
+heads and the write side's over the `H_w` write heads, as the producer left them (a `Span` is a `[B, 1, heads, w]` view's base
+and strides); their fp32 row maxima; the raw bf16 value `[B, 1, H_w, d_v]`; the state's plane
 `[B H_w, atoms, page bytes]`, its pages in the state's level order; the output `y [B H, d_v]` bf16; the sums `yacc [B H, DV + 1]`
 fp32 and the work queue; the per-level widths, row offsets and stored levels (`stored[k]` is the declared level at
 storage position `k`, outermost first: the state's own order); the grid's `ctas` and `visits`; and two DIVISORS made on

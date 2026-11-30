@@ -104,16 +104,6 @@ def _leaf_product(
     return leaves
 
 
-def _masked_read(level: torch.Tensor, masks: Masks, index: int, T: int, H_w: int) -> torch.Tensor:
-    """A read level ``[B, T, H, width]`` times each read head's bits on it (query head ``w * G + g`` read head ``g``'s), an
-    absent head's entry multiplying nothing."""
-    B, _, H, W = level.shape
-    heads = level.reshape(B, T, H_w, H // H_w, W)
-    bits = [heads[:, :, :, g] if masks.entry(g, index) is None
-            else heads[:, :, :, g] * masks.bits(g, index, T).to(torch.float64) for g in range(H // H_w)]
-    return torch.stack(bits, dim=3).reshape(B, T, H, W)
-
-
 def naive_fsla(
     v: torch.Tensor,
     read_levels: tuple[torch.Tensor, ...],
@@ -148,8 +138,8 @@ def naive_fsla(
     carry; a level that writes nothing (its row sums to 0) has share 0 and leaves the
     clock still.
 
-    THE MASKS ARE DATA (ruled 2026-11-22): ``masks`` is the bit a (head, level), digit and token
-    (:class:`~fsla.routing.masks.Masks`), and the oracle computes with ``r * m`` -- every level times its
+    THE MASKS ARE DATA (ruled 2026-11-22): ``masks`` is the bit a side, level, digit and token
+    (:class:`~fsla.routing.masks.Masks`, either layout), and the oracle computes with ``r * m`` -- every level times its
     bits, in fp64, before anything else reads it (the leaf products, the decay clock's shares). A digit under a zero
     bit contributes nothing and its coefficient's gradient is exactly zero; the masks are saved by the backward and
     carry no gradient. ``None`` is every bit set, and so is an ABSENT entry of the prefill's masks (a dense level-side: it multiplies nothing). For masks that keep the caller's guarantee (a zero bit over a zero
@@ -188,9 +178,11 @@ def naive_fsla(
     read64 = tuple(level.to(torch.float64) for level in read_levels)
     write64 = tuple(level.to(torch.float64) for level in write_levels)
     if masks is not None:
-        read64 = tuple(_masked_read(level, masks, index, T, H_w) for index, level in enumerate(read64))
-        write64 = tuple(level if masks.entry(masks.G, index) is None else
-                        level * masks.bits(masks.G, index, T).to(torch.float64)
+        read64 = tuple(level if masks.level("read", index) is None else
+                       level * masks.bits("read", index, T, level.shape[-1]).to(torch.float64)
+                       for index, level in enumerate(read64))
+        write64 = tuple(level if masks.level("write", index) is None else
+                        level * masks.bits("write", index, T, level.shape[-1]).to(torch.float64)
                         for index, level in enumerate(write64))
     validate_levels("read_levels", read64)
     validate_levels("write_levels", write64)

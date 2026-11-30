@@ -52,8 +52,8 @@ class PrefillLaunch:
 
 @dataclass(frozen=True, slots=True)
 class DecodeOperands:
-    """The decode step's data: the bundle's own tile-major read and write unit-max coefficient rows (u8 ``[B, heads, 1,
-    ceil(width_l / 16), 64, 16]``, the token tile 0's line 0) and their fp32 ``[B, heads, 1]`` maxima head-major, per side; the raw bf16 value ``[B, 1, H_w,
+    """The decode step's data: the bundle's own ``[B, 1, H, width_l]`` read and ``[B, 1, H_w, width_l]`` write unit-max
+    coefficient rows (u8) and their fp32 ``[B, heads, 1]`` maxima head-major, per side; the raw bf16 value ``[B, 1, H_w,
     d_v]`` (docs/CONSTITUTION.md#r17); the state plane. No masks: the step ballots its own digits."""
 
     read: tuple[torch.Tensor, ...]

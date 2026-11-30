@@ -2,7 +2,7 @@
 
 The prefill's launch function is the host's half of the search split, the planning launch's search the device's ([`carry_plan.md`](carry_plan.md)). Which half reads what follows from two rulings (the owner, 2026-11-24: "switching uniformly to precomputed things defined for those patterns. Like switching to a part of the code that is meant for group size 4 fully for the whole
 call" -- "We are just templating in the code instead of at the arm"; and "I almost think weights should be outside the masks? They need not be coupled, and are independent variables really" -- "It's also more clear what the contract is if the weights are their own variable vs hidden in the masks"): the densities are
-the prefill call's own input beside the masks, `density [1 + G, D]` (rows `0 .. G - 1` the read heads, row `G` the write side; [`../../../api.md`](../../../api.md#density)), so THE HOST NEVER READS THEM. They are no fact of the prefill's descriptor; the planning launch's search reads them on the device once a call
+the prefill call's own input beside the masks, `density [2, D]` (row 0 the read side, row 1 the write side; [`../../../api.md`](../../../api.md)), so THE HOST NEVER READS THEM. They are no fact of the prefill's descriptor; the planning launch's search reads them on the device once a call
 ([`carry_plan.md`](carry_plan.md)).
 
 | half | function | input | called by | result |

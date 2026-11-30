@@ -17,7 +17,7 @@ from conftest import reference_produce
 
 import fsla
 from fsla.ops.window import window_of
-from fsla.routing.quant import ScaledBlock, tile_major
+from fsla.routing.quant import VALUES
 from tests.oracle.fixtures import assert_slots_close, oracle_run
 from tests.oracle.tolerances import PREFILL_READOUT
 
@@ -46,28 +46,28 @@ def _bundles(tokens: int, heads: int = 2):
     layer = _layer(heads=heads).cuda().eval()
     with torch.no_grad():
         routes, _values, masks = reference_produce(layer, torch.randn(1, tokens, 64, device="cuda"))
-        values = torch.randn(1, tokens, heads, 64, device="cuda").bfloat16()
+        values = fsla.ScaledBlock.quantize(torch.randn(1, tokens, heads, 64, device="cuda"), VALUES)
     return routes, values, masks
 
 
 def _cut_masks(masks, span: slice):
     """One stretch of a call's masks: the token-packed words of the stretch, whole 32-token words (a window is); an absent (dense) entry stays absent."""
     first, last = span.start // 32, -(-span.stop // 32)
-    cut = lambda m: None if m is None else m[:, :, first:last].contiguous()  # noqa: E731
-    return fsla.Masks(masks.consumer, tuple(tuple(cut(m) for m in head) for head in masks.read),
-                      tuple(cut(m) for m in masks.write))
+    return fsla.Masks(masks.consumer, tuple(None if m is None else m[:, :, first:last] for m in masks.read),
+                      tuple(None if m is None else m[:, :, first:last] for m in masks.write))
 
 
-def _cut_block(block: ScaledBlock, span: slice) -> ScaledBlock:
-    """One stretch of tokens of a level-side: its rows re-tiled from the stretch, its scales sliced."""
-    return ScaledBlock(data=tile_major(block.rows()[:, span]), scale=block.scale[:, :, span].contiguous(), form=block.form,
-                       width=block.width)
-
-
-def _cut(routes, span: slice):
-    """One stretch of tokens of a bundle: every level-side's."""
-    return dataclasses.replace(routes, read=tuple(_cut_block(b, span) for b in routes.read),
-                               write=tuple(_cut_block(b, span) for b in routes.write))
+def _cut(bundle, span: slice):
+    """One stretch of tokens of a bundle: every ``[B, T, ...]`` field sliced on its token axis."""
+    kw = {}
+    for field in dataclasses.fields(bundle):
+        value = getattr(bundle, field.name)
+        if isinstance(value, torch.Tensor):
+            value = value[:, span]
+        elif isinstance(value, tuple) and value and isinstance(value[0], torch.Tensor):
+            value = tuple(t[:, span] for t in value)
+        kw[field.name] = value
+    return type(bundle)(**kw)
 
 
 @_OP_PREFILL
@@ -77,7 +77,7 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
         y, state = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
     assert state is None and tuple(y.shape) == (1, 2 * window_of(), 2, 64)
     _, write = routes.dequantized()
-    ref = oracle_run(values.double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology)
+    ref = oracle_run(values.dequantized().double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology)
     assert_slots_close(y.double(), ref.y, output=PREFILL_READOUT, envelope=ref.y_envelope, what="prefill readout")
 
 
@@ -88,11 +88,11 @@ def test_segments_carried_through_a_state_are_the_whole_call():
     routes, values, masks = _bundles(4 * window_of())
     with torch.no_grad():
         whole, _ = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
-        state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.shape[-1],
+        state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.width,
                                  device=routes.device)
         parts = []
         for span in (slice(0, window_of()), slice(window_of(), 4 * window_of())):
-            cut_routes, cut_values, cut_masks = _cut(routes, span), values[:, span], _cut_masks(masks, span)
+            cut_routes, cut_values, cut_masks = _cut(routes, span), _cut(values, span), _cut_masks(masks, span)
             y, state = fsla.prefill(cut_routes, cut_values, cut_masks, fsla.density_of_masks(cut_routes, cut_masks), state=state)
             parts.append(y)
     torch.testing.assert_close(torch.cat(parts, dim=1), whole, rtol=0, atol=float(whole.abs().max()) * 2 ** -20)

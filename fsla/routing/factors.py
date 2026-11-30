@@ -35,8 +35,8 @@ SIDES = ("read", "write")
 class RouteFactors:
     """The feature-mapped routing sides in THE INTERNAL FORMAT: q and k as scaled blocks, one a level-side.
 
-    ``read``/``write``: one :class:`~fsla.routing.quant.ScaledBlock` in the ``ROWS`` form a level, its rows TILE-MAJOR
-    over ``H`` query heads read and ``H_w`` write heads (each read by ``H / H_w`` consecutive query heads), each
+    ``read``/``write``: one :class:`~fsla.routing.quant.ScaledBlock` in the ``ROWS`` form a level, ``[B, T, H, width_l]``
+    read and ``[B, T, H_w, width_l]`` write (``H_w`` write heads, each read by ``H / H_w`` consecutive query heads), each
     row UNIT-MAX -- u8 with its largest digit at 255, at every level, a zero a zero -- and its scale the row's max, fp32
     head-major ``[B, H, T]`` (``H_w`` on the write side). An all-zero row is a dead token at that level. Whatever magnitude a level carries, a
     producer's gain included, is in its scale; no level need sum to 1 (docs/CONSTITUTION.md#r23). A side's shared scale
@@ -73,12 +73,11 @@ class RouteFactors:
                 if block.width != widths[level]:
                     raise ValueError(f"RouteFactors.{side}[{level}] is {block.width} wide but the topology's "
                                      f"level {level} is {widths[level]}")
-                shape = (block.batch, block.tokens, block.heads)
                 if prefix is None:
-                    prefix = shape
-                elif shape != prefix:
-                    raise ValueError(f"a side's routing levels share one [B, T, H]; {side}[{level}] is "
-                                     f"{shape} against {prefix}")
+                    prefix = tuple(block.data.shape[:3])
+                elif tuple(block.data.shape[:3]) != prefix:
+                    raise ValueError(f"a side's routing levels share one prefix; {side}[{level}] is "
+                                     f"{tuple(block.data.shape[:3])} against {prefix}")
                 first = block if first is None else first
                 if block.device != first.device:
                     raise ValueError(f"every routing level lives on one device; {side}[{level}] is on "
@@ -89,9 +88,6 @@ class RouteFactors:
             raise ValueError(f"the write side's [B, T, H_w]={prefixes['write']} must share the read side's B and T "
                              f"and its H_w divide H ({prefixes['read']}): each write head is read by H / H_w "
                              "consecutive query heads (docs/api.md section 2.1)")
-        if h // hw != self.topology.G:
-            raise ValueError(f"the bundle's H / H_w = {h // hw} read heads a write head are the topology's G = {self.topology.G} "
-                             "read tuples (docs/api.md#the-routing)")
 
     @classmethod
     def from_levels(cls, topology: Topology, read, write) -> RouteFactors:
@@ -141,9 +137,8 @@ class RouteFactors:
         return getattr(self, side)
 
     def rows(self, level: int, side: str) -> torch.Tensor:
-        """``level``'s rows on ``side`` token-major, ``[B, T, H, width_l]``: a copy, for the references (a kernel reads
-        the block's tile-major ``data``)."""
-        return self.side(side)[level].rows()
+        """``level``'s rows ``[B, T, H, width_l]`` on ``side``."""
+        return self.side(side)[level].data
 
     def scales(self, side: str) -> tuple[torch.Tensor, ...]:
         """``side``'s scales, fp32 ``[B, H, T]`` a level, head-major."""
@@ -152,12 +147,12 @@ class RouteFactors:
     @property
     def read_rows(self) -> tuple[torch.Tensor, ...]:
         """Every read level as rows (:meth:`rows`), for the references."""
-        return tuple(block.rows() for block in self.read)
+        return tuple(block.data for block in self.read)
 
     @property
     def write_rows(self) -> tuple[torch.Tensor, ...]:
         """Every write level as rows (:meth:`rows`), for the references."""
-        return tuple(block.rows() for block in self.write)
+        return tuple(block.data for block in self.write)
 
     def dequantized(self) -> tuple[tuple[torch.Tensor, ...], tuple[torch.Tensor, ...]]:
         """``(read, write)``: the levels as fp32 values, ``rows x scale``, computed at the call

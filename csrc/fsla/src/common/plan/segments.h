@@ -48,9 +48,6 @@ inline constexpr int kScaleBytes = sizeof(float);
 inline constexpr int kValueChannelBytes = sizeof(std::uint16_t);
 inline constexpr int kMaskWordBytes = sizeof(std::int32_t);
 inline constexpr int kMaskWordTokens = kMaskWordBytes * CHAR_BIT;
-//: FIXED by the rows' format: a level's rows are tile-major, a token's digits in 16-digit blocks (docs/api.md#tile-major), its
-//: bytes its width rounded up to them
-inline constexpr int kRowBlockDigits = 16;
 
 //: A STEP'S SHAPE: its levels' widths as log2, each side's masked levels (a bit a level) and batch-heads (the read side first: the query side, a whole number of the write side's), and the values' channels
 struct StepShape {
@@ -90,19 +87,17 @@ constexpr StepShape write_head_of(const StepShape& s) {
   return one;
 }
 
-//: THE PROJECTED OPERANDS of `windows` windows of `window` tokens, in bytes: each side's rows and scale a level, each masked level-side's mask words (a read
-//: level's at every read head: the most its heads' masks hold), and the write side's raw values
+//: THE PROJECTED OPERANDS of `windows` windows of `window` tokens, in bytes: each side's rows and scale a level, each masked level-side's mask words, and the write side's values and their scale
 constexpr std::int64_t operand_bytes(const StepShape& s, std::int64_t windows, int window) {
   std::int64_t bytes = 0;
   for (int side = 0; side < kPlanSides; ++side) {
     std::int64_t token = 0, word = 0;
     for (int l = 0; l < s.levels; ++l) {
       const std::int64_t width = std::int64_t{1} << s.width_bits[l];
-      token += (width + kRowBlockDigits - 1) / kRowBlockDigits * kRowBlockDigits * kRouteDigitBytes
-               + kScaleBytes;
+      token += width * kRouteDigitBytes + kScaleBytes;
       if ((s.masked[side] >> l & 1) != 0) word += width * kMaskWordBytes;
     }
-    if (side == kPlanWrite) token += s.value_width * kValueChannelBytes;
+    if (side == kPlanWrite) token += s.value_width * kValueChannelBytes + kScaleBytes;
     bytes += s.heads[side] * windows * (token * window + word * (window / kMaskWordTokens));
   }
   return bytes;
@@ -180,8 +175,8 @@ static_assert(segment_plan(10000, 500, 3, 2, 8, 1024).steps == 0,
 constexpr StepShape kShape = {2, {8, 8}, {3, 1}, {12, 6}, 64};
 constexpr std::int64_t kOne = step_bytes(kShape, 1, 1024);
 constexpr std::int64_t kHead = step_bytes(write_head_of(kShape), 1, 1024);
-static_assert(operand_bytes(kShape, 1, 32) == 12 * (32 * 520 + 2048) + 6 * (32 * 648 + 1024),
-              "rows, scales and mask words a side, and the write side's raw values");
+static_assert(operand_bytes(kShape, 1, 32) == 12 * (32 * 520 + 2048) + 6 * (32 * 652 + 1024),
+              "rows, scales and mask words a side, and the write side's values");
 //: the workspace's record is a step's once; every other byte is a window's and a write head's
 static_assert(step_bytes(kShape, 7, 1024) - kPlanHeadBytes == 7 * (kOne - kPlanHeadBytes),
               "a step is a window's bytes a window");

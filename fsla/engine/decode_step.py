@@ -55,14 +55,13 @@ def backing(state, routes, values):
 
 
 def build_launch(descriptor, routes, values, plane, held):
-    """The launch's three named parts over the bundle's OWN tile-major rows and scales and the raw values: the descriptor, the
+    """The launch's three named parts over the bundle's OWN rows and scales and the raw values: the descriptor, the
     operands and the workspace (:class:`fsla.engine.plan.DecodeLaunch`)."""
     with span("build_launch"):
         return DecodeLaunch(
             descriptor=descriptor,
             operands=DecodeOperands(
-                read=tuple(block.data for block in routes.read), write=tuple(block.data for block in routes.write),
-                read_scale=routes.scales("read"),
+                read=routes.read_rows, write=routes.write_rows, read_scale=routes.scales("read"),
                 write_scale=routes.scales("write"), v=values, state_plane=plane),
             workspace=DecodeWorkspace(scratch=held))
 

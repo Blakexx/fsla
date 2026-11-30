@@ -9,13 +9,10 @@
 
 namespace fsla::plan {
 
-//: FIXED by the call's order: a call has a read side and a write side, the read side first (a range region's slot `side * 4 + level`)
+//: FIXED by the call's order: a call has a read side and a write side, the read side first (the density's row 0, a mask's slot `side * 4 + level`)
 inline constexpr int kPlanSides = 2;
 inline constexpr int kPlanRead = 0, kPlanWrite = 1;
 inline constexpr int kPlanLevelSides = kPlanSides * kCarryMaxLevels;
-//: FIXED by the declaration's bound: 1 to 8 read heads a write head; the density's and the masks' ROWS, read head `g` then the write side at `G`
-inline constexpr int kPlanMaxReadHeads = 8;
-inline constexpr int kPlanRows = kPlanMaxReadHeads + 1;
 
 //: THE PLAN'S RECORD, the first bytes of the workspace -- see docs/internals/common/plan/carry_plan.md#record
 struct CarryPlan {
@@ -95,9 +92,7 @@ FSLA_CARRY_FN constexpr std::int64_t carry_range_word(std::int64_t words, int ra
   return (head * ranges + range) * words + word;
 }
 
-//: THE CELL THE SEARCH READS, from the call's shape, the host's arm and the density's `1 + read_heads` rows (`masked` a row's masked levels, a bit
-//: each): the G read heads are G x window readers head-major, so a level's read share is their densities' mean -- see
-//: docs/internals/common/plan/carry_plan.md#cell
+//: THE CELL THE SEARCH READS, from the call's shape, the host's arm and the density's bytes -- see docs/internals/common/plan/carry_plan.md#cell
 FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits, int inner,
                                                const int* masked, const std::uint8_t* density,
                                                int read_heads, std::int64_t tokens, int dv,
@@ -109,14 +104,9 @@ FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits
   for (int l = 0; l < kCarryMaxLevels; ++l) {
     const bool in = l < levels;
     c.width[l] = in ? 1 << width_bits[l] : 1;
-    double read = 0.0;
-    FSLA_CARRY_UNROLL
-    for (int g = 0; g < kPlanMaxReadHeads; ++g) {
-      read += in && g < read_heads ? carry_density(masked[g], l, density[g * levels + l]) : 0.0;
-    }
-    c.read_p[l] = in ? read * carry_rcp(read_heads) : 1.0;
+    c.read_p[l] = in ? carry_density(masked[kPlanRead], l, density[kPlanRead * levels + l]) : 1.0;
     c.write_p[l] =
-        in ? carry_density(masked[read_heads], l, density[read_heads * levels + l]) : 1.0;
+        in ? carry_density(masked[kPlanWrite], l, density[kPlanWrite * levels + l]) : 1.0;
   }
   c.heads = read_heads;
   c.tokens = tokens;

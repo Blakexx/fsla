@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from fsla.routing.types import mask_rows
+from fsla.routing.types import activation_walks
 from measure.cells import by_name
 from measure.cells.layer import build
 
@@ -25,7 +25,7 @@ pytestmark = [pytest.mark.cuda,
 
 def _write_density(routes) -> float:
     #: only the write levels the producer walks by lists (exact zeros): a dense level's zeros are values that rounded to zero
-    walked = mask_rows(routes.topology)[-1]
+    walked = activation_walks(routes.topology)[1]
     rows = [routes.rows(level, "write") for level in range(routes.topology.D) if walked[level]]
     return sum(int((r != 0).sum()) for r in rows) / sum(r.numel() for r in rows)
 

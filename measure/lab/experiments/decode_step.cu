@@ -164,21 +164,17 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   const std::string name = std::string(cell.name) + ", d_v " + std::to_string(DV)
                            + (G > 1 ? ", G " + std::to_string(G) : std::string())
                            + (trace ? ", every warp's phases stamped" : "");
-  //: the operands: one sequence of `H` write heads, each read by `G` query heads; rows tile-major `[1, heads, 1, B_l / 16,
-  //: 64, 16]`, the token tile 0's line 0
-  const auto tile = [&](int l) { return static_cast<size_t>(cell.widths[l] / 16) * fsla::decode::kRowBlock; };
-  const auto at = [&](int l, int head, int d) {
-    return static_cast<size_t>(head) * tile(l) + static_cast<size_t>(d / 16) * fsla::decode::kRowBlock + d % 16;
-  };
+  //: the operands: one sequence of `H` write heads, each read by `G` query heads; rows contiguous `[1, 1, heads, B_l]`
   std::vector<uint8_t> wrow[2], rrow[2];
   for (int l = 0; l < 2; ++l) {
-    wrow[l].assign(static_cast<size_t>(H) * tile(l), 0);
-    rrow[l].assign(static_cast<size_t>(Q) * tile(l), 0);
+    wrow[l].assign(static_cast<size_t>(H) * cell.widths[l], 0);
+    rrow[l].assign(static_cast<size_t>(Q) * cell.widths[l], 0);
     for (int h = 0; h < H; ++h)
-      for (int d : cell.write[l]) wrow[l][at(l, h, d)] = 255;
+      for (int d : cell.write[l]) wrow[l][static_cast<size_t>(h) * cell.widths[l] + d] = 255;
     for (int q = 0; q < Q; ++q) {
       const bool odd = !cell.odd[0].empty() && (q % G) % 2 == 1;
-      for (int d : odd ? cell.odd[l] : cell.read[l]) rrow[l][at(l, q, d)] = 255;
+      for (int d : odd ? cell.odd[l] : cell.read[l])
+        rrow[l][static_cast<size_t>(q) * cell.widths[l] + d] = 255;
     }
   }
   std::vector<float> scales(Q, 1.0f);
@@ -210,8 +206,8 @@ void run(lab::Bench& b, const Cell& cell, int trace, unsigned long long* rows) {
   LAB_CHECK(cudaMemcpy(queue, q0.data(), q0.size() * 4, cudaMemcpyHostToDevice));
   fsla::decode::DecodeParams p{};
   for (int l = 0; l < 2; ++l) {
-    p.write[l] = {dw[l], static_cast<int32_t>(H * tile(l)), static_cast<int32_t>(tile(l)), 1};
-    p.read[l] = {dr[l], static_cast<int32_t>(Q * tile(l)), static_cast<int32_t>(tile(l)), 1};
+    p.write[l] = {dw[l], H * cell.widths[l], cell.widths[l], 1};
+    p.read[l] = {dr[l], Q * cell.widths[l], cell.widths[l], 1};
     p.write_scale[l] = {dscale, H, 1, 0};
     p.read_scale[l] = {dscale, Q, 1, 0};
     p.widths[l] = cell.widths[l];
