@@ -5,7 +5,7 @@ method, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run
 and recorded, and what guards a measurement, is [`docs/internals/tools/lab.md`](../internals/tools/lab.md); a law
 about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s26`](../KERNEL_STANDARDS.md#s26)).
 
-AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, not code"; the gate refuses it: `tools/lint/lab_consumed.py`): its rule cites its stored record, which stays in the data repository, and the lab keeps an experiment only while it is a current component's part harness or a build file, tool, test or data file outside the docs names it; a re-measurement of a deleted one is a new experiment written for it when its rule is next changed.
+AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, not code"; the gate refuses it: `tools/lint/lab_consumed.py`): its rule cites its stored record, which stays in the data repository, and the lab keeps an experiment only while it measures one thing and a build file, tool, test or data file outside the docs names it (the part harnesses that remain are a debt in the gate that leaves with their figures' move into the kernels); a re-measurement of a deleted one is a new experiment written for it when its rule is next changed.
 
 | experiment | kind |
 |---|---|
