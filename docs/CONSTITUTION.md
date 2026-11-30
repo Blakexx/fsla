@@ -258,10 +258,12 @@ descriptor, by measurement, and selected where the primitive is defined, never b
 build the intra's integer u8 Grams at the full INT8 rate, and a card whose INT8 rate is cut has no form until it is a
 target (Blake, 2026-11-28: "defer o1"), its form then widening on chip inside the intra's Gram step only. WITH A
 GRADIENT ON, THE PRODUCER'S FORWARD ALSO WRITES A LO PLANE: beside each digit `hi = round(255 p / max)`, the u8 every
-reader takes, its shifted unsigned residual `lo = round(255 (r + 0.5))` with `r = 255 p / max - hi`, a u8 that always
-fits, saved privately by the producer's autograd node, from which the backward rebuilds
-`p = (hi + lo / 255 - 0.5) max / 255`; the op's operands are unchanged (Blake, 2026-11-27: "it can save its lo for the
-backward when gradient is on right?"; 2026-11-28: "ok"). The output's sum is
+reader takes, its signed residual at scale 254, `lo = rint(254 r)` with `r = 255 p / max - hi`, an int8 in -127..127
+that always fits (`r` in [-0.5, 0.5]), saved privately by the producer's autograd node, from which the backward rebuilds
+`p = (hi + lo / 254) max / 255` with no offset, so an exact zero (hi 0, lo 0) rebuilds to exactly 0 and the backward
+reads the support (`p != 0`) from the bytes alone; the op's operands are unchanged (Blake, 2026-11-27: "it can save
+its lo for the backward when gradient is on right?"; 2026-11-28: "ok"; the signed form at 254, 2026-11-30: "ok",
+replacing the shifted unsigned form, whose +0.5 shift mapped an exact zero to lo 128). The output's sum is
 fp32 inside a CTA, and ACROSS CTAS fp32, or f16 -- a CTA adds its own partials in fp32 and issues ONE f16 line a
 token, scaled by a power of two from a PER-CHANNEL BOUND, `max|S_entry, ch| + growth[ch]` (Blake, 2026-11-28: "the
 form is just max|s| + growth as the bound then?"): `max|S|` carried with the state a (batch, head, channel), kept by

@@ -781,12 +781,11 @@ int main(int argc, char** argv) {
     b.expect(k, "HGMMA", "==", 2 * 4 * (4 + 2 + 1 + 1 + 1));
     //: a stage's copies: x's box and the weight boxes' loop
     b.expect(k, "UTMALDG", ">=", 2);
-    //: the stubs' zero stores are loops of lane-dependent trips (a share's chunks over its 128 threads, a ragged chunk's
-    //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site; the job loop's
-    //: uniform branches around the solve (a job's kind, its share's tokens, its width class and activation); and the
-    //: projection's FULL waits, two a width class (a job's first stage, its loop's), and the loader's box loop; the
-    //: value job's stores, each a channel pair under its span and its token under the share's end: ~40 joins
-    b.expect(k, "LOOP_CONVERGENCE", "<=", 312);
+    //: the joins inside the job loop, each a lane's own store or add once a job: quad lane 0's scale stores
+    //: (`store_scales`, the write row and each tied copy), a warp's lane 0 adding its live count (`format`), the value
+    //: job's growth adds and the gain's quad lanes (`add_growth`, `form_gain`), the epilogue's tied loop and the share's
+    //: last-token guards: 20, the traced twin's lane 0 stamps 2 more
+    b.expect(k, "LOOP_CONVERGENCE", "<=", 22);
     //: write level 0's gain part, a stage's CUDA-core products under its steps, is a branch on a vote (warp-uniform, no
     //: join) around work that touches no accumulator; the traced twin's stamps around a stage's FULL wait are lane 0's
     //: writes, a branch before the stage's steps
