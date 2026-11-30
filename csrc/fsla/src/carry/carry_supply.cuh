@@ -64,9 +64,9 @@ __device__ __forceinline__ void store_address(ops::SmemAddr at, std::uintptr_t p
 }
 
 //: A RING'S LEVEL TABLE, ITS SIDE'S FACTS, written once, lane `l` level `l`: the scales plane, the rows plane's row stride, the place a level's bytes take
-//: in a staged row, its copy's kind and a head's stride of its range words (0 where the level-side has no mask), and what a tile's facts are formed
-//: from -- the rows plane, the range words of the CTA's first side head, a range's stride of them, and the level's place in a tile's index and in the
-//: box -- see docs/internals/carry/carry_supply.md#table
+//: in a staged row, its copy's kind, what a tile's facts are formed from (the rows plane, the range words of the CTA's first side head, a range's
+//: stride of them, the level's place in a tile's index and in the box) and a masked level's entry in the words table, where its head's stride of the
+//: range words and its place in a half are written -- see docs/internals/carry/carry_supply.md#table
 template <bool kFold>
 __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place& p, const Tiling& t,
                                             ops::SmemAddr table, ops::SmemAddr words_table) {
