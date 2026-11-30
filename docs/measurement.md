@@ -382,7 +382,7 @@ provenance does not name, for every checkout it ran, that checkout's commit (`ch
 (fsla-devtools' `environment.data` tag, `@fsla_data`, by the commit's archive digest), never the live checkout: a doc
 cites a record by a sample's output, `data:records/<workspace>/<package>/<target>/<run>/output.json` (fixed bytes: a
 stored sample is never rewritten), which `//:docrefs` resolves inside the pin, and the tools that read a record -- the
-lab's pages and its `trace`/`path`, the floor model (`tools/carry_floor.py`), the rates' check (`measure/rates.py`) --
+lab's pages and its `trace`/`path`, the rates' check (`measure/rates.py`), the floor model's rates file's check (`tests/unit/test_carry_floor.py`) --
 read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A LAB RECORD is read through one function,
 `lab_record(experiment, arch)` (with `blocks` or `variant` where the question is another's): the newest sample of the
 run's record its question keys (`lab_semantics`: the experiment, the architecture, the kind -- `run` or `counters` --

@@ -51,6 +51,7 @@ from collections import Counter
 from pathlib import Path
 
 import checked
+import lab_headers
 import lab_verified
 import perf_run
 import pipe_counters
@@ -577,12 +578,10 @@ _PRE_29 = lab_verified.PRE_29
 #: THE LEARNINGS' DEBTS (docs/internals/LEARNINGS.md): the experiments written before an experiment's header had to
 #: state its TIMELINE and every kernel's loops were held to the checker's hazards (`HAZARD_RULES`); each is held to them when it is next
 #: changed, and the list only shrinks
-_PRE_TIMELINE = {"byte_expand", "cluster_sum", "collective_branch",
-                 "reg_trade", "state_move", "wgmma_rate"}
+_PRE_TIMELINE = {"byte_expand", "collective_branch", "reg_trade", "wgmma_rate"}
 #: KERNEL_STANDARDS 29.16's DEBTS: the experiments, past the learnings' debts, whose kernels wait on a commit group
 #: straight after its steps; each is held to `WAIT_AFTER_ISSUE` when it is next changed, and the list only shrinks
-_PRE_WAIT = {"clock_time", "pool_fill", "readout_role", "stamp_cost",
-             "state_image", "wgmma_width"}
+_PRE_WAIT = {"clock_time", "stamp_cost", "wgmma_width"}
 #: a warp collective after the `?` of a statement's conditional: only the lanes the condition takes reach it
 _SELECTED = re.compile(r"\?[^;{}]*\b__(?:shfl\w*|reduce_\w+|ballot|any|all)_sync\s*\(")
 
@@ -1128,31 +1127,13 @@ def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
 LIBRARY = ROOT / "csrc" / "fsla" / "src"
 LAB_HEADERS = ROOT / "measure" / "lab"
 BUDGETS = ROOT / "tools" / "budgets"
-#: the library's shared primitives (KERNEL_STANDARDS section 32.6, `common/atoms/*.cuh` and `common/*.cuh`): a header under it is no
-#: kernel's component
-COMMON = "common/"
-_INCLUDE = re.compile(r'^\s*#include\s+"([^"]+\.cuh)"', re.M)
 _ROLE = re.compile(r"\b\w+_role\s*\(")
 
 
 def library_headers(source: str) -> list[str]:
     """The library headers an experiment's `source` compiles, in the order first included: its own includes of the library and
     those of the lab's headers it includes, followed (`carry_harness.cuh` includes the carry's CTA)."""
-    out: list[str] = []
-    seen: set[str] = set()
-
-    def walk(text: str) -> None:
-        for inc in _INCLUDE.findall(text):
-            if inc in seen:
-                continue
-            seen.add(inc)
-            if (LIBRARY / inc).is_file():
-                out.append(inc)
-            elif (LAB_HEADERS / inc).is_file():
-                walk((LAB_HEADERS / inc).read_text())
-
-    walk(source)
-    return out
+    return lab_headers.library_headers(source, LIBRARY, LAB_HEADERS)
 
 
 def composed(source: str) -> list[str]:
@@ -1173,7 +1154,7 @@ def composed(source: str) -> list[str]:
 def components(source: str) -> list[str]:
     """KERNEL_STANDARDS section 19 and #stepped-component: the library headers of a kernel's own (outside `common/`, the shared
     primitives) an experiment's source compiles, which make it a component's PART HARNESS."""
-    return [inc for inc in library_headers(source) if not inc.startswith(COMMON)]
+    return lab_headers.components(source, LIBRARY, LAB_HEADERS)
 
 
 def unmanifested(name: str, source: str, manifests: list[str]) -> list[str]:

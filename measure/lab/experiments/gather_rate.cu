@@ -1,7 +1,7 @@
 // measure/lab/experiments/gather_rate.cu -- QUESTION: what does the gather's own access pattern cost a row -- rows
 // fetched scattered from a table, stored into shared memory in the order they will be read, and the image stored out
 // to global memory by one bulk copy -- when the table is one the card's cache holds (8 MB: `load_rate`,
-// `state_move`) and when it is not (2 GB), and when the image goes to a ring the cache holds or to fresh memory?
+// `data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`) and when it is not (2 GB), and when the image goes to a ring the cache holds or to fresh memory?
 // METHOD: a CTA an SM of 16 warps. A round is 64 DEPTH rows of 128 bytes: a lane loads 16 bytes, an instruction four
 // rows, DEPTH instructions a warp in flight (loaded a round before their use). LOAD folds every word into a chain a
 // lane; STORE stores a round's rows into one of three images, a warp's lanes on 32 banks; OUT then stores the image

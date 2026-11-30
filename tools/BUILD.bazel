@@ -38,18 +38,13 @@ filegroup(
     ],
 )
 
-#: THE CARRY'S FLOOR MODEL, handed the pinned data, whose H100 lab records its measured rates are read from
-lab_run(
-    name = "carry_floor",
-    tool = "tools/carry_floor.py",
-)
-
 #: what the lab's graph actions read (bazel/lab.bzl): the lab's checks and the modules they import, never the rest of the tools
 filegroup(
     name = "lab_sources",
     srcs = [
         "checked.py",
         "lab.py",
+        "lab_headers.py",
         "lab_verified.py",
         "perf_run.py",
         "pipe_counters.py",
@@ -100,6 +95,7 @@ filegroup(
     tool = "tools/%s.py" % name,
 ) for name in [
     "bank_model",
+    "carry_floor",
     "kernels",
     "supported",
     "wheels",

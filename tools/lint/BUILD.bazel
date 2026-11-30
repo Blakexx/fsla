@@ -105,7 +105,10 @@ tree_test(
     name = "lab_consumed_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/lab_consumed.py", "--test-fixtures"],
-    data = [":tracked"],
+    data = [
+        ":tracked",
+        "//tools:lab_headers.py",
+    ],
 )
 
 tree_test(

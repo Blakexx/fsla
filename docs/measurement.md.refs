@@ -24,4 +24,4 @@
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "", "target": "tests/conftest.py"}
 {"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"}
 {"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "3656b17373efec17", "target": "tests/oracle/tolerances.py::CARRY_NUM"}
-{"pinned_at": "aa04d858973a", "reviewed": true, "sha256": "", "target": "tools/carry_floor.py"}
+{"pinned_at": "e87f4979d33e", "reviewed": true, "sha256": "", "target": "tests/unit/test_carry_floor.py"}

@@ -8,7 +8,7 @@
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "67adafd2daa7bbd8", "target": "csrc/fsla/src/carry/carry_kernel.cuh::zero_values"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6a1f7f6c5ee206a0", "target": "docs/architecture/hopper-carry.md#den"}
-{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "075866e3ec1a5ed7", "target": "docs/architecture/hopper-carry.md#entry-and-exit"}
+{"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "5f4bf1e641dace4f", "target": "docs/architecture/hopper-carry.md#entry-and-exit"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "c71460e60c7bded0", "target": "docs/architecture/hopper-carry.md#the-cta"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "c6cfd36424821a73", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}

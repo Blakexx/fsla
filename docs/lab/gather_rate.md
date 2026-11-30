@@ -6,7 +6,7 @@ Mirrors `measure/lab/experiments/gather_rate.cu`, an experiment of the lab
 The gather fetches a token's rows scattered from a table, stores them into shared memory in the order they will be
 read, and sends the image out to global memory by one bulk copy. What does that access pattern cost a row -- a
 128-byte row -- when the table is one the card's cache holds (8 MB: `load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`),
-[`state_move`](state_move.md)) and when it is not (2 GB), and when the image goes to a ring the cache holds or to
+`data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json`) and when it is not (2 GB), and when the image goes to a ring the cache holds or to
 fresh memory?
 
 THE FORM. A CTA an SM of 16 warps. A round is 64 DEPTH rows of 128 bytes (512 at DEPTH 8, 256 at DEPTH 4): a lane
