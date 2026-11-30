@@ -34,3 +34,11 @@ def scratch():
 
 def via_bash():
     subprocess.run(["bash", "-c", "cd build && ninja -C out"])
+
+
+def cargo_test(crate):
+    subprocess.run(["cargo", "test", "-p", crate])
+
+
+def cargo_toolchain():
+    subprocess.run("cargo +nightly --config x=y build --release", shell=True)

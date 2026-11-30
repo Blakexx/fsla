@@ -5,8 +5,7 @@
 word, by name or by a path ending in one; and `git worktree add|remove`, which the machine's worktree tool does under its cap
 (Blake, 2026-11-27); and a cargo build (`cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install`,
 `nextest`), heavy work that is no Bazel action, which runs inside the build's slice through fsla-devtools' `bazel
---heavy` (on 2026-11-30 a cargo test build of the NativeLink fork beside the machine's Bazel servers filled its
-memory and swap, the router's start hung and every build failed for ~5 minutes; the fork builds outside Bazel). A word
+--heavy` (heavy non-Bazel work ran outside the build's memory bound; the NativeLink fork builds outside Bazel). A word
 inside a quoted string, a heredoc body or an argument (`git log | grep nvcc`,
 `echo "nvcc is a compiler"`) is text, not a command, and a `bazel` command passes whatever its arguments (`bazel run
 //measure/lab:x.lab -- sass`). The refusal names the target that does it. Override: `GRAPH_OVERRIDE="<why>"` in the command.

@@ -249,8 +249,11 @@ command typed in a checkout nor a tool's own subprocess outside a graph rule: `.
 `nvcc`, `ptxas`, `cuobjdump`, `nvdisasm`, `ncu`, `nsys`, `compute-sanitizer`, `cmake`, `make`, `ninja` and the pip installs
 as typed command words, naming the target that does it, and a typed `git worktree add` or `remove`, naming the worktree
 tool that keeps the machine's cap on live worktrees (Blake, 2026-11-27: "a hook rule like the ones that already refuse
-hand-typed toolchain commands" ... "ok"); `GRAPH_OVERRIDE=<why>` on the command is the stated exception.
-The gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same toolchain and install steps in tracked code
+hand-typed toolchain commands" ... "ok"), and a typed `cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install` or
+`nextest`, naming `bazel --heavy -C <dir> -- cargo ...`: heavy work that is no Bazel action (a Rust crate built outside the graph) runs
+through fsla-devtools' `bazel --heavy`, which puts it in the build's slice under the build's memory bound and the quiet lock;
+`GRAPH_OVERRIDE=<why>` on the command is the stated exception.
+The gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same toolchain, cargo and install steps in tracked code
 (a worktree is a typed command's alone, which the hook covers), with no baseline: its
 allowlist is one entry a call site, each citing a graph rule whose action runs the step or one of the clauses below.
 WHAT STAYS OUTSIDE THE GRAPH, and why (the only clauses; a step outside the graph that none of them names moves into a

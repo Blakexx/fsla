@@ -3,3 +3,6 @@
 echo "nvcc ptxas make"
 bazel run //measure/lab:nvcc.lab -- sass
 grep nvcc docs.md
+bazel --heavy -- cargo build
+cargo fmt
+echo "cargo test"

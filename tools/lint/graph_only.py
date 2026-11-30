@@ -9,6 +9,7 @@ or shell step that runs
 - a toolkit or profiler tool: `nvcc`, `ptxas`, `cuobjdump`, `nvdisasm`, `cu++filt`, `ncu`, `nsys`, `compute-sanitizer`;
 - a build tool: `cmake`, `make`, `ninja`;
 - a package install: `pip install`, `uv pip install`, `uv sync`, `uv add`;
+- a cargo build (`cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install`, `nextest`), which the hook refuses too;
 - `pytest`, as a subprocess (`pytest`, `python -m pytest`);
 - or makes a temporary directory by hand (`tempfile.mkdtemp`, `tempfile.TemporaryDirectory`, `mktemp -d`), where a build or a
   compile would stage its files;
@@ -54,6 +55,9 @@ SUBPROCESS_ATTRS = {"run", "Popen", "call", "check_call", "check_output", "getou
 SUBPROCESS_ROOTS = {"subprocess", "os", "asyncio", "sp", "ctx", "actions"}
 #: a tool's own runner: `run(*argv)`, `_run(cmd, timeout)`, `sh(...)`
 RUNNER = re.compile(r"^_?(run|sh|call|capture|execute|exec|popen|check_output|run_tool)\w*$")
+#: the cargo subcommands that compile (the hook's list), and cargo's options that take a value before the subcommand
+CARGO_HEAVY = {"build", "b", "test", "t", "bench", "check", "c", "clippy", "run", "r", "doc", "d", "install", "nextest"}
+CARGO_VALUED = {"-Z", "--config", "--color", "-C"}
 TEMP_DIRS = {"mkdtemp", "TemporaryDirectory"}
 #: a temporary directory is a build directory by its name, or by the file's running a tool beside it
 BUILD_DIR = re.compile(r"build|compile|nvcc|cubin|stag|scratch")
@@ -74,6 +78,20 @@ class Site:
 
 def base(word: str) -> str:
     return word.rsplit("/", 1)[-1]
+
+
+def cargo_build(words: list[str]) -> bool:
+    """Whether a command (its words, the first `cargo`) runs a subcommand that compiles: the first word after the toolchain
+    (`+nightly`) and cargo's own options."""
+    i = 1
+    while i < len(words):
+        if words[i] in CARGO_VALUED:
+            i += 2
+        elif words[i].startswith(("+", "-")):
+            i += 1
+        else:
+            return words[i] in CARGO_HEAVY
+    return False
 
 
 def shell_commands(text: str) -> list[list[str]]:
@@ -115,6 +133,8 @@ def command_tools(words: list[str], depth: int = 0) -> list[str]:
         return []
     if name in TOOLS:
         return [name]
+    if name == "cargo" and cargo_build(words):
+        return ["cargo"]
     if name in ("pytest", "py.test"):
         return ["pytest"]
     if re.fullmatch(r"pip[\d.]*", name) and rest[:1] == ["install"]:
@@ -445,8 +465,9 @@ def judge(sites: list[Site], allowlist) -> list[str]:
 def self_test() -> int:
     failures = []
     bad = {"bad.py": {("nvcc", "compile"), ("ptxas", "shell_form"), ("uv install", "install"), ("pytest", "child"),
-                      ("cuobjdump", "getter"), ("temporary directory", "scratch"), ("ninja", "via_bash")},
-           "bad.sh": {("nvdisasm", "<script>"), ("make", "<script>"), ("mktemp -d", "<script>")},
+                      ("cuobjdump", "getter"), ("temporary directory", "scratch"), ("ninja", "via_bash"), ("cargo", "cargo_test"),
+                      ("cargo", "cargo_toolchain")},
+           "bad.sh": {("nvdisasm", "<script>"), ("make", "<script>"), ("mktemp -d", "<script>"), ("cargo", "<script>")},
            "BUILD.fixture": {("nvcc", "<build>")}}
     for name, expected in bad.items():
         found = {(s.tool, s.where) for s in scan_file(FIXTURES / name, name)}

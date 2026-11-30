@@ -14,3 +14,6 @@ def named():
     subprocess.run(["git", "status"], check=True)
     subprocess.run(["bazel", "run", "//tools:lab", "--", "sass", "nvcc"], check=True)
     subprocess.run("echo nvcc ptxas | cat", shell=True, check=True)
+    subprocess.run(["bazel", "--heavy", "--", "cargo", "build"], check=True)
+    subprocess.run(["cargo", "fmt"], check=True)
+    subprocess.run("echo cargo build", shell=True, check=True)
