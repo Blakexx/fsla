@@ -17,7 +17,7 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
 {"pinned_at": "2e0d3e8077da", "reviewed": true, "sha256": "50576e5c2f5079da", "target": "docs/build-graph.md#checks"}
-{"pinned_at": "76786985e371", "reviewed": true, "sha256": "5219c1e15bef91fb", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "7c87fa518055", "reviewed": true, "sha256": "814705d0ab9ae384", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "ea41dc3944b9b0b8", "target": "docs/build-graph.md#declarations"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "ead06a59406428d1", "target": "docs/build-graph.md#front-door"}
 {"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "7c9e93ca6d3f0ee9", "target": "docs/build-graph.md#gates"}

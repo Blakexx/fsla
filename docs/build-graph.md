@@ -133,7 +133,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   under `__CUDA_ARCH__ == 900` is listed when sm_90a compiles). Only this repository's declared headers are
   prunable: the toolkit, torch's and Python's headers (every `external/` header, a pin moves them all at once: listing them made each unit's list 1.7 MB, now 54 kB) and the pinned C++ toolchain (rule 4) key every compile whole. The action keeps nvcc's
   diagnostics, ptxas's `-v` report among them but its `Compile time =` lines (milliseconds that differ run to run), as
-  `<unit>.ptxas.txt` (the `ptxas_reports` output group); the console shows them without the report's lines. The
+  `<unit>.ptxas.txt` (the `ptxas_reports` output group); a compile that succeeds prints nothing -- the report is read against the notice ledger by the unit's checks, which refuse a notice with no row -- and one that fails shows nvcc's whole stderr. The
   compile's `PWD` is `/proc/self/cwd`, so nvcc's line table names one directory in every sandbox and executor; cudafe++
   is handed the source's execution-root path (`-Xcudafe --orig_src_path_name=`) in place of the resolved absolute one
   nvcc passes, which it hashes into every internal-linkage name (`_INTERNAL_<hash>_`, `_GLOBAL__N__<hash>_`, host stub
