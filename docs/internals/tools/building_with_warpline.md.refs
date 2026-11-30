@@ -13,7 +13,7 @@
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "measure/lab/carry_harness.cuh"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_fold.cu"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "2446033b9584685e", "target": "tools/lab.py::components"}
+{"pinned_at": "576985e4a008", "reviewed": true, "sha256": "0d139c6e80310ede", "target": "tools/lab.py::components"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "8b3c194a579ca23b", "target": "tools/lab.py::unmanifested"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tools/lab_check.py"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "tools/lab_facts.py"}

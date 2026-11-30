@@ -50,6 +50,7 @@ filegroup(
     srcs = [
         "checked.py",
         "lab.py",
+        "lab_headers.py",
         "lab_verified.py",
         "perf_run.py",
         "pipe_counters.py",

@@ -51,6 +51,7 @@ from collections import Counter
 from pathlib import Path
 
 import checked
+import lab_headers
 import lab_verified
 import perf_run
 import pipe_counters
@@ -1128,31 +1129,13 @@ def unverified(name: str, device: dict, results: list[dict]) -> list[str]:
 LIBRARY = ROOT / "csrc" / "fsla" / "src"
 LAB_HEADERS = ROOT / "measure" / "lab"
 BUDGETS = ROOT / "tools" / "budgets"
-#: the library's shared primitives (KERNEL_STANDARDS section 32.6, `common/atoms/*.cuh` and `common/*.cuh`): a header under it is no
-#: kernel's component
-COMMON = "common/"
-_INCLUDE = re.compile(r'^\s*#include\s+"([^"]+\.cuh)"', re.M)
 _ROLE = re.compile(r"\b\w+_role\s*\(")
 
 
 def library_headers(source: str) -> list[str]:
     """The library headers an experiment's `source` compiles, in the order first included: its own includes of the library and
     those of the lab's headers it includes, followed (`carry_harness.cuh` includes the carry's CTA)."""
-    out: list[str] = []
-    seen: set[str] = set()
-
-    def walk(text: str) -> None:
-        for inc in _INCLUDE.findall(text):
-            if inc in seen:
-                continue
-            seen.add(inc)
-            if (LIBRARY / inc).is_file():
-                out.append(inc)
-            elif (LAB_HEADERS / inc).is_file():
-                walk((LAB_HEADERS / inc).read_text())
-
-    walk(source)
-    return out
+    return lab_headers.library_headers(source, LIBRARY, LAB_HEADERS)
 
 
 def composed(source: str) -> list[str]:
@@ -1173,7 +1156,7 @@ def composed(source: str) -> list[str]:
 def components(source: str) -> list[str]:
     """KERNEL_STANDARDS section 19 and #stepped-component: the library headers of a kernel's own (outside `common/`, the shared
     primitives) an experiment's source compiles, which make it a component's PART HARNESS."""
-    return [inc for inc in library_headers(source) if not inc.startswith(COMMON)]
+    return lab_headers.components(source, LIBRARY, LAB_HEADERS)
 
 
 def unmanifested(name: str, source: str, manifests: list[str]) -> list[str]:
