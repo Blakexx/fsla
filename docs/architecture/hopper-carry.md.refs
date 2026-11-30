@@ -7,10 +7,10 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
 {"pinned_at": "435aa5530fca", "reviewed": true, "sha256": "62a2245e2701014d", "target": "docs/KERNEL_STANDARDS.md#s28"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
-{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "b631f658e75d6e9f", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
 {"pinned_at": "907018594c0b", "reviewed": true, "sha256": "da2b0c8b6444a140", "target": "docs/api.md#output"}
-{"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "389cc004da881158", "target": "docs/api.md#simplex"}
+{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "d586f9a109f7fcad", "target": "docs/api.md#simplex"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "282a422e6bcedce4", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}

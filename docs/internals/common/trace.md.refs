@@ -6,7 +6,7 @@
 {"pinned_at": "375359a961f9", "reviewed": true, "sha256": "ca3ed171c493b688", "target": "csrc/fsla/src/common/trace.h::take"}
 {"pinned_at": "375359a961f9", "reviewed": true, "sha256": "", "target": "docs/internals/fsla_api.md"}
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "555ea758fa1a06c0", "target": "docs/internals/tools/coverage.md#warpline-setup"}
-{"pinned_at": "bcd065e103df", "reviewed": true, "sha256": "9f963b868fde4fc1", "target": "docs/internals/tools/floor.md#the-runs"}
+{"pinned_at": "4405470868a4", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "f2a6f018b375", "reviewed": true, "sha256": "", "target": "docs/lab/stamp_cost.md"}
 {"pinned_at": "375359a961f9", "reviewed": true, "sha256": "", "target": "measure/provider.py"}
 {"pinned_at": "375359a961f9", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stamped_variant.py"}

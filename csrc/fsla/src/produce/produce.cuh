@@ -791,7 +791,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
       ops::mbar_init(full + 8 * s, 1);
       ops::mbar_init(empty + 8 * s, kMathThreads);
     }
-  //: the barriers' and live words' stores seen by the copies' proxy before any copy or step
+  //: the barriers', live words' and gain rows' stores seen by the copies' proxy before any copy or step
   ops::async_fence();
   __syncthreads();
   //: the role as a vote: ptxas then knows each role's warps converged and guards no collective in them

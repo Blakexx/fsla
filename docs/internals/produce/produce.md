@@ -64,14 +64,15 @@ leaves the set).
 ## The ring
 
 Stages of a tile's `x` `[128 x 64]`, a job's weights `[256 x 64]` and the gain's 16-row box (`kGainRow`, on a swizzle
-atom's boundary, so its one row lies unswizzled; staged only by write level 0's job, [the gain](#gain)) in bf16, each
+atom's boundary, so its one row lies unswizzled; staged only by write level 0's job and zeroed once a stage at the CTA's
+setup, every job's steps reading it, [the gain](#gain)) in bf16, each
 row one 128-byte line under the 128-byte swizzle, 50 KB a stage, each stage with a FULL barrier (the loader's arrival stating the stage's bytes, which its tensor copies
 complete) and an EMPTY barrier (every math thread's arrival: an arrival under a lane's branch inside the steps' pipeline
 makes the toolkit serialize the steps, C7519). The stages are the `Ring` bytes of the CTA's one `SmemLayout`: it takes
 what the card leaves, so the depth follows the card's budget -- what the bytes hold past the 1,024 of slack that puts the
 first stage on the swizzle atom's boundary, four stages at the one CTA an SM the solve's registers allow on the H100 --
-and degrades smoothly where shared memory is short (R12, R22). The barriers' and live words' stores are fenced to the
-copies' proxy before the CTA's first barrier. <a id="math"></a>A math warpgroup runs each job's projection on the ring,
+and degrades smoothly where shared memory is short (R12, R22). The barriers', the live words' and the gain rows' setup stores are
+fenced to the copies' proxy before the CTA's first barrier, so a copy that later writes a gain row is ordered after them. <a id="math"></a>A math warpgroup runs each job's projection on the ring,
 then the job's solve and epilogue.
 
 <a id="projection"></a>

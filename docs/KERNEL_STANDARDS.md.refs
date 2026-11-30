@@ -15,7 +15,7 @@
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "6b311e0abba2106f", "target": "docs/CONSTITUTION.md#r21"}
 {"pinned_at": "f336aa653549", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
-{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "b631f658e75d6e9f", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "bbcb0e9ae13b5921", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "e03e49cc26ffbc6d", "target": "docs/architecture/hopper-carry.md#no-groups"}
@@ -49,7 +49,6 @@
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "", "target": "docs/setup.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "bcb363fbb3c845d7", "target": "docs/testing.md#the-sanitizer-lane"}
 {"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "hardware"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/floors"}
 {"pinned_at": "56e6db164873", "reviewed": true, "sha256": "", "target": "measure/lab/experiments"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/unit/test_lab_stepped.py"}
 {"pinned_at": "66c79def10e1", "reviewed": true, "sha256": "", "target": "tools/bank_model.py"}

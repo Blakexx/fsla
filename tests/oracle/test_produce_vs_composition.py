@@ -118,3 +118,14 @@ def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha,
             assert bool((rebuilt[zero] == 0).all()), f"{side} level {level}: an exact zero rebuilds to zero"
     logits = torch.einsum("bth,wh->bwt", x.double(), wide.route_W[:, -1].double()) + wide.gain_bias[:, WRITE_GAIN, None]
     torch.testing.assert_close(made.gain.double(), softplus_side_gain(logits), rtol=1e-3, atol=1e-6)
+
+
+@pytest.mark.parametrize("hidden, d_v, words", [(60, 32, "a multiple of 8"), (64, 31, "even and at most 256")])
+def test_the_launch_refuses_a_shape_outside_its_plan_by_name(hidden, d_v, words):
+    """The host half refuses an operand its plan does not admit, naming the bound: a hidden width that is not a 16-byte
+    row stride, an odd value width."""
+    routing = _routings(1.5)["both_sparse"]
+    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=2, d_v=d_v).cuda().eval()
+    x = torch.randn(1, 8, hidden, device="cuda").bfloat16()
+    with torch.no_grad(), pytest.raises(RuntimeError, match=words):
+        launch(x, routing, layer._weights(x))

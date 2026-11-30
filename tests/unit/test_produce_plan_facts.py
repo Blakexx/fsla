@@ -2,7 +2,8 @@
 `produce_forward`): the call hands the kernel integers whose meaning is the C++'s -- the solve's codes (solve.cuh's
 `Activation`), a mask's slot (`row * kMaxLevels + level`), the live counts' size (`kMaxRows * kMaxLevels`) and the rows'
 tile-major grains (common/plan/levels.h) -- and this reads the headers and holds the Python's names equal to them, so a
-plan edit on one side fails here, with no device and no build, rather than as a refused call on a card.
+plan edit on one side fails here, with no device and no build, rather than as a refused call on a card; and the call's
+own refusal of an activation the kernel does not solve, by name.
 
 Symbols: none beyond the headers' names.
 """
@@ -11,6 +12,8 @@ from __future__ import annotations
 import ast
 import re
 from pathlib import Path
+
+import pytest
 
 from fsla.ops import produce
 from fsla.routing import quant
@@ -57,3 +60,12 @@ def test_the_row_grains_are_levels_h_s():
     assert _constant("common/plan/levels.h", "kRowTileTokens") == quant.TILE_TOKENS
     assert _constant("common/plan/levels.h", "kRowBlockDigits") == quant.BLOCK_DIGITS
     assert _constant("common/plan/levels.h", "kRowBlockBytes") == quant.TILE_TOKENS * quant.BLOCK_DIGITS
+
+
+def test_the_call_refuses_an_activation_the_kernel_does_not_solve_by_name():
+    from fsla.routing.types import OpaqueActivation, entmax, softmax, tied
+
+    assert [produce._code(a) for a in (softmax(), entmax(1.5), entmax(2.0))] == [0, 1, 2]
+    assert produce._code(tied()) == produce._TIED
+    with pytest.raises(ValueError, match="solves softmax and entmax at alpha 1.5 and 2"):
+        produce._code(OpaqueActivation())

@@ -126,15 +126,14 @@ A comparison between this library and another is therefore a LAYER comparison: F
 own layer against attention's, because FSLA's number includes the state its capacity buys.
 
 What this line declares (`measure/subjects.py`): the KERNEL level (`entmax_solve`; `entmax_backward`, the solve and its
-backward, the Jacobian action a level-side; `carry_plan`, the carry's planning launch on a carry cell's bundle: the arms the
-library kernels' perf-cell rows run, [`internals/tools/floor.md`](internals/tools/floor.md#the-runs)), the OP level (`prefill`, `layer_op`,
+backward, the Jacobian action a level-side; `carry_plan`, the carry's planning launch on a carry cell's bundle;
+`produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](internals/tools/floor.md#the-runs)), the OP level (`prefill`, `layer_op`,
 and `decode_step` through the engine's decode step) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
-comparison pairs with FlashAttention's decode of one token over its cache). No prefill kernel is built
-(the carry, intra and producer are designed and measured in the lab, [`open-work.md`](open-work.md)), so every subject
-that reaches the prefill refuses by name and is recorded as that entry's failure; a layer arm's fixture builds only what
-the arm reads (`measure/cells/layer.py`'s `Fixture`), so `entmax_solve` sets up with the producer unbuilt and is the
-entry `//measure:session_entmax` times. The flash reference is a layer entry, and until a FSLA layer runs beside it, a
+comparison pairs with FlashAttention's decode of one token over its cache). The prefill's intra is not built
+([`open-work.md`](open-work.md)), so every subject that reaches the prefill refuses by name and is recorded as that entry's failure; a layer arm's fixture builds only what the arm reads
+(`measure/cells/layer.py`'s `Fixture`), so `entmax_solve` sets up without the producer and is the entry
+`//measure:session_entmax` times. The flash reference is a layer entry, and until a FSLA layer runs beside it, a
 session that holds both is two levels measured in one place, not a comparison.
 
 ## The reference
