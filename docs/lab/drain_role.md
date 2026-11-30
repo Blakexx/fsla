@@ -9,9 +9,8 @@ share their read-sparse digits. What does a token cost when a DRAIN ROLE of warp
 memory, adds them, and issues ONE line of f16 pairs -- and what does an f16 line cost by itself? Do value loads on
 the same path add to it?
 
-THE PLAN STATES THE SUM'S WIDTH ACROSS CTAS, f16 or fp32
-([precision.md](../architecture/precision.md)); what the f16 sum gives up in accuracy is
-that page's, not this experiment's.
+THE SUM ACROSS CTAS IS FP32 ([precision.md](../architecture/precision.md)); this experiment's f16 rows price
+the follow-up line, and what an f16 sum would give up in accuracy is not this experiment's.
 
 THE FORM. A CTA an SM.
 - `direct`: 4 warps add a token's 64 channels as 32 f16 pairs, one line, from registers.

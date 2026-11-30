@@ -384,8 +384,7 @@ in the same scale format, and thats what the op uses".
 The prefill's device plan below names the groups and the fold's split; the carry's design is the box the one cost model picks ([`architecture/hopper-carry.md`](architecture/hopper-carry.md#carve)) and each side's execution tile, with no groups.
 
 The op and every kernel under it execute a PLAN their caller supplies (Blake, 2026-11-11): the carve, each side's
-walk of each level -- by its lists, or every digit -- the list groups, the window and the segment, the drain's width
-and its scale's form. A plan field names
+walk of each level -- by its lists, or every digit -- the list groups, the window and the segment. A plan field names
 an ACTION. It never names a property of the data -- dense, sparse, an
 activation, a count of live digits -- and the op's inputs carry none but the
 prefill's `density` (R9), which is no plan field and chooses a layout among exact forms: they carry shapes, dtypes,
