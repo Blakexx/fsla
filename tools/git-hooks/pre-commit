@@ -9,7 +9,7 @@
 # It runs the content checks over the staged diff (fsla_devtools.tripwire: home paths, other people's emails, IPv4
 # addresses, credential formats, provider ids, ledger event ids, the private scratch repository's name): history is
 # public, so a line a public repository must not carry never enters it. The index is the commit's (GIT_INDEX_FILE).
-# The landing gate -- the whole graph less what needs a device (`bazel test //...`, `//:gate`'s checks among it) -- is the
+# The landing gate -- the whole graph less what needs a device (`bazel test --config=gate //...`, `//:gate`'s checks among it) -- is the
 # merge queue's, on each landing's rebased range (docs/build-graph.md#checks).
 #
 # FAILING CLOSED IS THE POINT: no `bazel` refuses the commit rather than letting it through unchecked.
