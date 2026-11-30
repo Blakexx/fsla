@@ -583,9 +583,7 @@ predictive model on top of it built later as its own thing. `tools/lab.py` refus
 kernel -- an experiment that compiles, directly or through the lab's own headers, a library header whose kernel has a
 `tools/budgets/<k>.json`, or that defines more than one role -- that holds no traced row (`untraced`, held by
 `tests/unit/test_lab_stepped.py`), and every
-library kernel has its `tools/coverage.json` entry, owing `floor` where it has no gate, from its first lab row; a family
-whose CTA the library holds and whose launch is still the lab's (the producer; the carry has the library's launch since its op landed, 2026-11-30) has its entry with the library's
-launch, and until then the lab kernel carries the floor's work (`measure/floors/`).
+library kernel has its `tools/coverage.json` entry, owing `floor` where it has no gate, from its first lab row.
 
 <a id="stepped-component"></a>EVERY COMPONENT IS BUILT WARPLINE-NATIVE, IN EVERY KERNEL (Blake, 2026-11-30: "do we apply this to all
 the other kernels, warpline native development? ... yes"). A component's PART HARNESS (§19) carries warpline's stamps behind the compile switch -- a stamped twin of its CTA, the
@@ -708,7 +706,7 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    sanitizer row, the budget and the phase ledger -- a pointer, an exemption with its reason, or an owed entry --
    and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the gate; owed entries
    are the reviewed backlog, printed with their reasons (a new kernel lands owing its budget).
-4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (the merge queue's: the whole graph less what needs a device, `bazel test --config=gate //...`, `//:gate`'s checks among it); the binary gates
+4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (the merge queue's: the whole graph less what needs a device, `bazel test //...`, `//:gate`'s checks among it); the binary gates
    (the SASS gate) after every build; the census is on demand.
 5. A TOOL THAT CANNOT PARSE A UNIT HAS NOT GATED IT. The analyzer is pinned to a release that parses every unit
    (fsla-devtools' `pins/clang_tidy_pin.json`), and a parse error is a gate failure: the distro's clang 14 reported used
