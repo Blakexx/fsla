@@ -19,7 +19,7 @@ re-runs the experiments its rules cite (`docs/KERNEL_STANDARDS.md` §26).
    an input, so nothing measures an experiment its checks refuse). The plain run (`<name>.timed`) checks the GPU is quiet, runs
    the repetitions the kernel's own clocks read (cycles, `%globaltimer` marks: attribution, never a launch's time) and prints
    median, min and max, flagging a result whose samples spread past 5%, and runs each timed row twice untimed, declaring it;
-   a timed row's time is its session's (`bazel build //measure/lab:<name>.session.store`, [below](#timed)); the record's action reads the SASS
+   a timed row's time is its session's (`bazel build //measure/lab:<name>.session`, [below](#timed)); the record's action reads the SASS
    again and REFUSES unless every declared expectation holds, every notice the toolkit printed is allowed by [the ledger](#ledger) (a kernel that spills or keeps a stack frame is the toolkit's own warning) and no kernel holds a
    convergence call nobody declared (the checker's `convergence_call`, as the SASS gate reads it: ptxas's loop-exit
    `CALL.REL.NOINC` and guarded fallbacks are not ones).
@@ -303,14 +303,14 @@ A LAB ROW IS A BUILD (Blake, 2026-11-29: measurements declare their needs like t
 | `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
 | `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters` |
 | `<name>.store`, `<name>.counters.store` | fsla-devtools' store step over `<name>.run`'s and `<name>.counters`' sample directories | the machine's own sandbox, whose results mount is the store's records |
-| `<name>.session.store`, `<name>.null.store` | an experiment with timed rows: fsla-devtools' `device_session` over its session (`<name>.session`) or its null gate (`<name>.null`), measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
+| `<name>.session`, `<name>.null` | an experiment with timed rows: fsla-devtools' `device_session`, its session or its null gate, measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
 
 No row locks the clock (only warpline's sampled layer and an isolation session do) and none declares a quiet host: a row's
 figures are the device's own clocks and counters. A device action resolves to a platform whose need set holds its needs and
 nowhere else -- the router places it on a provider's box at dispatch (fsla-devtools' placement) -- and a machine that serves no
 platform for them refuses the row by name (`no_platform_serves_sm_90a+gpu_exclusive`, the front door naming the machine's
-platforms). On every platform the row's step holds its card's GPU lock, exclusive where its platform asks the card to
-itself, from the worker's entrypoint (`FSLA_GPU_LOCK_HELD=step`: fsla-devtools' README.md#the-one-worker). In its sandbox a row reads the
+platforms). On every platform the row's worker holds its card's GPU lock for the step, exclusive where its needs ask the
+card to itself (fsla-devtools' README.md#the-one-worker); the row takes no lock of its own. In its sandbox a row reads the
 driver's version and the GPU's utilization through the driver's management library (`libnvidia-ml`, which the platform mounts with
 the driver): no `nvidia-smi` is there. Every row action takes the experiment's validation as an input, and each states its timeout
 (the router's `action_timeout_s`: 1200 s timed, 1800 s profiled).
@@ -354,7 +354,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   call of the row's launch, its `reset()` the row's where it states one. The bundle carries the experiment's VERDICT (its
   checks' validation output, `<name>.verdict`), so no session times a binary its checks refuse.
 - THE SESSION (`<name>.session`, its null gate `<name>.null`): every timed row of the experiment, `unlocked` -- the card's own
-  clocks (Blake, 2026-11-27) -- measured only as a DEVICE ACTION (`<name>.session.store`, `<name>.null.store`: fsla-devtools'
+  clocks (Blake, 2026-11-27) -- measured only as a DEVICE ACTION (`<name>.session`, `<name>.null`: fsla-devtools'
   `device_session` on `sm_90a` and `gpu_exclusive`, 1800 s), never a `bazel run`, and stored at its own label,
   `@fsla//measure/lab:<name>.session` (`.null`). The rows of one experiment are compared inside its one session.
 - THE READING: a record's timed rows are read from the session of the record's own commit (`measure/data.py`'s `lab_session`

@@ -59,7 +59,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
 **The action-hook dispatcher** (`.claude/hooks/repo_hooks.py`; KERNEL_STANDARDS `#every-rule-has-a-row`, the `hook` mechanism; the hooks, the manifest and what the dispatcher trusts: [`lint.md`](lint.md#action-hooks)). A rule enforced by a hook holds only in a session that fires it, and a session may start in any checkout, so `init` installs the one generic dispatcher at the user level and `check` has a row that it is current, wired and rooted. The roots it may run code under are the machine-dependent value `workspace.hook_roots` (null: this repository's checkouts and `workspace.worktrees`); `~/.claude/repo_hooks_roots.json` is derived from it on every `init` and never edited (KERNEL_STANDARDS §23.1: one location). `init` does nothing where `~/.claude` is absent.
 
 **`clock --mhz N`** locks the SM clock, reads the driver's clock under the lock, and releases it: the round trip
-the harness makes (`fsla_devtools.locks.clock`, [sm_clock.md](../common/sm_clock.md)). Only after the lock is proven
+a worker makes for an action that declares `gpu_clock_lock` ([sm_clock.md](../common/sm_clock.md)). Only after the lock is proven
 does it write `clock.json`.
 - **Under WSL:** it registers two elevated scheduled tasks, `gpu-lock` and `gpu-unlock`. Each runs a hidden
   `wscript` launcher that calls `nvidia-smi.exe` and exits with its code, and registering them asks for administrator
@@ -106,9 +106,9 @@ Every command runs from whichever python starts it (`dev-env`'s is the environme
 
 **`get`** prints one value, for a person or a shell.
 
-**Running a CPU-heavy command as a build runs** is `python -m fsla_devtools.locks.host [--exclusive] -- <cmd>`: under
-the quiet lock shared (never beside a measurement), niced per `host.nice`, inside the build's slice under
-`host.build_limit` "machine". The graph's front door holds the quiet lock for every build.
+**Running a CPU-heavy command as an action runs** is `python -m fsla_devtools.locks.host [--exclusive] -- <cmd>`:
+under the quiet lock shared (never beside a quiet measurement), niced per `host.nice`, inside the build's slice under
+`host.build_limit` "machine", as every action's worker holds the quiet lock.
 
 **`dev_slice`** (`bazel run //:dev_slice`, fsla-devtools' `build_limit`): under `host.build_limit` "machine", the build's
 slice `fsla-build.slice` written from the machine's budget, the user's systemd manager reloaded and the slice started;

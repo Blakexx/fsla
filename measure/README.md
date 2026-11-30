@@ -23,8 +23,8 @@ STORES.** `entries.bzl` declares one `timing_entry` an arm and a cell (`<arm>_<c
 on every central cell of its kind it takes (`@fsla_cells//:cells.bzl`), each an arm of `provider.py`'s `timed` in this
 tree's bundle (`bundle`: the Python below, the library, the arm tables laid out where `provider.py` reads them), and one
 `diff_side` a surface of `tests/oracle/sides.py` (`side_oracle`, `side_producer`, `side_carry-kernel`) in the sides'
-bundle. `clock` is the clock reader (`provider.py`'s `read_clock`). Each `interleaved_timing` is a session over entries,
-measured and stored by `bazel run` (`bazel run //measure:session_entmax`: the entmax solve on the pinned layer cell),
+bundle. `clock` is the clock reader (`provider.py`'s `read_clock`). Each `device_session` is a session over entries,
+measured and stored by `bazel build`, a device action (`bazel build //measure:session_entmax`: the entmax solve on the pinned layer cell),
 and `memory` is every entry's memory pass. fsla-bench consumes these entries and sides of two commits as bundles
 (docs/measurement.md#bundles). `oracle_tier` is an instrument on the device (`oracle_tier.py`: the oracle battery's
 counts, failed cases and margins), and each `results_store` records a build output or an instrument:
@@ -54,7 +54,7 @@ stopwatch and the GPU and clock locks (`fsla_devtools.timing.session`, `docs/mea
 ordered samples; whether a stored difference is a regression is `bazel run //:results -- verdict`.
 
 ```bash
-bazel run //measure:session_entmax
+bazel build //measure:session_entmax
 bazel build //measure:store_oracle_tier
 ```
 

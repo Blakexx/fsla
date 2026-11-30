@@ -291,20 +291,14 @@ visible, such rows fail rather than skip), so the oracle tier runs `tests/oracle
 additionally at a batch tip (and always when csrc or codegen flags moved); the latency gate and the sanitizer
 lane run on their own cadence, never per-commit. **Never `pytest tests/` unscoped.**
 
-**Every GPU entry point takes the GPU lock itself** — a test tier through a session fixture in `tests/conftest.py`,
-`tools/sanitize_oracle.py`, fsla-devtools' build system for a target that holds the GPU — through `gpu_lock()`
-(`fsla_devtools.locks.gpu`): shared for correctness runs, exclusive for measurement. Invoke them BARE: an external
-`flock` on the lock's path around a self-locking tool deadlocks, and a lint rule in `tools/lint/lint_standards.py`
-refuses one on a command line. A CPU tier runs on the router's workers, opting out of none: each shard's step holds the
-host agent's quiet lock shared beside every other holder (the worker's entrypoint takes it: fsla-devtools'
-README.md#the-one-worker), and its dev config is an input, the locks' keys of the machine's
-(fsla-devtools' README.md#the-local-sandbox), never a path of the checkout. A device tier runs on a card's worker on every provider (the desk's cards, a box, Modal):
-its step's entrypoint takes the host agent's GPU lock of its card beside every other holder, exclusive where its
-platform asks the card to itself, and with it the quiet lock shared, and its dev config is an input, the locks' keys of the
-machine's (fsla-devtools' README.md#the-local-sandbox); on a remote pool's, it is the executor's action, the pool's
-resources hold the device, and it takes no lock. A device tier reads no path of the checkout. It takes the server's GPU
-(`resources:gpu:1`), and each shard of a CPU tier holds the quiet lock shared, as an xdist worker does, so none runs
-beside a measurement.
+**No test takes a lock: its worker enforces its declared needs** (fsla-devtools' README.md#the-one-worker). A CPU
+tier runs on the router's workers, opting out of none: each shard's step holds the machine's quiet lock shared beside
+every other action (the worker's entrypoint takes it), and its dev config is an input, never a path of the checkout. A
+device tier runs on a card's worker on every provider (the desk's cards, a box, Modal): its step's entrypoint takes the
+host agent's GPU lock of its card beside every other holder -- shared for a correctness run, exclusive where its needs
+ask the card to itself (`gpu_exclusive`) -- and the quiet lock shared, so none runs beside a quiet measurement
+(`host_quiet`). `tools/sanitize_oracle.py` is such a test's program, and takes no lock either. A device tier reads no
+path of the checkout.
 
 **A device tier declares what it needs, never where** (`needs`, fsla-devtools' README.md#gpu-routing): the build's
 architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,

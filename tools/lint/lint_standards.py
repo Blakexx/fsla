@@ -531,11 +531,10 @@ def check_docs_mirror() -> list[str]:
     return findings
 
 
-#: "The word `flock` leaves the process": -- every GPU entry point now takes
-#: `fsla_devtools.locks.gpu`'s `gpu_lock()` ITSELF, so no committed doc/script should
-#: ever again tell a reader to wrap a command in an external `flock` on the GPU lock
-#: path (the lock is the files beside it, so the wrapper serializes against nothing;
-#: a binary with no `gpu_lock()` runs under `python -m fsla_devtools.locks.gpu --`).
+#: "The word `flock` leaves the process": -- no GPU program takes a lock: every GPU run is
+#: an action whose worker holds the card's GPU lock for it (fsla-devtools'
+#: README.md#the-one-worker), so no committed doc/script should ever again tell a reader
+#: to wrap a command in an external `flock` on a GPU lock path (it serializes against nothing).
 #: A COMMAND LINE is what this catches -- a line that, once backticks/leading
 #: whitespace are stripped, STARTS with the literal token `flock` naming the GPU lock
 #: path; a PROSE mention is not on a line whose own first token is the command.
@@ -739,9 +738,9 @@ def check_no_bare_flock_on_gpu_lock() -> list[str]:
             if FLOCK_GPU_LOCK_RE.match(line):
                 findings.append(
                     f"K46 'the word flock leaves the process': {path.relative_to(ROOT)}:{idx}: "
-                    f"a command line wraps the GPU lock in an external `flock` -- every GPU "
-                    f"entry point takes `gpu_lock()` itself now (fsla_devtools.locks.gpu); invoke "
-                    f"BARE -- {line.strip()!r}"
+                    f"a command line wraps the GPU lock in an external `flock` -- every GPU run is "
+                    f"an action whose worker holds the card's lock (fsla-devtools' "
+                    f"README.md#the-one-worker) -- {line.strip()!r}"
                 )
     return findings
 

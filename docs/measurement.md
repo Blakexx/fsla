@@ -7,7 +7,7 @@ stored with its provenance at the label of the target that produced it. This doc
 |---|---|---|
 | cells | fsla-devtools' central registry `fsla_devtools.cells` (fsla's reading: `measure/cells/`) | WHAT is measured: an input in one form, named once for every package by its own fields, with its draw, seed and proven regime |
 | subjects | `measure/subjects.py`, `measure/provider.py` (fsla's runner) | WHICH launch is timed on a cell, at which LEVEL, its untimed reset, and which cells this binary cannot run |
-| timing targets | `measure/BUILD.bazel`, `measure/entries.bzl` (fsla-devtools' `bazel/defs.bzl`: `timing_bundle`, `timing_entry`, `interleaved_timing`, `measure_memory`, `diff_side`) | WHAT IS TIMED: each entry an arm on a cell in this tree's bundle, each session or memory pass a run target over entries; each diff side a surface on its cells |
+| timing targets | `measure/BUILD.bazel`, `measure/entries.bzl` (fsla-devtools' `bazel/defs.bzl`: `timing_bundle`, `timing_entry`, `device_session`, `diff_side`) | WHAT IS TIMED: each entry an arm on a cell in this tree's bundle, each session or memory pass a run target over entries; each diff side a surface on its cells |
 | instruments and stores | `measure/BUILD.bazel` (fsla-devtools' `bazel/defs.bzl`: `instrument`, `results_store`) | WHAT IS RECORDED of a build: a build output (the static manifests) or an instrument's JSON (the oracle tier on the device), each a store target that `bazel build` stores through the store step unless the store holds it |
 | bundles | fsla-devtools' `bundle` tag and `exported_entry`, fsla-bench's `measure/` | WHAT fsla-bench RUNS: this package's entries and sides of two commits, each built in its own workspace by its own pins, in the bench's sessions, null gates and diffs |
 | method | fsla-devtools' `fsla_devtools.timing.session` (`interleave`, the session program) | HOW: interleaved call by call, one call at a time, in a fresh random order each rep |
@@ -15,7 +15,7 @@ stored with its provenance at the label of the target that produced it. This doc
 | statistics | fsla-devtools' `fsla_devtools.results.verdict` | whether a difference is real |
 | record | `fsla_devtools.results` (the measurements store) over the data repository, fsla-results | where a number lives afterwards, and which stored samples are a baseline |
 
-fsla times itself with `bazel run //measure:session_entmax` and records its instruments with their store targets
+fsla times itself with `bazel build //measure:session_entmax` and records its instruments with their store targets
 (`bazel build //measure:store_oracle_tier`, `bazel build //measure:store_static_manifest`); fsla-bench consumes this
 package's entries of two commits as BUNDLES -- each commit built in its own workspace by its own pins -- and times them
 beside its attention reference in sessions of the same rules. Every session runs one program
@@ -38,8 +38,10 @@ on. `fsla` and the extension must load from inside the bundle (its `binds`), whi
 
 ## <a id="sessions"></a>The method
 
-A session is a run target (`interleaved_timing`): `bazel run //measure:session_entmax` builds every bundle and starts the
-session program (`fsla_devtools.timing.session`), which measures and stores, and nothing outlives the run. Its entries --
+A session is a device action (`device_session`, fsla-devtools' README.md#timing): `bazel build //measure:session_entmax`
+builds every bundle and runs the session program (`fsla_devtools.timing.session`) on the platform its needs route it
+to (`TIMING_NEEDS`: the timing architecture and the device to itself), and its store step stores the sample; nothing
+outlives the run. Its entries --
 a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `entmax_solve`, `entmax_backward`,
 `layer_prefill`, `layer_op`, `decode_step`, `layer_decode`), fsla-bench's `flash`, or a LAB EXPERIMENT'S TIMED ROW (its
 binary's launch, served to the session, on the lab's cell: [`internals/tools/lab.md#timed`](internals/tools/lab.md#timed)) -- are set up in worker processes, one a bundle, each on the bundle's interpreter
@@ -58,15 +60,14 @@ session and the rest are timed; two stopwatches in one session fail it, and so d
 naming the first refusal.
 
 The session is stored as ONE sample at its own label (`@fsla//measure:session_entmax`): its semantics are what ran --
-each entry's executor, parameters, cells, bundle digest and environment, the rounds, reps and warm-up, the claim, whether
-the clock was locked, and the machine's devices -- and its provenance each bundle's stamp. `-- --no-store` measures and
-keeps `session.json` in the scratch directory (`--scratch DIR` names it, `--store-root DIR` stores elsewhere); a session
-that fails stores nothing and says where its samples were kept.
+each entry's executor, parameters, cells, bundle digest and environment, the rounds, reps and warm-up, the claim, the
+clock it ran at, and the machine's devices -- and its provenance each bundle's stamp and the host it ran on; a session
+that fails stores nothing.
 
-A NULL GATE (`interleaved_timing(null_gate = True)`: fsla-bench's `null_<group>_<arms>`) times a session's entries as
+A NULL GATE (`device_session(null_gate = True)`: fsla-bench's `null_<group>_<arms>`) times a session's entries as
 two copies of each, every copy in a worker of its own (`<owner>#a`, `<owner>#b`), stored at its own label: where the
 per-rep ratios of the two copies put one outside their interquartile range, a worker's bias is found, and the verdict
-reports such a pair `untrusted` and does not judge it. A MEMORY PASS (`measure_memory`, `bazel run //measure:memory`)
+reports such a pair `untrusted` and does not judge it. A MEMORY PASS (`device_session(memory = True)`, `bazel build //measure:memory`)
 takes each entry on each cell alone: the caching allocator's peak over its calls and what it holds outside it, stored at
 its own label (`@fsla//measure:memory`).
 
@@ -74,18 +75,19 @@ Call by call, because the effects measured are the size of this host's clock dri
 the same clock, where blocks let a clock change land between arms and a fixed order charges drift to one arm. A timing
 only compares within the session that interleaved it.
 
-## <a id="preconditions"></a>Preconditions, which the session acquires
+## <a id="preconditions"></a>Preconditions, which the session's worker and program hold
 
-Not a checklist: the session program and the runner's setup do each of these, and no flag skips one.
+Not a checklist: the session's worker (its declared needs, fsla-devtools' README.md#the-one-worker) and the session
+program do each of these, and no flag skips one.
 
 | step | what happens |
 |---|---|
-| GPU lock | the GPU lock exclusive through `gpu_lock()`, for the whole session, its marker inherited by the entry workers, so a self-locking tool an entry starts does not wait on it. An exclusive holder never lowers its priority. The lock's rules are [`testing.md#running-it`](testing.md#running-it)'s. |
-| quiet lock | the quiet lock exclusive, after the GPU ([`build-graph.md#front-door`](build-graph.md#front-door)): it waits for every build phase, and no build runs beside a session. |
-| clock lock | the machine's clock lock (`fsla_devtools.locks.clock`, the dev config's `clock.json`), engaged by its first holder and released by its last, so another process finishing never unlocks it mid-session; proven by the clock reader (`//measure:clock`, this binary's read of the SM clock) before the members set up and after the last call, and a read off the lock fails the session. A host whose dev config declares no lock is refused unless the session's `claim` is `unlocked`, and a host that declares one refuses a session that names no clock reader. Every session target in fsla and fsla-bench claims `unlocked`, so a host that declares a lock locks and proves it and a host that declares none (the rented card's container) is measured unlocked; the semantics say which (`clock`: `locked` or `unlocked`), so a locked and an unlocked session are never one record. |
+| GPU lock | the card's GPU lock exclusive (`gpu_exclusive`), taken by the session's worker for the whole action, before the program starts; the program takes no lock of its own. |
+| quiet lock | the machine's quiet lock, shared as every action holds it, or exclusive where the session needs a quiet host (`host_quiet`): then no other action of ours runs beside it on its machine. |
+| clock | THE CLOCK IT RAN AT IS RECORDED (fsla-devtools' README.md#timing): real-world performance is measured at the card's own clocks (Blake, 2026-11-27), so no session target here locks one; a session that needs a locked clock for isolation work declares `gpu_clock_lock` (at the card's default level, or `clock_mhz`), its worker locks it, and the program proves it with the clock reader (`//measure:clock`, this binary's read of the SM clock) before the members set up and after the last call -- a read off the lock fails the session, and a session claiming `locked` is refused where its worker locked none. The semantics say which (`clock`: `locked` or `unlocked`, `clock_mhz`), so a locked and an unlocked session are never one record. |
 | binary identity | building an arm refuses a binary whose build record marks it an iteration build or that lacks an arm its tree declares, and asks the device for the subject's family stamp, refusing the arm without it: a path or a hash passes against a stale extension, a device-side fact does not. |
 | extension identity | each worker reports the file every module the entry `binds` (`fsla` and the extension) was loaded from, and a file outside the entry's bundle refuses the member: an import path that names another tree (a checkout's venv, another output base) otherwise answers with that tree's kernel while the record carries this tree's commit. |
-| tree identity | every bundle carries its workspace's stamp -- the commit and the sha256 of its uncommitted tracked diff -- and every stored session names each bundle's; a stored number names a commit, so the store refuses a sample whose checkouts carry uncommitted changes (a measured variant is a commit; `--no-store` keeps the run unrecorded, a lab row's unstored sample is its build output), a workspace that stamps no commit is refused, and a status command that fails fails the build. |
+| tree identity | every bundle carries its workspace's stamp -- the commit and the sha256 of its uncommitted tracked diff -- and every stored session names each bundle's; a stored number names a commit, so the store refuses a sample whose checkouts carry uncommitted changes (a measured variant is a commit; a lab row's unstored sample is its build output), a workspace that stamps no commit is refused, and a status command that fails fails the build. |
 
 ## The host a measurement runs on
 
@@ -102,7 +104,7 @@ session on that card follows; sizing a cell to fit is the same arithmetic there.
 * **A row near the card's cap is discarded, never caveated.** Under WSL2 the driver falls back to host memory over PCIe
   when VRAM is exhausted (Blake: "if we measure above the vram size, it spills into system memory and then it is just
   going to be slower"), so such a row times PCIe, not the kernel. Each entry's peak memory is a memory pass's sample
-  (`bazel run //measure:memory`, fsla-bench's `memory_<group>`), read beside its times; to fill a grid, raise the CTA
+  (`bazel build //measure:memory`, fsla-bench's `memory_<group>`), read beside its times; to fill a grid, raise the CTA
   count without raising memory (more heads or batch at a shorter `L`).
 * **A foreign consumer of the GPU inflates every number.** Another context time-slices the card and stretches wall
   time and `clock64` cycles alike (the counter runs while ours is preempted); the clock lock proves the SM clock, not
@@ -220,8 +222,8 @@ MODULE.bazel names it, built by its own pins), its `candidate` the checkout the 
 holds both bundles' entries of its arms (below, [bundles](#bundles)):
 
 ```bash
-bazel run //measure:session_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>    # in fsla-bench
-bazel run //measure:null_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>       # its null gate
+bazel build //measure:session_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>    # in fsla-bench
+bazel build //measure:null_<group>_<arms> --repo_env=FSLA_CANDIDATE=<this checkout>       # its null gate
 ```
 
 Each session interleaves both commits' entries call by call, so the ratio between them is read from one session's
@@ -410,13 +412,13 @@ and a timing only compares within the session that interleaved it.
 | label | writer | the semantics | a sample's output |
 |---|---|---|---|
 | `@fsla//measure:store_static_manifest` | `bazel build //measure:store_static_manifest` (the store step) | the source, the manifest's name (its architecture) and the content digests of the library and warpline's checker | the manifest |
-| `@fsla//measure:session_entmax`, `@fsla_bench//measure:session_<group>_<arms>` (a session's own) | the session program (`bazel run //measure:session_entmax`, fsla-bench's sessions) | every entry's label, executor, parameters, cells, bundle digest and environment, the timing parameters, the claim, the clock's state, the machine's devices | every sample in order with its round, rep and position, each member's status, the seed, the clock reads, each bundle's manifest |
+| `@fsla//measure:session_entmax`, `@fsla_bench//measure:session_<group>_<arms>` (a session's own) | the session program (`bazel build //measure:session_entmax`, fsla-bench's sessions) | every entry's label, executor, parameters, cells, bundle digest and environment, the timing parameters, the claim, the clock's state, the machine's devices | every sample in order with its round, rep and position, each member's status, the seed, the clock reads, each bundle's manifest |
 | `@fsla//measure:memory`, `@fsla_bench//measure:memory_<group>` | the session program's memory pass | every entry's label, executor, parameters, cells, bundle digest and environment, the calls, the machine's devices | each entry's peak memory on each cell |
 | `@fsla_bench//measure:null_<group>_<arms>` | the session program's null gate | the session's semantics, a null gate | the session of the two copies and, per entry and cell, whether they agree |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
 | `@fsla//measure/lab:<experiment>.run` | the row's device actions and the store step (`bazel build //measure/lab:<experiment>.store`, and `.counters.store`) | the experiment, the architecture, the kind, the grid (`blocks`), a variant (`lab_semantics`); the commit, the binary's digest, the toolkit and the device are each sample's provenance | the run's record (the results with their samples and checks, its timed rows' declarations, the kernels, the counters) and its traced rows as parts |
-| `@fsla//measure/lab:<experiment>.session`, `.null` | the session program as a device action (`bazel build //measure/lab:<experiment>.session.store`, `.null.store`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
+| `@fsla//measure/lab:<experiment>.session`, `.null` | the session program as a device action (`bazel build //measure/lab:<experiment>.session`, `.null`) | the session's semantics: every timed row's entry, the lab's cell, the experiment's bundle digest and environment, the timing parameters, `unlocked`, the machine's devices | every sample in order, each member's row (its name, unit and figure's terms) and status; a null gate's agreement |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and

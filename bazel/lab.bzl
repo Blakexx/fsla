@@ -14,7 +14,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary")
 load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "CellInfo", "device_backend", "device_routing", "device_session", "environment", "python_inputs", "store_samples", "timing_bundle", "timing_entry")
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:cuda.bzl", "cuda_unit")
-load("//bazel:defs.bzl", "device_lane", "interleaved_timing", "lab_run", "warpline_root")
+load("//bazel:defs.bzl", "device_lane", "lab_run", "warpline_root")
 
 #: the lab's architecture: the one of this tree (`tools/lab.py`'s `ARCH`), and `lab.cuh`'s `kLabBuild` compute capability (`hardware/registry.py`'s
 #: `cc_of`: x 10, as `__CUDA_ARCH__` reads it)
@@ -331,7 +331,7 @@ def lab_row(name, experiment, src, timed_rows = 0, timeout_s = _TIMED_TIMEOUT_S,
 #: A TIMED ROW'S SESSION (docs/internals/tools/lab.md#timed; the ruling 2026-11-29 "one bare-timing path"): a launch's time is
 #: read by fsla-devtools' timing session alone -- interleaved call by call in a fresh order each rep, behind its barrier, past its
 #: warm-up floor, on its one stopwatch (`cuda_events`) -- never by the lab's own loop. The session is measured as a DEVICE ACTION
-#: (`device_session`) on the timing needs, at the card's own clocks (`unlocked`, the ruling 2026-11-27: a real launch's time),
+#: (`device_session`) on the timing needs, at the card's own clocks (the ruling 2026-11-27: a real launch's time, recorded),
 #: and stored at its own label; its null gate likewise
 _SESSION_TIMEOUT_S = 1800
 
@@ -369,10 +369,9 @@ def lab_session(name, timed_rows):
     """THE EXPERIMENT'S TIMED ROWS AS TIMING ENTRIES (docs/internals/tools/lab.md#timed), every target `manual`: `<name>.bundle`, the
     experiment's binary, its verdict (`<name>.verdict`: the checks' validation output, so nothing times a binary they refuse) and the
     lab's entry executor (`measure/lab/entry.py`) as a timing bundle; `<name>.row<k>`, one entry a timed row
-    (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; `<name>.session` and `<name>.null`, the session over
-    them and its null gate (`unlocked`: the card's own clocks); and `<name>.session.store` and `<name>.null.store`, each a DEVICE
-    ACTION on the timing needs (`_TIMED_NEEDS`) that measures it where the platform holds the device and stores its sample at the
-    session's own label (`@fsla//measure/lab:<name>.session`). Never a `bazel run` session."""
+    (its ordinal `k`, the order `Bench::timed` reaches it), on the lab's cell; and `<name>.session` and `<name>.null`, the
+    session over them and its null gate at the card's own clocks, each a DEVICE ACTION on the timing needs (`_TIMED_NEEDS`), its
+    worker holding the card, storing its sample at its own label (`@fsla//measure/lab:<name>.session`)."""
     #: the experiment's verdict (its checks' validation output): the bundle carries it, so nothing times a binary its checks refuse
     native.filegroup(name = name + ".verdict", srcs = [":" + name], output_group = "_validation", tags = ["manual"])
     timing_bundle(
@@ -395,8 +394,7 @@ def lab_session(name, timed_rows):
         )
         entries.append(":%s.row%d" % (name, k))
     for session, gate in ((".session", False), (".null", True)):
-        interleaved_timing(name = name + session, entries = entries, claim = "unlocked", null_gate = gate, tags = ["manual"])
-        device_session(name = name + session + ".store", session = ":" + name + session, needs = _TIMED_NEEDS, venv = VENV,
+        device_session(name = name + session, entries = entries, null_gate = gate, needs = _TIMED_NEEDS, venv = VENV,
                        timeout_s = _SESSION_TIMEOUT_S)
 
 def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_rows = 0):
@@ -438,8 +436,9 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_
     )
 
     #: THE EXPERIMENT UNDER THE TOOLKIT'S COMPUTE-SANITIZER, a device lane a tool (`bazel test //measure/lab:<name>.<tool>`): one
-    #: repetition of its binary under the graph's compute-sanitizer (pinned with nvcc, the sanitizer lane's) and the GPU lock, its
-    #: grid one CTA under racecheck (its host memory grows with the CTAs it tracks), killed at the test's timeout -- a device
+    #: repetition of its binary under the graph's compute-sanitizer (pinned with nvcc, the sanitizer lane's), its worker holding the
+    #: card's GPU lock, its grid one CTA under racecheck (its host memory grows with the CTAs it tracks), killed at the test's
+    #: timeout -- a device
     #: fault a run cannot place is placed there by kernel, access and source line (the lab compiles `-lineinfo`); never a
     #: commit's suite
     for tool in _SANITIZER_TOOLS:
@@ -448,7 +447,7 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_
             timeout = "long",
             #: the experiment's architecture: the lane runs on an execution platform that has it
             needs = [_ARCH],
-            cmd = ["python3", "-m", "fsla_devtools.locks.gpu", "--", "{compute-sanitizer}", "--tool", tool,
+            cmd = ["{compute-sanitizer}", "--tool", tool,
                    "--error-exitcode", "1", "--show-backtrace", "device", "{%s.%s}" % (name, _ARCH), "--reps", "1"] +
                   (["--blocks", "1"] if tool == "racecheck" else []),
             tools = {
@@ -461,7 +460,7 @@ def lab_experiment(name, src, includes = [], deps = [], kernel_units = 0, timed_
     #: its record (`lab_row`)
     lab_row(name = name, experiment = ":" + name, src = src, timed_rows = timed_rows)
 
-    #: THE EXPERIMENT'S TIMED ROWS: `bazel build //measure/lab:<name>.session.store` times them in a session on a platform its needs
+    #: THE EXPERIMENT'S TIMED ROWS: `bazel build //measure/lab:<name>.session` times them in a session on a platform its needs
     #: route it to and stores the session's sample (`lab_session`)
     if timed_rows:
         lab_session(name = name, timed_rows = timed_rows)

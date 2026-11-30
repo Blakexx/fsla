@@ -158,16 +158,15 @@ it needs the toolchain and no GPU.
 bazel test //:lane     # every test tier: cpu, lab, unit_cuda, oracle, integration
 ```
 
-This is the battery `docs/testing.md` "Running it" names; the session-scoped
-`gpu_lock()` fixture in `tests/conftest.py` serializes GPU-touching runs the
-way it does on every machine. The wall time is
+This is the battery `docs/testing.md` "Running it" names; each device tier's
+worker holds the card's GPU lock for it, as on every machine. The wall time is
 `docs/testing.md`'s.
 
 ## 6. Measure this checkout
 
 ```bash
 bazel build //measure:store_static_manifest
-bazel run //measure:session_entmax
+bazel build //measure:session_entmax
 ```
 
 The first builds the graph's library (whose build runs the SASS gate) and records its static manifests. The session builds the entmax solve's timing entry on its layer cell

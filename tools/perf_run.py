@@ -393,13 +393,12 @@ def static_parts(given: list[str]) -> list[tuple[str, Path]]:
 
 def sample(arm: str, cell: str, out: Path, a) -> int:
     """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
-    the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`, a no-op where the platform holds it) -- and the
-    runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs' files."""
+    the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes no
+    lock) -- and the runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs' files."""
     import shutil
     import tempfile
 
     from fsla_devtools.instrument import lay_out, read_files
-    from fsla_devtools.locks.gpu import gpu_lock
     from fsla_devtools.results import run_id
     from fsla_devtools.results.store_step import write_sample
 
@@ -414,8 +413,7 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
                    "--reps", str(a.reps), "--ncu", str(Path(a.ncu).absolute())] + (["--work", a.work] if a.work else []) + \
                   (["--standard"] if a.standard else [])
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        with gpu_lock(mode="exclusive"):
-            done = subprocess.run(command, env=env, cwd=tree)
+        done = subprocess.run(command, env=env, cwd=tree)
         if done.returncode:
             return done.returncode
         out.mkdir(parents=True, exist_ok=True)

@@ -9,11 +9,10 @@ The gate is `bazel test //:gate` (the merge queue's, on each landing's rebased r
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
 ([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
-(`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a run
-target (`bazel run //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
-entry's bundle and the session's manifest, and the session program it starts holds the GPU, the quiet lock and the
-clock as machine-wide locks, which Bazel cannot do for an action on this machine (the build holds the quiet lock it
-takes). An instrument's record is a build target (`bazel build //measure:store_oracle_tier`,
+(`.github/workflows/lint.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a device
+action (`bazel build //measure:session_entmax`, [`measurement.md`](measurement.md#sessions)): the graph builds every
+entry's bundle and the session's manifest, and its worker holds what the session's needs name -- the card to itself,
+the quiet lock, a clock where one is declared -- for the program it runs, which takes no lock. An instrument's record is a build target (`bazel build //measure:store_oracle_tier`,
 [`measurement.md`](measurement.md#instruments)): an instrument on the device is a device action, routed by its needs,
 and so is a diff over a side on the device ([`measurement.md#the-diffs`](measurement.md#the-diffs)); its store step
 is the one action that writes into the store, in this machine's sandbox, the store's `records/` mounted there (the
@@ -84,11 +83,10 @@ exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
   declares its size (`bazel/cuda.bzl`, [`build.md`](build.md#compile-ledger)) and a device test the GPU
   (`resources:gpu:1`); under `host.build_limit` "machine" every server runs in the systemd slice `fsla-build.slice`,
   started there by the front door, and under "server" a command is refused while another server builds.
-- NO BUILD RUNS BESIDE A MEASUREMENT: a command's build phase holds the quiet lock shared (`fsla_devtools.locks.host`),
-  and a timing session holds it exclusive, after the GPU. A `test` command builds under it, then runs its tests holding
-  none; a `run` command writes its launch script under it (`--script_path`), then runs it holding none. A test or a
-  measurement takes its own locks, as outside the graph: a GPU test under a held quiet lock would deadlock against a
-  measurement, which takes the GPU first.
+- NO ACTION TAKES A LOCK, AND THE FRONT DOOR TAKES NONE: every action's worker takes, on its own machine, every lock
+  its declared needs name (fsla-devtools' README.md#the-one-worker) -- the quiet lock shared by every action and
+  exclusive under `host_quiet`, a card's GPU lock, the clock lock under `gpu_clock_lock` -- so nothing locks a machine
+  an action does not run on.
 - IT HOLDS THE MACHINE'S DISK (`fsla_devtools.disk`, fsla-devtools' README, "The machine's disk"): a `build`, `test`
   or `run` is refused before Bazel starts while the root or, under WSL, the Windows drive WSL's virtual disk lives on
   has less free than `host.free_floor_gb` (30 GiB) -- the refusal names each filesystem, its free space, the floor and
@@ -429,7 +427,7 @@ names one).
     bazel run //tools:<tool> -- <its arguments>                     # a tree tool, in the checkout on its own venv
     bazel run //tools/lint:ratchet -- <lint> --shrink               # a ratchet's baseline, shrunk with its fixes
     bazel run //:docrefs -- accept <doc>                            # a doc's citations pinned, read against their targets
-    bazel run //measure:session_entmax                              # a timing session, measured and stored
+    bazel build //measure:session_entmax                              # a timing session, measured and stored
     bazel build //measure:store_oracle_tier                         # an instrument on the device, run and recorded
     bazel build //measure:store_static_manifest                     # a build output recorded, unless the store holds it
     bazel run //:results -- show|history|latest|verdict|commit      # the measurements store

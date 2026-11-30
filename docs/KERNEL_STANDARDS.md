@@ -192,17 +192,14 @@ are file-header/decl blocks only, prose goes to `docs/internals/` mirroring `csr
 or stop and name the gap; efficiency is correctness.
 
 ## <a id="s11"></a>11. Debugging a device hang or race (recorded 2026-08-26 after a stage burned 2.5 h reasoning blind)
-`cuda-gdb` works on this machine when the process is LAUNCHED under it; ATTACHING (`-p`) is refused by
-Yama `ptrace_scope=1` (a Linux setting, liftable with `sudo sysctl kernel.yama.ptrace_scope=0`).
-Recipe: `<venv>/bin/python -m fsla_devtools.locks.gpu -- cuda-gdb -q --args <venv>/bin/python repro.py` (the GPU
-lock's command form: the lock is the host agent's, held by a connection to it, so a raw `flock` serializes against
-nothing) → `run` → Ctrl-C on a
-hang → `info cuda kernels` / `info cuda warps` / `cuda kernel 0 block (..) thread (..)` / `bt` / `print`.
-`compute-sanitizer --tool synccheck|racecheck|memcheck` (the lane's cells: `bazel test //tests:sanitizer`; a repro of your own, typed under `GRAPH_OVERRIDE`, §14-graph) for barrier misuse, shared-memory hazards and
-addressing (it found the decode pool race). Device `printf` flushes only on kernel completion — useless
-for a hang; a bounded loop + `__trap()` converts a hang into a fault but skips barriers, so prefer the
-debugger. RULE: a hang or a run-to-run-varying miscount is diagnosed with the debugger or the sanitizer
-within the first hour, never by inspection alone; the finding goes in FINDINGS with the debugger's output.
+No GPU program runs by hand (Blake, 2026-11-29): a hang or a race is diagnosed by ACTIONS, each routed by its needs
+and its worker holding the card -- `compute-sanitizer --tool synccheck|racecheck|memcheck` (the lane's cells: `bazel
+test //tests:sanitizer`; an experiment's own, `bazel test //measure/lab:<name>.<tool>`) for barrier misuse,
+shared-memory hazards and addressing (it found the decode pool race), and a traced row (warpline's records,
+`docs/internals/tools/lab.md`) for where each warp stood. Device `printf` flushes only on kernel completion — useless
+for a hang; a bounded loop + `__trap()` converts a hang into a fault but skips barriers, so prefer the sanitizer and
+the trace. RULE: a hang or a run-to-run-varying miscount is diagnosed with the sanitizer or a trace within the first
+hour, never by inspection alone; the finding goes in FINDINGS with its output.
 
 ## <a id="s12"></a>12. Warp collectives and fences (recorded 2026-08-26)
 - NEVER place a warp-collective (`__shfl_sync`, `__ballot_sync`, `ldmatrix`, `__syncwarp`) inside a
@@ -214,10 +211,6 @@ within the first hour, never by inspection alone; the finding goes in FINDINGS w
   that precedes the one-lane counter update; and EVERY lane that reads the data after a one-lane
   counter check executes a fence after the broadcast and before its loads. A leader-only fence covers
   the leader only (the ring hang: seven of eight lanes unordered).
-- Debugging recipe under WSL (cuda-gdb launch mode, attach is refused by Yama): run gdb with a FIFO on
-  stdin (`mkfifo in; cuda-gdb -q --args <venv>/bin/python repro.py < in &`), `echo run > in`, wait for
-  the hang, `kill -INT <gdb pid>`, then `echo 'info cuda kernels' > in`, `info cuda threads`, `bt` —
-  it names the split warp and the PC in one shot.
 
 ## <a id="s13"></a>13. A mechanism's brief carries the WHOLE protocol (recorded 2026-08-26 after the ring's four patches)
 When a synchronization protocol or data-path mechanism changes, the brief restates the ENTIRE mechanism
@@ -269,7 +262,7 @@ graph rule):
   profile etc, we can find the best path forward"; §16 addendum 4 above: a gate that reads profiler counters runs on a host that grants them).
 - (b) MEASUREMENT'S OWN WORKERS AND LOCKS: a measurement session runs its workers and takes the GPU and the clock as
   machine-wide locks, which Bazel cannot give an action: the timing session's program (fsla-devtools'
-  `fsla_devtools.timing.session`, which the run target `bazel run //measure:session_entmax` starts); an instrument on the
+  `fsla_devtools.timing.session`, which the device action `bazel build //measure:session_entmax` runs); an instrument on the
   device and a diff over a side on the device are device actions instead, routed by their needs to a platform that holds
   the device (`fsla_devtools.instrument`, `fsla_devtools.diff.verdict`), their output a build output that a store
   target's store step records (`bazel build //measure:store_oracle_tier`) (Blake, 2026-11-07: "as long as it makes sense for the internal build system to be outside bazel, which i

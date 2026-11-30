@@ -22,11 +22,9 @@ Usage -- the lane is the build graph's, which passes `--sanitizer`, the toolkit'
     bazel test //tests:sanitizer [--test_arg=--tool --test_arg=TOOL ...] [--test_arg=--family --test_arg=FAMILY ...]
         [--test_arg=--timeout --test_arg=SECONDS]
 
-Invoked BARE: this script takes `gpu_lock()` itself, once, for the whole
-run, exactly the way every
-other GPU entry point does -- never wrap it in an external `flock` on the
-lock path, which serializes against nothing (the lock is the files beside it;
-`fsla_devtools.locks.gpu`'s module docstring).
+It takes no lock: the lane is a test action, and its worker holds the card's
+GPU lock (shared: correctness work) and the machine's quiet lock for it
+(fsla-devtools' README.md#the-one-worker).
 
 Exit code is 0 iff every (family, tool) pair is CLEAN or DECLARED. DECLARED is
 the one adjudicated exception, not a skip: the pair still runs and its whole
@@ -48,7 +46,6 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import toolchains
-from fsla_devtools.locks.gpu import gpu_lock
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -303,37 +300,33 @@ def main() -> int:
 
     failures: list = []
     absent: list = []
-    #: a sanitizer run is CORRECTNESS work on the GPU (`mode="shared"`), which
-    #: keeps it apart from a measurement; its CPU is its Bazel server's and the
-    #: build limit's (it runs as the `sanitizer` lane's test)
-    with gpu_lock(mode="shared"):
-        for family in families:
-            for tool in tools:
-                reason = SKIP.get((family, tool))
-                if reason is not None:
-                    print(f"SKIP {family}/{tool}: {reason}")
-                    continue
-                row = _FAMILIES[family]
-                if not row.present:
-                    ok, tail = run_absent(args.python, family, tool, args.timeout)
-                    print(f"{'ABSENT' if ok else 'FAIL'} {family}/{tool}: "
-                          f"{row.kernel} has no implementation on this line -- coverage "
-                          f"owed by the stage that builds it")
-                    if not ok:
-                        print(tail)
-                        failures.append((family, tool))
-                    else:
-                        absent.append((family, tool))
-                    continue
-                print(f"RUN  {family}/{tool} ({row.test}) ...", flush=True)
-                ok, tail = run_one(args.sanitizer, args.python, family, tool, args.timeout)
-                declared = (family, tool) in ASSERTED
-                status = ("DECLARED" if declared else "CLEAN") if ok else "FAIL"
-                print(f"{status} {family}/{tool}")
-                if not ok or declared:
-                    print(tail)
+    for family in families:
+        for tool in tools:
+            reason = SKIP.get((family, tool))
+            if reason is not None:
+                print(f"SKIP {family}/{tool}: {reason}")
+                continue
+            row = _FAMILIES[family]
+            if not row.present:
+                ok, tail = run_absent(args.python, family, tool, args.timeout)
+                print(f"{'ABSENT' if ok else 'FAIL'} {family}/{tool}: "
+                      f"{row.kernel} has no implementation on this line -- coverage "
+                      f"owed by the stage that builds it")
                 if not ok:
+                    print(tail)
                     failures.append((family, tool))
+                else:
+                    absent.append((family, tool))
+                continue
+            print(f"RUN  {family}/{tool} ({row.test}) ...", flush=True)
+            ok, tail = run_one(args.sanitizer, args.python, family, tool, args.timeout)
+            declared = (family, tool) in ASSERTED
+            status = ("DECLARED" if declared else "CLEAN") if ok else "FAIL"
+            print(f"{status} {family}/{tool}")
+            if not ok or declared:
+                print(tail)
+            if not ok:
+                failures.append((family, tool))
 
     if absent:
         print(f"\n{len(absent)} pair(s) ABSENT (the kernel is not built on this line, "

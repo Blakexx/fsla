@@ -35,7 +35,7 @@ kernel:
   (`tools/git-hooks/pre-push`; the queue, its review and its gate are fsla-devtools' `fsla_devtools.merge_queue`).
 
 ## The instruments
-- Perf: `bazel run //measure:session_entmax` (an interleaved timing session, its clock claim `unlocked`, over this tree's timing entries,
+- Perf: `bazel build //measure:session_entmax` (an interleaved timing session, a device action at the card's own clocks, over this tree's timing entries,
   stored; `docs/measurement.md`), `bazel build //measure:store_oracle_tier` (the oracle tier on the device, recorded) and
   `bazel build //measure:store_static_manifest` (the static manifests, recorded); attribution:
   `bazel run //tools:region_ledger -- --csv <ncu SourceCounters> --so <.so> --member <cubin member>

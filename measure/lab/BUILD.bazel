@@ -2,7 +2,7 @@
 read by the graph's disassemblers and checked by the lab's checks as the target's validation (`bazel build //measure/lab:<name>`);
 its ROWS are builds of device actions routed by their needs (`bazel build //measure/lab:<name>.store` measures it on a platform that
 serves them and stores its record in the data repository at `<name>.run`'s label: docs/internals/tools/lab.md#rows), its TIMED ROWS
-are timing entries of a session measured as a device action (`bazel build //measure/lab:<name>.session.store`:
+are timing entries of a session measured as a device action (`bazel build //measure/lab:<name>.session`:
 docs/internals/tools/lab.md#timed), and its run target reads its build (`bazel run //measure/lab:<name>.lab -- sass`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "int_flag", "string_flag", "string_list_flag")

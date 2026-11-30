@@ -153,7 +153,7 @@ def test_a_records_timed_rows_are_its_commits_sessions(tmp_path):
 def test_a_record_with_no_session_of_its_commit_is_refused(tmp_path):
     rec = record(tmp_path, TIMED)
     session(tmp_path, sha="fedcba9876543210")
-    with pytest.raises(SystemExit, match="exp.session.store"):
+    with pytest.raises(SystemExit, match="exp.session"):
         timed_rows(rec, tmp_path)
 
 

@@ -36,12 +36,12 @@ reader (`measure/provider.py`'s `read_clock`, the entry `//measure:clock`) befor
 whose read is off the lock; fsla's runner records the read taken when each arm was built
 (`sm_ghz_at_build`).
 
-THE LOCK SEAM (`fsla_devtools.locks.clock`): how a clock is locked is the HOST's fact and lives
-outside the tree, in the dev config's `clock.json` (`fsla_devtools.config`) -- the target GHz and the lock and unlock
-commands (`nvidia-smi -lgc` as root on Linux; on this Windows host under WSL two elevated
-scheduled tasks a non-admin process may start, `gpu-lock` and `gpu-unlock`). The harness
-locks at start, proves the lock with the device read, unlocks on every exit path, and
-REFUSES a row whose measured clock is off the lock by more than 1%. Without a clock the
+THE LOCK SEAM (fsla-devtools' host agent): how a clock is locked is the HOST's fact and lives
+outside the tree, in the machine's host agent (`nvidia-smi -lgc` as root on Linux; on this Windows host under WSL two
+elevated scheduled tasks a non-admin process may start, `gpu-lock` and `gpu-unlock`) at the dev config's level for the
+card. No program here locks it: an action that needs a locked clock declares the clock lock among its needs, and its
+worker locks the card's clock for the whole action and hands the program the level; the program proves the lock with
+the device read and REFUSES a row whose measured clock is off the lock by more than 1%. Without a clock the
 run is UNLOCKED: rows carry their measured clock, print `UNLOCKED`, and the ledger keeps
 `clock_locked = false`, as it keeps `dirty`. The harness names no operating
 system; `bazel run //:clock -- --mhz N` is the one-time host setup that does: under WSL

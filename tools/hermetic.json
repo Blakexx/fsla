@@ -7,5 +7,19 @@
   "tools": {},
   "opt_outs": {
     "file:bazel/private/lints.bzl": "the editor's compile database (`compile_database`, `//:compile_commands`) runs outside the sandbox, never remotely and never cached, because no hermetic compile_commands.json resolves in clangd (23.1.0 and 14.0.0, tested 2026-11-29, from the checkout and from another working directory): a relative `directory` resolves against clangd's own working directory, never the database's folder, and an entry whose `file` is relative then matches no source (clangd falls back to its generic command), so each entry needs the checkout's absolute path, which a sandboxed or remote action cannot know; a compile_flags.txt resolves against its own folder but is one flag set for every file, and the units mix `-x cuda --cuda-host-only` with `-x c++` and carry per-unit -I and -D. The action reads the generated headers and the CUDA root where the build left them and writes the editor's own paths (`.bazel/bin/compile_commands.json`, which `.clangd` names)"
+  },
+  "runs": {
+    "//:dev_env": "THE CHECKOUT'S VENV: writes the checkout's venv over the graph's environment and wires its git hooks (core.hooksPath) -- the checkout's own files, which no action may write",
+    "//:init": "THE MACHINE'S SETUP: installs the pinned tools outside the graph and the user's hook dispatcher -- the machine's own files",
+    "//:check": "THE MACHINE CHECK: reads the machine's setup (its tools, the host agent, the router, the dev config) and prints its rows; it computes no result",
+    "//:clock": "THE HOST'S CLOCK LOCK SETUP: registers the elevated scheduled tasks (WSL) or prints the sudoers rule that the host agent locks the clock through -- the machine's own configuration; the clock is locked for an action by its worker",
+    "//:show": "THE DEV CONFIG: prints it",
+    "//:get": "THE DEV CONFIG: prints one value",
+    "//:worktree": "A WORKTREE: adds one through the front door's worktree tool and runs its own setup -- the checkout's git state",
+    "//:lock_update": "THE ENVIRONMENT'S LOCK: compiles requirements.in into requirements.lock with the pinned uv -- the checkout's own file",
+    "//:dev_slice": "THE BUILD'S SLICE: writes and starts the user's systemd slice sized from the machine -- the machine's own configuration",
+    "//:results": "THE STORE'S RECORDS: reads the stored records (the index, the dashboard, a verdict); it measures nothing",
+    "kind:_committed_update": "A COMMITTED FILE'S UPDATE (`<name>_update`): writes the generated file the graph's action produced into the checkout -- the checkout's own file",
+    "//tools:review_gate": "THE REVIEW GATE: reviews a staged diff and writes its report into the checkout's review records; it runs no device"
   }
 }

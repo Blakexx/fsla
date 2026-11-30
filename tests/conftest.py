@@ -244,71 +244,11 @@ def poison_torch_memory(request):
 
 
 # -----------------------------------------------------------------------------
-# THE GPU LOCK -- the battery takes it itself; a caller never wraps
-# `pytest` in an external `flock` again (docs/setup.md, docs/testing.md).
+# NO LOCK HERE: a test tier takes none. Its worker's entrypoint holds every lock
+# the tier's declared needs name -- the card's GPU lock (shared, or exclusive
+# under `gpu_exclusive`), the machine's quiet lock (shared) -- for the whole
+# action (fsla-devtools' README.md#the-one-worker).
 # -----------------------------------------------------------------------------
-#
-# Which tests need it: `_POISON_TIERS` above is already the tier/marker split
-# this repo draws between host-side logic (`tests/unit/`) and tests that reach
-# `fsla`'s CUDA kernels (`tests/oracle/`, `tests/integration/`) -- reused here
-# rather than re-derived, since marker coverage alone (the `cuda` marker) is
-# NOT exhaustive: only 6 of 21 files under `tests/oracle/` carry it today, the
-# rest rely on the DIRECTORY being GPU work by convention. So a test takes the
-# lock if its own tier is one of `_POISON_TIERS`, OR it carries the `cuda`
-# marker directly (the `tests/unit/` rows that launch a kernel without living
-# in a GPU tier).
-#
-# The lock itself is SESSION-scoped and lazily acquired: the first GPU test in
-# a run pulls `_gpu_lock_held` into existence, which opens `gpu_lock()` once
-# and holds it for the rest of the pytest process -- so two concurrent
-# batteries on this box serialize against each other (the shared gate), and every
-# GPU test after the first in ONE battery pays no repeated lock/unlock cost.
-def _touches_gpu(request) -> bool:
-    path = str(request.node.fspath)
-    if any(tier in path for tier in _POISON_TIERS):
-        return True
-    return request.node.get_closest_marker("cuda") is not None
-
-
-@pytest.fixture(scope="session")
-def _gpu_lock_held():
-    from fsla_devtools.locks.gpu import gpu_lock
-
-    #: SHARED mode: a pytest battery is correctness
-    #: work (oracle/integration/cuda-marked unit tests), not a measurement --
-    #: it can share the device with another correctness run (up to
-    #: `host.gpu_shared_slots` of them) rather than excluding every other
-    #: GPU-touching tool, which only measured work (`compare`, `ncu`, the
-    #: bench harness) needs.
-    with gpu_lock(mode="shared"):
-        yield
-
-
-#: THE QUIET LOCK, PER PARALLEL PROCESS: an xdist worker (`PYTEST_XDIST_WORKER`,
-#: never the controller) or one of a sharded tier's shards (`--bazel-shard`,
-#: fsla_devtools.graph.pytest_shards) of a CPU tier (no device visible) is CPU-heavy
-#: work, kept from a measurement as a build is (shared); its CPU and memory are the
-#: Bazel server's to schedule and the build limit's to hold. A device tier's process
-#: takes none here: its shared GPU lock holds the quiet lock shared after the GPU
-#: (fsla-devtools' `gpu_lock`), and a quiet hold taken here, before the GPU, would
-#: invert the lock order (the GPU first). A single process takes none.
-@pytest.fixture(scope="session", autouse=True)
-def _quiet_worker(request):
-    worker = os.environ.get("PYTEST_XDIST_WORKER") or request.config.getoption("--bazel-shard", None)
-    if worker is None or os.environ.get("CUDA_VISIBLE_DEVICES") != "":
-        yield
-        return
-    from fsla_devtools.locks import host
-
-    with host.quiet(label=f"pytest-worker:{worker}"):
-        yield
-
-
-@pytest.fixture(autouse=True)
-def _take_gpu_lock(request):
-    if _touches_gpu(request):
-        request.getfixturevalue("_gpu_lock_held")
-    yield
 
 
 # -----------------------------------------------------------------------------

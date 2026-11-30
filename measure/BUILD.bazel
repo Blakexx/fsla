@@ -1,23 +1,21 @@
 """THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS' STORES (docs/measurement.md): each
 entry one arm of `provider.py` on a central cell, in this tree's bundle (`entries.bzl`: every subject on every cell of
-its kind it takes); each diff side one surface of `tests/oracle/sides.py` on its cells; each session one `bazel run`
-that measures its entries interleaved and stores the record; each store one `bazel build` that records a build output
--- an instrument on the device among them, a device action -- through the store step, the one action that writes into
-the store. Another workspace (fsla-bench) consumes this package's entries and sides
+its kind it takes); each diff side one surface of `tests/oracle/sides.py` on its cells; each session one `bazel build`
+of a device action that measures its entries interleaved, its worker holding what its needs name, and stores the record;
+each store one `bazel build` that records a build output -- an instrument on the device among them, a device action --
+through the store step, the one action that writes into the store. Another workspace (fsla-bench) consumes this package's entries and sides
 as a bundle of this commit (fsla-devtools' `bundle` tag), so two commits time in one session.
 
-    bazel run //measure:session_entmax                       # measure and store (at @fsla//measure:session_entmax)
-    bazel run //measure:session_entmax -- --no-store         # measure, keep session.json, store nothing
-    bazel run //measure:memory                               # every entry alone, its peak (at @fsla//measure:memory)
+    bazel build //measure:session_entmax                     # measure and store (at @fsla//measure:session_entmax)
+    bazel build //measure:memory                             # every entry alone, its peak (at @fsla//measure:memory)
     bazel build //measure:store_static_manifest              # the static manifests, recorded at their store's label
     bazel build //measure:store_oracle_tier                  # the oracle tier on a platform its needs route it to, recorded
 """
 
 load(
     "//bazel:defs.bzl",
+    "device_session",
     "instrument",
-    "interleaved_timing",
-    "measure_memory",
     "results_store",
     "timing_bundle",
     "timing_entry",
@@ -98,27 +96,32 @@ timing_entry(
     kind = "clock",
 )
 
-#: `unlocked`: the rented card's container declares no clock lock; a host that declares one still locks and proves it
-interleaved_timing(
+#: WHAT A SESSION NEEDS of its platform (the measurements' rule): the timing architecture and the device to itself; no
+#: clock lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
+TIMING_NEEDS = ["sm_90a", "gpu_exclusive"]
+
+device_session(
     name = "session_entmax",
-    claim = "unlocked",
     clock = ":clock",
     entries = [":" + entry_name("entmax_solve", "layer-alt-entmax1.5-64x64-T2048")],
+    needs = TIMING_NEEDS,
 )
 
 #: THE SORTED SOLVE AT 256 COLUMNS (the producer's Newton form's reference, `docs/lab/newton_row.md`): the production
 #: solve on the 65,536-token, four-head cell whose levels are 256 wide, entmax 1.5 and softmax on each side
-interleaved_timing(
+device_session(
     name = "session_entmax_256",
-    claim = "unlocked",
     clock = ":clock",
     entries = [":" + entry_name("entmax_solve", "layer-alt-entmax1.5-256x256-T65536-h4")],
+    needs = TIMING_NEEDS,
 )
 
 #: EVERY ENTRY ALONE: the caching allocator's peak over its calls and what it holds outside it
-measure_memory(
+device_session(
     name = "memory",
     entries = [":" + name for name in ENTRIES],
+    memory = True,
+    needs = TIMING_NEEDS,
 )
 
 #: THE DIFF SIDES (`entries.bzl`'s `SURFACES`): `side_oracle`, `side_producer`, `side_carry-kernel`, each over the cells its

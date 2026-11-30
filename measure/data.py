@@ -149,7 +149,7 @@ def lab_session(experiment: str, *, commit: str | None = None, data: Path | None
     if not ok:
         raise SystemExit(f"no timing session of {experiment}'s timed rows" + (f" at commit {commit[:12]}" if commit else "")
                          + f" at {store.label} -- its timed rows have not been timed and stored (`bazel build "
-                         f"//measure/lab:{experiment}.session.store`)")
+                         f"//measure/lab:{experiment}.session`)")
     return LabSession(store, ok[0])
 
 

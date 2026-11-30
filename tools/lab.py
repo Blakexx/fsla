@@ -91,11 +91,6 @@ def _pinned():
 #: `@nsight_compute`); empty where the driver runs from `//tools:lab`, which hands no build
 HANDED: dict[str, object] = {}
 
-#: THE MARK of a step that holds the device for its action (fsla-devtools' `device.bzl` `HELD`): on every platform the
-#: worker's entrypoint holds the card's GPU lock for the row's step (`step`, fsla-devtools' README.md#the-one-worker), so
-#: the row takes no lock of its own
-HELD = "FSLA_GPU_LOCK_HELD"
-
 
 def scratch(name: str) -> Path:
     """A scratch directory `name`: the row's action's own (`HANDED["scratch"]`), else the dev config's."""
@@ -1141,7 +1136,7 @@ def untraced(name: str, source: str, device: dict) -> list[str]:
 def declared_timed(device: dict) -> list[dict]:
     """THE TIMED ROWS the run reached (`Bench::timed`, docs/internals/tools/lab.md#timed): each a row's name, unit, the
     figure's divisor, scale and bytes, and whether it resets, in the order reached (a row's ordinal its entry's `row`).
-    Their times are the timing session's (`<name>.session.store`), never this run's."""
+    Their times are the timing session's (`<name>.session`), never this run's."""
     return device.get("_timed", [])
 
 
@@ -1247,25 +1242,23 @@ def timed(name: str, opts) -> int:
     """A ROW'S PLAIN RUN (`<name>.timed`, sm_90a with the device to itself): the inputs, a quiet GPU, the repetitions read
     by the kernel's own clocks under the kill timeout, the outputs' checks, the traced rows' soundness and the TIMED ROWS
     the run reaches (`Bench::timed`: declared, each run twice untimed, their count the BUILD's `--timed-rows`; their times
-    are the timing session's, `<name>.session.store`, never this run's), written into `opts.out` (`TIMED`,
-    `trace/row<i>.json`) under the device -- the platform's, or this machine's GPU lock exclusive (`gpu_lock`, a no-op where
-    the platform holds it). A refusal writes nothing and fails the action."""
-    from fsla_devtools.locks.gpu import gpu_lock
+    are the timing session's, `<name>.session`, never this run's), written into `opts.out` (`TIMED`,
+    `trace/row<i>.json`), its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the
+    row takes no lock). A refusal writes nothing and fails the action."""
     from fsla_devtools.results import run_id
 
     arch, exp = _device_of(name, "timed")
-    with gpu_lock(mode="exclusive"):
-        extra, digests = inputs(name)
-        extra = _grid(extra, opts.blocks)
-        level = quiet()
-        if level > QUIET_PERCENT and not opts.force:
-            print(f"lab: the GPU is {level}% busy before the run; another consumer would inflate every cycle "
-                  "(--//measure/lab:force to measure anyway)")
-            return 1
-        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        device, results = execute(exp.binary, opts.reps, extra, opts.timeout,
-                                  traces=any(e["lab"] == "traces" for e in stated(exp.binary)))
-        driver = driver_version()
+    extra, digests = inputs(name)
+    extra = _grid(extra, opts.blocks)
+    level = quiet()
+    if level > QUIET_PERCENT and not opts.force:
+        print(f"lab: the GPU is {level}% busy before the run; another consumer would inflate every cycle "
+              "(--//measure/lab:force to measure anyway)")
+        return 1
+    run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    device, results = execute(exp.binary, opts.reps, extra, opts.timeout,
+                              traces=any(e["lab"] == "traces" for e in stated(exp.binary)))
+    driver = driver_version()
     report(name, arch, device, results, opts.reps)
     for c in device.get("_checks", []):
         print(f"  {'checked' if c['lab'] == 'check' else 'unchecked'} {c['variant']}: "
@@ -1277,7 +1270,7 @@ def timed(name: str, opts) -> int:
         return 1
     reached = declared_timed(device)
     for row in reached:
-        print(f"  timed row {row['row']}: {row['name']} ({row['unit']}): the timing session's, `{name}.session.store`")
+        print(f"  timed row {row['row']}: {row['name']} ({row['unit']}): the timing session's, `{name}.session`")
     if len(reached) != opts.timed_rows:
         print(f"lab: {name} reaches {len(reached)} timed rows (`Bench::timed`) and its BUILD declares {opts.timed_rows} "
               f"(measure/lab/BUILD.bazel's TIMED_ROWS): its timing session's entries are one a row, so the two agree, "
@@ -1304,12 +1297,10 @@ def timed(name: str, opts) -> int:
 def counted(name: str, opts) -> int:
     """A ROW'S COUNTED ACTION (`<name>.counted`, sm_90a with the device and its counters): the standard counters' profiled
     run (`counters_of`) under the device, written into `opts.out` (`COUNTED`, `profile/launch<i>.run.manifest.json`)."""
-    from fsla_devtools.locks.gpu import gpu_lock
 
     arch, exp = _device_of(name, "counted")
-    with gpu_lock(mode="exclusive"):
-        extra, digests = inputs(name)
-        raw, launches = counters_of(exp.binary, _grid(extra, opts.blocks))
+    extra, digests = inputs(name)
+    raw, launches = counters_of(exp.binary, _grid(extra, opts.blocks))
     opts.out.mkdir(parents=True, exist_ok=True)
     _written(opts.out, "profile/launch", [text for _, _, text in launches], ".run.manifest.json")
     (opts.out / COUNTED).write_text(json.dumps({"arch": arch, "counters": raw, "launches": launches_of(launches),
@@ -1396,7 +1387,6 @@ def counters(name: str, opts) -> int:
     """A COUNTERS ROW (`<name>.counters`, sm_90a with the device and its counters): the profiler's counters per kernel
     (`ncu_counters`) of the metrics the row names (`--//measure/lab:metrics`), under the device, written as a sample
     directory of a record of their own (kind `counters`)."""
-    from fsla_devtools.locks.gpu import gpu_lock
     from fsla_devtools.results import run_id
 
     if not opts.metric:
@@ -1407,10 +1397,9 @@ def counters(name: str, opts) -> int:
     if failures:
         print(f"lab: {name} REFUSED -- its SASS is not what it measures:", *failures, sep="\n  ")
         return 1
-    with gpu_lock(mode="exclusive"):
-        extra, digests = inputs(name)
-        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        found, launches = ncu_counters(exp.binary, opts.metric, extra)
+    extra, digests = inputs(name)
+    run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
+    found, launches = ncu_counters(exp.binary, opts.metric, extra)
     width = max(len(k) for k in found)
     for k, ms in found.items():
         print(f"  {k:<{width}}  " + "  ".join(f"{m} {v:,.0f}" for m, v in ms.items()))

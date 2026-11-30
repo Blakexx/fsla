@@ -24,7 +24,7 @@ TOOLS = {
     "nvdisasm": "`bazel run //measure/lab:<name>.lab -- sass [REGEX] [--full]`, `bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
                  "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
     "ncu": "`bazel build //measure/lab:<name>.counters.store --//measure/lab:metrics=M` (a lab row, a device action)",
-    "nsys": "`bazel build //measure/lab:<name>.store` (a lab row, a device action) or `bazel run //measure:session_entmax` (a declared timing)",
+    "nsys": "`bazel build //measure/lab:<name>.store` (a lab row, a device action) or `bazel build //measure:session_entmax` (a declared timing)",
     "compute-sanitizer": "`bazel test //tests:sanitizer` (the sanitizer lane, which passes the pinned toolkit's own)",
     "cmake": "`bazel run //:library` (the graph builds the extension)",
     "make": "`bazel run //:library` (the graph builds the extension)",

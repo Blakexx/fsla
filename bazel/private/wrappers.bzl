@@ -6,12 +6,11 @@ load(
     "@fsla_devtools//bazel:defs.bzl",
     _checkout_test = "checkout_test",
     _device_lane = "device_lane",
+    _device_session = "device_session",
     _diff_side = "diff_side",
     _docrefs_test = "docrefs_test",
     _hermetic_test = "hermetic_test",
     _instrument = "instrument",
-    _interleaved_timing = "interleaved_timing",
-    _measure_memory = "measure_memory",
     _pytest_tier = "pytest_tier",
     _results_store = "results_store",
     _timing_bundle = "timing_bundle",
@@ -75,14 +74,10 @@ def diff_side(name, **kwargs):
     sides' bundle (`//measure:side_bundle`)."""
     _diff_side(name = name, bundle = Label("//measure:side_bundle"), **kwargs)
 
-def interleaved_timing(name, **kwargs):
-    """An interleaved session over timing entries, or their null gate, stored by `bazel run` at its own label
-    (docs/measurement.md#sessions)."""
-    _interleaved_timing(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
-
-def measure_memory(name, **kwargs):
-    """A memory pass over timing entries, stored by `bazel run` at its own label (docs/measurement.md#sessions)."""
-    _measure_memory(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
+def device_session(name, **kwargs):
+    """An interleaved session over timing entries, its null gate or a memory pass, a device action routed by its needs
+    and stored by its store step at its own label (`bazel build`: docs/measurement.md#sessions)."""
+    _device_session(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
 
 #: a device step's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's
 #: headers, a device tier's and a device instrument's alike
