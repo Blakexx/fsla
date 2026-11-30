@@ -311,8 +311,8 @@ SCALED BLOCK: unit-max rows in a FORM that states its storage type and its signe
 nonnegative at 255 (a routing level, dense or sparse, a zero a zero) -- with the row's max as its fp32 scale. <a id="values"></a>THE
 VALUES `v` ARE RAW BF16, `v_proj`'s output as it is: no scale a token and no unit-max normalization, the precision
 class FlashAttention's values have (the owner, 2026-11-28: "everyone uses bf16 right. lets just be simple and use raw
-bf16"). ONE type holds every scaled block, `fsla.ScaledBlock(data, scale, form, source=None)`
-(`fsla/routing/quant.py`): a routing level-side's rows (form `ROWS`), `ScaledBlock(data, scale, form, width, source=None)` --
+bf16"). ONE type holds every scaled block, `fsla.ScaledBlock(data, scale, form, width, source=None)`
+(`fsla/routing/quant.py`): a routing level-side's rows (form `ROWS`) --
 its `width`-digit rows tile-major ([§2.1](#tile-major)) and `[B, H, T]` scales (head-major), checked for structure (dtype,
 shapes, contiguity, device) and never for values. The form is `fsla.routing.quant`'s `Form`, quantizing into and
 dequantizing out of it written once on it (`ScaledBlock.quantize(x, form)`, `ScaledBlock.dequantized()`), and the factory

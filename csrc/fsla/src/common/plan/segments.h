@@ -48,6 +48,9 @@ inline constexpr int kScaleBytes = sizeof(float);
 inline constexpr int kValueChannelBytes = sizeof(std::uint16_t);
 inline constexpr int kMaskWordBytes = sizeof(std::int32_t);
 inline constexpr int kMaskWordTokens = kMaskWordBytes * CHAR_BIT;
+//: FIXED by the rows' format: a level's rows are tile-major, a token's digits in 16-digit blocks (docs/api.md#tile-major), its
+//: bytes its width rounded up to them
+inline constexpr int kRowBlockDigits = 16;
 
 //: A STEP'S SHAPE: its levels' widths as log2, each side's masked levels (a bit a level) and batch-heads (the read side first: the query side, a whole number of the write side's), and the values' channels
 struct StepShape {
@@ -95,7 +98,8 @@ constexpr std::int64_t operand_bytes(const StepShape& s, std::int64_t windows, i
     std::int64_t token = 0, word = 0;
     for (int l = 0; l < s.levels; ++l) {
       const std::int64_t width = std::int64_t{1} << s.width_bits[l];
-      token += width * kRouteDigitBytes + kScaleBytes;
+      token += (width + kRowBlockDigits - 1) / kRowBlockDigits * kRowBlockDigits * kRouteDigitBytes
+               + kScaleBytes;
       if ((s.masked[side] >> l & 1) != 0) word += width * kMaskWordBytes;
     }
     if (side == kPlanWrite) token += s.value_width * kValueChannelBytes;

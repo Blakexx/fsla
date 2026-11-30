@@ -153,8 +153,10 @@ def _routing(sparse: tuple[str | None, str | None] = ("write", "read"), widths: 
 
 
 def _block_tensors(routes, values):
-    """The rows, scales and values a step holds: the rows (token-major) and the raw values ``[B, T, H, ...]``, the scales ``[B, H, T]``."""
-    return [*routes.read_rows, *routes.write_rows, *routes.scales("read"), *routes.scales("write"), values]
+    """The rows, scales and values a step holds as stored: the rows tile-major ``[B, H, ...]``, the scales ``[B, H, T]``, the raw values
+    ``[B, T, H_w, d_v]``."""
+    return [*(b.data for b in routes.read), *(b.data for b in routes.write), *routes.scales("read"), *routes.scales("write"),
+            values]
 
 
 def test_the_layer_takes_a_policy_a_handle_or_none_and_its_default_is_64_windows_of_every_head():
@@ -187,11 +189,11 @@ def _step(context: SegmentContext, windows: int, window: int = W) -> dict:
 
 def _operands(context: SegmentContext, windows: int, window: int) -> int:
     """A step's projected inputs from the formats, written out: a row digit a byte, a scale an fp32, a mask word an int32
-    of 32 tokens of a digit, a value channel a bf16 (the raw values on the write side)."""
+    of 32 tokens of a digit, a value channel a bf16 (the raw values on the write side); a row's digits its 16-digit blocks'."""
     total = 0
     sides = (context.batch * context.query_heads, context.batch * context.write_heads)
     for side, (masked, heads) in enumerate(zip(context.masked, sides, strict=True)):
-        token = sum(w + 4 for w in context.widths) + (context.value_width * 2 if side == 1 else 0)
+        token = sum(-(-w // 16) * 16 + 4 for w in context.widths) + (context.value_width * 2 if side == 1 else 0)
         word = sum(4 * w for level, w in enumerate(context.widths) if masked >> level & 1)
         total += heads * windows * (token * window + word * (window // 32))
     return total
@@ -310,13 +312,13 @@ def test_a_blocks_weights_produce_exactly_the_whole_produces_rows_of_its_heads_i
 
 def _leaves(bundle, group: int) -> list[tuple[torch.Tensor | None, int, int]]:
     """Every tensor of a ``(routes, values, masks)`` bundle with its head axis and its heads a write head (``group`` on
-    the read side, the query heads'): the rows and values are ``[B, T, H, ...]``, the scales ``[B, H, T]`` (head-major)
-    and the masks ``[B, H_w, words, width]`` (one a (head, level))."""
+    the read side, the query heads'): the rows tile-major ``[B, H, ...]``, the scales ``[B, H, T]`` (head-major), the values
+    ``[B, T, H_w, d_v]`` and the masks ``[B, H_w, words, width]`` (one a (head, level))."""
     routes, values, masks = bundle
     D = routes.topology.D
     tokens = _block_tensors(routes, values)
     per = [group] * D + [1] * D + [group] * D + [1] * D + [1]
-    axes = [2] * 2 * D + [1] * 2 * D + [2]
+    axes = [1] * 2 * D + [1] * 2 * D + [2]
     return ([(t, a, p) for t, a, p in zip(tokens, axes, per, strict=True)]
             + [(m, 1, 1) for head in masks.read for m in head] + [(m, 1, 1) for m in masks.write])
 
