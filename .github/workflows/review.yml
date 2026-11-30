@@ -1,6 +1,11 @@
-# THE AUTOMATED REVIEW of this repository's pull requests: the caller of fsla-devtools' reusable review workflow, which
-# states the review whole (.github/workflows/review.yml there). On `pull_request_target`, so this caller is always the base
-# branch's, and it pins the review by an exact fsla-devtools commit: a pull request never rewrites its own reviewer.
+# THE AUTOMATED REVIEW of this repository's pull requests: the caller of fsla-devtools' reusable review workflow
+# (.github/workflows/review.yml there), pinned by an exact fsla-devtools commit. On `pull_request_target`, so this caller is
+# always the base branch's: a pull request never rewrites its own reviewer. What it holds, there: it reviews only a PR
+# Blake's account opens from a branch of this repository; the PR's head is checked out as files only (never run, built
+# or installed), and the reviewer's tools read that checkout, the repositories it pins and the prompt alone; the review
+# runs on the model the PR's review: label names and weighs the author's "[dispute]" replies; its text is scanned for
+# the job's secrets before anything is posted; it approves only a change with no finding, else posts a comment review
+# carrying every finding (dismissing its own earlier approvals first). The standards it reads are the inputs below.
 name: review
 
 on:
