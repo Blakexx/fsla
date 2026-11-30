@@ -1,4 +1,4 @@
-# THE NIGHTLY REPRODUCIBILITY BUILD (docs/build-graph.md#checks): the gate's build targets built twice on a fresh public
+# THE NIGHTLY REPRODUCIBILITY BUILD (docs/build-graph.md#checks): the gate's targets (`bazel build --config=gate //...`: the whole CPU graph, the gate's own command) built twice on a fresh public
 # runner, each on a fresh output base with no disk or remote cache, and every executed spawn's outputs compared by path
 # and digest (fsla-devtools' `fsla_devtools.graph.repro`): a difference names the mnemonic and the path, and fails the
 # run. Every input of the two builds is public and pinned by the graph (its toolchain, its downloads by digest); the
@@ -29,18 +29,28 @@ jobs:
       # the pinned fsla-devtools, where the stub fetched it (bazel/front_door.py's `devtools`): the repro tool's checkout
       - name: the pinned fsla-devtools checkout the stub fetched
         run: echo "FSLA_DEVTOOLS=$(python3 -c 'import sys; sys.path.insert(0, "bazel"); import front_door; print(front_door.devtools())')" >> "$GITHUB_ENV"
-      - name: build twice, each on a fresh output base with no cache, its executed outputs read before it is deleted
+      # the gate's own command, built and not tested (`bazel build --config=gate //...`), on a fresh output base with no cache; its
+      # executed outputs are read before the output base is deleted: one build's disk at a time
+      - name: build 1 of 2, the gate's targets on a fresh output base with no cache
+        run: >-
+          bazel --output_base="$RUNNER_TEMP/ob1" build --config=gate --disk_cache= --remote_cache= --noremote_accept_cached
+          --execution_log_json_file="$RUNNER_TEMP/exec1.json" //...
+      - name: build 1 of 2, its executed outputs read and its output base deleted
         run: |
-          for n in 1 2; do
-            ob="$RUNNER_TEMP/ob$n"
-            bazel --output_base="$ob" query 'tests(//:gate)' > "$RUNNER_TEMP/targets"
-            bazel --output_base="$ob" build --disk_cache= --remote_cache= --noremote_accept_cached \
-              --execution_log_json_file="$RUNNER_TEMP/exec$n.json" --target_pattern_file="$RUNNER_TEMP/targets"
-            PYTHONPATH="$FSLA_DEVTOOLS" python3 -m fsla_devtools.graph.repro digests "$RUNNER_TEMP/exec$n.json" \
-              "$RUNNER_TEMP/outputs$n.json"
-            bazel --output_base="$ob" clean --expunge
-            rm -f "$RUNNER_TEMP/exec$n.json"
-          done
+          PYTHONPATH="$FSLA_DEVTOOLS" python3 -m fsla_devtools.graph.repro digests "$RUNNER_TEMP/exec1.json" "$RUNNER_TEMP/outputs1.json"
+          bazel --output_base="$RUNNER_TEMP/ob1" clean --expunge
+          rm -f "$RUNNER_TEMP/exec1.json"
+      # the gate's own command, built and not tested (`bazel build --config=gate //...`), on a fresh output base with no cache; its
+      # executed outputs are read before the output base is deleted: one build's disk at a time
+      - name: build 2 of 2, the gate's targets on a fresh output base with no cache
+        run: >-
+          bazel --output_base="$RUNNER_TEMP/ob2" build --config=gate --disk_cache= --remote_cache= --noremote_accept_cached
+          --execution_log_json_file="$RUNNER_TEMP/exec2.json" //...
+      - name: build 2 of 2, its executed outputs read and its output base deleted
+        run: |
+          PYTHONPATH="$FSLA_DEVTOOLS" python3 -m fsla_devtools.graph.repro digests "$RUNNER_TEMP/exec2.json" "$RUNNER_TEMP/outputs2.json"
+          bazel --output_base="$RUNNER_TEMP/ob2" clean --expunge
+          rm -f "$RUNNER_TEMP/exec2.json"
       - name: every executed spawn's outputs, compared by path and digest
         run: >-
           PYTHONPATH="$FSLA_DEVTOOLS" python3 -m fsla_devtools.graph.repro compare
