@@ -148,6 +148,8 @@ def test_the_counters_are_each_kernels_first_launch_from_its_run_manifest(profil
     found, launches = lab.counters_of(Path("x.sm_90a"), ["--blocks", "1"])
     (instruments, args), = profiled_run
     assert instruments[0] == "--profile" and lab.PER_OPCODE in instruments[1] and args == ["--reps", "1", "--blocks", "1"]
+    #: the worker holds the card's clock (the row needs `gpu_clock_lock`): the profiler leaves it as it is
+    assert instruments[1].split(",")[-1] == lab.PROFILE_CLOCK == "clock-control=none"
     mine = found[lab._plain(KERNEL)]
     assert mine["opcodes"] == {"IMAD": 64.0, "EXIT": 1.0}                      # the first launch's, not the second's
     assert UNCOLLECTED in mine["uncollected"] and lab.PER_OPCODE not in mine["uncollected"]

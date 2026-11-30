@@ -250,7 +250,8 @@ def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int)
     env = _env(profiled=True, stamped=False)
     profiled = out / "profiled"
     chosen = standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
-    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join(chosen),
+    #: the row's action needs `gpu_clock_lock`: its worker holds the clock, and the profiler leaves it as it is
+    command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join([*chosen, "clock-control=none"]),
                "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell]
     if subprocess.run(command, env=env).returncode:
         return 1

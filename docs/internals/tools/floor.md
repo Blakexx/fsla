@@ -59,7 +59,7 @@ kernel's run manifests on a perf cell are stored yet: each gate is owed until th
 
 A library kernel's runs on a perf cell are one PERF-CELL ROW, a build of a device action (`bazel/perf_run.bzl`'s `perf_run`:
 `bazel build //measure/floors:<name>.perf_run.store`, declared in `measure/floors/BUILD.bazel`). Its needs are sm_90a with the
-device and its counters (`sm_90a`, `gpu_exclusive`, `gpu_counters`: the measurements' rule), so Bazel routes it to a platform
+device, its counters and its clock held by the worker (`sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock`: the measurements' rule; the profiler leaves the clocks as they are), so Bazel routes it to a platform
 that serves them and the router places it on a provider; a machine that serves none refuses it by name. The action lays out the
 files it is handed as a tree (the library, its stamped variant, the tree's Python) and runs `tools/perf_run.py run <arm> <cell>
 -o DIR` ([`tools/perf_run.py`](../../../tools/perf_run.py)) there with the graph's Nsight Compute, in one session on the card,

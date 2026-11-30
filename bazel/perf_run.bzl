@@ -8,8 +8,9 @@ load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "warpline_root")
 
 #: A PERF-CELL RUN'S NEEDS (the measurements' rule, Blake 2026-11-29): the stamped run's launch edges and the twin's times need the
-#: lab's architecture with the device to itself, its profiled run the counters too -- one session on one card, so one need set
-_PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters"]
+#: lab's architecture with the device to itself, its profiled run the counters and the card's clock held by the worker too (the
+#: profiler leaves the clocks as they are) -- one session on one card, so one need set
+_PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters", "gpu_clock_lock"]
 
 def _tree_entry(f):
     """A file at its path in the row's tree (fsla-devtools' instrument list): the main repository's files alone."""

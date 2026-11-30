@@ -178,10 +178,10 @@ _lab_experiment = rule(
 
 #: A LAB ROW (docs/internals/tools/lab.md#rows): a build of device actions routed by their needs (fsla-devtools' README.md#gpu-routing;
 #: the measurements' rule, Blake 2026-11-29): the timed repetitions and the traced rows' stamps need the lab's architecture with the
-#: device to itself, the profiler's counts add its counters. No row locks the clock (only the sampled layer and isolation sessions
-#: do) and none needs a quiet host: a row's figures are the device's own clocks and counters
+#: device to itself, the profiler's counts add its counters and the card's clock held by the worker (the profiler leaves the
+#: clocks as they are, `tools/lab.py`'s PROFILE_CLOCK); no timed row locks the clock and none needs a quiet host
 TIMED_NEEDS = [_ARCH, "gpu_exclusive"]
-_COUNTED_NEEDS = [_ARCH, "gpu_exclusive", "gpu_counters"]
+_COUNTED_NEEDS = [_ARCH, "gpu_exclusive", "gpu_counters", "gpu_clock_lock"]
 
 #: each action's stated timeout, seconds (the router places a step on a provider whose box outlives it): the timed run's kill
 #: timeout (`--timeout`, 900) and a margin; a profiled run replays every kernel once a counter group

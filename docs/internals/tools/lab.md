@@ -299,14 +299,16 @@ A LAB ROW IS A BUILD (Blake, 2026-11-29: measurements declare their needs like t
 | target | what it is | its needs (`@fsla_devtools//platforms`) |
 |---|---|---|
 | `<name>.timed` | a DEVICE ACTION, `tools/lab.py timed`, THE PLAIN RUN: the inputs, the quiet check, the repetitions the kernel's own clocks read under the kill timeout, the outputs' checks, the traced rows' soundness and the timed rows it reaches (their count the BUILD's, `TIMED_ROWS`: [below](#timed)); its output a directory (`timed.json`, `trace/row<i>.json`) | `sm_90a`, `gpu_exclusive` |
-| `<name>.counted` | a DEVICE ACTION, `tools/lab.py counted`: the standard counters' profiled run ([below](#counters)); its output a directory (`counted.json`, `profile/launch<i>.run.manifest.json`) | `sm_90a`, `gpu_exclusive`, `gpu_counters` |
+| `<name>.counted` | a DEVICE ACTION, `tools/lab.py counted`: the standard counters' profiled run ([below](#counters)); its output a directory (`counted.json`, `profile/launch<i>.run.manifest.json`) | `sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock` |
 | `<name>.run` | an ordinary action, `tools/lab.py sample`: the checks again, the instruction budgets over the counted action's counters (or the written exception, `--//measure/lab:no_counters=HOST`, which drops the counted action), the record body; its output the SAMPLE DIRECTORY at `@fsla//measure/lab:<name>.run` | none: no device |
-| `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters` |
+| `<name>.counters` | a DEVICE ACTION, `tools/lab.py counters`: the metrics `--//measure/lab:metrics` names, per kernel; its output a sample directory of a record of the kind `counters` at the same label | `sm_90a`, `gpu_exclusive`, `gpu_counters`, `gpu_clock_lock` |
 | `<name>.store`, `<name>.counters.store` | fsla-devtools' store step over `<name>.run`'s and `<name>.counters`' sample directories | the machine's own sandbox, whose results mount is the store's records |
 | `<name>.session`, `<name>.null` | an experiment with timed rows: fsla-devtools' `device_session`, its session or its null gate, measured where the platform holds the device and stored at the session's own label ([below](#timed)) | `sm_90a`, `gpu_exclusive`; its store step the machine's own sandbox |
 
-No row locks the clock (only warpline's sampled layer and an isolation session do) and none declares a quiet host: a row's
-figures are the device's own clocks and counters. A device action resolves to a platform whose need set holds its needs and
+A profiled row (`.counted`, `.counters`) needs the card's clock held (`gpu_clock_lock`): its worker locks it, and the
+profiler leaves the clocks as they are (warpline's `clock-control=none`, `tools/lab.py`'s `PROFILE_CLOCK`) -- Nsight
+Compute's own lock is refused where the host lets no process set the clocks. No timed row locks the clock and none declares
+a quiet host: a timed row's figures are the device's own clocks. A device action resolves to a platform whose need set holds its needs and
 nowhere else -- the router places it on a provider's box at dispatch (fsla-devtools' placement) -- and a machine that serves no
 platform for them refuses the row by name (`no_platform_serves_sm_90a+gpu_exclusive`, the front door naming the machine's
 platforms). On every platform the row's worker holds its card's GPU lock for the step, exclusive where its needs ask the

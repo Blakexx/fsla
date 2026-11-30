@@ -1038,6 +1038,12 @@ def warpline_run(instruments: list[str], binary: Path, args: list[str], timeout:
     return out, stdout
 
 
+#: THE PROFILED RUN'S CLOCK: the profiler leaves the clocks as they are (warpline's `clock-control=none`): the row's
+#: action needs `gpu_clock_lock`, so its worker holds the card's clock for it, and the profiler's own lock is refused
+#: where the host lets no process set the clocks
+PROFILE_CLOCK = "clock-control=none"
+
+
 def profiled(binary: Path, metrics: list[str], args: list[str]) -> list[tuple[str, int, str]]:
     """THE PROFILED RUN: the experiment under `warpline run --profile <metrics>` (every launch after its set-up is in its
     region, `lab.cuh`'s `Bench`), and every launch's run manifest: `(kernel name, its ordinal among the kernel's launches,
@@ -1045,7 +1051,8 @@ def profiled(binary: Path, metrics: list[str], args: list[str]) -> list[tuple[st
     (`Bench::traces`) runs under `--stamps` too, the records its traced rows write unread here. The run's directory is
     removed once they are read."""
     traces = any(e["lab"] == "traces" for e in stated(binary))
-    out, _ = warpline_run(["--profile", ",".join(metrics), *(["--stamps"] if traces else [])], binary, args, None)
+    out, _ = warpline_run(["--profile", ",".join([*metrics, PROFILE_CLOCK]), *(["--stamps"] if traces else [])], binary,
+                          args, None)
     env = {**os.environ, "PYTHONPATH": _dev_config().warpline_python()}
     found = [(kernel, launch, path.read_text())
              for kernel, launch, path in perf_run.write_manifests(out, out / "manifests", env)]
