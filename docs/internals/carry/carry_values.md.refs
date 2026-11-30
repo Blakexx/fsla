@@ -1,0 +1,8 @@
+{"python": "3.11"}
+{"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_values.cuh"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "43e41074a9b1d095", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "d0265f037c062efd", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "aff92ec0c13b3bb1", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "d3c6630e5326fff2", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fetch.md"}
+{"pinned_at": "19d2b0b0e71b", "reviewed": true, "sha256": "", "target": "docs/lab/value_fetch.md"}

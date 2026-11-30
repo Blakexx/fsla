@@ -1,0 +1,12 @@
+{"python": "3.11"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/state_page.cuh"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "", "target": "docs/internals/common/state_page.md"}
+{"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "c5a11a42f0c720af", "target": "docs/internals/state.md#dense-state"}
+{"pinned_at": "47ac193fb1d9", "reviewed": true, "sha256": "16bcbe775870f28d", "target": "docs/internals/state.md#int8-state"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
+{"pinned_at": "6f8adb55eee3", "reviewed": true, "sha256": "", "target": "fsla/ops/paging.py"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "1c67bc67c1dec03c", "target": "fsla/ops/paging.py::PageLayout"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "4ebfc5b2894a7468", "target": "fsla/ops/paging.py::_refuse_ragged"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "fd3bc92d8e3ddab1", "target": "fsla/ops/paging.py::decode_pages"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "48d4d17233f2563a", "target": "fsla/ops/paging.py::from_split_planes"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "e989cce8d346e821", "target": "fsla/ops/paging.py::to_split_planes"}

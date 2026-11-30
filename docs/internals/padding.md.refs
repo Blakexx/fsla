@@ -1,0 +1,23 @@
+{"python": "3.11"}
+{"pinned_at": "f626154c8bb5", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
+{"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/decode_launch.md"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "019b5791ba83203b", "target": "docs/internals/engine/rules.md#carve"}
+{"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "", "target": "docs/internals/hardware/registry.md"}
+{"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "5f789b4842f117a8", "target": "docs/internals/hardware/registry.md#parts"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "488d9277bac934f9", "target": "docs/internals/state.md#binding"}
+{"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "dab660e6e105", "reviewed": true, "sha256": "21ff4b5aaf1ceb57", "target": "fsla/_state.py::MIN_LEVEL_WIDTH"}
+{"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "32ecf972cc5f91d9", "target": "fsla/_state.py::StateFormat"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "787e67e085de4273", "target": "fsla/layer.py::FSLA"}
+{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "1b7b296e7cab8782", "target": "fsla/ops/decode.py::step"}
+{"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "12dc8c099b4857b7", "target": "fsla/ops/intra.py::VALUE_WIDTH"}
+{"pinned_at": "19f7980413d5", "reviewed": true, "sha256": "023c1de3edb4deae", "target": "fsla/ops/intra.py::intra_forward"}
+{"pinned_at": "77ac11704996", "reviewed": true, "sha256": "1093cb498e7cffa2", "target": "fsla/ops/intra.py::reads"}
+{"pinned_at": "c69361c8f8d8", "reviewed": true, "sha256": "", "target": "fsla/ops/padding.py"}
+{"pinned_at": "c69361c8f8d8", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
+{"pinned_at": "433e64609493", "reviewed": true, "sha256": "37853d9c54be8762", "target": "fsla/ops/produce.py::_decode_descriptor"}
+{"pinned_at": "c69361c8f8d8", "reviewed": true, "sha256": "b256a61517151e75", "target": "fsla/routing/topology.py::padded_level_width"}
+{"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "", "target": "hardware/kernels/decode/parts/call.json"}
+{"pinned_at": "652fcc4ff90e", "reviewed": true, "sha256": "", "target": "hardware/kernels/prefill/parts"}
+{"pinned_at": "c69361c8f8d8", "reviewed": true, "sha256": "", "target": "tests/oracle/test_padding_seam.py"}
+{"pinned_at": "c69361c8f8d8", "reviewed": true, "sha256": "", "target": "tests/unit/test_api_contract.py"}

@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/projection_tile.run/20261128T054809Z-812849-2c3bf2e7/output.json"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/projection_tile.cu"}

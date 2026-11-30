@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan/prefill_launch.h"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "b5dbcf0d6cd6ebca", "target": "docs/internals/common/plan/prefill_launch.md#window"}
+{"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/segments.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "acbbb85d00299608", "target": "fsla/ops/window.py::window_of"}

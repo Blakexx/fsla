@@ -1,0 +1,19 @@
+{"python": "3.11"}
+{"pinned_at": "435aa5530fca", "reviewed": true, "sha256": "62a2245e2701014d", "target": "docs/KERNEL_STANDARDS.md#s28"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "534ea75f04ac54eb", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "607f821dab32", "reviewed": true, "sha256": "606da2f38d5d00d1", "target": "docs/internals/common/trace.md#the-stamped-variant"}
+{"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode_floor.md"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "docs/internals/tools/coverage.md"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "555ea758fa1a06c0", "target": "docs/internals/tools/coverage.md#warpline-setup"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "dd2a5e4225228eff", "target": "docs/internals/tools/floor.md#the-obligation"}
+{"pinned_at": "607f821dab32", "reviewed": true, "sha256": "51815154409a9b65", "target": "docs/internals/tools/floor.md#the-stored-record"}
+{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "c13b9c1ebd5da3c5", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "measure/floors"}
+{"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "measure/floors/decode_step_work.py"}
+{"pinned_at": "375359a961f9", "reviewed": true, "sha256": "8b881f19c623b6cb", "target": "measure/provider.py::timed"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "154bc88464d9daee", "target": "measure/subjects.py::entmax_backward"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "tests/unit/test_floor_gate.py"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "tools/coverage.json::floor"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}
+{"pinned_at": "2d22803e89a2", "reviewed": true, "sha256": "", "target": "tools/perf_run.py"}
+{"pinned_at": "14af099c69c9", "reviewed": true, "sha256": "2a66fdff04a018ee", "target": "tools/perf_run.py::write_manifests"}

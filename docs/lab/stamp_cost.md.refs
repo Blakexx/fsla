@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json"}
+{"pinned_at": "e49f3661d769", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "e49f3661d769", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/stamp_cost.cu"}

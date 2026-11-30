@@ -1,0 +1,15 @@
+{"python": "3.11"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/api.md"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "3d8d90ffc7f120cf", "target": "docs/api.md#grouped-queries"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "f6672571572fb4e8", "target": "docs/internals/engine/engine.md#the-profiler-range"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "7e547003e33c6a58", "target": "docs/internals/engine/prefill_call.md#the-seam"}
+{"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "c5a11a42f0c720af", "target": "docs/internals/state.md#dense-state"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "787e67e085de4273", "target": "fsla/__init__.py::FSLA"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "e80d13c27ca3ba1a", "target": "fsla/__init__.py::prefill"}
+{"pinned_at": "e7b06cc8e87c", "reviewed": true, "sha256": "cea639bb8ef2a306", "target": "fsla/__init__.py::segment_plan"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "fsla/engine/prefill_call.py"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "e028cb204e25ae12", "target": "fsla/ops/prefill.py::prefill"}
+{"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "97b9bef004234e2d", "target": "fsla/ops/prefill.py::readout"}
+{"pinned_at": "09ff4850f503", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}

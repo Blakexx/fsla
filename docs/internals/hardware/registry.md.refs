@@ -1,0 +1,27 @@
+{"python": "3.11"}
+{"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "17ca35f2713d881b", "target": "docs/api.md#batch-heads"}
+{"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "5fbf774333fa4bd2", "target": "docs/api.md#l2-fetch-grain"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/arms_gen.md"}
+{"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "6c83d5225d79a87e", "target": "docs/internals/common/plan/planner.md#the-contract-check"}
+{"pinned_at": "c5a1a00b59fb", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}
+{"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/rules.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/window.md"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "2243c78db42c277a", "target": "docs/internals/decode/decode.md#offsets"}
+{"pinned_at": "d58ac8793f37", "reviewed": true, "sha256": "4b5eb51f969d51fb", "target": "docs/internals/entmax/entmax.md#the-contract"}
+{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "46f2e391c1aa41af", "target": "docs/internals/hardware/registry.md#probe"}
+{"pinned_at": "bc0c883570c3", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
+{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/lab/device_probe.md"}
+{"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "32ecf972cc5f91d9", "target": "fsla/_state.py::StateFormat"}
+{"pinned_at": "654ed864a9db", "reviewed": true, "sha256": "73dcbf5766f48f0f", "target": "fsla/ops/_ext.py::not_built"}
+{"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "96194a912caa7fde", "target": "fsla/ops/descriptor.py::descriptor"}
+{"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}
+{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
+{"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware/registry.py"}
+{"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
+{"pinned_at": "7acb055d635d", "reviewed": true, "sha256": "", "target": "tests/unit/test_narrowed_contract.py"}
+{"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "tools/supported.py"}

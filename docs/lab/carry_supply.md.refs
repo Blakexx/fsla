@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
+{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "d0265f037c062efd", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "9abe63272867", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}
+{"pinned_at": "9abe63272867", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_supply.cu"}

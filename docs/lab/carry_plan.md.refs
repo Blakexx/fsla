@@ -1,0 +1,10 @@
+{"python": "3.11"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
+{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "264a0951a71ac785", "target": "docs/internals/carry_plan/carry_plan.md#writers"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_kernel.md"}
+{"pinned_at": "cbf1e6a851a6", "reviewed": true, "sha256": "534ea75f04ac54eb", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "234394aead10bb40", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/lab/carry_carve.md"}
+{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/desk.py"}
+{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_plan.cu"}

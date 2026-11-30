@@ -1,0 +1,21 @@
+{"python": "3.11"}
+{"pinned_at": "f4ba0833cdfb", "reviewed": true, "sha256": "19dbd8e7a1350973", "target": "docs/KERNEL_STANDARDS.md#s29"}
+{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "2c4f88a0c8f1537f", "target": "docs/internals/carry/carry_read.md#budget"}
+{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "d0265f037c062efd", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "cbf1e6a851a6", "reviewed": true, "sha256": "534ea75f04ac54eb", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "c32347e0d116d543", "target": "docs/internals/common/hardware.md#shared"}
+{"pinned_at": "16dbd09c76d7", "reviewed": true, "sha256": "645d24f65b7c83c3", "target": "docs/internals/common/hardware.md#sources"}
+{"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "8ebbde9e28a4f7af", "target": "docs/internals/decode/decode_kernel.md#sass-read"}
+{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "7c458fc2318bef8d", "target": "docs/internals/produce/produce.md#gain"}
+{"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "ed374369a133280d", "target": "docs/internals/produce/produce.md#projection"}
+{"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "808e4f1cd6355340", "target": "docs/internals/tools/life_ranges.md#budget"}
+{"pinned_at": "16dbd09c76d7", "reviewed": true, "sha256": "", "target": "docs/internals/tools/pipe_counters.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/add_rate.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/load_rate.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/reg_five.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/reg_trade.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/state_move.md"}
+{"pinned_at": "2fbe79f9c1c3", "reviewed": true, "sha256": "", "target": "docs/lab/value_gather.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
+{"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "", "target": "tools/region_ledger.py"}

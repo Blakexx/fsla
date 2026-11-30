@@ -1,0 +1,8 @@
+{"python": "3.11"}
+{"pinned_at": "913ba49e5ac3", "reviewed": true, "sha256": "88e9df878060d395", "target": "csrc/fsla/src/common/select.cu::card_of"}
+{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "2c539a762a337655", "target": "csrc/fsla/src/common/select.cu::current_card"}
+{"pinned_at": "b711fc6111c0", "reviewed": true, "sha256": "508f446e7cc4a87d", "target": "docs/KERNEL_STANDARDS.md#s8"}
+{"pinned_at": "913ba49e5ac3", "reviewed": true, "sha256": "484df67a600b4d04", "target": "docs/internals/common/arch_runtime.md#check-arch-table"}
+{"pinned_at": "07d120f28493", "reviewed": true, "sha256": "d95827705a80aedd", "target": "docs/internals/common/hardware.md#builds"}
+{"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/environment.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "ee911382ffcd64b9", "target": "hardware/registry.py::builds_header"}

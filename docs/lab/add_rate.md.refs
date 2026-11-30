@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json"}
+{"pinned_at": "8e13cdf43aaf", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "8e13cdf43aaf", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
+{"pinned_at": "8e13cdf43aaf", "reviewed": true, "sha256": "", "target": "docs/lab/drain_role.md"}
+{"pinned_at": "15ee21ec1cc3", "reviewed": true, "sha256": "", "target": "docs/lab/slot_sum.md"}
+{"pinned_at": "8e13cdf43aaf", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/add_rate.cu"}

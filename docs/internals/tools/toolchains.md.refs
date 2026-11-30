@@ -1,0 +1,10 @@
+{"python": "3.11"}
+{"pinned_at": "41bdfae40bd7", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
+{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "0767b769612440c0", "target": "docs/bringup.md#changing-the-toolchain"}
+{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "fsla_cu13/_build_config.py"}
+{"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "tools/ratify.py"}
+{"pinned_at": "f352b58b8cb7", "reviewed": true, "sha256": "", "target": "tools/sanitize_oracle.py"}
+{"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "tools/supported.py"}
+{"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "tools/toolchains.py"}
+{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "da78031aa8bb596b", "target": "tools/toolchains.py::pinned"}
+{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "aff66eea16fe22e8", "target": "tools/toolchains.py::rule1"}

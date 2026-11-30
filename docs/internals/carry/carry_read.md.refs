@@ -1,0 +1,25 @@
+{"python": "3.11"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_read.cuh"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "0dc8878c9042c49a", "target": "csrc/fsla/src/carry/carry_read.cuh::read_adds"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "91469dcca9f8ad28", "target": "csrc/fsla/src/carry/carry_read.cuh::read_expand"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "f2a9a1d4329ef397", "target": "csrc/fsla/src/carry/carry_read.cuh::read_issue"}
+{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "6554ba8d94e3e129", "target": "csrc/fsla/src/carry/carry_read.cuh::read_role"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "98a22eefb3867d4e", "target": "csrc/fsla/src/carry/carry_read.cuh::read_slot"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "441f4ae91fc243e9", "target": "csrc/fsla/src/carry/carry_read.cuh::read_tile_of"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "bf95686ca8dcff12", "target": "csrc/fsla/src/carry/carry_read.cuh::read_windows"}
+{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "cbf55a4b2adacce9", "target": "csrc/fsla/src/carry/carry_read.cuh::refuse_f16_line_not_built"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "054d022da35b0336", "target": "csrc/fsla/src/carry/carry_read.cuh::staged_at"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "79543f276c16b265", "target": "docs/architecture/hopper-carry.md#no-ping-pong"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "4b6c61aae22129f6", "target": "docs/architecture/hopper-carry.md#output-adds"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "09e9767030b41c50", "target": "docs/architecture/hopper-carry.md#readout-form"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "538bf1bff8e32ba0", "target": "docs/internals/carry/carry_entry.md#prologue"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "c71664abf3bfbb08", "target": "docs/internals/carry/carry_fold.md#expand"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "3416b91017277c47", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "03daa2aea757e4f8", "target": "docs/internals/carry/carry_form.md#access"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "de1c144f2b0dd6b2", "target": "docs/internals/carry/carry_form.md#slots"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
+{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "3ce09341b49d44d8", "target": "docs/internals/carry/carry_read.md#access"}
+{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "fa37004ebd45fa5e", "target": "docs/internals/carry/carry_read.md#adds"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "aff92ec0c13b3bb1", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_read.md"}

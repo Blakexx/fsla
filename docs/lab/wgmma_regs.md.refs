@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_regs.run/20261111T043956Z-24f3e960/output.json"}
+{"pinned_at": "586891ed2964", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "26774ad1f6d5", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_rate.md"}
+{"pinned_at": "586891ed2964", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/wgmma_regs.cu"}

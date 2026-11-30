@@ -467,7 +467,6 @@ docrefs_test(
         "docs/internals/fsla_api",
     ],
     data = "@fsla_data//:root",
-    lock = "docs/references.lock.json",
     mirrors = {
         "docs/internals/": "csrc/fsla/src/",
         "docs/internals/fsla_api": "csrc/fsla/fsla_api",

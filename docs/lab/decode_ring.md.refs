@@ -1,0 +1,9 @@
+{"python": "3.11"}
+{"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/decode_ring.run/20261128T100741Z-556521-1c50af33/output.json"}
+{"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json"}
+{"pinned_at": "3db2b4458ea1", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/tma_box.run/20261128T034956Z-802475-98afad64/output.json"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "234394aead10bb40", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "docs/lab/clock_time.md"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "docs/lab/gather_rate.md"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/decode_ring.cu"}

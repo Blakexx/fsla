@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "80460d637eab7509", "target": "docs/internals/carry/carry_form.md#share"}
+{"pinned_at": "ba1d3fbadb0f", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
+{"pinned_at": "ba1d3fbadb0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "ba1d3fbadb0f", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/carry_skeleton.cu"}

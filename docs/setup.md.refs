@@ -1,0 +1,11 @@
+{"python": "3.11"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "csrc"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
+{"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "7c9e93ca6d3f0ee9", "target": "docs/build-graph.md#gates"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "docs/build.md"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"}
+{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "e1195741e68167f9", "target": "docs/internals/tools/dev.md#action-hooks"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev_config.md"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
+{"pinned_at": "39592acc661e", "reviewed": true, "sha256": "", "target": "tools/dev.py"}
+{"pinned_at": "414fcac1de61", "reviewed": true, "sha256": "f64e871376d582b0", "target": "tools/dev.py::DEV_TOOLS"}

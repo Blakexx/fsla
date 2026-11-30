@@ -229,7 +229,7 @@ A document nothing checks is a document that drifts. These run in the gate (the 
 ([`internals/tools/lint.md`](internals/tools/lint.md)):
 
 - **The doc references (`//:docrefs`)**: every citation a doc makes of the tree is pinned to its target's content in
-  `docs/references.lock.json`; a new citation is read and accepted, and a commit that changes a cited target re-reads
+  the lock beside it (`<doc>.refs`); a new citation is read and accepted, and a commit that changes a cited target re-reads
   its citations and re-pins them in the same commit: the gate fails on any pending, unread or broken reference. The
   checker is fsla-devtools' `fsla_devtools.docrefs`. A reference is, outside fenced code blocks: a possessive (a path in
   code font, `'s`, a name in code font: that name's primitive in the file); a dotted name in code font under one of the

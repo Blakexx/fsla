@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "8b3c6e3ede2f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/sm_clock.cu"}
+{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "2d6560f8d153edc6", "target": "csrc/fsla/src/common/sm_clock.cu::sm_clock_ghz"}
+{"pinned_at": "8b3c6e3ede2f", "reviewed": true, "sha256": "", "target": "measure/provider.py"}
+{"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "d5c859198a804f6b", "target": "measure/provider.py::read_clock"}

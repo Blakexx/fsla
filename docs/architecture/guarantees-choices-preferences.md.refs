@@ -1,0 +1,11 @@
+{"python": "3.11"}
+{"pinned_at": "509200e32ca1", "reviewed": true, "sha256": "", "target": "docs/architecture/closed-world-codegen.md"}
+{"pinned_at": "509200e32ca1", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}
+{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
+{"pinned_at": "509200e32ca1", "reviewed": true, "sha256": "", "target": "docs/architecture/self-masking-theorem.md"}
+{"pinned_at": "509200e32ca1", "reviewed": true, "sha256": "", "target": "docs/internals"}
+{"pinned_at": "46550c89594e", "reviewed": true, "sha256": "1859de16661bde01", "target": "docs/internals/decode/decode.md#determinism"}
+{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "6dac0247b67271a2", "target": "docs/internals/engine/rules.md#run-table"}
+{"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/internals/facts/liveness_contract.md"}
+{"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "8b3791b9e083fb14", "target": "docs/internals/state.md#the-dense-continuation"}
+{"pinned_at": "509200e32ca1", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}

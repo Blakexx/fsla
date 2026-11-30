@@ -1,0 +1,26 @@
+{"python": "3.11"}
+{"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "", "target": ".claude/hooks"}
+{"pinned_at": "391e20cba123", "reviewed": true, "sha256": "", "target": ".claude/hooks/graph_only.py"}
+{"pinned_at": "2a549713248e", "reviewed": true, "sha256": "", "target": ".claude/hooks/guidance.py"}
+{"pinned_at": "76786985e371", "reviewed": true, "sha256": "", "target": ".github/workflows/review.yml"}
+{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/ARCHITECTURE.md"}
+{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
+{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
+{"pinned_at": "4a3921a03293", "reviewed": true, "sha256": "8ea81b0bf52b1814", "target": "docs/KERNEL_STANDARDS.md#every-rule-has-a-row"}
+{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/README.md"}
+{"pinned_at": "76786985e371", "reviewed": true, "sha256": "7051e18273a3aa62", "target": "docs/build-graph.md#checks"}
+{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/build.md"}
+{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/internals"}
+{"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/README.md"}
+{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/building_with_warpline.md"}
+{"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"}
+{"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "5e5c2319286e3f46", "target": "docs/internals/tools/lab.md#the-loop"}
+{"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/internals/tools/lint.md#action-hooks"}
+{"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
+{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab"}
+{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
+{"pinned_at": "fd69ba8a8a87", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
+{"pinned_at": "41b7c95a3d05", "reviewed": true, "sha256": "", "target": "docs/rules.json"}
+{"pinned_at": "76abd24845d1", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
+{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "tests"}
+{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "tests/oracle"}

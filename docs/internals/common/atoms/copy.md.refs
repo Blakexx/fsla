@@ -1,0 +1,20 @@
+{"python": "3.11"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/atoms/copy.cuh"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "035fff3e69357fb4", "target": "csrc/fsla/src/common/atoms/copy.cuh::copy_shared_to_global_16b"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "9cfd85592462a875", "target": "csrc/fsla/src/common/atoms/copy.cuh::load_vec16"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "6a0f4affa0c75f3d", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_box_2d"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "ef729ce4da599387", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_box_3d"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "70b26d68a5494c51", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_commit"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "07ffa784823f2a9a", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_run"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "b7c8df7cb86d2fd6", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_run_if"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "6f209721f1418c65", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_run_lanes"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "610214433627ac30", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_tile"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "329e3183a6c210ec", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_tile_if"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "9e1d500c3604bab8", "target": "csrc/fsla/src/common/atoms/copy.cuh::stage_tile_n"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "feced9522749a975", "target": "csrc/fsla/src/common/atoms/copy.cuh::store_shared_vec16"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "2495e3740c80d299", "target": "csrc/fsla/src/common/atoms/copy.cuh::store_vec16"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "b6ede94ca03c38b9", "target": "docs/internals/carry_plan/carry_plan_kernel.md#writers"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "d591bb4dfe407f13", "target": "docs/internals/common/atoms/barrier.md#expect-bytes"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "a7530e5eb23c2015", "target": "docs/internals/common/atoms/copy.md#stage-box"}
+{"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/tma_box.md"}

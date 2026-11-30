@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
+{"pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "931dfe4282dce1e3", "target": "docs/architecture/hopper-carry.md#output-line"}
+{"pinned_at": "b0fb8320030e", "reviewed": true, "sha256": "c5cf0a26010b9e37", "target": "docs/architecture/precision.md#mma-form"}
+{"pinned_at": "01cdbe1ac173", "reviewed": true, "sha256": "", "target": "docs/lab/panel_merge.md"}
+{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
+{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "fsla/routing"}

@@ -1,0 +1,12 @@
+{"python": "3.11"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "", "target": "docs/internals/common/trace.md"}
+{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
+{"pinned_at": "bcd065e103df", "reviewed": true, "sha256": "9f963b868fde4fc1", "target": "docs/internals/tools/floor.md#the-runs"}
+{"pinned_at": "607f821dab32", "reviewed": true, "sha256": "51815154409a9b65", "target": "docs/internals/tools/floor.md#the-stored-record"}
+{"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "docs/internals/tools/kernels.md"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
+{"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
+{"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "1c490be1aa5069b4", "target": "tools/lint/coverage.py::NEVER_OWED"}
+{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "de849fbe2e693d3b", "target": "tools/lint/coverage.py::owed"}
+{"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "tools/sanitize_oracle.py"}

@@ -1,0 +1,10 @@
+{"python": "3.11"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/produce/solve.cuh"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "f91f56d16af75bcb", "target": "csrc/fsla/src/produce/solve.cuh::class_of"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "10511e12f6995d1f", "target": "csrc/fsla/src/produce/solve.cuh::pad"}
+{"pinned_at": "b59b84d78c8a", "reviewed": true, "sha256": "14ca95279bb9a1e5", "target": "docs/internals/produce/produce.md#format"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "ae6b130437ee9582", "target": "docs/internals/produce/produce.md#solve"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/lab/entmax_solve.md"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "09725472a639a6b3", "target": "docs/lab/entmax_solve.md#climb-measured"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "268d8157a732da6e", "target": "docs/lab/entmax_solve.md#the-producer"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "tests/oracle/tolerances.py"}

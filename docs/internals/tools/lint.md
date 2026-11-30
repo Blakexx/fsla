@@ -107,7 +107,7 @@ note and the hook.
 <a id="action-hooks"></a>
 ## The agent files: action hooks and their dispatcher
 
-`.claude/` holds three kinds of tracked file: `settings.json` (the session-start hook), `references.lock.json`, and the
+`.claude/` holds two kinds of tracked file: `settings.json` (the session-start hook) and the
 action hooks, which let a rule the rules table marks `hook` refuse a tool call as it is made rather than be found in review.
 `.claude/action-hooks.json` lists the hooks a call fires (`{"PreToolUse": [{"matcher": "<regex of tool names>", "command":
 "<path in the checkout>"}]}`) and `.claude/hooks/` holds them; a hook reads the call's JSON on stdin and refuses by printing

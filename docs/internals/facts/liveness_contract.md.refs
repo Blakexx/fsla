@@ -1,0 +1,9 @@
+{"python": "3.11"}
+{"pinned_at": "876a1f476c12", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
+{"pinned_at": "876a1f476c12", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "081875519d797756", "target": "docs/api.md#tile-major"}
+{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "1ab8fd5b8424415b", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "c5a11a42f0c720af", "target": "docs/internals/state.md#dense-state"}
+{"pinned_at": "946f82a2294a", "reviewed": true, "sha256": "", "target": "fsla/routing/quant.py"}
+{"pinned_at": "40aa31904b2d", "reviewed": true, "sha256": "a0e751e09e940628", "target": "fsla/routing/quant.py::AMP_LEVELS"}
+{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "26af4e755be6020d", "target": "fsla/routing/quant.py::ScaledBlock"}

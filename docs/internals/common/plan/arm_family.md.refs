@@ -1,0 +1,10 @@
+{"python": "3.11"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan/arm_family.h"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "7fd382deec889172", "target": "csrc/fsla/src/common/plan/arm_family.h::arm"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "b34819e397c26929", "target": "csrc/fsla/src/common/plan/arm_family.h::launch_reflects"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "688f2303f6b97850", "target": "csrc/fsla/src/common/plan/arm_family.h::reach"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "7ad5902413b3fa36", "target": "csrc/fsla/src/common/plan/arm_family.h::read"}
+{"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/arms_gen.md"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/decode_launch.md"}
+{"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/entmax_launch.md"}

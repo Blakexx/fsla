@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/facts_lists.run/20261114T053859Z-71d6f27b/output.json"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "395db966deb82834", "target": "docs/ARCHITECTURE.md#62-the-planning-launch"}
+{"pinned_at": "2914c9602ea1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "f93be08e8574", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
+{"pinned_at": "95672f936f50", "reviewed": true, "sha256": "", "target": "docs/lab/gather_pass.md"}
+{"pinned_at": "2914c9602ea1", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/facts_lists.cu"}

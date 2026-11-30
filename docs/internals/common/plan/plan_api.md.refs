@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "", "target": "csrc/fsla/fsla_api.cpp"}
+{"pinned_at": "23dcd147f486", "reviewed": true, "sha256": "8c8bbe43692553b1", "target": "docs/internals/common/plan/environment.md#entries"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "cfcd2f43f52ff618", "target": "docs/internals/common/plan/segments.md#entries"}

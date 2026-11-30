@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
+{"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
+{"pinned_at": "5ef1f15cdce1", "reviewed": true, "sha256": "", "target": "docs/lab/decode_ring.md"}
+{"pinned_at": "b66fb31a9e0a", "reviewed": true, "sha256": "de16b96790d4e44e", "target": "docs/lab/decode_step.md#measured"}
+{"pinned_at": "433e64609493", "reviewed": true, "sha256": "1ac058b027305786", "target": "fsla/__init__.py::l2_fetch_grain"}
+{"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "measure/floors/decode_step_work.py"}

@@ -1,0 +1,13 @@
+{"python": "3.11"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/produce_skeleton.run/20261129T193447Z-849893-3357ae70/output.json"}
+{"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/produce/produce.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "47f54c360b6228d1", "target": "docs/internals/produce/produce.md#floor"}
+{"pinned_at": "5abed0854211", "reviewed": true, "sha256": "14ca95279bb9a1e5", "target": "docs/internals/produce/produce.md#format"}
+{"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "ed374369a133280d", "target": "docs/internals/produce/produce.md#projection"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "57b64fddf926ffe2", "target": "docs/internals/produce/produce.md#roles"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/internals/produce/solve.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/produce_skeleton.cu"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tests/integration/test_production_levels.py"}

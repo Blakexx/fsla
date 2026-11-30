@@ -1,0 +1,17 @@
+{"python": "3.11"}
+{"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
+{"pinned_at": "dd5c183e25f7", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
+{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
+{"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_caps.md"}
+{"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
+{"pinned_at": "4fccefb736db", "reviewed": true, "sha256": "", "target": "docs/internals/common/window.md"}
+{"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "57b674f7bbbfab08", "target": "docs/internals/hardware/registry.md#architectures"}
+{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/smem_rates.md"}
+{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/stream_rate.md"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
+{"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "f63d247ce077cc47", "target": "measure/data.py::lab_record"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.py"}
+{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "5bd1bb1d35deffd8", "target": "measure/rates.py::slugify_gpu"}
+{"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "tools/lint/lint_standards.py"}

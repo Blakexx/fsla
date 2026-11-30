@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/step_swizzle.run/20261125T053028Z-94b7a81d/output.json"}
+{"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "d3c6630e5326fff2", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "df3971d17633", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
+{"pinned_at": "df3971d17633", "reviewed": true, "sha256": "", "target": "docs/lab/step_queue.md"}
+{"pinned_at": "df3971d17633", "reviewed": true, "sha256": "", "target": "docs/lab/value_fetch.md"}
+{"pinned_at": "df3971d17633", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/step_swizzle.cu"}

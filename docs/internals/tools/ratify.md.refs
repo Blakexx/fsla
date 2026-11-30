@@ -1,0 +1,11 @@
+{"python": "3.11"}
+{"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
+{"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
+{"pinned_at": "b438582105e5", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tests/unit/test_sass_bodies.py"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
+{"pinned_at": "b438582105e5", "reviewed": true, "sha256": "", "target": "tools/ratify.py"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "8db09797d7b52c5c", "target": "tools/ratify.py::_regs_ctas"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "8cdbe48e7e9f7dac", "target": "tools/ratify.py::compiled_entries"}
+{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "33ee92d4e771b504", "target": "tools/ratify.py::manifests"}

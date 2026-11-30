@@ -1,0 +1,6 @@
+{"python": "3.11"}
+{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "csrc"}
+{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "ff691c82905715c8", "target": "csrc/fsla/src/common/build_stamp.cu::csrc_build_stamp"}
+{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "tests/unit/test_build_stamp.py"}
+{"pinned_at": "f9de7b1175b6", "reviewed": true, "sha256": "", "target": "tools/csrc_stamp.py"}
+{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "tools/ratify.py"}
