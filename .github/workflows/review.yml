@@ -55,7 +55,7 @@ jobs:
 
       # THE CODE THE PR DEPENDS ON: every fsla-org repository its MODULE.bazel pins, at the pinned commits, read-only, under
       # pinned/ (fsla-devtools' shared action, by commit; it only fetches, nothing from them is run)
-      - uses: fsla-org/fsla-devtools/.github/actions/pinned-siblings@bc62ef7de29dda6f402f1d9856c543cc6832aa25 # by its commit
+      - uses: fsla-org/fsla-devtools/.github/actions/pinned-siblings@f764424f53d2215a45a1a51de228cb1785b5a6e2 # by its commit
         with:
           module: pr/MODULE.bazel
           dir: pinned
