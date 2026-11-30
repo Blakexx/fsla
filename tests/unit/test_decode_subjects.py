@@ -1,7 +1,7 @@
 """The decode subjects' set-up (measure/subjects.py's `decode_step` and `layer_decode`, the timing entries fsla-bench's
-decode sessions time) calls the library's decode path as the library defines it: every call they make into
-`fsla.engine.decode_step` (`descriptor_of`, `scratch`), into `fsla.decode_step` and into the layer (`new_state`, `_decode`)
-is bound against the real function's signature, on the CPU, so a set-up that would fail on the card the moment a session
+decode sessions time) calls the library's decode path as the library defines it: they prepare a sequence by the step's
+own `prepare` (`fsla.engine.decode_step`), whose calls into `descriptor_of` and `scratch` are bound here against the real
+functions' signatures, as are their calls into `fsla.decode_step` and into the layer (`new_state`, `_decode`), on the CPU, so a set-up that would fail on the card the moment a session
 sets it up fails here first. Their reset zeroes the plane the step updates in place, and nothing else."""
 from __future__ import annotations
 
