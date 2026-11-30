@@ -6,21 +6,27 @@
 # already on a ref of that remote) is read patch by patch by fsla_devtools.tripwire (`bazel run //:tripwire -- --range`),
 # so a line a public repository must not carry -- the full history is public -- never leaves the machine. docs/build-graph.md#checks
 #
-# THE REVIEWS, BEFORE A PUSH TO THE DEFAULT BRANCH (Blake, 2026-11-08 and 2026-11-29): every pushed commit's review has
-# landed and each of its blocks is answered by a pushed message, or the push is refused (`review_gate --push`).
-# docs/internals/tools/review_gate.md#pushing
+# ONLY THE MERGE QUEUE PUSHES TO THE DEFAULT BRANCH (Blake, 2026-11-30): a push to master or main is refused unless the
+# queue makes it (`FSLA_MERGE_QUEUE=1`, which it sets on its own push after the range's review and the gate passed);
+# an agent submits instead (docs/internals/tools/review_gate.md#pushing).
 set -euo pipefail
 zero="0000000000000000000000000000000000000000"
 status=0
 while read -r _ local_sha remote_ref remote_sha; do
   [ "$local_sha" = "$zero" ] && continue
+  case "$remote_ref" in
+    refs/heads/master | refs/heads/main)
+      if [ "${FSLA_MERGE_QUEUE:-}" != 1 ]; then
+        echo "pre-push: refusing a direct push to $remote_ref -- submit to the merge queue (fsla_devtools.merge_queue submit)" >&2
+        exit 1
+      fi
+      ;;
+  esac
   if [ "$remote_sha" = "$zero" ]; then
     revisions=("$local_sha" --not "--remotes=$1")
   else
     revisions=("$remote_sha..$local_sha")
   fi
   bazel run --noshow_progress --ui_event_filters=-info --lockfile_mode=error //:tripwire -- --range "${revisions[@]}" || status=1
-  bazel run --noshow_progress --ui_event_filters=-info //tools:review_gate -- --push "$1" "$remote_ref" "$local_sha" \
-    "$remote_sha" </dev/null || status=1
 done
 exit "$status"

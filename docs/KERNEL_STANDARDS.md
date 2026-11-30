@@ -30,9 +30,8 @@ gates; every GPU test and every measurement runs on a rented H100.
 `docs/rules.json` holds a row for every rule of the constitution and of this document: the site that states it (a section,
 an item, a principle), its statement, and the mechanism -- `gate` (a check of `bazel test //:gate`), `tool` (a tool refuses
 when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hook -- a tool-call hook under `.claude/` listed in
-`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review, whose `block` finding refuses the next
-commit of its author's line of work and a push to the default branch, and on a commit the default branch holds only
-warns: `docs/internals/tools/review_gate.md#blocking`), `owed` (no mechanism yet: the forcing point it will take, and how)
+`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review, run by the merge queue on every landing,
+whose `block` finding rejects the landing: `docs/internals/tools/review_gate.md#blocking`), `owed` (no mechanism yet: the forcing point it will take, and how)
 or `none` (a definition, or a section that states no rule) -- with its enforcer named and what that enforcer does not
 check. A NEW RULE LANDS WITH ITS MECHANISM, NEVER AS `owed`, and the `owed` list only shrinks. `tools/lint/rules_table.py`
 holds the table in the commit gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not

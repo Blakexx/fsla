@@ -5,7 +5,7 @@ sets and the hermetic CUDA toolkit), `.bazelrc` (the graph's settings), `.bazelv
 release and its digest), `bazel/` (the graph's machinery: its rules, the environment, the platform and the scripts its
 actions run) and `bazel/bazel` (the front door); each `BUILD.bazel` sits beside what it describes. The graph builds the
 extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs the checks ([below](#checks)).
-The commit gate is `bazel test //:gate` (`tools/git-hooks/pre-commit`, on the commit as git will write it), and the
+The gate is `bazel test //:gate` (the merge queue's, on each landing's rebased range), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](build.md#wheels)); the census reads the graph's compiles and compiles nothing
 ([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the commit gate's checks through the graph, and the CPU tier (`//tests:cpu`) as a job beside them,
@@ -222,13 +222,13 @@ whose record is no iteration build.
 
 `bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
-tests; and `//:commit_checks`, the checks of the commit -- and is the commit gate (before it, `tools/git-hooks/pre-commit`
-runs the content checks over the staged diff, `bazel run //:tripwire -- --staged`, and `tools/git-hooks/pre-push`
-over every commit pushed, `-- --range`: the full history is public, so a home path, another person's email, an IPv4
-address, a credential format, a provider id or a ledger event id is refused before it is history; a push to the default
-branch also takes every pushed commit's review, `docs/internals/tools/review_gate.md#pushing`):
-`tools/git-hooks/pre-commit` runs it with the changes not staged for the commit set aside, and the tree the commit's
-index (`GIT_INDEX_FILE`, which `@fsla_tree` reads when the hook hands it in).
+tests; and `//:commit_checks`, the checks of the commit -- and is the landing gate: the merge queue (fsla-devtools'
+`fsla_devtools.merge_queue`) runs it on each submission rebased onto the default branch, after the range's review, and
+fast-forwards the branch only when it passes (`docs/internals/tools/review_gate.md#pushing`). At a commit only the
+content checks run: `tools/git-hooks/pre-commit` over the staged diff, `bazel run //:tripwire -- --staged` (the tree
+the commit's index, `GIT_INDEX_FILE`), and `tools/git-hooks/pre-push` over every commit pushed, `-- --range`: the full
+history is public, so a home path, another person's email, an IPv4 address, a credential format, a provider id or a
+ledger event id is refused before it is history.
 
 <a id="nightly-repro"></a>THE NIGHTLY REPRODUCIBILITY BUILD (`.github/workflows/nightly-repro.yml`, on the public repository's
 free runners): the gate's build targets, built twice, each on a fresh output base with no disk or
@@ -325,8 +325,8 @@ Each is a trap a setup like this falls into, and what avoids it (checked against
 names one).
 
 1. BZLMOD ONLY, PINNED: `MODULE.bazel` and its `MODULE.bazel.lock` are committed with `.bazelversion`; the commit gate
-   runs with `--lockfile_mode=error` (`tools/git-hooks/pre-commit`), so a dependency resolved differently from the
-   lock refuses the commit rather than drifts. The lock is a fixed point of its own extensions only if each computes
+   runs with `--lockfile_mode=error` (the merge queue's gate), so a dependency resolved differently from the
+   lock refuses the landing rather than drifts. The lock is a fixed point of its own extensions only if each computes
    the same facts read back from it: rules_python's pip searches the indexes in parallel by default, and then ranks
    an index whose root page the lock's facts already hold (pypi.org) ahead of one it must fetch (the toolkit pin's
    torch index), so a new Bazel server, reading the lock, would look for torch on pypi.org, find no `+cu130` wheel and

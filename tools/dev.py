@@ -99,9 +99,9 @@ def link_packages() -> list[Path]:
 
 
 def wire_hooks(checkout: Path) -> None:
-    """The commit gate as a property of the checkout: `core.hooksPath` set per worktree to the tracked hooks (the gate
-    is `bazel test //:gate`), and `fsla.venv` naming the checkout's own venv, which the post-commit review runs from, so
-    no hook reaches the host's python. Refuses a checkout with no venv of its own."""
+    """The commit hooks as a property of the checkout: `core.hooksPath` set per worktree to the tracked hooks (the
+    content checks; the gate is the merge queue's), and `fsla.venv` naming the checkout's own venv, which the graph's
+    dev runs read, so no tool reaches the host's python. Refuses a checkout with no venv of its own."""
     venv = checkout_venv(checkout)
     if venv is None:
         raise SystemExit(f"{checkout} has no venv of its own: bazel run //:dev_env in it")
@@ -214,7 +214,7 @@ def _refuse_unwired() -> None:
 
 
 def gate_venv(checkout: Path | str) -> str:
-    """The venv a checkout's commit hooks run from (`git config fsla.venv`), or "" when none is named."""
+    """The venv a checkout's dev runs read (`git config fsla.venv`), or "" when none is named."""
     done = subprocess.run(["git", "-C", str(checkout), "config", "--get", "fsla.venv"], capture_output=True, text=True)
     return done.stdout.strip()
 

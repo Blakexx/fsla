@@ -37,7 +37,7 @@ byte the release unpacks, and the whole release landed under `host.tools_dir` in
 is part of the tool. A pinned tool is found by its pin (`pinned.installed`), never recorded in the machine's files --
 every checkout loads them, and an older loader refuses a key it does not declare. The bootstrap links `host.bazel`
 (`~/.local/bin/bazel`) to the pinned bazelisk -- a link it made to another pinned release is replaced, anything else at
-the path refused. `init` wires this checkout's commit gate (the git-config keys `core.hooksPath` per worktree, whose pre-commit hook runs `bazel test //:gate`, and fsla.venv naming the checkout's own `bazel run //:dev_env` venv, which the post-commit review runs from; a checkout with no venv of its own is named and left as it is) in every worktree of the repository that carries the tracked hook, turns the repository's shared hook into a refusal (a checkout reaches it only unwired), and runs `check`. The
+the path refused. `init` wires this checkout's commit hooks (the git-config keys `core.hooksPath` per worktree, whose pre-commit hook runs the content checks -- the gate is the merge queue's -- and fsla.venv naming the checkout's own `bazel run //:dev_env` venv, which the graph's dev runs read; a checkout with no venv of its own is named and left as it is) in every worktree of the repository that carries the tracked hook, turns the repository's shared hook into a refusal (a checkout reaches it only unwired), and runs `check`. The
 clock is not set by `init`, because locking it asks for administrator consent once.
 
 **`check`** prints one row per dependency and exits 1 on any red:

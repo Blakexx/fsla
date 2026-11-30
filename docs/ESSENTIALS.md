@@ -30,9 +30,9 @@ kernel:
   `docs/internals/tools/README.md`; a declared measurement `docs/measurement.md`; a commit `docs/build-graph.md#checks`.
 - A build or tool that will not start: `bazel run //:check` (`docs/internals/tools/dev.md`).
 - A tool call is refused by `.claude/hooks/` (a polling wait, `--no-verify`, a toolchain or install command typed by hand: `.claude/hooks/graph_only.py`, override `GRAPH_OVERRIDE="<why>"`) through the dispatcher `bazel run //:init` installs; the refusal names the rule and its override (`docs/internals/tools/lint.md#action-hooks`).
-- A push to the default branch waits until every review of its commits has landed and each block is answered; the
-  pre-push hook refuses it before then (`docs/internals/tools/review_gate.md#pushing`). A block binds only the line of
-  work that made it: one on a commit already on the default branch warns and refuses nothing (`#blocking`).
+- Only the merge queue pushes to the default branch: commit freely, submit (`fsla_devtools.merge_queue submit`), read
+  the verdict; a conflict, a review block or a gate failure rejects with its reasons, fixed and resubmitted
+  (`docs/internals/tools/review_gate.md#pushing`, `#blocking`).
 
 ## The instruments
 - Perf: `bazel run //measure:session_entmax` (an interleaved timing session, its clock claim `unlocked`, over this tree's timing entries,
