@@ -49,7 +49,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   dependent's grid, so a thread's reads of what a primary wrote come after it, and what the dependent does before it (its prologue)
   overlaps the primary. The planning launch issues the first in every CTA at entry and the carry's entry the second in every thread
   after its prologue ([`carry_plan_kernel.md`](../../carry_plan/carry_plan_kernel.md#launch),
-  [`carry_entry.md`](../../carry/carry_entry.md)); `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json` asks what gap it leaves.
+  [`carry_entry.md`](../../carry/carry_entry.md)); the stored record `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json` measures what gap it leaves.
 
 - <a id="grid-flag"></a>`flag_release(p, v)` and `flag_acquire(p)`: a word between CTAs of one grid, `st.release.gpu` and
   `ld.acquire.gpu`: the writer's prior writes are visible to a reader whose acquire returns the written value. A reader may spin on

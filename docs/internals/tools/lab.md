@@ -359,7 +359,7 @@ host stopwatch: the lab's check refuses an event pair's elapsed time or a host c
   `call K` (the device drained, an event on the row's stream, the launch, an event, the device drained: the milliseconds) and
   `reset K` on its stdin until it ends. A row's RESET restores, untimed, what its first call saw where another call changes it:
   the L2's fetch granularity (`decode_ring`, `decode_step`), a plane another row's layout overwrote (`decode_ring`), the
-  symbols another cell set (`carry_plan`), buffers a chain consumes.
+  symbols another cell set (`carry_plan`).
 - THE ENTRY (`measure/lab/entry.py`, `timed`): one a timed row, `<name>.row<k>`, on the lab's one cell (`//measure/lab:fixture`,
   `lab_cell`: its data the experiment's own inputs, drawn by its binary; its description's draw digest the pinned
   fsla_devtools'), in the experiment's bundle (`<name>.bundle`: its binary and the entry). Its set-up starts the experiment's

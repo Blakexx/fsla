@@ -8,7 +8,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "c6fe7908f7811e03", "target": "docs/internals/carry/carry.md#refusals"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "377266c53416aaff", "target": "docs/internals/carry/carry_fold.md#steps"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "77ed698c193d43b6", "target": "docs/internals/carry/carry_fold.md#steps"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "146f6833e4efb1b3", "target": "docs/internals/carry/carry_supply.md#rows"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}

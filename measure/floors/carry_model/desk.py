@@ -50,9 +50,9 @@ LDG_SECTOR_LOW = record_row("smem_rates", "pipe cycles a 128 B: ld.global.cg.v4,
 LAND_CA = record_row("smem_rates", "pipe cycles a 128 B: cp.async.ca into shared memory, L2 hits")  # 16 bytes a lane, pipe cycles a 128 B; the supply's 4- and 8-byte copies
                                # at it, ESTIMATED (their rows are the narrow forms, not yet run)
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
-STMATRIX = 1.0                 # a 16-byte-a-lane store, a cycle a wavefront (128 B): `smem_rates`' st.shared.v4 row, 1.0003
+STMATRIX = round(record_row("smem_rates", "st.shared.v4, 4 wavefronts a warp / 8 warps"), 1)   # a 16-byte-a-lane store, a cycle a wavefront (128 B)
 ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM
-DRAIN = RATES["constants"]["DRAIN"]["value"]   # a 256-byte fp32 line of adds into a CTA's own rows (a floor)
+DRAIN = round(record_row("drain_rate", "each CTA its own rows, 4 warps"), 1) / 256   # 19.2 cycles, as the carve's C++ work function states it: a 256-byte fp32 line of adds into a CTA's own rows (a floor)
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
 HBM_WRITE = (12.4698, 1.9782)
 L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
@@ -150,7 +150,7 @@ def row_lines(t, P):
     return sum(x / 128 if x >= 128 else share(128 // x) for x in t) + share(8)
 
 
-VALUE_OPS = lambda D: RATES["constants"]["VALUE_OPS_BASE"]["value"] + RATES["constants"]["VALUE_OPS_PER_LEVEL"]["value"] * (D - 1)  # noqa: E731  the measured form of a value's expansion: a PRMT (2^23 + byte), an FFMA (times the
+VALUE_OPS = lambda D: RATES["constants"]["VALUE_OPS_BASE"]["value"] + RATES["constants"]["VALUE_OPS_PER_LEVEL"]["value"] * (D - 1)  # noqa: E731  ESTIMATED, the form of a value's expansion: a PRMT (2^23 + byte), an FFMA (times the
 # prefix product, less its bias), half an F2FP pair; the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized: ESTIMATED 0.2 a level
 
 

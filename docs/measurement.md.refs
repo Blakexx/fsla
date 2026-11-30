@@ -6,7 +6,7 @@
 {"pinned_at": "4405470868a4", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "ad670ccf7893", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "6b488766c8b0fff8", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "fb0ab13b353db5e6", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
 {"pinned_at": "f3237f5d9c61", "reviewed": true, "sha256": "1e001c0f1aeff1c5", "target": "docs/measurement.md#a-commit"}

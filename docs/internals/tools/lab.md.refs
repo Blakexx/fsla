@@ -15,7 +15,7 @@
 {"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "11c1ee39752ce4d9", "target": "docs/internals/tools/lab.md#hazards"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "6b488766c8b0fff8", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "fb0ab13b353db5e6", "target": "docs/internals/tools/lab.md#timed"}
 {"pinned_at": "6d59f2a069ec", "reviewed": true, "sha256": "343c25e3cbaa3f4d", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "2a2507ac2d9d62c6", "target": "docs/internals/tools/lab.md#warpline"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}

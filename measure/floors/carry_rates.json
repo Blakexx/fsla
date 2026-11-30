@@ -91,8 +91,7 @@
  "constants": {
   "PLAN_LAUNCH_US": {
    "value": 0.77,
-   "record": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json",
-   "what": "the plan's launch in microseconds, read from the launch rows of `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json` at the card's clock: the carry launched programmatically, its first read of the plan after the plan's last CTA exits, 0.77 eager (0.51 in a graph; a plain launch's entry is 1.54 eager, 0.77 in a graph)"
+   "what": "MEASURED, read by hand (no test holds it) from the launch rows of `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json` at the card's clock: the plan's launch in microseconds, the carry launched programmatically, its first read of the plan after the plan's last CTA exits, 0.77 eager (0.51 in a graph; a plain launch's entry is 1.54 eager, 0.77 in a graph)"
   },
   "PREDICTED_LONE_STEP": {
    "value": 48.0,
@@ -105,11 +104,6 @@
   "VALUE_OPS_PER_LEVEL": {
    "value": 0.2,
    "what": "ESTIMATED, no record: the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized"
-  },
-  "DRAIN": {
-   "value": 0.075,
-   "record": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json",
-   "what": "a 256-byte fp32 line of adds into a CTA's own rows, 19.2 cycles (a floor): the record's own-rows median (19.16 at 4 warps) rounded as the carve's C++ work function states it (csrc/fsla/src/common/plan/carry_work.h)"
   }
  }
 }

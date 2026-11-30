@@ -7,6 +7,6 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "2c4710b6e34e6f16", "target": "docs/internals/carry/carry_kernel.md#the-cta"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "90e65c88135707ee", "target": "docs/internals/carry/carry_supply.md#registers"}
 {"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "264a0951a71ac785", "target": "docs/internals/carry_plan/carry_plan.md#writers"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "ce775594dd6f14f9", "target": "docs/internals/common/atoms/barrier.md#dependent-launch"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "b8355eda76f2ad37", "target": "docs/internals/common/atoms/barrier.md#dependent-launch"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/lab/carry_plan.md"}

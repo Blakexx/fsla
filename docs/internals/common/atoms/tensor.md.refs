@@ -13,7 +13,7 @@
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "e0c42b75a6a7", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "377266c53416aaff", "target": "docs/internals/carry/carry_fold.md#steps"}
+{"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "77ed698c193d43b6", "target": "docs/internals/carry/carry_fold.md#steps"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6de56d4341f08717", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "9280b4a455f3dc14", "target": "docs/internals/carry/carry_values.md#copies"}
 {"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "263797aff0893654", "target": "docs/internals/common/atoms/copy.md#stage-box"}
