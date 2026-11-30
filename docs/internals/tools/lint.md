@@ -55,8 +55,9 @@ EVERY RULE HAS A ROW (Blake, 2026-11-17; the standards' preamble). `docs/rules.j
 rule of [`CONSTITUTION.md`](../../CONSTITUTION.md) and [`KERNEL_STANDARDS.md`](../../KERNEL_STANDARDS.md), in the documents'
 order: its `site`, an `id`, a `statement` (25 words at most) and a `mechanism` -- `gate` (a check of `bazel test //:gate`),
 `tool` (a tool refuses when run), `hook` (a git hook tracked in `tools/git-hooks/`, or an action hook: a file under `.claude/hooks/` listed in
-[`.claude/action-hooks.json`](../../../.claude/action-hooks.json), [below](#action-hooks)), `review` (the LLM review the merge queue runs on
-every landing, whose `block` rejects the landing: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet) or `none` (a definition, a
+[`.claude/action-hooks.json`](../../../.claude/action-hooks.json), [below](#action-hooks)), `review` (the LLM review of every pull request,
+`.github/workflows/review.yml` on fsla-devtools' prompt, whose `block` requests changes, and the merge queue lands only an
+approved PR: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet) or `none` (a definition, a
 history note, a section that states no rule). Each carries what that mechanism needs: `enforcer` (a list of paths,
 `path::symbol` and Bazel labels) and `coverage` (`full`, or `partial: <what is not checked>`); `why_not_mechanical` for a
 `review` row; `would_be` for an `owed` row (the forcing point it will take and how); `why` for a `none` row. A `review` row's
