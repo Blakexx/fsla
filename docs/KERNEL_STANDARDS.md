@@ -584,7 +584,7 @@ kernel -- an experiment that compiles, directly or through the lab's own headers
 `tools/budgets/<k>.json`, or that defines more than one role -- that holds no traced row (`untraced`, held by
 `tests/unit/test_lab_stepped.py`), and every
 library kernel has its `tools/coverage.json` entry, owing `floor` where it has no gate, from its first lab row; a family
-whose CTA the library holds and whose launch is still the lab's (the producer, as the carry) has its entry with the library's
+whose CTA the library holds and whose launch is still the lab's (the producer; the carry has the library's launch since its op landed, 2026-11-30) has its entry with the library's
 launch, and until then the lab kernel carries the floor's work (`measure/floors/`).
 
 <a id="stepped-component"></a>EVERY COMPONENT IS BUILT WARPLINE-NATIVE, IN EVERY KERNEL (Blake, 2026-11-30: "do we apply this to all

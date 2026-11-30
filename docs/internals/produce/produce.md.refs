@@ -11,7 +11,7 @@
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "b631f658e75d6e9f", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23a0da3420a43fbb", "target": "docs/api.md#head-major-scales"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "081875519d797756", "target": "docs/api.md#tile-major"}

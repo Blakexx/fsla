@@ -6,7 +6,7 @@
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "fe0b21547db0c107", "target": "docs/KERNEL_STANDARDS.md#s32"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "b631f658e75d6e9f", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "42bd040e1558", "reviewed": true, "sha256": "389cc004da881158", "target": "docs/api.md#simplex"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6a1f7f6c5ee206a0", "target": "docs/architecture/hopper-carry.md#den"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "79543f276c16b265", "target": "docs/architecture/hopper-carry.md#no-ping-pong"}

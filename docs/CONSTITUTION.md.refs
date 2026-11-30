@@ -10,6 +10,7 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "ece15caf440470be", "target": "docs/build-graph.md#hermetic"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/internals"}
+{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "f4ba0833cdfb", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
 {"pinned_at": "a3bc7fc4d3fe", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}

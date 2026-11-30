@@ -10,13 +10,11 @@ launch, and the carry's kernel launched dependent on it. The CTA it launches is 
   scales a level, the levels' widths, the values, the density, the state's storage-innermost level, the planning launch's workspace
   (zeroed, `carry_plan_bytes` long) and the outputs `num` fp32 `[B, T, H, 64]` and `den` fp32 `[B, T, H]`, zeroed by the caller: the carry
   ADDS into them. `fsla.ops.carry.carry` makes the workspace and the outputs before any launch, so nothing is queued between the planning
-  launch and the carry (a fill between them would hold the carry's programmatic launch). The entry checks every operand and refuses every
-  form the kernel does not build ([the refusals](#refusals)) BEFORE ANY LAUNCH, then runs the planning launch
-  (`carry_plan::carry_plan_launch`, which returns the workspace's layout it wrote), then the carry: its arguments (`CarryArgs`,
-  [`carry_entry.md`](carry_entry.md#args)) from the call's shape -- that layout, the windows `ceil(T / 1024)`, the heads, the box's leaves, channel
-  share and slices the prefill launch function's host half's (`plan::prefill_launch_of`) -- its grid `(ctas_per_head, H_w, B)` (the box's leaves
-  `min(prod_l w_l, 512)` at 64 channels, fixed by the shape, so the host launches every box the device's plan may lay out), its shared bytes `Smem<Bt>::bytes`, set
-  once a build, `trace::bind` before the launch, and `launch_dependent` with programmatic serialization.
+  launch and the carry (a fill between them would hold the carry's programmatic launch). The entry refuses every form the kernel does not build ([the refusals](#refusals)) BEFORE ANY
+  LAUNCH, so a refused call queues nothing. It derives nothing of its own: the range words' layout is the one the planning launch returns
+  (`carry_plan::carry_plan_launch`), and the box, channel share, slices and grid are the prefill launch function's host half's
+  (`plan::prefill_launch_of`), so the host launches every box the device's plan may lay out. The carry is launched dependent on the planning
+  launch (programmatic serialization), its prologue hidden behind the search.
 - <a id="kernel"></a>THE KERNEL (`carry_cta_kernel<Bt>`): `__launch_bounds__(512, 1)` around `carry_cta<Bt, 2>` with no component's tracer;
   its launch's two edges (`trace::edge`) are compiled in by the stamped variant alone (`--//:stamped`, `bazel/clock_gate.py`'s
   `STAMPED_KERNELS`). Its findings the library's SASS gate holds as declared (`csrc/fsla/BUILD.bazel`'s `_CARRY_KERNEL`): the folds'

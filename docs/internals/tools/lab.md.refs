@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "c373b81a8e3d", "reviewed": true, "sha256": "aed7167ab839db33", "target": "csrc/fsla/src/common/atoms/math.cuh::hi_bf16x2"}
 {"pinned_at": "56e6db164873", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "d75437b91ad0ad20", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "a49c1c332fdf", "reviewed": true, "sha256": "b631f658e75d6e9f", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "docs/internals/LEARNINGS.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "d95827705a80aedd", "target": "docs/internals/common/hardware.md#builds"}
