@@ -23,7 +23,7 @@
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "51bec658f671d2e2", "target": "docs/internals/produce/produce.md#values"}
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/internals/produce/solve.md"}
 {"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "", "target": "docs/internals/tools/budgets.md"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "c13b9c1ebd5da3c5", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "1bd91984992f", "reviewed": true, "sha256": "3e6e5c98de50d21e", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "09725472a639a6b3", "target": "docs/lab/entmax_solve.md#climb-measured"}
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "5cffcb666fc84033", "target": "docs/lab/entmax_solve.md#the-climb"}
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "268d8157a732da6e", "target": "docs/lab/entmax_solve.md#the-producer"}

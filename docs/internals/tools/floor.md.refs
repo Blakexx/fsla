@@ -7,7 +7,7 @@
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "555ea758fa1a06c0", "target": "docs/internals/tools/coverage.md#warpline-setup"}
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "dd2a5e4225228eff", "target": "docs/internals/tools/floor.md#the-obligation"}
 {"pinned_at": "607f821dab32", "reviewed": true, "sha256": "51815154409a9b65", "target": "docs/internals/tools/floor.md#the-stored-record"}
-{"pinned_at": "dd643ff1c2b0", "reviewed": true, "sha256": "c13b9c1ebd5da3c5", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "1bd91984992f", "reviewed": true, "sha256": "3e6e5c98de50d21e", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "measure/floors"}
 {"pinned_at": "36d7148416ac", "reviewed": true, "sha256": "", "target": "measure/floors/decode_step_work.py"}
 {"pinned_at": "375359a961f9", "reviewed": true, "sha256": "8b881f19c623b6cb", "target": "measure/provider.py::timed"}

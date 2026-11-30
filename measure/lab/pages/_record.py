@@ -17,10 +17,10 @@ from measure.data import LabSample, LabSession, lab_record, timed_rows  # noqa: 
 ARCH = "sm_90a"
 
 
-def read(data: pathlib.Path, experiment: str, blocks: int = 0, variant: str | None = None, kind: str = "run") -> LabSample:
+def read(data: pathlib.Path, experiment: str, blocks: int = 0, kind: str = "run") -> LabSample:
     """The newest sample of `experiment`'s record of `kind` (a timed run, or the profiler's counters) in the pinned data
-    `data` (the grid `blocks`, the condition `variant`), refused by name where none is stored."""
-    return lab_record(experiment, ARCH, kind=kind, blocks=blocks, variant=variant, data=data)
+    `data` (the grid `blocks`), refused by name where none is stored."""
+    return lab_record(experiment, ARCH, kind=kind, blocks=blocks, data=data)
 
 
 def with_timed(data: pathlib.Path, sample: LabSample) -> tuple[dict[str, dict], LabSession | None]:
