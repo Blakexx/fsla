@@ -184,14 +184,15 @@ def _load_dev_config():
 
 def warpline_facts_dir() -> Path:
     """The directory of warpline's hardware facts (`warpline/facts`) in the pinned module: under the directory that holds the `warpline` package, which the dev
-    config names (`dev_config.warpline_python`: `FSLA_WARPLINE_PYTHON`, handed in by the graph's run targets, or a test tier's `warpline+` runfiles), or under
-    an action's execution root, where the registry's filegroup stages `@warpline//:facts_files`."""
+    config names (`dev_config.warpline_python`: `FSLA_WARPLINE_PYTHON`, handed in by the graph's run targets, or a test tier's `warpline+` runfiles), or where
+    the registry's filegroup stages `@warpline//:facts_files`: under an action's execution root (`external/warpline+`), or beside this tree in a runfiles
+    tree (`<runfiles>/warpline+`: a timing bundle's, whose entry worker names no warpline package)."""
     roots = []
     dev_config = sys.modules.get("dev_config") or _load_dev_config()
     named = dev_config.warpline_python() if dev_config else os.environ.get("FSLA_WARPLINE_PYTHON")
     if named:
         roots.append(Path(named))
-    roots.append(ROOT.parent / "external" / "warpline+")
+    roots += [ROOT.parent / "external" / "warpline+", ROOT.parent.parent / "warpline+"]
     for root in roots:
         if (root / "warpline" / "facts" / "schema.json").is_file():
             return root / "warpline" / "facts"
