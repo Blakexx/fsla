@@ -240,15 +240,12 @@ def layer_op(fx) -> Launch:
 
 
 def _decode_seed(routes, values, state):
-    """A DECODE STATE MADE READY ONCE, as `fsla.decode_step` makes its own on a sequence's first step: the per-sequence scratch
-    held against the state under the step's own descriptor and width (`fsla.engine.decode_step`'s `descriptor_of`, `scratch`,
-    `stored_width`), so the step finds it held, and the plane the step updates in place (its `backing`), which the reset zeroes."""
-    from fsla._state import stored_width
-    from fsla.engine.decode_step import descriptor_of, scratch
+    """A DECODE STATE MADE READY ONCE, by the decode step's own `prepare` (`fsla.engine.decode_step`), as its first step would
+    make it: the sequence's scratch held, so every timed step finds it, and the plane the step updates in place, which the
+    reset zeroes."""
+    from fsla.engine.decode_step import prepare
 
-    scratch(state, descriptor_of(routes, values, state), routes.batch, routes.heads, routes.write_heads,
-            stored_width(values.shape[-1]) + 1, routes.device)
-    return state._entry(routes, d_v=values.shape[-1])
+    return prepare(routes, values, state)[2]
 
 
 def decode_step(fx) -> Launch:

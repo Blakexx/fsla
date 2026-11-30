@@ -85,9 +85,9 @@ def test_the_set_up_calls_the_decode_path_as_the_library_defines_it_and_the_rese
     fx, calls, states = fixture
     launch = getattr(subjects, subject)(fx)
     (state,) = states
-    #: the scratch is made once, against the step's own width, and held for every call
+    #: the scratch is made once, by the step's own preparation, and held for every call
     (made,) = calls["scratch"]
-    assert made[0] is state and made[1] == "descriptor" and made[5] == engine.stored_width(D_V) + 1
+    assert made[0] is state and made[1] == "descriptor"
     assert state.entries == [D_V]
     for _ in range(3):
         launch.call()

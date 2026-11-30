@@ -103,10 +103,7 @@ def _oracle(topology, routes, values, entry, allowance=None):
 
 
 def _launch(routes, values, state):
-    descriptor = engine.descriptor_of(routes, values, state)
-    held = engine.scratch(state, descriptor, routes.batch, routes.heads, routes.write_heads,
-                          fsla._state.stored_width(values.shape[-1]) + 1, routes.device)
-    plane = engine.backing(state, routes, values)
+    descriptor, held, plane = engine.prepare(routes, values, state)
     return engine.build_launch(descriptor, routes, values, plane, held), held
 
 

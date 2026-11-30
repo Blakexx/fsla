@@ -24,13 +24,16 @@ conditional on a fact the host holds, which is what makes a CUDA graph captured 
 
 | step | returns |
 |---|---|
-| `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, the state's level order, `B H_w`, the L2 fetch grain in force and the device |
-| `scratch` | the per-sequence buffers |
-| `backing` | the state's plane, checked against the call |
+| `prepare` | what the step is handed beside its operands, its three parts in one call (below): `(descriptor, scratch, plane)` |
+| -- `descriptor_of` | the call's descriptor, from the bundle's declaration, `d_v`, the group, the state's level order, `B H_w`, the L2 fetch grain in force and the device |
+| -- `scratch` | the per-sequence buffers |
+| -- `backing` | the state's plane, checked against the call |
 | `build_launch` | the launch |
 | `step` | `y` |
 
-Each step runs inside a profiler range under its own name ([`engine.md`](engine.md#the-profiler-range)).
+Each step runs inside a profiler range under its own name ([`engine.md`](engine.md#the-profiler-range)). `prepare` is the one form of a sequence's
+preparation: a caller that holds a sequence ready before its first step (a timing entry, `measure/subjects.py`; the decode oracle tests) calls it as the
+step does, so its scratch is the one the step finds held.
 
 **THERE IS NO OPERAND STEP AND NO ADMISSION STEP.** The step's per-token operands are read inside the step kernel, from the producer's own views, so a
 decode step is ALWAYS one launch, and has no stage whose only output is a widened copy of an input or a residency answer for a launch still to come.

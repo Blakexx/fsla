@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The decode step's one plain function and its fast-fail.
 
-:func:`decode_step` runs the steps below in order: :func:`validate_context`, :func:`descriptor_of`, :func:`scratch`,
-:func:`backing`, :func:`build_launch`, :func:`step`. It has no host participation after a sequence's first step, which is
+:func:`decode_step` runs the steps below in order: :func:`validate_context`, :func:`prepare` (:func:`descriptor_of`,
+:func:`scratch`, :func:`backing`), :func:`build_launch`, :func:`step`. It has no host participation after a sequence's first step, which is
 what makes it capturable in a CUDA graph (docs/internals/engine/decode_step.md).
 """
 from __future__ import annotations
@@ -52,6 +52,16 @@ def backing(state, routes, values):
     """The state's own plane, which the kernel updates in place, after the state checks the step against its format."""
     with span("backing"):
         return state._entry(routes, d_v=values.shape[-1])
+
+
+def prepare(routes, values, state):
+    """WHAT A STEP IS HANDED BESIDE ITS OPERANDS: its descriptor, the sequence's scratch (made on its first step and held
+    against the state) and the state's plane it updates in place -- ``(descriptor, held, plane)``, the one form of it, which
+    a caller that holds a sequence ready before its first step (a timing entry) calls as the step does."""
+    descriptor = descriptor_of(routes, values, state)
+    held = scratch(state, descriptor, routes.batch, routes.heads, routes.write_heads, stored_width(values.shape[-1]) + 1,
+                   routes.device)
+    return descriptor, held, backing(state, routes, values)
 
 
 def build_launch(descriptor, routes, values, plane, held):
@@ -114,8 +124,5 @@ def decode_step(routes, values, state, *, decay=None):
     is capturable in a CUDA graph.
     """
     validate_context(routes, values, state, decay)
-    descriptor = descriptor_of(routes, values, state)
-    held = scratch(state, descriptor, routes.batch, routes.heads, routes.write_heads,
-                   stored_width(values.shape[-1]) + 1, routes.device)
-    plane = backing(state, routes, values)
+    descriptor, held, plane = prepare(routes, values, state)
     return step(build_launch(descriptor, routes, values, plane, held)), state

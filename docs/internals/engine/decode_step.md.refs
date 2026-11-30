@@ -12,4 +12,5 @@
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "1ac058b027305786", "target": "fsla/__init__.py::l2_fetch_grain"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "fsla/engine/decode_step.py"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "37853d9c54be8762", "target": "fsla/ops/produce.py::_decode_descriptor"}
+{"pinned_at": "805395259711", "reviewed": true, "sha256": "", "target": "measure/subjects.py"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "tests/unit/test_decode_scratch.py"}

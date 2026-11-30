@@ -20,5 +20,5 @@
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/setup.md"}
 {"pinned_at": "14daa4d062a3", "reviewed": true, "sha256": "", "target": "docs/support.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
-{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "1b90034c7c8ece86", "target": "fsla/__init__.py::decode_step"}
+{"pinned_at": "a78568cc44a9", "reviewed": true, "sha256": "9c095ca61d16b820", "target": "fsla/__init__.py::decode_step"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "e80d13c27ca3ba1a", "target": "fsla/__init__.py::prefill"}
