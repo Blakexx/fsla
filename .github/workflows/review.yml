@@ -29,8 +29,8 @@ concurrency:
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-  # the prompt's code: fsla-devtools at this commit (raised by hand when the prompt changes; a PR that raises it touches
-  # .github/, which only Blake lands, by his own hand)
+  # the prompt's code: fsla-devtools at this commit (raised by hand when the prompt changes, in a PR of its own: the bot's approval
+  # lands it like any other)
   PROMPT_URL: https://raw.githubusercontent.com/Blakexx/fsla-devtools/0f9400c09e6060b56adf562ed55f1392b6fe827d/fsla_devtools/merge_queue/review.py
 
 jobs:
