@@ -1043,7 +1043,7 @@ def check_settings_come_from_the_dev_config() -> list[str]:
 
 def main() -> int:
     #: EVERY CHECK BELOW GATES (`//:lint_standards` in the gate, and CI's lint job): a finding fails
-    #: the commit and the CI run, repo-wide. Each reads files; none imports the library under test.
+    #: the landing and the CI run, repo-wide. Each reads files; none imports the library under test.
     gating_findings: list[str] = []
     gating_findings += check_unroll_discipline()
     gating_findings += check_no_torch_in_arm_tus()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """THE GRAPH RUNS THE TOOLCHAIN, at the gate (KERNEL_STANDARDS#s14-graph; Blake, 2026-11-08: "every operation starts as a
-bazel command, no old path survives"): a commit-gate lint refuses these steps in tracked code, its allowlist naming the rule or
+bazel command, no old path survives"): a gate lint refuses these steps in tracked code, its allowlist naming the rule or
 the clause of KERNEL_STANDARDS#s14-graph for each.
 
 The scan reads every tracked `*.py`, `*.sh`, `*.bzl`, `BUILD*` and script with a shebang (the hooks), and fails on a subprocess

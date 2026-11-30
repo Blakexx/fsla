@@ -100,7 +100,6 @@ filegroup(
 ) for name in [
     "bank_model",
     "kernels",
-    "review_gate",
     "supported",
     "wheels",
 ]]

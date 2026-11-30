@@ -213,7 +213,7 @@ def _refuse_unwired() -> None:
     hook.chmod(0o755)
 
 
-def gate_venv(checkout: Path | str) -> str:
+def named_venv(checkout: Path | str) -> str:
     """The venv a checkout's dev runs read (`git config fsla.venv`), or "" when none is named."""
     done = subprocess.run(["git", "-C", str(checkout), "config", "--get", "fsla.venv"], capture_output=True, text=True)
     return done.stdout.strip()
@@ -283,7 +283,7 @@ def cmd_check(a) -> int:
     readable = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode == 0
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)
-    row(not readable or (hooks.stdout.strip() == "tools/git-hooks" and own is not None and gate_venv(ROOT) == str(own)),
+    row(not readable or (hooks.stdout.strip() == "tools/git-hooks" and own is not None and named_venv(ROOT) == str(own)),
         (f"commit hooks wired in {ROOT.name} (the content checks; the gate is the merge queue's), its venv {own}" if own
          else f"{ROOT.name} has no venv of its own for its dev runs") if readable else
         f"{ROOT}: no git repository visible here; commits are made where it is",

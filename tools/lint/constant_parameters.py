@@ -34,7 +34,7 @@ surface (the names `fsla` exports): a public option a test exercises is a featur
 an internal knob only a test sets is a test hook in production code, which says so with `reserved:`. A constructor's
 parameters are keyed by its class, since a call names the class.
 
-A new finding fails the commit; the findings no human has ruled on yet are the ratchet's baseline. Two blind
+A new finding fails the gate; the findings no human has ruled on yet are the ratchet's baseline. Two blind
 spots make every finding a question rather than a proof, and both are one-directional --
 they over-report, never under-report:
 

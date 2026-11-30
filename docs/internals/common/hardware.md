@@ -5,7 +5,7 @@ a device part states an architecture whole -- its name, its family and its devic
 will want to reuse for other kernels, not just carry? each kernel just matahces on the fields it cares about on these immutable glboal hardware facts". The
 kernels' header `common/hardware.cuh` is generated from the device parts by the build graph (`//csrc/fsla:hardware_header`, `hardware/emit.py --arch-header`)
 into the units' include path and is checked in nowhere. The measured and documented RATES and the PRODUCT table are measurement inputs, not hardware facts: they
-live in `measure/rates.json`, which `measure/rates.py` reads, resolves and checks, and `tools/lint/lint_standards.py` gates the check on every commit.
+live in `measure/rates.json`, which `measure/rates.py` reads, resolves and checks, and `tools/lint/lint_standards.py` gates the check on every landing.
 
 <a id="layers"></a>
 

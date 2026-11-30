@@ -40,7 +40,7 @@ One finding per UNDECLARED gap: a kernel the declaration does not name (at the k
 kernel the source no longer defines, an obligation left blank, a pointer that resolves to nothing -- a deleted test,
 a renamed test in a sanitizer row, a budget file that is gone, a perf-cell row that is not declared --, an `owed` entry of a
 `NEVER_OWED` obligation, a `stamps` pointer whose kernel is not in the clock gate's `STAMPED_KERNELS`, and a kernel of that
-list the declaration does not point at the stamped variant. `tools/lint/ratchet.py coverage` gates them, so a new kernel fails the commit until it is declared and a
+list the declaration does not point at the stamped variant. `tools/lint/ratchet.py coverage` gates them, so a new kernel fails the gate until it is declared and a
 pointer that breaks fails it. OWED entries are the backlog: printed with their reasons and counted, never findings,
 because a new kernel necessarily lands owing (no budget yet) and each owed line is a
 reviewed line of the declaration. Paying one replaces it with a pointer.

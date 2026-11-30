@@ -71,7 +71,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--test-fixtures", action="store_true",
                      help="assert every rule fires on tools/lint/fixtures/, instead of "
-                          "running the csrc/ commit-gate scan")
+                          "running the csrc/ gate scan")
     args = ap.parse_args()
     return test_fixtures() if args.test_fixtures else commit_gate()
 

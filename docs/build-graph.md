@@ -224,7 +224,7 @@ whose record is no iteration build.
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
 tests; and `//:commit_checks`, the checks of the commit -- and is the landing gate: the merge queue (fsla-devtools'
 `fsla_devtools.merge_queue`) runs it on each submission rebased onto the default branch, after the range's review, and
-fast-forwards the branch only when it passes (`docs/internals/tools/review_gate.md#pushing`). At a commit only the
+fast-forwards the branch only when it passes (`tools/git-hooks/pre-push` lets no other push through). At a commit only the
 content checks run: `tools/git-hooks/pre-commit` over the staged diff, `bazel run //:tripwire -- --staged` (the tree
 the commit's index, `GIT_INDEX_FILE`), and `tools/git-hooks/pre-push` over every commit pushed, `-- --range`: the full
 history is public, so a home path, another person's email, an IPv4 address, a credential format, a provider id or a

@@ -6,7 +6,7 @@
     python3 tools/lint/learnings.py
 
 A row's last cell holds at least one `path::text`: a file of the tree and a string the file contains. A row that
-names none, a path that is gone, or a string its file no longer holds fails the commit -- a lesson is kept by what
+names none, a path that is gone, or a string its file no longer holds fails the gate -- a lesson is kept by what
 enforces it (docs/internals/LEARNINGS.md), so a lesson whose mechanism left the tree is a finding.
 
 Docs: docs/internals/tools/lint.md.

@@ -30,8 +30,8 @@ gates; every GPU test and every measurement runs on a rented H100.
 `docs/rules.json` holds a row for every rule of the constitution and of this document: the site that states it (a section,
 an item, a principle), its statement, and the mechanism -- `gate` (a check of `bazel test //:gate`), `tool` (a tool refuses
 when run), `hook` (a git hook tracked under `tools/git-hooks/`, or an action hook -- a tool-call hook under `.claude/` listed in
-`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review, run by the merge queue on every landing,
-whose `block` finding rejects the landing: `docs/internals/tools/review_gate.md#blocking`), `owed` (no mechanism yet: the forcing point it will take, and how)
+`.claude/action-hooks.json`, fired by the dispatcher `docs/internals/tools/dev.md#action-hooks`), `review` (the LLM review the merge queue runs on every landing against
+these standards, the constitution and the rules table's `review` rows, whose `block` finding rejects the landing: fsla-devtools' `fsla_devtools.merge_queue`), `owed` (no mechanism yet: the forcing point it will take, and how)
 or `none` (a definition, or a section that states no rule) -- with its enforcer named and what that enforcer does not
 check. A NEW RULE LANDS WITH ITS MECHANISM, NEVER AS `owed`, and the `owed` list only shrinks. `tools/lint/rules_table.py`
 holds the table in the gate: it fails on a rule with no row, a row that names no rule, an enforcer that does not
@@ -349,7 +349,7 @@ script blowup: briefs, transcripts, per-session scripts and campaign journals st
 cited FROM the queue, not from repo files. Absolute paths under a home directory are a lint finding.
 Committed records carry repo-relative or host-keyed locations. Nothing under `.claude/` names a machine path: hooks
 resolve through `$CLAUDE_PROJECT_DIR`, and a site's own locations come from the dev config or the environment
-(`FSLA_SCRATCH`); `tools/lint/portable_claude.py` fails a commit that names one.
+(`FSLA_SCRATCH`); `tools/lint/portable_claude.py` fails the gate on a change that names one.
 
 ## <a id="s14-addendum-containers"></a>§14 addendum (law, 2026-08-28): CONTAINERS AND THE GPU LOCK
 A lock taken inside a container serializes nothing on the host or in another container unless both ask the same
@@ -705,7 +705,7 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    narrowing (`--kernel`, `--member`) is a measurement, never a gate.
 3. EVERY KERNEL MEETS EVERY OBLIGATION OR SAYS WHY. `tools/coverage.json` declares, per kernel, the oracle test, the
    sanitizer row, the budget and the phase ledger -- a pointer, an exemption with its reason, or an owed entry --
-   and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the commit; owed entries
+   and `ratchet.py coverage` gates it: a kernel not declared, or a pointer to nothing, fails the gate; owed entries
    are the reviewed backlog, printed with their reasons (a new kernel lands owing its budget).
 4. A GATE RUNS WHERE ITS INPUTS EXIST: the source gates in the landing gate (`bazel test //:gate`, the merge queue's); the binary gates
    (the SASS gate) after every build; the census is on demand.
