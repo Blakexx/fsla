@@ -27,13 +27,6 @@ int window_of(int device) {
   return window;
 }
 
-//: an operand the kernel reads as a contiguous array of `dtype` on the call's device
-void check_operand(const Tensor& t, Dtype dtype, int device, const char* name) {
-  STD_TORCH_CHECK(t.is_cuda() && t.get_device_index() == device, name, " is on the density's card");
-  STD_TORCH_CHECK(t.scalar_type() == dtype, name, " has the wrong dtype, got ", t.scalar_type());
-  STD_TORCH_CHECK(t.is_contiguous(), name, " is contiguous");
-}
-
 //: a level's digits as log2: a power of two from 2 to 256
 int width_bits_of(std::int64_t width) {
   const int bits = plan::carry_width_bits(width);

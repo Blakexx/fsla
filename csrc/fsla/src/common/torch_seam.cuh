@@ -74,6 +74,13 @@ inline Tensor to_cpu(const Tensor& t) {
   return torch::stable::to(t, torch::stable::Device(torch::headeronly::DeviceType::CPU));
 }
 
+//: An operand a kernel reads or writes as a contiguous array of `dtype` on the call's card `device`, refused by `name`.
+inline void check_operand(const Tensor& t, Dtype dtype, int32_t device, const char* name) {
+  STD_TORCH_CHECK(t.is_cuda() && t.get_device_index() == device, name, " is on the call's card");
+  STD_TORCH_CHECK(t.scalar_type() == dtype, name, " has the wrong dtype, got ", t.scalar_type());
+  STD_TORCH_CHECK(t.is_contiguous(), name, " is contiguous");
+}
+
 //: The one value a one-element tensor holds, read on the host.
 template <class T>
 inline T item(const Tensor& t) {

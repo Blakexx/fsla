@@ -66,8 +66,8 @@ struct Stamps {
 template <int CTAS>
 constexpr int kReserved = pk::kReserved<Bt, CTAS>;
 
-//: THE KERNEL: the library's CTA, `CTAS` an SM, through warpline's stamps where `TRACE` (the library holds the CTA, the
-//: lab its launch, until the op launches it)
+//: THE KERNEL: the library's CTA, `CTAS` an SM, through warpline's stamps where `TRACE` (the lab's launch of the CTA the
+//: library's `produce_kernel` runs)
 template <int LO, int CTAS, int TRACE>
 __global__ void __launch_bounds__(pk::kThreads, CTAS) skeleton(const __grid_constant__ pk::Plan p,
                                                                unsigned long long* rows) {
@@ -778,9 +778,9 @@ int main(int argc, char** argv) {
     //: (`form_gain`), the epilogue's tied loop and the share's last-token guards: 22 measured (24 with the lo plane), the
     //: traced twin's lane 0 stamps 2 more
     b.expect(k, "LOOP_CONVERGENCE", "<=", k == names[2] ? 24 : k == names[1] ? 24 : 22);
-    //: the gain's part, a stage's CUDA-core products under its steps, runs in every job's steps (one block, no branch);
-    //: the traced twin's stamps around a stage's FULL wait are lane 0's writes, a branch before the stage's steps
-    b.expect(k, "BSSY", ">=", 0);
+    //: the traced twin's stamps around a stage's FULL wait are lane 0's writes, a branch before the stage's steps; the
+    //: plain and lo twins' steps are one block (the gain's part in every job's steps), so they hold no permit
+    if (k == names[1]) b.expect(k, "BSSY", ">=", 0);
     //: a tied read head's copy reads back the lane's own stored line words, a word a block a token (each width class's
     //: 2 kBlocks words a head, the lo plane's again), then writes them: one exposed round trip a tied head a job, a
     //: tied routing's (the cell has none); and the tickets' tied density, a count read once a launch

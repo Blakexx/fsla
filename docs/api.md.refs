@@ -60,7 +60,7 @@
 {"pinned_at": "09ff4850f503", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
 {"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "97b9bef004234e2d", "target": "fsla/ops/prefill.py::readout"}
 {"pinned_at": "09ff4850f503", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
-{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "50d35c2294f3e24b", "target": "fsla/ops/produce.py::launch"}
+{"pinned_at": "aff29d6e979e", "reviewed": true, "sha256": "c691fad949ee1415", "target": "fsla/ops/produce.py::launch"}
 {"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "9d2966ced0602ee0", "target": "fsla/ops/produce.py::produce_prefill"}
 {"pinned_at": "65a77fa58f2c", "reviewed": true, "sha256": "", "target": "fsla/routing/activations.py"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "d402494d990afb10", "target": "fsla/routing/projection.py::RouterLayout"}

@@ -162,8 +162,6 @@ def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: b
     layout = routing.layout()
     topology = layout.topology
     H_w, d_v = _geometry(x, weights)
-    if routing.gain_columns > 1:
-        raise ValueError(f"the producer kernel folds one gain column into write level 0, the routing declares {routing.gain_columns}")
     B, T, _ = x.shape
     G, D, widths = layout.group, topology.D, tuple(topology.widths)
     device = x.device

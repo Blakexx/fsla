@@ -42,12 +42,10 @@ cudaError_t launch(const Plan& p, int grid, cudaStream_t stream) {
   return cudaGetLastError();
 }
 
-//: an operand the kernel reads or writes as a contiguous array of `dtype` on the call's device, of `sizes`
+//: an operand the kernel reads or writes (`check_operand`), of `sizes`
 void check(const Tensor& t, Dtype dtype, int device, std::initializer_list<int64_t> sizes,
            const char* name) {
-  STD_TORCH_CHECK(t.is_cuda() && t.get_device_index() == device, name, " is on x's card");
-  STD_TORCH_CHECK(t.scalar_type() == dtype, name, " has the wrong dtype, got ", t.scalar_type());
-  STD_TORCH_CHECK(t.is_contiguous(), name, " is contiguous");
+  check_operand(t, dtype, device, name);
   STD_TORCH_CHECK(t.dim() == static_cast<int64_t>(sizes.size()), name, " has ", sizes.size(),
                   " dimensions, got ", shape(t.sizes()));
   int i = 0;

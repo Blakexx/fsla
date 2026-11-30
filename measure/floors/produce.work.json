@@ -1,6 +1,6 @@
 {
  "format": "warpline-work/1",
- "kernel": "skeleton<",
+ "kernel": "produce_kernel<",
  "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 level jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), and the value job's 4 (its 64 channels at the 64-wide class), 4 warps; the gain's part on the CUDA cores under every job's steps (write level 0's keeps it), no tensor step; the CTA's x tile read from L2 once a job (from HBM once a call), the jobs' weight rows (256 of route_W a level job, the gain's one row of its box on write level 0's, 64 of v_W the value job) from L2, shared by every CTA of the write head (route_W's 512.5 KB with the gain's column and v_W's 32 KB a head: a 544.5 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes. The weights' footprint is the cell's 544.5 KB (hidden 256: a write head's 1,025 route_W columns and 64 v_W rows of 512 bytes; a footprint is a count, not a function of the parameters), priced by the shared row at the largest measured footprint under it, stream_rate's 128 KB. The solve's issue is the budget's (tools/budgets/produce.json)",
  "parameters": [
   "tokens",
