@@ -3,7 +3,7 @@
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
 {"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "48db079757fb010f", "target": "docs/architecture/hopper-carry.md#the-order-of-the-build"}
-{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "af19cad01b4d1bb8", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "286be8dbc74bc2e1", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9f2dbed769bcd379", "target": "docs/internals/common/plan/carry_plan.md#layout"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "467648cef3d7d9ea", "target": "docs/internals/common/plan/carry_work.md#rates"}

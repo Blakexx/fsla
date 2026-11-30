@@ -11,8 +11,8 @@
 {"pinned_at": "bb1337d6c9d0", "reviewed": true, "sha256": "196aaacde86a17aa", "target": "docs/api.md#11-the-built-envelope-is-the-surface"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "b0530393707b076e", "target": "docs/api.md#3-the-decay-source-slot"}
 {"pinned_at": "758f0d4322c4", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
-{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "9a48a67ea0a49c12", "target": "docs/architecture/hopper-carry.md#mask-pass"}
-{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "a6fd94b8759b82ad", "target": "docs/architecture/hopper-carry.md#supply"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "2008b7a84a53bc9b", "target": "docs/internals/carry/carry_supply.md#words"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
