@@ -5,8 +5,8 @@ ruling of 2026-11-27: one fused forward for inference and training). It is built
 [§19](../../KERNEL_STANDARDS.md#s19) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). The stubs write every output's zeros, so the skeleton fixes the final output
-forms and phase structure before any real component lands. Built so far: the STORES, the [PROJECTION](#projection) of the
-level jobs and the SOLVE ([`solve.md`](solve.md)) on its accumulators, which writes the level-sides' real scales. Its gate is the lab's
+forms and phase structure before any real component lands. Built so far: the STORES, the [PROJECTION](#projection), the SOLVE ([`solve.md`](solve.md)) on its accumulators, the
+[GAIN](#gain) and the [VALUES](#values); the SOLVE writes the level-sides' real scales. Its gate is the lab's
 [`produce_skeleton`](../../lab/produce_skeleton.md): every element of every output written for every routing of the test
 matrix, under the card's kill timeout, and the empty pipeline read by its timeline. Nothing in the library launches it
 yet: the CUDA call raises `not_built("produce")` until the components land.
@@ -24,6 +24,7 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 | rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([api.md](../../api.md#tile-major)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
 | scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 ([write_pattern](../../lab/write_pattern.md)). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([api.md](../../api.md#head-major-scales)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major ([reader_factor](../../lab/reader_factor.md)), and decode reads a token's scale through its strides |
 | the lo plane, a level-side | u8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual: `lo = round(255 (r + 0.5))`, `p = (hi + lo / 255 - 0.5) max / 255` (the owner's 2026-11-28 ruling on the lo byte) |
+| the gain, write level 0's | fp32 `[B, H_w, T]`, head-major, written only with a gradient on | the backward's: write level 0's scale carries `g x max`, so `d g = <d k0, k0 / g> x softplus'(y)` needs `g` apart, and `softplus'(y) = 1 - e^-g` is formed from it |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
 | values | bf16 `[B, T, H_w, d_v]`, token-major, raw | no scale a token (the 2026-11-28 values ruling); its readers take a token's values as one run |
 | growth | fp32 `[B, H_w, d_v]`: a channel's sum over the call's tokens of `|v| x` the token's largest write coefficient | the f16 output line's bound (the 2026-11-28 bound ruling) |
@@ -36,7 +37,8 @@ A read row is a simplex, so its consumer applies its scale at expansion; the pro
 
 A job is one ROW SPAN of one write head's columns: a write level (its `tied` bits naming the read heads whose planes take
 copies of its rows, the owner's ruling of 2026-11-27), an untied read entry (its read head), or the values. One table serves every write head, so a
-write head's work is one loop over it; a job's width is its level's, read from the plan, never a second copy.
+write head's work is one loop over it; a level job's width is its level's, read from the plan, never a second copy, and
+a value job's is its span of the channels (`Job::span`, at most 256).
 
 <a id="cta"></a>
 ## The grid and a CTA
@@ -86,31 +88,66 @@ forms are the toolkit's terms for keeping the steps asynchronous (each otherwise
 sits in each stage's own block after its polled FULL wait (C7515: a fence before a loop of stages), the release is
 every math thread's arrival (C7519: an arrival under lane 0's branch inside the pipeline), and `route_bias` is ADDED
 behind the job's wait rather than loaded into the accumulators before the steps (C7515: a register the steps
-accumulate defined by another instruction inside their pipeline). A row that fills its class (every power-of-two width
-of 16 or more) adds its bias a column pair a load at the lane's base and an immediate offset; a narrower row a column a
-load under its width. They are one decision's two cases, not a form and its fallback: one guarded form costs 752
-instructions a warp a job at the 256-wide class against the pair form's 165, since ptxas re-forms each guarded load's
-64-bit address under the 232-register line. The job's first stage zeros the accumulators, so a
+accumulate defined by another instruction inside their pipeline). A job's bias is one form at every width: each thread loads its column pair of the job's span before the steps (two
+guarded loads, their latency under the K-loop), and behind the wait stores it to its warpgroup's row of the job (two
+rows a warpgroup, a job's parity's, so one rendezvous a job orders the job's reads after its writes and the next job's
+writes after them), then adds a column pair a shared load at the lane's base and an immediate offset. The global form
+it replaces had two cases, a pair a load where the row fills its class and a guarded load a column under its width,
+and the guarded case held its 64 loads beside the 128 accumulators with ptxas re-forming each load's 64-bit address
+under its predicate: 752 instructions a warp a job at the 256-wide class against the pair case's 165, and the
+register file's peak (229 of 232 live), which spilled the traced twin's stamp registers once anything beside it grew.
+The job's first stage zeros the accumulators, so a
 stage's steps never wait on a clear. ptxas forms the steps' descriptors on the vector path at the solve's 232
 registers and moves them to uniform registers, four moves a step ([`budgets.md`](../tools/budgets.md)): the K-loop's
 ~145 instructions a stage a warp at the 256-wide class issue in ~290 cycles a scheduler of a stage's 1,024 or more, so
-issue does not bind. The value job stages no K-step until the values' component lands.
+issue does not bind. The value job stages its K-steps the same way, its span of `v_W` (`{hidden, d_v, H_w}` in
+16-row boxes); write level 0's job stages the gain's column besides its own ([the gain](#gain)).
+
+<a id="gain"></a>
+## The gain
+
+The write gain `g = softplus(z + gain_bias)` is one more column of `route_W` (its trailing one, the routing's
+`gain_columns`), and it multiplies write level 0's scale, so it is formed inside WRITE LEVEL 0'S JOB, the one job that
+holds that row ([CONSTITUTION R23.3](../../CONSTITUTION.md#r23)). The loader stages the column's 16-row box (its one
+row, the copy's zeros past `C`) in each of the job's stages after the widest class's weights (`kGainRow`, a swizzle
+atom's boundary, so the row lies unswizzled). The job's tensor steps have no columns to spare for it -- at the cell
+write level 0 fills the 256-wide class, the widest -- and a second step form beside a class's is a second projection
+site, which makes ptxas serialize every step of the kernel (C7511). So the gain's dot product runs on the CUDA cores
+UNDER the stage's steps: after a stage's steps issue, each lane takes its quad's tokens' products with the gain's row
+over half the stage's 64 hidden (`gain_part`: four 16-byte reads of its token's `x` line, in an order that keeps a
+quarter-warp's reads on distinct banks under the swizzle, four of the row's, 32 fp32 products), and the stage's release
+follows its reads. Once the job's accumulators land, a shuffle sums the halves and `form_gain` takes the softplus (fp32,
+`max(y, 0) + log1p(e^-|y|)`); the epilogue stores the write row's scale as `g x max`, the tied read heads' copies keep
+it ungained, as the composition's read levels are, and with a gradient on `g` is saved head-major for the backward
+([the plan](#plan)). The value job, which runs last since the growth reads every write level's scale, reads the gained
+scale back from the stores quad lane 0 made itself.
+
+<a id="values"></a>
+## The values
+
+The value job's accumulators are `x v_W^T` for its span of channels, at its span's own class (the cell's 64 channels
+the 64-wide class, every accumulator stored), stored RAW (the 2026-11-28 values ruling): a
+channel pair a 4-byte bf16 store at the token's run and an immediate offset, a quad's four lanes 16 contiguous bytes,
+a warp's store 8 tokens' runs. Its GROWTH part, `|v|` times the token's largest write coefficient (the product of its
+write levels' scales, the gain folded in: what quad lane 0 stored, read back and handed to its quad), is summed over the
+warp's 8 lane groups by a scattered sum -- three shuffle steps, each lane keeping half -- so every lane then adds its
+own `V / 8` channels to the running sums, one unbranched add a channel (a channel past the span adds zero at its
+last): a per-lane branch around the add would put a convergence region in the job loop per channel.
 
 <a id="epilogue"></a>
 ## The epilogue
 
 A write job writes its write row and copies the rows (never the mask) to each tied read head; a read job writes its read
-head's row; the value job writes the values and adds the growth's part. <a id="format"></a>`store_level` writes the
-scales the solve made (a quad's lane 0 its two tokens': a warp's 8 consecutive tokens one 32-byte sector, head-major)
-and is the format's and mask's place, <a id="values"></a>`store_values` the values', and <a id="stores"></a>The stores are the STORE COMPONENT. Its shape
+head's row; the value job's own body writes the values and adds the growth's part ([the values](#values)).
+<a id="format"></a>`store_level` writes the scales the solve made (a quad's lane 0 its two tokens': a warp's 8
+consecutive tokens one 32-byte sector, head-major) and is the format's and mask's place. <a id="stores"></a>The stores are the STORE COMPONENT. Its shape
 answers what the skeleton's runs measured: a stub that divided a chunk's index by its run's chunks spent 29 of its ~46
 instructions a 16-byte store on the division, and once that was gone the CTA was still latency-bound -- about two warps
 a scheduler, each store's address reused by the next trip of a rolled loop -- with DRAM at half its peak. So a thread
 keeps several independent 16-byte stores in flight, each with its own address, and walks a run with no division; a
-contiguous run (a row tile, a lo tile, a share's mask words) is the warpgroup's in 16-byte chunks, and a share's token
-run (the values) is walked by consecutive threads so a store instruction covers whole runs, not one token a lane; a
-share's scales are a contiguous run (head-major). The token runs' stores are 4-byte words at the least: a plan's `d_v` is even (the host refuses an odd one), and a run
-wider than the warpgroup's threads is walked in a lane loop.
+contiguous run (a row tile, a lo tile, a share's mask words) is the warpgroup's in 16-byte chunks, and a share's
+scales are a contiguous run (head-major). The values' stores are 4-byte channel pairs: a plan's `d_v` is even (the host
+refuses an odd one).
 
 <a id="solve"></a>
 ## The solve
@@ -127,7 +164,7 @@ fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#cl
 
 BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA and the lab's
 [`entmax_solve`](../../lab/entmax_solve.md#the-producer) both call. It covers the 16 bins' jump at entmax 1.5 and 2,
-and the softmax, at the width classes 16 to 256. A math warpgroup's level job (`level_job`) picks the job's width class
+and the softmax, at the width classes 16 to 256. A math warpgroup's job (`run_job`) picks the job's width class
 with `uniform_switch`, runs the projection into that class's accumulators, then (the `solve` phase of the tracer) adds the
 bias, sets the pads and solves the row at the job's activation. The rows, the lo plane and the masks are the format's
 (a stub: zeros).
@@ -169,12 +206,13 @@ step.
 ## The floor
 
 [`measure/floors/produce.work.json`](../../../measure/floors/produce.work.json) declares the kernel's work at the cell
-`layer-alt-entmax1.5-256x256-T65536-h4` -- the windows' level-job projection (their m64n64k16 steps, `x` read from L2
-once a job, `route_W` from L2) and the epilogues' outputs, 323.0 MB written to HBM -- and
+`layer-alt-entmax1.5-256x256-T65536-h4` -- the windows' projection (the level jobs' and the value job's m64n64k16
+steps, `x` read from L2 once a job, `route_W` -- the gain's column with write level 0's -- and `v_W` from L2; the gain's
+products on the CUDA cores, issue under the steps) and the epilogues' outputs, 323.0 MB written to HBM -- and
 [`h100.rates.json`](../../../measure/floors/h100.rates.json) the H100's rates (the streams the lab's `stream_rate`'s,
-the tensor row `wgmma_width`'s): warpline's floor is 137.3 us, the tensor row binding (the epilogues' writes alone
-101.9 us). The weights' 512 KB shared footprint has no measured row and is priced by the 4 MB one, a gap owed to
-`stream_rate`. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
+the tensor row `wgmma_width`'s): warpline's floor is 145.8 us, the tensor row binding (the epilogues' writes alone
+101.9 us). The weights' 544.5 KB shared footprint is priced by `stream_rate`'s row at 128 KB, the largest measured
+footprint under it. The solve adds no bytes; its price is issue on the math warps ([the budget](#budget)). Its `kernel_floor` waits on the kernel's stamped run manifest
 (the lab kernel's run).
 
 <a id="budget"></a>

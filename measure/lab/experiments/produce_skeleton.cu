@@ -1,12 +1,16 @@
-// measure/lab/experiments/produce_skeleton.cu -- QUESTION: does the LIBRARY's producer skeleton -- its grid, its two
-// math warpgroups and loader warpgroup, its ring's two edges, its job table, its solve and its tickets -- write every element of every
-// output for every routing of the test matrix, and where does the empty pipeline's time go at the design's cell?
+// measure/lab/experiments/produce_skeleton.cu -- QUESTION: does the LIBRARY's producer -- its grid, its two math
+// warpgroups and loader warpgroup, its ring, its job table, its projection, solve, gain and values, and its tickets --
+// write every element of every output for every routing of the test matrix, and where does its time go at the
+// design's cell?
 // METHOD: this file compiles the library's device code (`produce/produce.cuh`) into one kernel a (lo plane, CTAs an SM,
-// trace) variant: the library holds the CTA, the lab its launch. The CTA's projection (`produce/produce.cuh`) and
-// solve (`produce/solve.cuh`) are built, over hashed inputs read by the plan's tensor maps. THE CHECK: every output and a guard past each
-// filled with a sentinel, then the launch, twice (the tickets and their sums must leave themselves zero): every scale
-// within 1e-3 of the host's exact solve of its row's logits (every token of the test matrix, every 61st of the cell),
-// every other output byte zero, every guard byte the sentinel, each
+// trace) variant: the library holds the CTA, the lab its launch. The CTA's projection, solve (`produce/solve.cuh`),
+// gain and values are built, over hashed inputs (x, route_W with the gain's column, route_bias, gain_bias, v_W) read by
+// the plan's tensor maps. THE CHECK: every output and a guard past each filled with a sentinel, then the launch, twice
+// (the tickets and their sums must leave themselves zero): against the host's double logits and exact sorted solve,
+// every scale within 1e-3 (write level 0's carrying the gain), the values within a bf16 step, the gain plane, the growth
+// within 5e-3 (every token of the test matrix, every 61st of the cell); the rows, lo plane and masks (the format's and
+// masks' stubs) zero,
+// every guard byte the sentinel, each
 // density byte 0 where its level row is masked and 255 where not, the growth's sums and the tickets zero -- for the five
 // routings of `tests/integration/test_production_levels.py` at both alphas, at two shapes (3 sequences of 40 tokens, 2
 // write heads, hidden 96; 2 of 300, 3 write heads, hidden 64), and at the cell. ROWS at the cell
@@ -16,10 +20,12 @@
 // scales the solve would make, no ring, no solve and no reserved shared memory) at two CTAs an SM. The CTA runs one an
 // SM alone: at two, its 384 threads' share of the register file leaves a math thread under the solve's registers.
 // TIMELINE: the loader's trip a stage: its slot's EMPTY edge, the stated bytes and the stage's tensor copies (x's box,
-// the weights' boxes); a math warpgroup's trip a stage: the FULL edge, the fence, each k16 slice's 64-column steps (16
-// at the 256-wide class), the commit, the
-// previous stage's wait and every thread's EMPTY arrival; a level job's bias, pads and solve on its accumulators; a job's end its
-// epilogue's stores (the scales, every other output's zeros, 16 bytes a store where whole); the CTA's end its tickets. The stores alone: a math warp's jobs' epilogues back to back, then the tickets.
+// the weights' boxes, write level 0's the gain's box); a math warpgroup's trip a stage: the FULL edge, the fence, each
+// k16 slice's 64-column steps (16 at the 256-wide class), the commit, write level 0's gain part on the CUDA cores, the
+// previous stage's wait and every thread's EMPTY arrival; a level job's bias, pads and solve on its accumulators, write
+// level 0's gain; a level job's end its epilogue's stores (the scales, write level 0's gained, every other output's
+// zeros, 16 bytes a store where whole); the value job's end its values' stores and their growth part; the CTA's end its
+// tickets. The stores alone: a math warp's level jobs' epilogues back to back, then the tickets.
 // Live: the ring's parities, the steps' two descriptors, a share's addresses, the solve's accumulators and its working set.
 // see docs/internals/tools/lab.md#produce-skeleton
 #include <cuda_bf16.h>
@@ -90,9 +96,10 @@ __global__ void __launch_bounds__(pk::kThreads, CTAS) stores_only(
     const pk::Share s = pk::share_of(p, it, tid);
 #pragma unroll 1
     for (int j = 0; j < p.jobs; ++j) {
-      //: the scale the solve makes of a zero row
+      //: the scale the solve makes of a zero row, ungained
       const float w = 1.0f / static_cast<float>(p.widths[p.job[j].level]), scale[2] = {w, w};
-      pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads, scale);
+      const float unit[2] = {1.0f, 1.0f};
+      pk::epilogue<false>(p, p.job[j], s, tid % pk::kGroupThreads, scale, unit);
     }
   }
   __syncthreads();
@@ -131,19 +138,22 @@ const Routing kCell{
     "the cell", {256, 256}, {pk::kEntmax15, pk::kSoftmax}, {{pk::kSoftmax, pk::kEntmax15}}};
 constexpr Shape kCellShape{1, 65536, 4, 256, 64};
 
-//: THE INPUTS of a plan: `x` [B, T, hidden], `route_W` [H_w, C, hidden] and `route_bias` [H_w, C] (the routing
-//: columns'), bf16 operands drawn so a level row's logits spread over a few units; each element a hash of its index
+//: THE INPUTS of a plan: `x` [B, T, hidden], `route_W` [H_w, C + 1, hidden] (the routing columns, then the gain's),
+//: `route_bias` [H_w, C] (the routing columns'), `gain_bias` [H_w] and `v_W` [H_w d_v, hidden], bf16 operands drawn
+//: so a level row's logits spread over a few units; each element a hash of its index
 struct Inputs {
-  std::vector<__nv_bfloat16> x, w;
-  std::vector<float> bias;
+  std::vector<__nv_bfloat16> x, w, v;
+  std::vector<float> bias, gain_bias;
   int columns = 0;
-  __nv_bfloat16 *dx = nullptr, *dw = nullptr;
-  float* dbias = nullptr;
+  __nv_bfloat16 *dx = nullptr, *dw = nullptr, *dv = nullptr;
+  float *dbias = nullptr, *dgain_bias = nullptr;
 
   ~Inputs() {
     cudaFree(dx);
     cudaFree(dw);
+    cudaFree(dv);
     cudaFree(dbias);
+    cudaFree(dgain_bias);
   }
 };
 
@@ -162,19 +172,26 @@ void inputs_of(const Shape& sh, int columns, Inputs& in) {
   const size_t tokens = static_cast<size_t>(sh.batch) * sh.tokens;
   const int hidden = sh.hidden > 0 ? sh.hidden : 8;
   in.x.resize(tokens * hidden);
-  in.w.resize(static_cast<size_t>(sh.write_heads) * columns * hidden);
+  in.w.resize(static_cast<size_t>(sh.write_heads) * (columns + 1) * hidden);
+  in.v.resize(static_cast<size_t>(sh.write_heads) * sh.d_v * hidden);
   in.bias.resize(static_cast<size_t>(sh.write_heads) * columns);
+  in.gain_bias.resize(sh.write_heads);
   //: a logit is hidden products of x in [-2, 2) and a weight in [-3, 3) / sqrt(hidden): about two units' spread
   const float spread = 3.0f / std::sqrt(static_cast<float>(hidden));
   for (size_t i = 0; i < in.x.size(); ++i) in.x[i] = __float2bfloat16(2.0f * unit(i));
   for (size_t i = 0; i < in.w.size(); ++i) in.w[i] = __float2bfloat16(spread * unit(i + (1ull << 40)));
+  for (size_t i = 0; i < in.v.size(); ++i) in.v[i] = __float2bfloat16(spread * unit(i + (1ull << 42)));
   for (size_t i = 0; i < in.bias.size(); ++i) in.bias[i] = 0.5f * unit(i + (1ull << 41));
-  LAB_CHECK(cudaMalloc(&in.dx, in.x.size() * 2));
-  LAB_CHECK(cudaMalloc(&in.dw, in.w.size() * 2));
-  LAB_CHECK(cudaMalloc(&in.dbias, in.bias.size() * 4));
-  LAB_CHECK(cudaMemcpy(in.dx, in.x.data(), in.x.size() * 2, cudaMemcpyHostToDevice));
-  LAB_CHECK(cudaMemcpy(in.dw, in.w.data(), in.w.size() * 2, cudaMemcpyHostToDevice));
-  LAB_CHECK(cudaMemcpy(in.dbias, in.bias.data(), in.bias.size() * 4, cudaMemcpyHostToDevice));
+  for (size_t i = 0; i < in.gain_bias.size(); ++i) in.gain_bias[i] = unit(i + (1ull << 43));
+  const auto up = [](auto& host, auto*& dev) {
+    LAB_CHECK(cudaMalloc(&dev, host.size() * sizeof(host[0])));
+    LAB_CHECK(cudaMemcpy(dev, host.data(), host.size() * sizeof(host[0]), cudaMemcpyHostToDevice));
+  };
+  up(in.x, in.dx);
+  up(in.w, in.dw);
+  up(in.v, in.dv);
+  up(in.bias, in.dbias);
+  up(in.gain_bias, in.dgain_bias);
 }
 
 //: THE PLAN'S TENSOR MAPS over the inputs: `x` {hidden, T, B} in boxes {64, 128, 1}, `route_W` {hidden, C, H_w} in
@@ -193,11 +210,14 @@ void maps_of(const Shape& sh, const Inputs& in, lab::TensorMapEncode encode, pk:
     }
   };
   map(p.x, in.dx, static_cast<cuuint64_t>(sh.tokens), static_cast<cuuint64_t>(sh.batch), pk::kTileTokens);
-  map(p.weights, in.dw, static_cast<cuuint64_t>(in.columns), static_cast<cuuint64_t>(sh.write_heads), pk::kWideBox);
-  map(p.weights16, in.dw, static_cast<cuuint64_t>(in.columns), static_cast<cuuint64_t>(sh.write_heads),
-      pk::kNarrowBox);
+  const cuuint64_t columns = static_cast<cuuint64_t>(in.columns + 1), heads = static_cast<cuuint64_t>(sh.write_heads);
+  map(p.weights, in.dw, columns, heads, pk::kWideBox);
+  map(p.weights16, in.dw, columns, heads, pk::kNarrowBox);
+  map(p.values_w, in.dv, static_cast<cuuint64_t>(sh.d_v), heads, pk::kNarrowBox);
   p.route_bias = in.dbias;
   p.bias_columns = in.columns;
+  p.gain_column = in.columns;
+  p.gain_bias = in.dgain_bias;
 }
 
 //: A ROW'S LEVEL, exactly: `z` its logits, the activation's level of each (in place) and its max returned
@@ -234,19 +254,31 @@ double solve_row(std::vector<double>& z, int activation) {
   return activation == pk::kEntmax2 ? top - tau : 0.25 * (top - tau) * (top - tau);
 }
 
+//: the host's dot product of token `t` of sequence `b` with the bf16 row `row` of `hidden` values
+double dot(const Shape& sh, const Inputs& in, int b, int t, const __nv_bfloat16* row) {
+  const __nv_bfloat16* xt = in.x.data() + (static_cast<size_t>(b) * sh.tokens + t) * std::max(sh.hidden, 8);
+  double acc = 0.0;
+  for (int k = 0; k < sh.hidden; ++k) acc += static_cast<double>(__bfloat162float(xt[k])) * __bfloat162float(row[k]);
+  return acc;
+}
+
 //: THE HOST'S SCALE of token `t` of sequence `b`, write head `w`, for the level job `job` of the plan
 float reference_scale(const pk::Plan& p, const Shape& sh, const Inputs& in, int b, int t, int w, const pk::Job& job) {
-  const int width = p.widths[job.level], hidden = sh.hidden;
+  const int width = p.widths[job.level];
   std::vector<double> z(width);
-  const __nv_bfloat16* xt = in.x.data() + (static_cast<size_t>(b) * sh.tokens + t) * std::max(hidden, 8);
   for (int c = 0; c < width; ++c) {
-    const size_t col = static_cast<size_t>(w) * in.columns + job.column + c;
-    double acc = in.bias[col];
-    const __nv_bfloat16* wc = in.w.data() + col * std::max(hidden, 8);
-    for (int k = 0; k < hidden; ++k) acc += static_cast<double>(__bfloat162float(xt[k])) * __bfloat162float(wc[k]);
-    z[c] = acc;
+    const size_t col = static_cast<size_t>(w) * (in.columns + 1) + job.column + c;
+    z[c] = in.bias[static_cast<size_t>(w) * in.columns + job.column + c]
+           + dot(sh, in, b, t, in.w.data() + col * std::max(sh.hidden, 8));
   }
   return static_cast<float>(solve_row(z, job.activation));
+}
+
+//: THE HOST'S GAIN of token `t` of sequence `b`, write head `w`: softplus of its gain column and `gain_bias`
+float reference_gain(const Shape& sh, const Inputs& in, int b, int t, int w) {
+  const size_t col = static_cast<size_t>(w) * (in.columns + 1) + in.columns;
+  const double y = in.gain_bias[w] + dot(sh, in, b, t, in.w.data() + col * std::max(sh.hidden, 8));
+  return static_cast<float>(std::max(y, 0.0) + std::log1p(std::exp(-std::fabs(y))));
 }
 
 constexpr uint8_t kSentinel = 0xA5;
@@ -261,8 +293,11 @@ struct Buffer {
 //: THE OUTPUTS of a plan and their checks: the outputs filled with the sentinel before every launch, the workspace zero
 struct Outputs {
   std::vector<Buffer> planes, workspace;
-  //: a plane's expected fp32 elements, NaN where unchecked; none: every byte zero
+  //: a plane's expected elements (fp32, or bf16 where `halves`), NaN where unchecked, each within `tolerance` of it
+  //: relatively; none: every byte zero
   std::vector<std::vector<float>> expect;
+  std::vector<float> tolerance;
+  std::vector<bool> halves;
   Buffer density;
   pk::Plan plan{};
 
@@ -276,14 +311,25 @@ struct Outputs {
   uint8_t* output(size_t bytes) {
     planes.push_back(make(bytes));
     expect.emplace_back();
+    tolerance.push_back(0.0f);
+    halves.push_back(false);
     return planes.back().at;
   }
 
-  //: a plane of fp32 elements each checked against the host's (NaN: not checked)
-  float* scales(size_t elements) {
-    planes.push_back(make(elements * 4));
+  //: a plane of fp32 (or bf16) elements each checked against the host's within `tol` (NaN: not checked)
+  float* scales(size_t elements, float tol = 1e-3f, bool half = false) {
+    planes.push_back(make(elements * (half ? 2 : 4)));
     expect.emplace_back(elements, std::nanf(""));
+    tolerance.push_back(tol);
+    halves.push_back(half);
     return reinterpret_cast<float*>(planes.back().at);
+  }
+
+  std::vector<float>& of(const void* at) {
+    for (size_t k = 0; k < planes.size(); ++k)
+      if (planes[k].at == static_cast<const uint8_t*>(at)) return expect[k];
+    std::fprintf(stderr, "produce_skeleton: a plane the outputs do not hold\n");
+    std::exit(2);
   }
 
   uint8_t* zeroed(size_t bytes) {
@@ -312,11 +358,20 @@ struct Outputs {
         for (size_t i = 0; i < b.bytes; ++i) n += h[i] != 0;
         continue;
       }
-      for (size_t i = 0; i < b.bytes; i += 4) {
+      const size_t size = halves[k] ? 2 : 4;
+      for (size_t i = 0; i < b.bytes; i += size) {
         float f;
-        std::memcpy(&f, h.data() + i, 4);
-        const float want = expect[k][i / 4];
-        n += !std::isnan(want) && !(std::fabs(f - want) <= 1e-3f * want) ? 4 : 0;
+        if (halves[k]) {
+          __nv_bfloat16 v;
+          std::memcpy(&v, h.data() + i, 2);
+          f = __bfloat162float(v);
+        } else {
+          std::memcpy(&f, h.data() + i, 4);
+        }
+        const float want = expect[k][i / size];
+        n += !std::isnan(want) && !(std::fabs(f - want) <= tolerance[k] * std::fabs(want) + 1e-30f)
+                 ? static_cast<long long>(size)
+                 : 0;
       }
     }
     for (const Buffer& b : workspace) {
@@ -359,10 +414,12 @@ void refuse_unsized(const Outputs& o, bool lo) {
       if (p.masked[row][l] && (row == p.group || p.masks[row][l] != p.masks[p.group][l]))
         want.push_back(streams * words * p.widths[l] * 4);
   }
+  if (lo) want.push_back(streams * p.tokens * 4);
   want.push_back(streams * p.tokens * p.d_v * 2);
   want.push_back(streams * p.d_v * 4);
   //: the token runs' stores are 4-byte words at least: d_v even
-  bool same = want.size() == o.planes.size() && p.d_v % 2 == 0;
+  //: and the plan's one value job holds every channel: d_v at most the widest class
+  bool same = want.size() == o.planes.size() && p.d_v % 2 == 0 && p.d_v <= pk::kMostColumns;
   for (size_t i = 0; same && i < want.size(); ++i)
     same = want[i] == o.planes[i].bytes && want[i] > 0;
   if (!same) {
@@ -416,20 +473,23 @@ int plan_of(const Routing& r, const Shape& sh, bool lo, Outputs& o) {
                             : nullptr;
     }
     p.job[jobs++] = {pk::kWriteJob, static_cast<uint8_t>(l), 0, static_cast<uint8_t>(r.write[l]),
-                     tied, static_cast<uint16_t>(columns)};
+                     tied, static_cast<uint16_t>(columns), 0};
     columns += r.widths[l];
   }
   for (int g = 0; g < group; ++g)
     for (int l = 0; l < levels; ++l)
       if (r.read[g][l] != kTied) {
         p.job[jobs++] = {pk::kReadJob, static_cast<uint8_t>(l), static_cast<uint8_t>(g),
-                         static_cast<uint8_t>(r.read[g][l]), 0, static_cast<uint16_t>(columns)};
+                         static_cast<uint8_t>(r.read[g][l]), 0, static_cast<uint16_t>(columns), 0};
         columns += r.widths[l];
       }
-  p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0, 0};
+  p.job[jobs++] = {pk::kValueJob, 0, 0, 0, 0, 0, static_cast<uint16_t>(sh.d_v)};
   p.jobs = jobs;
-  p.values = reinterpret_cast<__nv_bfloat16*>(o.output(tokens * sh.d_v * 2));
-  p.growth = reinterpret_cast<float*>(o.output(streams * sh.d_v * 4));
+  p.gain = lo ? o.scales(tokens) : nullptr;
+  //: the values within a bf16 step of the host's (a sum in fp32 against one in double, each rounded once), the growth
+  //: within 5e-3 (its tokens' coefficients each a product of scales within 1e-3)
+  p.values = reinterpret_cast<__nv_bfloat16*>(o.scales(tokens * sh.d_v, 1.0f / 128, true));
+  p.growth = o.scales(streams * sh.d_v, 5e-3f);
   p.growth_sums = reinterpret_cast<float*>(o.zeroed(streams * sh.d_v * 4));
   p.sequence_tickets = reinterpret_cast<uint32_t*>(o.zeroed(streams * 4));
   p.counts = reinterpret_cast<unsigned long long*>(
@@ -449,6 +509,9 @@ void expect_unit(Outputs& o) {
       for (size_t k = 0; k < o.planes.size(); ++k)
         if (o.planes[k].at == reinterpret_cast<const uint8_t*>(p.scales[side][l]))
           std::fill(o.expect[k].begin(), o.expect[k].end(), 1.0f / static_cast<float>(p.widths[l]));
+  //: the stores alone write no values (the value job's projection writes them), and the growth's sums stay zero
+  std::vector<float>& growth = o.of(p.growth);
+  std::fill(growth.begin(), growth.end(), 0.0f);
 }
 
 //: THE HOST'S SCALES of every level-side's checked tokens (every token, or every `sample`-th): a write job's on the
@@ -475,14 +538,44 @@ void expect_scales(Outputs& o, const Shape& sh, const Inputs& in, int sample) {
       for (int w = 0; w < sh.write_heads; ++w)
         for (int t = 0; t < sh.tokens; t += sample) {
           const float want = reference_scale(p, sh, in, b, t, w, job);
+          //: write level 0's scale carries the gain (its tied read copies do not)
+          const bool gained = job.kind == pk::kWriteJob && job.level == 0;
+          const float gain = gained ? reference_gain(sh, in, b, t, w) : 1.0f;
+          if (gained && p.gain != nullptr)
+            plane(p.gain)[(static_cast<size_t>(b) * sh.write_heads + w) * sh.tokens + t] = gain;
           for (int row : heads) {
             const bool write = row == p.group;
             const int H = write ? sh.write_heads : sh.write_heads * p.group, h = write ? w : w * p.group + row;
             plane(p.scales[write ? pk::kWrite : pk::kRead][job.level])[(static_cast<size_t>(b) * H + h) * sh.tokens + t] =
-                want;
+                write ? want * gain : want;
           }
         }
   }
+}
+
+//: THE HOST'S VALUES of every checked token (every `sample`-th), raw bf16, and with every token checked the growth: a
+//: channel's sum of `|v|` times its token's write levels' scales' product, the host's own scales read back
+void expect_values(Outputs& o, const Shape& sh, const Inputs& in, int sample) {
+  const pk::Plan& p = o.plan;
+  std::vector<float>& values = o.of(p.values);
+  std::vector<float>& growth = o.of(p.growth);
+  std::vector<double> sums(growth.size(), 0.0);
+  for (int b = 0; b < sh.batch; ++b)
+    for (int w = 0; w < sh.write_heads; ++w)
+      for (int t = 0; t < sh.tokens; t += sample) {
+        double coef = 1.0;
+        const size_t run = (static_cast<size_t>(b) * sh.write_heads + w) * sh.tokens + t;
+        for (int l = 0; l < p.levels; ++l) coef *= o.of(p.scales[pk::kWrite][l])[run];
+        for (int c = 0; c < sh.d_v; ++c) {
+          const size_t row = static_cast<size_t>(w) * sh.d_v + c;
+          const float v = __bfloat162float(
+              __float2bfloat16(static_cast<float>(dot(sh, in, b, t, in.v.data() + row * std::max(sh.hidden, 8)))));
+          values[((static_cast<size_t>(b) * sh.tokens + t) * sh.write_heads + w) * sh.d_v + c] = v;
+          sums[(static_cast<size_t>(b) * sh.write_heads + w) * sh.d_v + c] += std::fabs(v) * coef;
+        }
+      }
+  if (sample == 1)
+    for (size_t i = 0; i < growth.size(); ++i) growth[i] = static_cast<float>(sums[i]);
 }
 
 //: the grid: a CTA a sequence's 128-token tile and a write head
@@ -545,6 +638,7 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
         inputs_of(sh, plan_of(r, sh, LO != 0, o), in);
         maps_of(sh, in, encode, o.plan);
         expect_scales(o, sh, in, 1);
+        expect_values(o, sh, in, 1);
         const long long n = covered<LO, CTAS>(o);
         ++plans;
         if (n && first.empty())
@@ -559,6 +653,7 @@ void run(lab::Bench& b, const std::string& name, int hidden, unsigned long long*
   inputs_of(cell, plan_of(kCell, cell, LO != 0, o), in);
   maps_of(cell, in, encode, o.plan);
   expect_scales(o, cell, in, 61);
+  expect_values(o, cell, in, 61);
   const long long n = covered<LO, CTAS>(o);
   wrong += n;
   if (n && first.empty()) first = "the cell";
@@ -634,10 +729,13 @@ int main(int argc, char** argv) {
     //: the stubs' zero stores are loops of lane-dependent trips (a share's chunks over its 128 threads, a ragged chunk's
     //: words or bytes) and the ring's edges polled waits: their joins, inlined at each store's site; the job loop's
     //: uniform branches around the solve (a job's kind, its share's tokens, its width class and activation); and the
-    //: projection's FULL waits, two a width class (a job's first stage, its loop's), and the loader's box loop: ~30 joins
-    b.expect(k, "LOOP_CONVERGENCE", "<=", 264);
-    //: the traced twin's stamps around a stage's FULL wait are lane 0's writes, a branch before the stage's steps
-    if (k == names[1]) b.expect(k, "BSSY", ">=", 0);
+    //: projection's FULL waits, two a width class (a job's first stage, its loop's), and the loader's box loop; the
+    //: value job's stores, each a channel pair under its span and its token under the share's end: ~40 joins
+    b.expect(k, "LOOP_CONVERGENCE", "<=", 312);
+    //: write level 0's gain part, a stage's CUDA-core products under its steps, is a branch on a vote (warp-uniform, no
+    //: join) around work that touches no accumulator; the traced twin's stamps around a stage's FULL wait are lane 0's
+    //: writes, a branch before the stage's steps
+    if (projects) b.expect(k, "BSSY", ">=", 0);
     b.exempt(
         k,
         "a skeleton: its solve built, its other components stubs that write zeros; each lands against tools/budgets/produce.json");

@@ -1,7 +1,7 @@
 {
  "format": "warpline-work/1",
  "kernel": "skeleton<",
- "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), 4 warps; the CTA's x tile read from L2 once a job (from HBM once a call), the job's 256 rows of route_W from L2, shared by every CTA of the write head (a 512 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The route_W reads' 512 KB footprint is the cell's (hidden 256: a write head's 1,024 columns of 512 bytes; a footprint is a count, not a function of the parameters), and no stream_rate row measures it: it is priced by the 4 MB shared row, the nearest measured, a gap owed to stream_rate's next run (a smaller footprint reads no slower, so the floor's L2 share is an upper bound). The value job's projection and the solve's issue land with their components",
+ "about": "THE PRODUCER'S FUSED FORWARD at the cell (csrc/fsla/src/produce/produce.cuh, docs/internals/produce/produce.md#floor): a math warpgroup's WINDOW is its level jobs' projection -- 4 level jobs a CTA (2 write levels, 2 untied read levels), each hidden / 64 stages of 16 m64n64k16 steps a warp (a 256-wide class as 64-column steps), and the value job's 4 (its 64 channels at the 64-wide class), 4 warps; write level 0's gain on the CUDA cores under its steps, no tensor step; the CTA's x tile read from L2 once a job (from HBM once a call), the jobs' weight rows (256 of route_W a level job, the gain's one row of its box on write level 0's, 64 of v_W the value job) from L2, shared by every CTA of the write head (route_W's 512.5 KB with the gain's column and v_W's 32 KB a head: a 544.5 KB footprint) -- and its EPILOGUE its outputs at inference: a token a write head its two level rows of each of its G + 1 = 2 rows, 2 x 2 x 256 bytes tile-major; 4 scales of 4 bytes; the two masked level rows' words, 2 x 256 / 8 bytes; the values, hidden / H channels of 2 bytes -- and the growth, hidden fp32 a call. The weights' footprint is the cell's 544.5 KB (hidden 256: a write head's 1,025 route_W columns and 64 v_W rows of 512 bytes; a footprint is a count, not a function of the parameters), priced by the shared row at the largest measured footprint under it, stream_rate's 128 KB. The solve's issue is the budget's (tools/budgets/produce.json)",
  "parameters": [
   "tokens",
   "H",
@@ -18,19 +18,19 @@
     "l2": [
      {
       "pattern": "own",
-      "bytes": "4 * H * tokens * hidden * 2 / 2"
+      "bytes": "5 * H * tokens * hidden * 2 / 2"
      },
      {
       "pattern": "shared",
-      "footprint": 4194304,
-      "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
+      "footprint": 557568,
+      "bytes": "(tokens * H / 128) * (4 * 256 + 64 + 1) * hidden * 2 / 2"
      }
     ],
     "tensor": [
      {
       "shape": "m64n64k16",
       "dtype": "bf16.f32",
-      "count": "(tokens * H / 128) * 4 * (hidden / 64) * 16 * 4"
+      "count": "(tokens * H / 128) * (4 * 16 + 4) * (hidden / 64) * 4"
      }
     ]
    }
@@ -45,22 +45,32 @@
     "l2": [
      {
       "pattern": "own",
-      "bytes": "4 * H * tokens * hidden * 2 / 2"
+      "bytes": "5 * H * tokens * hidden * 2 / 2"
      },
      {
       "pattern": "shared",
-      "footprint": 4194304,
-      "bytes": "(tokens * H / 128) * 4 * 256 * hidden * 2 / 2"
+      "footprint": 557568,
+      "bytes": "(tokens * H / 128) * (4 * 256 + 64 + 1) * hidden * 2 / 2"
      }
     ],
     "tensor": [
      {
       "shape": "m64n64k16",
       "dtype": "bf16.f32",
-      "count": "(tokens * H / 128) * 4 * (hidden / 64) * 16 * 4"
+      "count": "(tokens * H / 128) * (4 * 16 + 4) * (hidden / 64) * 4"
      }
     ]
    }
+  },
+  {
+   "role": "math 0",
+   "phase": "phase.solve",
+   "work": {}
+  },
+  {
+   "role": "math 1",
+   "phase": "phase.solve",
+   "work": {}
   },
   {
    "role": "math 0",
@@ -87,12 +97,18 @@
    "math 1/phase.window"
   ],
   [
+   "math 0/phase.solve",
+   "math 1/phase.solve"
+  ],
+  [
    "math 0/phase.epilogue",
    "math 1/phase.epilogue"
   ]
  ],
  "serial": {
   "math 0/phase.epilogue": "the epilogues' stores run after their job's solve with the tensor pipe idle: both warpgroups step on each job's shared stages and then solve and store at once (the half-job offset that would run one's epilogue under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)",
-  "math 1/phase.epilogue": "the epilogues' stores run after their job's solve with the tensor pipe idle: both warpgroups step on each job's shared stages and then solve and store at once (the half-job offset that would run one's epilogue under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)"
+  "math 1/phase.epilogue": "the epilogues' stores run after their job's solve with the tensor pipe idle: both warpgroups step on each job's shared stages and then solve and store at once (the half-job offset that would run one's epilogue under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)",
+  "math 0/phase.solve": "a job's solve runs after its window with the tensor pipe idle, both warpgroups solving at once (their issue the budget's, tools/budgets/produce.json; the half-job offset that would run one's solve under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)",
+  "math 1/phase.solve": "a job's solve runs after its window with the tensor pipe idle, both warpgroups solving at once (their issue the budget's, tools/budgets/produce.json; the half-job offset that would run one's solve under the other's steps is the composition's lever, docs/lab/produce_skeleton.md#forward)"
  }
 }

@@ -6,4 +6,5 @@
   {"stream": "hbm", "rate": 12.748, "sms": 132, "clock_ghz": 1.7049, "probe": "stream_rate: HBM copy, a CTA its own slice of 512 MB into 512 MB (2,868.8 GB/s)"},
   {"stream": "l2.own", "rate": 30.81, "sms": 132, "clock_ghz": 1.7996, "probe": "stream_rate: L2 read past L1, a CTA its own 128 KB slice 64 times (7,318.7 GB/s)"},
   {"stream": "tensor", "shape": "m64n64k16", "dtype": "bf16.f32", "rate": 0.125, "sms": 132, "clock_ghz": 1.852, "probe": "wgmma_width: an m64n64k16 step's own time, 32 cycles an SM (docs/lab/wgmma_width.md), a warpgroup's four warp instructions"},
+  {"stream": "l2.shared", "rate": 55.2, "footprint": 131072, "sms": 132, "clock_ghz": 1.7914, "probe": "stream_rate: L2 read past L1, every CTA one 128 KB table 64 times (13,052.8 GB/s)"},
   {"stream": "l2.shared", "rate": 42.58, "footprint": 4194304, "sms": 132, "clock_ghz": 1.7994, "probe": "stream_rate: L2 read past L1, every CTA one 4 MB table 4 times (10,113.4 GB/s)"}]}
