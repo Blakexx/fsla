@@ -1,7 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/cast_cluster.run/20261114T051506Z-ebcfe583/output.json"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "docs/lab/intra_window.md"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "docs/lab/value_cast.md"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/cast_cluster.cu"}

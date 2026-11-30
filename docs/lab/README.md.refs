@@ -40,7 +40,6 @@
 {"pinned_at": "9abe63272867", "reviewed": true, "sha256": "", "target": "docs/lab/carry_supply.md"}
 {"pinned_at": "e55eb45b8160", "reviewed": true, "sha256": "", "target": "docs/lab/carry_token.md"}
 {"pinned_at": "8b1174b3fdcf", "reviewed": true, "sha256": "", "target": "docs/lab/carry_window.md"}
-{"pinned_at": "b4855d267067", "reviewed": true, "sha256": "", "target": "docs/lab/cast_cluster.md"}
 {"pinned_at": "3dbe12d1ab1d", "reviewed": true, "sha256": "", "target": "docs/lab/clock_time.md"}
 {"pinned_at": "00d6bcf6cebf", "reviewed": true, "sha256": "", "target": "docs/lab/cluster_sum.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/collective_branch.md"}
@@ -52,7 +51,6 @@
 {"pinned_at": "204a4f5f4603", "reviewed": true, "sha256": "", "target": "docs/lab/drain_role.md"}
 {"pinned_at": "b53676095c58", "reviewed": true, "sha256": "", "target": "docs/lab/entmax_solve.md"}
 {"pinned_at": "2914c9602ea1", "reviewed": true, "sha256": "", "target": "docs/lab/facts_lists.md"}
-{"pinned_at": "2617aaf1f4d2", "reviewed": true, "sha256": "", "target": "docs/lab/fold_forms.md"}
 {"pinned_at": "84cfaa2d28bc", "reviewed": true, "sha256": "", "target": "docs/lab/fold_stream.md"}
 {"pinned_at": "a2b0a2ea3340", "reviewed": true, "sha256": "", "target": "docs/lab/gather_group.md"}
 {"pinned_at": "95672f936f50", "reviewed": true, "sha256": "", "target": "docs/lab/gather_pass.md"}
@@ -62,10 +60,7 @@
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/l2_policy.md"}
 {"pinned_at": "eca8a81d9164", "reviewed": true, "sha256": "", "target": "docs/lab/launch_gap.md"}
 {"pinned_at": "b8dd7f41da01", "reviewed": true, "sha256": "", "target": "docs/lab/load_rate.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/mask_pack.md"}
-{"pinned_at": "c4b7493cfeb3", "reviewed": true, "sha256": "", "target": "docs/lab/mask_prep.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/newton_row.md"}
-{"pinned_at": "374b5b205b83", "reviewed": true, "sha256": "", "target": "docs/lab/panel_merge.md"}
 {"pinned_at": "9a2fefb32364", "reviewed": true, "sha256": "", "target": "docs/lab/pool_fill.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/produce_skeleton.md"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/projection_tile.md"}

@@ -28,15 +28,12 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`drain_rate`](drain_rate.md) | experiment |
 | [`drain_role`](drain_role.md) | experiment |
 | [`state_image`](state_image.md) | experiment |
-| [`panel_merge`](panel_merge.md) | experiment |
 | [`wgmma_width`](wgmma_width.md) | experiment |
 | [`intra_chain`](intra_chain.md) | experiment |
 | [`intra_window`](intra_window.md) | experiment |
 | [`call_pair`](call_pair.md) | experiment |
 | [`facts_lists`](facts_lists.md) | experiment |
-| [`mask_prep`](mask_prep.md) | experiment |
 | [`gather_pass`](gather_pass.md) | experiment |
-| [`cast_cluster`](cast_cluster.md) | experiment |
 | [`value_gather`](value_gather.md) | experiment |
 | [`value_fetch`](value_fetch.md) | experiment |
 | [`carry_skeleton`](carry_skeleton.md) | experiment |
@@ -58,7 +55,6 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`add_rate`](add_rate.md) | experiment |
 | [`slot_sum`](slot_sum.md) | experiment |
 | [`step_queue`](step_queue.md) | experiment |
-| [`fold_forms`](fold_forms.md) | experiment |
 | [`gather_rate`](gather_rate.md) | experiment |
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`decode_step`](decode_step.md) | experiment |
@@ -70,7 +66,6 @@ about the machine cites the experiment it rests on ([`docs/KERNEL_STANDARDS.md#s
 | [`stream_rate`](stream_rate.md) | experiment |
 | [`newton_row`](newton_row.md) | experiment |
 | [`projection_tile`](projection_tile.md) | experiment |
-| [`mask_pack`](mask_pack.md) | experiment |
 | [`tma_box`](tma_box.md) | experiment |
 | [`l2_policy`](l2_policy.md) | experiment |
 | [`dependent_launch`](dependent_launch.md) | experiment |
@@ -98,13 +93,11 @@ the rest of that page; each row names the form an experiment measures and what c
 | [`drain_rate`](drain_rate.md) | an SM's capacity for fp32 adds into global memory, by warps issuing and by how the rows spread | hopper-carry (the readout's own adds, the rate the desk model prices them at) |
 | [`drain_role`](drain_role.md) | a drain role pulling two warpgroups' partials from shared memory and adding f16 pairs | lab pages |
 | [`bulk_drain`](bulk_drain.md) | a panel's leave by one bulk reduction a panel or a span, against the warps' own reductions | `drain_rate`'s page |
-| [`fold_forms`](fold_forms.md) | the fold's step by where its coefficients are, a shared-memory tile or the warpgroup's registers with tokens on M by classes (the register form runs 1.40 to 1.80 times the tile form) | the lab tool's index |
 | [`fold_stream`](fold_stream.md) | a box folded from one pass over the tokens with no list, by the step's width | the lab tool's index |
 | [`gather_pass`](gather_pass.md) | the re-arrangement of live (token, digit) pairs through shared memory in a gather kernel | [`ARCHITECTURE.md` section 6.2](../ARCHITECTURE.md#62-the-planning-launch), for why the library has no gather kernel |
 | [`gather_group`](gather_group.md) | the gather of a sparse block's window in the grouped digit stream's plainest form | `carry_token`'s page |
 | [`gather_rate`](gather_rate.md) | the gather's access pattern a row: scattered rows into shared memory, the image out by one bulk copy | `gather_group`'s and `decode_ring`'s pages |
 | [`value_gather`](value_gather.md) | a 128-byte value by a warp's own scattered load, beside the bulk engine's request | KERNEL_STANDARDS section 33, [`budgets.md`](../internals/tools/budgets.md) |
-| [`mask_prep`](mask_prep.md) | a group's word and its live tokens' counts from a level-side's mask, the lab's own kernel | the planning launch's writers' form ([`ARCHITECTURE.md` section 6.2](../ARCHITECTURE.md#62-the-planning-launch)) |
 | [`reg_trade`](reg_trade.md) | two warpgroups trading registers with `setmaxnreg`: when the compiler honours it, its cost, the state across it | KERNEL_STANDARDS section 5, [`tensor.md`](../internals/common/atoms/tensor.md), open-work |
 | [`reg_five`](reg_five.md) | a CTA of five warpgroups trading registers among its roles | budgets.md, carry_window |
 

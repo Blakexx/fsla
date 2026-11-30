@@ -114,7 +114,7 @@ record: it imports `measure/lab/pages/<name>.py` and calls its `write(root, data
 the newest sample of its record, a timed run's or the profiler's counters (`measure/lab/pages/_record.py`'s `read`, `lab_record`'s `kind`), and rewrites the docs that quote it, and prints the files written; an
 experiment with no page module is an error. A page's measured section is GENERATED, never typed: a figure changes by
 a new record and a `page` run, and `LABEL` (the rented box's id; two comma-joined where a page's two records ran on two boxes) only words the card's line. OWED: only the carry's, the gather rate's, the gather group's,
-the token carry's, the gather's, the stamp probe's, the clock probe's, the decode ring's, the stream rates' (`stream_rate`) and the producer's rows' (`newton_row`, `mask_pack`, `projection_tile`, `tma_box`, `l2_policy`, `dependent_launch`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) pages have their modules; every other page's typed section stands as recorded and is not edited by
+the token carry's, the gather's, the stamp probe's, the clock probe's, the decode ring's, the stream rates' (`stream_rate`) and the producer's rows' (`newton_row`, `projection_tile`, `tma_box`, `l2_policy`, `dependent_launch`, `produce_skeleton`, `write_pattern`, `reader_factor`, through `measure/lab/pages/_banded.py`) pages have their modules; every other page's typed section stands as recorded and is not edited by
 hand -- its module is written with its experiment's next record. A row a page names and its record lacks is refused
 by name: the generators' one lookup, `measure/lab/pages/_record.py`.
 `ledger <name> [--per <n>] [--top N]` divides every count by the launch's CTA-windows (`--per`) and shows the `N` source lines issuing the most
@@ -171,7 +171,7 @@ the live registers -- and where its source has a warp collective after a conditi
 takes reach a collective every lane must). Past `_PRE_TIMELINE` every kernel of an experiment, budgeted or exempt, is held to every hazard;
 inside it, `LOOP_CONVERGENCE` is held in budgeted kernels only and the others not at all. The experiments past `_PRE_TIMELINE` that had
 `WAIT_AFTER_ISSUE` when the check landed are `_PRE_WAIT` (held to it when next changed; the list only shrinks). An experiment that keeps a hazard on
-purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, `fold_forms`'s tile forms and
+purpose declares its count in `main` with its reason (`carry_window`'s ready skipping rows their C7520, and
 `carry_window`'s packed rows their steps in a loop, `wgmma_regs`'s narrowed forms their injected wait, `carry_token` and `carry_window` their waits
 straight after the group's steps). The advisories `lab waits` (what could precede a wait, `waits_report`) and `lab steps` (the figures of
 `step_port` and `step_work` over each region of a kernel) never refuse.
@@ -451,8 +451,8 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
   (`opaque` is a `mov.b32` of an `int`). The two narrowings of an fp32 pair to bf16, `bf16x2_trunc` and `bf16x2_round`, are the instructions of
   `common/atoms/math.cuh`'s `hi_bf16x2` and `pack_bf16x2` and stay beside them for the same reason: they are `asm volatile`, the
-  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of three experiments (`byte_expand`,
-  `carry_window`, `fold_forms`; the other 36 are equal).
+  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of two experiments (`byte_expand`,
+  `carry_window`; the others are equal).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
   coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
@@ -586,15 +586,12 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="drain-rate"></a>[`drain_rate`](../../lab/drain_rate.md)
 - <a id="drain-role"></a>[`drain_role`](../../lab/drain_role.md)
 - <a id="state-image"></a>[`state_image`](../../lab/state_image.md)
-- <a id="panel-merge"></a>[`panel_merge`](../../lab/panel_merge.md)
 - <a id="wgmma-width"></a>[`wgmma_width`](../../lab/wgmma_width.md)
 - <a id="intra-chain"></a>[`intra_chain`](../../lab/intra_chain.md)
 - <a id="intra-window"></a>[`intra_window`](../../lab/intra_window.md)
 - <a id="call-pair"></a>[`call_pair`](../../lab/call_pair.md)
 - <a id="facts-lists"></a>[`facts_lists`](../../lab/facts_lists.md)
-- <a id="mask-prep"></a>[`mask_prep`](../../lab/mask_prep.md)
 - <a id="gather-pass"></a>[`gather_pass`](../../lab/gather_pass.md)
-- <a id="cast-cluster"></a>[`cast_cluster`](../../lab/cast_cluster.md)
 - <a id="value-gather"></a>[`value_gather`](../../lab/value_gather.md)
 - <a id="value-fetch"></a>[`value_fetch`](../../lab/value_fetch.md)
 - <a id="carry-skeleton"></a>[`carry_skeleton`](../../lab/carry_skeleton.md)
@@ -610,7 +607,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="carry-token"></a>[`carry_token`](../../lab/carry_token.md)
 - <a id="add-rate"></a>[`add_rate`](../../lab/add_rate.md)
 - <a id="slot-sum"></a>[`slot_sum`](../../lab/slot_sum.md)
-- <a id="fold-forms"></a>[`fold_forms`](../../lab/fold_forms.md)
 - <a id="gather-rate"></a>[`gather_rate`](../../lab/gather_rate.md)
 - <a id="gather-group"></a>[`gather_group`](../../lab/gather_group.md)
 - <a id="step-rolled"></a>[`step_rolled`](../../lab/step_rolled.md)
@@ -622,7 +618,6 @@ a source in `measure/lab/experiments/`. The anchors below are where the sources'
 - <a id="stream-rate"></a>[`stream_rate`](../../lab/stream_rate.md)
 - <a id="newton-row"></a>[`newton_row`](../../lab/newton_row.md)
 - <a id="projection-tile"></a>[`projection_tile`](../../lab/projection_tile.md)
-- <a id="mask-pack"></a>[`mask_pack`](../../lab/mask_pack.md)
 - <a id="tma-box"></a>[`tma_box`](../../lab/tma_box.md)
 - <a id="l2-policy"></a>[`l2_policy`](../../lab/l2_policy.md)
 - <a id="dependent-launch"></a>[`dependent_launch`](../../lab/dependent_launch.md)

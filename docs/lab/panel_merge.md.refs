@@ -1,5 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "c84f1c0a8362", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/panel_merge.run/20261112T031751Z-635eb0b7/output.json"}
-{"pinned_at": "374b5b205b83", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
-{"pinned_at": "374b5b205b83", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "374b5b205b83", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/panel_merge.cu"}
