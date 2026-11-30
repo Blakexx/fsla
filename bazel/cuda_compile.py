@@ -38,12 +38,6 @@ def unused(candidates: list[str], read: list[str]) -> list[str]:
     return [path for path in candidates if not os.path.isdir(path) and os.path.realpath(path) not in seen]
 
 
-def ptxas_info(line: str, inside: bool) -> bool:
-    """Whether a line of nvcc's diagnostics belongs to ptxas's `-v` report: its `ptxas info` lines and the indented
-    lines under them. Its warnings and every other diagnostic do not."""
-    return line.startswith("ptxas info") or (inside and line[:1].isspace())
-
-
 #: ptxas's per-function timing line (`-v`): its milliseconds differ run to run, so the report kept as an output -- a cache
 #: entry, the lab's diagnostics -- leaves it out and is the same for the same compile
 _COMPILE_TIME = re.compile(r"ptxas info\s*: Compile time = ")
@@ -67,12 +61,10 @@ def main() -> int:
         depfile = Path(scratch) / "unit.d"
         done = subprocess.run([*command, "-MD", "-MF", str(depfile)], stderr=subprocess.PIPE, text=True)
         a.report.write_text(report(done.stderr))
-        inside = False
-        for line in done.stderr.splitlines(keepends=True):
-            inside = ptxas_info(line, inside)
-            if done.returncode or not inside:
-                sys.stderr.write(line)
+        #: a compile that succeeds is silent: its notices are the report's, read against the ledger by the unit's checks (a notice
+        #: with no row refuses there, an accepted one is counted); only a compile that fails shows what nvcc said
         if done.returncode:
+            sys.stderr.write(done.stderr)
             return done.returncode
         read = prerequisites(depfile.read_text())
     if os.path.realpath(a.source) not in {os.path.realpath(path) for path in read}:

@@ -138,11 +138,22 @@ def kernels_in(listing: str, usage: str, graphs: str, names: dict[str, str] | No
 PERMIT = 10**9
 
 
+#: fsla's own rows of the ledger, which replace the base's of the same (tool, code, text): a loop the front end proved unreachable refuses,
+#: since a time or a count taken over it measures nothing (docs/internals/tools/lab.md#ledger); a form that instantiates a zero-trip loop
+#: on purpose declares its count with its reason like any hazard
+_PROJECT_ROWS = [
+    {"tool": "nvcc", "code": "#128-D", "text": "loop is not reachable", "rule": "unreachable_loop", "allow": 0,
+     "reason": "The front end proved a loop cannot run; its code is dropped, so a count or a time taken over it measures nothing.",
+     "fix": "remove the loop, or fix the condition that makes it unreachable; where a form instantiates a zero-trip loop on purpose, declare its count with the reason"},
+]
+
+
 @functools.cache
 def notice_ledger() -> list:
     """The ledger the checker reads a build's notices against: its own base ledger (`warpline.checker.base_ledger`); fsla's pointers
     for a notice's rule are the notes (the `checker` section of `docs/rules.json`)."""
-    return checker().ledgers.base_ledger()
+    ledgers = checker().ledgers
+    return ledgers.merge(ledgers.base_ledger(), ledgers.load_ledger(json.dumps({"rows": _PROJECT_ROWS})))
 
 
 def declarations(entries: list[dict]) -> list:

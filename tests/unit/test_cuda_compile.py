@@ -48,14 +48,6 @@ def test_only_unread_files_are_listed(tmp_path, monkeypatch):
     assert listed == ["unread.cuh"]
 
 
-def test_the_console_drops_only_ptxas_s_report():
-    inside, shown = False, []
-    for line in REPORT.splitlines():
-        inside = cuda_compile.ptxas_info(line, inside)
-        shown += [] if inside else [line]
-    assert shown == REPORT.splitlines()[5:]
-
-
 def _nvcc(tmp_path: Path, *, names_source: bool = True, fails: bool = False) -> Path:
     """A stand-in nvcc: writes its object and the dependency file `-MF` names, and prints ptxas's report."""
     stand_in = tmp_path / "nvcc"
@@ -87,7 +79,7 @@ def test_a_compile_lists_its_unread_headers_and_keeps_its_report(tmp_path):
     assert done.returncode == 0, done.stderr
     assert (tmp_path / "unused.txt").read_text() == "unread.cuh\n"
     assert (tmp_path / "report.txt").read_text() == REPORT
-    assert done.stderr == "".join(REPORT.splitlines(keepends=True)[5:])
+    assert done.stderr == ""  # a compile that succeeds is silent: its notices are the report's, read against the ledger
 
 
 def test_a_failed_compile_shows_everything_and_fails(tmp_path):

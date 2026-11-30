@@ -723,7 +723,9 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
    pattern — is a rule only when a lab experiment measured it (`measure/lab/experiments/`, run by `tools/lab.py`;
    docs/internals/tools/lab.md), and the rule names the experiment, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run/<run>/output.json`)
    and the architectures it holds on. An architecture not measured is stated as unmeasured; a new card or toolkit
-   re-runs the experiments its rules cite. A LAB PAGE HOLDS THE RECORDS OF THE CARDS THIS LINE BUILDS: a card it does not
+   re-measures what its rules cite. AN EXPERIMENT CITED ONLY AS EVIDENCE IS DELETED (Blake, 2026-11-30, "evidence, not code"): its rule cites its stored
+   record, which stays in the data repository, and the lab keeps only an experiment a current component's part harness, a tool at run time or a queued
+   row uses; a card or toolkit's re-measurement of a deleted one is a new experiment written for it when its rule is next changed. A LAB PAGE HOLDS THE RECORDS OF THE CARDS THIS LINE BUILDS: a card it does not
    build (sm_80, sm_86) has no record on one, a rule measured there names the branch `ampere`'s measurement with its
    sm_90a run owed, and an experiment on the ampere family's own instructions is the branch's -- source, record and page.
 2. AN EXPERIMENT'S NUMBER COUNTS ONLY AFTER ITS SASS GATE: the declared instructions present, no local memory, no
