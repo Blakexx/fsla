@@ -276,7 +276,7 @@ def decode_step(fx) -> Launch:
 
 
 def layer_decode(fx) -> Launch:
-    """THE LAYER'S DECODED TOKEN, one step on a state the reset seeds: the token's hidden state to the op's output as
+    """THE LAYER'S DECODED TOKEN, one step on a state made once: the token's hidden state to the op's output as
     the layer decodes it (`FSLA._decode`: the producer's launch, its envelope, the decode step); the output projection
     is the same GEMM as attention's and is outside both entries. The state's plane is mutated by the call, so the reset
     restores only it, zeroed as it was seeded; the state and its per-sequence scratch are made once (`decode_step`'s)."""
