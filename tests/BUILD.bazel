@@ -252,6 +252,8 @@ pytest_tier(
 pytest_tier(
     name = "unit_cuda",
     size = "large",
+    #: about three times its measured run on an H100 (11 s, 2026-11-30) or more: Bazel's shortest
+    timeout = "short",
     data = [
         "//:library",
         "//:tree",
@@ -285,6 +287,8 @@ pytest_tier(
 pytest_tier(
     name = "integration",
     size = "large",
+    #: about three times its measured run on an H100 (21 s, 2026-11-30) or more: the shortest of Bazel's that holds it
+    timeout = "moderate",
     data = [
         "//:library",
         "//:tree",
