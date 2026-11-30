@@ -31,8 +31,8 @@ conditional on a fact the host holds, which is what makes a CUDA graph captured 
 | `build_launch` | the launch |
 | `step` | `y` |
 
-Each step runs inside a profiler range under its own name ([`engine.md`](engine.md#the-profiler-range)), `prepare` through its parts' (it opens none of
-its own). `prepare` is the one form of a sequence's
+Each step but `prepare` runs inside a profiler range under its own name ([`engine.md`](engine.md#the-profiler-range)); of `prepare`'s parts,
+`backing` opens its range on every step and `scratch` on a sequence's first, and `descriptor_of`, a memoized lookup, opens none. `prepare` is the one form of a sequence's
 preparation: a caller that holds a sequence ready before its first step (a timing entry, `measure/subjects.py`; the decode oracle tests) calls it as the
 step does, so its scratch is the one the step finds held.
 

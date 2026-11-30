@@ -35,7 +35,7 @@ default (zero, or a notice row's allowance), a declaration's `allow` is the coun
 first declaration of a rule whose regex names the function wins, and a count above it is a refusal printed in the checker's lines -- the
 kernel, the rule, the count found and declared, the declaration's reason or `undeclared`, the sites, the fix and fsla's `note:`. A bound
 rule with no bound declared is a figure, shown and never refused. The lab judges through the same comparison (`tools/checked.py`'s
-`check`, [`lab.md`](lab.md#hazards)).
+`judge`, with an experiment's opcode counts as `checks`' sums, [`lab.md`](lab.md#hazards)).
 
 The notices are the units' ptxas reports (`--notices`, one a unit), read as one build's against the notice ledger: a notice
 naming a function of the binary is counted at it, any other at its own place (a front end's warning at its `file(line)`, a summary that
