@@ -64,18 +64,6 @@ __device__ __forceinline__ int warp_id() { return static_cast<int>(threadIdx.x) 
 
 __device__ __forceinline__ int lane_id() { return static_cast<int>(threadIdx.x) & 31; }
 
-//: A WARP'S CYCLES over a region, lane 0's `clock64`, stored at `(block, warp)`.
-struct WarpClock {
-  long long t0 = 0;
-
-  __device__ __forceinline__ void start() { t0 = clock64(); }
-
-  __device__ __forceinline__ void stop(long long* out) {
-    const long long dt = clock64() - t0;
-    if (lane_id() == 0) out[blockIdx.x * (blockDim.x >> 5) + warp_id()] = dt;
-  }
-};
-
 //: A WARP'S SPAN, its start and end `clock64` (the SM's counter), stored at `2 (block, warp)`: a block's span -- its
 //: last warp's end less its first warp's start -- is the throughput when warps finish apart, where the mean warp's
 //: cycles undercount.
@@ -150,12 +138,6 @@ struct Trace {
 __device__ __forceinline__ void sink(int* out, uint32_t v) {
   out[blockIdx.x * blockDim.x + threadIdx.x] = static_cast<int>(v);
 }
-
-__device__ __forceinline__ uint32_t bits(float x) { return __float_as_uint(x); }
-
-__device__ __forceinline__ uint32_t bits(uint32_t x) { return x; }
-
-__device__ __forceinline__ uint32_t bits(int x) { return static_cast<uint32_t>(x); }
 
 //: THE OPERAND PIECES the kernels use: `ldmatrix.x4` and its `.trans`, and a shared-memory address.
 __device__ __forceinline__ void ldsm(uint32_t (&r)[4], uint32_t a) {
@@ -232,19 +214,6 @@ __device__ __forceinline__ void mbar_arrive(uint32_t a) { ::denseref::ops::mbar_
 
 __device__ __forceinline__ void mbar_wait(uint32_t a, uint32_t parity) { ::denseref::ops::mbar_wait(a, parity); }
 
-//: the same wait by the instruction that may SUSPEND the thread until the phase completes or a time limit of the
-//: system's passes (`try_wait`); `mbar_wait`'s `test_wait` never suspends: its loop issues every trip it waits
-__device__ __forceinline__ void mbar_wait_suspended(uint32_t a, uint32_t parity) { ::denseref::ops::mbar_wait_suspended(a, parity); }
-
-//: A NAMED BARRIER (ids 1-15; 0 is `__syncthreads`'s): `count` threads, a multiple of 32, complete it; `bar_sync`
-//: arrives and waits, `bar_arrive` arrives and goes on
-__device__ __forceinline__ void bar_sync(int id, int count) { ::denseref::ops::rendezvous_group(id, count); }
-
-__device__ __forceinline__ void bar_arrive(int id, int count) { ::denseref::ops::rendezvous_arrive(id, count); }
-
-//: the same, asked once: has the phase of parity `parity` completed?
-__device__ __forceinline__ bool mbar_test(uint32_t a, uint32_t parity) { return ::denseref::ops::mbar_test(a, parity); }
-
 // ------------------------------------------------------------------------------------------- hopper atoms
 // each one PTX instruction of sm_90a; an experiment that calls one compiles for sm_90a only
 // see docs/internals/tools/lab.md#wgmma
@@ -270,7 +239,6 @@ __device__ __forceinline__ void wg_wait() {
 
 //: A REGISTER AN ASYNCHRONOUS MMA WROTE, held behind the wait the compiler cannot see it depends on
 __device__ __forceinline__ void wg_hold(float& r) { ::denseref::ops::step_hold(r); }
-__device__ __forceinline__ void wg_hold(int& r) { asm volatile("" : "+r"(r) : : "memory"); }
 
 //: A BULK COPY IN (sm_90): `bytes` of global memory at `src` into shared memory at `dst`, asynchronous; the bytes
 //: complete the barrier `bar`'s phase once its one arrival has stated them (`mbar_expect_bytes`). Multiples of 16 bytes
@@ -428,7 +396,7 @@ struct Samples {
 };
 
 //: THE RUNNER. `--expect` prints the declared SASS and runs nothing; otherwise each `variant` warms up once, repeats
-//: `--reps` times reading the kernel's OWN clocks (`WarpClock`, `WarpSpan`, `%globaltimer` marks: attribution, never a
+//: `--reps` times reading the kernel's OWN clocks (`WarpSpan`, `%globaltimer` marks: attribution, never a
 //: launch's time), and `record` prints a result as one JSON line `tools/lab.py` reads. A launch's TIME is never read
 //: here: a row that times a launch is a TIMED row (`timed`), declared to the plain run and served, under `--serve`, to
 //: fsla-devtools' timing session (`serve`, the lab's entry executor `measure/lab/entry.py`), which times it interleaved

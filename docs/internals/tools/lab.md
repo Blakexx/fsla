@@ -439,11 +439,10 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 
 ## The kit (`measure/lab/lab.cuh`)
 
-* `lab::WarpClock` — a warp's cycles over a region, lane 0's `clock64`, stored at `(block, warp)`.
 * `lab::WarpSpan` — a warp's start and end `clock64`; `Bench::span(warps)` (it exits on a block one of whose warps recorded no clock: a timed launch starts from cleared clocks) is the mean block's span (last end less
   first start), the throughput when warps finish apart.
 * The operand pieces the kernels use: `ldsm` and `ldsm_t` (`ldmatrix.x4`, `.trans`), `smem`;
-  the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_wait` (polled), `mbar_wait_suspended` (sm_90: `try_wait`, the thread may be suspended), `mbar_test` (once).
+  the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
 * WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` and `common/structure_switch.cuh` (no copy;
   `csrc/fsla/src` is on the lab's include path) and offers `opaque`, `uniform_warp<Warps>()` and `uniform_switch<N>(v, body)`
   to the experiments under their production names: a branch on a per-thread value serializes, so a switch over a CTA-uniform
