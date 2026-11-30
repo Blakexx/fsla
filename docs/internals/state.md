@@ -83,7 +83,7 @@ frozen `StateFormat`), and it is what every kernel derives its addressing from:
 | `order` | the leaf order, MSB-first mixed radix over the levels in the STATE'S LEVEL ORDER ([below](#level-order)), and a FIELD rather than an assumption, so a second order is a refusal and not a silent reinterpretation of somebody's bytes |
 | `page_bits` | the page rectangle: the trailing `log2(16)` bits of that order, 16 digits of the storage-innermost level. The page IS that rectangle |
 | `DV` | the STORED value width: `d_v` rounded up to the format's 32-channel group (one exponent a group) and no further; `cols = DV + 1` is the page's LOGICAL width, not its layout ([below](#stored-width)) |
-| `dtype` | `"s24 hi/lo planes at an s8 group exponent, fp32 mass"` — the int8 state format ([section 3](#int8-state)); no carry kernel is built |
+| `dtype` | `"s24 hi/lo planes at an s8 group exponent, fp32 mass"` — the int8 state format ([section 3](#int8-state)); the carry's state load is not built |
 | `ids` | the page id space, `BH * N / 16` |
 
 <a id="level-order"></a>**THE STATE'S LEVEL ORDER IS SET FROM THE ROUTING'S STATIC FACTS, BEST EFFORT, UNDER ONE HARD
@@ -156,7 +156,7 @@ atom, 16 leaves — holds
 a leaf-channel the s24 `hi << 8 | lo` at its (leaf, 32-channel group)'s power-of-two exponent, the mass fp32:
 about 3.03 bytes a leaf-channel against fp32's 4, fp32-class precision (a 24-bit mantissa, a shared exponent a
 group). The plane is `[BH, N/16, page_bytes]`, one page an atom; a read that needs only the s16 operand touches the hi plane alone. The geometry and the codec
-live in [`common/state_page.md`](common/state_page.md#geometry). No carry kernel is built, so a stateful prefill is refused by name.
+live in [`common/state_page.md`](common/state_page.md#geometry). The carry's state load at entry and exit is not built (its op takes no state), so a stateful prefill is refused by name.
 
 THERE IS NO RAGGED STATE (Blake, 2026-08-29). `N = prod_l B_l` with every `B_l` a power
 of two at or above 16, so a lawful state is PAGE ALIGNED BY CONSTRUCTION, and a leaf
@@ -214,7 +214,7 @@ space exactly, so each atom belongs to exactly one CTA. A kernel with state I/O 
 box's atoms ONCE, before its first window, and stores them ONCE, after its last, from the
 same base, so no CTA reads an atom another CTA may already have stored and no CTA reads
 its own after storing it. That is the contract the carry's entry and exit sweeps owe;
-no carry kernel is built ([`docs/open-work.md`](../open-work.md)). The decode
+the carry's are not built ([`docs/open-work.md`](../open-work.md)). The decode
 step updates in place under its own argument: its write positions partition the leaves
 ([`decode/decode.md#determinism`](decode/decode.md#determinism)).
 

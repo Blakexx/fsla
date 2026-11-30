@@ -35,5 +35,5 @@ THE OUTPUT LINE IS fp32 (ruled 2026-11-30, [`../../architecture/hopper-carry.md`
 
 STATUS: BUILT, NOT RUN (no H100 on this box): the library and its stamped variant compile with the carry under their SASS and clock gates;
 its oracle tier is `tests/oracle/test_carry_vs_oracle.py` (the cells of its built form against the fp64 inter term, the others' refusals),
-its perf-cell row `//measure/floors:carry.perf_run` (warpline's standard counters on carry-alt-k4-256x256-T65536), both device rows for a GPU
-session.
+its perf-cell row `//measure/floors:carry.perf_run` (warpline's standard counters on carry-alt-k4-256x256-T65536) and its sanitizer row
+`carry_call` (`tools/sanitize_oracle.py`, the oracle's whole-call cell), device rows for a GPU session.

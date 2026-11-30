@@ -55,7 +55,7 @@ NOT BUILT against this one.
 
 ## The design
 
-STATUS: THE RULED TARGET OF 2026-11-29, NOT BUILT. The carry kernel is built from this page and then optimized as a
+STATUS: THE RULED TARGET OF 2026-11-29, BUILT AT DEPTH 2 AND 64 CHANNELS FROM A ZERO STATE, NOT RUN ([today](#today)). The carry kernel is built from this page and then optimized as a
 hill climb (Blake, 2026-11-23: "if we know the general design then we should just implement it and optimize it as a
 hill climb rather than optimizing a lab kernel"). THE FORM (RULED 2026-11-29; Blake: "we need to drop the
 concept of groups"): no groups, an execution tile a side, the coefficients register A on both sides, the values and the

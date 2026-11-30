@@ -80,12 +80,12 @@ class Family:
 #: `-k`-free ids: each row names ONE parametrization so a pair is one launch, not a
 #: whole file serialized under the heaviest instrumentation this repo has.
 _FAMILIES = {
-    #: THE CARRY OVER A WHOLE CALL, absent: no carry kernel is built on this line, so the oracle's whole-call cell
-    #: refuses by name, and the row flips when a schedule lands.
+    #: THE CARRY OVER A WHOLE CALL: its op's planning launch and the carry dependent on it, from a zero state, on the
+    #: oracle's whole-call cell.
     "carry_call": Family(
         test="tests/oracle/test_carry_vs_oracle.py::"
              "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
-        kernel="fsla::carry::carry_forward", present=False),
+        kernel="fsla::carry::detail::carry_cta_kernel", present=True),
     #: THE PRODUCER'S SOLVES: their own block-wide reductions, on the routing path.
     "entmax": Family(
         test="tests/integration/test_production_levels.py::"

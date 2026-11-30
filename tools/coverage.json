@@ -14,9 +14,7 @@
  "kernels": {
   "carry_cta_kernel": {
    "oracle": "tests/oracle/test_carry_vs_oracle.py",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it: memcheck and synccheck of //measure/lab:carry_read (the composed CTA) owed to an H100, the op's one-CTA cell a row of tools/sanitize_oracle.py with them"
-   },
+   "sanitizer": "carry_call",
    "budget": {
     "owed": "no budget line under tools/budgets/: its components' lines are docs/internals/carry/carry_supply.md#budget, carry_fold.md#budget and carry_read.md#budget, priced from SASS (a wgmma kernel's budget divisor is owed with the hopper counters model)"
    },

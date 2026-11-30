@@ -49,7 +49,7 @@ handed — survives an import-graph check only while the import hides in a funct
   non-CUDA call is refused BEFORE any descriptor exists and no refusal can arrive with the operands
   already consumed ([`engine.md` §6](engine.md#refusals)).
 * `run_table` is called by no call: no kernel takes the skip table as a launch argument
-  ([`#run-table`](#run-table)); no carry kernel is built.
+  ([`#run-table`](#run-table)); the carry reads none.
 
 ## <a id="derive-never-author"></a>4. Derive; never hand-author the derived artefact
 

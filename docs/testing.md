@@ -322,7 +322,7 @@ Performance work has its own document — [`measurement.md`](measurement.md) —
 subject of review as the kernel. The timing system's and the store's own non-vacuity tests live with them, in
 fsla-devtools; this repository's is `tests/unit/test_bench_provider.py`, which plants an
 iteration build of a declared arm family and another library's data, and requires each refusal by name, and
-requires that the `prefill` arm, whose carry is not built, is offered on no cell.
+requires that the `prefill` arm, whose intra is not built, is offered on no cell.
 The body hash's tests (`tests/unit/test_sass_bodies.py`) are the same discipline on the codegen side ([`ratification.md`](ratification.md#the-readers-fail-where-they-must)).
 
 ### Triaging a suspected stream-ordering bug
@@ -371,7 +371,7 @@ publication read before its join, an inner join standing in for an outer one, a 
 record's `sanitizer`, and takes none from PATH) and the built library's extension (`//:library`'s `_C.abi3.so`, an
 input, whose toolchain the script holds to the pin's, and which it refuses to run without: never the checkout's
 `.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
-a family declared ABSENT (the carry over a whole call: no carry kernel is built) runs its cell bare and must still
+a family declared ABSENT (a kernel not built on this line) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is
 `manual`: no suite holds it.

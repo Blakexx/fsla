@@ -41,7 +41,7 @@ def binary(monkeypatch):
 def test_a_cells_arms_are_the_subjects_it_takes(binary):
     names = set(provider.arms(by_name("carry-alt-k4-256x256-T1024")))
     assert all(name in SUBJECTS for name in names)
-    #: the carry is not built on this line: its op's prefill is offered on no cell; its planning launch is, on every carry cell
+    #: the intra is not built on this line: the op's prefill is offered on no cell; the carry's planning launch is, on every carry cell
     assert "prefill" not in names | set(provider.arms(by_name("carry-alt-k16-256x256-T1024")))
     assert "carry_plan" in names
 

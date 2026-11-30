@@ -143,7 +143,7 @@ def _kernel_carried(subject: str, spec) -> bool:
     from fsla.ops import decode
     from measure.subjects import SUBJECTS
 
-    #: the carry is not built on this line (`fsla.ops.carry`): no arm of it is carried, so the op's prefill is never offered
+    #: the intra is not built on this line (`fsla.ops.intra`), so the op's prefill is never offered (the carry's own subject is)
     if subject == "prefill":
         return False
     if SUBJECTS[subject].stamp == "fsla_decode_build_stamp":

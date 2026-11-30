@@ -237,7 +237,7 @@ The compiled key is the family's own:
 
 | family | compiled key | runtime addressing |
 |---|---|---|
-| carry | not built on this line: no arm is declared | the box's per-level extents, the depth, the widths |
+| carry | built from a zero state, not run: no arm is declared (its one compiled form, depth 2 and 64 channels, refuses the rest by name) | the box's per-level extents, the depth, the widths |
 | decode | `DV × D × G` (`csrc/fsla/src/decode/arms.bzl`) | the widths, the state's level order, the operand storage types |
 | intra | the depth, one or two levels | each level's width in 16-digit granules |
 | producer (skeleton, `produce/produce.cuh`) | the lo plane (written exactly when a gradient is on, the owner's 2026-11-27 ruling) and the CTAs an SM (the ring's depth from the card's budget) | every width, kind, job and offset, from the plan |
