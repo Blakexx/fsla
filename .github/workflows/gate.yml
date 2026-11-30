@@ -1,4 +1,4 @@
-# THE CI GATE: one gate, one command, three triggers -- the landing gate's command (fsla-devtools' `merge_queue.GATE`, the same
+# THE CI GATE: one gate, one command, three triggers -- the landing gate's command (fsla-devtools' `fsla_devtools.gate`, the same
 # entry the local merge queue runs: the whole graph less what needs a device) on a pull request, in the merge group and on a
 # push to the default branch (the post-merge check), through the router: BuildBuddy's remote cache and executor (the repository
 # secrets REMOTE_EXECUTOR, REMOTE_KEY, which a pull request from a fork does not get: it builds on the runner's own worker).
@@ -31,7 +31,7 @@ jobs:
           remote_executor: ${{ secrets.REMOTE_EXECUTOR }}
           remote_key: ${{ secrets.REMOTE_KEY }}
       # without the bytes (--remote_download_minimal): only the test results and logs come down
-      - uses: fsla-org/fsla-devtools/.github/actions/gate@610ecf5a9d36ddd114645db60b135bc882f0596d
+      - uses: fsla-org/fsla-devtools/.github/actions/gate@ab2cc5d56a59f43c7becf852397a767f216518fb
         with:
           bazel_args: |
             --remote_download_minimal

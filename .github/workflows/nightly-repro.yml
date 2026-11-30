@@ -32,7 +32,7 @@ jobs:
       # the gate's own target set (fsla-devtools' one entry, `merge_queue gate`, built and not tested), on a fresh output base with
       # no cache, its executed outputs read before the output base is deleted: one build's disk at a time
       - name: build 1 of 2, the gate's targets on a fresh output base with no cache
-        uses: fsla-org/fsla-devtools/.github/actions/gate@610ecf5a9d36ddd114645db60b135bc882f0596d
+        uses: fsla-org/fsla-devtools/.github/actions/gate@ab2cc5d56a59f43c7becf852397a767f216518fb
         with:
           verb: build
           startup_args: --output_base=${{ runner.temp }}/ob1
@@ -50,7 +50,7 @@ jobs:
       # the gate's own target set (fsla-devtools' one entry, `merge_queue gate`, built and not tested), on a fresh output base with
       # no cache, its executed outputs read before the output base is deleted: one build's disk at a time
       - name: build 2 of 2, the gate's targets on a fresh output base with no cache
-        uses: fsla-org/fsla-devtools/.github/actions/gate@610ecf5a9d36ddd114645db60b135bc882f0596d
+        uses: fsla-org/fsla-devtools/.github/actions/gate@ab2cc5d56a59f43c7becf852397a767f216518fb
         with:
           verb: build
           startup_args: --output_base=${{ runner.temp }}/ob2
