@@ -4,7 +4,7 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "252f15cee3f905f3", "target": "docs/ARCHITECTURE.md#5-the-axis-law"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "395db966deb82834", "target": "docs/ARCHITECTURE.md#62-the-planning-launch"}
 {"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "ab833ccbf7810f0d", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
-{"pinned_at": "f087982e0ad4", "reviewed": true, "sha256": "218521fc9dd370bf", "target": "docs/ARCHITECTURE.md#9-portability"}
+{"pinned_at": "2b140f61d049", "reviewed": true, "sha256": "06303998c372e90a", "target": "docs/ARCHITECTURE.md#9-portability"}
 {"pinned_at": "d8dd0936f7c2", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "docs/api.md"}

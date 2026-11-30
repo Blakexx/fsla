@@ -193,16 +193,16 @@ struct Share {
   bool none;
 };
 
-//: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` of its `tiles` and write head `w`, tiles fastest -- see
+//: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` and write head `w`, tiles fastest -- see
 //: docs/internals/produce/produce.md#cta
 struct Item {
-  int b, tile, w, tiles;
+  int b, tile, w;
 };
 
 //: CTA `item`'s item: the grid is 1-D, tiles fastest, then sequences, then write heads
 __device__ __forceinline__ Item item_of(const Plan& p, int item) {
   const int tiles = (p.tokens + kTileTokens - 1) / kTileTokens, sequences = p.batch * tiles;
-  return Item{item % sequences / tiles, item % tiles, item / sequences, tiles};
+  return Item{item % sequences / tiles, item % tiles, item / sequences};
 }
 
 //: a math thread `tid`'s warpgroup share of its CTA's item: the tile's 64 tokens of its warpgroup

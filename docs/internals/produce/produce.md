@@ -136,8 +136,7 @@ its one class's K-loop needs no solve beside it.
 The value job's accumulators are `x v_W^T` for its span of channels, at its span's own class (the cell's 64 channels
 the 64-wide class, every accumulator stored), stored RAW (the 2026-11-28 values ruling): a
 channel pair a 4-byte bf16 store at the token's run and an immediate offset, a quad's four lanes 16 contiguous bytes,
-a warp's store 8 tokens' runs. The values carry no growth: its one reader, the carry's f16 output line, is gone with the
-owner's fp32-only ruling of 2026-11-30.
+a warp's store 8 tokens' runs.
 
 <a id="epilogue"></a>
 ## The epilogue
