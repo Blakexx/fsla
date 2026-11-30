@@ -25,7 +25,7 @@
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "cf0ecd9e2dd3a515", "target": "csrc/fsla/src/common/atoms/memory.cuh::store_shared_u64_if"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "6ff03bf338b93003", "target": "csrc/fsla/src/common/atoms/memory.cuh::store_shared_u8_if"}
 {"pinned_at": "55039b29ae79", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/l2_policy.run/20261128T050251Z-715035-6e09bfc4/output.json"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "51862ebf6ee6606e", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "373bd6491ff8ea58", "target": "docs/internals/carry/carry_fold.md#image"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "9afd39735506026a", "target": "docs/internals/common/atoms/reduce.md#fan-in-add"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}
 {"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "cdb2b753aeb61106", "target": "docs/internals/decode/decode_kernel.md#convergence"}

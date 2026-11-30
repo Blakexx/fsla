@@ -455,9 +455,9 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
   to the experiments under their production names: a branch on a per-thread value serializes, so a switch over a CTA-uniform
   value goes through `uniform_switch`. Two lab helpers stay beside them because they differ in meaning: `lab::warp_id` is a
   per-thread value (`uniform_warp` is warp-uniform to ptxas) and `lab::held` emits no instruction and takes u32 or u64
-  (`opaque` is a `mov.b32` of an `int`). The two narrowings of an fp32 pair to bf16, `bf16x2_trunc` and `bf16x2_round`, are the instructions of
-  `common/atoms/math.cuh`'s `hi_bf16x2` and `pack_bf16x2` and stay beside them for the same reason: they are `asm volatile`, the
-  atoms plain code nvcc may merge or schedule, and calling the atoms changes the packs of two experiments; the others are equal.
+  (`opaque` is a `mov.b32` of an `int`). The narrowing of an fp32 pair to bf16, `bf16x2_trunc`, is the instruction of
+  `common/atoms/math.cuh`'s `hi_bf16x2` and stays beside it for the same reason: it is `asm volatile`, the
+  atom plain code nvcc may merge or schedule.
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's: the carry lab's
   coarse rows their phases, its fine rows every stamp, and a DETAIL row -- the kernel `window_detail` -- a coarse row's
@@ -484,7 +484,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * <a id="wgmma"></a>Hopper's atoms, each one PTX instruction of sm_90a (an experiment calling one compiles for sm_90a
   only): `wg_desc` (wgmma's unswizzled K-major shared operand: lines in bricks of 8, 16 bytes a line, the K halves and
   the bricks at stated offsets), `wg_fence`, `wg_commit`, `wg_wait<N>`, `wg_hold` (a register an asynchronous MMA
-  wrote, held behind its wait), `wg_bf16_n16_ss`, `wg_bf16_n64_ss`, `wg_u8_n64_ss` (the integer step, u8 by u8 into s32), `wg_bf16_n64_rs` (A from registers; `wg_bf16_n64_rs_mn` with B M|N-major), `wg_bf16_n72_rs` (the same 72 columns wide; `wg_bf16_n72_rs_mn` with B M|N-major), `wg_bf16_n8_ss_mn` (8 columns, both operands M|N-major), `wg_bf16_n16_ss_mna` (A alone M|N-major; its `add` false makes a step the accumulator's first, with nothing
+  wrote, held behind its wait), `wg_bf16_n16_ss`, `wg_bf16_n64_ss`, `wg_u8_n64_ss` (the integer step, u8 by u8 into s32), `wg_bf16_n64_rs` (A from registers), `wg_bf16_n8_ss_mn` (8 columns, both operands M|N-major), `wg_bf16_n16_ss_mna` (A alone M|N-major; its `add` false makes a step the accumulator's first, with nothing
   cleared), `wg_bf16_n16_ss_mn`, `wg_bf16_n64_ss_mn`, `stsm_t` (`stmatrix.x4.trans`: four 8 x 8 matrices of 16-bit pairs
   stored transposed, a lane naming a stored row),
   `wg_bf16_n256_ss_mn` (both operands M|N-major: a line is one K's 8 rows or columns; `wg_desc` describes either

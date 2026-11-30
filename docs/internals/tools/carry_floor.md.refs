@@ -10,5 +10,5 @@
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "50e737dbf67a75a2", "target": "docs/CONSTITUTION.md#r17-one-family-one-form-a-component"}
 {"pinned_at": "a6fa1be51dd2", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
 {"pinned_at": "f0311efc9da1", "reviewed": true, "sha256": "", "target": "docs/lab/wgmma_width.md"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "", "target": "measure/floors/carry_rates.json"}
 {"pinned_at": "bd8d1b75bdc8", "reviewed": true, "sha256": "", "target": "tools/carry_floor.py"}
-{"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "tools/carry_floor_rates.json"}

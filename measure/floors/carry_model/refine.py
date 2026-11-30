@@ -42,11 +42,13 @@ def set_dv(dv):
     desk.B_READ = 16 * dv * 2 / 128
     desk.CTA = 512 * 64 // dv
     #: the tile is the cost model's choice up to a fold warpgroup's half of the box (its accumulators): one ring of three
-    #: A buffers over every (step, block) issue holds 12 A registers whatever the tile (the roles' compile, commit 4d267748: 176 at 64-256 leaves)
+    #: A buffers over every (step, block) issue holds 12 A registers whatever the tile (176 at 64-256 leaves)
     desk.FOLD_CAP = desk.CTA // 2
 
 
-desk.STEP_CYCLES_N = {64: desk.RATES["STEP"], 32: desk.RATES["STEP_CYCLES_32"], 16: desk.RATES["STEP_CYCLES_16"], 8: desk.RATES["STEP_CYCLES_8"]}
+desk.STEP_CYCLES_N = {64: desk.STEP} | {
+    n: round((desk.record_row("wgmma_width", f"{n} columns, 8 steps a group") - desk.record_row("wgmma_width", f"{n} columns, 4 steps a group")) / 4, 3)
+    for n in (32, 16, 8)}
 
 
 def pieces(t, mapping):
@@ -183,14 +185,14 @@ def r8(x):
 
 
 def registers(cell, s):
-    """COUNTED (the roles' ptxas at commit 4d267748: 176 at every tile). The fold: the box's state 128, the den 8, A one ring of 3 x 4, the expansion (the piece's words a token x 4
+    """COUNTED (ptxas: 176 at every tile). The fold: the box's state 128, the den 8, A one ring of 3 x 4, the expansion (the piece's words a token x 4
     tokens, 4 scales, 8 temporaries), the slot state 8 (a slot index, its phase, the ring's base, the valid count). The
     readout: 2 reader blocks' accumulators 64, A 12, its words (2 readers' k-step words 4, scales 2, temporaries 6),
     the slot state and its readers' token indices 8. The supply: the schedule a lane (the D range words, their AND,
     its prefix, the list's cursor, the ring's slot and phase, a token's index), the copies' addresses (64-bit), the
     tables' bases: 40."""
     _ops, words, dup, p = expansion(cell, s["fold_tile"], MAPPING)
-    #: MEASURED at depth 2 (the roles' compile, ptxas sm_90a, commit 4d267748): the fold fits 176 at tiles of 64, 128 and 256 leaves at both
+    #: MEASURED at depth 2 (ptxas sm_90a): the fold fits 176 at tiles of 64, 128 and 256 leaves at both
     #: mappings, the readout 96, the supply 32; deeper calls COUNTED: a prefix word a level more a token held (4 a thread)
     fold = 176 if cell.D == 2 or desk.DV != 64 else r8(176 + 4 * (cell.D - 2))
     read, supply = 96, 32

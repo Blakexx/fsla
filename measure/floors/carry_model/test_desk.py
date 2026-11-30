@@ -65,7 +65,7 @@ def test_the_plan_is_the_per_level_pass_with_the_search_moved_into_its_launch():
     assert plan["supply"] == lv["supply"] and plan["workspace_MB"] == lv["workspace_MB"]
     assert plan["after_search_us"] == max(plan["writers"]["tail_us"], lv["pass_us"])
     assert plan["plan_us"] == desk.PLAN_LAUNCH_US + 2.0 + plan["after_search_us"]
-    # the launch is the measured gap (rates.json's PLAN_LAUNCH_US) of a programmatic launch, not an estimate
+    # the launch is the measured gap (carry_rates.json's PLAN_LAUNCH_US) of a programmatic launch, not an estimate
     assert desk.PLAN_LAUNCH_US == 0.77
 
 

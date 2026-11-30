@@ -34,24 +34,31 @@ sys.path.insert(0, str(HERE))
 
 # ------------------------------------------------------------------------------------------------ rates (the lab's records and warpline's H100 rows)
 CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
-#: THE MEASURED RATES (rates.json): each with the stored record it is read from
-RATES = {name: row["value"] for name, row in json.loads((HERE / "rates.json").read_text())["rates"].items()}
-STEP = RATES["STEP"]             # an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
+#: THE MEASURED RATES: the H100 records' medians and constants of `measure/floors/carry_rates.json`, each with its stored record
+RATES = json.loads((HERE.parent / "carry_rates.json").read_text())
+
+
+def record_row(lab: str, name: str) -> float:
+    """A record's row, its median to the six places the carve's C++ work function states."""
+    return round(RATES["records"][lab]["rows"][name], 6)
+
+
+STEP = record_row("wgmma_rate", "6 wgmmas a group, A registers, two warpgroups") / 12   # an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
 B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
-LAND = RATES["LAND"]           # cp.async.cg, L2 hits, pipe cycles a 128 B
-LDG_SECTOR_LOW = RATES["LDG_SECTOR_LOW"]  # ld.global.cg, L2 hits, pipe cycles a 128 B -> a 32 B sector
-LAND_CA = RATES["LAND_CA"]     # cp.async.ca of 16 bytes a lane, L2 hits, pipe cycles a 128 B; the supply's 4- and 8-byte copies
+LAND = record_row("smem_rates", "pipe cycles a 128 B: cp.async.cg into shared memory, L2 hits")    # pipe cycles a 128 B
+LDG_SECTOR_LOW = record_row("smem_rates", "pipe cycles a 128 B: ld.global.cg.v4, L2 hits") / 4  # ld.global.cg a 128 B line -> a 32 B sector
+LAND_CA = record_row("smem_rates", "pipe cycles a 128 B: cp.async.ca into shared memory, L2 hits")  # 16 bytes a lane, pipe cycles a 128 B; the supply's 4- and 8-byte copies
                                # at it, ESTIMATED (their rows are the narrow forms, not yet run)
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
-STMATRIX = RATES["STMATRIX"]   # a 16-byte-a-lane store, a cycle a wavefront (128 B)
+STMATRIX = 1.0                 # a 16-byte-a-lane store, a cycle a wavefront (128 B): `smem_rates`' st.shared.v4 row, 1.0003
 ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM
-DRAIN = RATES["DRAIN"]         # a 256-byte fp32 line of adds into a CTA's own rows (a floor)
+DRAIN = RATES["constants"]["DRAIN"]["value"]   # a 256-byte fp32 line of adds into a CTA's own rows (a floor)
 HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
 HBM_WRITE = (12.4698, 1.9782)
 L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
-#: THE PLAN'S LAUNCH in us, MEASURED (rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
+#: THE PLAN'S LAUNCH in us, MEASURED (carry_rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
-PLAN_LAUNCH_US = RATES["PLAN_LAUNCH_US"]
+PLAN_LAUNCH_US = RATES["constants"]["PLAN_LAUNCH_US"]["value"]
 #: THE PLANNING LAUNCH'S WRITERS (docs/lab/carry_plan.md#attribution; the stored record 20261129T184120Z-011567-0540838d, H100, its counted
 #: launches): an ITEM (a masked level-side's batch-head over 32 token words) at a level of 64 digits or more is about 6,800 warp instructions at
 #: every tile (a warp's share ORed four digits a trip whatever its ranges), at the record's 1.52 times its issue price over four schedulers, 1.3 us;
@@ -62,7 +69,7 @@ PLAN_ITEM_US = {16: 0.95, 64: 1.3}
 PLAN_TAIL_US = 1.1
 #: an item's token words (`kItemWords`): a lane a word, a warp's 32 words one 128-byte store
 PLAN_ITEM_WORDS = 32
-PREDICTED_LONE_STEP = RATES["PREDICTED_LONE_STEP"]  # a PREDICTION held in rates.json: one warpgroup, two groups in flight, a step 48 cycles
+PREDICTED_LONE_STEP = RATES["constants"]["PREDICTED_LONE_STEP"]["value"]  # a PREDICTION: one warpgroup, two groups in flight, a step 48 cycles
 
 DV, W, K_LIVE, CTA = 64, 1024, 4, 512
 
@@ -143,7 +150,7 @@ def row_lines(t, P):
     return sum(x / 128 if x >= 128 else share(128 // x) for x in t) + share(8)
 
 
-VALUE_OPS = lambda D: RATES["VALUE_OPS_BASE"] + RATES["VALUE_OPS_PER_LEVEL"] * (D - 1)  # noqa: E731  the measured form of a value's expansion: a PRMT (2^23 + byte), an FFMA (times the
+VALUE_OPS = lambda D: RATES["constants"]["VALUE_OPS_BASE"]["value"] + RATES["constants"]["VALUE_OPS_PER_LEVEL"]["value"] * (D - 1)  # noqa: E731  the measured form of a value's expansion: a PRMT (2^23 + byte), an FFMA (times the
 # prefix product, less its bias), half an F2FP pair; the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized: ESTIMATED 0.2 a level
 
 
@@ -425,7 +432,7 @@ def best_box(cell, coef="high", mask="per_level"):
 
 # ------------------------------------------------------------------------------------------------ registers a thread
 def registers(cell, s):
-    """ESTIMATED from the form (the compiled counts are the roles' compiled counts (ptxas, sm_90a, commit 4d267748), which refine.py reads):
+    """ESTIMATED from the form (the compiled counts refine.py reads):
     accumulators, one three-buffer A ring over every (step, M-block) issue whatever the tile, the expansion's bytes and
     floats, the loop's addressing and list."""
     acc_f = min(CTA, cell.N) * DV // 256            # the box's state, half a fold warpgroup's 128 threads
@@ -467,7 +474,7 @@ def mask_forms(cell, s, search_us=None):
     device search's predicted microseconds, docs/lab/carry_carve.md: one CTA, its boxes a warp each) and writes the plan
     (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
     search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
-    gap to the carry's first read (PLAN_LAUNCH_US, rates.json), the search and past it the writers' tail or the pass's HBM floor, the
+    gap to the carry's first read (PLAN_LAUNCH_US, carry_rates.json), the search and past it the writers' tail or the pass's HBM floor, the
     larger (`writers_tail`: the default writers from the items, docs/lab/carry_plan.md#attribution), serial (the range words need the plan) -- against
     which the per-level and no-pass carries each run the search themselves (`carry_search_us`) and the per-level pass's
     own launch overhead is not priced."""

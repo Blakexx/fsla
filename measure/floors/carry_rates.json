@@ -1,5 +1,5 @@
 {
- "about": "The H100 lab records' medians the floor model prices a token with: each experiment's one stored record (its path as the docs cite it) and the rows the model reads, the median of each. tools/carry_floor.py reads this file.",
+ "about": "The H100 records' medians the carry's models price with (tools/carry_floor.py, measure/floors/carry_model/desk.py): each record's stored path and the rows read, the median of each; and the constants that are no row's median. tests/unit/test_carry_floor.py holds every median to its record.",
  "records": {
   "byte_expand": {
    "record": "data:records/fsla/measure/lab/byte_expand.run/20261111T054741Z-e65d3d8f/output.json",
@@ -42,6 +42,16 @@
     "one readout warpgroup over two images, 4 drain warps": 11.988159
    }
   },
+  "smem_rates": {
+   "record": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json",
+   "device": "NVIDIA H100 80GB HBM3",
+   "rows": {
+    "pipe cycles a 128 B: cp.async.cg into shared memory, L2 hits": 0.257304,
+    "pipe cycles a 128 B: ld.global.cg.v4, L2 hits": 1.183222,
+    "pipe cycles a 128 B: cp.async.ca into shared memory, L2 hits": 1.246808,
+    "st.shared.v4, 4 wavefronts a warp / 8 warps": 1.000319
+   }
+  },
   "state_image": {
    "record": "data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json",
    "device": "NVIDIA H100 80GB HBM3",
@@ -76,6 +86,30 @@
     "8 columns, 4 steps a group": 121.039984,
     "8 columns, 8 steps a group": 193.039989
    }
+  }
+ },
+ "constants": {
+  "PLAN_LAUNCH_US": {
+   "value": 0.77,
+   "record": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json",
+   "what": "the plan's launch in microseconds, read from the launch rows of `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json` at the card's clock: the carry launched programmatically, its first read of the plan after the plan's last CTA exits, 0.77 eager (0.51 in a graph; a plain launch's entry is 1.54 eager, 0.77 in a graph)"
+  },
+  "PREDICTED_LONE_STEP": {
+   "value": 48.0,
+   "what": "a PREDICTION, ESTIMATED, not a record's row: one warpgroup, two groups in flight, a step 48 cycles"
+  },
+  "VALUE_OPS_BASE": {
+   "value": 2.5,
+   "what": "ESTIMATED from the form, an instruction count: a PRMT (2^23 + byte), an FFMA (times the prefix product, less its bias), half an F2FP pair"
+  },
+  "VALUE_OPS_PER_LEVEL": {
+   "value": 0.2,
+   "what": "ESTIMATED, no record: the higher levels' prefix (PRMT, FFMA, FMUL a digit) amortized"
+  },
+  "DRAIN": {
+   "value": 0.075,
+   "record": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json",
+   "what": "a 256-byte fp32 line of adds into a CTA's own rows, 19.2 cycles (a floor): the record's own-rows median (19.16 at 4 warps) rounded as the carve's C++ work function states it (csrc/fsla/src/common/plan/carry_work.h)"
   }
  }
 }

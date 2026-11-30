@@ -51,13 +51,13 @@
 {"pinned_at": "f5acbe922585", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "e46ac2d79ba5d275", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "d5cfc324e0944089", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "fa91f661b80bb7e8", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "05874c3899c2d870", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "ebf26e751c13594c", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "3de41e610063879d", "target": "docs/architecture/hopper-carry.md#the-cta"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "34e2d452b33a82ef", "target": "docs/internals/carry/carry_fold.md#role"}
+{"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "91f6db5942626583", "target": "docs/internals/carry/carry_fold.md#role"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "5f48465a924af889", "target": "docs/internals/carry/carry_supply.md#budget"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "146f6833e4efb1b3", "target": "docs/internals/carry/carry_supply.md#rows"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "c28af09eb087b26c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
