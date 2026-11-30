@@ -12,11 +12,11 @@
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "a41239867a7e250d", "target": "docs/internals/tools/lab.md#composed"}
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "070cfe7e676a755c", "target": "docs/internals/tools/lab.md#counters"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "7cf5b480c98a484d", "target": "docs/internals/tools/lab.md#graph"}
-{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "934a4811ba9b4d7d", "target": "docs/internals/tools/lab.md#hazards"}
+{"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "11c1ee39752ce4d9", "target": "docs/internals/tools/lab.md#hazards"}
 {"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "5e0587d685cd8e6a", "target": "docs/internals/tools/lab.md#ledger"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
 {"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "a90537c0ba3740d2", "target": "docs/internals/tools/lab.md#timed"}
-{"pinned_at": "fcb85bc6ac80", "reviewed": true, "sha256": "7e074fe344ec6b36", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "357462ec3b0afaeb", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "2a2507ac2d9d62c6", "target": "docs/internals/tools/lab.md#warpline"}
 {"pinned_at": "9bcdc6beb657", "reviewed": true, "sha256": "ca54e19c6d2f1db7", "target": "docs/internals/tools/lab.md#warpline-run"}
 {"pinned_at": "2a549713248e", "reviewed": true, "sha256": "dc88447d8a592855", "target": "docs/internals/tools/lint.md#rules-table"}
@@ -99,6 +99,7 @@
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "b20b9d3ab8616aef", "target": "tools/lab.py::main"}
 {"pinned_at": "4c5009249589", "reviewed": true, "sha256": "d14ec5a72b3734d8", "target": "tools/lab.py::ncu_counters"}
 {"pinned_at": "aa04d858973a", "reviewed": true, "sha256": "d9467c2404409f4d", "target": "tools/lab.py::page"}
+{"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "24300167d418557d", "target": "tools/lab.py::sum_entries"}
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "5073ac34b3d8b440", "target": "tools/lab.py::timed"}
 {"pinned_at": "b04d6a531e24", "reviewed": true, "sha256": "8b3c194a579ca23b", "target": "tools/lab.py::unmanifested"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0c9ed0e33aa4ad74", "target": "tools/lab.py::untraced"}

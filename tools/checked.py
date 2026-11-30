@@ -183,7 +183,7 @@ def checks(entries: list[dict]):
     return checker().checkers.load(json.dumps({"declarations": entries}))
 
 
-def judge(found, declarations: list, notes: dict[str, str], figures=None) -> list:
+def judge(found, declarations: list, notes: dict[str, str], figures) -> list:
     """THE ONE JUDGMENT, the production gate's on a manifest: `found` (`manifest`) compared with the loaded `declarations`,
     the loaded checkers of its figures (`figures`, `checks`) and fsla's `notes` (a line a rule, printed after the checker's
     fix): the refusals."""

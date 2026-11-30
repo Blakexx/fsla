@@ -2,7 +2,7 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
 {"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "2c4f88a0c8f1537f", "target": "docs/internals/carry/carry_read.md#budget"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "748b9cc0a35b", "reviewed": true, "sha256": "7e074fe344ec6b36", "target": "docs/internals/tools/lab.md#trace"}
+{"pinned_at": "4a6d2008929d", "reviewed": true, "sha256": "357462ec3b0afaeb", "target": "docs/internals/tools/lab.md#trace"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_fold.md"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/lab/carry_supply.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "measure/lab/carry_harness.cuh"}
