@@ -21,13 +21,13 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 
 | output | layout | why |
 |---|---|---|
-| rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([api.md](../../api.md#tile-major)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
-| scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 (`data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([api.md](../../api.md#head-major-scales)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major (`data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json`), and decode reads a token's scale through its strides |
+| rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([`docs/specs/interface/op.md`](../../specs/interface/bundle.md)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
+| scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 (`data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([`docs/specs/interface/op.md`](../../specs/interface/bundle.md)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major (`data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json`), and decode reads a token's scale through its strides |
 | the lo plane, a level-side | int8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual, int8: `lo = rint(254 (255 r - hi))` in -127..127, `p = (hi + lo / 254) max / 255`, an exact zero (0, 0) (the owner's 2026-11-30 ruling on the lo byte, the signed residual at scale 254) |
 | the gain, write level 0's | fp32 `[B, H_w, T]`, head-major, written only with a gradient on | the backward's: write level 0's scale carries `g x max`, so `d g = <d k0, k0 / g> x softplus'(y)` needs `g` apart, and `softplus'(y) = 1 - e^-g` is formed from it |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
 | values | bf16 `[B, T, H_w, d_v]`, token-major, raw | no scale a token (the 2026-11-28 values ruling); its readers take a token's values as one run |
-| density | u8 `[G + 1, D]`, 255 where a row's level has no mask | the prefill's own input (api.md §2.6) |
+| density | u8 `[G + 1, D]`, 255 where a row's level has no mask | the prefill's own input (`docs/specs/interface/masks.md`) |
 
 A read row is a simplex, so its consumer applies its scale at expansion; the producer writes it as every other.
 
@@ -84,7 +84,7 @@ columns. `route_W` is stored `[H_w, C, hidden]`, hidden contiguous (the owner's 
 tensor copies: `x`'s tile as a sequence's own rows (past its end, and past the hidden width, the copy's zeros, so a
 ragged tile or K tail needs no guard), the job's rows at its first column (`Job::column`, in `RouterLayout`'s order:
 the write levels end to end, then each untied read entry, head by head). A class wider than 64 columns runs as
-64-column steps on one A ([CONSTITUTION R25](../../CONSTITUTION.md#r25): a wider step buys no tensor time). Three
+64-column steps on one A ([`docs/specs/kernels/carry-execution-tile.md`](../../specs/kernels/carry-execution-tile.md): a wider step buys no tensor time). Three
 forms are the toolkit's terms for keeping the steps asynchronous (each otherwise serializes every step): the fence
 sits in each stage's own block after its polled FULL wait (C7515: a fence before a loop of stages), the release is
 every math thread's arrival (C7519: an arrival under lane 0's branch inside the pipeline), and `route_bias` is ADDED
@@ -117,7 +117,7 @@ issue does not bind. The value job stages its K-steps the same way, its span of 
 
 The write gain `g = softplus(z + gain_bias)` is one more column of `route_W` (its trailing one, the routing's
 `gain_columns`), and it multiplies write level 0's scale, so it is formed inside WRITE LEVEL 0'S JOB, the one job that
-holds that row ([CONSTITUTION R23.3](../../CONSTITUTION.md#r23)). The loader stages the column's 16-row box (its one
+holds that row ([`docs/specs/interface/operands.md`](../../specs/interface/operands.md)). The loader stages the column's 16-row box (its one
 row, the copy's zeros past `C`) in each of the job's stages after the widest class's weights (`kGainRow`, a swizzle
 atom's boundary, so the row lies unswizzled). The job's tensor steps have no columns to spare for it -- at the cell
 write level 0 fills the 256-wide class, the widest -- and a second step form beside a class's is a second projection
@@ -199,8 +199,8 @@ bias, sets the pads and solves the row at the job's activation, then forms its r
 ## The tickets
 
 One join with no host read and no clear between launches: the launch's last CTA turns the live counts into the density bytes,
-the nearest 256th held to 1..256 less one, `clamp((2 * 256 * live + total) / (2 * total), 1, 256) - 1` (api.md
-[§2.6](../../api.md#density): the library's helpers' rule), and zeroes them; a tied read head's byte is its write
+the nearest 256th held to 1..256 less one, `clamp((2 * 256 * live + total) / (2 * total), 1, 256) - 1` (`docs/specs/interface/op.md`
+[§2.6](../../specs/interface/density.md): the library's helpers' rule), and zeroes them; a tied read head's byte is its write
 side's count, found by its level's write job's `tied` bits, since it reads the write side's mask -- whatever buffer the
 plan's mask entry for it names. Thread 0 adds the CTA's counts and takes the launch's ticket, one atomic round trip at the
 launch's end.
@@ -219,12 +219,12 @@ owed (KERNEL_STANDARDS [#stepped](../../rules/kernels/measurement.md)).
 `produce_kernel<Bt, LO>`, a CTA an item at one CTA an SM, its launch's edges stamped behind the compile switch (the stamped
 variant's alone; the production kernel carries none). It exists so that the call's bundle is the kernel's planes as written:
 `fsla.ops.produce` ([`produce.py`](../../../fsla/ops/produce.py)) allocates every plane in its reader's form ([the plan](#plan)),
-and the call's own zeroed tickets (CONSTITUTION R24: a call builds its workspace), and hands them with `x` and the weights to the
+and the call's own zeroed tickets (`docs/specs/interface/descriptors.md`: a call builds its workspace), and hands them with `x` and the weights to the
 op; the host half checks them against the routing's facts, lowers the routing to the job table and encodes the four tensor maps
 through the driver's encoder (reached by the runtime's entry-point query, so the library links no driver). The integers the call
 passes carry the C++'s meaning -- the solve's codes, a mask's slot, the counts' size, the rows' grains -- and
 `tests/unit/test_produce_plan_facts.py` holds the Python's names to the headers'. Every no-gradient CUDA call takes it; a call
-carrying a gradient takes the composition until the backward reads the lo plane ([`api.md#training`](../../api.md#training)).
+carrying a gradient takes the composition until the backward reads the lo plane ([`docs/specs/precision/lo-plane.md``](../../specs/precision/lo-plane.md)).
 The device oracle tier is `tests/oracle/test_produce_vs_composition.py`.
 
 <a id="sass"></a>

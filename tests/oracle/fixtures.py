@@ -43,7 +43,7 @@ def simplex(shape, k_tok, gen, device, live=None):
 
 def with_gain(write, g_write):
     """A fixture's write levels with its drawn gain folded into level 0, as a producer folds its own
-    (docs/CONSTITUTION.md#r23): ``W = g prod_l k_l`` either way, and each level's share is unchanged."""
+    (docs/specs/interface/operands.md): ``W = g prod_l k_l`` either way, and each level's share is unchanged."""
     write = tuple(write)
     return (write[0] * g_write[..., None].to(write[0].dtype), *write[1:])
 

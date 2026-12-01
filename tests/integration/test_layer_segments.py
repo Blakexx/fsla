@@ -4,7 +4,7 @@
 the state it is handed; the layer cuts a call into the head blocks and token steps of its segment policy's plan, so its projections
 are bounded with the op. Graded here: the op against the fp64 oracle per slot, a segmented call against the whole call (the op's own
 readout to fp32 ULPs, the layer's through its bf16 output projection), over token steps, head blocks of whole sequences and of a range
-of one sequence's heads, stateless and on views of the caller's state, and the refusal of a plan no split can serve (docs/api.md
+of one sequence's heads, stateless and on views of the caller's state, and the refusal of a plan no split can serve (docs/specs/interface/op.md
 section 4.2).
 """
 from __future__ import annotations

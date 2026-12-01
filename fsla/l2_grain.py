@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE L2 FETCH GRAIN, the caller's opt-in (docs/api.md section 1.4, docs/api.md#l2-fetch-grain).
+"""THE L2 FETCH GRAIN, the caller's opt-in (docs/specs/interface/l2-fetch-grain.md, docs/specs/interface/l2-fetch-grain.md).
 
 The device's L2 fetches from memory in blocks of ``cudaLimitMaxL2FetchGranularity`` bytes, 64 by default. A scattered
 read of a few bytes moves the whole block, so a decode step's scattered leaves move fewer bytes at a 32-byte grain

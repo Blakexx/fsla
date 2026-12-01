@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""SEGMENTATION (docs/api.md section 4.2, docs/internals/common/plan/segments.md): the policy, the plan of a call over its
+"""SEGMENTATION (docs/specs/interface/segments.md, docs/internals/common/plan/segments.md): the policy, the plan of a call over its
 head blocks and token steps, the memory handle's policy, and the layer's loop over the plan.
 
 The plan is the planner's (`csrc/fsla/src/common/plan/segments.h`): on the host `plan_tool --segments` prints it and

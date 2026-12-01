@@ -3,7 +3,7 @@
 """THE DEVICE'S CARD as the binary selects it (``csrc/fsla/src/common/select.cuh``) -- its compute capability,
 family and window W -- for the readers that need a hardware fact the kernel path cannot serve:
 the fp64 oracle building its reference windows, the gates and the measurement tools. No kernel call is shaped by it:
-every entry reads its own card (docs/architecture/families.md#the-entry-and-the-card).
+every entry reads its own card (docs/specs/kernels/families.md).
 """
 from __future__ import annotations
 

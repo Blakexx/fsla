@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/arm_switch.cuh -- the HOST dispatch over the shipped arm set,
-// the host twin of common/structure_switch.cuh's `uniform_switch`. CONSTITUTION.md §R9's four layers,
+// the host twin of common/structure_switch.cuh's `uniform_switch`. docs/rules/kernels/no-fuzzy-threshold.md's four layers,
 // host side: see docs/internals/common/arm_switch.md
 #pragma once
 

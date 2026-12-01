@@ -2,7 +2,7 @@
 
 `fsla/_state.py::StateFormat` is what every kernel derives its addressing from and what every call is checked against
 (`docs/internals/state.md#format`). It is FIXED AT CONSTRUCTION (`fsla.dense_state(routing, batch=, write_heads=, d_v=,
-device=)`, docs/CONSTITUTION.md#r13): the per-level widths `B_l` in the declared order, the STORAGE level order
+device=)`, docs/specs/state/format.md): the per-level widths `B_l` in the declared order, the STORAGE level order
 (`order`, the declared levels outermost first, set from the routing: the fewest parties reading a level dense outermost,
 ties in the declared order), the page rectangle, the stored width `DV` (`d_v` at the 32-channel group), the dtype and the
 page ids. No CUDA extension and no GPU: the plane is made on the CPU.

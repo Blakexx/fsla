@@ -2,16 +2,16 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE INTERNAL FORMAT: scaled blocks in their storage form, tile-major, and the straight-through view.
 
-A SCALED BLOCK is unit-max rows in a storage FORM and each row's max as its fp32 scale (docs/CONSTITUTION.md#r23): a
+A SCALED BLOCK is unit-max rows in a storage FORM and each row's max as its fp32 scale (docs/specs/interface/operands.md): a
 routing level's rows on either side -- one type, :class:`ScaledBlock`. A :class:`Form` states the storage type and
 whether an entry may be negative, and quantizing into it and dequantizing out of it are written once, on it. The form is
 ``ROWS`` (u8, the row max at 255, a zero a zero -- every routing level, dense or sparse); the values are raw bf16 and no
-block (docs/api.md#values). A routing form is nonnegative, because the den, the liveness words and the decay's shares
+block (docs/specs/interface/operands.md). A routing form is nonnegative, because the den, the liveness words and the decay's shares
 need it, and :meth:`Form.quantize` refuses an entry its form does not hold. THE ROWS ARE TILE-MAJOR
-(docs/api.md#tile-major): u8 ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]``, a (sequence, head)'s 64-token tiles one
+(docs/specs/interface/bundle.md): u8 ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]``, a (sequence, head)'s 64-token tiles one
 after another, each tile its 16-digit blocks, each block its tokens' 16 bytes, the padding exact zeros.
 ``straight_through`` hands a consumer the DEQUANTIZED values with an identity gradient, which is how the format trains
-(docs/api.md section 2.1).
+(docs/specs/interface/bundle.md).
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ __all__ = [
 AMP_LEVELS = 255.0
 #: the stored coefficient form: u8 at every depth.
 ROW_DTYPE = torch.uint8
-#: A TILE'S TOKENS AND A BLOCK'S DIGITS: the tile-major layout's two grains (docs/api.md#tile-major)
+#: A TILE'S TOKENS AND A BLOCK'S DIGITS: the tile-major layout's two grains (docs/specs/interface/bundle.md)
 TILE_TOKENS = 64
 BLOCK_DIGITS = 16
 _TINY = 1e-30
@@ -127,7 +127,7 @@ def _described(t) -> str:
 @dataclass(frozen=True, slots=True)
 class ScaledBlock:
     """ONE SCALED BLOCK: a routing level-side's ``width``-digit rows, ``data`` u8 TILE-MAJOR
-    ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`` and contiguous (docs/api.md#tile-major), ``scale`` fp32
+    ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`` and contiguous (docs/specs/interface/bundle.md), ``scale`` fp32
     ``[B, H, T]`` each row's max HEAD-MAJOR (a (sequence, head)'s scales one contiguous run, the producer's form), and
     ``source`` the floating original ``[B, T, H, width]``, held ONLY when it requires a gradient (the straight-through
     anchor of :meth:`dequantized`), ``None`` otherwise. ``__post_init__`` checks the structure -- dtype, shapes, one
@@ -153,7 +153,7 @@ class ScaledBlock:
         if (not isinstance(data, torch.Tensor) or data.dtype is not self.form.dtype or tuple(data.shape) != want
                 or not data.is_contiguous()):
             raise ValueError(f"ScaledBlock.data is the {self.form.name} form's contiguous tile-major {self.form.dtype} "
-                             f"[B, H, ceil(T / 64), ceil(width / 16), 64, 16]={want} (docs/api.md#tile-major), "
+                             f"[B, H, ceil(T / 64), ceil(width / 16), 64, 16]={want} (docs/specs/interface/bundle.md), "
                              f"got {_described(data)}")
         if self.source is not None and tuple(self.source.shape) != (B, T, H, self.width):
             raise ValueError(f"ScaledBlock.source is the rows' floating original, {(B, T, H, self.width)}, "

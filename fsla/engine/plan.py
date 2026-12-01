@@ -54,7 +54,7 @@ class PrefillLaunch:
 class DecodeOperands:
     """The decode step's data: the bundle's own tile-major read and write unit-max coefficient rows (u8 ``[B, heads, 1,
     ceil(width_l / 16), 64, 16]``, the token tile 0's line 0) and their fp32 ``[B, heads, 1]`` maxima head-major, per side; the raw bf16 value ``[B, 1, H_w,
-    d_v]`` (docs/CONSTITUTION.md#r17); the state plane. No masks: the step ballots its own digits."""
+    d_v]`` (docs/specs/precision/formats.md); the state plane. No masks: the step ballots its own digits."""
 
     read: tuple[torch.Tensor, ...]
     write: tuple[torch.Tensor, ...]

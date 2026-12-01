@@ -1,7 +1,7 @@
 # `carry/carry_values.cuh` — the carry's value lines
 
 Mirrors `csrc/fsla/src/carry/carry_values.cuh`: a fold slot's value lines, the step's B
-([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)), copied by the supply
+([`docs/specs/kernels/carry.md`](../../specs/kernels/carry-supply.md)), copied by the supply
 ([`carry_supply.md`](carry_supply.md#copies)); an experiment's own copies by token index, not the supply's `lay`, were timed alone
 (`data:records/fsla/measure/lab/carry_fetch.run/20261125T053037Z-4d67ac68/output.json`, value_fetch (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)).
 

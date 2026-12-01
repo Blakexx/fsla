@@ -89,16 +89,16 @@ def validate_context(routes, values, state, decay) -> None:
     :func:`backing`'s, the contract's the descriptor's."""
     from fsla._state import FSLAState
 
-    #: THE DECAY IS REFUSED BY NAME: it stays in the interface and no v1 call runs it (docs/api.md section 3)
+    #: THE DECAY IS REFUSED BY NAME: it stays in the interface and no v1 call runs it (docs/specs/interface/decay.md)
     if decay is not None:
         raise NotImplementedError(
             f"decode_step refuses a decay (got {type(decay).__name__}): no FSLA v1 call runs a decaying recurrence -- "
-            "decay is in the interface and outside the first paper's scope (docs/api.md section 3). Pass decay=None.")
+            "decay is in the interface and outside the first paper's scope (docs/specs/interface/decay.md). Pass decay=None.")
     if routes.tokens != 1:
         raise ValueError(f"the decode step consumes exactly one token, got T={routes.tokens}")
     if not isinstance(values, torch.Tensor) or values.dtype != torch.bfloat16:
         raise TypeError("the decode step's values are v_proj's output RAW: a bf16 torch.Tensor [B, 1, H_w, d_v] "
-                        f"(docs/CONSTITUTION.md#r17), got {getattr(values, 'dtype', type(values).__name__)}")
+                        f"(docs/specs/precision/formats.md), got {getattr(values, 'dtype', type(values).__name__)}")
     expected = (routes.batch, 1, routes.write_heads)
     if values.dim() != 4 or tuple(values.shape[:3]) != expected:
         raise ValueError(f"the decode step's values are [B, 1, H_w, d_v] with [B, 1, H_w]={expected} (a write head's) to "
@@ -119,7 +119,7 @@ def decode_step(routes, values, state, *, decay=None):
     heads, the write side over ``H_w`` write heads, ``G = H / H_w``), ``values`` the raw bf16 ``[B, 1, H_w, d_v]``,
     ``state`` a :class:`~fsla.FSLAState` over the write heads, ``decay`` the recurrence dial, which v1 refuses unless it is
     ``None`` (:func:`validate_context`). The step takes no
-    masks: it reads every digit it loads (docs/api.md section 1). It builds its own descriptor and scratch; after a
+    masks: it reads every digit it loads (docs/specs/interface/op.md). It builds its own descriptor and scratch; after a
     sequence's first step nothing here reads device memory or allocates (the L2 fetch grain is a driver query), so a step
     is capturable in a CUDA graph.
     """

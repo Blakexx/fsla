@@ -42,5 +42,5 @@ is never approximated by a neighbouring row. THE BUILT SET is `registry.built`, 
 
 <a id="hopper-only"></a>**THE ONE FAMILY BUILT** is the hopper's: this header refuses every other family by name, in one `static_assert`
 after the `tabulated` check, and no header that includes it states a family of its own. A host pass compiles for the
-hopper (`kArch` 900). The `ampere` branch is the only Ampere (docs/architecture/families.md).
+hopper (`kArch` 900). The `ampere` branch is the only Ampere (`docs/specs/kernels/families.md`).
 

@@ -697,7 +697,7 @@ def check_no_campaign_work_codes() -> list[str]:
     A work code is a pointer into a journal that lives outside this repository. A reader
     ten years from now has the tree and nothing else, so `K50's axis law` tells them
     only that a rule exists and that its reason is unreachable, while `the axis law
-    (docs/ARCHITECTURE.md)` tells them where to read it. The rule is therefore not about
+    (docs/README.md)` tells them where to read it. The rule is therefore not about
     tidiness: it is what forces a reason into the tree at the moment somebody is still
     able to write it down.
 

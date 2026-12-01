@@ -14,7 +14,7 @@
         "lo": 1,
         "hi": 536870911
       },
-      "declared_by": "docs/api.md#batch-heads: a decode step serves B times H_w write heads from 1 to 536870911, within what the step's work queue of 3 B H_w + 2 int32 counters indexes"
+      "declared_by": "docs/specs/interface/op.md: a decode step serves B times H_w write heads from 1 to 536870911, within what the step's work queue of 3 B H_w + 2 int32 counters indexes"
     },
     "group": {
       "value": [
@@ -30,7 +30,7 @@
         "lo": 32,
         "hi": 128
       },
-      "declared_by": "the owner, 2026-11-29 (docs/api.md#l2-fetch-grain): the grain is 32, 64 or 128 bytes, the caller's process-wide opt-in (fsla.set_l2_fetch_grain refuses any other); one context, since no arm reads it"
+      "declared_by": "the owner, 2026-11-29 (docs/specs/interface/l2-fetch-grain.md): the grain is 32, 64 or 128 bytes, the caller's process-wide opt-in (fsla.set_l2_fetch_grain refuses any other); one context, since no arm reads it"
     }
   }
 }

@@ -1,4 +1,4 @@
-// csrc/fsla/src/common/structure_switch.cuh -- CONSTITUTION.md §R9's four enforcement layers, once.
+// csrc/fsla/src/common/structure_switch.cuh -- docs/rules/kernels/no-fuzzy-threshold.md's four enforcement layers, once.
 // See docs/internals/common/structure_switch.md
 #pragma once
 

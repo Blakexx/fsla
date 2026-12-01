@@ -59,7 +59,7 @@ range. No range is one warp's serial walk: at a tile of the whole level (`t_l = 
 cycles an item on the H100 (2026-11-29), where every other tile took about 4,000. The next item's loads are in flight under the ORs. The last writer
 to finish clears the flag words. THE WRITERS' COUNT is the call's items' ([`carry_plan.md`](carry_plan.md#writers)).
 
-<a id="wait"></a>WHY A WRITER WAITS ON CTA 0 (CONSTITUTION R22: a CTA waiting on another's progress states its reason with its numbers): the ruling
+<a id="wait"></a>WHY A WRITER WAITS ON CTA 0 (`docs/rules/kernels/degrade-smoothly.md`: a CTA waiting on another's progress states its reason with its numbers): the ruling
 is ONE LAUNCH A CALL; the range words' other form, a second launch after the search, pays a launch gap between them -- under a programmatic launch the
 dependent kernel's first read 0.77 us after the first's last CTA exits eager and 0.51 in a graph, its prologue hidden behind a search of 6.4 us; a
 plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it (the stored H100 record `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json`; the desk model's `PLAN_LAUNCH_US`) -- and

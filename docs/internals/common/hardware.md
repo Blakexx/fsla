@@ -62,7 +62,7 @@ facts by the prefill launch function's matcher ([`window.md`](window.md)).
   [`arch_runtime.cu`](arch_runtime.md) admits the device by the planner's contract check (the driver's numbers lie in a registered
   context), not by a second table of them.
 - RUN TIME may read rates: the measurement tools and the models read a card's rates and costs from warpline's facts
-  (`warpline.facts.card`, by the device's name). No form is chosen by a card's rates (`docs/CONSTITUTION.md#r17`).
+  (`warpline.facts.card`, by the device's name). No form is chosen by a card's rates (`docs/specs/precision/formats.md``).
 
 <a id="sources"></a>
 

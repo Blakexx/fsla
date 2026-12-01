@@ -21,7 +21,7 @@ Implements the recurrence exactly. There is no Q/K, no feature map, and
 no privileged routing level here -- every level is an ordinary mixed-radix
 routing level, and the oracle consumes already-materialized per-level, per-side
 routing weights (``q_l``, ``k_l``), nonnegative and of any magnitude -- a producer's
-gain is folded into them (docs/CONSTITUTION.md#r23). Computing those weights from a
+gain is folded into them (docs/specs/interface/operands.md). Computing those weights from a
 projected hidden state is PRODUCER scope and
 is out of scope here.
 
@@ -131,7 +131,7 @@ def naive_fsla(
     There is no ``q``, no ``k``, and no feature map anywhere in this function.
     Inputs are per-level per-side routing weights, nonnegative and finite, one
     tensor per level: read ``[B,T,H,width_l]``, write ``[B,T,H_w,width_l]``. The op is
-    defined on their products alone (docs/CONSTITUTION.md#r23): a leaf's read is
+    defined on their products alone (docs/specs/interface/operands.md): a leaf's read is
     ``R = prod_l q_l``, its deposit ``W = prod_l k_l``, and no level need sum to 1 --
     a producer's own gain or simplex is folded into the levels it hands over. Then a
     ``Topology`` and a ``DecayConfig`` (``None`` or ``LeafMassDecay``).

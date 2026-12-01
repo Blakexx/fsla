@@ -638,7 +638,7 @@ def test_producer_production_path_matches_its_oracle_path(monkeypatch, alpha, ca
     #: the bound on such a row is a bound on the FLIPPED MASS, which is what the
     #: accounting below reports.
     envelope = 2.0 * _logit_floor(production_params, logits.double())
-    #: WRITE LEVEL 0 CARRIES THE GAIN (docs/CONSTITUTION.md#r23), so both arms' level 0 is read in units of the
+    #: WRITE LEVEL 0 CARRIES THE GAIN (docs/specs/interface/operands.md), so both arms' level 0 is read in units of the
     #: oracle's own gain `g` (the library's pieces, `raw_side_gain`): the stored tolerance then holds on the
     #: amplitudes' scale, and the gain's own envelope joins theirs -- `softplus` is 1-Lipschitz and the gain logit
     #: a column of the SAME projection, so it is off by `dz`, `dz / g` in those units, on an amplitude <= 1.

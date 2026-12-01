@@ -1,8 +1,8 @@
 # `carry/carry_read.cuh` — the carry's readout
 
 Mirrors `csrc/fsla/src/carry/carry_read.cuh`: THE READOUT WARPGROUP of the carry's CTA ([`carry_kernel.md`](carry_kernel.md)), in the ruled
-form ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#readout-form): the image B by descriptor, the readers'
-coefficients register A with the readers on M; the adds from registers, [the output's adds](../../architecture/hopper-carry.md#output-adds)).
+form ([`docs/specs/kernels/carry.md`](../../specs/kernels/carry-readout.md): the image B by descriptor, the readers'
+coefficients register A with the readers on M; the adds from registers, [the output's adds](../../specs/kernels/carry-readout.md)).
 BUILT, NOT RUN: no H100 row exists. Depth 2 alone
 (`read_role`'s `static_assert`).
 
@@ -28,7 +28,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   scales zero); a row past that padding holds a slot's earlier bytes, its sums never added ([the adds](#adds)).
 - <a id="steps"></a>A SLOT'S STEPS (`read_slot`, `read_issue`): the tile's k-steps on the slot's readers, each a commit group of two steps from
   the same A -- the image's rows (`step_ra_rows`, 64 by `kN` by 16) and the den plane (`step_ra_n8`: column 0 the leaves' den) -- the first
-  writing the sums whole. A a ring of two: each warp pipelines itself ([no ping-pong](../../architecture/hopper-carry.md#no-ping-pong)), the
+  writing the sums whole. A a ring of two: each warp pipelines itself ([no ping-pong](../../specs/kernels/carry.md)), the
   next k-step's A expanded under the step in flight after the wait that retires the one before; the loop rolled by pairs at fixed registers
   (`docs/guides/ilp.md`), a one-step tile apart, the last pair's next A formed past the tile and unread (its loads inside the slot).
 - <a id="adds"></a>THE ADDS (`read_adds`, the fp32 line): after the slot's last step, a reader's sums from registers at its output line --
@@ -37,7 +37,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   are exact zeros, the den plane's zeroed columns). A warp's 8 rows add nothing where all are at or past the slot's count, by a vote (a predicate
   on each add compiles to a branch and a convergence region an add); a row past the count within a warp's 8 lies below the supply's padding to
   32 places, so its place is 0 and its scales zero ([`carry_supply.md`](carry_supply.md#copies)): it adds zeros at the window's first token.
-  THE LINE IS fp32 (ruled 2026-11-30, [the output's line](../../architecture/hopper-carry.md#output-line)). THE VECTOR IS v2, THE WIDEST THE
+  THE LINE IS fp32 (ruled 2026-11-30, [the output's line](../../specs/kernels/carry-readout.md)). THE VECTOR IS v2, THE WIDEST THE
   SPAN ALLOWS: a thread owns its row's channel pairs `8 q + 2 t`, `+ 1`, so a `v4` needs a pair exchange (two shuffles and six selects a
   pair of groups); PRICED FROM THE DELETED PART HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
   200, `SEL` 212 to 311, 8,039 to 8,229 instructions -- about 29 more a row half, 58 a slot a thread, on the readout's issue that binds; a `v4`

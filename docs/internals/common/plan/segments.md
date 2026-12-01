@@ -1,7 +1,7 @@
 # `segments.h`: the segments of a call
 
 How a long prefill is cut into op calls. The op runs one segment and knows nothing of segmentation; the layer loops over the steps of a
-PLAN, head blocks and token ranges in each, carrying each block's state ([`../../../api.md`](../../../api.md) section 4.2). The plan is the
+PLAN, head blocks and token ranges in each, carrying each block's state ([`docs/specs/interface/op.md`](../../../specs/interface/op.md) section 4.2). The plan is the
 planner's: it needs the card's window, a hardware fact, and Python shapes no call from one. `csrc/fsla/src/common/plan/segments.h` is pure and
 `constexpr`, with no device; its cases are proved at compile time (`segments_proof`).
 

@@ -159,7 +159,7 @@ def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on(
     assert _plan(None, f"d_v=64,levels={constant + 1}").returncode == 1
 
 
-#: the supported B times H of a decode step (docs/api.md#batch-heads): within what its work queue of 3 B H + 2 int32 counters indexes
+#: the supported B times H of a decode step (docs/specs/interface/op.md): within what its work queue of 3 B H + 2 int32 counters indexes
 BATCH_HEADS_MAX = 536870911
 
 
@@ -175,9 +175,8 @@ def test_the_batch_heads_the_contract_states_plan_at_both_ends_and_one_beyond_ei
 
 
 def test_the_documented_batch_heads_bound_is_the_contracts():
-    """The sentence of docs/api.md#batch-heads states the bound the contract's range holds."""
-    text = (ROOT / "docs" / "api.md").read_text()
-    assert f"{BATCH_HEADS_MAX}" in text[text.index('<a id="batch-heads">'):][:1200]
+    """The sentence of docs/specs/interface/op.md states the bound the contract's range holds."""
+    assert f"{BATCH_HEADS_MAX}" in (ROOT / "docs" / "specs" / "interface" / "op.md").read_text()
 
 
 PREFILL = "d_v=64,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0"

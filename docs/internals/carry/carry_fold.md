@@ -1,13 +1,13 @@
 # `carry/carry_fold.cuh` — the carry's folds
 
 Mirrors `csrc/fsla/src/carry/carry_fold.cuh`: A FOLD WARPGROUP of the carry's CTA ([`carry_kernel.md`](carry_kernel.md)), in the ruled form
-([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#fold-operands): the coefficients register A with the tile's leaves on M,
+([`docs/specs/kernels/carry.md`](../../specs/kernels/carry-readout.md): the coefficients register A with the tile's leaves on M,
 the values B, the den the fragment sum). BUILT, NOT RUN: no
 H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 NOT BUILT: at depth 3 the bytes' product passes 2^23).
 
 - <a id="state"></a>THE STATE (`FoldState`): a fold thread's four blocks of 64 leaves by the 64 channels (`kFoldBlocks`, 32 accumulators each)
   and its two rows' den a block, 136 registers held for the call ([`carry_kernel.md`](carry_kernel.md#registers)); zero at entry (the state's
-  load at entry is NOT BUILT, [entry and exit](../../architecture/hopper-carry.md#entry-and-exit)).
+  load at entry is NOT BUILT, [entry and exit](../../specs/kernels/carry.md)).
 - <a id="rows"></a>A TILE'S ROWS. Row `m` of a fold tile is its leaf `m`, the tile's levels MSB-first (`tile_digit`, [`carry_form.md`](carry_form.md#place): the levels after a level its
   low bits), so where the inner level is 16 digits or more a warp's 16 rows lie along it (the desk's `line` mapping). A fold's blocks are its tiles'
   share blocks: block `b` is the fold's tile `b / kMB` and its share's block `b % kMB` ([the share](carry_form.md#share)); the box's 512 leaves are
@@ -29,7 +29,7 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
   `k` lies at staged row `staged_row(k)` ([`carry_form.md`](carry_form.md#access)), a lane's `t` in its offsets and the step's rows an immediate.
   A pad place's scales are zero (the supply's), so its coefficients are; the fold holds no count but its slot's steps, `ceil(count / 16)`.
 - <a id="steps"></a>A SLOT'S STEPS (`fold_slot`): its steps by its share's blocks, an issue's block chosen by a uniform switch so no accumulator
-  is indexed at run time (`issue_on`), A from registers on the value rows (`step_ra_rows`); each warp pipelines itself ([no ping-pong](../../architecture/hopper-carry.md#no-ping-pong)):
+  is indexed at run time (`issue_on`), A from registers on the value rows (`step_ra_rows`); each warp pipelines itself ([no ping-pong](../../specs/kernels/carry.md)):
   A a ring of two, the next issue's expanded under the step in flight, after the wait that retires the one before. The value rows the supply's copies landed are read by the steps' asynchronous proxy behind a proxy fence after the slot's wait. THE
   DEN (ruled 2026-11-29, the fragment sum, `den_add`): each issue adds its A's bf16 values a row, the row's four threads reduced at the publish.
 - <a id="image"></a>THE IMAGE (`publish`, `publish_block`): a window's state as of its start, behind the readout's release of the window before:

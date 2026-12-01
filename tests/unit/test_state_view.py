@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """A STATE'S VIEW OVER A RANGE OF BATCH-HEADS, on the host (docs/internals/state.md#view).
 
-The layer runs a call's head blocks on views of the caller's state (docs/api.md section 4.2): a block is whole sequences
+The layer runs a call's head blocks on views of the caller's state (docs/specs/interface/segments.md): a block is whole sequences
 or a range of one sequence's write heads, so its rows of the batch-major plane are one contiguous run, and a view shares
 them. Pinned here with no kernel: the constructed shape and its zeroed plane, a view's rows, shape and format, that it
 shares the plane, and its refusals.

@@ -8,7 +8,7 @@ freshly written reference -- every assertion either (a) feeds the producer's
 output through the oracle and checks numerical properties the oracle itself
 guarantees (finite output, differentiability), or (b) checks an algebraic
 identity of the producer's own contract (each level stored as its solve produced
-it, the write gain folded into write level 0: docs/CONSTITUTION.md#r23) that is
+it, the write gain folded into write level 0: docs/specs/interface/operands.md) that is
 checkable without an independent implementation.
 
 The conditioning surface this file used to also cover
@@ -109,7 +109,7 @@ def test_producer_output_satisfies_oracle_contract_with_a_tied_routing_level(dty
 
 
 def test_the_write_gain_is_write_level_0s_magnitude():
-    """THE GAIN IS FOLDED INTO WRITE LEVEL 0 and nowhere else (docs/CONSTITUTION.md#r23): on an all-softmax topology
+    """THE GAIN IS FOLDED INTO WRITE LEVEL 0 and nowhere else (docs/specs/interface/operands.md): on an all-softmax topology
     every level is unit-sum by its solve, so write level 0's row sum IS the producer's write gain -- to the format's
     rounding of that row -- and every other level, and every read level, sums to one."""
     topology = _topology(mixed=True)
@@ -127,7 +127,7 @@ def test_the_write_gain_is_write_level_0s_magnitude():
 
 
 def test_the_levels_are_stored_as_their_solve_produced_them_at_fp64():
-    """THE PRODUCER STORES WHAT ITS SOLVE PRODUCED (docs/CONSTITUTION.md#r23): no level is divided by its sum, and the
+    """THE PRODUCER STORES WHAT ITS SOLVE PRODUCED (docs/specs/interface/operands.md): no level is divided by its sum, and the
     write gain is folded into write level 0. Checked on an entmax-read level:
 
         read:   out_l[d]                        ==  level_l_raw[d]

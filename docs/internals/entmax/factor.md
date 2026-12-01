@@ -177,6 +177,6 @@ preserves both directions of the support test -- `0` stays `0`, and a positive f
 value below bf16's smallest subnormal cannot arise, because the smallest amplitude the
 solve can produce and still call supported is bounded away from it by the threshold
 arithmetic. That identity is the self-masking theorem's storage precondition
-(`docs/architecture/self-masking-theorem.md`) and it is gated without tolerance by
+(`docs/specs/semantics/self-masking.md`) and it is gated without tolerance by
 `tests/integration/test_production_levels.py`'s oracle rows, which compare the stored levels' support sets exactly against the fp64 oracle's over four stress
 fixtures x four routing shapes x two alphas. The stored form is bf16 alone: the contract holds it, and `production.py` names it once, where it allocates the planes.

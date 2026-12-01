@@ -1,6 +1,6 @@
 # `carry/carry_supply.cuh` — the carry's supply
 
-Mirrors `csrc/fsla/src/carry/carry_supply.cuh`: THE LIGHT SUPPLY ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)),
+Mirrors `csrc/fsla/src/carry/carry_supply.cuh`: THE LIGHT SUPPLY ([`docs/specs/kernels/carry.md`](../../specs/kernels/carry-supply.md)),
 BUILT: a warp a ring, each (tile, window)'s live tokens from the planning launch's range words compacted 64 a slot, and every copy a slot's
 consumer reads. Not run on a card.
 
@@ -25,7 +25,7 @@ consumer reads. Not run on a card.
   entries in order (this tile's range words, the next tile's, a head's stride and the level's place in a half) and their count.
   `issue_words` copies, for the next (tile, head) -- this tile's next head, or the next tile's first (its byte of the next window's words
   where this tile is the window's last) -- a lane's word of each masked level by a 4-byte asynchronous copy into the other half, committed
-  as a group, as the current head is listed, laid and copied; ITS TWO EDGES (CONSTITUTION R21): a copy into a half is issued behind that half's last read, the previous
+  as a group, as the current head is listed, laid and copied; ITS TWO EDGES (`docs/rules/kernels/pipelines.md`): a copy into a half is issued behind that half's last read, the previous
   head's `tile_word` by the same lane (its words read and ANDed into the listing the head before this one was laid from, in the lane's
   program order); and `tile_word` waits for every committed group (the words, and the slots' copies committed with them, issued a head
   before) and ANDs the half's four words, a level with no mask a whole word set once, with the call's
@@ -50,14 +50,14 @@ consumer reads. Not run on a card.
   a slot's stores are fenced to the asynchronous proxy before its arrivals; on a fold ring a place's row is `staged_row`'s
   ([`carry_form.md`](carry_form.md#access)). Every source is its plane's base and
   an index by its stride, one widening multiply-add (`gather_wide`): a plane may pass 2^32 bytes, an index may not.
-- <a id="rows"></a>THE BUNDLE'S FORMS AS THE SUPPLY READS THEM (docs/api.md): a level-side's rows TILE-MAJOR, u8
+- <a id="rows"></a>THE BUNDLE'S FORMS AS THE SUPPLY READS THEM (`docs/specs/interface/op.md`): a level-side's rows TILE-MAJOR, u8
   `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` -- a token's 16 digits of a block one 16-byte line of its 64-token tile, a tile's blocks
   1 KB apart -- its scales HEAD-MAJOR fp32 `[B, H, T]`, the values raw bf16 `[B, T, H_w, d_v]`. `close_slot` forms a token's three places once a slot -- its tile place in the side's rows, its scale's place and, on the fold side,
   its value row -- and a level's copies read the token's 16-byte line of the tile (`tile_skip`, the table's). A warp's copies of a tile's
   consecutive listed tokens read adjacent lines.
 - <a id="registers"></a>ITS REGISTERS: BUILT AT 64 A THREAD beside the folds' 184 and the readout's 80 (184 / 80 / 64 fills the
   multiprocessor's 65,536: the folds' fit, [`carry_fold.md`](carry_fold.md#registers)), no stack frame. What fits it: a value line's source by a shuffle at an immediate lane (no source lane held: with the 8 a lane would use
-  held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../architecture/hopper-carry.md#the-cta) priced the supply at 32 to 40 a thread, a list's
+  held, the ring spills 12 to 16 bytes), and the ring holding only its tile count, its side's facts in the table. THE TABLE OF [the CTA](../../specs/kernels/carry.md) priced the supply at 32 to 40 a thread, a list's
   bookkeeping alone: the copies are what the price left out. The range words' prefetch holds no register (its words land in the
   ring's word block, the masks are the block's preset whole words and the words table's count), and the ring counts its windows by the
   lane's byte of the window, forms the call's tokens of a lane's word (`lane_tail`) and the next head's byte where it uses them, its tiles

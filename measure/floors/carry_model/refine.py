@@ -1,4 +1,4 @@
-"""THE REFINED LAYOUT B (docs/architecture/hopper-carry.md#the-cta, 2026-11-29): the supply keeps the schedule in its registers
+"""THE REFINED LAYOUT B (docs/specs/kernels/carry.md, 2026-11-29): the supply keeps the schedule in its registers
 and issues every copy into ring slots -- the value lines (the fold's B), the raw routing bytes and the scales (both
 sides' A, expanded by the consumers) -- and the consumers hold no list state (the fold: a slot's barrier and its valid
 count; the readout: its readers' token indices for the adds). The fold's row-to-leaf mapping is a free axis. A d_v 32
@@ -202,7 +202,7 @@ def registers(cell, s):
 
 
 def mask_rows(cell):
-    """THE MASK'S TWO FORMS at the square mapping (docs/architecture/hopper-carry.md#mask-pass), each its own search: its
+    """THE MASK'S TWO FORMS at the square mapping (docs/specs/kernels/planning-launch.md), each its own search: its
     box and tiles, the call's floor and binding, the supply's busy share, the supply's mask reads a (tile, window) and the
     pass it needs (desk.mask_forms); `no_pass_over_per_level` the no-pass carry's floor over the per-level one's, and
     `..._and_pass` over the per-level carry's and its pass's floors (a launch's own overhead not priced). THE PLAN

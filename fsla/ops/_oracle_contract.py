@@ -6,8 +6,8 @@ The oracle is read, not just run. It is the definition every Tier 1 gate is
 anchored to, so `fsla/ops/naive.py` reads like the mathematics and its shape and
 domain checks -- none of them math, all of them a boundary -- live here, called
 in one line. The domain is nonnegative, finite levels: no level need sum to 1
-(docs/CONSTITUTION.md#r23), and the op is defined on their products
-(docs/api.md section 2.2).
+(docs/specs/interface/operands.md), and the op is defined on their products
+(docs/specs/interface/operands.md).
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from fsla.routing.types import DecayConfig, LeafMassDecay, Topology
 
 def validate_levels(name: str, levels: tuple[torch.Tensor, ...]) -> None:
     """Each level is nonnegative and finite: the op is defined on the levels' products alone, and no level need sum to 1
-    (docs/CONSTITUTION.md#r23)."""
+    (docs/specs/interface/operands.md)."""
     for level, factors in enumerate(levels):
         if torch.any(factors < 0):
             raise ValueError(f"{name}[{level}] must be nonnegative")

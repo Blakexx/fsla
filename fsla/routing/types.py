@@ -231,7 +231,7 @@ class Topology:
 
         ``widths == padded_widths`` for an ideal (power-of-two >= 16, every level)
         model: :meth:`padded` still returns an equivalent ``Topology`` in that case,
-        so a caller may always call it uniformly (CONSTITUTION §R9: a structure
+        so a caller may always call it uniformly (docs/rules/kernels/no-fuzzy-threshold.md: a structure
         branch is a derived fact, never a data-dependent shortcut).
         """
         return self.widths == self.padded_widths
@@ -285,7 +285,7 @@ class LeafMassDecay:
     ``keep = (1 - rate_leaf) ** c = 0`` is unreachable by construction.
 
     The check runs in ``dial``'s own dtype. No kernel reads the dials: every v1
-    call refuses a decay (docs/api.md section 3), and the oracle reads them in
+    call refuses a decay (docs/specs/interface/decay.md), and the oracle reads them in
     fp64.
     """
 
@@ -317,7 +317,7 @@ class LeafMassDecay:
 
     def validate_against(self, topology: Topology) -> None:
         """Check level count and per-level width. The clock needs no property of the write side: it is each leaf's
-        SHARE of the token's write, computed from the write rows themselves (docs/CONSTITUTION.md#r23), so it prices
+        SHARE of the token's write, computed from the write rows themselves (docs/specs/interface/operands.md), so it prices
         survival per unit of deposited mass whatever magnitude a level carries."""
         widths = topology.widths
         if len(self.dials) != len(widths):

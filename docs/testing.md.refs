@@ -5,8 +5,6 @@
 {"pinned_at": "27f5dbac007a", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arch_caps.cuh"}
 {"pinned_at": "21adb696165f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arch_runtime.cu"}
 {"pinned_at": "0d159b2b4e3e", "reviewed": true, "sha256": "", "target": "data:"}
-{"pinned_at": "1de3924eb872", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "3d8d90ffc7f120cf", "target": "docs/api.md#grouped-queries"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "130b40ca54e38fb9", "target": "docs/build-graph.md#checks"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8ea3051dc5e98a79", "target": "docs/build-graph.md#committed-files"}
 {"pinned_at": "0d159b2b4e3e", "reviewed": true, "sha256": "", "target": "docs/internals"}
@@ -21,6 +19,8 @@
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "9a58a5b7e10b3d35", "target": "docs/measurement.md#the-diffs"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/ratification.md#the-readers-fail-where-they-must"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/testing/sanitizer.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/bundle.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "6baddbe6a3a8", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "9f8b745b0c9b", "reviewed": true, "sha256": "a3f9e8ae3c5dfd41", "target": "fsla/ops/_ext.py::extension"}

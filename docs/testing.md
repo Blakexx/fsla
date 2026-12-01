@@ -55,8 +55,8 @@ Three promises a caller can rely on:
 * **The address map is the oracle's own**, derived from the widths rather than imported from `Topology`, so a wrong
   stride convention cannot agree with itself in every gate the repository has.
 
-**Grouped queries are the ungrouped layer with each write head's side repeated** for its query heads (`docs/api.md`
-[grouped queries](api.md#grouped-queries)): THE IDENTITY GATE, `tests/oracle/test_oracle_grouped.py`, holds the oracle
+**Grouped queries are the ungrouped layer with each write head's side repeated** for its query heads (`docs/specs/interface/op.md`
+[grouped queries](specs/interface/bundle.md)): THE IDENTITY GATE, `tests/oracle/test_oracle_grouped.py`, holds the oracle
 to it per slot and fails on the other head assignment; a grouped kernel's gate is the oracle at its own heads.
 
 **An op's gate proves the math; the layer's measures quality** (Blake, 2026-09-26: "the layer oracle should measure

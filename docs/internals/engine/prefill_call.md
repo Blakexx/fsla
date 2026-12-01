@@ -6,7 +6,7 @@ against the state the call is handed. `fsla.prefill` validates the context in th
 the density rides the context into `PrefillOperands` for the kernels, which are not built), builds the call's descriptor from its inputs (`descriptor_of`: the bundles' extents and declaration, whether a decay and a state are handed, the operands'
 device, through `fsla.ops.produce`'s memoized builder; its device refusal and its owed-kernel refusal are made there), then runs `run_prefill` inside an autograd node whose
 backward refuses. `run_prefill` builds the workspace the steps pass between them (`fsla.ops.prefill`'s private builder; its layout is owed, `docs/open-work.md` row A-g). The layer (`fsla.FSLA`) calls the op once a step of its plan, a head block's token range; the plan
-is `fsla.segment_plan`'s, from the layer's segment policy (`docs/api.md` section 4.2).
+is `fsla.segment_plan`'s, from the layer's segment policy (`docs/specs/interface/segments.md`).
 
 ## The steps, in order
 
@@ -26,7 +26,7 @@ is to load and store every page of a block it runs, with no activity fold (`docs
 ## The seam
 
 The call is handed the bundle itself. The carry (built from a zero state, not run on a device) and the intra (not built) read its rows and values where the
-producer stores them, grouped or not (`docs/api.md#grouped-queries`). The `launch` step is one composition
+producer stores them, grouped or not (`docs/specs/interface/bundle.md``). The `launch` step is one composition
 (`fsla.ops.prefill.prefill`): the carry reduces its partials and reads each token's earlier-window denominator out as
 its v+1 channel, and the intra reduces its in-window pairs into the same two planes, both sums the recurrence's over
 the reader factor (`fsla/ops/prefill.py`'s header). The intra is not built on this line, so the composition raises by name; the carry runs from a zero state

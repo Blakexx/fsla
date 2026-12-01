@@ -1,5 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "docs/api.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode.md"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/internals/engine/decode_step.md"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/internals/engine/prefill_call.md"}
@@ -8,6 +7,7 @@
 {"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "9a58a5b7e10b3d35", "target": "docs/measurement.md#the-diffs"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "fsla/engine"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "fsla/engine/decode_step.py"}
 {"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "fsla/engine/facts"}

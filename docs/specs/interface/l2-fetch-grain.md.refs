@@ -1,0 +1,2 @@
+{"python": "3.11"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "7e49a1b8371ea663", "target": "fsla/__init__.py::set_l2_fetch_grain"}

@@ -1,6 +1,6 @@
 # The carry's work function and its carve (`csrc/fsla/src/common/plan/carry_work.h`)
 
-THE CARVE OF [the carry's 2026-11-29 form](../../../architecture/hopper-carry.md#carve), as ONE C++ TEXT for the host and the device
+THE CARVE OF [the carry's 2026-11-29 form](../../../specs/kernels/carry-carve.md), as ONE C++ TEXT for the host and the device
 (`FSLA_CARRY_FN`: `__host__ __device__` where the CUDA compiler reads the file, nothing in a host tool): the work a side's execution tile
 does a (CTA, window), stream by stream on the card's rates; the tile rule; the search over every box shape that fills the leaf budget;
 the call's floor with its wave tail. It is the desk model ([`measure/floors/carry_model/`](../../../../measure/floors/carry_model/desk.py):
@@ -13,7 +13,7 @@ The carry reads the plan's record at its entry ([`carry_entry.md`](../../carry/c
 Symbols: `W` the window, the card's (`CarryRates::window`, `kCarryCardWindow`: the tree's one statement of it, [`levels.h`](levels.md)'s `window_of_cc`, 1,024 tokens on hopper); a TILE is `t[l]` digits a level, `L` its leaves, a power of two a level; the
 BOX is the CTA's extent a level, its leaves `min(N, budget)` (`carry_box_leaves`, `N` the state's leaves); `p[l]` a side's density on
 level `l`, a share of its digits; `P(t) = prod_l (1 - (1 - p[l])^t[l])` the share of a window's tokens live on a tile
-(`carry_p_tile`, the [declared assumption](../../../architecture/hopper-carry.md#the-calls-shape)).
+(`carry_p_tile`, the [declared assumption](../../../specs/kernels/carry.md)).
 
 ## <a id="rates"></a>The rates
 
@@ -42,15 +42,15 @@ side's density a level (`carry_density`: a byte `b` is `(b + 1) / 256`, a level-
 write head, `tokens`, and THE ARM the host's matcher picks: the CTA's channel share `dv` (the step's N, 8 to 64) and its leaf budget
 `budget`, `carry_leaf_budget(dv)` = the two folds' accumulators over `dv` (512 leaves at 64, 1,024 at 32). The split is RULED
 (2026-11-29; Blake: "\"Record the search split\" ok"): the host picks the arm, the leaf count and the grid; the device picks the box and
-each side's tile from the call's densities, once a call ([the architecture](../../../architecture/hopper-carry.md#carve)).
+each side's tile from the call's densities, once a call ([the architecture](../../../specs/kernels/carry-carve.md)).
 
 ## <a id="forms"></a>The forms
 
 `CarryForm` names the form a tile is priced in: the SUPPLY (`kRefined`, the light supply's staged layout of
-[the CTA](../../../architecture/hopper-carry.md#the-cta), `refine.py`'s; `kSelf`, `kSelfLow` and `kStaged`, `desk.py`'s coefficient
+[the CTA](../../../specs/kernels/carry.md), `refine.py`'s; `kSelf`, `kSelfLow` and `kStaged`, `desk.py`'s coefficient
 forms `high`, `low` and `staged`), the MAPPING of a fold warp's rows (`kSquare` or `kLine`, `refine.py`'s, OPEN), THE MASK'S FORM
 (`CarryMask`, [below](#masks): `kLevelPass` or `kNoPass`, the two of `desk.py`'s `MASK_FORMS`; the form RULED is the planning launch's
-per-level range words, `kLevelPass`, [the mask form](../../../architecture/hopper-carry.md#mask-pass)) and the FOLD CAP (a fold tile's leaves at most).
+per-level range words, `kLevelPass`, [the mask form](../../../specs/kernels/planning-launch.md)) and the FOLD CAP (a fold tile's leaves at most).
 `carry_ruled_form(budget, mask)` is the form's ruled parts: refined, square, a cap of half the budget (one fold warpgroup's
 accumulators), and the mask's form the caller's. The other forms are there because the desk prices them side by side
 ([`layouts.py`](../../../../measure/floors/carry_model/layouts.py)'s two supply layouts), and the floor gate is to price the same.
@@ -81,7 +81,7 @@ the masked levels. Not priced in either: tiles sharing a range re-read its words
 `carry_fold(cell, rates, form, t)`, `carry_read(...)` and `carry_publish(cell, rates)` return a `CarryWork`: the five streams'
 totals a (CTA, window) -- `cost[kCarryTensor]`, `[kCarrySmem]` and `[kCarryDrain]` in cycles, `[kCarryIssue]` in warp instructions, `[kCarryL2]` in bytes -- and
 the counts beside them (steps, lists, listed tokens, the adds' lines -- a reader's fp32 line, [the output's
-line](../../../architecture/hopper-carry.md#output-line) -- and the supply's instructions). <a id="read"></a>Each is `desk.py`'s
+line](../../../specs/kernels/carry-readout.md) -- and the supply's instructions). <a id="read"></a>Each is `desk.py`'s
 `fold_tile_cost` / `read_tile_cost` / `publish_cost` or `refine.py`'s `fold_cost` / `read_cost`, term for term in the same order of
 operations, given the tile's share `P` and its binomial (`carry_fold_at`, `carry_read_at`; `carry_fold` and `carry_read` compute both;
 `kRefined` compiles the refined supply's alone, the device's form). `carry_binding` is the binding stream and its cycles, issue and L2
@@ -130,7 +130,7 @@ denominator at most `(n + 1)^16`, about 1e63 at eight read heads, its weights' r
 
 ## <a id="tile-rule"></a>The tile rule and the search
 
-[The execution tile's rule](../../../architecture/hopper-carry.md#the-execution-tile) as `desk.py`'s `grow` states it, a box's tiles
+[The execution tile's rule](../../../specs/kernels/carry-execution-tile.md) as `desk.py`'s `grow` states it, a box's tiles
 as `desk.py`'s `solve` grows them, a GROW at a time (`CarrySolver`): six grows, the readout's first against the image alone, then the
 fold's over the folds' half (`carry_fold_box`), each against the image and the other side's latest tile (`carry_solve` runs them as
 three pairs, a readout's and a fold's; `carry_solver_grown<SIDE>` moves the solve on). A grow starts from its side's FREE TILE

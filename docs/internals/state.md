@@ -68,7 +68,7 @@ means no state object at that end -- nothing is read, written, or allocated ther
 ## <a id="binding"></a>2. The format is fixed at construction, and there is no interview
 
 A state is CONSTRUCTED FROM THE `fsla.Routing` AND THE CALL'S SHAPE -- the batch, the write heads, the value width --
-and its device ([`../api.md`](../api.md#the-state)): `[B, H, N, cols]` and the format are taken there, the plane is
+and its device ([`docs/specs/interface/op.md`](../specs/state/format.md)): `[B, H, N, cols]` and the format are taken there, the plane is
 allocated and zeroed there, and nothing about the format is learned from a call. `cols` needs `d_v`, which is NOT on
 the routing -- the value width is the value stream's own fact -- so it is the constructor's argument, and the layer's
 `layer.new_state(batch, device)` supplies its own. A layer or op whose routing or shape differs from the state's
@@ -230,7 +230,7 @@ construction and a skipped atom already holds the zero state.
 
 ### <a id="view"></a>A view over a range of batch-heads
 
-The layer cuts a call into head blocks ([`../api.md`](../api.md) section 4.2), and a stateful call over more than one block runs each block on
+The layer cuts a call into head blocks ([`docs/specs/interface/op.md`](../specs/interface/op.md) section 4.2), and a stateful call over more than one block runs each block on
 a VIEW of the caller's state. The plane is batch-major, a row a batch-head, write heads inside a sequence, and a block is whole sequences or a
 range of one sequence's write heads, so its rows are ONE CONTIGUOUS RUN: sequences `[b0, b1)` and write heads `[h0, h1)` of a `[B, H]` state
 are rows `[b0 * H + h0, (b1 - 1) * H + h1)`. `_view((b0, b1), (h0, h1))` is a `DenseState` whose plane is that slice of the caller's (no copy),
@@ -250,7 +250,7 @@ refusals.
 ## <a id="arms"></a>5. There is one arm, and no bridge
 
 The fp64 oracle is the executable SPEC, not an arm of the op
-([`api.md` §1.1](../api.md#11-the-built-envelope-is-the-surface)): a caller that wants
+([`docs/specs/interface/op.md`](../specs/interface/op.md)): a caller that wants
 it calls `naive_fsla` and passes raw tensors. So no state ever crosses to it through
 the facade, and there is no dense-contents bridge: one kernel arm reads the state's plane.
 

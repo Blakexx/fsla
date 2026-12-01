@@ -167,7 +167,7 @@ def test_an_activation_with_a_row_is_configurable_without_widening_an_isinstance
 
 def test_mass_decay_accepts_every_ratified_activation():
     """The decay asks nothing of a level's activation: its clock is the write rows' own shares
-    (docs/CONSTITUTION.md#r23)."""
+    (docs/specs/interface/operands.md)."""
     for activation in (softmax(), entmax(1.5), entmax(2.0)):
         topology = _topology(tied(), activation)
         LeafMassDecay(dials=(torch.full((1, 4), 0.5),)).validate_against(topology)

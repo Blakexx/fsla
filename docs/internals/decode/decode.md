@@ -40,8 +40,8 @@ compiled in `{1, 2, 4, 8}`; the values are raw bf16; the read union is the first
 ## <a id="arms"></a>The arms
 
 One kernel a call, `decode_step_kernel<Build, D_V, LEVELS, GROUP>` (the arm key's names, `DV`, `D` and `G` below): `DV` in `{32, 64}` (the narrowest arm that holds the
-call's `d_v`; the seam pads the rest), `D` in `1..4` and `G` in `{1, 2, 4, 8}` — 32 arms. No arm decays: every v1 call refuses a decay ([`../../api.md`](../../api.md#3-the-decay-source-slot)), the step by name in its fast-fail ([`../engine/decode_step.md`](../engine/decode_step.md)).
-`G` is a compiled axis because it is the register shape a lane's accumulators take (`docs/CONSTITUTION.md#r12`). The list is
+call's `d_v`; the seam pads the rest), `D` in `1..4` and `G` in `{1, 2, 4, 8}` — 32 arms. No arm decays: every v1 call refuses a decay ([`docs/specs/interface/op.md`](../../specs/interface/decay.md)), the step by name in its fast-fail ([`../engine/decode_step.md`](../engine/decode_step.md)).
+`G` is a compiled axis because it is the register shape a lane's accumulators take (`docs/rules/kernels/axis-law.md``). The list is
 data (`arms.bzl`'s key, the generated selection header): a build compiles the arms its contract reaches, and a
 narrowed contract (`--//:contract`) compiles fewer ([`../common/plan/arms_gen.md`](../common/plan/arms_gen.md)). A
 binary built under one is not shippable.

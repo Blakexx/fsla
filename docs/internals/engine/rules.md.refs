@@ -1,7 +1,8 @@
 {"python": "3.11"}
-{"pinned_at": "cdb60b537ac8", "reviewed": true, "sha256": "4bdc0aaecd548ab8", "target": "docs/internals/engine/engine.md#refusals"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "007898abf50ea055", "target": "docs/internals/engine/engine.md#refusals"}
 {"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "6dac0247b67271a2", "target": "docs/internals/engine/rules.md#run-table"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/no-fuzzy-threshold.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "f0010d9ba37b1f84", "target": "fsla/engine/prefill_call.py::backing"}
 {"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "fsla/engine/rules"}
 {"pinned_at": "f2f74c294780", "reviewed": true, "sha256": "", "target": "fsla/engine/rules/run_table.py"}

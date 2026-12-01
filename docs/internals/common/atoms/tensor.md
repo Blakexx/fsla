@@ -3,7 +3,7 @@
 Mirrors `csrc/fsla/src/common/atoms/tensor.cuh`, a concern of the baseline operations ([`../ops.md`](../ops.md)): one
 PTX instruction of sm_90a each. A kernel that calls one compiles for sm_90a alone. The producer's projection calls
 `step_k` ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)); the rest are the carry's
-([`../../../architecture/hopper-carry.md`](../../../architecture/hopper-carry.md)), built and not run on a device; the
+([`docs/specs/kernels/carry.md`](../../../specs/kernels/carry.md)), built and not run on a device; the
 forms were measured by experiments (carry_token, record `data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`), and an
 instruction has one definition, here.
 
@@ -37,7 +37,7 @@ instruction has one definition, here.
   four 16-column sets end to end (set `s` is columns `16 s` on: the registers a 16-column step of that set writes).
 
 - <a id="step-k"></a>`step_k<N>(d, a, b, add)`: `wgmma` m64nNk16, bf16 by bf16 into fp32, both operands K-major shared
-  memory, `N` 16, 32 or 64 (no step is wider than 64 columns, [CONSTITUTION R25](../../../CONSTITUTION.md#r25)), `d`
+  memory, `N` 16, 32 or 64 (no step is wider than 64 columns, [`docs/specs/kernels/carry-execution-tile.md`](../../../specs/kernels/carry-execution-tile.md)), `d`
   the step's `N / 2` registers a thread: the producer's projection, a wider width class laid out as 64-column steps on
   one A ([`../../produce/produce.md#projection`](../../produce/produce.md#projection)).
 

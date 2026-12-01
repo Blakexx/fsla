@@ -1,10 +1,10 @@
 {"python": "3.11"}
-{"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_caps.md"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
 {"pinned_at": "4fccefb736db", "reviewed": true, "sha256": "", "target": "docs/internals/common/window.md"}
 {"pinned_at": "29175763c50c", "reviewed": true, "sha256": "e2ed9d5bdd364417", "target": "docs/internals/hardware/registry.md#architectures"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/precision/formats.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
 {"pinned_at": "29175763c50c", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/test_desk.py"}
 {"pinned_at": "29175763c50c", "reviewed": true, "sha256": "", "target": "measure/floors/carry_rates.json"}

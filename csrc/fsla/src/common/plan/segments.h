@@ -43,7 +43,7 @@ constexpr SegmentPlan segment_plan(std::int64_t length, std::int64_t max_tokens,
   return p;
 }
 
-//: THE OP'S OPERAND FORMATS (docs/api.md section 2), each the size of its type: a route digit a uint8, a scale an fp32, a value channel a bf16, a mask word an int32, a bit a token of one digit
+//: THE OP'S OPERAND FORMATS (docs/specs/interface/bundle.md), each the size of its type: a route digit a uint8, a scale an fp32, a value channel a bf16, a mask word an int32, a bit a token of one digit
 inline constexpr int kRouteDigitBytes = sizeof(std::uint8_t);
 inline constexpr int kScaleBytes = sizeof(float);
 inline constexpr int kValueChannelBytes = sizeof(std::uint16_t);

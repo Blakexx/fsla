@@ -25,7 +25,7 @@ py_library(
     visibility = ["//visibility:public"],
 )
 
-#: THE CARRY'S DESK MODEL (docs/architecture/hopper-carry.md, "DESK MODEL"): the cells, the box the one cost model picks and
+#: THE CARRY'S DESK MODEL (docs/specs/kernels/carry.md, "DESK MODEL"): the cells, the box the one cost model picks and
 #: each side's execution tile (`desk.py`), the CTA's layout (`refine.py`) and the two supply layouts (`layouts.py`); the
 #: reference the carve's C++ work function reproduces cell for cell
 py_library(

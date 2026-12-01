@@ -1,5 +1,5 @@
 // THE CARRY'S READOUT, its device code -- docs/internals/carry/carry_read.md
-// The readout warpgroup (docs/architecture/hopper-carry.md#readout-form): a read slot's 64 readers' coefficients expanded from the staged bytes into
+// The readout warpgroup (docs/specs/kernels/carry-readout.md): a read slot's 64 readers' coefficients expanded from the staged bytes into
 // register A and stepped on the image's rows (B) over the read tile's leaves and on its den plane, the sums added at the readers' output lines.
 #pragma once
 

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE PREFILL'S MASKS: its DATA operand beside the rows, like attention's mask -- a bit per (head, level), digit and
 token, ONE MASK A (HEAD, LEVEL), THE WRITE SIDE INCLUDED: each write head's on each level and each read head's own
-(docs/api.md section 2.6). A bit of 0 is the caller's GUARANTEE that the entry's row is zero and a bit of 1 guarantees
+(docs/specs/interface/masks.md). A bit of 0 is the caller's GUARANTEE that the entry's row is zero and a bit of 1 guarantees
 nothing. A bit is data and is never tested against the rows. The decode step takes no masks: it ballots the digits it
 loads. The prefill's DENSITY, ``[1 + G, D]``, is its own input beside the masks, a row a head as the masks are -- rows
 ``0 .. G - 1`` read head ``g``, row ``G`` the write side: :func:`masks_and_density` builds both from a bundle's rows and
@@ -184,7 +184,7 @@ def masks_and_density(routes: RouteFactors) -> tuple[Masks, torch.Tensor]:
     level)'s ``(token, digit)`` pairs, over the batch and the write heads, that are live (255 where every digit is, 0
     where one in 256 or fewer is). With ``live`` those pairs and ``total`` all of them,
     ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``: the nearest 256th, a half up, in integer
-    arithmetic. The masks built this way keep the guarantee a mask of the prefill gives (docs/api.md section 2.6). A
+    arithmetic. The masks built this way keep the guarantee a mask of the prefill gives (docs/specs/interface/masks.md). A
     (head, level) whose declared activation cannot make exact zeros (softmax) gets NO mask (``None``: dense) and the
     byte 255, decided from the declaration with no read of the rows; every other gets its mask, however dense its rows
     are, and a tied read head the write side's. Torch operations on the rows' device; no host read."""

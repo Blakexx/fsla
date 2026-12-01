@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE L2 FETCH GRAIN on a device (docs/api.md#l2-fetch-grain): what `fsla.set_l2_fetch_grain` sets is the grain in force,
+"""THE L2 FETCH GRAIN on a device (docs/specs/interface/l2-fetch-grain.md): what `fsla.set_l2_fetch_grain` sets is the grain in force,
 on every visible device, and decode's step reads it into its descriptor (the `l2_fetch_grain` fact)."""
 from __future__ import annotations
 

@@ -2,7 +2,7 @@
 
 **The closed world is the declared targets and the gates every build runs.** Only measured binaries run: a kernel's
 arms are Bazel targets declared in Starlark (`csrc/fsla/src/<kernel>/arms.bzl`, [`build-graph.md`](build-graph.md#arms)),
-the build's architectures are the registry's built ones (`hardware.registry.built`, [`architecture/families.md`](architecture/families.md)),
+the build's architectures are the registry's built ones (`hardware.registry.built`, [`docs/specs/kernels/families.md`](specs/kernels/families.md)),
 the toolchain is the pinned one, and the gates of [the rules below](#the-closed-world-rules) run on every build.
 There is no committed record of what the assembler did: it is derivable from the pinned hermetic build, and the device
 stamp ties a loaded binary to the source it was built from.

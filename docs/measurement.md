@@ -93,7 +93,7 @@ program do each of these, and no flag skips one.
 
 ## The host a measurement runs on
 
-The local card runs no GPU test (`docs/CONSTITUTION.md#r8`, `docs/rules/kernels/architecture-dependencies.md`): master is Hopper only, and
+The local card runs no GPU test (`docs/rules/kernels/architecture-dependencies.md``, `docs/rules/kernels/architecture-dependencies.md`): master is Hopper only, and
 every GPU run -- test, gate, probe and measurement -- is taken on a rented H100. The bullets below are the rules a
 session on that card follows; sizing a cell to fit is the same arithmetic there.
 

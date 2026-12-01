@@ -1,0 +1,24 @@
+---
+id: kernels/decode
+spec: Decode is its own kernel, one launch a step: a sparse gather-GEMV over the state's pages, a wave of resident CTAs visiting write heads from a work queue, deposit before readout.
+applies-to:
+  - "csrc/fsla/src/decode/**"
+  - "fsla/ops/decode.py"
+  - "csrc/fsla/src/common/plan/decode_launch.h"
+---
+## What
+
+At `T = 1` every tiling decision is degenerate. An arm is `(d_v, D, G)` (`csrc/fsla/src/decode/arms.bzl`); the widths, the
+state's level order and the operand storage types are run-time addressing. Its operands are read from the bundle's own
+views by the step itself; it takes no mask and no density: the step ballots its digits. One wave of resident CTAs VISITS
+write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, enumerates the touched set
+(the union of the write and the read supports) over the state's level order as an exact mixed radix, and walks the touched
+pages update-then-read -- the deposit lands before the readout reads the row, which is the semantics -- and a head's
+finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls the hi plane alone.
+The step updates the state's plane in place. Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
+registers a lane.
+
+## Why
+
+Blake (2026-11-24): "decode doesn't need it, once again it has its own design"; (2026-11-27) decode takes no mask, its step
+ballots the digits it loads.

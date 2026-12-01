@@ -106,7 +106,7 @@ def validate_context(ctx: PrefillContext) -> None:
     if not isinstance(values, torch.Tensor) or values.ndim != 4 or not values.dtype.is_floating_point:
         raise TypeError(
             "prefill's second argument is the values RAW, v_proj's floating [B, T, H_w, d_v] output as it is (bf16 on "
-            f"the kernels; docs/api.md#values), got {getattr(values, 'dtype', type(values).__name__)} "
+            f"the kernels; docs/specs/interface/operands.md), got {getattr(values, 'dtype', type(values).__name__)} "
             f"{tuple(getattr(values, 'shape', ()))}")
     #: THE LAST DIM IS NOT CHECKED, IT IS READ. `d_v` is the value stream's own width
     #: and the routing carries no value geometry, so there is nothing to agree with;
@@ -127,7 +127,7 @@ def validate_context(ctx: PrefillContext) -> None:
             "plane and the shape it is bound to.")
     if type(ctx.masks) is not Masks:
         raise TypeError(f"prefill's `masks` is a fsla.routing.masks.Masks, got {type(ctx.masks).__name__}; the producer "
-                        "emits it beside the bundle (docs/api.md section 2.6)")
+                        "emits it beside the bundle (docs/specs/interface/masks.md)")
     if ctx.masks.consumer != PREFILL:
         raise ValueError(f"prefill takes the {PREFILL!r}-layout masks, got {ctx.masks.consumer!r}")
     ctx.masks.check(routes)
@@ -140,7 +140,7 @@ def _check_density(density, routes) -> None:
     shape = (routes.group + 1, routes.topology.D)
     if not isinstance(density, torch.Tensor):
         raise TypeError(f"prefill's `density` is a uint8 torch.Tensor [1 + G, D], got {type(density).__name__}; build it with "
-                        "fsla.masks_and_density or fsla.density_of_masks (docs/api.md section 2.6)")
+                        "fsla.masks_and_density or fsla.density_of_masks (docs/specs/interface/masks.md)")
     if tuple(density.shape) != shape:
         raise ValueError(f"prefill's `density` is [1 + G, D]={shape} (rows 0 .. G - 1 the read heads, row G the write side, an "
                          f"entry a level), got {tuple(density.shape)}")

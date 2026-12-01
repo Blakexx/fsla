@@ -1,8 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/ARCHITECTURE.md"}
-{"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/architecture/README.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "a2a4b48d4e1a", "reviewed": true, "sha256": "", "target": "docs/build-graph.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/build.md"}
@@ -14,5 +10,6 @@
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/setup.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs"}
 {"pinned_at": "14daa4d062a3", "reviewed": true, "sha256": "", "target": "docs/support.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/testing.md"}

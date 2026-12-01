@@ -120,7 +120,7 @@ def test_a_malformed_hand_built_bundle_is_refused_by_its_structure(break_it, mes
     refusal is the observation.
 
     Deliberately NOT among them: unit-sum-ness. No level is required to sum to one
-    (docs/CONSTITUTION.md#r23), and conformance fixtures plant amplitudes of any
+    (docs/specs/interface/operands.md), and conformance fixtures plant amplitudes of any
     magnitude on purpose.
     """
     import dataclasses
@@ -162,7 +162,7 @@ def _grouped(heads, write_heads, *, B=2, T=6):
 
 
 def test_a_grouped_bundle_names_its_query_heads_write_heads_and_group():
-    """GROUPED QUERIES (docs/api.md section 2.1): the read side at H query heads, the write side at H_w write heads,
+    """GROUPED QUERIES (docs/specs/interface/bundle.md): the read side at H query heads, the write side at H_w write heads,
     each write head read by H / H_w consecutive query heads."""
     routes = _grouped(4, 2)
     assert (routes.heads, routes.write_heads, routes.group) == (4, 2, 2)
@@ -170,7 +170,7 @@ def test_a_grouped_bundle_names_its_query_heads_write_heads_and_group():
 
 
 def test_a_grouped_layer_produces_its_read_heads_each_by_its_own_tuple():
-    """THE ROUTING'S G READ HEADS (docs/api.md section 2.3): the topology's ``G`` query heads read each write head,
+    """THE ROUTING'S G READ HEADS (docs/specs/interface/routing.md): the topology's ``G`` query heads read each write head,
     head ``g`` by the routing's ``g``-th read tuple -- a tied entry its write head's rows on that level -- and the
     producer's bundle is the grouped one the prefill admits."""
     layer = _routes(read=((fsla.softmax(), fsla.softmax()), (fsla.tied(), fsla.softmax()))).double()
@@ -205,7 +205,7 @@ def test_the_prefill_reads_groups():
 
 
 def test_the_factory_refuses_an_entry_its_form_does_not_hold():
-    """docs/CONSTITUTION.md#r23: a routing form is nonnegative and finite, and the factory refuses what its form does not
+    """docs/specs/interface/operands.md: a routing form is nonnegative and finite, and the factory refuses what its form does not
     hold -- a negative or non-finite routing level."""
     topology = _factors(_routes()).topology
     good = tuple(torch.rand(1, 2, 2, w, dtype=torch.float64) for w in topology.widths)
@@ -217,7 +217,7 @@ def test_the_factory_refuses_an_entry_its_form_does_not_hold():
 
 
 def test_a_zero_digit_is_a_zero_at_every_level():
-    """docs/CONSTITUTION.md#r23: a level's rows are u8 with no floor under them -- a zero digit dequantizes to an exact
+    """docs/specs/interface/operands.md: a level's rows are u8 with no floor under them -- a zero digit dequantizes to an exact
     zero in a live row, and a dead row (scale 0) stays zero."""
     from fsla.routing import quant
 
@@ -256,7 +256,7 @@ def test_the_op_refuses_anything_that_is_not_a_bundle():
 
 
 def test_the_op_takes_the_values_raw_and_refuses_a_block_in_their_place():
-    """The value stream is v_proj's output as it is (docs/api.md#values): a floating ``[B, T, H_w, d_v]`` tensor is admitted, and a
+    """The value stream is v_proj's output as it is (docs/specs/interface/operands.md): a floating ``[B, T, H_w, d_v]`` tensor is admitted, and a
     routing level's block in its place is refused by name."""
     from fsla.engine.prefill_call import validate_context
 
@@ -402,7 +402,7 @@ def test_a_decay_source_sized_for_another_topology_is_refused_at_construction():
 
 
 def test_a_decode_step_with_a_decay_is_refused_by_name_before_any_operand_is_read():
-    """The decay is in the interface and no v1 call runs it (docs/api.md section 3): the step names it first, reading
+    """The decay is in the interface and no v1 call runs it (docs/specs/interface/decay.md): the step names it first, reading
     nothing else, so no operand, device or descriptor is needed to see the refusal."""
     decay = fsla.ConstantDecay(2 ** -8, widths=(4, 4), num_heads=2)()
     with pytest.raises(NotImplementedError, match="decode_step refuses a decay .*Pass decay=None"):

@@ -10,7 +10,7 @@ prologue was measured apart from the carry's work (`data:records/fsla/measure/la
 `CarryArgs`, the carry's whole signature, one `__grid_constant__` parameter: the workspace (the plan's record first, then the range words at the layout's
 regions, [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md)) and its layout; the values (bf16 `[B, T, H_w, d_v]`); each level-side's routing
 bytes (the bundle's rows, u8 tile-major `[B, H_side, ceil(T / 64), ceil(width / 16), 64, 16]`, a row unit-max) and its rows' fp32 scales (head-major
-`[B, H_side, T]`); the state's planes in and out; the output's fp32 `num` and `den` ([the output's line](../../architecture/hopper-carry.md#output-line)); the call's
+`[B, H_side, T]`); the state's planes in and out; the output's fp32 `num` and `den` ([the output's line](../../specs/kernels/carry-readout.md)); the call's
 sizes (tokens, windows, write and read heads a batch and the read heads a write head, `d_v`, the arm's channel share and slices, levels and widths, a CTA's leaves; the grid is (box, write head, batch)). The fields
 are the design's operands; which of them the built carry reads, and how, is the carry's build's.
 

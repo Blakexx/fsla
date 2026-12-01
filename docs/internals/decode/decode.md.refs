@@ -8,8 +8,6 @@
 {"pinned_at": "c513a044d95e", "reviewed": true, "sha256": "50437873d25b4fd5", "target": "csrc/fsla/src/decode/decode.cu::visits"}
 {"pinned_at": "d5250af8065c", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/decode/decode.cuh"}
 {"pinned_at": "5d5d4cd4574d", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/decode/decode.cuh::kMaxLevels"}
-{"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "24ea6d7fa99a406c", "target": "docs/CONSTITUTION.md#r12"}
-{"pinned_at": "5aad05570217", "reviewed": true, "sha256": "b0530393707b076e", "target": "docs/api.md#3-the-decay-source-slot"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/arm_switch.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/arms_gen.md"}
 {"pinned_at": "5d5d4cd4574d", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/decode_launch.md"}
@@ -20,7 +18,7 @@
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "c43c0e04d24c4795", "target": "docs/internals/decode/decode.md#queue"}
 {"pinned_at": "2aaf63d8fb7c", "reviewed": true, "sha256": "c47b293bc905e362", "target": "docs/internals/decode/decode.md#queue-finish"}
 {"pinned_at": "d5250af8065c", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode_api.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0965327593fa1bf5", "target": "docs/internals/decode/decode_api.md#build-stamp"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "b747668354f66094", "target": "docs/internals/decode/decode_api.md#build-stamp"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode_floor.md"}
 {"pinned_at": "3e1c93acaf98", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode_kernel.md"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "1d3c8a67dc632a06", "target": "docs/internals/decode/decode_kernel.md#claim"}
@@ -33,9 +31,12 @@
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "af1982e21f8dce64", "target": "docs/internals/decode/decode_kernel.md#walk"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/internals/engine/decode_step.md"}
 {"pinned_at": "c513a044d95e", "reviewed": true, "sha256": "c1164b8ed2446e87", "target": "docs/internals/engine/decode_step.md#capturable"}
-{"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "a274fc6f62082596", "target": "docs/internals/engine/decode_step.md#the-scratch"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "86a8c981fc14f36d", "target": "docs/internals/engine/decode_step.md#the-scratch"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/axis-law.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/warp-collectives.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/decay.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "46550c89594e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_decode_vs_oracle.py"}
 {"pinned_at": "5d5d4cd4574d", "reviewed": true, "sha256": "", "target": "tests/unit/test_planner.py"}

@@ -2,7 +2,7 @@
 
 Mirror doc for `csrc/fsla/src/common/l2_grain.cu` (its declarations `common/l2_grain.cuh`), a runtime unit (it defines
 no kernel), and its Python surface `fsla/l2_grain.py`: `fsla.set_l2_fetch_grain(bytes)` and `fsla.l2_fetch_grain()`
-([`../../api.md#l2-fetch-grain`](../../api.md#l2-fetch-grain)).
+([`docs/specs/interface/l2-fetch-grain.md``](../../specs/interface/l2-fetch-grain.md)).
 
 Both are bound as `torch.ops.fsla` ops ([`../fsla_api.md`](../fsla_api.md)); the grains the limit takes are the Python surface's `GRAINS`, which the C++ setter refuses past too.
 

@@ -34,7 +34,7 @@ int width_bits_of(std::int64_t width) {
   return bits;
 }
 
-//: THE ARM'S CHANNEL SHARE the host decides (the search split, docs/architecture/hopper-carry.md#carve): a step's N of 8, 16, 32 or 64
+//: THE ARM'S CHANNEL SHARE the host decides (the search split, docs/specs/kernels/carry-carve.md): a step's N of 8, 16, 32 or 64
 void check_dv(std::int64_t dv) {
   STD_TORCH_CHECK(plan::carry_step_index(static_cast<int>(dv)) >= 0,
                   "carry_plan's channel share is 8, 16, 32 or 64, got ", dv);

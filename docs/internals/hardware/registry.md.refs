@@ -1,6 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "17ca35f2713d881b", "target": "docs/api.md#batch-heads"}
-{"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "5fbf774333fa4bd2", "target": "docs/api.md#l2-fetch-grain"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
 {"pinned_at": "29175763c50c", "reviewed": true, "sha256": "04e59392ba574490", "target": "docs/internals/common/hardware.md#layers"}
@@ -15,6 +13,8 @@
 {"pinned_at": "bc0c883570c3", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/l2-fetch-grain.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "32ecf972cc5f91d9", "target": "fsla/_state.py::StateFormat"}
 {"pinned_at": "654ed864a9db", "reviewed": true, "sha256": "73dcbf5766f48f0f", "target": "fsla/ops/_ext.py::not_built"}
 {"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "96194a912caa7fde", "target": "fsla/ops/descriptor.py::descriptor"}

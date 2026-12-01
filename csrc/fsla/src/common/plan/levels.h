@@ -12,7 +12,7 @@ inline constexpr int kHopperCc = 900;
 
 inline constexpr int kHopperWindow = 1024;
 
-//: FIXED by the rows' format (docs/api.md#tile-major), on every card: a tile 64 tokens, a block 16 digits, a block's bytes
+//: FIXED by the rows' format (docs/specs/interface/bundle.md), on every card: a tile 64 tokens, a block 16 digits, a block's bytes
 inline constexpr int kRowTileTokens = 64, kRowBlockDigits = 16,
                      kRowBlockBytes = kRowTileTokens * kRowBlockDigits;
 

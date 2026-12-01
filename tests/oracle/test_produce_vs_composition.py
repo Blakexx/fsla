@@ -97,7 +97,7 @@ def _planes(made):
 
 @pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
 def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha, shape):
-    """With a gradient on the forward writes the lo byte, the signed residual at 254 (CONSTITUTION R17): ``(hi + lo / 254)
+    """With a gradient on the forward writes the lo byte, the signed residual at 254 (docs/specs/precision/formats.md): ``(hi + lo / 254)
     max / 255`` is the exact level within 1e-3 of the row's max, an exact zero (an entmax digit off its support) rebuilds to
     exactly zero, and the gain plane is the exact softplus of the gain's logit."""
     layer, x = _layer(_routings(alpha)[name], shape)
