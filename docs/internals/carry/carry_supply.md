@@ -71,7 +71,7 @@ consumer reads. Not run on a card.
   conditional single-lane store's branch and join), the listing 5 shuffles and their selects, a slot's turn a warp reduction (2) and a
   collective ptxas cannot prove convergent (a divergence branch each), and the prefetch a copy and its source a masked level. RESTATED: A
   READ SLOT ABOUT 330 (5.3 a listed token), A FOLD SLOT ABOUT 420 (6.8). PRICED FROM ITS SASS (static counts of the paths the design cell
-  takes, the library's build, sm_90a): THE READ RING a (tile, window) of the cell's 2 heads of about 62 listed tokens each, 2 slots: the
+  takes, the deleted part harness's build, sm_90a): THE READ RING a (tile, window) of the cell's 2 heads of about 62 listed tokens each, 2 slots: the
   tile's facts, first listing, next head's words and wait 133, the ring's 3 iterations about 36 each, the lay about 12 trips of 12, the
   second head's listing and words about 45, and each slot's close about 136 (its pad and rows about 30, its staged rows 92 -- level 0's 32
   digits two 16-byte copies a token, about 60 with its scale; level 1's word about 32 -- its word and arrivals 14): ABOUT 716, 358 A SLOT,

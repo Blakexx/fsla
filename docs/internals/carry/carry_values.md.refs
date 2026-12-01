@@ -3,6 +3,6 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_fetch.run/20261125T053037Z-4d67ac68/output.json"}
 {"pinned_at": "8c345b1fd569", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "7bd82ae6eb3ad3f8", "target": "docs/internals/carry/carry_supply.md#budget"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "4ce256ef91fbbda9", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "6acd70b165da7f46", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "3232222293df8ae5", "target": "docs/internals/carry/carry_supply.md#copies"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7c7cc135e19f4ffa", "target": "docs/internals/common/atoms/tensor.md#rows"}

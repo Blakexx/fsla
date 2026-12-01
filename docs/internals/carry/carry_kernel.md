@@ -6,7 +6,7 @@ Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE CARRY'S SKELETON IN THE RULE
 warpgroup and the light supply's four warps -- composed through the carry's entry ([`carry_entry.md`](carry_entry.md)),
 with every tenant at its size, every edge at its barrier and every component at its real signature; what the roles share is
 [`carry_form.md`](carry_form.md), the supply [`carry_supply.md`](carry_supply.md), the folds [`carry_fold.md`](carry_fold.md), the readout
-[`carry_read.md`](carry_read.md). EVERY COMPONENT IS BUILT at depth 2 and 64 channels, none run on a card; the skeleton's idle window ran on an H100 (`data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json`).
+[`carry_read.md`](carry_read.md). EVERY COMPONENT IS BUILT at depth 2 and 64 channels, none run on a card; an earlier leaf-group skeleton's idle window ran on an H100 (`data:records/fsla/measure/lab/carry_skeleton.run/20261126T012951Z-5d116c8a/output.json`); the ruled form's skeleton has not run.
 
 - <a id="today"></a>WHAT THE CODE DOES TODAY (the design's account: [`hopper-carry.md`](../../architecture/hopper-carry.md#today)):
   - ITS CALLER IS THE CARRY'S OP (`fsla.ops.carry.carry`, [`carry.md`](carry.md)): the library's `carry_cta_kernel` around it, from a zero state;

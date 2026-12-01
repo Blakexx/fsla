@@ -27,7 +27,7 @@
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "a192ad910fcd57ea", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "8ac21f62b2be4ca1", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "5f37f14043c1e5fe", "target": "docs/architecture/hopper-carry.md#today"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "286be8dbc74bc2e1", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-intra.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}

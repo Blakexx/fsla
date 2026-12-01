@@ -2,7 +2,7 @@
 
 Mirrors `csrc/fsla/src/carry/carry_list.cuh`: the light supply's list of a (tile, window)'s live tokens
 ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)), called by the supply's ring
-([`carry_supply.md`](carry_supply.md#ring)) on the AND of the tile's range words; its cost by live tokens and ANDed words was measured alone (`data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json`).
+([`carry_supply.md`](carry_supply.md#ring)) on the AND of the tile's range words; an experiment's own select by live tokens and ANDed words, not this listing, was measured alone (`data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json`).
 
 WHY THIS FORM. A window's token words are a warp's lanes; the owner asked for the count inline and one form whether a side
 has one masked level or several (25 November 2026: "the counts are useless anyway? We need to find a way to do the counting

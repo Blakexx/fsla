@@ -12,13 +12,13 @@
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "d93053d64b84ba38", "target": "docs/internals/carry/carry_entry.md#prologue"}
 {"pinned_at": "a4bb73a2d11c", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "e021df200e832f4f", "target": "docs/internals/carry/carry_fold.md#expand"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "1efb770c753f12c6", "target": "docs/internals/carry/carry_fold.md#facts"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "6a17a81f951d7936", "target": "docs/internals/carry/carry_fold.md#image"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "6baedcf1bf24197b", "target": "docs/internals/carry/carry_fold.md#expand"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "e5ea874853b8d446", "target": "docs/internals/carry/carry_fold.md#facts"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "3f5e64a2f23676af", "target": "docs/internals/carry/carry_fold.md#image"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "56c4478f0310879e", "target": "docs/internals/carry/carry_form.md#access"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "824b4629fa44661f", "target": "docs/internals/carry/carry_read.md#access"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "494d528c2117bb07", "target": "docs/internals/carry/carry_read.md#access"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "a8130d7715f98693", "target": "docs/internals/common/plan/carry_plan.md#record"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}

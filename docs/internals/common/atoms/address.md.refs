@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/atoms/address.cuh"}
 {"pinned_at": "0790ad5d11fe", "reviewed": true, "sha256": "8d88081acf1a84a9", "target": "csrc/fsla/src/common/atoms/address.cuh::gather_ptr"}
-{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "526b0383ce47afa4", "target": "docs/internals/carry/carry_read.md#adds"}
-{"pinned_at": "4507299a8423", "reviewed": true, "sha256": "4ce256ef91fbbda9", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "29b48ee7ce5aab64", "target": "docs/internals/carry/carry_read.md#adds"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "3232222293df8ae5", "target": "docs/internals/carry/carry_supply.md#copies"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}

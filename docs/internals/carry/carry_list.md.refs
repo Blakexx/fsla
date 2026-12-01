@@ -3,5 +3,5 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "7e81f5e6c1e8a40e", "target": "docs/architecture/hopper-carry.md#supply"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "4ce256ef91fbbda9", "target": "docs/internals/carry/carry_supply.md#copies"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "cf258419f2ee387a", "target": "docs/internals/carry/carry_supply.md#ring"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "3232222293df8ae5", "target": "docs/internals/carry/carry_supply.md#copies"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "81692fbd721f6631", "target": "docs/internals/carry/carry_supply.md#ring"}

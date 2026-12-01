@@ -24,7 +24,7 @@ namespace detail {
 //: FIXED by the kernel's compiled forms (carry_read.cuh's `read_role`): the readout's inner and outer level, depth 2's
 constexpr int kDepth = 2;
 
-//: THE CARRY: the launch's edges (the stamped variant's) around the CTA at depth 2, with no tracer of a component's -- see
+//: THE CARRY: the launch's edges (the stamped variant's) around the CTA at depth 2 -- see
 //: docs/internals/carry/carry.md#kernel
 template <class Bt>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
