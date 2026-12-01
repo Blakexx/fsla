@@ -7,7 +7,7 @@ controlled by a compile flag so in actual prod they arent used". The shipped bui
 any clock read but the clock instrument's. The STAMPED VARIANT, `--//:stamped`, compiles in each library kernel's launch edges.
 It is for measurement alone: a perf-cell run's stamped task ([`tools/perf_run.py`](../../../tools/perf_run.py)), timed beside
 the shipped build in the same session, which gives the floor gate's time figure (`launch/grid_ns`,
-[floor.md](../tools/floor.md#the-runs)).
+[floor.md](../../guides/floors.md#the-runs)).
 
 <a id="switch"></a>**Why a compile-time switch.** A stamp switched off by a run-time branch costs more than the stamp itself.
 An experiment measured 22.1 to 25.0 cycles a site behind a branch never taken, against 1.0 to 17.0 for the stamp
@@ -79,4 +79,4 @@ linked library's SASS for any instruction that names the cycle counter or the gl
 `tests/unit/test_stamped_variant.py` holds the verdicts on listings it writes, and that the gate's list is the source's
 kernels that stamp their edges and bind their rows. A stamped run's records are a perf-cell row's sample's parts
 (`stamped/records/launch<i>.record.json`), read by warpline's readers
-([floor.md](../tools/floor.md#the-runs)).
+([floor.md](../../guides/floors.md#the-runs)).

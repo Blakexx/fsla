@@ -1,4 +1,4 @@
-"""THE FLOOR GATE (KERNEL_STANDARDS section 28, CONSTITUTION's performance targets; docs/internals/tools/floor.md): a kernel's work
+"""THE FLOOR GATE (docs/guides/pipelining.md, CONSTITUTION's performance targets; docs/guides/floors.md): a kernel's work
 function on its perf cell, priced by warpline's floor at the card's rates into the floor and into each profiled counter's band, the
 bound written by a build action and judged by warpline's checkers over the kernel's run manifests (`warpline run`'s, stamped and
 profiled, kept with the runs' records). `kernel_floor` is the whole gate of one kernel on one cell: the cell's facts
@@ -15,7 +15,7 @@ load("@fsla_cells//:cells.bzl", "CELLS")
 load("@warpline//:defs.bzl", "warpline_compare_test")
 load("@warpline//:defs.bzl", "warpline_floor_bound")
 
-#: THE LINE (KERNEL_STANDARDS section 28): a kernel's time at most 1.15x the largest of its floors
+#: THE LINE (docs/guides/pipelining.md): a kernel's time at most 1.15x the largest of its floors
 FACTOR = "1.15"
 
 #: the run manifest's figure the bound is on: the grid's span, every CTA's launch at once (the work declared is the launch's)

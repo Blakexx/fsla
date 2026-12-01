@@ -6,8 +6,8 @@ Mirrors `csrc/fsla/src/carry/carry_list.cuh`: the light supply's list of a (tile
 
 WHY THIS FORM. A window's token words are a warp's lanes; the owner asked for the count inline and one form whether a side
 has one masked level or several (25 November 2026: "the counts are useless anyway? We need to find a way to do the counting
-inline anwyay"), and shared memory is conflict-free by construction ([`../../KERNEL_STANDARDS.md` section
-30](../../KERNEL_STANDARDS.md#s30)) but for the owner's one exception, this list's stores (2026-11-26: "list as built seems
+inline anwyay"), and shared memory is conflict-free by construction ([the rule section
+30](../../guides/bank-conflicts.md)) but for the owner's one exception, this list's stores (2026-11-26: "list as built seems
 fine then right? the conflicts are minor, its not a lot of traffic, and a small portion of the window? ok, fine").
 
 - <a id="listing"></a>`listing_of<WORDS>(word)`: the window as the warp holds it -- a lane's word, the live tokens before it

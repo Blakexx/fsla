@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/bank-conflicts.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "fc08a60d6f2c4537", "target": "docs/guides/mma.md#an-accumulator-becomes-the-next-operand-by-relayout"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/facts-in-template.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/memory-layout.md"}

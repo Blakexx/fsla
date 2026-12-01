@@ -2,7 +2,7 @@
 
 `csrc/fsla/src/produce/produce.cuh` is the producer's one launch from the hidden states to the op's operands (the owner's
 ruling of 2026-11-27: one fused forward for inference and training). It is built as KERNEL_STANDARDS
-[§19](../../KERNEL_STANDARDS.md#s19) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
+[§19](../../rules/kernels/development-order.md) asks: the skeleton first -- its grid, roles, ring, job table, every output and its
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). Every component is built: the [PROJECTION](#projection), the SOLVE
 ([`solve.md`](solve.md)) on its accumulators, the [FORMAT](#format) and the masks, the [GAIN](#gain) and the
@@ -94,10 +94,10 @@ guarded loads, their latency under the K-loop), and behind the wait stores it to
 rows a warpgroup, a job's parity's, so one rendezvous a job orders the job's reads after its writes and the next job's
 writes after them), then adds a column pair a shared load at the lane's base and an immediate offset: no load in it
 holds a 64-bit address or a predicate beside the 128 accumulators (a global load under its width does both, the
-price in [`budgets.md`](../tools/budgets.md)), so the row costs ~160 instructions a warp a job at the 256-wide class
+price in [`budgets.md`](../../guides/budgets.md)), so the row costs ~160 instructions a warp a job at the 256-wide class
 whatever its width.
 
-<a id="access"></a>THE SHARED ACCESSES the projection adds to the ring's (KERNEL_STANDARDS §30.1), each conflict-free:
+<a id="access"></a>THE SHARED ACCESSES the projection adds to the ring's (`docs/guides/bank-conflicts.md`), each conflict-free:
 
 | access | lanes | addresses | banks |
 |---|---|---|---|
@@ -107,7 +107,7 @@ whatever its width.
 | the gain part's row read, `LDS.128` | every lane its half's chunk | the gain row's chunk `c`, unswizzled | 4 distinct chunks a quarter-warp, the rest broadcasts |
 The job's first stage zeros the accumulators, so a
 stage's steps never wait on a clear. ptxas forms the steps' descriptors on the vector path at the solve's 232
-registers and moves them to uniform registers, four moves a step ([`budgets.md`](../tools/budgets.md)): the K-loop's
+registers and moves them to uniform registers, four moves a step ([`budgets.md`](../../guides/budgets.md)): the K-loop's
 ~145 instructions a stage a warp at the 256-wide class issue in ~290 cycles a scheduler of a stage's 1,024 or more, so
 issue does not bind. The value job stages its K-steps the same way, its span of `v_W` (`{hidden, d_v, H_w}` in
 16-row boxes); write level 0's job stages the gain's column besides its own ([the gain](#gain)).
@@ -125,7 +125,7 @@ site, which makes ptxas serialize every step of the kernel (C7511). So the gain'
 UNDER the stage's steps: after a stage's steps issue, each lane takes its quad's tokens' products with the gain's row
 over half the stage's 64 hidden (`gain_part`: four 16-byte reads of its token's `x` line, in an order that keeps a
 quarter-warp's reads on distinct banks under the swizzle, four of the row's, 32 fp32 products), and the stage's release
-follows its reads. A step is one block ([KERNEL_STANDARDS §27.1](../../KERNEL_STANDARDS.md#s27)), so the part runs
+follows its reads. A step is one block ([`docs/guides/ilp.md`](../../guides/ilp.md)), so the part runs
 under EVERY job's steps, never behind a branch on the job: a job that carries no gain reads its stage's gain row --
 zeroed once a stage at the CTA's setup, or the last gain box staged there -- and its part is dropped. The cost is issue
 and shared reads under steps that bind neither: about 60 instructions a stage a warp in line (a width class's step loop
@@ -159,7 +159,7 @@ refuses an odd one).
 
 A level job's rows are formed in its own registers once its solve has made each value a ratio `r` of the row's max
 (entmax's `(1 - z / tau)_+` to its power, `z` shifted by the max; softmax's `e`, max 1): each digit `rint(255 r)` is
-the low byte of one FFMA that adds 1.5 x 2^23 (KERNEL_STANDARDS §29.6; a pad column's ratio is 0, a pad token's set
+the low byte of one FFMA that adds 1.5 x 2^23 (`docs/guides/budgets.md`; a pad column's ratio is 0, a pad token's set
 to 0), and with a gradient on the lo byte `rint(254 (255 r - hi))` the low byte of a second (two's complement where it
 is negative), `level_bytes`. A quad's lanes hold a token's 16-digit block two bytes a lane, at `2 t` and `8 + 2 t`;
 two shuffles and a byte permute give lane `t` the line's word `t` (`line_word`), so the warp stores 8 tokens' 16-byte
@@ -173,7 +173,7 @@ warp, the lane group whose slot the value is keeps it, and every two blocks a sl
 the last collective, and a warp's live count is one shared add. The row's blocks, the tied heads, the share's
 emptiness and the roles' branch are votes (warp-uniform): a collective after a branch ptxas cannot prove uniform gets a
 divergence guard and a whole fallback copy of the code after it, which here was ~8K instructions and every spill
-([`budgets.md`](../tools/budgets.md)).
+([`budgets.md`](../../guides/budgets.md)).
 
 
 <a id="solve"></a>
@@ -210,7 +210,7 @@ launch's end.
 
 `produce_cta` takes a tracer: the library's `NoTrace` is nothing; a tracer that stamps each phase (`Site`) and each ring
 barrier's wait and arrival through warpline, so the composed kernel is read by its timeline in its perf-cell row's stamped run, is
-owed (KERNEL_STANDARDS [#stepped](../../KERNEL_STANDARDS.md#stepped)).
+owed (KERNEL_STANDARDS [#stepped](../../rules/kernels/measurement.md)).
 
 <a id="launch"></a>
 ## The launch

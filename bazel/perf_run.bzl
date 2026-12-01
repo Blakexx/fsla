@@ -1,4 +1,4 @@
-"""A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs): a library kernel's perf-cell runs as one device action, routed by its
+"""A PERF-CELL ROW (docs/guides/floors.md#the-runs): a library kernel's perf-cell runs as one device action, routed by its
 needs, its runs a sample directory the store step stores, the static manifests of both builds beside them -- the record a kernel's
 floor gate (`bazel/floor.bzl`'s `kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
 
@@ -104,7 +104,7 @@ _perf_run = rule(
 )
 
 def perf_run(name, arm, cell, work = None, standard = False, timeout_s = 1800):
-    """A PERF-CELL ROW (docs/internals/tools/floor.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
+    """A PERF-CELL ROW (docs/guides/floors.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
     whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
     `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
     of the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function

@@ -48,13 +48,13 @@ H100 row exists. Depth 2 alone (`fold_role`'s `static_assert`; depth 1, 3 and 4 
 - <a id="registers"></a>ITS REGISTERS: BUILT AT 184 A THREAD with no spill (R0 to R181 at the deleted part harness's build), beside the readout's 80 and the
   supply's 64 (the 65,536). At 176 it spills: its run-time tile's offsets, the facts it reads and its loop over the 136 state and 8 of A; the
   fold built at 176 on one tile shape's compiled offsets (the roles' compile (ptxas, sm_90a, commit 4d267748)).
-- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions an issue, the desk's
+- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (`docs/rules/kernels/development-order.md`, 29; warp instructions an issue, the desk's
   `refine.py` at depth 2: 7 a value and `D + 1` loads a token): AN ISSUE ABOUT 71 -- 20 shared loads, 24 float and integer, 4 packs, 16 the den, 4
   the step's edges, 3 the switch; a publish about 200 a window a thread, which the desk does not price. ITS WAVEFRONTS (section 30.4): an
   issue's 20 shared loads one wavefront each ([`carry_form.md`](carry_form.md#access): conflict-free), its step's B 16 (the value rows, the
   descriptor's); a publish's 16 matrix stores 2 each at the design plan and 4 den stores 1 to 8 each, a warp a window. PRICED FROM ITS SASS (the deleted part harness's build,
   the paths of an issue): AN ISSUE ABOUT 85 with one share block a tile, ABOUT 92 with two -- 1.20 and 1.30 times the line; THE LINE RESTATED with
   its causes (section 32.2: the offsets' unpack, 4, the price of the fit at 184; the descriptor's two moves to uniform registers, 2; the uniform switch's
-  dispatch and the count's exits, about 8 against the line's 3: [`budgets.md`](../tools/budgets.md#prices)) ABOUT 85, 1.0 and 1.08 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
+  dispatch and the count's exits, about 8 against the line's 3: [`budgets.md`](../../guides/budgets.md)) ABOUT 85, 1.0 and 1.08 times; A PUBLISH 195 TO 199 (16 matrix stores, 61 to 64 packs, 21 to 22 shuffles), 0.99 times its line. THE TENSOR FLOOR an issue 32 cycles
   of the SM's one pipe; two folds' warps share a scheduler, so issue binds (about 170 issue against 64 tensor cycles a pair of issues).
  ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate).

@@ -4,13 +4,13 @@
 ast-grep (tools/lint/rules/*.yml) covers shapes a parser can express: warp
 collectives under a short-circuit, a `__global__` in an anonymous namespace,
 a width-shaped `if (kDv == ...)`, a `#include <torch/...>` node. Three checks
-in KERNEL_STANDARDS.md are either about the PREPROCESSOR (a `#pragma` has no
+in the rules (docs/rules/) are either about the PREPROCESSOR (a `#pragma` has no
 AST node next to the statement it modifies in every grammar ast-grep ships)
 or about POSITION within one named file (a marker comment, not a syntax
 shape) -- those live here as plain line-oriented scans.
 
 Checks:
-  1. UNROLL DISCIPLINE (KERNEL_STANDARDS.md §6). A `for`/`while` loop in
+  1. UNROLL DISCIPLINE (docs/rules/style/cuda.md). A `for`/`while` loop in
      device code (any file under csrc/fsla/, excluding csrc/third_party/)
      whose bound is NOT compile-time carries `#pragma unroll 1` immediately
      before it. This is a HEURISTIC, not a compiler: it approximates
@@ -355,7 +355,7 @@ def _comment_density(lines: list[str]) -> tuple[int, int]:
 
 
 def check_comment_density() -> list[str]:
-    """Per-file comment-line fraction under `csrc/`, KERNEL_STANDARDS' 2026-08-04
+    """Per-file comment-line fraction under `csrc/`, the comment rule's
     comments-to-docs mandate. REPORTED, not gated to zero: these are findings for
     Blake to rule on (the prose moves to `docs/internals/`), never silently
     fixed or silenced by this script -- same treatment every other check here
@@ -873,7 +873,7 @@ def check_vendored_pin() -> list[str]:
     return findings
 
 
-#: K40 (KERNEL_STANDARDS.md §17: "the repository is SELF-CONTAINED"). A tracked file
+#: (docs/rules/structure/self-contained.md: "the repository is SELF-CONTAINED"). A tracked file
 #: pointing at an ad-hoc place -- another user's home directory, the coordinator's
 #: out-of-repo campaign journal, a specific worktree checkout, a session's scratch
 #: directory -- cannot be resolved by anyone who clones this repo. NO ALLOWLIST: found

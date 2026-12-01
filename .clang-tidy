@@ -4,7 +4,7 @@
 #
 # The check set is deliberately narrow: bugprone (real correctness classes)
 # plus a small readability set, with nothing opinionated about naming or
-# braces (this codebase's own style rules -- KERNEL_STANDARDS.md, the
+# braces (this codebase's own style rules -- docs/rules/style/, the
 # comments-to-docs mandate -- already govern that, and a second, disagreeing
 # style opinion here would just be noise a contributor learns to ignore).
 #

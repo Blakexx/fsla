@@ -19,7 +19,7 @@ measuring a tree nobody builds, so the scope is the build's parameters (`--graph
 
 `--graph CENSUS --runfiles DIR` (both required) reads the graph's build and compiles and disassembles nothing. It reads
 the STATIC MANIFEST of each built architecture, the SASS gate's own (warpline's, `//:static_manifest`,
-[`sass_gate.md`](sass_gate.md#manifest)), with warpline's reader of the form (`manifests`, through `tools/checked.py`): one
+[`sass_gate.md`](../../guides/ptxas-signatures.md)), with warpline's reader of the form (`manifests`, through `tools/checked.py`): one
 reading of the binary, the gate's, not a second one the census must agree with. A kernel's figures are its registers, the
 spill bytes `ptxas -v` reported (`spill_stores`, `spill_loads`: the gate reads the build's notices, so a kernel without
 them is refused), its local accesses in all and inside a natural loop (`local_loads`, `local_stores`, `local_in_loops`);

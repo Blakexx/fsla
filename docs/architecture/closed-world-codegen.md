@@ -77,7 +77,7 @@ optimum**, because every alternative spilled worse. A judgement of that kind
 recorded only in a document is enforced by nothing: a codegen change can grow the
 spill with no gate failing. Under AOT the binary is the same bytes for the same
 inputs, so the spill is a number that can be read from it, and it is: the SASS gate
-([`KERNEL_STANDARDS.md`](../KERNEL_STANDARDS.md#s20)) runs on every build and refuses a nonzero
+([the rule](../guides/ptxas-signatures.md)) runs on every build and refuses a nonzero
 stack frame (its `stack_memory` rule, the `LDL`/`STL` instructions named beside it) on every function of the
 extension, whatever its size. Its one declared exception is an instrument's probe naming a
 step signature it keeps on purpose with its cost (a declaration of the probe's unit), and that is a step

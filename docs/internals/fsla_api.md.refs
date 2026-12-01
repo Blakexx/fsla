@@ -8,9 +8,9 @@
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "cfcd2f43f52ff618", "target": "docs/internals/common/plan/segments.md#entries"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "docs/internals/common/torch_seam.md"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "db89a7f693235c92", "target": "docs/internals/common/trace.md#ops"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "81408c46fd59b158", "target": "docs/internals/common/trace.md#ops"}
 {"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "0f8e00d4c99c5be8", "target": "docs/internals/decode/decode.md#build-order"}
-{"pinned_at": "2aaf63d8fb7c", "reviewed": true, "sha256": "61f79f2e9b640b30", "target": "docs/internals/decode/decode.md#queue"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "c43c0e04d24c4795", "target": "docs/internals/decode/decode.md#queue"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0965327593fa1bf5", "target": "docs/internals/decode/decode_api.md#build-stamp"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "f59d0387e19f4025", "target": "docs/internals/decode/decode_api.md#dense-state"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}

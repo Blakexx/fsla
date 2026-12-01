@@ -178,8 +178,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
 - <a id="declarations"></a>DECLARATIONS BESIDE THE KERNELS: a kernel states what its SASS and the toolkit's notices may keep in Starlark, next to its unit (`cuda_unit(declarations = [declaration(...)])`,
   a non-arm unit's) or its arms (`<FAMILY>_KERNEL`, the arm's demangled name with `@field@` for its template arguments, and `<FAMILY>_DECLARATIONS`: `arm_family` generates each arm's exact pattern for each
   built arm and architecture). The library rule writes them, with each arm and each source kernel as a presence, fsla's notes and strict on, as one file a built architecture (`bazel/gate_declarations.py`, `<label>_<arch>.declarations.json`),
-  and the SASS gate's check of that architecture reads it with the units' ptxas reports and the checker's notice ledger: [`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#declarations).
-- A UNIT'S SASS AS TEXT: `bazel build //csrc/fsla:<unit>_sass` ([`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#sass-text)).
+  and the SASS gate's check of that architecture reads it with the units' ptxas reports and the checker's notice ledger: [`internals/tools/sass_gate.md`](guides/ptxas-signatures.md).
+- A UNIT'S SASS AS TEXT: `bazel build //csrc/fsla:<unit>_sass` ([`internals/tools/sass_gate.md`](guides/ptxas-signatures.md)).
 
 ## <a id="gates"></a>The library's gates
 
@@ -192,11 +192,11 @@ among them: it is a report, on demand ([below](#census)).
   the tools `@cuda_tools` unpacked and the pin that names them, an input of the action), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
-- THE SASS GATE (KERNEL_STANDARDS section 20, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
+- THE SASS GATE (`docs/guides/ptxas-signatures.md`, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
   (`@warpline//:defs.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
   and `cu++filt` (`@cuda_tools`, the pinned toolkit): the checker's manifest of every function and of the units' ptxas notices
   (a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)); and a PTX image
-  refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#graph)).
+  refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](guides/ptxas-signatures.md)).
 - THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`): the built arm table against the declared arms, and the coverage sweep -- the binary asked
   what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
   binary's on any machine. It runs on the environment's launcher, a tool of the action (its runfiles staged beside it, in

@@ -1,10 +1,11 @@
 {"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/floors.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "8dcd56e356ec713c", "target": "docs/guides/floors.md#the-runs"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "1b0493c4b37daa2f", "target": "docs/guides/floors.md#the-stored-record"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "", "target": "docs/internals/common/trace.md"}
-{"pinned_at": "8d14fbea1b11", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "8783e23cb894aff5", "target": "docs/internals/tools/floor.md#the-runs"}
-{"pinned_at": "607f821dab32", "reviewed": true, "sha256": "51815154409a9b65", "target": "docs/internals/tools/floor.md#the-stored-record"}
 {"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "docs/internals/tools/kernels.md"}
-{"pinned_at": "3de42c072242", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}
 {"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
 {"pinned_at": "c89dfd308291", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "1c490be1aa5069b4", "target": "tools/lint/coverage.py::NEVER_OWED"}

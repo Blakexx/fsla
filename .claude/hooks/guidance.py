@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The checker's guidance, at the edit (Blake, 2026-11-20): when an edit's new text lands in a kernel source (`csrc/**/*.cu*`),
-inject the lines of the `checker` section of `docs/rules.json` whose `triggers` -- regexes over source -- that text
+inject the lines of `bazel/checker_guidance.json` whose `triggers` -- regexes over source -- that text
 matches, each the rule of warpline's checker (the entry's key) and fsla's `guidance` for it: the atom or practice, the standards
 anchor, the record of its evidence. Advisory context, never a refusal; a malformed table or an unreadable file injects nothing. The new text
 is an Edit's `new_string`, a MultiEdit's every `new_string` and a Write's `content`. Fired by the repo's dispatcher
@@ -55,11 +55,11 @@ def main() -> int:
         path = str(args.get("file_path") or "")
         if not path or not kernel_source(path, root):
             return 0
-        lines = fired(json.loads((root / "docs" / "rules.json").read_text())["checker"], new_text(args))
+        lines = fired(json.loads((root / "bazel" / "checker_guidance.json").read_text())["checker"], new_text(args))
     except Exception:
         return 0
     if lines:
-        context = ("This edit adds kernel code the checker holds to rules; fsla's guidance (docs/rules.json, `checker` section):\n"
+        context = ("This edit adds kernel code the checker holds to rules; fsla's guidance (bazel/checker_guidance.json):\n"
                    + "\n".join(lines))
         print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": context}}))
     return 0

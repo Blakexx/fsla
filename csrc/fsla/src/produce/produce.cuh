@@ -499,8 +499,7 @@ __device__ __forceinline__ void store_values(const Plan& p, const Job& job, cons
   }
 }
 
-//: FIXED by the format: `rint` of a value under 2^22 is the low bits of the FFMA that adds 1.5 x 2^23 (KERNEL_STANDARDS
-//: s29.6), a negative one's low byte its two's complement
+//: FIXED by the format: `rint` of a value under 2^22 is the low bits of the FFMA that adds 1.5 x 2^23 (docs/guides/ilp.md), a negative one's low byte its two's complement
 constexpr float kRound = 12582912.0f;
 
 //: A LEVEL'S TWO BYTES, `r` its level over the max: the digit `hi = rint(255 r)` and the signed residual

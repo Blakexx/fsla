@@ -38,6 +38,7 @@ cuda_root(
 
 exports_files([
     "bazel",
+    "checker_guidance.json",
     "cuda_compile.py",
     "arm_emit.py",
     "arms.bzl",

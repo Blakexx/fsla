@@ -1,8 +1,8 @@
 # Families: one design, a schedule per family
 
 Every kernel runs on every product it is built for, specialized to it at compile time, and adapts to the product's
-numbers rather than holding them (the constitution's R8; [`../KERNEL_STANDARDS.md` section
-8](../KERNEL_STANDARDS.md#s8)). This page is how that is organized.
+numbers rather than holding them (the constitution's R8; [the rule section
+8](../rules/kernels/architecture-dependencies.md)). This page is how that is organized.
 
 ## Products, builds and families
 

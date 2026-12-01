@@ -36,7 +36,7 @@ Mirrors `csrc/fsla/src/common/atoms/barrier.cuh`, a concern of the baseline oper
   memory barrier of all accesses and an L1 invalidation; `__threadfence()` is the sequentially consistent `fence.sc.gpu`
   (the barrier's sequentially consistent form), whose total
   order no publish or consume pair needs. Either is priced as a wait of at most a round trip on the thread's outstanding accesses
-  ([`../../tools/budgets.md#prices`](../../tools/budgets.md#prices)); their difference on the card is unmeasured.
+  ([`../../tools/budgets.md#prices`](../../../guides/budgets.md)); their difference on the card is unmeasured.
 
 - <a id="async-fence"></a>`async_fence()`: `fence.proxy.async.shared::cta`, the order between threads' shared-memory
   writes and an asynchronous operation's read of them (a tensor step's operand tile, a bulk copy's source): issued

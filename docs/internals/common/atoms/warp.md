@@ -25,12 +25,12 @@ Mirrors `csrc/fsla/src/common/atoms/warp.cuh`, a concern of the baseline operati
 
 - <a id="opaque"></a>`opaque(v)`: a value made opaque at this use (a `mov` in an `asm volatile`), so nothing
   derived from it is computed before it or shared with another use. A value hoisted out of a window loop is held live
-  across the MMA bursts, where registers are scarce (KERNEL_STANDARDS §32): a thread's index, a window's index or its
+  across the MMA bursts, where registers are scarce (`docs/guides/pipelining.md`): a thread's index, a window's index or its
   parity passed through it makes each offset formed where it is used, a few instructions there, instead of a register
   held across the window.
 
 - <a id="once"></a>`once(cond)`: `for (int n = ops::once(cond); n > 0; --n)` is a real branch where `if (cond)` on a
-  warp-uniform value would be if-converted and every warp would issue the body predicated off (KERNEL_STANDARDS §20).
+  warp-uniform value would be if-converted and every warp would issue the body predicated off (`docs/guides/ptxas-signatures.md`).
   The bound is hidden from ptxas by an empty `asm volatile`, so the loop cannot be flattened as 0-or-1 trips -- for a `cond` it
   cannot know: given a constant (`once(true)`) the assembler may move the body's loads out of the loop. Never
   around a step loop: there the guard is the plain vote -- `for (k = __any_sync(full, s < n) ? 1 : 0; k > 0; --k) do

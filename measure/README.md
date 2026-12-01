@@ -31,7 +31,7 @@ counts, failed cases and margins), and each `results_store` records a build outp
 `store_static_manifest` the library's static manifests (`//:static_manifest`), `store_oracle_tier` the oracle tier, a
 device action, each stored by `bazel build` through the store step (docs/measurement.md#instruments).
 
-**THE RECORDS.** A KERNEL_STANDARDS rule about the machine cites a warpline fact or a stored record, a sample's output by its
+**THE RECORDS.** A rule about the machine (`docs/rules/measurement/machine-claims.md`) cites a warpline fact or a stored record, a sample's output by its
 path in the data repository; the experiments whose records lie under `records/fsla/measure/lab/` are deleted,
 their records the evidence. `measure/data.py` finds the pinned data repository every reader takes the records from, its root
 handed in by the graph (`FSLA_DATA`).

@@ -6,7 +6,7 @@ step buys no tensor time). Hopper's form: a step of another instruction family i
 
 Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
 Comments are text and pass. The mnemonic is read as written in the source: a shape spelled by a template argument or built from
-string pieces is not seen (`docs/rules.json`'s row says so).
+string pieces is not seen (the rule `docs/rules/kernels/mma.md` is reviewed for it).
 
 `--test-fixtures` (the graph's `//tools/lint:wgmma_width_fixtures`): the wide fixture must fire on each of its wide steps and the
 narrow fixture on none.

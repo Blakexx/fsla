@@ -4,7 +4,7 @@
 rules and the readers are loaded once and one way. warpline reads and checks the SASS and the profiler's exports; what is fsla's is
 which code is which phase (`tools/region_ledger.py`'s attribution) and the budgets. The production SASS gate is warpline's own check
 in the graph (bazel/private/extension.bzl's `_sass_gate`); the judgment here is the one it makes, the manifest of the kernels compared with the
-declarations (`warpline.declare.compare`), on the same notice ledger and the same notes (the `checker` section of `docs/rules.json`).
+declarations (`warpline.declare.compare`), on the same notice ledger and the same notes (`bazel/checker_guidance.json`).
 
     checker()                       the checker's modules, imported from the directory `dev_config.warpline_python()` names, or the
                                     one the graph hands in (`FSLA_WARPLINE_PYTHON`)
@@ -16,7 +16,7 @@ declarations (`warpline.declare.compare`), on the same notice ledger and the sam
     device_arch()                   the running device's architecture as a cubin names it
     PERMIT                          the allowance of a permit: a signature a probe keeps on purpose, whatever its count
 
--- see docs/internals/tools/sass_gate.md"""
+-- see docs/guides/ptxas-signatures.md"""
 from __future__ import annotations
 
 import functools

@@ -375,7 +375,7 @@ fail, so the row flips the day its kernel lands,
 with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is
 `manual`: no suite holds it.
 It runs **when a component lands, before a ratify, and on a schedule, never per commit**
-(`docs/KERNEL_STANDARDS.md#sanitizer`) — the tools cost one to two orders of magnitude, and a gate that takes an hour
+(`docs/rules/testing/sanitizer.md`) — the tools cost one to two orders of magnitude, and a gate that takes an hour
 gets disabled — with `--error-exitcode=1`, an explicit skip-list whose entries carry their
 reason, and an `ASSERTED` table for an adjudicated idiom that still runs and passes only if every record is that idiom.
 Both are empty, which is the standard.

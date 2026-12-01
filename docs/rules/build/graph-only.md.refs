@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": ".claude/hooks/graph_only.py"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/lint/graph_only.py"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/sanitize_oracle.py"}

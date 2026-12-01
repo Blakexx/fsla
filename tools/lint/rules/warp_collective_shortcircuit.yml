@@ -2,7 +2,7 @@ id: warp-collective-in-shortcircuit
 language: cpp
 severity: error
 message: >-
-  KERNEL_STANDARDS.md §12: a warp collective inside a short-circuit or a
+  docs/rules/kernels/warp-collectives.md: a warp collective inside a short-circuit or a
   ternary branch splits the warp at an instruction that needs every lane --
   the split never completes. This is the ring hang (recorded 2026-08-26):
   `part && lane_broadcast(x)` hung and survived removing every explicit wait.

@@ -62,9 +62,9 @@ consumer reads. Not run on a card.
   ring's word block, the masks are the block's preset whole words and the words table's count), and the ring counts its windows by the
   lane's byte of the window, forms the call's tokens of a lane's word (`lane_tail`) and the next head's byte where it uses them, its tiles
   from its fold's share: so it builds at 64.
-- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (KERNEL_STANDARDS sections 19, 29; a slot of 64 listed tokens, the design
+- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE THE FIRST CODE (`docs/rules/kernels/development-order.md`, 29; a slot of 64 listed tokens, the design
   cell, warp instructions): about 140 a slot, 2.2 a listed token. THE FIRST BUILD (0790ad5d) PRICED FROM ITS SASS at 3.1 times it. THE LINE
-  RESTATED TWICE (section 32.2), each time from the price list ([`../tools/budgets.md`](../tools/budgets.md#prices)), whose rows the line had
+  RESTATED TWICE (section 32.2), each time from the price list ([`../tools/budgets.md`](../../guides/budgets.md)), whose rows the line had
   priced below: (1) a copy is 4 issue with ptxas's three never-executed `LDS` at a block's first copy, and a gathered row's source 3, not 1
   (`gather_wide`, ptxas's split); (2) the lay is a lane-divergent loop, its body times the warp's longest lane (12 a trip, the cell's
   longest lane about 5.5 of a head's 62 listed tokens), not 8 a trip at the mean; (3) the tile's facts are a lane-predicated region (a
@@ -79,7 +79,7 @@ consumer reads. Not run on a card.
   the close about 196 (the value lines 81: 16 copies of a shuffle, two address instructions and the copy, ptxas's three `LDS` twice; the
   staged rows 76; pad, rows, word and arrivals about 39): ABOUT 450 A SLOT, 1.07 TIMES THE LINE. THE GATE (1.3 times) HOLDS against the
   line restated; against the first line's 2.2 a listed token, the supply is 5.6 and 7.3.
-  ITS WAVEFRONTS (section 30.4), the copies' landing counted by the global lines they read ([section 22](../../KERNEL_STANDARDS.md#s22) item 8):
+  ITS WAVEFRONTS (section 30.4), the copies' landing counted by the global lines they read ([section 22](../../guides/measuring.md) item 8):
   a slot's staged rows at most 32 an instruction (a sparse list's, a line a token), 4 instructions a level (bytes and scale, two halves) --
   at most 256 a slot at two levels, the read tile's 32-digit level's second chunk 64 more; a run of consecutive listed tokens reads fewer
   under the tile-major rows and head-major scales ([the rows](#rows)): 32 tokens' bytes 4 lines, their scales 1; a fold slot's value lines 16 instructions of 4 whole lines, 64; a (tile, head)'s words 32 a masked

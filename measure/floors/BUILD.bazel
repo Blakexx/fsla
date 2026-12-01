@@ -1,4 +1,4 @@
-"""THE FLOOR GATES (KERNEL_STANDARDS section 28, bazel/floor.bzl, docs/internals/tools/floor.md): every kernel's work function
+"""THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl, docs/guides/floors.md): every kernel's work function
 (`<name>_work.py`, `work(cell)`: a cell's facts to its `warpline-work/1` work) and its `kernel_floor` on its perf cell live here, and
 `:floor`, every test of this package, is a member of `//:gate`; `tools/coverage.json`'s `floor` obligation points at a kernel's
 `//measure/floors:<name>_floor`, or says why it has none.
@@ -102,7 +102,7 @@ H100 = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
 workspace_stamp(name = "stamp")
 
 #: THE PERF-CELL ROWS: `bazel build //measure/floors:<row>.perf_run.store` runs a row on a platform its needs route it to and stores
-#: its sample at the row's label (docs/internals/tools/floor.md#the-runs): its runs, a run manifest a launch, and the static
+#: its sample at the row's label (docs/guides/floors.md#the-runs): its runs, a run manifest a launch, and the static
 #: manifests of both builds beside them, which the gates above read once the data pin holds it.
 #: - the solve's launches on the timing session's cell, its metrics those the forward factor's floor expects
 perf_run(
@@ -123,7 +123,7 @@ perf_run(
 
 #: - decode's step at its measured geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
 #:   function prices a routing of fixed live digits and the cell's is entmax's, so its metrics are warpline's standard counters
-#:   and no gate judges it until a cell both hold exists (docs/internals/tools/floor.md#the-obligation)
+#:   and no gate judges it until a cell both hold exists (docs/guides/floors.md#the-obligation)
 perf_run(
     name = "decode_step",
     arm = "decode_step",

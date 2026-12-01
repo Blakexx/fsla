@@ -33,7 +33,7 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 | tool | what it is | called by | writes |
 |---|---|---|---|
 | [`ratify.py`](ratify.md) | the census (every instantiation's registers and spills, from the library's static manifests, warpline's) | a person, `bazel run //:ratify -- --census`; the template lint | — |
-| [`carry_floor.py`](carry_floor.md) | the hopper carry's floor a token for a routing shape, a box and a cluster, term by term, from the H100 records and stated estimates | a shape, a box, a cluster | the terms, their total, the call's time beside FlashAttention's floor |
+| [`carry_floor.py`](../../guides/floors.md) | the hopper carry's floor a token for a routing shape, a box and a cluster, term by term, from the H100 records and stated estimates | a shape, a box, a cluster | the terms, their total, the call's time beside FlashAttention's floor |
 | `checked.py` | THE SEAM TO WARPLINE: warpline's checker imported from the directory the graph hands in, and what the tools ask of it: a built extension's image from warpline's cubin cache, a function's model and its registers' life ranges, a listing's inline frames, a SourceCounters page, the running device's architecture | `ratify.py`, `region_ledger.py`, `life_ranges.py`, `sass_bodies.py` | -- (a module) |
 | `sass_bodies.py` | per-instantiation SASS body hashes, the codegen-equivalence instrument, on warpline's line grammar | a person, comparing two builds; `tests/unit/test_arm_family.py` | `--json` |
 | `header_selfcheck.py` | every header has its compiled unit: the test over the graph's compile of each header alone (`bazel test //csrc/fsla:header_selfcheck`) | the gate's lints | — |
@@ -44,8 +44,8 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 |---|---|---|---|
 | [`life_ranges.py`](life_ranges.md) | peak LIVE registers per source region, beside ptxas's allocation: warpline's pressure, this tree's regions | a person | `--json` |
 | `region_ledger.py` | executed instructions and stall samples per COMPONENT, against the kernel's budget file: warpline reads the dump, this tree attributes it | a person, attributing a phase | `--json` |
-| [`budgets.md`](budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (KERNEL_STANDARDS §29); the producer's budget file is `tools/budgets/produce.json`, every other kernel's is owed | `region_ledger.py` | — |
-| [`bank_model.py`](bank_model.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |
+| [`budgets.md`](../../guides/budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (`docs/guides/budgets.md`); the producer's budget file is `tools/budgets/produce.json`, every other kernel's is owed | `region_ledger.py` | — |
+| [`bank_model.py`](../../guides/bank-conflicts.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |
 
 ## The oracle's own gates
 
@@ -57,8 +57,8 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 
 | tool | what it is | called by | writes |
 |---|---|---|---|
-| [`bazel/floor.bzl`](floor.md) | the floor gate (§28): a kernel's work function on its perf cell priced by warpline's floor at the card's rates into the floor and each profiled counter's band, the bound written by a build action and judged by warpline over its stamped and profiled run manifests, a library kernel's read from its row's newest stored sample (`stored_runs`) | `kernel_floor` in `measure/floors/BUILD.bazel`, a kernel each; `//measure/floors:floor` in `//:gate` | `<name>_bound.json` |
-| [`bazel/perf_run.bzl`](floor.md#the-runs) | a perf-cell row: a library kernel's perf-cell runs as one device action routed by its needs (sm_90a, the device, its counters and its clock held by the worker), its runs a sample directory the store step stores | `perf_run` in `measure/floors/BUILD.bazel` (`bazel build //measure/floors:<name>.perf_run.store`) | the sample directory `<name>.perf_run` (the runs' manifests and records, both builds' static manifests beside them), stored at its label |
+| [`bazel/floor.bzl`](../../guides/floors.md) | the floor gate (§28): a kernel's work function on its perf cell priced by warpline's floor at the card's rates into the floor and each profiled counter's band, the bound written by a build action and judged by warpline over its stamped and profiled run manifests, a library kernel's read from its row's newest stored sample (`stored_runs`) | `kernel_floor` in `measure/floors/BUILD.bazel`, a kernel each; `//measure/floors:floor` in `//:gate` | `<name>_bound.json` |
+| [`bazel/perf_run.bzl`](../../guides/floors.md#the-runs) | a perf-cell row: a library kernel's perf-cell runs as one device action routed by its needs (sm_90a, the device, its counters and its clock held by the worker), its runs a sample directory the store step stores | `perf_run` in `measure/floors/BUILD.bazel` (`bazel build //measure/floors:<name>.perf_run.store`) | the sample directory `<name>.perf_run` (the runs' manifests and records, both builds' static manifests beside them), stored at its label |
 
 `tools/lint/` is its own family with its own page ([`lint.md`](lint.md)): the ratchets, the standards lint and their
 baselines, and the coverage declaration `tools/coverage.json` ([`coverage.md`](coverage.md)).

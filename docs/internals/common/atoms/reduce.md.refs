@@ -7,7 +7,7 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "0bf5a8a05dcf6929", "target": "csrc/fsla/src/common/atoms/reduce.cuh::red_global_add_v2_f32"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "02482274a5650f9a", "target": "csrc/fsla/src/common/atoms/reduce.cuh::red_shared_add_f32"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "44fc0ca89bfc2281", "target": "csrc/fsla/src/common/atoms/reduce.cuh::red_shared_add_u32"}
-{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "4fefdf915075faf5", "target": "docs/internals/carry/carry_read.md#adds"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/budgets.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "324ac13a0876b039", "target": "docs/internals/carry/carry_read.md#adds"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "1d3c8a67dc632a06", "target": "docs/internals/decode/decode_kernel.md#claim"}
-{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}

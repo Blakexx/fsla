@@ -93,7 +93,7 @@ program do each of these, and no flag skips one.
 
 ## The host a measurement runs on
 
-The local card runs no GPU test (`docs/CONSTITUTION.md#r8`, `docs/KERNEL_STANDARDS.md#cards`): master is Hopper only, and
+The local card runs no GPU test (`docs/CONSTITUTION.md#r8`, `docs/rules/kernels/architecture-dependencies.md`): master is Hopper only, and
 every GPU run -- test, gate, probe and measurement -- is taken on a rented H100. The bullets below are the rules a
 session on that card follows; sizing a cell to fit is the same arithmetic there.
 
@@ -128,7 +128,7 @@ own layer against attention's, because FSLA's number includes the state its capa
 
 What this line declares (`measure/subjects.py`): the KERNEL level (`entmax_solve`; `entmax_backward`, the solve and its
 backward, the Jacobian action a level-side; `carry_plan`, the carry's planning launch on a carry cell's bundle;
-`produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](internals/tools/floor.md#the-runs)), the OP level (`prefill`, `layer_op`,
+`produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](guides/floors.md#the-runs)), the OP level (`prefill`, `layer_op`,
 and `decode_step` through the engine's decode step) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
 comparison pairs with FlashAttention's decode of one token over its cache). The prefill's intra is not built
@@ -186,7 +186,7 @@ number labelled projected.
   not the bar"); `N = L` stays a target the kernel must do well at.
 - AT SCALE (Blake, 2026-07-30: "we should be testing the large regime too"): every performance-bearing change is timed
   on at least one at-scale cell (`N >= 65536`, the largest `L` that fits) at both ends of density
-  (`KERNEL_STANDARDS.md#s21`). The small cell is the SMOKE cell, never "flagship"; a conclusion drawn on toy cells
+  (`docs/rules/measurement/comparisons.md`). The small cell is the SMOKE cell, never "flagship"; a conclusion drawn on toy cells
   alone is labelled cell-bound. A small state is a depth-1 cell (Blake, 2026-09-14: "If you want small, just use depth
   1"), never a sub-floor depth-2 rung.
 - RECORDS FOLLOW THE DECLARATION: when a refactor changes what a record means, the change is re-baselined and the old
@@ -228,7 +228,7 @@ Each session interleaves both commits' entries call by call, so the ratio betwee
 samples (`bazel run //:results -- verdict --reference @reference`). Times from two separate runs are never compared:
 the verdict pairs members inside one session only. The verdict reads a session whatever its clock state: the state is
 in the session's semantics and its clock reads in `timing_members`, where a reader holds it. Two builds are compared at the
-card's own clocks (KERNEL_STANDARDS §32.7): no session target needs `gpu_clock_lock`, so each runs at the card's own clocks
+card's own clocks (`docs/guides/pipelining.md`): no session target needs `gpu_clock_lock`, so each runs at the card's own clocks
 and records them, and a locked clock is for isolation
 work (a perf-cell row's profiled run), never a claim about real-world performance. One launch's cycles each
 under `ncu` (`sm__cycles_elapsed.max`) compare two builds without a session where the question is one kernel's cycles.
@@ -358,10 +358,10 @@ another `store.root` in the dev config.
 
 | target | records | keyed by |
 |---|---|---|
-| `//measure:store_static_manifest` | each built architecture's static manifest (`//:static_manifest`, warpline's, the build output the SASS gate's comparison judged: [`internals/tools/sass_gate.md`](internals/tools/sass_gate.md#manifest)) | the library and warpline's checker |
+| `//measure:store_static_manifest` | each built architecture's static manifest (`//:static_manifest`, warpline's, the build output the SASS gate's comparison judged: [`internals/tools/sass_gate.md`](guides/ptxas-signatures.md)) | the library and warpline's checker |
 | `//measure:store_oracle_tier` | the oracle tier on the device (`measure/oracle_tier.py`): the counts, WHICH cases failed (a red case is a stored fact), every per-slot comparison's margins (`--oracle-margins`) and the worst per output kind; a host without a CUDA device refuses | the tool, the library and the tree (the platform it ran on keys its build output) |
 
-The build's SASS signatures (KERNEL_STANDARDS §20) are no instrument: the library's SASS gate judges them on every build.
+The build's SASS signatures (`docs/guides/ptxas-signatures.md`) are no instrument: the library's SASS gate judges them on every build.
 
 A question about the machine itself, rather than a shipped kernel, is warpline's: its hardware facts and the rates its probes measure.
 
@@ -382,7 +382,7 @@ stored sample is never rewritten), which `//:docrefs` resolves inside the pin, a
 carry's own numbers' check (`tests/unit/test_carry_floor.py`), a kernel's floor
 gate (`bazel/floor.bzl`'s `stored_runs`) -- read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A
 PERF-CELL ROW is a build of device actions routed by their needs, whose output is the sample
-([`internals/tools/floor.md`](internals/tools/floor.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
+([`internals/tools/floor.md`](guides/floors.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
 measures on a platform that serves them and the store step stores the sample into the store's checkout (at
 `<row>.perf_run`'s label), never this tree, and it becomes citable when a commit
 of the data repository holding it is pushed and the pin moves to it. A sample marked `backfilled` holds a file the data

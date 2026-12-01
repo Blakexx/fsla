@@ -19,7 +19,7 @@ Every operation is defined by WHAT THE ALGORITHM NEEDS. A helper with no caller 
 
 ### The atoms
 
-Each concern of the operations is an atom header under `common/atoms/`, its body chosen per family where it is defined (`docs/KERNEL_STANDARDS.md` section 8); `ops.cuh` includes them all.
+Each concern of the operations is an atom header under `common/atoms/`, its body chosen per family where it is defined (`docs/rules/kernels/atoms.md`); `ops.cuh` includes them all.
 
 - [`atoms/address.cuh`](atoms/address.md): shared addresses, gathered and pinned bases, the state plane's page translation and the facts' per-atom bits.
 - [`atoms/copy.cuh`](atoms/copy.md): global to shared without the issuing thread, their groups and waits, and the 16-byte quantum moved synchronously.

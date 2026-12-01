@@ -2,7 +2,7 @@
 """SASS-SHAPE CENSUS for arch-selected primitives.
 
 **WHAT THIS CATCHES.** `csrc/fsla/src/common/ops.cuh` names a primitive by its
-CONTRACT (KERNEL_STANDARDS section 8: "feature selection lives where the
+CONTRACT (docs/rules/kernels/architecture-dependencies.md: "feature selection lives where the
 primitive is defined ... never as `#if` at call sites") and picks a NATIVE
 instruction per architecture behind an `arch::Caps` flag. The failure mode this
 gate exists to catch is the `mul_bf16x2`-before-K35 shape: a primitive quietly

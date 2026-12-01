@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/memory-layout.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/memory-layout.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/bank_model.py"}

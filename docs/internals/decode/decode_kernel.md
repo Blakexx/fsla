@@ -8,7 +8,7 @@ write head, `DV` the arm's value width, an atom 16 leaves.
 ## <a id="components"></a><a id="shape"></a>The components, and the budget each is held to
 
 `decode_kernel.cuh` holds the step's device code as one struct, `Step<Bt, DV, LEVELS, GROUP>`: the arm's shape, its
-shared memory and a method a component (`docs/KERNEL_STANDARDS.md#s19`: a component is a device function of one job).
+shared memory and a method a component (`docs/rules/kernels/development-order.md`: a component is a device function of one job).
 `run` composes them ([below](#run)): a CTA takes a visit (a write head) -- its first its own index, the later ones by
 the queue's cursor where the grid is under its visits ([`decode.md#queue`](decode.md#queue)) -- runs the PROLOGUE (the
 stage, the lists, the terms, a CTA barrier after each), then every warp WALKS on its own (no CTA barrier inside the
@@ -21,7 +21,7 @@ THE BUDGET LINES are the design's, stated before its code (`#s19`, `#s29` by cla
 trips at its cell times the SASS price of its primitives, by warpline's classes (global, shared load, shared store,
 shuffle and vote, float, conversion unit, integer and address, control), and who executes it how many times. The
 prices are the step's own SASS on the desk, the corrected ones in the price list
-([`../tools/budgets.md#prices`](../tools/budgets.md#prices), its ledger the misses) (`bazel build //csrc/fsla:decode_sass`, the arm `(64, 2, 1)`), read at
+([`../tools/budgets.md#prices`](../../guides/budgets.md), its ledger the misses) (`bazel build //csrc/fsla:decode_sass`, the arm `(64, 2, 1)`), read at
 the [SASS reading](#sass-read) below; a missing price was read there before it was used. The reference cell is the
 alternating routing at `(256, 256)`, `G = 1`, `d_v` 64, `k_w = k_r = 16` (the floor page's): the write term is 256
 whole written atoms, the read term 3,840 scattered read-only leaves on 3,840 atoms (`(256 - 16) x 16` runs of one
@@ -36,7 +36,7 @@ missed, the price that was wrong is corrected in the price list and the miss is 
 | `stage` | every warp, a visit | `ceil(S / 2) D` = 2 chunks a warp (a chunk of each level of its side, every one unrolled) | ~38 a chunk: 2 global loads (the digit, the scale), 1 float conversion by the float pipe (IADD + `FADD`), 2 `FMUL`, 1 shared store, 1 vote, 1 shared store by lane 0; the side's two views selected by the warp (half the CTA stages the write side, half a read head): 4 LDC of each view's fields by a computed address and the address 2, a view's offset 3 `IMAD` and the 64-bit add 2 (IADD3 + LEA.HI.X), the masks' and amplitudes' addresses and the chunk's predicates ~8; the value's channel once (~10) | latency: ONE global round trip a visit (every load issued before any is used): ~700 cycles, ~1,000 where the rows are read from DRAM, and the loads' issue |
 | `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~27 (a run's word stored: its number above its kind mask) | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
 | `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table; none for the outermost, which takes no split), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
-| `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits ~2 (its address one 32-by-32 wide multiply at each use, `page_at`, in `issue` and `consume`): ~43 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): ~49 | issue |
+| `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits ~2 (its address one 32-by-32 wide multiply at each use, `page_at`, in `issue` and `consume`): ~43 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../../guides/budgets.md)): ~49 | issue |
 | `open`'s unit row | every lane, a position | 1 | the unit's write product, its `G` read products, its inner row and its page's number stored to the lane group's row (`G + 3` shared stores, the same words by its lanes), each item's issue reading them back (`G + 3` loads): the registers the accumulators take at `G` 4 ([below](#registers)), a re-derivation priced here (`#s32` item 3) | issue |
 | `resolve`'s live leaves, `G > 1` | every lane, a unit | 1 | the run's `G` mask words (`G` shared loads off one address, ~3), a shift, a compare of the head's outer product to zero and an OR each: ~4G + 4; the write term keeps its list's mask (one select) | issue |
 | `take` | lane 0, a block of positions, a block ahead ([below](#claim)) | 1 a block (4 positions at the reference cell's 64 heads); ~3 a trip, the block's vote and count | 1 global atomic (`atom.inc` with a limit, predicated on lane 0: not aggregated, a branch region), its shuffle at the next block; the block's first position and the next take ~15; the block's words read where it opens | latency: one round trip a block, under the block's trips; a head of no more positions than its warps none past its first |
@@ -59,7 +59,7 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
 - THE PROLOGUE: 2,000 to 3,000 cycles a visit, as `decode_step`'s stamps measure it
   (`data:records/fsla/measure/lab/decode_step.run/20261129T183318Z-734520-8add206a/output.json`): the stage's round trip and issue, the
   lists', the terms', three barriers. The parts' line (one global round trip ~700 to 1,000, the lists' ~100, the terms' ~150, the barriers' arrivals unpriced) is
-  its ledger's row ([`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)); until a row stamps the parts, the
+  its ledger's row ([`../tools/budgets.md#ledger`](../../guides/budgets.md)); until a row stamps the parts, the
   measured span is the prologue's price, the fixed cost the step's setup floor is.
 
 ## <a id="smem"></a><a id="ring"></a>Its shared memory
@@ -147,7 +147,7 @@ zero-fill; its slot holds no unit). The write term writes its every listed leaf 
 the unit's product times its inner digit's amplitude: zero for a head whose digit is dead. `tests/unit/test_decode_terms.py`
 holds the loads, on the host, to exactly the written and read leaves at `G` 1, 2 and 4.
 
-<a id="accesses"></a>THE SHARED ACCESSES of the lists and the terms (`docs/KERNEL_STANDARDS.md#s30`), each list 256 bytes on
+<a id="accesses"></a>THE SHARED ACCESSES of the lists and the terms (`docs/guides/bank-conflicts.md`), each list 256 bytes on
 a 256-byte boundary in its tenant:
 
 | access | lanes and addresses | banks |
@@ -217,10 +217,10 @@ arms' walk a stub, [below](#registers)). A loop's count is static (a loop's inst
 | the stage | no loop: 90 for its two chunks and the value, ~40 a chunk; one round trip | ~38: held (1.05x) |
 | the lists' chunk | 8 chunks unrolled, ~19 a chunk executed (209 static over the outer and inner forms) | ~17: held (1.1x) |
 | the terms | 51, with the take's block and its blocks (6) | ~8 a level: held |
-| open and resolve | 54 (one site; 57 at `d_v` 32): the validity's load, compare, vote and branch 4; the term's compares and select 6; the term's words 3 loads and an address; the mode votes 4; the unit's number and hold 5; the inner split 4, its list word 3 and its unpacking 2; the outer level's digit 2, its row, stride and amplitudes 7; the inner row 2; the page 4; the shared window's base (the terms', the lists') 6; the next region's mark 1 | ~51, the tenants' bases at their price (the ledger's row, [`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)): held (1.06x) |
+| open and resolve | 54 (one site; 57 at `d_v` 32): the validity's load, compare, vote and branch 4; the term's compares and select 6; the term's words 3 loads and an address; the mode votes 4; the unit's number and hold 5; the inner split 4, its list word 3 and its unpacking 2; the outer level's digit 2, its row, stride and amplitudes 7; the inner row 2; the page 4; the shared window's base (the terms', the lists') 6; the next region's mark 1 | ~51, the tenants' bases at their price (the ledger's row, [`../tools/budgets.md#ledger`](../../guides/budgets.md)): held (1.06x) |
 | the walk's item loop (issue, consume and the cursor, every mode) | 769 (1,103 at `G = 4`): the unit row's stores and loads, the page's number made an address at each use | -- |
 | the take, a block | the vote on the block's count, its number shuffled, the block's first position and count, the vote on the head's end, the take and its branch region: ~18, a trip's share ~3 at a block of 4 | ~15: held |
-| a whole written atom's trip (a leaf a lane group) | 161 (its own loop; the read atom's 39; at `G = 4` 194 and 78) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
+| a whole written atom's trip (a leaf a lane group) | 161 (its own loop; the read atom's 39; at `G = 4` 194 and 78) | ~150 at the deposit's price (~13 a channel, [`../tools/budgets.md#prices`](../../guides/budgets.md)): held. At 4 trips an atom ~610 of the copy stream's 2,284 issue slots, 0.27 of the issue: bound by bytes |
 | the finish's fold sum | unrolled over the CTA's trips (16 shared loads, the adds, 1 `RED` a sum); the head's last visit's output loop 34; a lone visit's outputs unrolled over its trips (32 shared loads, the adds, the division, the store: ~75) | ~20 a column: held |
 
 THE SASS GATE'S DECLARATIONS (`arms.bzl`, the largest count over the arms): `loop_convergence` 14 (the arms of `G` 1, 2
@@ -255,7 +255,7 @@ measured on the H100 at the composition before the takes and the lone visit, and
 
 ## <a id="registers"></a>The registers a lane holds, by `G`
 
-THE LINE (`docs/KERNEL_STANDARDS.md#s32` item 3, a lane at the walk's peak, 128 the cap at 512 threads): `8 G` channel
+THE LINE (`docs/guides/pipelining.md` item 3, a lane at the walk's peak, 128 the cap at 512 threads): `8 G` channel
 sums and `ceil(G / kLanes)` masses (head `g`'s mass is lane `g mod kLanes` of its group's, so a group's lanes split the
 heads' masses rather than each holding all), a leaf's working set (~16: its hi and lo words, its exponent and mass, eight
 converted channels), the cursor's live leaves and modes (~4), the loop's own (~10: the position, the block's count, the

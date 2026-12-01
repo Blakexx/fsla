@@ -31,7 +31,7 @@ the one adjudicated exception, not a skip: the pair still runs and its whole
 report is still read, and it passes only if EVERY record in it is the one
 declared idiom (see `ASSERTED`). A per-pair timeout (default
 600s) turns a hang into a NAMED failure rather than a stuck lane holding the GPU
-lock forever (KERNEL_STANDARDS §14: "a hang here blocks the whole lock queue for
+lock forever ("a hang here blocks the whole lock queue for
 every other agent").
 """
 from __future__ import annotations
@@ -95,7 +95,7 @@ _FAMILIES = {
 
 _FAMILY_TESTS = {name: row.test for name, row in _FAMILIES.items()}
 
-#: THE TOOLS (docs/KERNEL_STANDARDS.md#sanitizer): memcheck, synccheck and initcheck by default.
+#: THE TOOLS (docs/rules/testing/sanitizer.md): memcheck, synccheck and initcheck by default.
 _TOOLS = ("memcheck", "racecheck", "synccheck", "initcheck")
 #: RACECHECK IS DEFERRED (Blake, 2026-10-01): out of the default run for every kernel, runnable only by an explicit
 #: `--tool racecheck`, until it is taken up again (docs/testing.md#the-sanitizer-lane).
@@ -117,7 +117,7 @@ class AssertedRaces:
     name. What the declaration buys is the ability to say "these exact reports, from
     these exact expressions, in this exact kernel, are the tool modelling less than
     the program does" -- with the proof of that claim attached and re-checkable.
-    KERNEL_STANDARDS.md §18: a declared exception carrying its exit condition, never
+    docs/rules/implementation/one-form.md: a declared exception carrying its exit condition, never
     a blanket skip.
 
     The declaration LOCATES ITSELF IN THE SOURCE rather than pinning line numbers:

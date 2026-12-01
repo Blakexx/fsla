@@ -69,7 +69,7 @@ loses the masks' prefetch and first item staged under the search, against the fl
 hand-off, the last item's barrier and the exit -- the same order as the gap the one launch saves. Safe only because the grid is cooperative (CTA 0 is
 resident whatever the writers do).
 
-<a id="access"></a>THE WRITERS' ACCESSES (KERNEL_STANDARDS sections 20 and 30). An item's rows are loaded as a warp's contiguous words (a load a
+<a id="access"></a>THE WRITERS' ACCESSES (`docs/guides/ptxas-signatures.md` and 30). An item's rows are loaded as a warp's contiguous words (a load a
 lane, 32 consecutive words of the mask: one 128-byte line). They are staged (`staged_at`) at row stride `w_l + 1` at 32 digits or more; below, at stride
 `w_l`, a row's digits rotated by its place among the `w_l` rows that share its banks (`row >> (5 - log2 w_l)`), so:
 
@@ -97,7 +97,7 @@ gathers (section 30.2), their spread the codes':
 | a warp's lattice words (STS) | 32 nodes of a slot | `slot x 32 + lane` | consecutive: conflict-free |
 | GATHERS: an item's key's share and binomial, a node's tile's streams, the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 items, chunks, keys or nodes | the lane's key, probe, chunk or node | DATA-DEPENDENT (the codes' spread), as the stored record measured them |
 
-## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
+## <a id="budget"></a>The budget (`docs/rules/kernels/development-order.md`, 29, 32.2: before code)
 
 THE SEARCH: the stored medians on an H100 (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`, the production
 body at the table's row-major form), 10,708 (the dense cell) to 36,449 (four sparse levels of 16) cycles, 14,331 at the design (15,571 at
@@ -117,7 +117,7 @@ schedulers issue about 1,900 cycles: ISSUE BINDS, at about 3.8 times the L2 and 
 instruction (180 cycles an item) and missed: its loads and stores took 12 to 13 instructions each (a guarded 64-bit address a trip, the staging's
 select as a branch a trip), about 710 a warp, 2,840 issue cycles, and the H100 measured 2.0 to 2.4 us an item at the design's tiles (1.4 times its
 issue price) and 1.6 us at 16 digits, where its 16 trips ran predicated off; a tile of a whole level (one range) took about 9.5 us, a warp's serial walk
-(KERNEL_STANDARDS section 32.2: the missed price, named). The cut that answered it was priced "1.0 to 1.4 us an item, any tile", and the stored
+(`docs/guides/pipelining.md`: the missed price, named). The cut that answered it was priced "1.0 to 1.4 us an item, any tile", and the stored
 record of 2026-11-29 (sample `20261129T184120Z-011567-0540838d`, H100) held it at the design's tiles (1.3 us an item, 1.5 times the issue price) and
 MISSED at a tile of one or two digits: the sparse cells' items (a fold tile of one digit at level 0, a read tile of one or two) took about 15,100 warp
 instructions at one digit against the design's 6,800 (the counted launches), 2.9 us an item, because the ORs went A TRIP A RANGE -- a range of one

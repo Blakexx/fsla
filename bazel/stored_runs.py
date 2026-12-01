@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A KERNEL'S STORED RUNS (bazel/floor.bzl's `stored_runs`, docs/internals/tools/floor.md#the-stored-record): the newest sample of a
+"""A KERNEL'S STORED RUNS (bazel/floor.bzl's `stored_runs`, docs/guides/floors.md#the-stored-record): the newest sample of a
 perf-cell row's record in the pinned data (fsla-results at MODULE.bazel's `environment.data`, the files of the record's label
 handed in), and in it the kernel's launch of the stamped run and of the profiled run, each written where the floor gate names
 them. No device: the gate reads the record the store holds and never reruns the GPU.

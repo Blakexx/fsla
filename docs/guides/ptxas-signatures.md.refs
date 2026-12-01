@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "bazel/checker_guidance.json"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "bazel/gate_declarations.py"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "8a85fa515919e65e", "target": "docs/guides/ilp.md#a-step-is-one-block"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/registers.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/linting.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/kernels.py"}

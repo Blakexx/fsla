@@ -237,12 +237,6 @@
   },
   {
    "path": "tools/lint/lint_standards.py",
-   "message": "names the work code 'K40'",
-   "line_sha256": "2791227cda738eba",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/lint_standards.py",
    "message": "names the work code 'K46'",
    "line_sha256": "61c60a1fb13226ed",
    "count": 1

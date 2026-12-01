@@ -17,7 +17,7 @@ the doc is part of deleting the source.
 ## What stays in the source
 
 Code carries structure; this tree carries reasons (the comment rule:
-[`KERNEL_STANDARDS.md#comment-density`](../KERNEL_STANDARDS.md#comment-density)). What stays in the source is a
+[`docs/rules/style/comments.md`](../rules/style/comments.md)). What stays in the source is a
 file-header block, a block before an important declaration, and a **hazard stub** at a site where a mechanical edit
 silently changes results.
 

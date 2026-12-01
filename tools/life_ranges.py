@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE REGISTER LIFE-RANGE REPORT (KERNEL_STANDARDS §22): peak LIVE registers per source region
+"""THE REGISTER LIFE-RANGE REPORT (docs/guides/measuring.md): peak LIVE registers per source region
 of a kernel, beside ptxas's allocation. A budget argument cites the peak live at the program
 point it concerns, never the allocation. The registers held at each instruction are warpline's
 (`flow.pressure` over the checker's model with `nvdisasm --print-life-ranges`'s marks); what is this
@@ -36,7 +36,7 @@ _VECTOR = re.compile(r"R\d+")
 
 def component_peaks(frames: dict[int, list[tuple[str, int]]], rows: list[tuple[int, str, int]], sources: list[Path],
                     components: dict[str, str]) -> dict[str, int]:
-    """THE REGISTER BUDGET's reading (KERNEL_STANDARDS section 32): each budget component's peak live registers, an
+    """THE REGISTER BUDGET's reading (docs/guides/pipelining.md): each budget component's peak live registers, an
     instruction attributed as `tools/region_ledger.py` attributes it (`owner_of`: the innermost inline frame in
     `sources` whose function is a component's, walking outward no further than the kernel's own body, else that body,
     its `glue`)."""

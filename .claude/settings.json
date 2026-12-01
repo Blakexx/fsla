@@ -6,9 +6,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cat \"$CLAUDE_PROJECT_DIR/docs/ESSENTIALS.md\" 2>/dev/null || cat docs/ESSENTIALS.md 2>/dev/null; if [ -n \"$FSLA_SCRATCH\" ] && [ -f \"$FSLA_SCRATCH/development/ESSENTIALS.md\" ]; then cat \"$FSLA_SCRATCH/development/ESSENTIALS.md\"; fi; true",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/rules.py\" 2>/dev/null; if [ -n \"$FSLA_SCRATCH\" ] && [ -f \"$FSLA_SCRATCH/development/ESSENTIALS.md\" ]; then cat \"$FSLA_SCRATCH/development/ESSENTIALS.md\"; fi; true",
             "timeout": 10,
-            "statusMessage": "Re-reading the repo essentials after compaction"
+            "statusMessage": "Showing the rules again after a compaction"
           }
         ]
       }

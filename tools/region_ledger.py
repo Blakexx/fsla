@@ -3,14 +3,14 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE REGION LEDGER: a kernel's executed instructions and stall samples per COMPONENT -- the
 device function (or struct method) each SASS instruction inlines from -- against the budgets in
-`tools/budgets/<kernel>.json`. KERNEL_STANDARDS §19: a component over budget is red.
+`tools/budgets/<kernel>.json`. docs/rules/kernels/development-order.md: a component over budget is red.
 
     tools/region_ledger.py --csv <ncu SourceCounters csv> --so <extension .so> \\
         --member <the cubin member> --source <the kernel's file> <its components' files>... \\
         --budget tools/budgets/<kernel>.json --per <cta-windows in the launch>
 
 The csv is `ncu --section SourceCounters --page source --print-source sass --csv` of ONE launch
-(`docs/internals/tools/budgets.md`), read by warpline (`checked.source_page`: `ncu.source_rows`). Attribution (`Attribution`), which
+(`docs/guides/budgets.md`), read by warpline (`checked.source_page`: `ncu.source_rows`). Attribution (`Attribution`), which
 is this tree's: the innermost frame in the kernel's sources (the
 kernel's file first, then the files of its components) whose function is a budget component, walked outward no further than the
 kernel's own body (`nvdisasm --print-line-info-inline`); a frame's function is the nearest preceding definition --
@@ -33,7 +33,7 @@ import checked  # noqa: E402
 #: constexpr` helper missed here books its lines to the definition before it), a kernel, a struct at any depth, and a
 #: struct's method two spaces deeper than its struct (`__device__` required, `static` and the other qualifiers before
 #: or after it, so a body's local `constexpr` is never one) -- a kernel wrapped in a class keeps its components'
-#: attribution (docs/internals/tools/budgets.md#building-a-budget)
+#: attribution (docs/guides/budgets.md)
 _QUAL = r"(?:__host__|__device__|__forceinline__|__noinline__|constexpr|static|inline)"
 _RET = r"(?:[\w:<>,*&]+\s+)*?[*&]*"
 _NAME = r"(\w+|operator\S*?)"
@@ -199,7 +199,7 @@ def _wave_kind(op: str) -> str:
 def detailed(csv_path: Path) -> dict[int, tuple[str, int, int]]:
     """address -> (opcode, shared wavefronts, ideal shared wavefronts) per SASS line of the
     same dump: the opcode classes an instruction (HMMA or not), the wavefronts above the ideal
-    are bank conflicts on a shared store or load (KERNEL_STANDARDS §22: a layout's store side is
+    are bank conflicts on a shared store or load (docs/guides/measuring.md: a layout's store side is
     gated by this count) and the global lines touched on an asynchronous copy (`LDGSTS`)."""
     return {r.address: (r.opcode, r.wavefronts, r.ideal) for r in checked.source_page(csv_path).rows}
 

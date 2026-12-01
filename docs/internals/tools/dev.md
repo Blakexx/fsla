@@ -1,6 +1,6 @@
 # `tools/dev.py` — the dev environment, set up and checked by one command
 
-KERNEL_STANDARDS §23. One command sets up a machine for this tree, checks it and
+`docs/rules/structure/self-contained.md`. One command sets up a machine for this tree, checks it and
 describes it. It
 replaced tools/build/new_worktree.sh, tools/setup_clock_lock.py and tools/build/build_lock.sh. The
 settings it writes and reads are the dev config ([dev_config.md](dev_config.md)).
@@ -56,7 +56,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
   checkout under the build cache, or the dev config's `workspace.devtools` override).
 
 <a id="action-hooks"></a>
-**The action-hook dispatcher** (`.claude/hooks/repo_hooks.py`; KERNEL_STANDARDS `#every-rule-has-a-row`, the `hook` mechanism; the hooks, the manifest and what the dispatcher trusts: [`lint.md`](lint.md#action-hooks)). A rule enforced by a hook holds only in a session that fires it, and a session may start in any checkout, so `init` installs the one generic dispatcher at the user level and `check` has a row that it is current, wired and rooted. The roots it may run code under are the machine-dependent value `workspace.hook_roots` (null: this repository's checkouts and `workspace.worktrees`); `~/.claude/repo_hooks_roots.json` is derived from it on every `init` and never edited (KERNEL_STANDARDS §23.1: one location). `init` does nothing where `~/.claude` is absent.
+**The action-hook dispatcher** (`.claude/hooks/repo_hooks.py`; an action hook; the hooks, the manifest and what the dispatcher trusts: [`lint.md`](lint.md#action-hooks)). A rule enforced by a hook holds only in a session that fires it, and a session may start in any checkout, so `init` installs the one generic dispatcher at the user level and `check` has a row that it is current, wired and rooted. The roots it may run code under are the machine-dependent value `workspace.hook_roots` (null: this repository's checkouts and `workspace.worktrees`); `~/.claude/repo_hooks_roots.json` is derived from it on every `init` and never edited (`docs/rules/structure/self-contained.md`: one location). `init` does nothing where `~/.claude` is absent.
 
 **`clock --mhz N`** locks the SM clock, reads the driver's clock under the lock, and releases it: the round trip
 a worker makes for an action that declares `gpu_clock_lock` ([sm_clock.md](../common/sm_clock.md)). Only after the lock is proven

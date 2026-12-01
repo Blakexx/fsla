@@ -22,7 +22,6 @@ exports_files([
     "requirements.lock",
     "sgconfig.yml",
     "fsla/__init__.py",
-    "docs/rules.json",
 ])
 
 #: THE BUILD'S PARAMETERS. The defaults are the shipped build: every built architecture, every arm, every part; any
@@ -82,7 +81,7 @@ fsla_extension(
 )
 
 #: THE STAMPED VARIANT beside the shipped build (`bazel build //:library_stamped`): `//:library` under `--//:stamped`, laid out as the
-#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs)
+#: plugin's package, the binary of a perf-cell run's stamped task (a perf-cell row, bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs)
 stamped_library(
     name = "library_stamped",
     library = ":library",
@@ -104,7 +103,7 @@ filegroup(
 )
 
 #: THE STATIC MANIFEST of the library, one file a built architecture (`fsla_cu13/sass_gate.<arch>.manifest.json`): warpline's, the build output
-#: the SASS gate's comparison judged, what each rule found and the figures of every kernel (docs/internals/tools/sass_gate.md#manifest)
+#: the SASS gate's comparison judged, what each rule found and the figures of every kernel (docs/guides/ptxas-signatures.md)
 filegroup(
     name = "static_manifest",
     srcs = [":library"],
@@ -321,7 +320,7 @@ tree_test(
     git = True,
 )
 
-#: THE GRAPH RUNS THE TOOLCHAIN (KERNEL_STANDARDS#s14-graph): no tracked code runs a toolkit tool, a build tool, an install or a
+#: THE GRAPH RUNS THE TOOLCHAIN (docs/rules/build/graph-only.md): no tracked code runs a toolkit tool, a build tool, an install or a
 #: pytest child, nor makes a build directory, that is not in the lint's allowlist with its rule or ruling
 tree_test(
     name = "graph_only",
@@ -417,23 +416,6 @@ tree_test(
     git = True,
 )
 
-#: EVERY RULE HAS A ROW (KERNEL_STANDARDS, the preamble): docs/rules.json names the mechanism of every rule of both documents,
-#: and a row for every rule of the pinned checker (`@warpline`, the module the library's SASS gate calls) carrying fsla's guidance on it
-tree_test(
-    name = "rules_table",
-    size = "small",
-    cmd = ["python3", "tools/lint/rules_table.py"],
-    data = [":tree", "@warpline//:facts", "@warpline//:facts_files", "@warpline//:shared", "@warpline//:checker"],
-)
-
-tree_test(
-    name = "ratchet_rules_owed",
-    size = "small",
-    cmd = ["python3", "tools/lint/ratchet.py", "rules_owed"],
-    data = [":tree"],
-    git = True,
-)
-
 tree_test(
     name = "ratchet_vulture",
     size = "small",
@@ -490,13 +472,6 @@ tree_test(
     git = True,
 )
 
-#: every agent lesson names a mechanism the tree holds (docs/internals/LEARNINGS.md)
-checkout_test(
-    name = "learnings",
-    size = "small",
-    cmd = ["python3", "tools/lint/learnings.py"],
-)
-
 #: the Bazel release this workspace names (`.bazelversion`) is the one fsla-devtools' shared pins are tested with
 bazel_version_test(
     name = "bazelversion",
@@ -524,14 +499,12 @@ test_suite(
         ":wgmma_width",
         ":portable_agent_files",
         ":declarations",
-        ":rules_table",
         ":ratchet_burst_tier",
         ":ratchet_constant_parameters",
         ":ratchet_coverage",
         ":ratchet_drift_guards",
         ":ratchet_facts_in_template",
         ":ratchet_r9_enforcement",
-        ":ratchet_rules_owed",
         ":ratchet_vulture",
         ":ratchet_work_codes",
         "//csrc/fsla:lints",
@@ -544,7 +517,6 @@ test_suite(
     tests = [
         ":docrefs",
         ":flags",
-        ":learnings",
         ":ratchet_baselines",
         ":readme",
         ":rules",
@@ -615,7 +587,7 @@ test_suite(
         ":hermetic",
         ":lints",
         "//tests:host_abi",
-        #: THE FLOOR GATES (KERNEL_STANDARDS section 28, bazel/floor.bzl): every kernel's `kernel_floor`
+        #: THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl): every kernel's `kernel_floor`
         "//measure/floors:floor",
         #: the carry's desk model's checks (measure/floors/carry_model/)
         "//measure/floors:carry_model_test",

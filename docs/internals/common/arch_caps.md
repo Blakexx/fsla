@@ -4,7 +4,7 @@ Its rows are generated from the registry's device parts ([`hardware.md`](hardwar
 `caps_of`): per architecture the INSTRUCTIONS an atom reads and the NUMBERS a plan reads. This file names the compiling
 target (`kArch`, `kCaps`). STRUCTURE is not here: which warps do what, the pipeline, the tiling
 are a family's schedule, selected by the build's family (`Family`, [`hardware.md#families`](hardware.md#families);
-KERNEL_STANDARDS section 8), never derived from capability flags.
+`docs/rules/kernels/architecture-dependencies.md`), never derived from capability flags.
 
 <a id="note-l125"></a>
 ## The row's fields

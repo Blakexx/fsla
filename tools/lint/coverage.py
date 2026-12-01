@@ -147,7 +147,7 @@ def _check(name: str, obligation: str, value, at: str, rows) -> list[str]:
         return _setup(name, obligation, value, at, rows)
 
     if obligation == "floor":
-        #: THE FLOOR OBLIGATION'S POINTER IS THE GATE'S TEST (KERNEL_STANDARDS section 28): `//measure/floors:<name>_floor`, the test
+        #: THE FLOOR OBLIGATION'S POINTER IS THE GATE'S TEST (docs/guides/pipelining.md): `//measure/floors:<name>_floor`, the test
         #: a `kernel_floor(name = "<name>", ...)` call of bazel/floor.bzl in the floor gates' package declares
         if isinstance(value, str) and floor_test_exists(value):
             return []
@@ -172,7 +172,7 @@ SETUP = ("manifest", "stamps", "runs", "stored")
 def _setup(name: str, obligation: str, value, at: str, rows) -> list[str]:
     """The findings of a kernel's pointer for one obligation of its warpline setup: none when it resolves."""
     if obligation == "manifest":
-        #: THE STATIC MANIFEST (docs/internals/tools/sass_gate.md#manifest): every kernel of the source is a presence of the SASS
+        #: THE STATIC MANIFEST (docs/guides/ptxas-signatures.md): every kernel of the source is a presence of the SASS
         #: gate's declarations (bazel/gate_declarations.py), so the library's one target holds each
         if value == STATIC_MANIFEST and root_target_exists(value):
             return []

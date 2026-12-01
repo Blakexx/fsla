@@ -1,6 +1,6 @@
 # `tools/dev_config.py` — every machine-dependent value, in one directory
 
-KERNEL_STANDARDS §23. A value that depends on the machine lives in the dev config directory and is read through
+`docs/rules/structure/self-contained.md`. A value that depends on the machine lives in the dev config directory and is read through
 this loader. Examples are where the CUDA toolkit is, how many compile slots the host has, how the SM clock is
 locked, and where the measurements record is. The tree never reads a setting from the process environment, and
 never spells a machine path in a tool.

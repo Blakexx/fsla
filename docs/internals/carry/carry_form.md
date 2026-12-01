@@ -16,11 +16,11 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   size's boundary. A fold slot's LIST (`kFoldListAt`) is the supply's own, 2 bytes a listed token. THE SLOT'S WORD (`SlotWord`) is what the supply tells the consumer beside the copies: the slot's
   listed count and whether it is its (tile, window)'s last, so a consumer holds no list state
   ([the supply](../../architecture/hopper-carry.md#supply)). A ring is two slots (`kSlots`; the depths are NOT DESIGNED).
-- <a id="access"></a>THE ACCESS TABLE ([`../../KERNEL_STANDARDS.md` section 30](../../KERNEL_STANDARDS.md#s30)), every tenant's writers and readers:
+- <a id="access"></a>THE ACCESS TABLE ([the rule section 30](../../guides/bank-conflicts.md)), every tenant's writers and readers:
   (i) A SLOT'S VALUE ROWS: the supply's copies write whole 16-byte pieces of 4 rows an instruction, the rows form's turn putting a row's 8
   pieces on 8 bank groups: conflict-free; the fold's step reads them through its descriptor. (ii) A SLOT'S STAGED ROWS: the supply's 4-, 8- and
   16-byte copies write a lane a token, 32 rows an instruction at the 288-byte pitch; an asynchronous copy's wavefronts are the global lines it
-  reads ([`../../KERNEL_STANDARDS.md` section 22](../../KERNEL_STANDARDS.md#s22) item 8, sm_86's calibration: a line a lane 32 of an ideal 4),
+  reads ([the rule section 22](../../guides/measuring.md) item 8, sm_86's calibration: a line a lane 32 of an ideal 4),
   so each of these instructions is 32 whatever the pitch or a swizzle, and no pitch buys the supply a wavefront -- on sm_86; THE H100'S IS NOT
   MEASURED (no counters row of the carry is written yet; owed with its perf-cell row). The pitch is the row's bytes, 16-byte aligned for the
   16-byte copies; THE FOLD'S READS ([`carry_fold.md`](carry_fold.md#expand)) take a row's byte a lane, a load's four `t` lanes four tokens of a step:
