@@ -480,6 +480,16 @@ docrefs_test(
     },
 )
 
+#: THE RULES' CHECK (fsla-devtools' `fsla_devtools.rules`): every rule and spec under docs/rules/ and docs/specs/ in its
+#: form, in its folder, its id its own, its guide held and each of its globs matching a tracked file
+tree_test(
+    name = "rules",
+    size = "small",
+    cmd = ["python3", "-m", "fsla_devtools.rules", "check"],
+    data = [":tree"],
+    git = True,
+)
+
 #: every agent lesson names a mechanism the tree holds (docs/internals/LEARNINGS.md)
 checkout_test(
     name = "learnings",
@@ -537,6 +547,7 @@ test_suite(
         ":learnings",
         ":ratchet_baselines",
         ":readme",
+        ":rules",
         ":starlark_layout",
         ":support",
     ],
