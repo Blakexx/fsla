@@ -3,4 +3,3 @@
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_caps.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "04e59392ba574490", "target": "docs/internals/common/hardware.md#layers"}
 {"pinned_at": "803ab8986125", "reviewed": true, "sha256": "", "target": "docs/internals/common/select.md"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}

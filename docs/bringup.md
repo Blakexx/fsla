@@ -12,14 +12,13 @@ to open a pull request.
 
 A DEVICE PART of `hardware/parts/device` states each architecture whole: its `arch` and `family`, and the device facts of the device table (`hardware/schema.json`) (the INSTRUCTION
 capabilities its atoms read among them); the graph generates the header's `Caps`, `tabulated(cc)` and `caps_of(cc)` from it (`//csrc/fsla:hardware_header`;
-nothing checks the header in) ([`hardware.md`](internals/common/hardware.md)). The architecture's rates are `measure/rates.json`'s.
+nothing checks the header in) ([`hardware.md`](internals/common/hardware.md)). A card's rates and costs are warpline's card file's, its probe's run on the card.
 
 Take the FACT fields (`smem_per_sm` from `cudaDevAttrMaxSharedMemoryPerMultiprocessor`,
 `max_threads_per_sm` from `cudaDeviceProp::maxThreadsPerMultiProcessor`, `regs_per_sm` from
 `cudaDeviceProp::regsPerMultiprocessor`, and the rest) from the CUDA C Programming Guide's
-*Compute Capabilities* table, state them in the device part (the rates too, in `measure/rates.json`: the documented
-ones with their document, the undocumented ones measured by the stored records on the
-card). **Do not guess**: an overstated resource makes `ptxas`
+*Compute Capabilities* table, state them in the device part (a card's rates and costs are warpline's: its probe's run on
+the card writes its card file). **Do not guess**: an overstated resource makes `ptxas`
 silently discard the launch bound, which is a silent occupancy loss on the architecture
 nobody checked. `check_arch_table()` (`csrc/fsla/src/common/arch_runtime.cu`, called from
 every family's launching entry, carry included) admits the device's card by the planner's contract check: the driver's own

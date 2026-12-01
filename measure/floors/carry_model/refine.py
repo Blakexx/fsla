@@ -7,8 +7,8 @@ cell. The lone-warp supply (416 threads) as an UNVERIFIED option. Desk only; reg
 Run: python3 refine.py   (prints every cell's row as JSON)
 
 PRICES BEYOND desk.py'S:
-- A STAGED ROW LANDS (staged_landing): a level of 16 digits or more in 16-byte cp.async.cg chunks (desk.LAND, 0.257 port cycles a 128 B),
-  a narrower level's word or two and each level's scale by cp.async.ca (desk.LAND_CA, 1.25, the 16-byte-a-lane copy's line: ESTIMATED
+- A STAGED ROW LANDS (staged_landing): a level of 16 digits or more in 16-byte cp.async.cg chunks (desk.LAND, the card's `shared.port` cost of cp.async.cg, 0.29 port cycles a 128 B),
+  a narrower level's word or two and each level's scale by cp.async.ca (desk.LAND_CA, 1.33, the card's 16-byte-a-lane copy's line: ESTIMATED
   for these 4- and 8-byte copies): a chunk a level (a tile range of at most
   16 digits lies in one aligned chunk of the tile-major row; past 16, ceil(t / 16)) and one for the token's scales.
 - A STAGED READ is an ld.shared INSTRUCTION, a wavefront each: a fold warp's instruction serves 4 listed tokens (the
@@ -35,7 +35,7 @@ import desk
 
 
 def set_dv(dv):
-    """d_v on N (granule 8): the step m64n{dv}k16 (24 cycles at 32, carry_rates.json), B dv x 16 x 2 bytes, the value line
+    """d_v on N (granule 8): the step m64n{dv}k16 (24 cycles at 32, the card's `wgmma.step` cost), B dv x 16 x 2 bytes, the value line
     2 dv bytes, the box's leaves 512 x 64 / dv at the same 128 accumulator registers a fold thread."""
     desk.DV = dv
     desk.STEP = desk.STEP_CYCLES_N[dv]
@@ -47,7 +47,7 @@ def set_dv(dv):
 
 
 desk.STEP_CYCLES_N = {64: desk.STEP} | {
-    n: round((desk.record_row("wgmma_width", f"{n} columns, 8 steps a group") - desk.record_row("wgmma_width", f"{n} columns, 4 steps a group")) / 4, 3)
+    n: round(desk.CARD.rates.cost("wgmma.step", f"m64n{n}k16", "bf16.f32").cycles, 3)
     for n in (32, 16, 8)}
 
 

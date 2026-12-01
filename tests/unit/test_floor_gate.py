@@ -281,7 +281,9 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
     rates = hardware.rates_of("h100-80gb-hbm3")
     for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
         result = floor.floor(floor.load_work(module.work(cell)), rates, cell)
-        assert result.ns == pytest.approx(_issue(module.work(cell)) / (3.18056 * 132 * 2.04), rel=1e-4)   # issue binds each
+        #: issue binds each: its warp instructions over the card's issue row, every SM, at the card's clock
+        assert result.ns == pytest.approx(_issue(module.work(cell)) / (rates.row("issue").rate * rates.sms * rates.clock_ghz),
+                                          rel=1e-4)
 
 
 def _manifest(kernel: str) -> dict:

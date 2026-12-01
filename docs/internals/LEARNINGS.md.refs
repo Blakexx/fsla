@@ -6,7 +6,7 @@
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "299c273271c83789", "target": "docs/KERNEL_STANDARDS.md#s26"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "3af04b436d0b5ce6", "target": "docs/KERNEL_STANDARDS.md#s27"}
 {"pinned_at": "3235145356f3", "reviewed": true, "sha256": "cef2e983769592b6", "target": "docs/KERNEL_STANDARDS.md#s29"}
-{"pinned_at": "23d6d449b2c5", "reviewed": true, "sha256": "9b72b36f97658f08", "target": "docs/KERNEL_STANDARDS.md#s32"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "85bee785b25023bd", "target": "docs/KERNEL_STANDARDS.md#s32"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "39dc78cb3fdca6bb", "target": "docs/KERNEL_STANDARDS.md#s33"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "tools/lint/learnings.py"}

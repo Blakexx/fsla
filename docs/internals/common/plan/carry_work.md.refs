@@ -4,7 +4,7 @@
 {"pinned_at": "2dbed607fa92", "reviewed": true, "sha256": "4e1ad12a71b7ac06", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_box_at"}
 {"pinned_at": "e8ffc787b339", "reviewed": true, "sha256": "1dc4467ebc627e3f", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_box_free_tile"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "6fb6bf6810aa2e2b", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_box_leaves"}
-{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "1aae26f5c0e47634", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_card_rates"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "45d74875ecb1d2a4", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_card_rates"}
 {"pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "9f2361e8d7b60511", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_chunk"}
 {"pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "6566d7fbf8a9962e", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_chunk_value"}
 {"pinned_at": "2dbed607fa92", "reviewed": true, "sha256": "54e6b6ca924e3419", "target": "csrc/fsla/src/common/plan/carry_work.h::carry_codes_of"}
@@ -48,10 +48,6 @@
 {"pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "df6cb3518b000311", "target": "csrc/fsla/src/common/plan/carry_work.h::p"}
 {"pinned_at": "9cccf48f0a30", "reviewed": true, "sha256": "2c9491dbd56e191c", "target": "csrc/fsla/src/common/plan/carry_work.h::tokens"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json"}
-{"pinned_at": "f5acbe922585", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
-{"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json"}
-{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "9a1ec3e399eccd4f", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
@@ -83,3 +79,4 @@
 {"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "a8e29d954da4e400", "target": "measure/floors/carry_model/refine.py::fold_cost"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "6ec53a3196091410", "target": "measure/floors/carry_model/refine.py::supply_tile"}
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/test_carry_work.py"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/test_desk.py"}

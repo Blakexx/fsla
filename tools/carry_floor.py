@@ -13,17 +13,19 @@ digits a token, drawn uniformly; a dense one all of them). A BOX is `--box` digi
 `--cluster` boxes along each level. A token's digits are independent draws, so every count below is an expectation.
 
 THE TERMS, SM-cycles a token (each line of the report says which rate it used and whether that rate is MEASURED --
-read from `measure/floors/carry_rates.json`, which holds each H100 record's rows the model reads with the record's `data:records/...` path -- or ESTIMATED, a constant of this file with
-its reason):
-- tensor: the leaves a token reads, times the channels, over the pipe's products a cycle (`wgmma_rate`);
+a rate or cost of warpline's H100 card (`warpline.facts`), or one of the carry's own numbers in
+`measure/floors/carry_rates.json`, each a record's rows with the record's `data:records/...` path -- or ESTIMATED, a
+constant of this file with its reason):
+- tensor: the leaves a token reads, times the channels, over the pipe's products a cycle (the card's `tensor` row of
+  wgmma m64n64k16 bf16);
   a value width under 64 runs wgmma's 64 rows (the idle half), and the readout's leaves of a list in a box run
-  whole steps of sixteen (its K). THE FOLD is priced by its steps' TIME, MEASURED (`wgmma_width`): a token in a
+  whole steps of sixteen (its K). THE FOLD is priced by its steps' TIME, MEASURED (the card's `wgmma.step` costs): a token in a
   list of a box is a sixteenth of a step as wide as the list's leaves in the box; a step of 8 columns is over half
   a step of 64, and one past 64 is whole 64-column steps;
 - the readout's operand: its (token, leaf) coefficients expanded into shared memory, at the SM's shared access rate
   (`byte_expand`, its bank-spread form);
-- the output's sum: by default (`--sum none`) every box drains its own partial to global memory (`drain_rate`:
-  from rows no other CTA adds into, to rows spread over a window that every CTA shares), and a cluster with no
+- the output's sum: by default (`--sum none`) every box drains its own partial to global memory (the card's
+  `global.reduce` costs of the two-wide reduction: from lines no other CTA adds into, to lines every CTA shares), and a cluster with no
   sum is refused. Summed in a cluster first by one of two forms, it is then one fp32 drain a (token, cluster read). Both
   forms are MEASURED (`cluster_sum`, eight collectors a cluster, its rows at two round sizes split into a cost a
   round and a cost a token), and neither pays: `slots`, the fp32 sum the format states -- a box's partial staged and
@@ -35,7 +37,7 @@ its reason):
   read side is dense on, one readout warpgroup runs each read digit's step on both boxes' images into one
   accumulator, and drain warps add ONE line a token. `f16`: the steps, the panel and the drain MEASURED whole
   (`readout_role`, by 4 to 1 drain warps), in place of the readout's tensor term and a drain a box. `fp32`: that
-  measurement and one more line of the drain (`drain_rate`), an ESTIMATED sum. Both store the state's image once a
+  measurement and one more line of the drain (`drain_own`), an ESTIMATED sum. Both store the state's image once a
   window (`state_image`). Priced at 64 channels and for sides sparse on different levels alone: nothing else was
   measured;
 - the fold's operands, one of two forms, the cheaper at its low end. LISTED: a (token, list, box) entry's value and coefficients
@@ -63,11 +65,14 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
+#: THE CARRY'S OWN NUMBERS: the stored records' rows its model reads, each with its record
 RATES = ROOT / "measure" / "floors" / "carry_rates.json"
+#: the card whose rates and costs the model prices with: warpline's
+CARD = "h100-80gb-hbm3"
 
 #: wgmma's rows: the channels a warpgroup's MMA carries
 MMA_ROWS = 64
-#: the output widths `wgmma_width` reads a step's own time at; a step past 64 columns is whole 64-column steps
+#: the output widths the card's `wgmma.step` costs state a step's own time at; a step past 64 columns is whole 64-column steps
 STEP_WIDTHS = (8, 16, 32, 64)
 #: ESTIMATED, each with its reason: nothing on an H100 has measured these
 ESTIMATES = {
@@ -89,25 +94,39 @@ def median(lab: str, row: str) -> float:
     return float(records[lab]["rows"][row])
 
 
+def card_rates():
+    """The H100's rates and costs, warpline's (`warpline.facts`, its card file), from the pinned module the graph hands in."""
+    sys.path.insert(0, str(ROOT / "tools"))
+    import dev_config
+
+    found = dev_config.warpline_python()
+    if not found:
+        raise SystemExit("carry_floor: warpline's facts are not here: run it as `bazel run //tools:carry_floor`")
+    sys.path.insert(0, found)
+    from warpline import facts
+
+    return facts.rates_of(CARD)
+
+
 def measured() -> dict[str, tuple[float, str]]:
-    """THE MEASURED RATES, each with the record row it is read from."""
-    pipe_row = "6 wgmmas a group, A registers, two warpgroups"
+    """THE MEASURED RATES, each with the card's row or cost, or the record's row, it is read from."""
+    card = card_rates()
+    tensor = card.row("tensor", "m64n64k16", "bf16.f32")
+    reduce = {rows: card.cost("global.reduce", "red.global.add.v2.f32", rows) for rows in ("own", "spread")}
     spread_row = "the expansion, a warp's lanes on eight bank groups, 8 warps a CTA"
-    #: twelve m64n64k16 wgmmas an SM a step; a lane's 6 stores and 1 load of 16 bytes, 32 lanes, 8 warps a tile time
-    products = 12 * 64 * 64 * 16 / median("wgmma_rate", pipe_row)
+    #: an m64n64k16 is a warp instruction each of a warpgroup's 4 warps; a lane's 6 stores and 1 load of 16 bytes, 32 lanes,
+    #: 8 warps a tile time
+    products = 64 * 64 * 16 * tensor.rate / 4
     shared = 8 * 7 * 16 * 32 / median("byte_expand", spread_row)
     return {
-        "products": (products, f"wgmma_rate / {pipe_row}"),
+        "products": (products, f"{CARD}'s {tensor.label} row"),
         "shared": (shared, f"byte_expand / {spread_row} (7 16-byte accesses a lane)"),
-        "drain_own": (median("drain_rate", "each CTA its own rows, 4 warps") / 256.0,
-                      "drain_rate / each CTA its own rows (a byte; the same at 4, 8 and 16 warps)"),
-        "drain_spread": (median("drain_rate", "rows spread over 1,024, 4 warps") / 256.0,
-                         "drain_rate / rows spread over 1,024 that every CTA shares (a byte)"),
+        "drain_own": (reduce["own"].cycles / 128, f"{CARD}'s {reduce['own'].label} cost (a byte)"),
+        "drain_spread": (reduce["spread"].cycles / 128, f"{CARD}'s {reduce['spread'].label} cost (a byte)"),
         "load_packed": (median("state_move", "one bulk copy in from global memory, blocks of 8192 bytes") * 128 / 1024,
                         "state_move / one bulk copy in from global memory, blocks of 8192 bytes (128 bytes of it)"),
-        **{f"step_{n}": ((median("wgmma_width", f"{n} columns, 8 steps a group")
-                          - median("wgmma_width", f"{n} columns, 4 steps a group")) / 4,
-                         f"wgmma_width / {n} columns: a step more, from 4 a group to 8")
+        **{f"step_{n}": (card.cost("wgmma.step", f"m64n{n}k16", "bf16.f32").cycles,
+                         f"{CARD}'s wgmma.step m64n{n}k16 bf16.f32 cost: a step more, from 4 a group to 8")
            for n in STEP_WIDTHS},
         "line_low": (median("readout_role", "one readout warpgroup over two images, 4 drain warps"),
                      "readout_role / one readout warpgroup over two images, 4 drain warps (a token a pair)"),
@@ -209,7 +228,7 @@ def floor(widths, read_listed, write_listed, k: int, box, cluster, dv: int, toke
                              "an older lab form measured and this tool has no term for")
         if dv != MMA_ROWS:
             raise SystemExit(f"carry_floor: a pair's line and image are measured at {MMA_ROWS} channels alone")
-        #: an fp32 line is the f16 line's measurement and one more line of the drain (`drain_rate`), ESTIMATED so
+        #: an fp32 line is the f16 line's measurement and one more line of the drain (`drain_own`), ESTIMATED so
         more = rates["drain_own"][0] * 128 if pair == "fp32" else 0.0
         line = (read.boxes / 2 * (rates["line_low"][0] + more), read.boxes / 2 * (rates["line_high"][0] + more))
         image = both(all_boxes / 2 * rates["image"][0] / window)
@@ -225,7 +244,7 @@ def floor(widths, read_listed, write_listed, k: int, box, cluster, dv: int, toke
     operands, operands_by = ((listed, "LISTED: entry_low .. entry_high, a list's leaves past 16 at shared (ESTIMATED)") if listed[0] <= tiled[0] else
                              (tiled, "TILED: load_packed, shared, and the gather ESTIMATED"))
 
-    #: A FOLD STEP IS PRICED BY ITS TIME (`wgmma_width`): a token in a list of a box is a sixteenth of a step as
+    #: A FOLD STEP IS PRICED BY ITS TIME (the card's `wgmma.step` costs): a token in a list of a box is a sixteenth of a step as
     #: wide as the list's leaves in the box -- the narrowest measured width that holds them, whole 64-column steps
     #: past 64
     def fold_step(a: Side) -> tuple[float, str]:

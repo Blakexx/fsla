@@ -18,7 +18,7 @@
 {"pinned_at": "0d159b2b4e3e", "reviewed": true, "sha256": "", "target": "docs/internals/tools"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
 {"pinned_at": "21adb696165f", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
-{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "5d0abfe5344504ea", "target": "docs/measurement.md#the-data"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "44d8dd900f03723e", "target": "docs/measurement.md#the-data"}
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "9a58a5b7e10b3d35", "target": "docs/measurement.md#the-diffs"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/ratification.md#the-readers-fail-where-they-must"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}

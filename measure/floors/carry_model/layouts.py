@@ -45,7 +45,7 @@ def run():
                 d["supply_busy"] = round(sup / (4 * cyc), 3)          # a warp's issue slot a cycle, 4 warps
             else:
                 d["fold_supply_share_of_fold_issue"] = round(s["fold"]["supply_issue"] / max(1, s["fold"]["issue"]), 3)
-            # THE READOUT'S OWN ADDS (no drain): 9.6 cycles a 128-byte line an SM, desk.DRAIN's
+            # THE READOUT'S OWN ADDS (no drain): 11.4 cycles a 128-byte line an SM, desk.DRAIN's (the card's two-wide reductions)
             adds = s["read"]["drain"]
             mma = s["read"]["steps"] * desk.STEP
             lone = s["read"]["steps"] * desk.PREDICTED_LONE_STEP

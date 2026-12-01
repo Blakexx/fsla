@@ -795,17 +795,6 @@ def _repo_build_config() -> dict | None:
     return module.BUILD_CONFIG
 
 
-def check_hardware() -> list[str]:
-    """`measure/rates.py --check`: every built
-    architecture has a row carrying its pipes' and MMAs' rates, and every rate a source that holds -- a measured one matches the stored
-    record it names, on the product it names. Files only (the module imports no `fsla`)."""
-    if str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
-    from measure import rates
-
-    return rates.check()
-
-
 def check_vendored_pin() -> list[str]:
     """Ported from tests/unit/test_vendored_pin.py (deleted). Closed-world rule 5:
     the vendored CUTLASS subtree matches `PIN.json`'s digest, the BSD-3-Clause
@@ -1050,7 +1039,6 @@ def main() -> int:
     gating_findings += check_tests_tier_directories()
     gating_findings += check_docs_mirror()
     gating_findings += check_no_bare_flock_on_gpu_lock()
-    gating_findings += check_hardware()
     gating_findings += check_facts_reader_confined()
     gating_findings += check_vendored_pin()
     gating_findings += check_comment_density()

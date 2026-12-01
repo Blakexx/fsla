@@ -32,31 +32,42 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 
-# ------------------------------------------------------------------------------------------------ rates (the lab's records and warpline's H100 rows)
-CLOCK, SMS, SUSTAINED = 2.04, 132, 1.45
-#: THE MEASURED RATES: the H100 records' medians and constants of `measure/floors/carry_rates.json`, each with its stored record
+# ------------------------------------------------------------------------------------------------ rates (warpline's H100 card)
+def _card():
+    """warpline's H100 card (`warpline.facts`: its facts, its architecture's, its measured rates and costs), from the pinned
+    module the graph hands in (`dev_config.warpline_python`: a test tier's `warpline+` runfiles)."""
+    sys.path.insert(0, str(HERE.parents[2] / "tools"))
+    import dev_config
+
+    found = dev_config.warpline_python()
+    if not found:
+        raise SystemExit("desk: warpline's facts are not here: run it through its Bazel target (//measure/floors:carry_model_test)")
+    sys.path.insert(0, found)
+    from warpline import facts
+
+    return facts.card("h100-80gb-hbm3")
+
+
+CARD = _card()
+CLOCK, SMS, SUSTAINED = CARD.rates.clock_ghz, CARD["sm_count"], 1.45
+#: THE CARRY'S OWN NUMBERS (no hardware fact): the constants of `measure/floors/carry_rates.json`
 RATES = json.loads((HERE.parent / "carry_rates.json").read_text())
 
-
-def record_row(lab: str, name: str) -> float:
-    """A record's row, its median to the six places the carve's C++ work function states."""
-    return round(RATES["records"][lab]["rows"][name], 6)
-
-
-STEP = record_row("wgmma_rate", "6 wgmmas a group, A registers, two warpgroups") / 12   # an m64n64k16 a 32.01 cycles of the SM's one tensor pipe
-B_READ = 2048 / 128            # an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port: 16 cycles
-LAND = record_row("smem_rates", "pipe cycles a 128 B: cp.async.cg into shared memory, L2 hits")    # pipe cycles a 128 B
-LDG_SECTOR_LOW = record_row("smem_rates", "pipe cycles a 128 B: ld.global.cg.v4, L2 hits") / 4  # ld.global.cg a 128 B line -> a 32 B sector
-LAND_CA = record_row("smem_rates", "pipe cycles a 128 B: cp.async.ca into shared memory, L2 hits")  # 16 bytes a lane, pipe cycles a 128 B; the supply's 4- and 8-byte copies
-                               # at it, ESTIMATED (their rows are the narrow forms, not yet run)
+STEP = 4 / CARD.rates.row("tensor", "m64n64k16", "bf16.f32").rate   # an m64n64k16 (a warp instruction each of a warpgroup's 4 warps) a 32.0 cycles of the SM's one tensor pipe
+#: an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port, a wavefront (the banks' words) a cycle: 16 cycles
+B_READ = 2048 / (CARD["shared_banks"] * CARD["shared_bank_bytes"])
+LAND = CARD.rates.cost("shared.port", "cp.async.cg").cycles   # the shared port's cycles a 128 B a cp.async.cg line lands
+LDG_SECTOR_LOW = CARD.rates.cost("shared.port", "ld.global.cg").cycles / 4   # ld.global.cg a 128 B line -> a 32 B sector
+LAND_CA = CARD.rates.cost("shared.port", "cp.async.ca").cycles   # 16 bytes a lane, port cycles a 128 B; the supply's 4- and 8-byte copies
+                               # at it, ESTIMATED (the card's cost is the 16-byte form)
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
-STMATRIX = round(record_row("smem_rates", "st.shared.v4, 4 wavefronts a warp / 8 warps"), 1)   # a 16-byte-a-lane store, a cycle a wavefront (128 B)
-ISSUE = 3.18056                # warpline's issue row: warp instructions a cycle an SM
-DRAIN = round(record_row("drain_rate", "each CTA its own rows, 4 warps"), 1) / 256   # 19.2 cycles, as the carve's C++ work function states it: a 256-byte fp32 line of adds into a CTA's own rows (a floor)
-HBM_READ = (12.4152, 1.9634)   # warpline rows: bytes a clock an SM, the row's clock
-HBM_WRITE = (12.4698, 1.9782)
-L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.559, 1.9487), (16777216, 50.536, 1.9545)]
-#: THE PLAN'S LAUNCH in us, MEASURED (carry_rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
+STMATRIX = round(128 / CARD.rates.row("shared.write").rate, 1)   # a 16-byte-a-lane store, a cycle a wavefront (128 B): the card's shared stores
+ISSUE = CARD.rates.row("issue").rate   # warp instructions a cycle an SM
+DRAIN = CARD.rates.cost("global.reduce", "red.global.add.v2.f32", "own").cycles / 128   # a byte of fp32 adds into a CTA's own lines, the readout's two-wide reductions
+HBM_READ = (CARD.rates.row("hbm.read").rate, CARD.rates.row("hbm.read").clock_ghz)   # bytes a clock an SM, the row's clock
+HBM_WRITE = (CARD.rates.row("hbm.write").rate, CARD.rates.row("hbm.write").clock_ghz)
+L2_SHARED = sorted((r.key[0], r.rate, r.clock_ghz) for r in CARD.rates.rows if r.stream == "l2.shared" and r.sms == SMS)
+#: THE PLAN'S LAUNCH in us (carry_rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
 PLAN_LAUNCH_US = RATES["constants"]["PLAN_LAUNCH_US"]["value"]
 #: THE PLANNING LAUNCH'S WRITERS (data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json, H100, its counted

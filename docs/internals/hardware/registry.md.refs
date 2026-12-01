@@ -3,6 +3,7 @@
 {"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "5fbf774333fa4bd2", "target": "docs/api.md#l2-fetch-grain"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "04e59392ba574490", "target": "docs/internals/common/hardware.md#layers"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/arms_gen.md"}
 {"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "6c83d5225d79a87e", "target": "docs/internals/common/plan/planner.md#the-contract-check"}
 {"pinned_at": "c5a1a00b59fb", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}
@@ -21,6 +22,5 @@
 {"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware/registry.py"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
 {"pinned_at": "7acb055d635d", "reviewed": true, "sha256": "", "target": "tests/unit/test_narrowed_contract.py"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "tools/supported.py"}

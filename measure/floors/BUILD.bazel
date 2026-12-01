@@ -34,7 +34,12 @@ py_library(
         ["carry_model/*.py"],
         exclude = ["carry_model/test_*.py"],
     ),
-    data = ["carry_rates.json"],
+    #: the carry's own numbers, and warpline's facts, whose H100 card the model prices with
+    data = [
+        "carry_rates.json",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+    ],
     imports = ["carry_model"],
     visibility = ["//visibility:public"],
 )
@@ -47,6 +52,8 @@ pytest_tier(
     data = [
         "//:tree",
         "//csrc/fsla:plan_tool",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
     ],
     tests = ["measure/floors/carry_model"],
 )

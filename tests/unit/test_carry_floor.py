@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The hopper carry's floor model (tools/carry_floor.py): its counts are the expectations they claim, and a cluster
-moves the terms it is said to move. No GPU: the rates are read from measure/floors/carry_rates.json, whose medians a test holds to the H100 labs' stored records."""
+moves the terms it is said to move. No GPU: the rates are warpline's H100 card's, the carry's own numbers measure/floors/carry_rates.json's, whose medians a test holds to the H100's stored records."""
 from __future__ import annotations
 
 import json
@@ -60,7 +60,7 @@ def test_a_cluster_with_no_sum_is_refused():
 
 def test_a_missing_record_row_is_refused():
     with pytest.raises(SystemExit, match="has no row"):
-        carry_floor.median("wgmma_rate", "a row no record holds")
+        carry_floor.median("byte_expand", "a row no record holds")
 
 
 def test_a_box_every_token_writes_pays_its_steps_and_the_whole_tile():
