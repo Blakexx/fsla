@@ -9,14 +9,7 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 
 | experiment | kind |
 |---|---|
-| [`carry_carve`](carry_carve.md) | experiment |
 | [`device_probe`](device_probe.md) | experiment |
-| [`carry_skeleton`](carry_skeleton.md) | experiment |
-| [`carry_supply`](carry_supply.md) | experiment |
-| [`carry_fold`](carry_fold.md) | experiment |
-| [`carry_read`](carry_read.md) | experiment |
-| [`carry_list`](carry_list.md) | experiment |
-| [`carry_fetch`](carry_fetch.md) | experiment |
 | [`decode_ring`](decode_ring.md) | experiment |
 | [`decode_step`](decode_step.md) | experiment |
 | [`entmax_solve`](entmax_solve.md) | experiment |
@@ -25,21 +18,6 @@ AN EXPERIMENT CITED ONLY AS EVIDENCE IS NOT KEPT (Blake, 2026-11-30, "evidence, 
 | [`projection_tile`](projection_tile.md) | experiment |
 | [`produce_skeleton`](produce_skeleton.md) | experiment |
 | [`reader_factor`](reader_factor.md) | experiment |
-
-## The carry's experiments
-
-<a id="carry"></a>Six experiments measure the carry's components. The library's carry code is what
-[`architecture/hopper-carry.md`](../architecture/hopper-carry.md#today) states, and the design it is built toward is
-the rest of that page; each row names the form an experiment measures and what cites its record.
-
-| experiment | the question it answers, of the form it measures | what cites its record |
-|---|---|---|
-| [`carry_skeleton`](carry_skeleton.md) | does the library's skeleton in the ruled form -- two folds, the readout and the light supply at their registers, their rings' slots and the image's edges -- run every window on every SM, and what is a window of slots and edges alone | [`carry_kernel.md`](../internals/carry/carry_kernel.md), hopper-carry's today |
-| [`carry_supply`](carry_supply.md) | does the library's light supply hand each consumer every (tile, window)'s live tokens from the range words, 64 a slot, with their value lines and staged rows exactly, and what does a window cost | [`carry_supply.md`](../internals/carry/carry_supply.md) |
-| [`carry_fold`](carry_fold.md) | does the library's fold leave every window's image equal to the oracle's state as of the window's start, at both shares of the tiles and a narrow level, and what does a window cost with the readout built | [`carry_fold.md`](../internals/carry/carry_fold.md) |
-| [`carry_read`](carry_read.md) | does the library's readout leave `num` and `den` equal to the oracle's readout of the folds' image, at both of its forms and narrow levels, and what does a window cost with every component built | [`carry_read.md`](../internals/carry/carry_read.md) |
-| [`carry_list`](carry_list.md) | what does the library's listing (`listing_of`, a (tile, window)'s tokens listed by the supply) cost by live tokens and ANDed words | [`carry_list.md`](../internals/carry/carry_list.md), carry_kernel.md; its select is the lab's own (`carry_select.cuh`), and the library's supply lays its tokens by `lay` |
-| [`carry_fetch`](carry_fetch.md) | what do a window's value lines cost, copied by token index into the step's tiles | the copies' floor in carry_kernel.md and [`carry_values.md`](../internals/carry/carry_values.md); the same lab select |
 
 ## The toolkit's move to 13.5: records that carry the 13.0 build
 

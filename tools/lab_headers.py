@@ -17,8 +17,7 @@ _INCLUDE = re.compile(r'^\s*#include\s+"([^"]+\.cuh)"', re.M)
 
 def library_headers(source: str, library: Path, lab_headers: Path) -> list[str]:
     """The library headers (under `library`) an experiment's `source` compiles, in the order first included: its own includes of
-    the library and those of the lab's headers (under `lab_headers`) it includes, followed (`carry_harness.cuh` includes the
-    carry's CTA)."""
+    the library and those of the lab's headers (under `lab_headers`) it includes, followed."""
     out: list[str] = []
     seen: set[str] = set()
 

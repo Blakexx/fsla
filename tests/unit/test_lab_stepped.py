@@ -61,7 +61,7 @@ def test_a_kernel_of_one_role_and_no_budget_is_not_composed(tree):
 
 
 def test_a_composed_kernel_compiled_through_a_lab_header_is_held_too(tree):
-    """`carry_fold` compiles the carry's CTA through `carry_harness.cuh`: the lab's header is followed into the library's."""
+    """An experiment that compiles a kernel through a lab header: the lab's header is followed into the library's."""
     why = lab.untraced("x", '#include "k_stamps.cuh"\n', {})
     assert why == ["k/roles.cuh (its roles)"]
     assert lab.untraced("x", '#include "k_stamps.cuh"\n', TRACED) == []

@@ -8,7 +8,7 @@ and the carry launches dependent on it so the search hides behind the carry's pr
 carry see when it is launched dependent on it -- eager and in a CUDA graph, against the same pair launched plainly?
 
 THE FORM. The production launch ([`carry_plan_kernel.md`](../internals/carry_plan/carry_plan_kernel.md)) on the desk's twelve cells (as
-[`carry_carve`](carry_carve.md)'s), each masked level-side's mask random at its density (a bit live at `4 / w`): ALONE, its device span, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)),
+the search's), each masked level-side's mask random at its density (a bit live at `4 / w`): ALONE, its device span, a timed row (a timed row: the timing session's, [`lab.md#timed`](../internals/tools/lab.md#timed)),
 at the default writers (the fewest items a writer, [`carry_plan.md`](../internals/carry_plan/carry_plan.md#writers)) and at a quarter of the SMs, each beside THE SAME GRID IDLE (a kernel of its grid, threads and shared
 bytes that does nothing, launched as the planning launch is: the launch's own cost from an idle card). THE PAIR, at the default writers, at the design cell and the longest search's
 (four sparse levels of 16): a chain of eight (plan, carry) pairs on one stream, the carry the carry's entry
@@ -21,7 +21,7 @@ header's), every range word against the host's OR of the masks at the record's t
 
 MEASURED, stored: sample `20261129T184120Z-011567-0540838d` (`@fsla//measure/lab:carry_plan.run`, timed and counted), an H100 at fsla ee4f83f2, the
 medians of 7, every one of its 36 checks passing; the writers were then a quarter of the SMs (33) and every SM but the search's (128 or 131); the search
-alone is [`carry_carve`](carry_carve.md)'s sample `20261129T184046Z-772263-22500115`:
+alone is `data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`:
 
 | cell | alone, 33 writers | alone, 128 or 131 | predicted (33 / 128-131) | the search alone (cycles) |
 |---|---|---|---|---|

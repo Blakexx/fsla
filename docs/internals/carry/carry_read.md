@@ -3,7 +3,7 @@
 Mirrors `csrc/fsla/src/carry/carry_read.cuh`: THE READOUT WARPGROUP of the carry's CTA ([`carry_kernel.md`](carry_kernel.md)), in the ruled
 form ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#readout-form): the image B by descriptor, the readers'
 coefficients register A with the readers on M; the adds from registers, [the output's adds](../../architecture/hopper-carry.md#output-adds)).
-BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../lab/carry_read.md)), no H100 row exists. Depth 2 alone
+BUILT, NOT RUN: no H100 row exists. Depth 2 alone
 (`read_role`'s `static_assert`).
 
 - <a id="share"></a>THE CHANNEL SHARE (`ReadStep<kN>`, ruled 2026-11-29: the channel share is a box axis): the readout is written in a
@@ -39,7 +39,7 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   32 places, so its place is 0 and its scales zero ([`carry_supply.md`](carry_supply.md#copies)): it adds zeros at the window's first token.
   THE LINE IS fp32 (ruled 2026-11-30, [the output's line](../../architecture/hopper-carry.md#output-line)). THE VECTOR IS v2, THE WIDEST THE
   SPAN ALLOWS: a thread owns its row's channel pairs `8 q + 2 t`, `+ 1`, so a `v4` needs a pair exchange (two shuffles and six selects a
-  pair of groups); PRICED FROM THE HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
+  pair of groups); PRICED FROM THE DELETED PART HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
   200, `SEL` 212 to 311, 8,039 to 8,229 instructions -- about 29 more a row half, 58 a slot a thread, on the readout's issue that binds; a `v4`
   add costs the L2 by its lines as the `v2` does (`data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`), so it buys nothing there.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the form chosen once; a window behind the folds' image (`kImageReadyId`),
@@ -50,7 +50,7 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   `m`'s bit 2 is set, the supply's copies and the readout's loads XORing their offsets alike. A load's 8 rows then sit on 16 banks: each staged
   load ONE WAVEFRONT (a reader's bytes of a load lie in one piece: the wide form's 16 leaves are one 16-byte piece of the inner level, a narrow
   level's bytes one word). The steps' B: 16 wavefronts the image's rows, 2 the den plane's, a k-step.
-- <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R76 at the harness's build,
+- <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R76 at the deleted part harness's build,
   [`carry_entry.md`](carry_entry.md#prologue)): 36 sums (32 and the den step's 4), 8 of A, its readers' scales and biases, the tile's facts.
 - <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions): A K-STEP, WIDE about 48 --
   addresses 4, shared loads 6, the bytes' unpack 8, `IMAD` 8, `FFMA` 8, packs 4, the steps' edges about 10 (the fence, two steps, their
@@ -59,19 +59,17 @@ BUILT, NOT RUN: its part harness is written ([`../../lab/carry_read.md`](../../l
   addresses, 16 vector adds and 2 den adds). THE TENSOR FLOOR a k-step 32 cycles (the 64-column step) and the 8-column step's (unmeasured). ITS
   WAVEFRONTS a k-step a warpgroup ([the access table](#access)): the staged loads' 24 (wide) or 16 (narrow) and the steps' 18 -- 42 or 34
   against about 40 tensor cycles.
-  PRICED FROM ITS SASS (the harness's build, a loop body by pairs of k-steps): A K-STEP ABOUT 56 (wide: 6 shared loads, 8 unpacks, 8 `IMAD`,
+  PRICED FROM ITS SASS (the deleted part harness's build, a loop body by pairs of k-steps): A K-STEP ABOUT 56 (wide: 6 shared loads, 8 unpacks, 8 `IMAD`,
   8 `FFMA`, 4 packs, the rows' turns, the steps' edges and their descriptors on the uniform path) and 48 (narrow: 4 loads, no unpack); THE
   LINES RESTATED with their cause (the turns: an XOR an address, about 4 a k-step, [`budgets.md`](../tools/budgets.md#prices)) 52 and 44,
   1.07 and 1.08 times. A SLOT ABOUT 155 -- its head about 57 (the wait, the word, the scales, the first expansion), its adds about 57 (18
   vector and den adds, a row's lines about 13, the row groups' votes), its loop's tail 12, and the unread expansion about 28 -- against its line
   of 95, 1.6 times; THE LINE RESTATED with its causes (section 32.2: a reader's two output lines about 13 a row against the line's 5; the row
   groups' votes; the head's addresses and turns, [`budgets.md`](../tools/budgets.md#prices)) ABOUT 131, 1.18 times. At the design plan
-  (8 k-steps a slot) a slot's share is about 19 instructions a k-step. ITS WARPLINE REGION: the part harness's stamped row
-  ([`../../lab/carry_read.md`](../../lab/carry_read.md)), the launch's span from every warp's entry to its exit, a window the span over the
-  call's windows; its floor band, warpline's floor of the carry's work function at the design plan, is NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS, BOTH FORMS PRICED: every thread of a reader's four adds
+  (8 k-steps a slot) a slot's share is about 19 instructions a k-step. ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS, BOTH FORMS PRICED: every thread of a reader's four adds
   its den step's column (three of them exact zeros) at the reader's den word, one instruction a row group. The add predicated on `t == 0`
   (`red_global_add_f32_if`, one `@p RED` in its assembly) compiles to a branch around the add inside a convergence region of its own (the
-  harness's build: 100 and 101 `BSSY` a variant become 104 and 105), about 3 instructions an add, 6 a slot a warp, about 4% of the slot's
+  deleted part harness's build: 100 and 101 `BSSY` a variant become 104 and 105), about 3 instructions an add, 6 a slot a warp, about 4% of the slot's
   155 on the readout's issue, which binds its step; it saves 3 of a reader's 4 lane adds, 192 a slot beside the num's 1,024 lane floats, at
   most about 15% of the adds' L2 operations where same-word lanes of one request cost an operation each and nothing where they merge (NOT
   MEASURED: the adds' device row reads it). THE UNPREDICATED FORM STANDS: it spends no issue, which binds.

@@ -1,73 +1,47 @@
 # Building a kernel with warpline
 
-A kernel's component is developed in one loop, the same for every kernel: STAMP it, CHECK it statically, build it into its
-PART HARNESS, PRICE it from its SASS, and read its STAMPED DEVICE RUN against its floor. warpline (the module `MODULE.bazel` pins)
-owns the stamps, the static checkers, the run layer and the floor; this tree owns the harness, the budget and the wiring. The rule
-is KERNEL_STANDARDS [#stepped-component](../../KERNEL_STANDARDS.md#stepped-component), beside the composed kernel's
-[#stepped](../../KERNEL_STANDARDS.md#stepped); the lab's mechanics are [`lab.md`](lab.md). The worked example below is the carry's
-folds: the part harness `measure/lab/experiments/carry_fold.cu` ([`docs/lab/carry_fold.md`](../../lab/carry_fold.md)) over the
-library's `carry/carry_fold.cuh` ([`../carry/carry_fold.md`](../carry/carry_fold.md)).
+A kernel's component is built IN THE KERNEL, in the form it will live in (KERNEL_STANDARDS [#s19](../../KERNEL_STANDARDS.md#s19):
+skeleton first, one component at a time), and the kernel reports what it measures itself: no experiment implements a component
+(KERNEL_STANDARDS [#s26](../../KERNEL_STANDARDS.md#s26) item 2). The loop is the same for every kernel: STAMP it, CHECK it
+statically, PRICE it from its SASS, and read its STAMPED DEVICE RUN against its floor. warpline (the module `MODULE.bazel` pins)
+owns the stamps, the static checkers, the run layer and the floor; this tree owns the kernel, its declarations, its budget and
+the wiring. The rule is KERNEL_STANDARDS [#stepped-component](../../KERNEL_STANDARDS.md#stepped-component), beside the
+composed kernel's [#stepped](../../KERNEL_STANDARDS.md#stepped).
 
 ## <a id="stamp"></a>1. Stamp, behind the compile switch
 
-The component's CTA is compiled twice from one source: plain, and STAMPED, warpline's stamps (`warpline/stamp.cuh`, through the
-lab's `lab::Trace<TRACE>`) compiled in where the switch is on and compiled out, to nothing, where it is off. The switch is a
-template parameter of the harness's kernel, never a run-time flag, so the plain twin's SASS is the shipped form's and the stamped
-twin's cost is read beside it.
-
-The fold: `carry_fold::timed<LOG, TRACE>` runs the library's CTA through the carry's stamped CTA, `measure/lab/carry_harness.cuh`'s
-`carry_harness::cta<Bt, TRACE>`, which marks every warp's launch entry and exit (the sites `entry` and `exit`) around
-`fsla::carry::detail::carry_cta` and, plain, clocks the same span with `lab::WarpSpan`. Each mark's row is bound where it is made,
-from an opaque thread index, so no stamp's register crosses a role's body: held, the facts spill the supply's 64 registers. The
-experiment states that it traces (`Bench::traces()`), and its stamped row writes a warpline record through `carry_harness::trace`
-(`Bench::trace`: the roles a warp, CTA 0 and the middle one stamped).
+The library is compiled twice from one source: the shipped build, and the STAMPED VARIANT (`--//:stamped`,
+[`../common/trace.md`](../common/trace.md#the-stamped-variant)), warpline's stamps compiled in where the switch is on and to
+nothing where it is off. The switch is the build's, never a run-time flag, so the shipped build's SASS is the plain twin's, its
+clock gate refuses any clock read in it, and the stamped variant's cost is read beside it. A stamped kernel marks every warp's
+launch entry and exit at fixed slots of its row ([`../common/trace.md`](../common/trace.md#edges)); a component's own region is
+further stamps in the same variant. NOT BUILT: any kernel's stamps of a component's region: the stamped kernels carry their launch
+edges alone.
 
 ## <a id="check"></a>2. Check statically, in the gate
 
-Building the harness checks it: `bazel build //measure/lab:carry_fold` compiles it for sm_90a, the graph's disassemblers read each
-unit once (`tools/lab_facts.py`), and each unit's check (`tools/lab_check.py`, the target's validation) runs WARPLINE'S STATIC
-CHECKERS over its kernels -- every rule the experiment is held to and the toolkit's notices against the ledger, judged against what
-the experiment declares (`b.expect`: the fold's `HGMMA`, no local memory, `BSSY` at most 104, `LOOP_CONVERGENCE` at most 190) --
-and writes the unit's STATIC MANIFEST, warpline's `warpline-manifest/1` of what it judged: every kernel's figures (instructions,
-registers, stack, shared bytes, barriers, steps, each loop's) and every rule's count and sites (`<name>.sm_90a.manifest.json`,
-the output group `manifest`: `bazel build //measure/lab:carry_fold --output_groups=manifest`). The gate builds every
-experiment's checks and manifests (`//measure/lab:checked`), no device needed: a commit that breaks a harness's static checks is
-refused there.
+Every build of the library checks it: warpline's check runs on the linked library, both variants, each against its own
+declarations ([`sass_gate.md`](sass_gate.md), [`sass_gate.md#declarations`](sass_gate.md#declarations)): every rule the kernels
+are held to and the toolkit's notices against the ledger, and the STATIC MANIFEST of what it judged, warpline's
+`warpline-manifest/1`: every kernel's figures (instructions, registers, stack, shared bytes, barriers, steps, each loop's class
+counts) and every rule's count and sites (`//:static_manifest`, `//:static_manifest_stamped`). The gate builds them, no device
+needed: a commit that breaks a kernel's static checks is refused there.
 
-## <a id="harness"></a>3. The part harness
-
-A part harness is an experiment that compiles a kernel's own library header -- one outside `common/`, directly or through the
-lab's headers (`tools/lab.py`'s `components`) -- and drives the real device functions on real inputs, its outputs checked against
-a host reference (`Bench::check`, KERNEL_STANDARDS 29.8). Its row's record keeps the build's static manifests as parts
-(`static/<file>`), and REFUSES a part harness whose manifests hold none of its kernels (`tools/lab.py`'s `unmanifested`, held by
-`tests/unit/test_lab_stepped.py`), as it refuses a composed kernel's row with no traced row (`untraced`).
-
-The fold's harness checks the library's image against the oracle's state on its checked plans and runs the design plan plain and
-stamped ([`docs/lab/carry_fold.md`](../../lab/carry_fold.md)): the checked rows hold the component correct, the twins are the
-loop's step 5.
-
-## <a id="price"></a>4. Price from SASS
+## <a id="price"></a>3. Price from SASS
 
 The budget line is stated before code (KERNEL_STANDARDS 19, 29: instructions by warpline's opcode classes, wavefronts, the
-tensor floor) and then priced from the harness's build, with no device: `bazel run //measure/lab:carry_fold.lab -- ledger --static
---arch sm_90a` gives each kernel's instructions as compiled by role, innermost loop and phase, `-- steps --arch sm_90a` the step
-loops' port and work, and `-- waits --arch sm_90a` each wait's candidates to precede it ([`lab.md`](lab.md#steps)). A price that
-misses its line restates the line with its cause, in the commit that reads it ([`budgets.md`](budgets.md#prices)). The budget
-line NAMES THE WARPLINE REGION it is priced against: the part harness's stamped row and the span it reads -- for the carry's roles,
-the launch's span from every warp's entry to its exit, a window the span over the call's windows (the readout's line,
-[`../carry/carry_read.md`](../carry/carry_read.md)).
+tensor floor) and then priced from the build, with no device: `bazel run @warpline//:cli -- manifest <binary> --text --kernel
+REGEX` prints a kernel's figures, a path a line (each loop's class counts among them), and `-- held` what each loop holds live. A
+price that misses its line restates the line with its cause, in the commit that reads it ([`budgets.md`](budgets.md#prices)). The
+budget line NAMES THE WARPLINE REGION it is priced against: today a kernel's launch span from its stamped run, a component's own
+region where its stamps are built.
 
-The fold's line ([`../carry/carry_fold.md`](../carry/carry_fold.md#budget)): an issue about 71 warp instructions stated, about 85
-priced from its SASS with one share block a tile and 92 with two, the line restated at about 85 with its causes; a publish 195 to
-199 against about 200.
+## <a id="run"></a>4. The stamped device run, against its floor
 
-## <a id="run"></a>5. The stamped device run, against its floor
-
-The device row is the stamped twin's run: `bazel build //measure/lab:carry_fold.store` measures the row on a platform its needs
-route it to (`warpline run --stamps`: the runner hands the binary its records' directory, and every traced row's record is
-checked by warpline before it is kept, [`lab.md`](lab.md#warpline-run)), and `bazel run //tools:lab -- trace carry_fold` reads it:
-each CTA's launch line from the warps' entries and exits, the stamped window beside its plain twin's (the stamps' own cost). The
-row is read against the component's FLOOR BAND: warpline's floor (`warpline.floor`, [`floor.md`](floor.md)) of the kernel's work
-function over the region its budget line names. NOT BUILT: a part harness's floor band -- the carry's work function
-(`measure/floors/carry_model`) prices the op, not a part harness's window -- and no H100 row of the fold's harness exists
-([`docs/lab/carry_fold.md`](../../lab/carry_fold.md)).
+The device row is the kernel's PERF-CELL ROW ([`floor.md`](floor.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
+measures the shipped build profiled, its plain twin's times and the stamped variant's run (`warpline run --stamps`) on a platform
+its needs route it to and stores them; `python -m warpline summary` reads a stamped launch's record. The row is read against the
+kernel's FLOOR BAND: warpline's floor (`warpline.floor`, [`floor.md`](floor.md)) of the kernel's work function over the region its
+budget line names (`kernel_floor`). The carry's op is BUILT, NOT RUN: its perf-cell row (`carry`) is written for a GPU session,
+and its work function (`measure/floors/carry_model`) prices the op, not a component's region; the components' stamps and their
+floor bands are owed with the op's floor gate.

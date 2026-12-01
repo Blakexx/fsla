@@ -10,9 +10,9 @@
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json"}
 {"pinned_at": "4edb0028c2c1", "reviewed": true, "sha256": "fbe6e67ac8a0b23d", "target": "docs/KERNEL_STANDARDS.md#s29"}
-{"pinned_at": "38269113dc6e", "reviewed": true, "sha256": "2c4f88a0c8f1537f", "target": "docs/internals/carry/carry_read.md#budget"}
-{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "5f48465a924af889", "target": "docs/internals/carry/carry_supply.md#budget"}
-{"pinned_at": "14535f8c62a1", "reviewed": true, "sha256": "c28af09eb087b26c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "8b966f5ab7e3be81", "target": "docs/internals/carry/carry_read.md#budget"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "e3d486859c75b738", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "266c0ce25140de8f", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "c32347e0d116d543", "target": "docs/internals/common/hardware.md#shared"}
 {"pinned_at": "16dbd09c76d7", "reviewed": true, "sha256": "645d24f65b7c83c3", "target": "docs/internals/common/hardware.md#sources"}
 {"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "8ebbde9e28a4f7af", "target": "docs/internals/decode/decode_kernel.md#sass-read"}

@@ -471,7 +471,7 @@ def mask_forms(cell, s, search_us=None):
     shared-memory pipe's cycles of the loads (L1), the L2 bytes. A form's list instructions in the tile costs are these
     and one more a level, the same in both (fold_tile_cost, refine.fold_cost); a dense level's word is priced in both
     (no_pass_reads). THE PLAN: a launch between the producer and the carry runs the carve's search once (`search_us`, the
-    device search's predicted microseconds, docs/lab/carry_carve.md: one CTA, its boxes a warp each) and writes the plan
+    device search's predicted microseconds, docs/internals/common/plan/carry_work.md: one CTA, its boxes a warp each) and writes the plan
     (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
     search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
     gap to the carry's first read (PLAN_LAUNCH_US, carry_rates.json), the search and past it the writers' tail or the pass's HBM floor, the

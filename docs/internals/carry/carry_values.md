@@ -2,8 +2,8 @@
 
 Mirrors `csrc/fsla/src/carry/carry_values.cuh`: a fold slot's value lines, the step's B
 ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)), copied by the supply
-([`carry_supply.md`](carry_supply.md#copies)); the lab times the copies by token index alone
-([`../../lab/carry_fetch.md`](../../lab/carry_fetch.md), value_fetch (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)).
+([`carry_supply.md`](carry_supply.md#copies)); an experiment's own copies by token index, not the supply's `lay`, were timed alone
+(`data:records/fsla/measure/lab/carry_fetch.run/20261125T053037Z-4d67ac68/output.json`, value_fetch (record `data:records/fsla/measure/lab/value_fetch.run/20261125T044026Z-f8441cd2/output.json`)).
 
 - <a id="tile"></a>A SLOT'S VALUES ARE 64 ROWS, a token's 128-byte line each as it lies in global memory, in the rows form
   ([`../common/atoms/tensor.md`](../common/atoms/tensor.md#rows)): piece `j` of row `p` at `j ^ (p & 7)`. WHY WHOLE LINES: 16
@@ -15,6 +15,6 @@ Mirrors `csrc/fsla/src/carry/carry_values.cuh`: a fold slot's value lines, the s
   INSTRUCTION `m` OF A HALF copies its places `8 g + m` (`g` the lane's 8-lane group): each line its group's lane `m`'s, by a shuffle
   within the group at an immediate lane, so no source lane is held, and its row's swizzle turns the piece by `m` alone -- a lane's
   place is one base, XORed and displaced by constants. A copy: the shuffle, its source's two address instructions (`gather_wide`),
-  the copy; ptxas's three never-executed `LDS` stand before a half's first copy and its last, not each (the harness's SASS:
+  the copy; ptxas's three never-executed `LDS` stand before a half's first copy and its last, not each (the deleted part harness's SASS:
   [`carry_supply.md`](carry_supply.md#budget)). The places' stores are the supply's; each instruction's 4 lines are 4 whole rows,
   their 8 pieces on 8 bank groups.

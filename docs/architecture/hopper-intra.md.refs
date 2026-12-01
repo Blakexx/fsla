@@ -17,7 +17,7 @@
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "730f16371525a6ef", "target": "docs/architecture/hopper-carry.md#den"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "79543f276c16b265", "target": "docs/architecture/hopper-carry.md#no-ping-pong"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
-{"pinned_at": "f03ec7ec04a1", "reviewed": true, "sha256": "48db079757fb010f", "target": "docs/architecture/hopper-carry.md#the-order-of-the-build"}
+{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "a98d0aff3c5ae968", "target": "docs/architecture/hopper-carry.md#the-order-of-the-build"}
 {"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "50d4f13d274c3f1b", "target": "docs/architecture/hopper-intra.md#contract"}
 {"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "d14dd77620928fe4", "target": "docs/architecture/hopper-intra.md#cost"}
