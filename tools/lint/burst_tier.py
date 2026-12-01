@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE BURST TIER LINT (KERNEL_STANDARDS §24: decide coarsely, burst statically). Gated by
+"""THE BURST TIER LINT (docs/guides/ilp.md: decide coarsely, burst statically). Gated by
 `tools/lint/ratchet.py burst_tier`.
 
 A function that issues an MMA belongs to the burst tier and says so: a `//: @burst` line in its

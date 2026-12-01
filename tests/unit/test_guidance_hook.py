@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Fsla's guidance on the checker's rules (the `checker` section of docs/rules.json: an entry a checker rule, with `guidance`, `triggers`, `rules`): the edit
+"""Fsla's guidance on the checker's rules (bazel/checker_guidance.json: an entry a checker rule, with `guidance`, `triggers`, `rules`): the edit
 hook (.claude/hooks/guidance.py) injects the lines whose triggers an edit's new text matches into a kernel source. The two-way lint of the
 table against the checker's rules is tools/lint/rules_table.py's, with its own fixtures; these tests cover the hook."""
 import json
@@ -37,7 +37,7 @@ SAMPLES = {
 
 
 def entries():
-    return json.loads((ROOT / "docs" / "rules.json").read_text())["checker"]
+    return json.loads((ROOT / "bazel" / "checker_guidance.json").read_text())["checker"]
 
 
 def hook(path, **args):
@@ -51,8 +51,8 @@ def test_an_edit_that_adds_a_branch_around_a_tensor_step_is_given_the_step_rules
     out = hook("csrc/fsla/src/common/new.cuh", old_string="wg_bf16_n16_ss(acc, a, b);",
                new_string="if (live) {\n  wg_bf16_n16_ss(acc, a, b);\n}")
     assert out["hookEventName"] == "PreToolUse" and "permissionDecision" not in out
-    assert "- step_branches (KERNEL_STANDARDS#s27.1)" in out["additionalContext"] and "- step_predicated" in out["additionalContext"]
-    assert "KERNEL_STANDARDS#s27.1" in out["additionalContext"]
+    assert "- step_branches (kernels/mma)" in out["additionalContext"] and "- step_predicated" in out["additionalContext"]
+    assert "docs/guides/ilp.md" in out["additionalContext"]
 
 
 def test_an_edit_that_only_renames_a_variable_is_given_nothing():
@@ -60,7 +60,7 @@ def test_an_edit_that_only_renames_a_variable_is_given_nothing():
 
 
 def test_a_file_that_is_no_kernel_source_is_given_nothing_whatever_it_holds():
-    for path in ("docs/KERNEL_STANDARDS.md", "tools/perf_run.py", "tests/unit/test_guidance_hook.py"):
+    for path in ("docs/rules/kernels/mma.md", "tools/perf_run.py", "tests/unit/test_guidance_hook.py"):
         assert hook(path, new_string="if (live) {\n  wg_bf16_n16_ss(acc, a, b);\n}") is None
 
 

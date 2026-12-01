@@ -8,3 +8,4 @@
 {"pinned_at": "35591b38e316", "reviewed": true, "sha256": "00923a6c6e0f8acc", "target": "docs/internals/common/hardware.md#families"}
 {"pinned_at": "35591b38e316", "reviewed": true, "sha256": "0e55f44b4bcedadb", "target": "docs/internals/common/select.md#card-of"}
 {"pinned_at": "5e974a1eab1b", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/architecture-dependencies.md"}

@@ -5,11 +5,11 @@ function the instruction inlines from, struct methods as `Struct::method`, the n
 and the peak program points. The cubin needs `-lineinfo` for the regions; an extension's cubin (`--so`, `--member`)
 reports the peak and histogram without them. `--kernel` names the function where the cubin holds several; offsets restart in every function.
 
-Why it exists (KERNEL_STANDARDS §22): a budget argument about registers cites the peak live at the program point it
+Why it exists (`docs/guides/measuring.md`): a budget argument about registers cites the peak live at the program point it
 concerns, never ptxas's allocation.
 
 <a id="budget"></a>
-THE REGISTER BUDGET (`--budget tools/budgets/<kernel>.json`, KERNEL_STANDARDS §32.3): each budget component's peak live
+THE REGISTER BUDGET (`--budget tools/budgets/<kernel>.json`, `docs/guides/pipelining.md`): each budget component's peak live
 registers against its `registers` line, an instruction attributed as the region ledger attributes it
 (`region_ledger.owner_of`) -- the innermost inline frame in the `--source` files (repeat the flag: the kernel's file
 first, then its components') whose function is one of the budget's `components`, walking outward no further than the

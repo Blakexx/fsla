@@ -13,7 +13,7 @@ module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WID
 
 STATUS: THE TARGET, NOT BUILT. Every form says what it stands on: RULED (the owner's ruling, with his words), MEASURED
 (a stored record holds it), PROPOSED (this page's design, not ruled), DESK (a number from this page's arithmetic,
-not the floor [`KERNEL_STANDARDS.md`](../KERNEL_STANDARDS.md#stepped) names: no model of a measured intra timeline
+not the floor [the rule](../rules/kernels/measurement.md) names: no model of a measured intra timeline
 exists), or OPEN.
 
 SYMBOLS. `W` the window, 1,024 tokens on hopper; a TILE 64 consecutive tokens, so 16 a window and 136 causal tile
@@ -232,8 +232,8 @@ same time.
 
 After the carry ([`hopper-carry.md`](hopper-carry.md#the-order-of-the-build) step 4). Each step names its PREDICTION
 and what refutes it; a miss stops work until the wrong price or model is named
-([`KERNEL_STANDARDS.md` section 32](../KERNEL_STANDARDS.md#s32)). The skeleton first, then a component at a time
-([section 19](../KERNEL_STANDARDS.md#s19)).
+([the rule section 32](../guides/pipelining.md)). The skeleton first, then a component at a time
+([section 19](../rules/kernels/development-order.md)).
 
 0. THE ATOMS AND THEIR RATES, warpline's (its probes on the card): the u8 step `m64n64k32` (PREDICT 36 cycles in a group of 16, the chain's), the bf16
    step with A in registers, the `m64n8k16` den step on a constant tile (PREDICT 18), the bulk copy with an

@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
-{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
 {"pinned_at": "b438582105e5", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tests/unit/test_sass_bodies.py"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tools/checked.py"}

@@ -115,7 +115,7 @@ echo "rule 2: no PTX image, the binary carries cubins alone" > "$3"
 """
 
 def _sass_gate(ctx, so, stem):
-    """THE SASS GATE (KERNEL_STANDARDS section 20) on the linked library `so`: warpline's check (`warpline_check_actions`, its manifest
+    """THE SASS GATE (docs/guides/ptxas-signatures.md) on the linked library `so`: warpline's check (`warpline_check_actions`, its manifest
     and its comparison) once a built architecture, on the graph's disassemblers, with the units' ptxas reports as the build's notices,
     and the architecture's declarations file (`_gated`: fsla's declarations, its arms and source kernels as
     presences, its notes, strict). A refusal fails its action, so the library's build. Returns the verdicts (each check's comparison
@@ -175,7 +175,7 @@ def _clock_gate(ctx, so, stem):
 _SASS_GATE_ATTRS = WARPLINE_CHECK_ATTRS | {
     "_gate_declarations": attr.label(default = "//bazel:gate_declarations.py", allow_single_file = True),
     "_gate_sources": attr.label(default = "//bazel:gate_sources"),
-    "_rules": attr.label(default = "//:docs/rules.json", allow_single_file = True),
+    "_rules": attr.label(default = "//bazel:checker_guidance.json", allow_single_file = True),
     "_cuobjdump": attr.label(default = "@cuda_tools//:bin/cuobjdump", allow_single_file = True, cfg = "exec"),
     "_nvdisasm": attr.label(default = "@cuda_tools//:bin/nvdisasm", allow_single_file = True, cfg = "exec"),
     "_cuxxfilt": attr.label(default = "@cuda_tools//:bin/cu++filt", allow_single_file = True, cfg = "exec"),
@@ -251,7 +251,7 @@ def _extension_impl(ctx):
     return [
         DefaultInfo(files = depset([so, record] + verdicts), executable = install,
                     runfiles = ctx.runfiles(files = [so, record] + verdicts + installed)),
-        #: THE STATIC MANIFEST of each built architecture (warpline's, docs/internals/tools/sass_gate.md#manifest): `//:static_manifest`
+        #: THE STATIC MANIFEST of each built architecture (warpline's, docs/guides/ptxas-signatures.md): `//:static_manifest`
         OutputGroupInfo(manifest = depset(manifests)),
         #: the units it links, for the census (`ratify_census`)
         CudaUnitInfo(

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DEV ENVIRONMENT (KERNEL_STANDARDS §23): the commands that set up, check and describe a machine, each
+"""THE DEV ENVIRONMENT (docs/rules/structure/self-contained.md): the commands that set up, check and describe a machine, each
 run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its arguments after `--`:
 
     python3 bazel/bazel --bootstrap              # the one step outside the graph: the pinned bazelisk and `bazel`
@@ -125,7 +125,7 @@ def checkout_venv(checkout: Path) -> Path | None:
     return own if list(own.glob(f"lib/python*/site-packages/{ENV_PTH}")) else None
 
 
-#: THE ACTION-HOOK DISPATCHER (KERNEL_STANDARDS `#every-rule-has-a-row`, the `hook` mechanism): the user-level script that
+#: THE ACTION-HOOK DISPATCHER (an action hook of `.claude/action-hooks.json`): the user-level script that
 #: fires the touched checkout's own `.claude/action-hooks.json` from a session started anywhere -- the repo's copy installed
 #: as the user's, its PreToolUse entry in their settings, and the roots it may run code under
 DISPATCHER = ROOT / ".claude" / "hooks" / "repo_hooks.py"

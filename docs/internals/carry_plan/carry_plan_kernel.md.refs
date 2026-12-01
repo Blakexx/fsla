@@ -12,6 +12,8 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/pipelining.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "4825b64542532832", "target": "docs/internals/carry_plan/carry_plan.md#writers"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_launch.md"}
@@ -21,3 +23,4 @@
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "fc4f8a37e8c030cd", "target": "docs/internals/common/plan/carry_plan.md#flag"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}

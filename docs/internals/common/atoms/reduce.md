@@ -27,7 +27,7 @@ Mirrors `csrc/fsla/src/common/atoms/reduce.cuh`, a concern of the baseline opera
   its old value returned: an `atom.global.add` every lane issues, adding `v` where `lead` and 0 elsewhere, so the
   instruction is the converged warp's. The assembler aggregates the warp's lanes into one atomic behind a convergence
   region and broadcasts its value by a shuffle that waits on the round trip at once (a price,
-  [`../../tools/budgets.md#prices`](../../tools/budgets.md#prices)): the decode step's ticket and its join, whose value
+  [`../../tools/budgets.md#prices`](../../../guides/budgets.md)): the decode step's ticket and its join, whose value
   is read at once anyway.
 
 - <a id="atom-global-inc-if"></a>`atom_global_inc_if(p, limit, live, old)`: an `atom.global.inc` wrapping past `limit`,

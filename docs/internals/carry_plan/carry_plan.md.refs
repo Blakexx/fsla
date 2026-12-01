@@ -3,10 +3,10 @@
 {"pinned_at": "20e3d2336829", "reviewed": true, "sha256": "c585dddaa5cabcdc", "target": "csrc/fsla/src/carry_plan/carry_plan.cu::carry_plan"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "9f7f95ba55d5fbe2", "target": "csrc/fsla/src/carry_plan/carry_plan.cu::carry_plan_launch"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "389aef46123b7237", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "63bd0c82c3ef", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_kernel.md"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "3016e0bc5b308677", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "acc68bf1e83d257c", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "e7bcac042f943b38", "target": "docs/internals/carry_plan/carry_plan_kernel.md#sass"}
 {"pinned_at": "4507299a8423", "reviewed": true, "sha256": "6c885d1792ec1ca0", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}

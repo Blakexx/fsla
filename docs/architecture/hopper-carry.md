@@ -8,7 +8,7 @@ every claim a string to search for, on its page ([`carry_kernel.md`](../internal
 section is the status, and the sections after it are the design the kernel is built toward, each form marked BUILT or
 NOT BUILT against this one.
 
-- BUILT: THE SKELETON ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)) -- [the CTA](#the-cta)'s four roles at their
+- BUILT: THE SKELETON ([the rule section 19](../rules/kernels/development-order.md)) -- [the CTA](#the-cta)'s four roles at their
   registers through the carry's entry, the fold's accumulators set aside first, the tenants at their sizes (the two fold rings, the
   readout's ring, the image and its den plane, the supply's word blocks and level tables: 225 KB), the rings' full and empty barriers, the image's two named-barrier edges, and
   [the folds' share of the tiles](#fold-share) -- so that each component is built into the shape it will live in
@@ -235,7 +235,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   and bind the design cell's window; elsewhere they fit beside the steps only if a block's adds overlap the next
   block's steps -- MEASURED (`data:records/fsla/measure/lab/wgmma_selfpipe.run/20261129T151729Z-499682-5159e5ae/output.json`): a block's 8 steps alone 340 cycles, its 64 readers' adds alone 2,036 and the steps then the adds before the next block's steps 1,846 (predicted 430, 1,230 and 1,290 if they overlap or 1,660 if they serialize: the adds alone cost two thirds more than the drain rate prices them (1.66 times), about 15.9 cycles a 128-byte line, and the steps hide wholly beside them). BUILT, NOT RUN, on the fp32 line
   ([`carry_read.md`](../internals/carry/carry_read.md#adds)): a slot's adds after its last step, before the next slot's steps.
-- SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([`KERNEL_STANDARDS.md` section 30](../KERNEL_STANDARDS.md#s30)): the
+- SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION ([the rule section 30](../guides/bank-conflicts.md)): the
   layout picks every address a value line, a staged byte or an image entry is stored at: the slots' and the image's access table is
   [`carry_form.md`](../internals/carry/carry_form.md#access) and the readout's reads of its slots [`carry_read.md`](../internals/carry/carry_read.md#access).
 
@@ -325,8 +325,8 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
 as closely as the build can (Blake, 2026-11-15: "we want to hit the floor of the current design's hardware when
 perfectly overlapped, as close as possible"). The floor is the binding unit's time a CTA window for the work this
 design issues -- the shared-memory pipe, the issue slots, the output's adds, the tensor pipe -- read from the model
-that reproduces the kernel's measured timeline ([`KERNEL_STANDARDS.md`](../KERNEL_STANDARDS.md#stepped)), no phase
-idling the binding unit ([section 28](../KERNEL_STANDARDS.md#s28)). Going under it by changing the design is not the
+that reproduces the kernel's measured timeline ([the rule](../rules/kernels/measurement.md)), no phase
+idling the binding unit ([section 28](../guides/pipelining.md)). Going under it by changing the design is not the
 climb's aim: the climb removes what keeps the units from overlapping.
 
 DESK MODEL (`refine.py`, 2.04 GHz; no model of a measured timeline yet, so these are not the floor the target names):
@@ -337,7 +337,7 @@ and the den's sum fill the issue stream.
 
 ## The order of the build
 
-Skeleton first ([`KERNEL_STANDARDS.md` section 19](../KERNEL_STANDARDS.md#s19)): every component as a stub with its
+Skeleton first ([the rule section 19](../rules/kernels/development-order.md)): every component as a stub with its
 real signature, shared-memory tenants and barriers, the composition correct in shape; then one component at a time,
 each exact against the fp64 oracle at the skeleton's cell before the next.
 

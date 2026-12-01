@@ -8,7 +8,7 @@
 # catches unused FUNCTIONS, CLASSES and DEAD ATTRIBUTES ruff's F-codes do not.
 #
 # `vulture` is not a project dependency (a lint tool, never imported by
-# shipped code): this script REFUSES per KERNEL_STANDARDS §18 rather than
+# shipped code): this script REFUSES per docs/rules/implementation/one-form.md rather than
 # silently skipping if it is not on PATH -- the graph's environment carries
 # it (requirements.lock pins vulture 2.16), on PATH for the graph's lints.
 set -euo pipefail

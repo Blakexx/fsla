@@ -1,0 +1,6 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/measurement.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "measure/floors"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tests/unit/test_floor_gate.py"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/coverage.json::floor"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}

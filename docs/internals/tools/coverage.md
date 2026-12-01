@@ -14,13 +14,13 @@ met:
 |---|---|
 | `oracle` | a test grading the kernel against a reference per slot -- an fp64 oracle, or a bit-exact model of a discrete function (the liveness pass) |
 | `sanitizer` | a row of `tools/sanitize_oracle.py`'s family table, present, whose test launches the kernel |
-| `budget` | a budget line in the kernel's budget file (KERNEL_STANDARDS §19) |
+| `budget` | a budget line in the kernel's budget file (`docs/rules/kernels/development-order.md`) |
 | `phases` | a phase ledger the kernel books, and the test or tool that reads it (§22) |
-| `manifest` | the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation, `//:static_manifest` ([`sass_gate.md`](sass_gate.md#manifest): the kernel a presence of the declarations, so a refusal fails `//:library`); every perf-cell row takes it as an input and stores it beside its run manifests. Never owed |
+| `manifest` | the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation, `//:static_manifest` ([`sass_gate.md`](../../guides/ptxas-signatures.md): the kernel a presence of the declarations, so a refusal fails `//:library`); every perf-cell row takes it as an input and stores it beside its run manifests. Never owed |
 | `stamps` | the kernel's coarse marks behind the compile-time switch, `//:library_stamped` ([`../common/trace.md`](../common/trace.md)): its place in the stamped variant's clock gate (`STAMPED_KERNELS`, the source's kernels that stamp both launch edges and bind their rows), which requires both clocks in it; the shipped build's clock gate refuses any. Never owed |
-| `runs` | the kernel's PERF-CELL ROW, `//measure/floors:<row>.perf_run`: a `perf_run` of `measure/floors/BUILD.bazel`, its stamped and profiled runs' manifests on a central cell, the static manifests beside them, its stamped records read by warpline's readers ([`floor.md`](floor.md#the-runs)) |
-| `stored` | the row's sample STORED at its producing target's label and held by the pinned data, `@fsla//measure/floors:<row>.perf_run`, the record the floor gate reads ([`floor.md`](floor.md#the-stored-record)) |
-| `floor` | the kernel's floor gate on its perf cell, `//measure/floors:<name>_floor`: a `kernel_floor` of `measure/floors/BUILD.bazel` (§28, [`floor.md`](floor.md)), the run-time checkers over the stored record's run manifests |
+| `runs` | the kernel's PERF-CELL ROW, `//measure/floors:<row>.perf_run`: a `perf_run` of `measure/floors/BUILD.bazel`, its stamped and profiled runs' manifests on a central cell, the static manifests beside them, its stamped records read by warpline's readers ([`floor.md`](../../guides/floors.md#the-runs)) |
+| `stored` | the row's sample STORED at its producing target's label and held by the pinned data, `@fsla//measure/floors:<row>.perf_run`, the record the floor gate reads ([`floor.md`](../../guides/floors.md#the-stored-record)) |
+| `floor` | the kernel's floor gate on its perf cell, `//measure/floors:<name>_floor`: a `kernel_floor` of `measure/floors/BUILD.bazel` (§28, [`floor.md`](../../guides/floors.md)), the run-time checkers over the stored record's run manifests |
 
 A value is a POINTER (a file, or `file::test`, whose `def` must exist; a sanitizer row name; for `floor`, the gate's test,
 whose `kernel_floor(name = "<name>"` call must be in `measure/floors/BUILD.bazel`; for `runs` and `stored`, a row whose

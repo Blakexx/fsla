@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""THE GRAPH RUNS THE TOOLCHAIN, at the gate (KERNEL_STANDARDS#s14-graph; Blake, 2026-11-08: "every operation starts as a
+"""THE GRAPH RUNS THE TOOLCHAIN, at the gate (docs/rules/build/graph-only.md; Blake, 2026-11-08: "every operation starts as a
 bazel command, no old path survives"): a gate lint refuses these steps in tracked code, its allowlist naming the rule or
-the clause of KERNEL_STANDARDS#s14-graph for each.
+the clause of docs/rules/build/graph-only.md for each.
 
 The scan reads every tracked `*.py`, `*.sh`, `*.bzl`, `BUILD*` and script with a shebang (the hooks), and fails on a subprocess
 or shell step that runs
@@ -15,7 +15,7 @@ or shell step that runs
   compile would stage its files;
 
 unless `ALLOWLIST` holds an entry for it. There is no baseline: an entry is one call site (the file, the function it is in and
-the tool), and names what runs it -- the graph's rule whose action it is (`rule`), or the clause of KERNEL_STANDARDS#s14-graph that keeps it outside the
+the tool), and names what runs it -- the graph's rule whose action it is (`rule`), or the clause of docs/rules/build/graph-only.md that keeps it outside the
 graph (`clause`) -- with the words of that rule or clause quoted. An entry that matches no site fails too, so the list is the sites.
 
 A step is read from the syntax, never from the words: a Python call of `subprocess` (or `os.system`, `os.exec*`, `asyncio`'s
@@ -411,8 +411,8 @@ def rule(label: str, quote: str) -> tuple[str, str, str]:
 
 
 def clause(letter: str, quote: str) -> tuple[str, str, str]:
-    """An entry kept outside the graph by a clause of KERNEL_STANDARDS#s14-graph: its letter, and its words."""
-    return ("clause", f"docs/KERNEL_STANDARDS.md#s14-graph ({letter})", quote)
+    """An entry kept outside the graph by a clause of docs/rules/build/graph-only.md: its letter, and its words."""
+    return ("clause", f"docs/rules/build/graph-only.md ({letter})", quote)
 
 
 _CUDA_UNIT = rule("bazel/cuda.bzl `cuda_unit`, whose action is this script", "THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`)")
@@ -444,8 +444,8 @@ def judge(sites: list[Site], allowlist) -> list[str]:
     for site in sites:
         if site.key not in allowlist:
             problems.append(f"{site.path}:{site.line}: `{site.tool}` runs in `{site.where}` outside the graph: move it into a graph rule "
-                            f"(docs/KERNEL_STANDARDS.md#s14-graph) or, where a rule or a clause keeps it out, add an ALLOWLIST entry "
-                            f"citing the rule or the clause of docs/KERNEL_STANDARDS.md#s14-graph that keeps it out (tools/lint/graph_only.py)")
+                            f"(docs/rules/build/graph-only.md) or, where a rule or a clause keeps it out, add an ALLOWLIST entry "
+                            f"citing the rule or the clause of docs/rules/build/graph-only.md that keeps it out (tools/lint/graph_only.py)")
     seen = {site.key for site in sites}
     for key in allowlist:
         if key not in seen:

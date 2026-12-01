@@ -1,7 +1,7 @@
 # `carry/carry_kernel.cuh` — the carry's device code
 
 Mirrors `csrc/fsla/src/carry/carry_kernel.cuh`. THE CARRY'S SKELETON IN THE RULED FORM
-([`KERNEL_STANDARDS.md` section 19](../../KERNEL_STANDARDS.md#s19)): the CTA of
+([the rule section 19](../../rules/kernels/development-order.md)): the CTA of
 [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#the-cta) -- two fold warpgroups, the readout's
 warpgroup and the light supply's four warps -- composed through the carry's entry ([`carry_entry.md`](carry_entry.md)),
 with every tenant at its size, every edge at its barrier and every component at its real signature; what the roles share is

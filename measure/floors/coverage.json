@@ -7,4 +7,4 @@
   {"check": "waive", "kernel": ".*", "fields": "health/(lanes|roles|stamps)|launch/(cycles|ns|scopes)",
    "reason": "the bound is on launch/grid_ns, every CTA's launch at once (bazel/floor.bzl's FIGURE); the first scope's span and cycles and the record's size describe the run and price nothing"},
   {"check": "waive", "kernel": ".*", "fields": "window/.*|roles/.*",
-   "reason": "the timeline's period, shares and jitter describe the run: the floor prices the launch and the idle check reads the phases; no floor prices a phase's own time (KERNEL_STANDARDS #stepped: the timeline model is its own work)"}]}
+   "reason": "the timeline's period, shares and jitter describe the run: the floor prices the launch and the idle check reads the phases; no floor prices a phase's own time (docs/rules/kernels/measurement.md: the timeline model is its own work)"}]}

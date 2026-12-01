@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE FLOOR GATE (`bazel/floor.bzl`, docs/internals/tools/floor.md): `kernel_floor`'s arguments to warpline's bound action and test,
+"""THE FLOOR GATE (`bazel/floor.bzl`, docs/guides/floors.md): `kernel_floor`'s arguments to warpline's bound action and test,
 evaluated here as Bazel evaluates them (the macro file is Starlark that reads as Python once its `load` lines are dropped), over the
 central cells' facts; the work functions (`measure/floors/<name>_work.py`) on their cells; and the gate's verdicts on its own test's
 kernel, through warpline's floor and checkers with the floors' coverage (`measure/floors/coverage.json`): a stamped and a profiled

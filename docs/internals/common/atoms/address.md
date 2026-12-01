@@ -13,7 +13,7 @@ Mirrors `csrc/fsla/src/common/atoms/address.cuh`, a concern of the baseline oper
 - <a id="gather-wide"></a>`gather_wide(base, index, stride)`: a gathered row's address by its index, `base + index * stride` as one
   widening multiply-add (`mad.wide.u32`): the index and the stride 32 bits each, their product 64, so no plane bound beyond the
   32-bit index. ptxas splits it on sm_90a: a wide multiply and the 64-bit add (3 instructions), by a stride of 128 the two shifted
-  adds (2) ([`../../tools/budgets.md`](../../tools/budgets.md#prices)) -- the price of a 32-bit offset's multiply and
+  adds (2) ([`../../tools/budgets.md`](../../../guides/budgets.md)) -- the price of a 32-bit offset's multiply and
   `gather_ptr`'s add, without its bound. The base is asserted GLOBAL, as `gather_ptr`'s; its overload on a writable base gives a writable
   row (the carry's readout's output lines, [`../../carry/carry_read.md`](../../carry/carry_read.md#adds)). Its caller: the carry's supply
   ([`../../carry/carry_supply.md`](../../carry/carry_supply.md#copies)).

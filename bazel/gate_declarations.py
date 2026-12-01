@@ -11,12 +11,12 @@ finding and makes the one judgment; what is fsla's is what the declarations say:
 - each arm the build carries as a PRESENCE, its exact kernel pattern naming one function of its architecture's SASS (`exactly: 1`);
 - every kernel the source defines (`tools/kernels.py`) as a presence, its name naming a function (`at_least: 1`): a gate that cannot see a
   kernel has not gated it. A library of probes (`--probes`, an instrument's) owes none of them;
-- fsla's guidance a rule as the notes, printed after a refusal's fix (the `checker` section of `docs/rules.json`, `--rules`);
+- fsla's guidance a rule as the notes, printed after a refusal's fix (`bazel/checker_guidance.json`, `--rules`);
 - `strict`: a declaration that allows a count no function it names has is refused, so the declarations say only what is so.
 
-    gate_declarations.py --stated FILE [--file F]... --rules docs/rules.json [--probes] --out sm_90a=OUT [--out ...]
+    gate_declarations.py --stated FILE [--file F]... --rules bazel/checker_guidance.json [--probes] --out sm_90a=OUT [--out ...]
 
-Docs: docs/internals/tools/sass_gate.md#declarations.
+Docs: docs/guides/ptxas-signatures.md.
 """
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def source_pattern(name: str) -> str:
 
 def declarations(stated: dict, files: list[dict], rules: dict, probes: bool, source: list) -> dict[str, dict]:
     """Each architecture's declarations file (`stated`'s architectures: the build's), from the stated entries, the arm families'
-    files, the `checker` section of `docs/rules.json` and the source's kernels (none for `probes`)."""
+    files, `bazel/checker_guidance.json` and the source's kernels (none for `probes`)."""
     out = {arch: [{k: d[k] for k in _KEYS} for d in entries] for arch, entries in stated["architectures"].items()}
     arms: dict[str, list[dict]] = {arch: [] for arch in out}
     for data in files:
@@ -67,7 +67,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--stated", type=Path, required=True, help="the declarations beside the units, by architecture")
     ap.add_argument("--file", action="append", default=[], type=Path, help="an arm family's declarations (bazel/arm_emit.py)")
-    ap.add_argument("--rules", type=Path, required=True, help="docs/rules.json: its `checker` section's guidance are the notes")
+    ap.add_argument("--rules", type=Path, required=True, help="bazel/checker_guidance.json: its entries' guidance are the notes")
     ap.add_argument("--probes", action="store_true", help="a library of probes: no kernel of the source is owed")
     ap.add_argument("--out", action="append", default=[], required=True, metavar="ARCH=PATH",
                     help="where an architecture's file is written; one for each architecture of --stated")

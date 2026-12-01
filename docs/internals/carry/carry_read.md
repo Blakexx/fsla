@@ -30,7 +30,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   the same A -- the image's rows (`step_ra_rows`, 64 by `kN` by 16) and the den plane (`step_ra_n8`: column 0 the leaves' den) -- the first
   writing the sums whole. A a ring of two: each warp pipelines itself ([no ping-pong](../../architecture/hopper-carry.md#no-ping-pong)), the
   next k-step's A expanded under the step in flight after the wait that retires the one before; the loop rolled by pairs at fixed registers
-  (KERNEL_STANDARDS section 27.4), a one-step tile apart, the last pair's next A formed past the tile and unread (its loads inside the slot).
+  (`docs/guides/ilp.md`), a one-step tile apart, the last pair's next A formed past the tile and unread (its loads inside the slot).
 - <a id="adds"></a>THE ADDS (`read_adds`, the fp32 line): after the slot's last step, a reader's sums from registers at its output line --
   `num` fp32 `[B, T, H_r, d_v]` at the supply's reader row (32 bits, as the supply's), a `red.global.add.v2.f32` a (reader, 8-channel group), so a
   reader's four threads fill a 32-byte sector, and the den step's column a thread at `den` fp32 `[B, T, H_r]` (column 0 the den; the others'
@@ -44,7 +44,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   add costs the L2 by its lines as the `v2` does (`data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`), so it buys nothing there.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the form chosen once; a window behind the folds' image (`kImageReadyId`),
   its read tiles' slots in order, a slot released after its adds' places are read, the image after the window's last slot (`kImageReadId`).
-- <a id="access"></a>ITS SHARED ACCESSES (KERNEL_STANDARDS section 30.1): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the
+- <a id="access"></a>ITS SHARED ACCESSES (`docs/guides/bank-conflicts.md`): a staged load's lanes are 8 readers' rows (`g`) by the 4 `t`; at the
   288-byte pitch (72 words, 8 mod 32) rows `g` and `g + 4` would share banks at any order of the slot's rows (the 8 rows fall in 4 bank classes),
   so a READ SLOT'S ROWS ARE TURNED (`staged_turn`, [`carry_form.md`](carry_form.md#access)): row `m`'s 16-byte pieces exchanged in pairs where
   `m`'s bit 2 is set, the supply's copies and the readout's loads XORing their offsets alike. A load's 8 rows then sit on 16 banks: each staged
@@ -52,7 +52,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   level's bytes one word). The steps' B: 16 wavefronts the image's rows, 2 the den plane's, a k-step.
 - <a id="registers"></a>ITS REGISTERS: BUILT IN THE READOUT'S 80 with no spill (R0 to R76 at the deleted part harness's build,
   [`carry_entry.md`](carry_entry.md#prologue)): 36 sums (32 and the den step's 4), 8 of A, its readers' scales and biases, the tile's facts.
-- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (KERNEL_STANDARDS sections 19, 29; warp instructions): A K-STEP, WIDE about 48 --
+- <a id="budget"></a>ITS BUDGET. THE LINE STATED BEFORE CODE (`docs/rules/kernels/development-order.md`, 29; warp instructions): A K-STEP, WIDE about 48 --
   addresses 4, shared loads 6, the bytes' unpack 8, `IMAD` 8, `FFMA` 8, packs 4, the steps' edges about 10 (the fence, two steps, their
   descriptors' moves to uniform registers, the commit, the wait, the descriptors' adds); NARROW about 40 (addresses 6, loads 4, no unpack). A SLOT
   about 95: its wait, word and release about 10, its readers' scales 8, the unread expansion about 35, the adds about 32 (two places, two rows'
@@ -61,11 +61,11 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   against about 40 tensor cycles.
   PRICED FROM ITS SASS (the deleted part harness's build, a loop body by pairs of k-steps): A K-STEP ABOUT 56 (wide: 6 shared loads, 8 unpacks, 8 `IMAD`,
   8 `FFMA`, 4 packs, the rows' turns, the steps' edges and their descriptors on the uniform path) and 48 (narrow: 4 loads, no unpack); THE
-  LINES RESTATED with their cause (the turns: an XOR an address, about 4 a k-step, [`budgets.md`](../tools/budgets.md#prices)) 52 and 44,
+  LINES RESTATED with their cause (the turns: an XOR an address, about 4 a k-step, [`budgets.md`](../../guides/budgets.md)) 52 and 44,
   1.07 and 1.08 times. A SLOT ABOUT 155 -- its head about 57 (the wait, the word, the scales, the first expansion), its adds about 57 (18
   vector and den adds, a row's lines about 13, the row groups' votes), its loop's tail 12, and the unread expansion about 28 -- against its line
   of 95, 1.6 times; THE LINE RESTATED with its causes (section 32.2: a reader's two output lines about 13 a row against the line's 5; the row
-  groups' votes; the head's addresses and turns, [`budgets.md`](../tools/budgets.md#prices)) ABOUT 131, 1.18 times. At the design plan
+  groups' votes; the head's addresses and turns, [`budgets.md`](../../guides/budgets.md)) ABOUT 131, 1.18 times. At the design plan
   (8 k-steps a slot) a slot's share is about 19 instructions a k-step. ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate). THE DEN'S ADDS, BOTH FORMS PRICED: every thread of a reader's four adds
   its den step's column (three of them exact zeros) at the reader's den word, one instruction a row group. The add predicated on `t == 0`
   (`red_global_add_f32_if`, one `@p RED` in its assembly) compiles to a branch around the add inside a convergence region of its own (the

@@ -7,7 +7,7 @@ checker's rules (`mma.sync` read as steps of kind `sync`), and their cases on th
 is the declarations: the ones beside the kernels (the checker's form, `kernel` regex, `rule`, `allow`, `reason`), each arm and each
 source kernel as a presence, the notes, strict; the probes' are stated here.
 
-See KERNEL_STANDARDS §20, §29; docs/internals/tools/sass_gate.md.
+See docs/guides/ptxas-signatures.md, §29; docs/guides/ptxas-signatures.md.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ import kernels  # noqa: E402
 
 #: the probe, compiled by the graph's CUDA rule (tests/BUILD.bazel's `sass_gate_probe`): its one cubin
 PROBE = ROOT / "tests" / "_objs" / "sass_gate_probe" / "sass_gate_probe.pic.o"
-RULES = json.loads((ROOT / "docs" / "rules.json").read_text())
+RULES = json.loads((ROOT / "bazel" / "checker_guidance.json").read_text())
 
 
 @pytest.fixture(scope="module")
@@ -89,7 +89,7 @@ def test_the_gate_passes_the_clean_kernel_and_refuses_local_memory(cubin, tmp_pa
     assert counts(manifest, "local_probe")["stack_memory"] > 0
     assert {r for k, r in refused(text) if k == "local_probe"} == {"stack_memory"}
     assert "local_probe(float *, const int *): stack_memory: 2048 found, 0 declared (undeclared)" in text and "fix:" in text
-    #: fsla's note on the rule, the `checker` section of docs/rules.json, printed after the checker's fix
+    #: fsla's note on the rule, bazel/checker_guidance.json, printed after the checker's fix
     assert f"  note: {RULES['checker']['stack_memory']['guidance']}" in text
 
 
@@ -114,7 +114,7 @@ def test_a_slow_path_call_is_not_refused(cubin, tmp_path):
 
 
 def test_a_declaration_permits_the_step_signature_it_names(cubin, tmp_path):
-    """A probe keeps a step signature on purpose where its declaration names it (docs/internals/tools/sass_gate.md#probes): the
+    """A probe keeps a step signature on purpose where its declaration names it (docs/guides/ptxas-signatures.md): the
     conversion probe is clean, the global-memory probe, undeclared, stays refused, and the permit, shown, is no strict refusal."""
     _, text, _ = check(cubin, tmp_path, written(cubin, declare("step_xu_probe", "step_conversion", checked.PERMIT)))
     found = refused(text)

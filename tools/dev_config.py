@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DEV CONFIG (KERNEL_STANDARDS §23): every value that depends on the machine, read from one directory.
+"""THE DEV CONFIG (docs/rules/structure/self-contained.md): every value that depends on the machine, read from one directory.
 
 The directory is `~/.config/fsla/`, or the directory `FSLA_DEV_CONFIG` names (a test). It holds one JSON
 file a section; every file and every key is declared in `SCHEMA` below with its type, default and meaning, and

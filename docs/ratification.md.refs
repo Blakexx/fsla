@@ -7,8 +7,8 @@
 {"pinned_at": "77e36089b01f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/build_stamp.cu"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "csrc/third_party"}
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
-{"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "30c5298be6006e3e", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "e75e3e97ffbdd754", "target": "docs/build-graph.md#arms"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "ed6bdc2dca25086b", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8f6511f10308972d", "target": "docs/build.md#wheels"}
 {"pinned_at": "77e36089b01f", "reviewed": true, "sha256": "", "target": "docs/internals/common/arm_switch.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "d95827705a80aedd", "target": "docs/internals/common/hardware.md#builds"}

@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A LIBRARY KERNEL'S PERF-CELL RUNS THROUGH WARPLINE (docs/internals/tools/floor.md#the-runs): one arm's launch on a central
+"""A LIBRARY KERNEL'S PERF-CELL RUNS THROUGH WARPLINE (docs/guides/floors.md#the-runs): one arm's launch on a central
 cell, run by `warpline run` profiled (the shipped build) and stamped (its stamped variant, timed beside the shipped build in the
 same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s `runs`)
 judges.
@@ -11,7 +11,7 @@ judges.
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
-A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): `sample`, the device action routed by
+A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `sample`, the device action routed by
 its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
 the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the runs as a SAMPLE DIRECTORY
 (fsla-devtools' `store_step`), which the store step stores: its parts the runs' files and THE STATIC MANIFESTS of both builds

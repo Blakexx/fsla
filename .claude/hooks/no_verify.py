@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse a git command that routes around the commit hooks (KERNEL_STANDARDS `#no-verify`: a commit bypasses the hooks
+"""Refuse a git command that routes around the commit hooks (a commit bypasses the hooks
 only with an explicit per-commit authorization; red hooks are fixed, never routed around): `git commit` or `git push`
 with `--no-verify`, `git commit` with `-n` (alone or in a cluster such as `-nm`), and any `git -c core.hooksPath=...`.
 Override: `NO_VERIFY_AUTHORIZED=<the owner's words>` in the command. Fired by the repo's dispatcher
@@ -107,7 +107,7 @@ if not OVERRIDE.search(command) and (why := problem(command)):
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason": (
-            f"A commit never bypasses the hooks (KERNEL_STANDARDS section 18 addendum, `#no-verify`): {why}. A red hook "
+            f"A commit never bypasses the hooks: {why}. A red hook "
             "is fixed -- the hook, or the tree -- never routed around; run the failing check (`bazel test //:gate`), read "
             "it and fix what it names. Only the owner's explicit, per-commit authorization naming the pre-existing "
             "failure and the stage that fixes it allows a bypass: put `NO_VERIFY_AUTHORIZED=<the owner's words>` in the "

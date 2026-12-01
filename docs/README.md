@@ -1,25 +1,15 @@
 # The documents
 
-One owner per topic: a fact is stated on the page that owns it and linked from everywhere else. The docs are current
-truth; what was removed, and why, is in commit messages.
+Docs are three kinds, and a fact is stated once, by the doc that owns it:
 
-| page | owns |
-|---|---|
-| [`ESSENTIALS.md`](ESSENTIALS.md) | the post-compaction pointer card: the laws to read before acting, what exists by action, the instruments |
-| [`CONSTITUTION.md`](CONSTITUTION.md) | the owner's standing rulings, above every law |
-| [`KERNEL_STANDARDS.md`](KERNEL_STANDARDS.md) | the laws: rule, why, enforcement, evidence |
-| [`rules.json`](rules.json) | the rules table: every rule of the two documents above, with the mechanism that enforces it and what that mechanism leaves unchecked ([`internals/tools/lint.md`](internals/tools/lint.md#rules-table)) |
-| [`ARCHITECTURE.md`](ARCHITECTURE.md) | what the family computes, the leaf lattice, the state format, the carve, each kernel, the launch policy, portability, and the index from mechanism to page |
-| [`architecture/`](architecture/README.md) | the permanent decisions and their arguments: the self-masking theorem, the affine recurrence, the factored representation, fp32 accumulation, closed-world codegen, the guarantee/choice/preference taxonomy |
-| [`api.md`](api.md) | the public surface and its envelope: `fsla.prefill`, `fsla.decode_step`, the bundle, the routing and producer, decay, the layer |
-| [`build.md`](build.md) | building: what the build checks, iteration subsets, the arm lists, a kernel's identity, fatbin compression, the stable ABI, the wheels |
-| [`build-graph.md`](build-graph.md) | the build graph: Bazel through its front door (the machine's caches, the build's limit; each action's worker holding its locks), the environment's layers, the graph's rules |
-| [`ratification.md`](ratification.md) | the closed world (the declared targets and the per-build gates), the census, the closed-world rules |
-| [`support.md`](support.md) | the contract, kernel by kernel: every run-time context each kernel accepts, a fact a column (generated; the README's table is its summary) |
-| [`testing.md`](testing.md) | the test tiers, the oracle and its dual run, per-slot tolerance, the gates, running the suite, the GPU lock, the sanitizer lane |
-| [`measurement.md`](measurement.md) | the measurement method, its preconditions, the levels, the stopwatch, the verdict, the record, the declared build |
-| [`setup.md`](setup.md) | setting up a machine and a worktree |
-| [`bringup.md`](bringup.md) | bringing up a new architecture or toolkit |
-| [`provenance.md`](provenance.md) | where the code came from and the related repositories |
-| [`open-work.md`](open-work.md) | what is knowingly unfinished |
-| [`internals/`](internals/README.md) | the per-source mirror: one page a source file under `csrc/fsla/src/` and the Python modules named there, each explaining why and how pieces connect; the tools' pages under `internals/tools/` |
+- [`rules/`](rules/) -- what every change in a rule's paths must do: one file a rule, by area, its front matter naming the
+  paths it applies to and what enforces it. The edit hook shows an agent every rule and spec whose paths an edit touches.
+- [`guides/`](guides/) -- how to do a thing properly, and the facts it rests on.
+- the design and the interface, by topic: [`CONSTITUTION.md`](CONSTITUTION.md) (the owner's standing rulings),
+  [`ARCHITECTURE.md`](ARCHITECTURE.md), [`architecture/`](architecture/README.md), [`api.md`](api.md),
+  [`build.md`](build.md), [`build-graph.md`](build-graph.md), [`ratification.md`](ratification.md),
+  [`support.md`](support.md) (generated), [`testing.md`](testing.md), [`measurement.md`](measurement.md),
+  [`setup.md`](setup.md), [`bringup.md`](bringup.md), [`provenance.md`](provenance.md), [`open-work.md`](open-work.md)
+  and the per-source pages under [`internals/`](internals/README.md).
+
+What was removed, and why, is in commit messages.

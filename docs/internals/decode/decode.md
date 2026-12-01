@@ -103,7 +103,7 @@ positions from its claimed word in blocks, each a block ahead of its use ([`deco
 Each take of a shared counter inside the visits (the ticket, the takes, the join) is one warp's: its first lane's
 increment (the warp's other lanes add 0 or are predicated off). A grid under its visits ends by the exit count: every
 thread of a CTA fences its own writes (a fence orders only the fencing thread's,
-[`KERNEL_STANDARDS.md#s12`](../../KERNEL_STANDARDS.md#s12)), the CTA meets at a barrier, and then thread 0 takes the exit
+[`docs/rules/kernels/warp-collectives.md`](../../rules/kernels/warp-collectives.md)), the CTA meets at a barrier, and then thread 0 takes the exit
 count; the last CTA out (the count reaches `ctas`) resets the cursor and the count. A grid of one wave of its visits
 touches neither, so no `memset` stands between two steps either way and the step is capturable ([`#capture`](#capture)).
 The fences are acquire-release at the GPU's scope (`ops::device_fence`, `fence.acq_rel.gpu`): each orders its thread's

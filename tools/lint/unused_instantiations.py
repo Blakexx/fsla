@@ -12,7 +12,7 @@ SCOPE IS `__global__` ONLY, NOT `__device__` -- MEASURED, not assumed. The manif
 inlined into every kernel that calls it; it has NO standalone symbol in a report regardless of whether it is used.
 Checking `__device__` templates the same way as `__global__` ones was tried first and produced 65 findings out of 81
 candidates, essentially all of them live, frequently-called helpers this codebase already declares as "wrapped once, call
-sites use the wrapper" (KERNEL_STANDARDS §3) -- a false-positive rate that would have made a deletion pass remove
+sites use the wrapper" (docs/guides/memory-layout.md) -- a false-positive rate that would have made a deletion pass remove
 load-bearing code. `__device__` templates are reported SEPARATELY below, explicitly marked NOT CHECKED, rather than
 silently flagged as unused. A real `__device__` liveness check needs a symbol dump off the actual `.cubin`
 (`cuobjdump --dump-elf`, filtered to STT_FUNC entries, which DOES preserve non-inlined `__device__` symbols)

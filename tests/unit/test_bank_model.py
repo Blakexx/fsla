@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The bank model's wavefront counts on patterns whose cost the hardware fixes (KERNEL_STANDARDS section 30)."""
+"""The bank model's wavefront counts on patterns whose cost the hardware fixes (docs/guides/bank-conflicts.md)."""
 from __future__ import annotations
 
 import sys

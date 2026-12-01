@@ -2,7 +2,7 @@ id: leader-only-fence
 language: cpp
 severity: error
 message: >-
-  KERNEL_STANDARDS.md §12: a fence orders only the FENCING THREAD's own
+  docs/rules/kernels/warp-collectives.md: a fence orders only the FENCING THREAD's own
   accesses. Gating `__threadfence`/`__threadfence_block`/`__threadfence_system`
   behind a single-lane predicate (`if (lane == 0) { ...; __threadfence(); }`)
   leaves every OTHER lane's writes unordered ("seven of eight

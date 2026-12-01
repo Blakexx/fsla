@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "245b8b19885b38a1", "target": "docs/guides/ptxas-signatures.md#a-branch-inside-a-step"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/instruction-budget.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/mma.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/lint/burst_tier.py"}

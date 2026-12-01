@@ -1,7 +1,7 @@
 # The constitution
 
 Blake's standing rulings: stable, changed only by Blake, and above every law. The laws -- the coordinator's procedural
-and incident-derived rules -- are `docs/KERNEL_STANDARDS.md`; a law never contradicts a rule here. Each rule is stated
+and incident-derived rules -- are `docs/rules/`; a law never contradicts a rule here. Each rule is stated
 once, with every amendment folded in; the numbers are permanent, so a citation never breaks.
 
 <a id="principles"></a>
@@ -58,7 +58,7 @@ once, with every amendment folded in; the numbers are permanent, so a citation n
   is built bottom-up in its final form -- final mechanisms, the pipelined structure from the skeleton -- never as a
   prototype to be fixed later.
 - THE ANCESTRAL-CODE STANDARD: code and docs are written for the reader a decade out.
-- PORTABILITY: the repository references only itself (`docs/KERNEL_STANDARDS.md#s17`).
+- PORTABILITY: the repository references only itself (`docs/rules/structure/self-contained.md`).
 - ONE ATOMIC PRODUCT: the repository in published form is one self-contained kernel product, gated holistically at its
   current state; every test lives in one of three tiers, `tests/unit`, `tests/integration`, `tests/oracle`
   (`docs/testing.md`), plus `measure/`; no per-campaign test directories, and no campaign names in the tree -- names

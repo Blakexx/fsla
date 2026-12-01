@@ -1,0 +1,7 @@
+{"python": "3.11"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/floors.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/measuring.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "6225c616b9975d17", "target": "docs/guides/registers.md#budgeted-per-phase"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/instruction-budget.md"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "tools/region_ledger.py"}

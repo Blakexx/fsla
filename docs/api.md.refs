@@ -15,7 +15,7 @@
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "9325756b78c4e7d9", "target": "docs/api.md#tile-major"}
 {"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "8e48cc0d2846886c", "target": "docs/api.md#training"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "23ab233610c35f13", "target": "docs/api.md#values"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "389aef46123b7237", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "d96ea2439764d74d", "target": "docs/architecture/hopper-carry.md#the-scales-the-den-and-the-outputs-line"}
 {"pinned_at": "b387b4c47292", "reviewed": true, "sha256": "c35214d9ff37de27", "target": "docs/architecture/precision.md#quality"}

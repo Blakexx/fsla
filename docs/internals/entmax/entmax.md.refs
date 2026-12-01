@@ -11,7 +11,7 @@
 {"pinned_at": "785f354f7f10", "reviewed": true, "sha256": "7aee9bc89f24b44c", "target": "csrc/fsla/src/entmax/entmax.cuh::logical_warp_mask"}
 {"pinned_at": "785f354f7f10", "reviewed": true, "sha256": "b0f1afbf507286d2", "target": "csrc/fsla/src/entmax/entmax.cuh::store_value"}
 {"pinned_at": "9fc11ba60093", "reviewed": true, "sha256": "374de224e9bd6dfd", "target": "csrc/fsla/src/entmax/entmax.cuh::threshold"}
-{"pinned_at": "07d120f28493", "reviewed": true, "sha256": "b981668d705cdbcd", "target": "docs/build-graph.md#arms"}
+{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "e75e3e97ffbdd754", "target": "docs/build-graph.md#arms"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/arm_switch.md"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/entmax_launch.md"}
 {"pinned_at": "7e66b29136d6", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}

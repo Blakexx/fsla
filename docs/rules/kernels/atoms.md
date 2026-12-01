@@ -1,0 +1,16 @@
+---
+id: kernels/atoms
+rule: Each primitive is wrapped once, in its concern's atom under common/atoms/, one primitive a job; call sites use the wrapper.
+applies-to:
+  - "csrc/fsla/src/**"
+enforced-by: //tools/lint:primitives_census; review: a kernel-local copy of a primitive
+---
+An atom's contract is what the algorithm needs, never what an instruction does.
+
+## Good
+
+A matrix load through common/atoms/copy.cuh's wrapper at every call site.
+
+## Bad
+
+A kernel defines its own `ldmatrix` wrapper beside the atom's, or two atoms both issue the same fence.

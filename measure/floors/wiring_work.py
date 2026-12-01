@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The floor gate's own test kernel's work function (bazel/floor.bzl's `kernel_floor`, docs/internals/tools/floor.md#its-own-test):
+"""The floor gate's own test kernel's work function (bazel/floor.bzl's `kernel_floor`, docs/guides/floors.md):
 a kernel of one role that reads 1 MiB from HBM a token of its cell, no kernel of the tree's."""
 from __future__ import annotations
 

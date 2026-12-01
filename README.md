@@ -166,7 +166,7 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (what is computed and what is built),
 [`docs/api.md`](docs/api.md), [`docs/open-work.md`](docs/open-work.md), and
 [`docs/measurement.md`](docs/measurement.md) for how anything here is measured. A contribution that changes a kernel
-starts from [`docs/KERNEL_STANDARDS.md`](docs/KERNEL_STANDARDS.md) and warpline's hardware facts.
+starts from [the rules](docs/rules/kernels/process.md) and warpline's hardware facts.
 
 ## Related repositories
 

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Refuse a Bash command that waits by polling (KERNEL_STANDARDS section 14, `#s14`, and its exit-marker addendum,
-`#s14-addendum`): a shell loop (`until`, `while`, `for`) whose text sleeps, lists processes or probes a pid, a `watch`
+"""Refuse a Bash command that waits by polling (a long build runs in the background with an exit marker,
+and the agent ends its turn): a shell loop (`until`, `while`, `for`) whose text sleeps, lists processes or probes a pid, a `watch`
 over such a command, and a bare `sleep` of 30 s or more. The wait the addendum allows is a bounded timer with early
 exit, `timeout <=600 tail --pid=$PID -f /dev/null`, after which the agent reads the exit marker. A sleep under 30 s
 outside a loop is allowed. Override: `POLL_OVERRIDE=<why>` in the command, the stated reason
-KERNEL_STANDARDS section 14 allows (Blake, 2026-11-17). Fired by the repo's dispatcher
+the rule allows (Blake, 2026-11-17). Fired by the repo's dispatcher
 (`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/dev.md#action-hooks."""
 import json
 import re
@@ -71,7 +71,7 @@ if not OVERRIDE.search(command) and (why := problem(command)):
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
         "permissionDecisionReason": (
-            f"Never wait by polling (KERNEL_STANDARDS section 14): {why}. A long build runs as a BACKGROUND task "
+            f"Never wait by polling: {why}. A long build runs as a BACKGROUND task "
             "that records its pid and appends an exit marker (`echo BUILD_EXIT=$? >> log`) as its last step; end the "
             "turn and the harness re-invokes you with the exit status. If you must wait inside a turn, use the "
             "bounded timer with early exit, `timeout 600 tail --pid=$PID -f /dev/null` (ten minutes at most), then "
