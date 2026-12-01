@@ -48,8 +48,8 @@ records each stated line against its measured count.
 ## Prices
 
 SASS instructions per use, sm_86 (ampere branch, unreproducible here) (ptxas of the pinned toolkit), with where each was read. A price is the instructions
-the warp issues; a rate (cycles) belongs to `measure/rates.json` and its records (the rates it holds:
-[hardware.md](../common/hardware.md#shared)), and a profiled run collects each pipe's measured
+the warp issues; a rate (cycles) is a card's, warpline's H100 card's rows and costs (the shared-memory port's cycles of a
+load, a global reduction's, a warpgroup MMA's step: [hardware.md](../common/hardware.md#layers)), and a profiled run collects each pipe's measured
 busy share (warpline's standard counters).
 
 | primitive | price | read in |
@@ -99,7 +99,7 @@ busy share (warpline's standard counters).
 
 The cheapest known form for each recurring job, what it costs and where that was measured. A budget line names the
 form it uses, or why it departs (KERNEL_STANDARDS §29.15); a form found cheaper replaces its row in the commit that
-measures it. Pipe cycles are an SM's, from `measure/rates.json` and its records ([hardware.md](../common/hardware.md#sources)).
+measures it. Pipe cycles are an SM's, from warpline's H100 card ([hardware.md](../common/hardware.md#sources)).
 
 | job | the form | its cost | measured in |
 |---|---|---|---|

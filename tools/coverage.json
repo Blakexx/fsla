@@ -181,7 +181,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:produce.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work is declared (measure/floors/produce.work.json, warpline's floor 145.8 us at the cell) but no work function prices the cell's counters: its row `//measure/floors:produce.perf_run` takes warpline's standard counters on layer-alt-entmax1.5-256x256-T65536-h4, then its `kernel_floor` (row produce)"
+    "owed": "its work is declared (measure/floors/produce.work.json, warpline's floor 135.4 us at the cell, at warpline's H100 card) but no work function prices the cell's counters: its row `//measure/floors:produce.perf_run` takes warpline's standard counters on layer-alt-entmax1.5-256x256-T65536-h4, then its `kernel_floor` (row produce)"
    }
   },
   "sm_clock_kernel": {

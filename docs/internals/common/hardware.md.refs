@@ -1,17 +1,10 @@
 {"python": "3.11"}
-{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json"}
-{"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/stream_rate.run/20261129T185712Z-984056-f4230be8/output.json"}
 {"pinned_at": "28a71d16a5ab", "reviewed": true, "sha256": "75ae3bffa09c82b1", "target": "docs/CONSTITUTION.md#r17"}
-{"pinned_at": "dd5c183e25f7", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "69d459fe0e9d77b3", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_caps.md"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
 {"pinned_at": "4fccefb736db", "reviewed": true, "sha256": "", "target": "docs/internals/common/window.md"}
-{"pinned_at": "33c38683517c", "reviewed": true, "sha256": "4b9072a561853959", "target": "docs/internals/hardware/registry.md#architectures"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "e2ed9d5bdd364417", "target": "docs/internals/hardware/registry.md#architectures"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "5d4c42f4c9374436", "target": "measure/data.py::cited_record"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.py"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "5bd1bb1d35deffd8", "target": "measure/rates.py::slugify_gpu"}
-{"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "tools/lint/lint_standards.py"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/test_desk.py"}
+{"pinned_at": "29175763c50c", "reviewed": true, "sha256": "", "target": "measure/floors/carry_rates.json"}

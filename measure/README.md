@@ -34,7 +34,7 @@ device action, each stored by `bazel build` through the store step (docs/measure
 **THE RECORDS.** A KERNEL_STANDARDS rule about the machine cites a warpline fact or a stored record, a sample's output by its
 path in the data repository; the experiments whose records lie under `records/fsla/measure/lab/` are deleted,
 their records the evidence. `measure/data.py` finds the pinned data repository every reader takes the records from, its root
-handed in by the graph (`FSLA_DATA`), and reads a citation (`cited_record`).
+handed in by the graph (`FSLA_DATA`).
 
 **`measure/` — the library.** `subjects.py` is the roster: one lean callable per
 kernel this line carries, each taking a registry cell and returning the launch to time,

@@ -71,7 +71,7 @@ architecture, the `Caps` fields a kernel source reads, the family and the build'
 (`registry.built`, with `cc_of`, `arch_of`, `device_arch` and `builds_header`, which the build's flags, the SASS tools and the record read); an architecture no part
 states is neither built nor tabulated, and adding one is adding a device part ([`../../bringup.md`](../../bringup.md)). The environment repository that computes the built architectures watches the registry's modules and
 the device-parts directory as a tree, so a device part added or changed is a new set of built architectures (`MODULE.bazel`). THE ARCHITECTURE'S OWN FACTS ARE WARPLINE'S: `cc`, `regs_per_sm`, `smem_per_sm`, `smem_per_cta_optin` and `max_threads_per_sm` are stated once, in the pinned warpline's hardware facts (`warpline/facts/architectures/sm_90.json`, `@warpline//:facts_files`, docs/facts.md of that module), and the device part writes each as `{"from": "warpline.facts"}`: `registry.part` reads its value and its citation from the file of the architecture its `arch` names (a feature suffix dropped), `registry.warpline_facts_dir` finds the directory (`FSLA_WARPLINE_PYTHON`, a test tier's `warpline+` runfiles, or the execution root where the `//hardware:registry` filegroup stages the files), and a fact the architecture's file does not state is refused. The part states the rest itself: the SM-count range of the products it admits, the tensor kinds and the instruction capabilities. The window is the prefill matcher's, not a fact of a part
-([`../common/window.md`](../common/window.md)). The measured rates and the products are measurement inputs, `measure/rates.json`.
+([`../common/window.md`](../common/window.md)). A card's measured rates and costs are measurement inputs, warpline's card files ([`../common/hardware.md`](../common/hardware.md#layers)).
 
 MIG and MPS register no context: neither is documented to report a slice's own SM count, L2 share or shared memory, so a context for them waits
 for a measurement on a real slice and until then the run time refuses them.
@@ -87,7 +87,7 @@ A device enters the contract by a REVIEWED part, in four steps (the reviewer als
    tree: the device's facts are warpline's (its hardware facts, `@warpline//:facts`), and a probe that checks a card's reported
    facts against them is warpline's to build (owed). The `<id>` is the compute capability and the
    driver's name (`cc900_nvidia_h100_80gb_hbm3`); the PCI slot the driver reports (`pciDeviceID` is the slot, not the product id) is the machine's, so it is not in the key.
-2. REVIEW THE CANDIDATE. Each value cites its source (`measured_by`, a stored record); `tensor` is the MMA kinds of `measure/rates.json`'s architecture of the same compute capability and `instructions` the registry's device part of it
+2. REVIEW THE CANDIDATE. Each value cites its source (`measured_by`, a stored record); `tensor` and `instructions` are the registry's device part of the same compute capability's
    (`documented_by`), and each is left out, named in `unestablished`, when there is none: the reviewer supplies them from a stored record or a document. MIG and MPS
    slices are not admitted (see above).
 3. COMMIT THE PART: rename `<id>.candidate.json` to `<id>.json` (`hardware/parts/device/`), add to each kernel that serves the device a descriptor composing it with that kernel's parts, and commit. THE REGISTRY REFUSES

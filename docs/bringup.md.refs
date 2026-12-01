@@ -6,5 +6,4 @@
 {"pinned_at": "33c38683517c", "reviewed": true, "sha256": "564d2b3049fbdbd1", "target": "docs/internals/hardware/registry.md#candidate"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "", "target": "docs/internals/tools/toolchains.md"}
 {"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}
-{"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
 {"pinned_at": "7aba902e9537", "reviewed": true, "sha256": "", "target": "tests/unit/test_cuda_toolkit_pin.py"}

@@ -22,15 +22,17 @@ changes in one function. Its source is RULED (2026-11-29, Blake: "if we want war
 use, thats fine, it should be done in a correct, generic way that is decoupled from its existing moduels that they, and generic consumers
 just use. then its fine for us to use those in our descriptor system"): warpline's public facts module, which fsla's hardware descriptor
 reads. NOT BUILT: the descriptor carries no rates yet, so the accessor returns the desk's numbers as literals, the H100 80GB HBM3's --
-the window from `window_of_cc` (no copy of its own); from warpline's card rows the SM count, the clock (2.04 GHz), the issue rate (3.18056 warp instructions a cycle), the HBM read row and
-the four `l2.shared` rows; from the stored records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
-32.009 cycles, `data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json`, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`), the shared-memory port's 128
-bytes a cycle, a landed 128-byte line (0.257304, a `cp.async.cg` line) and an L2-hit sector (1.183222 / 4, an `ld.global.cg` line's
-quarter), both the H100's record `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` (
-as the desk's `LAND` and `LDG_SECTOR_LOW`), an L2-hit line (1.0, ESTIMATED; the same record's `ld.global.cg` line is 1.18), a `stmatrix` wavefront (1.0)
-and a byte of output adds (19.2 / 256, `data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`). The same record prices a `cp.async.ca` line of 16 bytes a lane at
-1.25 (`land_ca_line`, [the supply's landing](#supply)); the supply's `ca` copies are 4 and 8 bytes a lane, priced at it, ESTIMATED: their rows are the narrow forms of that record's experiment, never run. The `stmatrix` wavefront's 1.0 is the H100's 16-byte-a-lane `st.shared.v4` (1.00 a
-wavefront, the same record); `stmatrix` itself has no row there.
+the window from `window_of_cc` (no copy of its own), and every rate warpline's H100 card's (`h100-80gb-hbm3`, its probe's
+run): its SM count and clock (1.995 GHz), the issue rate (3.18056 warp instructions a cycle), the HBM read row and the
+four `l2.shared` rows; the step a channel share (the step's N 8 / 16 / 32: the `wgmma.step` costs, 18, 20 and 24 cycles;
+64: the `tensor m64n64k16 bf16.f32` row, 4 / 0.124998 = 32.0 cycles), the shared-memory port's 128 bytes a cycle (the
+architecture's banks), a landed 128-byte line (0.289461, the `shared.port` cost of `cp.async.cg`) and an L2-hit sector
+(1.19355 / 4, `ld.global.cg`'s, a line's quarter), an L2-hit line (1.0, ESTIMATED), a `stmatrix` wavefront (1.0: the
+card's `shared.write` row, 128 bytes a cycle; `stmatrix` itself has no row), a byte of output adds (11.4108 / 128, the
+`global.reduce` cost of `red.global.add.v2.f32` into a CTA's own lines) and a `cp.async.ca` line of 16 bytes a lane
+(1.32557, `land_ca_line`, [the supply's landing](#supply)); the supply's `ca` copies are 4 and 8 bytes a lane, priced at
+it, ESTIMATED. `measure/floors/carry_model/test_desk.py` holds that the desk reads each from the card, and
+`test_carry_work.py` that these literals are the desk's.
 
 ## <a id="cell"></a>The cell and the arm
 

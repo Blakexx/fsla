@@ -71,23 +71,23 @@ struct CarryRates {
 
 //: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/internals/common/plan/carry_work.md#rates
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
-  return CarryRates{2.04,
+  return CarryRates{1.995,
                     132,
                     kCarryCardWindow,
-                    {18.0, 20.0, 24.0, 384.11148 / 12},
+                    {18.0, 20.0, 24.0, 4 / 0.124998},
                     128.0,
-                    0.257304,
-                    1.183222 / 4,
+                    0.289461,
+                    1.19355 / 4,
                     1.0,
                     1.0,
                     3.18056,
-                    19.2 / 256,
-                    12.4152,
-                    1.9634,
+                    11.4108 / 128,
+                    12.1537,
+                    1.9609,
                     {131072, 1048576, 4194304, 16777216},
-                    {62.2725, 48.268, 44.559, 50.536},
-                    {1.9065, 1.9452, 1.9487, 1.9545},
-                    1.246808};
+                    {62.0473, 47.8934, 45.3311, 48.708},
+                    {1.9126, 1.9416, 1.9557, 1.9542},
+                    1.32557};
 }
 
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division

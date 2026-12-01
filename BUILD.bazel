@@ -319,8 +319,6 @@ tree_test(
     #: warpline's hardware facts: the registry's device parts read their architecture's facts from them (`hardware/registry.py`)
     data = [":tree", "@warpline//:facts_files"],
     git = True,
-    #: the rates' check reads the stored records the measured rates name, in the pinned data
-    repos = {"@fsla_data//:records": "FSLA_DATA"},
 )
 
 #: THE GRAPH RUNS THE TOOLCHAIN (KERNEL_STANDARDS#s14-graph): no tracked code runs a toolkit tool, a build tool, an install or a

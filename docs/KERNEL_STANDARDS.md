@@ -20,9 +20,9 @@ gates; every GPU test and every measurement runs on a rented H100.
 - `[COMPILER]`: what ptxas does to a source pattern. Each was measured on sm_86 under CUDA 13.0, by a lab of the
   branch `ampere` where it names one this tree does not hold; it stands here as the default shape of the code, and its
   re-check on sm_90a is owed (§26.1) -- on the instruction this line issues, where it was measured around `mma.sync`.
-- `[MACHINE]`: what a card's pipes cost, and the form that cost forces. A card's rates are its rows of the hardware
-  table, each citing its stored record: a number quoted beside a rule here is the measurement the rule was drawn from,
-  and the row is the rate. A rule drawn from them holds for the family it was measured on, and gives way on another
+- `[MACHINE]`: what a card's pipes cost, and the form that cost forces. A card's rates and costs are warpline's
+  hardware facts (its card's file), each measured by warpline's probe on the card: a number quoted beside a rule here is the
+  measurement the rule was drawn from, and the card's row is the rate. A rule drawn from them holds for the family it was measured on, and gives way on another
   family to that family's own measured row (Blake, 2026-11-13). Every `[MACHINE]` rule here is hopper's, measured on an H100
   as its measurements run; the ampere family's are the branch's.
 
@@ -42,7 +42,7 @@ resolve and, through the ratchet (`//:ratchet_rules_owed`), a new `owed` row
 schedules. These land with the first of them, each red or an owed entry until then (§25.3, §32.5):
 1. the SASS gate's hopper machine model and its step cover (§32.4), and each kernel's budget file (§19, §29);
 2. the family's stamped run, phase ledger, composer and calibrations (§19, §22);
-3. hopper's rows of the hardware table and of the price list, from its measurements (§26, §29.11, §29.14);
+3. hopper's price list, from warpline's H100 card and the kernels' stamped runs (§26, §29.11, §29.14);
 4. every `[COMPILER]` rule's re-check and every `[MACHINE]` rule's run on sm_90a;
 5. the sm_90a arms declared in the carry's `arms.bzl` (a family registered in `ARM_FAMILIES`) and built (§7);
 6. THE FAMILY'S TIMELINE, FIRST OF THESE (§22 addendum 2): the measured timeline of its composed kernel and the model
@@ -1004,7 +1004,7 @@ gated, and an instrument's missing target is a red.
    sources and swizzles re-derived at each use and priced nowhere.
 4. EVERY STEP LOOP COVERS ITS PIPE: the SASS gate (§20) is to simulate every innermost MMA loop of every function, on
    every build, once a family's model exists (OWED: it runs no cover today), from ptxas's control words and the family's machine model (its MMA's pipe time, its latencies and its
-   shared-memory rates the hardware table's rows, each a stored record's), and reds a loop whose COVER -- its pipe share with
+   shared-memory rates warpline's card's rows and costs, each its probe's), and reds a loop whose COVER -- its pipe share with
    the warps a scheduler its registers admit running it together, sharing the scheduler's issue port and the SM's
    memory pipe, at most its share alone times those warps and 100% -- is under 1/1.15 (§28's line): a loop under it
    cannot be covered by the warps the design has (an instrument's probe that sets the pipe's share on purpose declares

@@ -204,7 +204,7 @@ pytest_tier(
         ":sass_gate_probe",
     ],
     marks = "not cuda",
-    #: the pinned data (MODULE.bazel's `environment.data`): the H100 records the rates and the floor model's rates file are checked against
+    #: the pinned data (MODULE.bazel's `environment.data`): the H100 records the carry's own numbers (measure/floors/carry_rates.json) are checked against
     repos = {
         "@fsla_data//:records": "FSLA_DATA",
         #: fsla-devtools' shared pins (the toolkit pin tests/unit/test_cuda_toolkit_pin.py reads, the action environment's
