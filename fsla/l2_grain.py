@@ -4,7 +4,7 @@
 
 The device's L2 fetches from memory in blocks of ``cudaLimitMaxL2FetchGranularity`` bytes, 64 by default. A scattered
 read of a few bytes moves the whole block, so a decode step's scattered leaves move fewer bytes at a 32-byte grain
-(docs/internals/decode/decode_floor.md). The limit is PROCESS-WIDE -- every kernel the process launches on the device
+(docs/specs/kernels/decode.md). The limit is PROCESS-WIDE -- every kernel the process launches on the device
 fetches at it, fsla's and every other library's -- so no op ever sets it: a caller opts in once with
 :func:`set_l2_fetch_grain`, and decode's step reads the grain in force (:func:`l2_fetch_grain`) into its descriptor,
 where its floor and prediction price the step's bytes at that grain (Blake, 2026-11-29).

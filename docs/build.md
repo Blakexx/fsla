@@ -84,7 +84,7 @@ bazel run //:library --//:archs=90a --//:contract=decode_d32_l2
 ```
 
 A narrowed contract is a descriptor of its own in one kernel's registry (`hardware/kernels/<kernel>/descriptors/dev/<name>.json`, marked narrowed, composing a subset of that kernel's call parts; it narrows that kernel alone;
-[`internals/hardware/registry.md#narrowed`](internals/hardware/registry.md#narrowed)); `--//:contract` names it, and `arms_gen` compiles exactly the arms it
+[`internals/hardware/registry.md#narrowed`](specs/platform/contract.md)); `--//:contract` names it, and `arms_gen` compiles exactly the arms it
 reaches (`decode_d32_l2`: 2 of the full contract's 16). There is no index into an arm list. Any parameter but a default makes an ITERATION build
 (`bazel/arms.py`'s `is_iteration`, which the record states), and three properties make it safe to have:
 
@@ -210,7 +210,7 @@ side effect; it is R2, checked by the SASS gate on every build (`cuobjdump --lis
 
 The extension is built against torch's **stable** C shim and header-only types and against nothing of torch's C++ ABI:
 every kernel's host code goes through `csrc/fsla/src/common/torch_seam.cuh`, and the registration TU declares operators
-(`torch.ops.fsla.*`) instead of binding a pybind module ([`internals/fsla_api.md`](internals/fsla_api.md)).
+(`torch.ops.fsla.*`) instead of binding a pybind module ([`internals/fsla_api.md`](specs/build/stable-abi.md)).
 `tools/build_flags.py` pins the targeted minimum (`TORCH_MIN = (2, 13)`, passed as `-DTORCH_TARGET_VERSION`, so any
 stable call newer than the minimum fails to compile), and every unit compiles against Python's limited API
 (`-DPy_LIMITED_API`, torch's minimum CPython; the `_C.abi3.so` name). One binary therefore loads under every torch from 2.13 on and every CPython from 3.10 on.

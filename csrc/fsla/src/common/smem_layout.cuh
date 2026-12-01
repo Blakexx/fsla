@@ -1,4 +1,4 @@
-// THE SHARED-MEMORY LAYOUT (docs/internals/common/smem_layout.md): a kernel's shared memory declared once, as named tiles
+// THE SHARED-MEMORY LAYOUT (docs/rules/kernels/facts-in-template.md): a kernel's shared memory declared once, as named tiles
 // sized from the card's budget at compile time, so that a kernel states no size of its own.
 #pragma once
 
@@ -30,7 +30,7 @@ struct One {
   static constexpr std::int64_t weight = 0;
 };
 
-//: A TILE OF WHAT THE BUDGET LEAVES, one part of it: its elements are addressed at run time -- see docs/internals/common/smem_layout.md#rest
+//: A TILE OF WHAT THE BUDGET LEAVES, one part of it: its elements are addressed at run time -- see docs/rules/kernels/facts-in-template.md
 template <class Tag, class T>
 struct Rest {
   using tag = Tag;
@@ -41,7 +41,7 @@ struct Rest {
   static constexpr std::int64_t weight = 1;
 };
 
-//: A TILE OF AT LEAST `LEAST` elements of `T`, and `WEIGHT` parts of what the budget leaves -- see docs/internals/common/smem_layout.md#share
+//: A TILE OF AT LEAST `LEAST` elements of `T`, and `WEIGHT` parts of what the budget leaves -- see docs/rules/kernels/facts-in-template.md
 template <class Tag, class T, int LEAST, int WEIGHT>
 struct Share {
   using tag = Tag;
@@ -50,7 +50,7 @@ struct Share {
   static constexpr std::int64_t weight = WEIGHT;
 };
 
-//: A TILE OF EXACTLY `COUNT` elements of `T` whose first is on an `ALIGN`-byte boundary -- see docs/internals/common/smem_layout.md#aligned
+//: A TILE OF EXACTLY `COUNT` elements of `T` whose first is on an `ALIGN`-byte boundary -- see docs/rules/kernels/facts-in-template.md
 template <class Tag, class T, int COUNT, int ALIGN>
 struct Aligned {
   using tag = Tag;
@@ -73,7 +73,7 @@ struct TileAlign<Tile, std::void_t<decltype(Tile::align)>> {
   static constexpr std::int64_t value = Tile::align;
 };
 
-//: A CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs sharing an SM -- see docs/internals/common/smem_layout.md#layout
+//: A CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs sharing an SM -- see docs/rules/kernels/facts-in-template.md
 template <class Bt, int CTAS, class... Tiles>
 struct SmemLayout {
   static constexpr int kTiles = static_cast<int>(sizeof...(Tiles));
@@ -116,7 +116,7 @@ struct SmemLayout {
   template <class Tile>
   static constexpr std::int64_t tile_count = Tile::least + extra_bytes<Tile> / element<Tile>;
 
-  //: A TILE WITH NO SHARE IS ITS OWN SHARED OBJECT, so the compiler knows no two overlap; a tile with a share is in what the launch reserves -- see docs/internals/common/smem_layout.md#own
+  //: A TILE WITH NO SHARE IS ITS OWN SHARED OBJECT, so the compiler knows no two overlap; a tile with a share is in what the launch reserves -- see docs/rules/kernels/facts-in-template.md
   template <class Tile>
   static constexpr std::int64_t reserved_bytes = Tile::weight == 0 ? 0 : tile_bytes<Tile>;
 
@@ -168,7 +168,7 @@ struct SmemLayout {
     return at;
   }
 
-  //: the bytes a launch reserves for a call that uses `used` elements of the tile named `Tag`, the last with a share -- see docs/internals/common/smem_layout.md#reserve
+  //: the bytes a launch reserves for a call that uses `used` elements of the tile named `Tag`, the last with a share -- see docs/rules/kernels/facts-in-template.md
   template <class Tag>
   static constexpr std::int64_t reserved_to(std::int64_t used) {
     constexpr std::int64_t each[kTiles] = {reserved_bytes<Tiles>...};

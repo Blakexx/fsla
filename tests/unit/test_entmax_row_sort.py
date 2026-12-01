@@ -22,7 +22,7 @@ warp-blocked reduction and predates the row sort by every commit. The bitwise ol
 comparison of the sort itself lives in the P74 lever-3 build record: 1560 cases / 5040
 output tensors, merge sort against register network, zero mismatches.
 
-Design of record: docs/internals/entmax/entmax.md#row-sort
+Design of record: docs/specs/kernels/entmax.md
 """
 from __future__ import annotations
 

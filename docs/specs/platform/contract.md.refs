@@ -1,0 +1,5 @@
+{"python": "3.11"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "hardware"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "hardware/registry.py"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}

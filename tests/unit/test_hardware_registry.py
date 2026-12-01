@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CONTRACT REGISTRY (`hardware/`, docs/internals/hardware/registry.md): the shared device table and a registry a kernel (`hardware/kernels/<kernel>/`) hold their schemas,
+"""THE CONTRACT REGISTRY (`hardware/`, docs/specs/platform/contract.md): the shared device table and a registry a kernel (`hardware/kernels/<kernel>/`) hold their schemas,
 composition expands to full contexts, a duplicate context and every malformed part is refused, and the Hopper device part states its architecture whole."""
 from __future__ import annotations
 

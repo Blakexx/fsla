@@ -1,4 +1,4 @@
-// THE ENTMAX HOST ANSWERS the matcher states -- docs/internals/entmax/entmax.md
+// THE ENTMAX HOST ANSWERS the matcher states -- docs/specs/kernels/entmax.md
 
 #include "entmax.cuh"
 #include "plan/entmax_launch.h"

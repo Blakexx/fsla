@@ -1,7 +1,7 @@
 #pragma once
 
 // THE CARD'S FACTS at the compiling target: the rows `common/hardware.cuh` generates from the registry's device parts
-// (hardware/parts/device/), the compiling architecture and its row. see docs/internals/common/arch_caps.md
+// (hardware/parts/device/), the compiling architecture and its row. see docs/specs/kernels/families.md
 
 #include <cuda_runtime.h>
 

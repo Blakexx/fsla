@@ -1,4 +1,4 @@
-// THE PLANNING LAUNCH, its device code -- docs/internals/carry_plan/carry_plan_kernel.md
+// THE PLANNING LAUNCH, its device code -- docs/specs/kernels/planning-launch.md
 // One launch a call, before the carry: CTA 0 builds the call's cell from the density and runs the carve's search (the work function's, one CTA of 512 threads,
 // the table in shared memory), writes the plan's record and releases its flag; every other CTA, a writer, stages its masks' rows while the search runs, then
 // ORs them into the range words at the plan's tiles. Every CTA first lets the carry launch (programmatic dependent launch).
@@ -21,7 +21,7 @@ namespace detail {
 using namespace ::fsla::plan;
 namespace ops = ::denseref::ops;
 
-//: FIXED by the search's form (docs/internals/common/plan/carry_work.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
+//: FIXED by the search's form (docs/specs/kernels/carry-carve.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
 constexpr int kThreads = 512;
 constexpr int kWarps = kThreads / 32;
 //: FIXED by the card's warp: 32 lanes, a vote's mask all of them
@@ -44,7 +44,7 @@ constexpr int kItemWords = 32;
 constexpr int kSpareWords = 32;
 
 //: THE SHARED PART'S LAYOUT -- the spare line, the factors, the table, the items', keys', boxes' and lattices' arrays, then the chunks' room -- see
-//: docs/internals/carry_plan/carry_plan_kernel.md#smem
+//: docs/specs/kernels/planning-launch.md
 enum Array : int {
   kSpare,
   kFactors,
@@ -153,7 +153,7 @@ __device__ inline Layout layout_of(unsigned char* base, const Sizes& z) {
 }
 
 //: A STORE'S ADDRESS where its lane's store is not real: the spare line's word in the real address's bank, so a store whose real lanes are conflict-free
-//: stays so with its other lanes (no reader) -- see docs/internals/carry_plan/carry_plan_kernel.md#access
+//: stays so with its other lanes (no reader) -- see docs/specs/kernels/planning-launch.md
 template <class T>
 __device__ inline T* or_spare(bool p, T* real, const Layout& s) {
   auto* const line = reinterpret_cast<unsigned char*>(s.spare);
@@ -399,7 +399,7 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
 }
 
 //: THE CTA'S SHARED MEMORY: the scan's sums (a word a warp), the least's winner, the density's bytes, and THE PART -- what the card's budget leaves, the search's
-//: table and arrays (`Sizes`, laid out at run time over its bytes) or a writer's staged rows -- see docs/internals/carry_plan/carry_plan_kernel.md#smem
+//: table and arrays (`Sizes`, laid out at run time over its bytes) or a writer's staged rows -- see docs/specs/kernels/planning-launch.md
 struct Sums;
 struct Winner;
 struct Bytes;
@@ -409,7 +409,7 @@ using Smem =
     SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
                Fixed<Bytes, std::uint8_t, kPlanRows * kCarryMaxLevels>, Rest<Part, unsigned char>>;
 
-//: THE LAUNCH'S FACTS, the call's shape's alone -- see docs/internals/carry_plan/carry_plan_kernel.md#args
+//: THE LAUNCH'S FACTS, the call's shape's alone -- see docs/specs/kernels/planning-launch.md
 struct Args {
   //: a (row, level)'s mask, over the write batch-heads (rows: read head `g`, the write side at `read_heads`), null where absent
   const std::uint32_t* mask[kPlanRows][kCarryMaxLevels];
@@ -432,7 +432,7 @@ struct Args {
 };
 
 //: THE SEARCH, CTA 0's: the cell from the density, the table, every box solved over it and the least taken, the plan's record written and its flag released.
-//: LEVELS the call's levels, a compile-time count, so a loop over levels holds the call's alone -- see docs/internals/carry_plan/carry_plan_kernel.md#search
+//: LEVELS the call's levels, a compile-time count, so a loop over levels holds the call's alone -- see docs/specs/kernels/planning-launch.md
 template <class Bt, int LEVELS>
 __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
                                   std::uint8_t* workspace) {
@@ -605,7 +605,7 @@ constexpr int kStageTrips = kItemWords * (1 << kCarryMaxWidthBits) / kThreads;
 
 //: A WRITER'S ITEMS IN ORDER: writer `w` of `W` takes the items `w, w + W, ...` of the level-sides' (batch-head, 32-word block)s in slot order; its walk is held
 //: as the level-side, the batch-head and the block, an item on `W` blocks, wrapped into the next batch-heads and level-sides as their blocks run out (no
-//: division: a trip a batch-head passed) -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: division: a trip a batch-head passed) -- see docs/specs/kernels/planning-launch.md
 struct Walk {
   int slot, head, block;
   bool live;
@@ -667,7 +667,7 @@ __device__ inline const std::uint32_t* item_rows(const Args& a, const Walk& k, i
 }
 
 //: AN ITEM'S ROWS STAGED in two halves (the next item's loads in flight under this item's ORs), the loads a warp's contiguous words -- see
-//: docs/internals/carry_plan/carry_plan_kernel.md#access
+//: docs/specs/kernels/planning-launch.md
 //: A ROW'S WORD in the staged rows: at 32 digits or more at row stride `width + 1`; below, at stride `width`, the digit rotated by the row's place among the
 //: rows that share its banks, so both the stores and the ORs' reads fall on 32 banks
 __device__ inline int staged_at(int row, int digit, int bits) {
@@ -726,7 +726,7 @@ __device__ inline std::uint32_t or_run(const std::uint32_t* row, int d, int run,
 }
 
 //: AN ITEM'S RANGES, once an item: a lane a token word, the item's digits `share` a warp from `from`; a range within a share (`direct`) stored by its
-//: warp, a wider one ORed into its warps' partials -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: warp, a wider one ORed into its warps' partials -- see docs/specs/kernels/planning-launch.md
 struct Ranges {
   std::uint32_t* out;
   int ranges, extent_bits, share_bits, run, from, at;
@@ -752,7 +752,7 @@ __device__ inline Ranges ranges_of(const Args& a, const Walk& k, int extent,
 
 //: THE ORS OF A WARP'S SHARE WHERE A RANGE IS ONE OR TWO DIGITS, in a share of four digits or more (a level of 64 or more, its rows unrotated, every
 //: warp a share of it, so every lane runs every trip): four digits a trip from one base, as `or_run`, and the trip's `4 >> extent_bits` ranges stored in
-//: it -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: it -- see docs/specs/kernels/planning-launch.md
 __device__ inline void or_narrow(const Ranges& g, const std::uint32_t* row) {
   const int share = 1 << g.share_bits;
   std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
@@ -820,7 +820,7 @@ __device__ inline void combine_item(const Ranges& g, const std::uint32_t* partia
 
 //: A WRITER, CTA `1 + w`: its items' rows prefetched into L2 (one thread walks them, a bulk run an item) and its first item staged while the search runs, then
 //: the flag and the plan's tiles, then its items in turn -- the next item's loads issued, this item's range words at the plan's tile, the next item's stores --
-//: the last writer to end clears the flag words -- see docs/internals/carry_plan/carry_plan_kernel.md#writers
+//: the last writer to end clears the flag words -- see docs/specs/kernels/planning-launch.md
 __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
                                   std::uint32_t* rows) {
   const int tid = static_cast<int>(threadIdx.x);
@@ -912,7 +912,7 @@ namespace detail {
 
 //: THE LAUNCH'S FACTS of a call from its shape alone (the host reads no density): the levels' widths as log2, the state's storage-innermost level, each
 //: row's masked levels, each side's batch-heads and the masks (a row's a level, null where none), the read heads a write head, the tokens a head, the arm's channel share,
-//: the card's window, the writers and the search's shared bytes -- see docs/internals/carry_plan/carry_plan_kernel.md#args
+//: the card's window, the writers and the search's shared bytes -- see docs/specs/kernels/planning-launch.md
 inline Args args_of(int levels, const int* width_bits, int inner, const int* rows_masked,
                     const std::int64_t* heads, int read_heads, std::int64_t tokens, int dv,
                     int window, int writers, int smem_bytes,
@@ -962,7 +962,7 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
 
 //: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
 //: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
-//: see docs/internals/carry_plan/carry_plan.md#writers
+//: see docs/specs/kernels/planning-launch.md
 inline int default_writers(int sms, int items) {
   if (items <= 0 || sms < 2) return 0;
   const int most = (items + sms - 2) / (sms - 1);

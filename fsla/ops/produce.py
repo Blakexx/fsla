@@ -150,7 +150,7 @@ class Produced:
 
 
 def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
-    """THE CALL'S TICKETS, its own (docs/internals/produce/produce.md#density): the live counts and the launch's ticket,
+    """THE CALL'S TICKETS, its own (docs/specs/kernels/producer.md): the live counts and the launch's ticket,
     zeroed, which the launch leaves zero."""
     return (torch.zeros(_MAX_ROWS * _MAX_LEVELS, dtype=torch.int64, device=device), torch.zeros(1, dtype=torch.int32, device=device))
 
@@ -253,7 +253,7 @@ def route_logits(x: torch.Tensor, routing: Routing, weights: ProducerWeights):
     (:func:`fsla.routing.projection.router_logits`).
 
     TOKEN-MAJOR ``[B, T, H_w, W]`` on the bf16 (CUDA) path -- the GEMM's own output order, so the head axis is free
-    (docs/internals/entmax/entmax.md#stream-split); the fp64 and host paths read the flat plane. Named so a gate that
+    (docs/specs/kernels/entmax.md); the fp64 and host paths read the flat plane. Named so a gate that
     needs the logits the producer computes reads this step rather than reconstructing it.
     """
     dtype = projection_dtype(x)
@@ -333,7 +333,7 @@ def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int
 
 
 def order_facts(kernel: str, order: tuple[int, ...]) -> dict[str, int]:
-    """The state's level order as a call's facts (docs/internals/state.md#level-order): ``stored_level_k`` the declared
+    """The state's level order as a call's facts (docs/specs/state/format.md): ``stored_level_k`` the declared
     level (from 1) the state stores at position ``k`` from the outermost, 0 beyond the call's depth -- the runtime field
     a kernel addresses the state's pages through."""
     depth = sum(name.startswith("stored_level_") for name in call_facts(kernel))

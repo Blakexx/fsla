@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// See docs/internals/common/build_stamp.md
+// See docs/specs/build/device-stamp.md
 
 #include "common/torch_seam.cuh"
 

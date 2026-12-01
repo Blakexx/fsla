@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DECODE STEP AGAINST THE ORACLE, at G = 1, 2 and 4 (docs/internals/decode/decode_kernel.md#walk): one `fsla.decode_step` on a seeded
+"""THE DECODE STEP AGAINST THE ORACLE, at G = 1, 2 and 4 (docs/specs/kernels/decode.md): one `fsla.decode_step` on a seeded
 state -- its y and its advanced state -- against `naive_fsla` from the same entry, over sparse, dense, mixed and
 empty supports, one to four levels, both stored widths and a padded `d_v`, the state's level order the declared one and
 a permuted one; grouped steps whose read heads agree and disagree; the state byte-for-byte the same under every forced
@@ -42,7 +42,7 @@ DEVICE = "cuda"
 
 def _topology(widths, order_flipped=False, group=1):
     """A routing of `widths` whose level order is the declared one, or (two levels) the reverse: the level the most
-    parties read dense goes innermost (docs/internals/state.md#level-order); `group` read heads a write head."""
+    parties read dense goes innermost (docs/specs/state/format.md); `group` read heads a write head."""
     D = len(widths)
     if order_flipped:
         assert D == 2

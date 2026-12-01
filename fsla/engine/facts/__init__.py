@@ -7,5 +7,5 @@ The packing and the write-atom bitmap (:mod:`fsla.engine.facts.planes`), the ope
 
 Nothing is re-exported here: the value types and the plans are the ENGINE's core and are imported
 from :mod:`fsla.engine`, which is what keeps a domain from being the route to something it does
-not own (docs/internals/engine/engine.md).
+not own (docs/specs/interface/engine.md).
 """

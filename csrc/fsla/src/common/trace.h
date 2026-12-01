@@ -1,6 +1,6 @@
 // csrc/fsla/src/common/trace.h -- THE STAMPED VARIANT'S HOST HALF: the build's switch, the stamp rows a stamped run binds, each
 // stamped launch's place in them, and a launch's record written by warpline's host writer. Plain C++17 (the registration unit
-// and the kernels' units both read it); the device half is trace.cuh. See docs/internals/common/trace.md
+// and the kernels' units both read it); the device half is trace.cuh. See docs/specs/measurement/stamps.md
 #pragma once
 
 #include <cstdint>
@@ -19,7 +19,7 @@
 namespace fsla {
 namespace trace {
 
-//: A WARP'S ROW: the launch's two edges, each a mark (a stamp and its tie), at fixed slots -- see docs/internals/common/trace.md#rows
+//: A WARP'S ROW: the launch's two edges, each a mark (a stamp and its tie), at fixed slots -- see docs/specs/measurement/stamps.md
 inline constexpr uint32_t kCap = 4;
 
 //: ONE STAMPED LAUNCH: its kernel's name, its first row, its CTAs and its warps a CTA
@@ -40,7 +40,7 @@ inline Bound& bound() {
   return b;
 }
 
-//: A STAMPED LAUNCH'S ROWS: the next `blocks * warps` rows, refused when no buffer is bound or it is full -- see docs/internals/common/trace.md#rows
+//: A STAMPED LAUNCH'S ROWS: the next `blocks * warps` rows, refused when no buffer is bound or it is full -- see docs/specs/measurement/stamps.md
 inline warpline::Entry* take(const char* kernel, int64_t blocks, int64_t warps) {
   Bound& b = bound();
   if (b.rows == nullptr)
@@ -78,7 +78,7 @@ inline std::string launches() {
 //: ONE LAUNCH'S RECORD, written into the run `warpline run --stamps` started (false where none did): its warps' rows from
 //: `rows`, the bound buffer's host copy, a lane a warp `cta<b>/warp<w>` that stamped (a warp that left at its entry stamps
 //: nothing, and a CTA none of whose warps stamped is refused), and its plain twin's time beside its own, in one unit
-//: -- see docs/internals/common/trace.md#record
+//: -- see docs/specs/measurement/stamps.md
 inline bool write_record(const warpline::Entry* rows, int64_t launch, const std::string& name,
                          double plain, double recorded) {
   const Bound& b = bound();

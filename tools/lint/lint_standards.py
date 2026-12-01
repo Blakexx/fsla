@@ -314,7 +314,7 @@ def check_barrier_free_regions() -> list[str]:
 COMMENT_DENSITY_THRESHOLD = 0.15
 
 #: The mandate's own grain: FILE-HEADER and DECL-BLOCK comments are what stays;
-#: granular prose belongs in docs/internals/ mirroring csrc/. A comment RUN this
+#: granular prose belongs in the spec or guide that owns it. A comment RUN this
 #: long, found OUTSIDE the file's opening header block, is the shape the mandate
 #: calls an antipattern -- a decl-block comment names what a declaration IS, it
 #: does not walk a reader through a derivation.
@@ -357,7 +357,7 @@ def _comment_density(lines: list[str]) -> tuple[int, int]:
 def check_comment_density() -> list[str]:
     """Per-file comment-line fraction under `csrc/`, the comment rule's
     comments-to-docs mandate. REPORTED, not gated to zero: these are findings for
-    Blake to rule on (the prose moves to `docs/internals/`), never silently
+    Blake to rule on (the prose moves to the spec or guide that owns it), never silently
     fixed or silenced by this script -- same treatment every other check here
     gets (module docstring)."""
     findings = []
@@ -372,7 +372,7 @@ def check_comment_density() -> list[str]:
                 f"comment density (2026-08-04 comments-to-docs mandate, 'well "
                 f"under {COMMENT_DENSITY_THRESHOLD:.0%}'): {p.relative_to(ROOT)}: "
                 f"{comment}/{total} lines = {density:.0%} comment -- move the "
-                f"prose to docs/internals/, decl-block/file-header comments only"
+                f"prose to the spec or guide that owns it, decl-block/file-header comments only"
             )
     return findings
 
@@ -404,7 +404,7 @@ def check_no_long_comment_blocks() -> list[str]:
                         f"decl-block grain <= {MAX_COMMENT_BLOCK_LINES} lines): "
                         f"{p.relative_to(ROOT)}:{start + 1}-{i}: a {block_len}-line "
                         f"comment run outside the file header -- prose this long "
-                        f"belongs in docs/internals/, not a new `//:` block here"
+                        f"belongs in the spec or guide that owns it, not a new `//:` block here"
                     )
             else:
                 i += 1
@@ -435,99 +435,31 @@ def check_tests_tier_directories() -> list[str]:
     return findings
 
 
-#: The `docs/internals/` mirror (2026-08-04 comments-to-docs mandate), ported
-#: from `tests/unit/test_docs_mirror.py` (RULED 2026-08-29: a check that does
-#: not execute the code under test is a lint, not a test -- docs/testing.md).
-#: Deliberately grep-level, no markdown parser: a check a contributor cannot
-#: read is a check they will route around.
+#: THE DOCS A SOURCE CITES: every `docs/...md` path a source under csrc/fsla names is a file of the tree, and a hazard
+#: stub (``//: HAZARD <slug> -- docs/rules/<area>/<rule>.md``) names a rule that states the slug in code font, so a stub
+#: and its rule cannot drift apart. Deliberately grep-level: a check a contributor cannot read is routed around.
 _DOCS_SRC = ROOT / "csrc" / "fsla"
-_DOCS_MIRROR = ROOT / "docs" / "internals"
 _DOCS_SOURCE_SUFFIXES = (".cu", ".cuh", ".cpp", ".h", ".hpp")
-
-#: A doc reference as it appears in a source comment, e.g.
-#: ``docs/internals/chunk/chunk_kernel.md#state-epilogue``. The anchor is optional: a
-#: file-header block may point at a whole doc.
-_DOCS_REF = re.compile(r"docs/internals/([A-Za-z0-9_/]+\.md)(?:#([A-Za-z0-9_-]+))?")
-
-#: A hazard stub: ``//: HAZARD <slug> -- docs/internals/<doc>.md#<slug>``.
-_DOCS_STUB = re.compile(r"//:\s*HAZARD\s+([A-Za-z0-9_-]+)\b")
-
-#: An anchor definition in a mirror doc.
-_DOCS_ANCHOR = re.compile(r'<a id="([A-Za-z0-9_-]+)"')
+_DOCS_CITED = re.compile(r"docs/[A-Za-z0-9_./-]+\.md")
+_DOCS_STUB = re.compile(r"//:\s*HAZARD\s+([A-Za-z0-9_-]+)\s+--\s+(docs/[A-Za-z0-9_./-]+\.md)")
 
 
 def _docs_sources() -> list[Path]:
-    return sorted(
-        p
-        for p in _DOCS_SRC.rglob("*")
-        if p.suffix in _DOCS_SOURCE_SUFFIXES
-        and "third_party" not in p.parts
-    )
+    return sorted(p for p in _DOCS_SRC.rglob("*") if p.suffix in _DOCS_SOURCE_SUFFIXES and "third_party" not in p.parts)
 
 
-def _docs_anchors(doc: Path) -> list[str]:
-    return _DOCS_ANCHOR.findall(doc.read_text())
-
-
-def check_every_doc_reference_resolves() -> list[str]:
-    """Rule 2. Every ``docs/internals/....md#anchor`` in the sources resolves to
-    an ``<a id="anchor">`` the named doc actually defines."""
-    broken = []
-    for source in _docs_sources():
-        text = source.read_text()
-        for lineno, line in enumerate(text.splitlines(), 1):
-            for doc_name, anchor in _DOCS_REF.findall(line):
-                doc = _DOCS_MIRROR / doc_name
-                where = f"{source.relative_to(ROOT)}:{lineno}"
-                if not doc.is_file():
-                    broken.append(f"{where} -> {doc_name} (no such doc)")
-                elif anchor and anchor not in _docs_anchors(doc):
-                    broken.append(f"{where} -> {doc_name}#{anchor} (no such anchor)")
-    return [f"unresolved doc reference: {b}" for b in broken]
-
-
-def check_hazard_stubs_cite_their_own_slug() -> list[str]:
-    """Rule 3. A stub's slug IS its anchor id, so the two cannot drift apart."""
-    bad = []
+def check_docs_cited() -> list[str]:
+    """Every doc a source cites exists, and every hazard stub's slug is named, in code font, by the rule it cites."""
+    findings = []
     for source in _docs_sources():
         for lineno, line in enumerate(source.read_text().splitlines(), 1):
-            stub = _DOCS_STUB.search(line)
-            if stub is None:
-                continue
-            slug = stub.group(1)
-            refs = _DOCS_REF.findall(line)
             where = f"{source.relative_to(ROOT)}:{lineno}"
-            if not refs:
-                bad.append(f"{where}: HAZARD {slug} cites no docs/internals anchor")
-                continue
-            anchors = [anchor for _, anchor in refs if anchor]
-            if slug not in anchors:
-                bad.append(f"{where}: HAZARD {slug} cites {anchors or refs} instead")
-    return [f"hazard stub does not cite its own slug: {b}" for b in bad]
-
-
-def check_no_doc_defines_an_anchor_twice() -> list[str]:
-    """Rule 4. A citation to a duplicated anchor is ambiguous."""
-    findings = []
-    for doc in sorted(_DOCS_MIRROR.rglob("*.md")):
-        anchors = _docs_anchors(doc)
-        duplicates = sorted({a for a in anchors if anchors.count(a) > 1})
-        if duplicates:
-            findings.append(
-                f"{doc.relative_to(ROOT)} defines these anchors more than once: "
-                f"{duplicates}. A citation to a duplicated anchor is ambiguous."
-            )
-    return findings
-
-
-def check_docs_mirror() -> list[str]:
-    """The `docs/internals/` mirror contract's citations: every anchor a source cites resolves, a hazard stub cites its own slug,
-    no doc defines an anchor twice. That every source has a page, and that a page names only identifiers the tree carries, is
-    `fsla_devtools.docrefs`'s mirror shape (`//:docrefs`)."""
-    findings = []
-    findings += check_every_doc_reference_resolves()
-    findings += check_hazard_stubs_cite_their_own_slug()
-    findings += check_no_doc_defines_an_anchor_twice()
+            for cited in _DOCS_CITED.findall(line):
+                if not (ROOT / cited).is_file():
+                    findings.append(f"a source cites a doc the tree does not hold: {where} -> {cited}")
+            stub = _DOCS_STUB.search(line)
+            if stub and (ROOT / stub.group(2)).is_file() and f"`{stub.group(1)}`" not in (ROOT / stub.group(2)).read_text():
+                findings.append(f"hazard stub {stub.group(1)} at {where}: {stub.group(2)} does not name `{stub.group(1)}`")
     return findings
 
 
@@ -746,7 +678,7 @@ def check_no_bare_flock_on_gpu_lock() -> list[str]:
 
 
 #: THE FACTS' ONLY FRIEND: the generated `Facts` (`hardware/registry.py`) is read through `Reader`, and only the planner's own files (`csrc/fsla/src/common/plan/`)
-#: name it, so a hardware fact reaches a kernel's launch only through the planner (docs/internals/common/plan/planner.md#the-reader)
+#: name it, so a hardware fact reaches a kernel's launch only through the planner (docs/specs/interface/descriptors.md)
 _READER_HOME = "csrc/fsla/src/common/plan/"
 _READER_RE = re.compile(r"\bReader\b")
 _CXX_SUFFIXES = (".cu", ".cuh", ".cpp", ".h", ".hpp")
@@ -769,7 +701,7 @@ def check_facts_reader_confined() -> list[str]:
 #: files/manifests/versions and asserts consistency is a LINT, not a test -- moved
 #: here, test file DELETED, from: test_generated_docs.py, test_shard_partition.py,
 #: test_arch_coverage.py, test_vendored_pin.py, test_entmax_pin.py
-#: (test_docs_mirror.py already moved, S5b -- `check_docs_mirror` above).
+#: (test_docs_mirror.py's check is `check_docs_cited` above).
 _TOOLS_DIR = ROOT / "tools"
 
 
@@ -1037,7 +969,7 @@ def main() -> int:
     gating_findings += check_no_torch_in_arm_tus()
     gating_findings += check_barrier_free_regions()
     gating_findings += check_tests_tier_directories()
-    gating_findings += check_docs_mirror()
+    gating_findings += check_docs_cited()
     gating_findings += check_no_bare_flock_on_gpu_lock()
     gating_findings += check_facts_reader_confined()
     gating_findings += check_vendored_pin()

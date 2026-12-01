@@ -1,4 +1,4 @@
-// THE CARRY'S FOLDS, their device code -- docs/internals/carry/carry_fold.md
+// THE CARRY'S FOLDS, their device code -- docs/specs/kernels/carry-readout.md
 // A fold warpgroup (docs/specs/kernels/carry-readout.md): its blocks of the box's state in its accumulators, each slot's coefficients
 // expanded from the staged bytes into register A and stepped on the slot's value lines (B, the rows form), the den its A fragments' sum, and the
 // image of its state published a window in the readout's order.
@@ -19,7 +19,7 @@ namespace carry {
 namespace detail {
 
 //: THE FOLD'S STATE, a fold thread's accumulators for its blocks of the box and its rows' den, set aside before anything else (ruled 2026-11-25) -- see
-//: docs/internals/carry/carry_kernel.md#registers
+//: docs/specs/kernels/carry.md
 struct FoldState {
   float d[kFoldBlocks][kBlockAccumulators];
   float den[kFoldBlocks][2];
@@ -37,7 +37,7 @@ __device__ __forceinline__ void hold(FoldState& s) {
 }
 
 //: A FOLD THREAD'S FACTS FOR THE CALL, set once from the place: `kMB` its share's blocks a tile, `kAlt` the level a second block's rows move on (its
-//: rows the first's and 64 on: one level's digit holds that bit) -- see docs/internals/carry/carry_fold.md#lanes
+//: rows the first's and 64 on: one level's digit holds that bit) -- see docs/specs/kernels/carry-readout.md
 template <int kDepth, int kMB, int kAlt>
 struct FoldLanes {
   static constexpr int kBlocks = kMB, kLevelsOf = kDepth, kAltLevel = kAlt;
@@ -57,7 +57,7 @@ struct FoldLanes {
 };
 
 //: THE IMAGE'S ROW of fold tile `tile`'s row `m`: its leaf's place in the readout's order, the read tiles in their index's order and a tile's leaves
-//: MSB-first -- see docs/internals/carry/carry_fold.md#image
+//: MSB-first -- see docs/specs/kernels/carry-readout.md
 __device__ __forceinline__ std::uint32_t image_place(const Place& p, int tile, int m) {
   int read_tile = 0, inner = 0;
 #pragma unroll
@@ -95,7 +95,7 @@ __device__ __forceinline__ Lanes fold_lanes(const Place& p, const FoldShare& sha
 
 //: THE FOLD'S FACTS, written once before its first publish: a lane addresses row `lane % 16` of its warp's 16 in a publish, and a place is a
 //: permutation of the leaf's bits, so its block's part (the fold's tile `b / kMB` and its share's block `b % kMB`, the first thread's) and its lane's
-//: (a warp's first 16 lanes') are ORed; a tile's narrow levels' shift (its block's word) -- see docs/internals/carry/carry_fold.md#facts
+//: (a warp's first 16 lanes') are ORed; a tile's narrow levels' shift (its block's word) -- see docs/specs/kernels/carry-readout.md
 template <int kMB>
 __device__ __forceinline__ void fold_facts(const Place& p, const FoldShare& share,
                                            ops::SmemAddr facts) {
@@ -142,7 +142,7 @@ __device__ __forceinline__ void shift_by(Lanes& f, std::uint32_t shift, int sign
 }
 
 //: A STEP'S REGISTER A, a fold thread's 8 coefficients of share block `j` at step `step` of the slot at `slot`: a token's bytes on its rows' digits
-//: multiplied (an integer under 2^23), times its scales' product in one rounding, narrowed to bf16 -- see docs/internals/carry/carry_fold.md#expand
+//: multiplied (an integer under 2^23), times its scales' product in one rounding, narrowed to bf16 -- see docs/specs/kernels/carry-readout.md
 template <class Lanes>
 __device__ __forceinline__ void expand(const Lanes& f, ops::SmemAddr slot, int step, int j,
                                        std::uint32_t (&a)[4]) {
@@ -205,7 +205,7 @@ __device__ __forceinline__ void issue_on(FoldState& s, int block, const std::uin
 
 //: A FOLD SLOT'S STEPS: the slot's listed tokens' steps (its count to 16, the pads' coefficients zero), each of the share's `kMB` blocks of the tile
 //: (the fold's `block` on), A a ring of two -- an issue's A written after the wait that retires the issue before it -- see
-//: docs/internals/carry/carry_fold.md#steps
+//: docs/specs/kernels/carry-readout.md
 template <class Lanes>
 __device__ __forceinline__ void fold_slot(FoldState& s, const Lanes& f, int block,
                                           ops::SmemAddr slot, const SlotWord& word) {
@@ -230,7 +230,7 @@ __device__ __forceinline__ void fold_slot(FoldState& s, const Lanes& f, int bloc
 
 //: A BLOCK'S IMAGE: its accumulators narrowed to bf16 and stored by four matrix stores into its rows of the image (a lane's row its `place`, the
 //: rows form's turn by the place's low bits), and its rows' den reduced over the row's four threads and stored bf16 at the den plane by lanes 0 to
-//: 15 -- see docs/internals/carry/carry_fold.md#image
+//: 15 -- see docs/specs/kernels/carry-readout.md
 template <int kB>
 __device__ __forceinline__ void publish_block(const FoldState& s, std::uint32_t place,
                                               ops::SmemAddr image, ops::SmemAddr den) {
@@ -282,7 +282,7 @@ __device__ __forceinline__ void publish(const FoldState& s, ops::SmemAddr facts,
 }
 
 //: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order -- see
-//: docs/internals/carry/carry_fold.md#role
+//: docs/specs/kernels/carry-readout.md
 template <int kDepth, int kMB, int kAlt>
 __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place& p,
                                             const FoldShare& share, int fold, ops::SmemAddr base,

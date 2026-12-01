@@ -8,13 +8,13 @@ function per thing that is done.
 
 THE STEP IS ONE LAUNCH. Every per-token operand is folded inside the step kernel from the producer's own views, its
 digits balloted into the step's own masks (the step takes none), so there is no operand plane between them
-(docs/internals/decode/decode.md#build-order).
+(docs/specs/kernels/decode.md).
 
 FORWARD ONLY. The decode kernels have no backward; the guard below is defence in depth behind the layer's own envelope
-check (docs/internals/decode/decode.md#forward-only).
+check (docs/specs/kernels/decode.md).
 
 THE STATE IS THE DENSE PLANE: every atom of the leaf space is a page of it, in the state's own level order, addressed
-by its atom index (docs/internals/state.md#level-order).
+by its atom index (docs/specs/state/format.md).
 """
 
 from __future__ import annotations
@@ -42,7 +42,7 @@ class DecodeScratch:
 
     ``yacc`` and ``queue`` are set exactly once here: each is reset by the kernel that last reads it (a head's finisher,
     the last CTA out), so no ``memset`` launch ever stands between two decode steps and the whole step stays capturable
-    in a CUDA graph (docs/internals/decode/decode.md#queue).
+    in a CUDA graph (docs/specs/kernels/decode.md).
     """
 
     #: `[B H, DV + 1]` fp32, a query head's readout sums, added into once by every CTA visit that walks its write head
@@ -72,7 +72,7 @@ def _fold(t: torch.Tensor) -> torch.Tensor:
 def fold_levels(levels) -> list[torch.Tensor]:
     """The per-level RAW coefficient values, in torch: ``[BH, width_l]`` fp32, each stored u8 digit as its integer, the
     values the step kernel's fold sums and scales. AN ENUMERATED REFERENCE -- ITS ONLY CALLERS ARE GATES: the shipped path
-    folds inside the step kernel (docs/internals/decode/decode.md#build-order)."""
+    folds inside the step kernel (docs/specs/kernels/decode.md)."""
     return [_fold(rows).float() for rows in levels]
 
 
@@ -90,7 +90,7 @@ def guard_no_grad(operands) -> None:
 
 def step(launch: DecodeLaunch, *, ctas: int | None = None, eps: float = READOUT_EPS) -> torch.Tensor:  #: reserved: ``ctas`` is a gate's forced CTA count (None is the launch function's own grid), ``eps`` the readout's constant
     """THE STEP, in ONE launch, in place on ``launch.operands.state_plane``: ``y`` bf16 ``[B, 1, H, d_v]`` over the query
-    heads (docs/internals/decode/decode.md)."""
+    heads (docs/specs/kernels/decode.md)."""
     op = launch.operands
     scratch = launch.workspace.scratch
     B, _T, H, _w = op.read[0].shape

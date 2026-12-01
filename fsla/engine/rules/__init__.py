@@ -4,7 +4,7 @@
 
 A rule may read a value's SHAPE, DTYPE, DEVICE and PRESENCE, and never its CONTENTS. It issues no
 launch and allocates nothing, so each is called directly with values and is testable with no device
-present (docs/internals/engine/rules.md).
+present (docs/specs/interface/engine.md).
 """
 
 from fsla.engine.rules.envelope import envelope

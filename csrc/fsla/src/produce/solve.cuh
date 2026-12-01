@@ -1,5 +1,5 @@
 // csrc/fsla/src/produce/solve.cuh -- THE PRODUCER'S SOLVE: a level row's entmax or softmax on its job's `wgmma`
-// accumulators, its threshold and its scale. see docs/internals/produce/solve.md
+// accumulators, its threshold and its scale. see docs/specs/kernels/producer.md
 #pragma once
 
 #include <cuda_runtime.h>
@@ -19,14 +19,14 @@ enum Activation : uint8_t { kSoftmax = 0, kEntmax15, kEntmax2, kActivations };
 //: FIXED by the bins: the narrowest accumulator a row takes, a lane's four bins one value each
 constexpr int kNarrowest = 16;
 //: FIXED by the step: the width classes, 16 to 256 (`wgmma`'s widest n on every card) by doublings -- see
-//: docs/internals/produce/solve.md#classes
+//: docs/specs/kernels/producer.md
 constexpr int kClasses = 5;
 //: FIXED by the jump: the passes a row is given (no fixture of the solve's reaches a fifth)
 constexpr int kCap = 16;
 //: FIXED by the jump's start: a lane's bins, a row's candidates four times as many
 constexpr int kBins = 4;
 //: A ROW SETTLES at a bound whose `|4 f|` is at most this (entmax 1.5): within `1e-4 / (2 G) <= 2.5e-5` of `tau*`, so a
-//: value it misplaces has a level under 2e-10 -- see docs/internals/produce/solve.md#stop
+//: value it misplaces has a level under 2e-10 -- see docs/specs/kernels/producer.md
 constexpr float kSettle15 = 1e-4f;
 //: ... and at entmax 2 where `|f|` is at most this times the bound's members: within 1e-6 of `tau*`, a misplaced level
 //: under 1e-6
@@ -134,7 +134,7 @@ __device__ __forceinline__ float keep(bool hi, float a, float b) {
 }
 
 //: THE QUAD'S MERGE: the four lanes' descending runs made one descending order, lane `t` holding positions `t M` on --
-//: see docs/internals/produce/solve.md#entmax
+//: see docs/specs/kernels/producer.md
 template <int M>
 __device__ __forceinline__ void quad_merge(float (&A)[M], int t) {
   float B[M];
@@ -155,7 +155,7 @@ __device__ __forceinline__ void quad_merge(float (&A)[M], int t) {
 }
 
 //: THE CANDIDATES' EXACT THRESHOLD from the quad's shifted descending order `s`: their support by its prefix test, then
-//: its closed form -- see docs/internals/produce/solve.md#entmax
+//: its closed form -- see docs/specs/kernels/producer.md
 template <int M, int A>
 __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
   constexpr bool kSq = A == kEntmax15;
@@ -290,7 +290,7 @@ __device__ __forceinline__ void jump_sums(const float (&d)[2 * V], const float (
 
 //: THE ENTMAX SOLVE, BINS 16 JUMP (`A` entmax 1.5 or 2), on a thread's two rows of `V` values a lane: the rows shifted
 //: by their max in place, each row's threshold `tau`, its SCALE (the level's max: `tau^2 / 4`, `-tau`) and the pass it
-//: settled at (0 where the cap ended it) -- see docs/internals/produce/solve.md#entmax
+//: settled at (0 where the cap ended it) -- see docs/specs/kernels/producer.md
 template <int V, int A>
 __device__ __forceinline__ void entmax(float (&d)[2 * V], int t, float (&tau)[2], float (&scale)[2],
                                        int (&first)[2]) {
@@ -364,7 +364,7 @@ __device__ __forceinline__ void entmax(float (&d)[2 * V], int t, float (&tau)[2]
 }
 
 //: THE SOFTMAX on a thread's two rows: each value made `e = 2^((x - max) log2 e)` in place and each row's SCALE the
-//: level's max, `1 / sum e` -- see docs/internals/produce/solve.md#softmax
+//: level's max, `1 / sum e` -- see docs/specs/kernels/producer.md
 template <int V>
 __device__ __forceinline__ void softmax(float (&d)[2 * V], float (&scale)[2]) {
   constexpr float kLog2e = 1.4426950408889634f;

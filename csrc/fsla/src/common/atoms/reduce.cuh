@@ -1,4 +1,4 @@
-// csrc/fsla/src/common/atoms/reduce.cuh -- a concern of `common/ops.cuh`. see docs/internals/common/atoms/reduce.md
+// csrc/fsla/src/common/atoms/reduce.cuh -- a concern of `common/ops.cuh`. see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -13,20 +13,20 @@
 namespace denseref {
 namespace ops {
 
-//: A SHARED COUNTER'S TAKE -- see docs/internals/common/atoms/reduce.md#atom-shared-add
+//: A SHARED COUNTER'S TAKE -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t atom_shared_add_u32(SmemAddr a, uint32_t v) {
   uint32_t old;
   asm volatile("atom.shared.add.u32 %0, [%1], %2;" : "=r"(old) : "r"(a), "r"(v) : "memory");
   return old;
 }
 
-//: AN fp32 GLOBAL REDUCTION, fire-and-forget, its address global -- see docs/internals/common/atoms/reduce.md#red-global
+//: AN fp32 GLOBAL REDUCTION, fire-and-forget, its address global -- see docs/guides/atoms.md
 __device__ __forceinline__ void red_global_add_f32(float* p, float v) {
   asm volatile("red.global.add.f32 [%0], %1;\n" ::"l"(__cvta_generic_to_global(p)), "f"(v)
                : "memory");
 }
 
-//: THE SAME REDUCTION PREDICATED on `live`: one `@p RED`, never a branch around it -- see docs/internals/common/atoms/reduce.md#red-global
+//: THE SAME REDUCTION PREDICATED on `live`: one `@p RED`, never a branch around it -- see docs/guides/atoms.md
 __device__ __forceinline__ void red_global_add_f32_if(float* p, float v, bool live) {
   asm volatile(
       "{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n@p red.global.add.f32 [%0], %1;\n}\n" ::"l"(
@@ -35,14 +35,14 @@ __device__ __forceinline__ void red_global_add_f32_if(float* p, float v, bool li
       : "memory");
 }
 
-//: TWO ADJACENT fp32 GLOBAL REDUCTIONS IN ONE -- see docs/internals/common/atoms/reduce.md#red-global-v2
+//: TWO ADJACENT fp32 GLOBAL REDUCTIONS IN ONE -- see docs/guides/atoms.md
 __device__ __forceinline__ void red_global_add_v2_f32(float* p, float x, float y) {
   asm volatile("red.global.add.v2.f32 [%0], {%1, %2};\n" ::"l"(__cvta_generic_to_global(p)), "f"(x),
                "f"(y)
                : "memory");
 }
 
-//: A COUNTER'S TAKE BY A WARP'S LEAD, every lane adding -- see docs/internals/common/atoms/reduce.md#atom-global-add-lead
+//: A COUNTER'S TAKE BY A WARP'S LEAD, every lane adding -- see docs/guides/atoms.md
 __device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
   int old;
   asm volatile("atom.global.add.u32 %0, [%1], %2;\n"
@@ -54,7 +54,7 @@ __device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
 
 //: A COUNTER'S INCREMENT WHERE `live`, predicated, wrapping past `limit`, its old value into `old`'s register (kept
 //: where not `live`): not aggregated, so the value is waited on only where it is read -- see
-//: docs/internals/common/atoms/reduce.md#atom-global-inc-if
+//: docs/guides/atoms.md
 __device__ __forceinline__ int atom_global_inc_if(int* p, int limit, bool live, int old) {
   asm volatile("{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n@p atom.global.inc.u32 %0, [%1], %2;\n}\n"
                : "+r"(old)
@@ -68,17 +68,17 @@ __device__ __forceinline__ void red_shared_add_f32(SmemAddr a, float v) {
   asm volatile("red.shared.add.f32 [%0], %1;\n" ::"r"(a), "f"(v) : "memory");
 }
 
-//: ONE CONTRIBUTION INTO A SHARED BITSET, FIRE AND FORGET -- see docs/internals/common/atoms/reduce.md#or-shared-u32
+//: ONE CONTRIBUTION INTO A SHARED BITSET, FIRE AND FORGET -- see docs/guides/atoms.md
 __device__ __forceinline__ void or_shared_u32(SmemAddr a, uint32_t v) {
   asm volatile("red.shared.or.b32 [%0], %1;" ::"r"(a), "r"(v) : "memory");
 }
 
-//: THE SAME OVER THE COUNTING MONOID. -- see docs/internals/common/atoms/reduce.md#redsharedaddu32
+//: THE SAME OVER THE COUNTING MONOID. -- see docs/guides/atoms.md
 __device__ __forceinline__ void red_shared_add_u32(SmemAddr a, uint32_t v) {
   asm volatile("red.shared.add.u32 [%0], %1;" ::"r"(a), "r"(v) : "memory");
 }
 
-//: ONE CONTRIBUTION INTO A SHARED ACCUMULATOR, FIRE AND FORGET. -- see docs/internals/common/atoms/reduce.md#fan-in-add
+//: ONE CONTRIBUTION INTO A SHARED ACCUMULATOR, FIRE AND FORGET. -- see docs/guides/atoms.md
 __device__ __forceinline__ void fan_in_add(float* p, float x) {
   asm volatile("red.global.add.f32 [%0], %1;" ::"l"(p), "f"(x) : "memory");
 }

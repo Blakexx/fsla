@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE ENTMAX KERNELS' MATCHER (docs/internals/common/plan/entmax_launch.md): the arm to launch from a call's
+// THE ENTMAX KERNELS' MATCHER (docs/specs/kernels/entmax.md): the arm to launch from a call's
 // facts, one function for the four kernels of `csrc/fsla/src/entmax/`, written over the kernel's generated
 // definition `K` as `planner.h` is. The arm half is evaluable over ranges, so the build asks it what each
 // contract reaches.
@@ -122,7 +122,7 @@ struct EntmaxLaunch {
   int levels;
 };
 
-//: THE ARM HALF, a decision tree on Truth, exact over ranges (docs/internals/common/plan/rules.md#exact): the levels within the bound, the width's
+//: THE ARM HALF, a decision tree on Truth, exact over ranges (docs/specs/interface/descriptors.md): the levels within the bound, the width's
 //: class, the alpha, each dtype. The class gives the lane width `min(class, 32)` and the items a thread `class / lane`
 template <typename K>
 constexpr EntmaxReach<K> entmax_reach(const typename K::Descriptor& d) {

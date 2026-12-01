@@ -1,6 +1,6 @@
 // csrc/fsla/src/produce/produce.cuh -- THE PRODUCER'S FUSED FORWARD, one launch from the hidden states to the op's
 // operands: its projection, solve, format, masks, gain and values. see
-// docs/internals/produce/produce.md
+// docs/specs/kernels/producer.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -34,7 +34,7 @@ constexpr int kKStep = 64;
 constexpr int kWordTokens = 32;
 //: FIXED by the format: a row block is a token's 16 bytes, the integer step's K (plan/levels.h)
 constexpr int kBlockDigits = plan::kRowBlockDigits;
-//: FIXED by the roles: a warpgroup's threads -- see docs/internals/produce/produce.md#roles
+//: FIXED by the roles: a warpgroup's threads -- see docs/specs/kernels/producer.md
 constexpr int kGroupThreads = 128;
 constexpr int kMathThreads = 2 * kGroupThreads;
 constexpr int kMathWarps = kMathThreads / 32;
@@ -47,7 +47,7 @@ constexpr int kSolveRegisters = 232;
 //: FIXED by the ISA: the most registers a thread holds (255), by `setmaxnreg`'s eights
 constexpr int kMostRegisters = 248;
 
-//: THE REGISTER TRADE: a math thread's share of the card's file -- see docs/internals/produce/produce.md#roles
+//: THE REGISTER TRADE: a math thread's share of the card's file -- see docs/specs/kernels/producer.md
 template <class Bt, int CTAS>
 struct Registers {
   static constexpr int kLeft =
@@ -109,7 +109,7 @@ constexpr int kBiasRows = 2 * 2;
 constexpr int kLiveWords = kMaxRows * kMaxLevels;
 
 //: THE CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs an SM: the ring takes what the card leaves -- see
-//: docs/internals/produce/produce.md#ring
+//: docs/specs/kernels/producer.md
 template <class Bt, int CTAS>
 using Smem =
     SmemLayout<Bt, CTAS, Fixed<Bars, uint64_t, 2 * kMaxStages>, Fixed<Live, unsigned, kLiveWords>,
@@ -127,7 +127,7 @@ template <class Bt, int CTAS>
 constexpr int kReserved = static_cast<int>(Smem<Bt, CTAS>::template reserved_to<Ring>(
     kStages<Bt, CTAS> * static_cast<long long>(sizeof(Stage)) + kSwizzleAtom));
 
-//: ONE JOB of a write head: a row span of its columns -- see docs/internals/produce/produce.md#jobs
+//: ONE JOB of a write head: a row span of its columns -- see docs/specs/kernels/producer.md
 struct Job {
   uint8_t kind, level, head, activation;
   //: a write job's tied read heads, a bit each: their planes take copies of its rows
@@ -136,7 +136,7 @@ struct Job {
   uint16_t column, span;
 };
 
-//: THE LAUNCH'S PLAN, its one `__grid_constant__` parameter -- see docs/internals/produce/produce.md#plan
+//: THE LAUNCH'S PLAN, its one `__grid_constant__` parameter -- see docs/specs/kernels/producer.md
 struct Plan {
   //: `x` {hidden, T, B} in boxes {64, 128, 1}; `route_W` {hidden, C, H_w} in boxes {64, 64, 1} and {64, 16, 1}; bf16,
   //: 128-byte swizzled
@@ -165,7 +165,7 @@ struct Plan {
   uint32_t* ticket;
 };
 
-//: THE LIBRARY'S TRACER: nothing -- see docs/internals/produce/produce.md#trace
+//: THE LIBRARY'S TRACER: nothing -- see docs/specs/kernels/producer.md
 struct NoTrace {
   __device__ __forceinline__ void phase(int) {}
 
@@ -198,7 +198,7 @@ struct Share {
 };
 
 //: A CTA'S ITEM: sequence `b`'s 128-token tile `tile` and write head `w`, tiles fastest -- see
-//: docs/internals/produce/produce.md#cta
+//: docs/specs/kernels/producer.md
 struct Item {
   int b, tile, w;
 };
@@ -227,7 +227,7 @@ __device__ __forceinline__ long long tile_bytes(int width) {
 }
 
 //: A LEVEL ROW'S SCALES FOR ONE SHARE: quad lane 0 its two tokens' (a warp's 8 consecutive tokens one 32-byte sector,
-//: head-major) -- see docs/internals/produce/produce.md#epilogue
+//: head-major) -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void store_scales(const Plan& p, const Share& s, int row, int level,
                                              int mine, const float (&scale)[2]) {
   if ((mine & 3) != 0) return;
@@ -244,7 +244,7 @@ __device__ __forceinline__ void store_scales(const Plan& p, const Share& s, int 
 }
 
 //: A LEVEL JOB'S SCALES on a share, `scale` the solve's and `gain` the write row's: its own row's and each tied read
-//: head's copy (ungained) -- see docs/internals/produce/produce.md#epilogue
+//: head's copy (ungained) -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Share& s, int mine,
                                          const float (&scale)[2], const float (&gain)[2]) {
   if (s.none || job.kind == kValueJob) return;
@@ -278,7 +278,7 @@ __device__ __forceinline__ int job_rows(const Plan& p, const Job& job) {
 }
 
 //: THE LOADER, its warpgroup's thread 0: each job's K-steps into the ring by tensor copies -- see
-//: docs/internals/produce/produce.md#projection
+//: docs/specs/kernels/producer.md
 template <int STAGES, class Tr>
 __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::SmemAddr ring,
                                           ops::SmemAddr full, ops::SmemAddr empty, int lane,
@@ -325,7 +325,7 @@ __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::Sm
 }
 
 //: A LEVEL ROW'S BIAS, a thread's column pair, loaded before the steps -- see
-//: docs/internals/produce/produce.md#projection
+//: docs/specs/kernels/producer.md
 __device__ __forceinline__ float2 bias_pair(const Plan& p, const Job& job, int w, int mine) {
   const int width = p.widths[job.level], c = 2 * mine;
   if (p.route_bias == nullptr || job.kind == kValueJob) return make_float2(0.0f, 0.0f);
@@ -335,7 +335,7 @@ __device__ __forceinline__ float2 bias_pair(const Plan& p, const Job& job, int w
 }
 
 //: A LEVEL ROW'S BIAS added behind the wait through the warpgroup's row for the job (a parity's: one rendezvous a job),
-//: a column pair a shared load at an immediate offset -- see docs/internals/produce/produce.md#projection
+//: a column pair a shared load at an immediate offset -- see docs/specs/kernels/producer.md
 template <int V>
 __device__ __forceinline__ void add_bias(const Plan& p, float2* row, const float2& own, int group,
                                          int mine, float (&d)[2 * V]) {
@@ -365,7 +365,7 @@ constexpr int kKSlices = kKStep / 16;
 constexpr int kWidestStep = 64;
 
 //: A STAGE'S STEPS: its FULL edge, the fence, a step a k16 slice and 64 columns, the commit -- see
-//: docs/internals/produce/produce.md#projection
+//: docs/specs/kernels/producer.md
 template <int N, int STAGES, bool FIRST, class Tr>
 __device__ __forceinline__ void issue(float (&d)[N / 2], uint32_t i, uint64_t a0, uint64_t b0,
                                       ops::SmemAddr full, Tr& tr) {
@@ -398,7 +398,7 @@ __device__ __forceinline__ void release(uint32_t i, ops::SmemAddr empty, Tr& tr)
 }
 
 //: THE GAIN'S PART OF A STAGE on the CUDA cores under its steps: lane `t`'s products of token `t & 1` with the gain's
-//: row over half `t >> 1`, its chunks bank-distinct under the swizzle -- see docs/internals/produce/produce.md#gain
+//: row over half `t >> 1`, its chunks bank-distinct under the swizzle -- see docs/specs/kernels/producer.md
 //: FIXED by the line: a lane's half of a stage's 64 hidden, in 16-byte chunks
 constexpr int kHalfChunks = kLine / 32;
 
@@ -421,7 +421,7 @@ __device__ __forceinline__ void gain_part(ops::SmemAddr stage, int group, int mi
 }
 
 //: THE PROJECTION of a job on a math warpgroup (`group` warp-uniform), a stage issued before the one before is
-//: released, the gain's part (`z`) under every job's steps -- see docs/internals/produce/produce.md#gain
+//: released, the gain's part (`z`) under every job's steps -- see docs/specs/kernels/producer.md
 template <int N, int STAGES, class Tr>
 __device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& i,
                                         ops::SmemAddr ring, ops::SmemAddr full, ops::SmemAddr empty,
@@ -455,7 +455,7 @@ __device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& 
 }
 
 //: THE GAIN of a quad's two tokens from its lanes' parts (`gain_part`): `softplus(z + gain_bias)` in fp32,
-//: `max(y, 0) + log1p(e^-|y|)`, every lane of the quad holding both -- see docs/internals/produce/produce.md#gain
+//: `max(y, 0) + log1p(e^-|y|)`, every lane of the quad holding both -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void form_gain(const Plan& p, const Share& s, int mine, float z,
                                           float (&g)[2]) {
   z += __shfl_xor_sync(0xffffffffu, z, 2);
@@ -478,7 +478,7 @@ __device__ __forceinline__ void save_gain(const Plan& p, const Share& s, int min
 }
 
 //: THE VALUES' SHARE: each token's channels raw, a channel pair a 4-byte store -- see
-//: docs/internals/produce/produce.md#values
+//: docs/specs/kernels/producer.md
 template <int V>
 __device__ __forceinline__ void store_values(const Plan& p, const Job& job, const Share& s,
                                              int mine, const float (&d)[2 * V]) {
@@ -504,7 +504,7 @@ constexpr float kRound = 12582912.0f;
 
 //: A LEVEL'S TWO BYTES, `r` its level over the max: the digit `hi = rint(255 r)` and the signed residual
 //: `lo = rint(254 (255 r - hi))`, each the low byte of its rounded float (`p = (hi + lo / 254) max / 255`; an exact zero
-//: is (0, 0)) -- see docs/internals/produce/produce.md#format
+//: is (0, 0)) -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void level_bytes(float r, float& hi, float& lo) {
   hi = fmaf(r, 255.0f, kRound);
   lo = fmaf(fmaf(r, 255.0f, kRound - hi), 254.0f, kRound);
@@ -531,7 +531,7 @@ __device__ __forceinline__ uint32_t pack4(float a, float b, float c, float d) {
 
 //: A BLOCK'S LINE WORD for lane `t`: a quad's 16 bytes of a token's block lie two a lane at `2 t` and `8 + 2 t` (`ab`
 //: the lane's two pairs); lane `t` takes the line's word `t` by two shuffles -- see
-//: docs/internals/produce/produce.md#format
+//: docs/specs/kernels/producer.md
 __device__ __forceinline__ uint32_t line_word(uint32_t ab, int mine) {
   const int t = mine & 3, from = (mine & 28) + ((2 * t) & 3);
   const uint32_t x = __shfl_sync(0xffffffffu, ab, from), y = __shfl_sync(0xffffffffu, ab, from + 1);
@@ -547,7 +547,7 @@ __device__ __forceinline__ uint32_t column_bits(uint32_t x, int t) {
 }
 
 //: THE FORMAT AND THE MASK of a level job's two rows, `d` their levels over the max: a mask bit is set exactly where
-//: the stored digit is nonzero -- see docs/internals/produce/produce.md#format
+//: the stored digit is nonzero -- see docs/specs/kernels/producer.md
 template <int V, bool LO>
 __device__ __forceinline__ void format(const Plan& p, const Job& job, const Share& s, int mine,
                                        const float (&d)[2 * V], unsigned* live) {
@@ -642,7 +642,7 @@ __device__ __forceinline__ void format(const Plan& p, const Job& job, const Shar
 
 //: A JOB on a math thread's two tokens at its width class: its projection, then a level job's bias, pads and solve, or
 //: the value job's values (one projection a class: a second makes ptxas serialize every step, C7511)
-//: -- see docs/internals/produce/produce.md#solve
+//: -- see docs/specs/kernels/producer.md
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Share& s, uint32_t& i,
                                         ops::SmemAddr ring, ops::SmemAddr full, ops::SmemAddr empty,
@@ -691,7 +691,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
   });
 }
 
-//: A MATH WARPGROUP: each job's projection and solve, then its epilogue -- see docs/internals/produce/produce.md#math
+//: A MATH WARPGROUP: each job's projection and solve, then its epilogue -- see docs/specs/kernels/producer.md
 template <int STAGES, bool LO, class Tr>
 __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::SmemAddr ring,
                                           ops::SmemAddr full, ops::SmemAddr empty, int group,
@@ -734,7 +734,7 @@ __device__ __forceinline__ uint8_t density_byte(unsigned long long n, unsigned l
 }
 
 //: THE TICKET by the CTA's thread 0 after its stores: the masked rows' counts, then the launch's ticket, the last CTA
-//: the density -- see docs/internals/produce/produce.md#density
+//: the density -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int tid) {
   if (tid != 0) return;
 #pragma unroll 1
@@ -762,7 +762,7 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
 }
 
 //: ONE CTA: a sequence's token tile and a write head, tiles fastest -- see
-//: docs/internals/produce/produce.md#cta
+//: docs/specs/kernels/producer.md
 template <class Bt, int CTAS, bool LO, class Tr>
 __device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
   using S = Smem<Bt, CTAS>;

@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE DECODE STEP'S ROW ADDRESS ON THE HOST (csrc/fsla/src/decode/decode.cu's `rows_of`, decode_kernel.cuh's `row_at`,
-docs/internals/decode/decode.md#decodeparams): a level's digit ``d`` of ``(b, h)`` at ``b sb + h sh + (d >> 4) kRowBlock + (d & 15)``
+docs/specs/kernels/decode.md): a level's digit ``d`` of ``(b, h)`` at ``b sb + h sh + (d >> 4) kRowBlock + (d & 15)``
 of the tile-major rows, ``sb`` and ``sh`` the view's strides -- read here exactly as the kernel reads it, from the producer's own
 bundle, against the bundle's stored digits. No device: it is the layout a kernel must address, checked where a wrong
 address would show before a card runs.

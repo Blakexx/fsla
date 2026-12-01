@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PLANNER'S HOST HALF (docs/internals/common/plan/planner.md): a descriptor from a device's read facts and a call's, checked against
+// THE PLANNER'S HOST HALF (docs/specs/interface/descriptors.md): a descriptor from a device's read facts and a call's, checked against
 // a kernel's contract, or a refusal naming the facts. Written once over a kernel's generated definition `K` (`plan/<kernel>/contract.h`:
 // `K::Descriptor`, `K::Reader`, its fact names, its contract and owed contexts), so every kernel is served by the same code. Plain C++: the device read
 // (environment.cu) and the synthetic environments of the tests (plan_tool.cpp) both come through it.

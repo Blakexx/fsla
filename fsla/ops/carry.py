@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY, as a caller reaches it (csrc/fsla/src/carry/carry.cu, docs/internals/carry/carry.md): every pair whose write fell in a strictly
+"""THE CARRY, as a caller reaches it (csrc/fsla/src/carry/carry.cu, docs/specs/kernels/carry.md): every pair whose write fell in a strictly
 earlier window than its read, from a zero state -- the inter term of the prefill's composition (:mod:`fsla.ops.prefill`).
 
 :func:`carry` makes its outputs and the planning launch's workspace, zeroed, before any launch, so nothing sits between the planning launch and

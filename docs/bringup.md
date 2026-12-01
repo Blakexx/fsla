@@ -12,7 +12,7 @@ to open a pull request.
 
 A DEVICE PART of `hardware/parts/device` states each architecture whole: its `arch` and `family`, and the device facts of the device table (`hardware/schema.json`) (the INSTRUCTION
 capabilities its atoms read among them); the graph generates the header's `Caps`, `tabulated(cc)` and `caps_of(cc)` from it (`//csrc/fsla:hardware_header`;
-nothing checks the header in) ([`hardware.md`](internals/common/hardware.md)). A card's rates and costs are warpline's card file's, its probe's run on the card.
+nothing checks the header in) ([`hardware.md`](specs/platform/hardware-facts.md)). A card's rates and costs are warpline's card file's, its probe's run on the card.
 
 Take the FACT fields (`smem_per_sm` from `cudaDevAttrMaxSharedMemoryPerMultiprocessor`,
 `max_threads_per_sm` from `cudaDeviceProp::maxThreadsPerMultiProcessor`, `regs_per_sm` from
@@ -22,18 +22,18 @@ the card writes its card file). **Do not guess**: an overstated resource makes `
 silently discard the launch bound, which is a silent occupancy loss on the architecture
 nobody checked. `check_arch_table()` (`csrc/fsla/src/common/arch_runtime.cu`, called from
 every family's launching entry, carry included) admits the device's card by the planner's contract check: the driver's own
-numbers must lie in a registered context ([`arch_runtime.md`](internals/common/arch_runtime.md#check-arch-table)), so a number
+numbers must lie in a registered context ([`arch_runtime.md`](specs/kernels/families.md)), so a number
 the contract does not hold is refused by a user's first launch -- unless you admit it first.
 
 Then ADMIT THE DEVICE to the contract: write its candidate part (`hardware/parts/device/<id>.candidate.json`) from the
 driver's reported facts and warpline's hardware facts (a probe that measures them is warpline's, owed), complete what
 it names in `unestablished`, and commit it renamed to `<id>.json` with a descriptor composing it. The registry refuses a candidate file, so only a reviewed part
-counts; the build's contract check then covers it ([`internals/hardware/registry.md#candidate`](internals/hardware/registry.md#candidate)).
+counts; the build's contract check then covers it ([`internals/hardware/registry.md#candidate`](specs/platform/contract.md)).
 
 ## 2. Add the architecture as a device part, and read the census
 
 An architecture is added as a device part: it is BUILT when a device part states it (`hardware.registry.built`,
-[`hardware.md`](internals/common/hardware.md#builds)); stating it is what makes `--//:archs`'s default name the
+[`hardware.md`](specs/platform/hardware-facts.md)); stating it is what makes `--//:archs`'s default name the
 architecture, the build gate's rule 3 admit it and the graph compile for it. Then:
 
 ```bash

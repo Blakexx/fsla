@@ -2,7 +2,7 @@
 // recompiled per `-gencode` in a `.cu`). Through torch's STABLE ABI: every entry is an operator in the `fsla` namespace
 // (`torch.ops.fsla.<entry>`), declared by schema and implemented by a boxed function, so the binary depends on torch's
 // stable C shim and never on its C++ ABI. The module object `fsla_cu13._C` is only the handle an import loads the library by.
-// Full entry inventory, the schemas and the VMM owner's handle protocol: see docs/internals/fsla_api.md
+// Full entry inventory, the schemas and the VMM owner's handle protocol: see docs/specs/build/stable-abi.md
 
 #define PY_SSIZE_T_CLEAN
 #include <Python.h>
@@ -46,7 +46,7 @@ std::tuple<int64_t, std::string, int64_t> device_card_op(int64_t device) {
 
 #if FSLA_STAMPED
 //: THE STAMPED VARIANT'S OPS (`common/trace.h`): its rows bound, its launches listed, a launch's record written into the run
-//: -- see docs/internals/common/trace.md#ops
+//: -- see docs/specs/measurement/stamps.md
 void trace_bind_op(Tensor& rows) {
   STD_TORCH_CHECK(rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
                       && rows.dim() == 2 && rows.size(1) == 2 * fsla::trace::kCap,

@@ -1,4 +1,4 @@
-"""THE CONTRACT A BUILD COMPILES AGAINST (docs/internals/hardware/registry.md#narrowed): a kernel's two outputs of the registry that depend on the build's
+"""THE CONTRACT A BUILD COMPILES AGAINST (docs/specs/platform/contract.md): a kernel's two outputs of the registry that depend on the build's
 `--//:contract` -- the contexts `arms_gen` reads and the header the run time holds -- written for the contract the setting names (`full` by default,
 or a narrowed contract of one kernel's `descriptors/dev/`, which narrows that kernel alone)."""
 

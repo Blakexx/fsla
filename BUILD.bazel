@@ -43,7 +43,7 @@ string_flag(
 #: THE STAMPED VARIANT (a compile-time switch, never a run-time branch: data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json): `--//:stamped` compiles each
 #: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (`tools/perf_run.py`); the
 #: default, the shipped build, carries none, and its clock gate refuses any clock read but the clock kernel's
-#: (docs/internals/common/trace.md#the-stamped-variant)
+#: (docs/specs/measurement/stamps.md)
 bool_flag(
     name = "stamped",
     build_setting_default = False,
@@ -111,7 +111,7 @@ filegroup(
     visibility = ["//measure:__subpackages__"],
 )
 
-#: the stamped variant's static manifests (`--//:stamped`'s, judged by its own declarations: docs/internals/common/trace.md#the-sass-gate),
+#: the stamped variant's static manifests (`--//:stamped`'s, judged by its own declarations: docs/specs/measurement/stamps.md),
 #: which a perf-cell row stores beside the shipped build's (bazel/perf_run.bzl)
 filegroup(
     name = "static_manifest_stamped",
@@ -442,14 +442,8 @@ checkout_test(
 docrefs_test(
     name = "docrefs",
     size = "small",
-    complete = [
-        "docs/internals/",
-        "docs/internals/fsla_api",
-    ],
     data = "@fsla_data//:root",
     mirrors = {
-        "docs/internals/": "csrc/fsla/src/",
-        "docs/internals/fsla_api": "csrc/fsla/fsla_api",
         "docs/internals/tools/": "tools/",
     },
     packages = {

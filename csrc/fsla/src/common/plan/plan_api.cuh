@@ -1,7 +1,7 @@
 #pragma once
 
 // THE PLANNER'S HOST-FACING DECLARATIONS, as `csrc/fsla/fsla_api.cpp` binds them;
-// see docs/internals/common/plan/environment.md#entries
+// see docs/specs/interface/descriptors.md
 
 #include <cstdint>
 #include <string>

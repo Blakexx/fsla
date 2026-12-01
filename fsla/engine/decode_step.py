@@ -4,7 +4,7 @@
 
 :func:`decode_step` runs the steps below in order: :func:`validate_context`, :func:`prepare` (:func:`descriptor_of`,
 :func:`scratch`, :func:`backing`), :func:`build_launch`, :func:`step`. It has no host participation after a sequence's first step, which is
-what makes it capturable in a CUDA graph (docs/internals/engine/decode_step.md).
+what makes it capturable in a CUDA graph (docs/specs/interface/engine.md).
 """
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def descriptor_of(routes, values, state):
 
 def scratch(state, descriptor, batch: int, heads: int, write_heads: int, cols: int, device):
     """The per-sequence buffers, held WEAKLY against the state that owns them: being held is what hoists the allocation and
-    the one-time zeroing of the queue above any captured region (docs/internals/decode/decode.md#capture). The state is
+    the one-time zeroing of the queue above any captured region (docs/specs/kernels/decode.md). The state is
     the table's KEY and never an input: what is held is a function of the call alone."""
     held = _SCRATCH.setdefault(state, {})
     if descriptor not in held:

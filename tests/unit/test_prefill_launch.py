@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/internals/common/plan/prefill_launch.md): `plan_tool --launch json` prints what the host decides of a prefill call from its
+"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/specs/kernels/carry-carve.md): `plan_tool --launch json` prints what the host decides of a prefill call from its
 descriptor -- the levels' widths, the leaves of a batch-head, the arm's channel share and a write head's slices of it, the share's leaf budget, a CTA's box leaves, the CTAs a head, the state's storage-innermost level, the window
 and the windows -- with no GPU (the search split's host half). The densities are no fact of the descriptor: the host never reads them, and the box and the tiles are the device's search's (`plan_tool --carry-carve`, the same
 work function the planning launch runs)."""

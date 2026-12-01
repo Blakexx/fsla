@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/trace.cuh -- THE STAMPED VARIANT'S DEVICE HALF: each warp's launch edges and a launch's rows, compiled
-// out of the shipped build. See docs/internals/common/trace.md
+// out of the shipped build. See docs/specs/measurement/stamps.md
 #pragma once
 
 #include <cuda_runtime.h>
@@ -16,11 +16,11 @@ namespace trace {
 namespace {
 
 #if FSLA_STAMPED
-//: THIS UNIT'S ROWS, the running launch's -- see docs/internals/common/trace.md#rows
+//: THIS UNIT'S ROWS, the running launch's -- see docs/specs/measurement/stamps.md
 __constant__ warpline::Entry* unit_rows;
 #endif
 
-//: A WARP'S EDGE OF THE LAUNCH: one mark by its first lane at its row's fixed slot -- see docs/internals/common/trace.md#edges
+//: A WARP'S EDGE OF THE LAUNCH: one mark by its first lane at its row's fixed slot -- see docs/specs/measurement/stamps.md
 template <uint32_t Kind>
 __device__ __forceinline__ void edge() {
   static_assert(Kind == warpline::kLaunchBegin || Kind == warpline::kLaunchEnd,
@@ -33,7 +33,7 @@ __device__ __forceinline__ void edge() {
 #endif
 }
 
-//: THE LAUNCH'S ROWS, bound on its stream before it -- see docs/internals/common/trace.md#rows
+//: THE LAUNCH'S ROWS, bound on its stream before it -- see docs/specs/measurement/stamps.md
 inline void bind(cudaStream_t stream, const char* kernel, dim3 grid, int threads) {
 #if FSLA_STAMPED
   warpline::Entry* const base =

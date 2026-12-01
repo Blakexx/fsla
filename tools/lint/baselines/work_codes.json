@@ -2,12 +2,6 @@
  "lint": "work_codes",
  "findings": [
   {
-   "path": "docs/internals/facts/liveness_contract.md",
-   "message": "names the work code 'K50'",
-   "line_sha256": "52cac4c088a407a6",
-   "count": 1
-  },
-  {
    "path": "docs/provenance.md",
    "message": "names the work code 'V2'",
    "line_sha256": "35eb35d58c20eb3d",
@@ -263,12 +257,6 @@
    "path": "tools/lint/lint_standards.py",
    "message": "names the work code 'P80b'",
    "line_sha256": "d7f38f0fc2b10b8a",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/lint_standards.py",
-   "message": "names the work code 'S5b'",
-   "line_sha256": "2c2a1bf9ca7ba8df",
    "count": 1
   },
   {

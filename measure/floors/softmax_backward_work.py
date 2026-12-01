@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The softmax level's backward work function (`softmax_backward_kernel`, csrc/fsla/src/entmax/factor.cu;
-docs/internals/entmax/factor.md#backward-stages): a layer cell's facts to one launch of the softmax Jacobian action, the
+docs/specs/kernels/entmax.md): a layer cell's facts to one launch of the softmax Jacobian action, the
 level-side launch the cell's backward issues (entmax_plan.py: one a level-side, its softmax launches agree, else refused).
 
 A CTA is one word's 32 tokens of one stream, 128 threads; a logical warp walks its tokens a stage ahead

@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/atoms/warp.cuh -- a concern of the baseline operations (`common/ops.cuh`).
-// see docs/internals/common/atoms/warp.md
+// see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -12,7 +12,7 @@
 namespace denseref {
 namespace ops {
 
-//: THE n-TH SET BIT of a word (n from 0), branch free -- see docs/internals/common/atoms/warp.md#nth-set-bit
+//: THE n-TH SET BIT of a word (n from 0), branch free -- see docs/guides/atoms.md
 __device__ __forceinline__ int nth_set_bit(uint32_t w, int n) {
   int pos = 0;
 #pragma unroll
@@ -26,29 +26,29 @@ __device__ __forceinline__ int nth_set_bit(uint32_t w, int n) {
   return pos;
 }
 
-//: A ONE-TRIP LOOP BOUND ptxas cannot see through -- see docs/internals/common/atoms/warp.md#once
+//: A ONE-TRIP LOOP BOUND ptxas cannot see through -- see docs/guides/atoms.md
 __device__ __forceinline__ int once(bool cond) {
   int n = cond ? 1 : 0;
   asm volatile("" : "+r"(n));
   return n;
 }
 
-//: A VALUE MADE OPAQUE at this use: what derives from it is formed here -- see docs/internals/common/atoms/warp.md#opaque
+//: A VALUE MADE OPAQUE at this use: what derives from it is formed here -- see docs/guides/atoms.md
 __device__ __forceinline__ int opaque(int v) {
   int out;
   asm volatile("mov.b32 %0, %1;" : "=r"(out) : "r"(v));
   return out;
 }
 
-//: THE LOCKSTEP UNIT'S WIDTH, deliberately not the MMA unit's -- see docs/internals/common/atoms/warp.md#kballotlanes
+//: THE LOCKSTEP UNIT'S WIDTH, deliberately not the MMA unit's -- see docs/guides/atoms.md
 constexpr int kBallotLanes = 32;
 
-//: ONE BIT PER LANE, IN LANE ORDER. -- see docs/internals/common/atoms/warp.md#lane-ballot
+//: ONE BIT PER LANE, IN LANE ORDER. -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t lane_ballot(bool pred) {
   return __ballot_sync(0xFFFFFFFFu, pred);
 }
 
-//: THE WARP'S INDEX AS A WARP-UNIFORM VALUE. -- see docs/internals/common/atoms/warp.md#uniform-warp
+//: THE WARP'S INDEX AS A WARP-UNIFORM VALUE. -- see docs/guides/atoms.md
 template <int Warps>
 __device__ __forceinline__ int uniform_warp() {
   static_assert(Warps > 0 && (Warps & (Warps - 1)) == 0, "a CTA is a power of two of warps");
@@ -73,19 +73,19 @@ __device__ __forceinline__ uint32_t lanes_below() {
   return m;
 }
 
-//: THE TWO READINGS OF A VOTE. -- see docs/internals/common/atoms/warp.md#bit-count
+//: THE TWO READINGS OF A VOTE. -- see docs/guides/atoms.md
 __device__ __forceinline__ int bit_count(uint32_t x) { return __popc(x); }
 
-//: `kBallotLanes` for an empty vector: "nowhere" compares past every lane -- see docs/internals/common/atoms/warp.md#firstset
+//: `kBallotLanes` for an empty vector: "nowhere" compares past every lane -- see docs/guides/atoms.md
 __device__ __forceinline__ int first_set(uint32_t x) {
   const int f = __ffs((int)x);
   return f ? f - 1 : kBallotLanes;
 }
 
-//: THE OTHER END OF THE SAME VOTE, for a caller consuming its lanes from the top -- see docs/internals/common/atoms/warp.md#lastset
+//: THE OTHER END OF THE SAME VOTE, for a caller consuming its lanes from the top -- see docs/guides/atoms.md
 __device__ __forceinline__ int last_set(uint32_t x) { return 31 - __clz((int)x); }
 
-//: THE UNIT'S OWN RUNNING TOTAL. -- see docs/internals/common/atoms/warp.md#lane-prefix-incl
+//: THE UNIT'S OWN RUNNING TOTAL. -- see docs/guides/atoms.md
 template <int N>
 __device__ __forceinline__ int lane_prefix_incl(int x) {
 #pragma unroll

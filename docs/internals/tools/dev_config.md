@@ -70,7 +70,7 @@ f-string prefixes resolved) and shell expansions.
   - The directory that holds warpline's Python package, which a `checker_run` target hands its tool and a perf-cell row's
     action carries (`FSLA_WARPLINE_PYTHON`).
   - The directory that holds the library's stamped variant as the plugin's package, which a perf-cell row's action hands
-    its stamped task (`bazel/perf_run.bzl`'s `perf_run`, `FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../common/trace.md#the-stamped-variant)).
+    its stamped task (`bazel/perf_run.bzl`'s `perf_run`, `FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../../specs/measurement/stamps.md)).
   - The pinned C++ toolchain's root, whose `c++filt` a tool that demangles runs (`tools/kernels.py`'s `demangle`), never the
     machine's: the census checks, `ratify_run`, the `checker_run` targets, the demangling lint's fixtures and the CPU test tier hand it
     (`FSLA_HOST_TOOLCHAIN`).

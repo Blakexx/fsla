@@ -1,4 +1,4 @@
-// the extension's one meeting point with torch, through torch's STABLE ABI only -- see docs/internals/common/torch_seam.md
+// the extension's one meeting point with torch, through torch's STABLE ABI only -- see docs/specs/build/stable-abi.md
 #pragma once
 
 #include <cuda_runtime.h>

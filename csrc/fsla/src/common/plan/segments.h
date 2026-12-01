@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE SEGMENTS OF A CALL (docs/internals/common/plan/segments.md): how a long prefill is cut into op calls, head blocks of token steps, from its length, its batch and write heads, a policy's maxima and the card's window. Pure, constexpr, no device.
+// THE SEGMENTS OF A CALL (docs/specs/interface/segments.md): how a long prefill is cut into op calls, head blocks of token steps, from its length, its batch and write heads, a policy's maxima and the card's window. Pure, constexpr, no device.
 #pragma once
 
 #include <climits>

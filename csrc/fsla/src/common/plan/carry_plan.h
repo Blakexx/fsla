@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE CARRY'S PLAN (docs/internals/common/plan/carry_plan.md): the record and the range words the planning launch writes and the carry reads, and their place.
+// THE CARRY'S PLAN (docs/specs/kernels/planning-launch.md): the record and the range words the planning launch writes and the carry reads, and their place.
 #pragma once
 
 #include <cstdint>
@@ -17,7 +17,7 @@ inline constexpr int kPlanLevelSides = kPlanSides * kCarryMaxLevels;
 inline constexpr int kPlanMaxReadHeads = 8;
 inline constexpr int kPlanRows = kPlanMaxReadHeads + 1;
 
-//: THE PLAN'S RECORD, the first bytes of the workspace -- see docs/internals/common/plan/carry_plan.md#record
+//: THE PLAN'S RECORD, the first bytes of the workspace -- see docs/specs/kernels/planning-launch.md
 struct alignas(16) CarryPlan {
   std::int32_t box[kCarryMaxLevels];
   std::int32_t fold_box[kCarryMaxLevels];
@@ -45,7 +45,7 @@ inline bool carry_plan_is(const CarryPlan& got, const CarrySolve& want) {
 inline constexpr int kPlanRecordBytes = 128;
 static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 == 0,
               "the record is whole 16-byte words within its line");
-//: THE FLAG WORDS, the line after the record, zero between calls -- see docs/internals/common/plan/carry_plan.md#flag
+//: THE FLAG WORDS, the line after the record, zero between calls -- see docs/specs/kernels/planning-launch.md
 inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
 //: FIXED by the range words' readers: a region starts on a 128-byte line
 inline constexpr int kPlanLine = 128;
@@ -56,7 +56,7 @@ FSLA_CARRY_FN constexpr int carry_plan_ranges(int width, int extent) {
   return extent > 0 ? width / extent : 0;
 }
 
-//: THE WORKSPACE'S LAYOUT of a call: the record, then a region a masked level-side at its most ranges -- see docs/internals/common/plan/carry_plan.md#layout
+//: THE WORKSPACE'S LAYOUT of a call: the record, then a region a masked level-side at its most ranges -- see docs/specs/kernels/planning-launch.md
 struct CarryPlanLayout {
   std::int64_t region[kPlanLevelSides];
   std::int64_t words;
@@ -94,7 +94,7 @@ FSLA_CARRY_FN constexpr std::int64_t carry_range_word(std::int64_t words, int ra
 
 //: THE CELL THE SEARCH READS, from the call's shape, the host's arm and the density's `1 + read_heads` rows (`masked` a row's masked levels, a bit
 //: each): the G read heads are G x window readers head-major, so a level's read share is their densities' mean -- see
-//: docs/internals/common/plan/carry_plan.md#cell
+//: docs/specs/kernels/planning-launch.md
 FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits, int inner,
                                                const int* masked, const std::uint8_t* density,
                                                int read_heads, std::int64_t tokens, int dv,

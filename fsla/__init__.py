@@ -48,7 +48,7 @@ and the op decides how it runs, inside the call.
 __version__ = "0.1.0.dev0"
 
 #: `fsla.dense_state` is the CONSTRUCTOR and nothing else. The interface and the function live
-#: in the private `fsla._state` (docs/internals/state.md)
+#: in the private `fsla._state` (docs/specs/state/format.md)
 from fsla._state import FSLAState, dense_state
 from fsla.engine.decode_step import decode_step
 from fsla.interface import prefill

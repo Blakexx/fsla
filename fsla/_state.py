@@ -5,7 +5,7 @@
 The interface is what a caller may ask of a state (its format, shape, device, a ``materialize`` and a ``clone``) and
 the seam the ops take the plane in through. The dense state is the one implementation: one ``[B H_w, N/16,
 page_bytes]`` plane of the stored page format, the whole leaf space resident, ZEROED where it is made. Its FORMAT is
-fixed when it is constructed, from the routing and the call's shape, and never changes (docs/internals/state.md).
+fixed when it is constructed, from the routing and the call's shape, and never changes (docs/specs/state/format.md).
 
     s = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda")
     y1, s = fsla.prefill(routes1, values1, masks1, density1, state=s)
@@ -37,7 +37,7 @@ PAGE_RECTANGLE_BITS = MMA_K_QUANTUM.bit_length() - 1
 
 #: THE STATE FORMAT (ruled 2026-09-28): a leaf-channel is an s24 at its (leaf, 32-channel group)'s s8 power-of-two
 #: exponent, stored as an s16 hi plane and a u8 lo plane; the mass is fp32 (`fsla.ops.paging.page_layout`,
-#: docs/internals/common/state_page.md).
+#: docs/specs/state/page.md).
 STATE_DTYPE = "s24 hi/lo planes at an s8 group exponent, fp32 mass"
 
 #: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which is what keeps every span inside
@@ -49,14 +49,14 @@ CHANNEL_GROUP = 32
 
 
 def stored_width(d_v: int) -> int:
-    """``DV``: the value width rounded up to the format's 32-channel group and no further (docs/internals/state.md#stored-width)."""
+    """``DV``: the value width rounded up to the format's 32-channel group and no further (docs/specs/state/format.md)."""
     if type(d_v) is not int or d_v < 1:
         raise ValueError(f"d_v is a positive exact int, got {d_v!r}")
     return -(-d_v // CHANNEL_GROUP) * CHANNEL_GROUP
 
 
 def level_order(topology) -> tuple[int, ...]:
-    """THE STATE'S LEVEL ORDER (docs/internals/state.md#level-order): the declared levels, outermost first, ordered by how
+    """THE STATE'S LEVEL ORDER (docs/specs/state/format.md): the declared levels, outermost first, ordered by how
     many parties -- the write side and the ``G`` read heads -- read each one dense (its activation makes no exact
     zeros), the fewest outermost and ties in the declared order. Read from the routing's declaration alone."""
     from fsla.routing.types import Tied, activation_properties
@@ -78,7 +78,7 @@ class StateFormat:
 
     ``B`` is the per-level widths in the DECLARED level order; ``order`` the declared levels in the STORAGE order,
     outermost first (a leaf's index is MSB-first mixed radix over them); ``DV`` the stored value width
-    (docs/internals/state.md#format)."""
+    (docs/specs/state/format.md)."""
 
     D: int
     B: tuple[int, ...]
@@ -185,7 +185,7 @@ class FSLAState(ABC):
     @property
     @abstractmethod
     def format(self) -> StateFormat:
-        """This state's FORMAT DESCRIPTOR (docs/internals/state.md#format)."""
+        """This state's FORMAT DESCRIPTOR (docs/specs/state/format.md)."""
 
     @property
     @abstractmethod
@@ -219,7 +219,7 @@ class DenseState(FSLAState):
     """The dense state: one ``[B H_w, N/16, page_bytes]`` plane of the stored page format, mutated in place.
 
     The plane is the whole leaf space, every page resident, zeroed at construction: a call advances it IN PLACE and
-    returns THIS object (docs/internals/state.md#the-dense-continuation). It is made by :func:`dense_state`. Its
+    returns THIS object (docs/specs/state/format.md). It is made by :func:`dense_state`. Its
     device is its plane's, as torch resolved it (``"cuda"`` made on device 0 is ``cuda:0``, which a call's tensors
     carry), so a state compares equal to the call's routing on the device it lives on."""
 
@@ -261,7 +261,7 @@ class DenseState(FSLAState):
 
     def _entry(self, routes, *, d_v: int) -> torch.Tensor:
         """The plane itself, not a copy, which is what makes a kernel's in-place update the state's update; the call's
-        routing, write heads and value width are CHECKED against the format first (docs/internals/state.md#format)."""
+        routing, write heads and value width are CHECKED against the format first (docs/specs/state/format.md)."""
         if d_v + 1 != self._shape[3]:
             raise ValueError(f"this state holds d_v={self._shape[3] - 1}; the call presents d_v={d_v}")
         if routes.device != self._plane.device:

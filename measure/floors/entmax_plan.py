@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE ENTMAX FAMILY'S LAUNCHES ON A CELL, the four solve kernels' work functions' common part (csrc/fsla/src/entmax/factor.cu;
-docs/internals/entmax/factor.md): a layer cell's routing to the launches the production solve issues
+docs/specs/kernels/entmax.md): a layer cell's routing to the launches the production solve issues
 (fsla/routing/entmax/production.py), the arm each takes (common/plan/entmax_launch.h), its grid, and the bytes a launch moves.
 
 THE FORWARD'S PLAN is `_ProductionLevelsFn.forward`'s: for each level in order, the write side's solve (its second output the

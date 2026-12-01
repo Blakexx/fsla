@@ -1,4 +1,4 @@
-// THE CARRY, its entry point -- docs/internals/carry/carry.md
+// THE CARRY, its entry point -- docs/specs/kernels/carry.md
 #pragma once
 
 #include <cstdint>
@@ -10,7 +10,7 @@ namespace fsla {
 namespace carry {
 
 //: THE CARRY OF A CALL from a zero state: the planning launch over the call's masks and density, then the carry dependent on it, its sums added into
-//: `num` and `den` -- see docs/internals/carry/carry.md#entry
+//: `num` and `den` -- see docs/specs/kernels/carry.md
 void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
            const std::vector<Tensor>& read_rows, const std::vector<Tensor>& read_scales,
            const std::vector<Tensor>& write_rows, const std::vector<Tensor>& write_scales,

@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/internals/produce/produce.md#launch): the one
+"""THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/specs/kernels/producer.md): the one
 launch's every plane against the composition in fp64 on the same bf16 inputs -- each scale within 1e-3 of the exact solve's
 row max (write level 0's carrying the gain, a tied read head's copy not), each digit within one of ``rint(255 level / max)``, a
 mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, and with

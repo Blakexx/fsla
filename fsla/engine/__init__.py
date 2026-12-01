@@ -8,7 +8,7 @@ This ROOT holds the shared CORE and nothing family-specific: the value types (:m
 (:mod:`fsla.engine.plan`) and the profiler range (:mod:`fsla.engine.trace`). The two calls are plain functions beside them
 (:mod:`fsla.engine.prefill_call`, :mod:`fsla.engine.decode_step`); their primitives are the subpackages
 :mod:`fsla.engine.facts` (the packing, the operand list, the gradient clause) and :mod:`fsla.engine.rules` (the pure host folds)
-(docs/internals/engine/engine.md).
+(docs/specs/interface/engine.md).
 """
 
 from fsla.engine.plan import (

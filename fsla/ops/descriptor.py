@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DESCRIPTOR: one device and one call of a KERNEL as the planner (``csrc/fsla/src/common/plan/``, docs/internals/common/plan/environment.md) holds
+"""THE DESCRIPTOR: one device and one call of a KERNEL as the planner (``csrc/fsla/src/common/plan/``, docs/specs/interface/descriptors.md) holds
 them, validated against the kernel's contract before any launch. Each call builds its own, internally: immutable, hashable, reusable by every
 call of the same shape on the same device. Python reads no hardware fact: the device's are the planner's read, the call's are the
 caller's -- the L2 fetch grain in force among them, the process's state its caller set (`fsla.set_l2_fetch_grain`), which the decode step

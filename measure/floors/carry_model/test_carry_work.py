@@ -1,5 +1,5 @@
 """THE CARRY'S WORK FUNCTION AGAINST THE DESK MODEL (csrc/fsla/src/common/plan/carry_work.h,
-docs/internals/common/plan/carry_work.md): `plan_tool --carry-carve` runs the C++ search, a box's solve and a tile's
+docs/specs/kernels/carry-carve.md): `plan_tool --carry-carve` runs the C++ search, a box's solve and a tile's
 price on every cell of `desk.cells()` and refine.py's d_v 32 cell, in every form the desk prices (each supply with the
 per-level pass's range words; the refined supply also with no mask pass), and each answer is the desk's: the box, the folds' half, both tiles and the binding stream exactly; the binding cycles, every stream and count of
 every side within TOLERANCE; the call's floor the desk's `call_us` times the wave tail; the device's tile tables the

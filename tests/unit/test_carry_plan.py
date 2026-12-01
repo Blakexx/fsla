@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/internals/carry_plan/carry_plan.md): its workspace's layout on the host, no GPU (`plan_tool
+"""THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/specs/kernels/planning-launch.md): its workspace's layout on the host, no GPU (`plan_tool
 --carry-plan`, the header's `carry_plan_layout`), and on a card the launch itself: the record is the host's search of the same cell (`plan_tool --carry-carve`,
 the same work function, the read heads' densities their mean), every range word is the OR of its range's mask words at the record's tile (a read
 head's its own, an absent head's every token live), the flag words are left zero, a second call over the same

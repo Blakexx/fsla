@@ -100,7 +100,7 @@ both where the build wrote them (`.bazel/bin/fsla_cu13/`: a build output is neve
 checkout's venv imports it from there, `docs/build.md#wheels`), and copies the build's generated headers into `build/generated`. `common/hardware.cuh` is one of the graph's generated headers and is checked in nowhere:
 the genrule `//csrc/fsla:hardware_header` writes it from the registry's device parts (`hardware/emit.py --arch-header`) into
 the include path every unit reads (`//csrc/fsla:headers`), whatever the build's parameters
-([`internals/common/hardware.md`](internals/common/hardware.md)).
+([`internals/common/hardware.md`](specs/platform/hardware-facts.md)).
 
 - THE BUILD'S PARAMETERS are the root package's settings: `--//:archs` (default the committed `bazel/flags.bzl`'s
   `BUILT_ARCHS`, the registry's built architectures: those a device part of `hardware/parts/device` states,
@@ -155,7 +155,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
 - <a id="arms"></a>A KERNEL'S ARMS are Bazel targets declared in Starlark: `csrc/fsla/src/<kernel>/arms.bzl` holds the arm
   key (`<FAMILY>_KEY`), the kernel's name and its declarations; the arms are literal rows with each field's domain (a family with per-arm
   units: the fixture's), or a rows file a host tool writes (every family's: `arms_gen` evaluates the family's launch function over the contract in
-  `hardware/` and fails the build on a contract context no arm covers, [`internals/common/plan/arms_gen.md`](internals/common/plan/arms_gen.md)); the families are decode and the producer's four solves, one for each kernel template (`csrc/fsla/src/entmax/arms.bzl`); a key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to; a kernel
+  `hardware/` and fails the build on a contract context no arm covers, [`internals/common/plan/arms_gen.md`](specs/interface/descriptors.md)); the families are decode and the producer's four solves, one for each kernel template (`csrc/fsla/src/entmax/arms.bzl`); a key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to; a kernel
   not built on this line declares no family. `bazel/arms.bzl`'s `arm_family` reads
   that one list and makes the family's pieces (the selection header, table and declarations written by `bazel/arm_emit.py` over the rows file): one unit per arm and built architecture (`<family>_arm_<i>_sm_<arch>`, from
   a generated source that defines the arm under its own selection guard) when the family has per-arm units; the selection

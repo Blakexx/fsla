@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/structure_switch.cuh -- docs/rules/kernels/no-fuzzy-threshold.md's four enforcement layers, once.
-// See docs/internals/common/structure_switch.md
+// See docs/rules/kernels/uniform-switch.md
 #pragma once
 
 #include <type_traits>
@@ -24,7 +24,7 @@ __device__ __forceinline__ void uniform_switch_from(int value, F& body) {
 
 }  // namespace detail
 
-//: ONE CTA-UNIFORM BRANCH OVER A GENERATED SET. -- see docs/internals/common/structure_switch.md#uniform-switch
+//: ONE CTA-UNIFORM BRANCH OVER A GENERATED SET. -- see docs/rules/kernels/uniform-switch.md
 template <int NA, class F>
 __device__ __forceinline__ void uniform_switch(int value, F&& body) {
   static_assert(NA >= 1, "a generated structure set is never empty");

@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The softmax level's forward work function (`softmax_forward_kernel`, csrc/fsla/src/entmax/factor.cu;
-docs/internals/entmax/factor.md): a layer cell's facts to one launch of the full-support solve, the launch the cell's plan
+docs/specs/kernels/entmax.md): a layer cell's facts to one launch of the full-support solve, the launch the cell's plan
 issues (entmax_plan.py: its softmax launches agree, else the cell is refused).
 
 A CTA is one word's 32 tokens of one stream and level, 128 threads; a logical warp solves one token's row a trip: the row's

@@ -4,7 +4,7 @@
 
 ONE SEGMENT in, its readout out: the carry and the intra over the segment's masks, then the post pass
 ``y = num / (den + eps / r)``. The stateless and stateful calls are one function. Segmentation is the LAYER's
-(docs/internals/engine/prefill_call.md): this call runs whatever segment it is handed, against whatever state it is handed. The call carries only its
+(docs/specs/interface/engine.md): this call runs whatever segment it is handed, against whatever state it is handed. The call carries only its
 inputs: :func:`descriptor_of` builds its descriptor from them and :func:`run_prefill` builds the workspace that passes between its steps.
 """
 from __future__ import annotations
@@ -37,7 +37,7 @@ class PrefillContext:
 
 def backing(state, routes, d_v):
     """The plane a stateful call reads and stores into, IN PLACE: the state's own, zeroed where the state was constructed
-    (docs/internals/state.md#the-dense-continuation), after the state checks the call against its format; ``None`` for a
+    (docs/specs/state/format.md), after the state checks the call against its format; ``None`` for a
     stateless call."""
     with span("backing"):
         return None if state is None else state._entry(routes, d_v=d_v)

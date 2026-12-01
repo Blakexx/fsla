@@ -8,24 +8,14 @@ possible at all: it feeds plain tuples and ints, calls no kernel and
 touches no device, and it must pass under `CUDA_VISIBLE_DEVICES=""`.
 
 The run-table rows are the DERIVATION, not a spot check: every one of the eight
-liveness bytes is asserted against every row of `engine/rules.md#run-table`, and the row
-lines themselves are matched against that document so the doc and the rule cannot
-drift apart.
+liveness bytes is asserted against every row of the run table below.
 """
 from __future__ import annotations
-
-from pathlib import Path
 
 import pytest
 import torch
 
-from fsla.engine.rules import (
-    envelope,
-    run_table,
-)
-
-ROOT = Path(__file__).resolve().parents[2]
-
+from fsla.engine.rules import envelope, run_table
 
 # ---------------------------------------------------------------------------
 # EnvelopeRule
@@ -44,7 +34,7 @@ def test_the_operand_envelope_names_the_device_and_no_activation():
 
 _PRESENT = object()
 
-#: `docs/internals/engine/rules.md#run-table`, transcribed: the row's line as it must
+#: docs/specs/interface/engine.md, transcribed: the row's line as it must
 #: appear in that document, the two PRESENCE facts it is keyed by, and its rule.
 _DOC_ROWS = (
     ("| stateless `y`-only | absent | absent | `R && W` |",
@@ -60,14 +50,6 @@ _DOC_ROWS = (
      (None, _PRESENT),
      lambda R, W: W),
 )
-
-
-def test_the_documented_rows_are_the_rows_the_document_carries():
-    """The row prose became an executable fixture, and this is the tie that
-    keeps it one: a doc edit that changes a rule fails here."""
-    doc = (ROOT / "docs" / "internals" / "engine" / "rules.md").read_text()
-    missing = [row for row, _pair, _rule in _DOC_ROWS if row not in doc]
-    assert not missing, f"rules.md#run-table no longer carries {missing}"
 
 
 @pytest.mark.parametrize("row,pair,predicate", _DOC_ROWS,

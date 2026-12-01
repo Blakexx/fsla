@@ -59,7 +59,7 @@ clock is not set by `init`, because locking it asks for administrator consent on
 **The action-hook dispatcher** (`.claude/hooks/repo_hooks.py`; an action hook; the hooks, the manifest and what the dispatcher trusts: [`lint.md`](lint.md#action-hooks)). A rule enforced by a hook holds only in a session that fires it, and a session may start in any checkout, so `init` installs the one generic dispatcher at the user level and `check` has a row that it is current, wired and rooted. The roots it may run code under are the machine-dependent value `workspace.hook_roots` (null: this repository's checkouts and `workspace.worktrees`); `~/.claude/repo_hooks_roots.json` is derived from it on every `init` and never edited (`docs/rules/structure/self-contained.md`: one location). `init` does nothing where `~/.claude` is absent.
 
 **`clock --mhz N`** locks the SM clock, reads the driver's clock under the lock, and releases it: the round trip
-a worker makes for an action that declares `gpu_clock_lock` ([sm_clock.md](../common/sm_clock.md)). Only after the lock is proven
+a worker makes for an action that declares `gpu_clock_lock` ([sm_clock.md](../../specs/measurement/stamps.md)). Only after the lock is proven
 does it write `clock.json`.
 - **Under WSL:** it registers two elevated scheduled tasks, `gpu-lock` and `gpu-unlock`. Each runs a hidden
   `wscript` launcher that calls `nvidia-smi.exe` and exits with its code, and registering them asks for administrator

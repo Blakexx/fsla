@@ -13,7 +13,7 @@ ever calls the reference; it is the test oracle, not a fallback.
 THE KERNELS ARE `csrc/fsla/src/entmax/` -- `factor.cu` for the
 independent per-side solves and the softmax pair. There is no Triton in this package and no torch
 fallback on CUDA: `fsla.ops._ext` raises loudly if the wheel is missing
-(docs/internals/entmax/factor.md).
+(docs/specs/kernels/entmax.md).
 """
 
 from __future__ import annotations
@@ -67,7 +67,7 @@ def _heads(logits: torch.Tensor) -> int:
     NEVER 0, and that is the kernel's constraint rather than a convention: the split is
     unconditional there because guarding it cost the family its register budget, so
     ``heads = 1`` -- one head, ``sb = stream``, ``sh = 0`` -- is how a flat plane says it
-    has no head axis (docs/internals/entmax/entmax.md#stream-split).
+    has no head axis (docs/specs/kernels/entmax.md).
     """
     return logits.shape[2] if logits.ndim == 4 else 1
 
@@ -198,7 +198,7 @@ class _ProductionLevelsFn(torch.autograd.Function):
     kernels, the same tied/independent dispatch, the same packed support -- against one
     dense plane per side rather than the tile-major arena the earlier chunk ABI took.
 
-    The CUDA solve writes the STORED form (docs/internals/entmax/factor.md#stored-form):
+    The CUDA solve writes the STORED form (docs/specs/kernels/entmax.md):
     ``bfloat16`` is what the consumer reads and therefore what the producer emits, and
     the solve writes it directly rather than through a narrowing pass.
 
@@ -227,7 +227,7 @@ class _ProductionLevelsFn(torch.autograd.Function):
         #: ONE PLANE PER SIDE, sliced into levels. Each level is still a distinct graph
         #: output, at its own columns of one allocation -- which is what lets the levels
         #: of a width class share a launch
-        #: (docs/internals/entmax/factor.md#batched-levels), and what makes the whole
+        #: (docs/specs/kernels/entmax.md), and what makes the whole
         #: side ONE contiguous tensor in the layout the consumer reads.
         #:
         #: UNINITIALIZED: a dense level is exactly the tokens, and every solve writes
@@ -443,7 +443,7 @@ def production_routing_levels(
     operands on the tensor cores, fp32 accumulate, bf16 out -- or in ``float64``, which takes
     the torch lowering (the oracle-equivalence gate runs there); any other CUDA dtype is
     refused by name. The kernels widen each logit IN REGISTER, so no pass over the plane
-    exists in either direction (docs/internals/entmax/factor.md#logit-dtype).
+    exists in either direction (docs/specs/kernels/entmax.md).
 
     LAYOUT: the projection's logits (:func:`fsla.routing.projection.router_logits`), flat
     ``[B * H_w, T, packed_router_width]`` or the TOKEN-MAJOR ``[B, T, H_w, packed_router_width]`` the packed router

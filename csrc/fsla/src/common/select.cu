@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/select.cu -- a device's card: the device the contract holds, the build it runs, refused by name where this
-// binary carries none. see docs/internals/common/select.md
+// binary carries none. see docs/specs/kernels/families.md
 
 #include "common/torch_seam.cuh"
 #include <cuda_runtime.h>
@@ -41,7 +41,7 @@ Card admit(int device) {
 
 }  // namespace
 
-//: -- see docs/internals/common/select.md#card-of
+//: -- see docs/specs/kernels/families.md
 const Card& card_of(int device) {
   static std::mutex mu;
   static std::map<int, Card> cards;

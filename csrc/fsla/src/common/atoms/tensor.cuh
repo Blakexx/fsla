@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/atoms/tensor.cuh -- the hopper tensor step (`wgmma`) and a warpgroup's registers, one PTX instruction each.
-// see docs/internals/common/atoms/tensor.md
+// see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_runtime.h>
@@ -11,7 +11,7 @@
 namespace denseref {
 namespace ops {
 
-//: A STEP'S SHARED-MEMORY OPERAND, unswizzled -- see docs/internals/common/atoms/tensor.md#operand
+//: A STEP'S SHARED-MEMORY OPERAND, unswizzled -- see docs/guides/atoms.md
 __device__ __forceinline__ uint64_t step_operand_lines(uint32_t line, uint32_t lbo, uint32_t sbo) {
   //: FIXED by the instruction's descriptor: 14 bits a field, the two offsets at bits 16 and 32
   constexpr uint32_t kField = 0x3fffu;
@@ -22,7 +22,7 @@ __device__ __forceinline__ uint64_t step_operand(SmemAddr a, uint32_t lbo, uint3
   return step_operand_lines(a >> 4, lbo, sbo);
 }
 
-//: A STEP'S OPERAND OF 16 ROWS, each one K entry's 64 values in 128 bytes, read through the 128-byte swizzle; `a` is on a 1,024-byte boundary -- see docs/internals/common/atoms/tensor.md#rows
+//: A STEP'S OPERAND OF 16 ROWS, each one K entry's 64 values in 128 bytes, read through the 128-byte swizzle; `a` is on a 1,024-byte boundary -- see docs/guides/atoms.md
 __device__ __forceinline__ uint64_t step_operand_rows(SmemAddr a) {
   //: FIXED by the instruction's descriptor: 8 rows are 64 lines, and layout type 1 at bit 62 is the 128-byte swizzle
   constexpr uint32_t kHalf = 64;
@@ -30,27 +30,27 @@ __device__ __forceinline__ uint64_t step_operand_rows(SmemAddr a) {
   return step_operand(a, kHalf, kHalf) | kSwizzle128;
 }
 
-//: A K-MAJOR STEP OPERAND THROUGH THE 128-BYTE SWIZZLE, a row 128 bytes -- see docs/internals/common/atoms/tensor.md#k-rows
+//: A K-MAJOR STEP OPERAND THROUGH THE 128-BYTE SWIZZLE, a row 128 bytes -- see docs/guides/atoms.md
 __device__ __forceinline__ uint64_t step_operand_k128(SmemAddr a) {
   constexpr uint32_t kAtomLines = 64;
   constexpr uint64_t kSwizzle128 = uint64_t{1} << 62;
   return step_operand(a, 1, kAtomLines) | kSwizzle128;
 }
 
-//: WHERE A ROW'S PIECE LIES under that swizzle: piece `piece` of the row at `row` -- see docs/internals/common/atoms/tensor.md#rows
+//: WHERE A ROW'S PIECE LIES under that swizzle: piece `piece` of the row at `row` -- see docs/guides/atoms.md
 __device__ __forceinline__ SmemAddr step_row_piece(SmemAddr row, uint32_t piece) {
   //: FIXED by the swizzle: a row is 128 bytes of 8 pieces, and a piece's place is turned by the row's own three bits
   return row + ((piece ^ ((row >> 7) & 7u)) << 4);
 }
 
 //: A PIECE'S PLACE IN ROW `m` OF AN 8-ROW GROUP under that swizzle, `at` the group's first row's piece (`step_row_piece` of a row on an 8-row
-//: boundary): the turn is `m`'s alone, so a constant `m` is an XOR and a displacement -- see docs/internals/common/atoms/tensor.md#rows
+//: boundary): the turn is `m`'s alone, so a constant `m` is an XOR and a displacement -- see docs/guides/atoms.md
 __device__ __forceinline__ SmemAddr step_group_piece(SmemAddr at, uint32_t m) {
   constexpr uint32_t kPieceBytes = 16, kRowBytes = 128;
   return (at ^ (m * kPieceBytes)) + m * kRowBytes;
 }
 
-//: THE EDGES OF A GROUP OF STEPS -- see docs/internals/common/atoms/tensor.md#edges
+//: THE EDGES OF A GROUP OF STEPS -- see docs/guides/atoms.md
 __device__ __forceinline__ void steps_fence() {
   asm volatile("wgmma.fence.sync.aligned;" ::: "memory");
 }
@@ -71,7 +71,7 @@ __device__ __forceinline__ void step_hold(float& r) { asm volatile("" : "+f"(r) 
 #define FSLA_STEP_D8(d) \
   "+f"(d[0]), "+f"(d[1]), "+f"(d[2]), "+f"(d[3]), "+f"(d[4]), "+f"(d[5]), "+f"(d[6]), "+f"(d[7])
 
-//: 64 BY 16 BY 16 with A M|N-major (rows, or bricks) and B K-major -- see docs/internals/common/atoms/tensor.md#steps
+//: 64 BY 16 BY 16 with A M|N-major (rows, or bricks) and B K-major -- see docs/guides/atoms.md
 __device__ __forceinline__ void step_n16_rows(float (&d)[8], uint64_t a, uint64_t b, bool add) {
   asm volatile(
       "{ .reg .pred p; setp.ne.b32 p, %10, 0;\n"
@@ -81,7 +81,7 @@ __device__ __forceinline__ void step_n16_rows(float (&d)[8], uint64_t a, uint64_
       : "l"(a), "l"(b), "r"(static_cast<int>(add)));
 }
 
-//: 64 BY 16 BY 16, bf16 into fp32, A K-major and B K-major: `d` += A [64 x 16] B [16 x 16], or `d` = A B -- see docs/internals/common/atoms/tensor.md#steps
+//: 64 BY 16 BY 16, bf16 into fp32, A K-major and B K-major: `d` += A [64 x 16] B [16 x 16], or `d` = A B -- see docs/guides/atoms.md
 __device__ __forceinline__ void step_n16(float (&d)[8], uint64_t a, uint64_t b, bool add) {
   asm volatile(
       "{ .reg .pred p; setp.ne.b32 p, %10, 0;\n"
@@ -91,7 +91,7 @@ __device__ __forceinline__ void step_n16(float (&d)[8], uint64_t a, uint64_t b, 
       : "l"(a), "l"(b), "r"(static_cast<int>(add)));
 }
 
-//: 64 BY 64 BY 16, both operands M|N-major, the accumulator four 16-column sets end to end -- see docs/internals/common/atoms/tensor.md#steps
+//: 64 BY 64 BY 16, both operands M|N-major, the accumulator four 16-column sets end to end -- see docs/guides/atoms.md
 __device__ __forceinline__ void step_n64(float (&d0)[8], float (&d1)[8], float (&d2)[8],
                                          float (&d3)[8], uint64_t a, uint64_t b, bool add) {
   asm volatile(
@@ -108,7 +108,7 @@ __device__ __forceinline__ void step_n64(float (&d0)[8], float (&d1)[8], float (
       "+f"(d[o + 6]), "+f"(d[o + 7])
 
 //: 64 BY N BY 16, bf16 into fp32, both operands K-major (`N` 16, 32 or 64: no step is wider, docs/specs/kernels/carry-execution-tile.md): `d` +=
-//: A [64 x 16] B [16 x N], or `d` = A B -- see docs/internals/common/atoms/tensor.md#step-k
+//: A [64 x 16] B [16 x N], or `d` = A B -- see docs/guides/atoms.md
 template <int N>
 __device__ __forceinline__ void step_k(float (&d)[N / 2], uint64_t a, uint64_t b, bool add);
 
@@ -148,7 +148,7 @@ __device__ __forceinline__ void step_k<64>(float (&d)[32], uint64_t a, uint64_t 
 
 //: 64 BY 64 BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B M|N-major rows (`step_operand_rows`): a thread's 8 bf16 of A as 4 words in an
 //: accumulator's layout (word 0 row g columns 2t, 2t + 1; word 1 row g + 8; words 2, 3 the same at columns 8 on); `d` += A B, or `d` = A B -- see
-//: docs/internals/common/atoms/tensor.md#register-a
+//: docs/guides/atoms.md
 __device__ __forceinline__ void step_ra_rows(float (&d)[32], const uint32_t (&a)[4], uint64_t b,
                                              bool add) {
   asm volatile(
@@ -162,7 +162,7 @@ __device__ __forceinline__ void step_ra_rows(float (&d)[32], const uint32_t (&a)
 }
 
 //: 64 BY 8 BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B K-major (`step_operand`): A as `step_ra_rows`'; `d` += A B, or `d` = A B -- see
-//: docs/internals/common/atoms/tensor.md#register-a
+//: docs/guides/atoms.md
 __device__ __forceinline__ void step_ra_n8(float (&d)[4], const uint32_t (&a)[4], uint64_t b,
                                            bool add) {
   asm volatile(
@@ -176,7 +176,7 @@ __device__ __forceinline__ void step_ra_n8(float (&d)[4], const uint32_t (&a)[4]
 #undef FSLA_STEP_D8_AT
 #undef FSLA_STEP_D8
 
-//: A WARPGROUP'S REGISTERS A THREAD, lowered or raised -- see docs/internals/common/atoms/tensor.md#registers
+//: A WARPGROUP'S REGISTERS A THREAD, lowered or raised -- see docs/guides/atoms.md
 template <int Count>
 __device__ __forceinline__ void registers_down() {
   asm volatile("setmaxnreg.dec.sync.aligned.u32 %0;" : : "n"(Count));

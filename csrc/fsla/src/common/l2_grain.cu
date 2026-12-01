@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE L2 FETCH GRAIN: docs/internals/common/l2_grain.md
+// THE L2 FETCH GRAIN: docs/specs/interface/l2-fetch-grain.md
 
 #include "common/torch_seam.cuh"
 #include <cuda_runtime.h>

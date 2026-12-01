@@ -1,4 +1,4 @@
-"""The state page's FORMAT and its codec: byte geometry, encode and decode (docs/internals/common/state_page.md).
+"""The state page's FORMAT and its codec: byte geometry, encode and decode (docs/specs/state/page.md).
 
 Vocabulary: ``N`` = leaf count; ``cols`` = ``d_v`` plus one mass column (the ratio readout's denominator);
 **page** = one ``MMA_K_QUANTUM``-leaf block in canonical leaf order, stored as s24 planes at a group exponent.
@@ -16,7 +16,7 @@ from fsla.engine.types import MMA_K_QUANTUM
 class PageLayout(NamedTuple):
     """THE STATE PAGE'S BYTE GEOMETRY, the mirror of `csrc/fsla/src/common/state_page.cuh`'s `Blocks<DV>`: 16 leaves as
     ``[16 x DV hi s16][16 x DV lo u8][16 x DV/32 exponent s8][16 mass fp32]``, the mass 16-byte aligned
-    (docs/internals/common/state_page.md#geometry)."""
+    (docs/specs/state/page.md)."""
 
     hi: int
     lo: int
@@ -47,7 +47,7 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
     Per leaf and 32-channel group: the exponent ``e = max(k - 23, -126)`` from the group's largest magnitude
     ``f * 2^k``, the value rounded once to the s24 mantissa ``m = round(v / 2^e)`` held inside s24, stored as its
     high s16 (``m >> 8``) and low u8 (``m & 255``) bytes; the mass as fp32. The kernel's arithmetic, bit for bit
-    (docs/internals/common/state_page.md#codec).
+    (docs/specs/state/page.md).
     """
     _refuse_ragged(logical)
     d_v = logical.shape[-1] - 1
@@ -69,11 +69,11 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
     return out.reshape(*logical.shape[:-2], layout.bytes)
 
 
-def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed: docs/internals/decode/decode.md#build-order)
+def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed: docs/specs/kernels/decode.md)
     """The inverse view: stored ``[..., page_bytes]`` uint8 pages as the logical ``[..., 16, d_v + 1]`` fp32 -- every
     leaf-channel ``(hi << 8 | lo) * 2^e`` and the mass; ``hi_only`` reads what a READ-ONLY load reconstructs, the hi
     plane alone (``lo`` taken as zero). ORACLE AND BRIDGE ONLY: a measured path never rejoins a page on the host
-    (docs/internals/common/state_page.md#codec)."""
+    (docs/specs/state/page.md)."""
     layout = page_layout(d_v)
     if stored.dtype is not torch.uint8 or stored.shape[-1] != layout.bytes:
         raise ValueError(f"a d_v={d_v} state page is {layout.bytes} uint8 bytes; got {stored.dtype} "
@@ -99,7 +99,7 @@ def to_split_planes(logical: torch.Tensor) -> torch.Tensor:
     the same fp32 bits, re-laid out so a value row's hi plane is one 128 B line at
     ``DV = 64`` and an atom a call only READS moves half the bytes. The container stays
     fp32 because the LOGICAL element is fp32 -- ``hi || lo`` is the word exactly -- and
-    the state's descriptor is what declares the layout (docs/internals/state.md#format).
+    the state's descriptor is what declares the layout (docs/specs/state/format.md).
     """
     _refuse_ragged(logical)
     _refuse_dtype(logical)
@@ -123,7 +123,7 @@ def _refuse_dtype(state: torch.Tensor) -> None:
         raise ValueError(
             f"a state page is fp32 words split into bf16 planes, so the pack and the "
             f"gather run on float32; got {state.dtype}. Convert AFTER the gather, never "
-            f"before it (docs/internals/common/state_page.md#geometry)")
+            f"before it (docs/specs/state/page.md)")
 
 
 def _refuse_ragged(state: torch.Tensor) -> None:
@@ -133,14 +133,14 @@ def _refuse_ragged(state: torch.Tensor) -> None:
     ``N = prod_l B_l`` with every ``B_l`` a power of two at or above 16, so ``N`` is
     page-aligned by construction; a leaf axis that is not is a state no descriptor can
     name, and it is refused here rather than padded, split across a tail page, or
-    served by a second layout (docs/internals/state.md#format).
+    served by a second layout (docs/specs/state/format.md).
     """
     n = state.shape[-2] if state.dim() >= 2 else 0
     if n % MMA_K_QUANTUM:
         raise ValueError(
             f"a state's leaf axis is a whole number of {MMA_K_QUANTUM}-leaf pages; got "
             f"{n}. N = prod_l B_l with each B_l a power of two at or above 16, so a "
-            f"lawful state is page-aligned by construction (docs/internals/state.md#format)")
+            f"lawful state is page-aligned by construction (docs/specs/state/format.md)")
 
 
 def bytes_equal(a: torch.Tensor, b: torch.Tensor) -> bool:

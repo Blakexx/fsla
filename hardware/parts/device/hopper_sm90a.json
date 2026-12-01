@@ -1,6 +1,6 @@
 {
   "name": "device/hopper_sm90a",
-  "doc": "the Hopper device of compute capability 9.0, built as sm_90a: the architecture's whole statement (docs/internals/hardware/registry.md#architectures)",
+  "doc": "the Hopper device of compute capability 9.0, built as sm_90a: the architecture's whole statement (docs/specs/platform/contract.md)",
   "arch": "sm_90a",
   "family": "hopper",
   "facts": {
@@ -11,6 +11,6 @@
     "max_threads_per_sm": {"from": "warpline.facts"},
     "sm_count": {"value": {"lo": 114, "hi": 132}, "documented_by": "the H100 datasheet: 132 streaming multiprocessors on the SXM5 part and 114 on the PCIe part; the contract admits both and every count between"},
     "tensor": {"value": {"set": ["hmma_f16_f32", "hmma_bf16_f32", "imma_u8_s8_k32"]}, "documented_by": "the H100 whitepaper: the tensor-core instruction kinds of compute capability 9.0"},
-    "instructions": {"value": {"set": ["bf16_cvt_packed", "bf16_simd_arith", "bf16_simd_fma"]}, "documented_by": "the instruction capabilities of compute capability 9.0, each cap's page in docs/internals/common/arch_caps.md"}
+    "instructions": {"value": {"set": ["bf16_cvt_packed", "bf16_simd_arith", "bf16_simd_fma"]}, "documented_by": "the instruction capabilities of compute capability 9.0, each cap's page in docs/specs/kernels/families.md"}
   }
 }

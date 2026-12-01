@@ -1,5 +1,5 @@
 // The host arm switch, exercised against a synthetic selection header.
-// See docs/internals/common/arm_switch.md and tests/unit/test_arm_switch.py
+// See docs/rules/kernels/uniform-switch.md and tests/unit/test_arm_switch.py
 
 #include <cstdio>
 #include <string>

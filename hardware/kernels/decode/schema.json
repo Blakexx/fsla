@@ -68,28 +68,28 @@
       "type": "int",
       "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "the declared level the state stores at position 1 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 1 from the outermost: the state's level order (fsla/_state.py level_order, docs/specs/state/format.md), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
       "name": "stored_level_2",
       "type": "int",
       "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "the declared level the state stores at position 2 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 2 from the outermost: the state's level order (fsla/_state.py level_order, docs/specs/state/format.md), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
       "name": "stored_level_3",
       "type": "int",
       "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "the declared level the state stores at position 3 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 3 from the outermost: the state's level order (fsla/_state.py level_order, docs/specs/state/format.md), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     },
     {
       "name": "stored_level_4",
       "type": "int",
       "unit": "a declared level, from 1 (0: the call has no such position)",
       "read": "CALL",
-      "doc": "the declared level the state stores at position 4 from the outermost: the state's level order (fsla/_state.py level_order, docs/internals/state.md#level-order), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
+      "doc": "the declared level the state stores at position 4 from the outermost: the state's level order (fsla/_state.py level_order, docs/specs/state/format.md), the runtime field a kernel addresses the state's pages through; 0 beyond the call's `levels`"
     }
   ]
 }

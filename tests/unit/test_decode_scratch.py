@@ -3,7 +3,7 @@
 """The decode step's per-sequence scratch, WITHOUT a device.
 
 The scratch is held one per sequence, weak on the state, keyed by the step's descriptor, and sized by the call alone
-(docs/internals/engine/decode_step.md#the-scratch). Host-only properties, held that way: no CUDA, no extension.
+(docs/specs/interface/engine.md). Host-only properties, held that way: no CUDA, no extension.
 """
 from __future__ import annotations
 

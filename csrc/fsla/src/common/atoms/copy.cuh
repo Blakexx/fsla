@@ -1,6 +1,6 @@
 // csrc/fsla/src/common/atoms/copy.cuh -- THE STAGED COPIES: global to shared without the issuing thread, their groups
 // and waits, and the 16-byte quantum moved synchronously; a concern of the baseline operations (`common/ops.cuh`). see
-// docs/internals/common/atoms/copy.md
+// docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -15,7 +15,7 @@
 namespace denseref {
 namespace ops {
 
-//: Bytes moved by one `stage_tile`.  A FACT OF THE OPERATION, not of the -- see docs/internals/common/atoms/copy.md#kstagebytes
+//: Bytes moved by one `stage_tile`.  A FACT OF THE OPERATION, not of the -- see docs/guides/atoms.md
 constexpr int kStageBytes = 16;
 
 __device__ __forceinline__ void stage_tile(SmemAddr dst, const void* src) {
@@ -23,18 +23,18 @@ __device__ __forceinline__ void stage_tile(SmemAddr dst, const void* src) {
 }
 
 //: THE SAME COPY WITH ITS SOURCE RUN PREDICATED: a dead quantum zero-fills and reads
-//: nothing. -- see docs/internals/common/atoms/copy.md#stage-tile-if
+//: nothing. -- see docs/guides/atoms.md
 __device__ __forceinline__ void stage_tile_if(SmemAddr dst, const void* src, bool live) {
   asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(dst), "l"(src),
                "r"(live ? kStageBytes : 0));
 }
 
-//: THE SAME COPY OF A RUN'S FIRST `bytes` (0 to 16), the rest zero-filled. -- see docs/internals/common/atoms/copy.md#stage-tile-n
+//: THE SAME COPY OF A RUN'S FIRST `bytes` (0 to 16), the rest zero-filled. -- see docs/guides/atoms.md
 __device__ __forceinline__ void stage_tile_n(SmemAddr dst, const void* src, uint32_t bytes) {
   asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(dst), "l"(src), "r"(bytes));
 }
 
-//: THE SAME COPY AT A NARROWER QUANTUM. -- see docs/internals/common/atoms/copy.md#stage-run
+//: THE SAME COPY AT A NARROWER QUANTUM. -- see docs/guides/atoms.md
 template <int Bytes>
 __device__ __forceinline__ void stage_run(SmemAddr dst, const void* src) {
   static_assert(Bytes == 4 || Bytes == 8 || Bytes == kStageBytes,
@@ -46,7 +46,7 @@ __device__ __forceinline__ void stage_run(SmemAddr dst, const void* src) {
   }
 }
 
-//: THE SAME NARROWER COPY WITH ITS SOURCE RUN PREDICATED. -- see docs/internals/common/atoms/copy.md#stage-run-if
+//: THE SAME NARROWER COPY WITH ITS SOURCE RUN PREDICATED. -- see docs/guides/atoms.md
 template <int Bytes>
 __device__ __forceinline__ void stage_run_if(SmemAddr dst, const void* src, bool live) {
   static_assert(Bytes == 4 || Bytes == 8 || Bytes == kStageBytes,
@@ -61,7 +61,7 @@ __device__ __forceinline__ void stage_run_if(SmemAddr dst, const void* src, bool
 }
 
 //: THE SAME COPY ISSUED BY THE LIVE LANES ALONE (the calibration rows' form). -- see
-//: docs/internals/common/atoms/copy.md#stage-run-lanes
+//: docs/guides/atoms.md
 template <int Bytes>
 __device__ __forceinline__ void stage_run_lanes(SmemAddr dst, const void* src, bool live) {
   static_assert(Bytes == 4 || Bytes == 8 || Bytes == kStageBytes,
@@ -86,7 +86,7 @@ __device__ __forceinline__ void stage_wait() {
   asm volatile("cp.async.wait_group %0;\n" ::"n"(KeepInFlight));
 }
 
-//: the 16-byte quantum into shared memory, addressed.  The segment's dead rows are -- see docs/internals/common/atoms/copy.md#storesharedvec16
+//: the 16-byte quantum into shared memory, addressed.  The segment's dead rows are -- see docs/guides/atoms.md
 __device__ __forceinline__ void store_shared_vec16(SmemAddr a, const uint4& v) {
   asm volatile("st.shared.v4.u32 [%0], {%1,%2,%3,%4};" ::"r"(a), "r"(v.x), "r"(v.y), "r"(v.z),
                "r"(v.w)
@@ -103,7 +103,7 @@ __device__ __forceinline__ uint4 load_shared_vec16(SmemAddr a) {
   return v;
 }
 
-//: The 16-byte quantum, synchronously. -- see docs/internals/common/atoms/copy.md#load-vec16
+//: The 16-byte quantum, synchronously. -- see docs/guides/atoms.md
 __device__ __forceinline__ uint4 load_vec16(const void* p) {
   return *reinterpret_cast<const uint4*>(p);
 }
@@ -117,14 +117,14 @@ __device__ __forceinline__ void copy_shared_to_global_16b(void* dst, const void*
 }
 
 //: A RUN OF GLOBAL MEMORY PREFETCHED INTO L2 by one bulk instruction (`cp.async.bulk.prefetch.L2`, sm_90+): `bytes` a multiple of 16 from a 16-byte boundary,
-//: nothing waited for -- see docs/internals/common/atoms/copy.md#prefetch-l2
+//: nothing waited for -- see docs/guides/atoms.md
 __device__ __forceinline__ void prefetch_l2(const void* p, uint32_t bytes) {
   asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes) : "memory");
 }
 
 //: THE TENSOR COPY IN (`cp.async.bulk.tensor`, sm_90): the box at the coordinates of the 2-d (or 3-d) tensor `map`
 //: describes, into shared memory at `dst`, its bytes completing the barrier `bar` (stated by `mbar_expect_bytes`);
-//: `map` a kernel's `__grid_constant__` tensor map, one thread issues it -- see docs/internals/common/atoms/copy.md#stage-box
+//: `map` a kernel's `__grid_constant__` tensor map, one thread issues it -- see docs/guides/atoms.md
 __device__ __forceinline__ void stage_box_2d(SmemAddr dst, const void* map, int c0, int c1,
                                              SmemAddr bar) {
   asm volatile(

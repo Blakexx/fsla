@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE ENTMAX KERNELS' MATCHER AND THEIR CONTRACTS (`csrc/fsla/src/common/plan/entmax_launch.h`, `hardware/kernels/<kernel>/`,
-docs/internals/common/plan/entmax_launch.md): `plan_tool --kernel <kernel>` is the matcher on a call given by hand, with no GPU. Every width from 2, both alphas and bf16 planes
+docs/specs/kernels/entmax.md): `plan_tool --kernel <kernel>` is the matcher on a call given by hand, with no GPU. Every width from 2, both alphas and bf16 planes
 reach the arm the old switches picked (the padded width's lane width and items a thread); a call outside a contract is refused naming the fact; a
 launch of two width classes is refused in the words the solves' level table always used; each family's arm list is the product of its contract's ranges. The Python
 copies of the matcher's laws read the extension's answer, and the public surface's own limits are tied to the contracts' ranges."""

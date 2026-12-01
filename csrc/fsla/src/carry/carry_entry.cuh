@@ -1,4 +1,4 @@
-// THE CARRY'S ENTRY -- docs/internals/carry/carry_entry.md
+// THE CARRY'S ENTRY -- docs/specs/kernels/carry.md
 // The carry as the planning launch's dependent: its arguments, its prologue as designed, each role's wait and plan read, its launch.
 #pragma once
 
@@ -18,7 +18,7 @@ namespace entry {
 
 namespace ops = ::denseref::ops;
 
-//: THE CARRY'S ARGUMENTS, what a carry CTA reads and writes -- see docs/internals/carry/carry_entry.md#args
+//: THE CARRY'S ARGUMENTS, what a carry CTA reads and writes -- see docs/specs/kernels/carry.md
 struct CarryArgs {
   const std::uint8_t* workspace;
   plan::CarryPlanLayout layout;
@@ -59,7 +59,7 @@ __device__ __forceinline__ ops::SmemAddr barrier_at(ops::SmemAddr base, int kind
   return base + static_cast<ops::SmemAddr>(8 * ((kind * kConsumers + consumer) * kSlots + slot));
 }
 
-//: THE PROLOGUE, what a carry CTA does before it reads anything the plan's grid writes -- see docs/internals/carry/carry_entry.md#prologue
+//: THE PROLOGUE, what a carry CTA does before it reads anything the plan's grid writes -- see docs/specs/kernels/carry.md
 __device__ __forceinline__ void prologue(std::uint64_t* barriers) {
   const int tid = static_cast<int>(threadIdx.x);
   const ops::SmemAddr base = ops::smem_addr(barriers);
@@ -109,7 +109,7 @@ __device__ __forceinline__ void roles(const CarryArgs& a, Body& body) {
   }
 }
 
-//: THE DEPENDENT LAUNCH of a carry kernel after the planning launch on `stream` -- see docs/internals/carry/carry_entry.md#launch
+//: THE DEPENDENT LAUNCH of a carry kernel after the planning launch on `stream` -- see docs/specs/kernels/carry.md
 template <class... Kernel, class... A>
 cudaError_t launch_dependent(void (*kernel)(Kernel...), dim3 grid, std::size_t smem,
                              cudaStream_t stream, bool programmatic, A... args) {

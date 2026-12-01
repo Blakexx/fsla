@@ -1,4 +1,4 @@
-// THE CARRY'S VALUE LINES, their copies into a slot -- docs/internals/carry/carry_values.md
+// THE CARRY'S VALUE LINES, their copies into a slot -- docs/specs/kernels/carry-supply.md
 #pragma once
 
 #include <cstdint>
@@ -18,7 +18,7 @@ namespace ops = ::denseref::ops;
 //: FIXED by the step's operand: a row's piece is 16 bytes, 8 channels
 constexpr int kPieceChannels = 8;
 constexpr int kPieceBytes = 2 * kPieceChannels;
-//: A ROUND'S TILE: its 32 tokens' value lines, a row each as they lie in global memory -- see docs/internals/carry/carry_values.md#tile
+//: A ROUND'S TILE: its 32 tokens' value lines, a row each as they lie in global memory -- see docs/specs/kernels/carry-supply.md
 template <int CHANNELS>
 constexpr int kRowBytes = 2 * CHANNELS;
 
@@ -28,7 +28,7 @@ constexpr int kRoundBytes = ops::kBallotLanes * kRowBytes<CHANNELS>;
 //: A SLOT'S VALUE LINES: its listed tokens' 128-byte lines (`lines` a lane's two tokens' lines of `values`, the list's at the lane and 32 on, a pad past
 //: the count a real line; the second where `kTwo`, the count past 32) copied by 8 lanes a line, 4 lines an instruction, each a row of `rows` in the rows form:
 //: instruction `m` of a half copies its places `8 g + m` (`g` an 8-lane group), each line its own group's lane's by a shuffle within the group, so a
-//: copy's row turns its piece by `m` alone; uncommitted copies of the warp -- see docs/internals/carry/carry_values.md#copies
+//: copy's row turns its piece by `m` alone; uncommitted copies of the warp -- see docs/specs/kernels/carry-supply.md
 template <bool kTwo>
 __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32_t (&lines)[2],
                                            const void* values) {

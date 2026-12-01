@@ -1,5 +1,5 @@
 // THE CARRY'S PLANNING LAUNCH -- hand CUDA: one cooperative grid a call, the carve's search in CTA 0 and the range words in the writers, the carry's launch
-// let in at every CTA's entry. Design of record: docs/internals/carry_plan/carry_plan.md.
+// let in at every CTA's entry. Design of record: docs/specs/kernels/planning-launch.md.
 // Gate: `tests/unit/test_carry_plan.py` (the record against the host's search, the range words against each read head's and the write side's masks' ORs,
 // exactly).
 //

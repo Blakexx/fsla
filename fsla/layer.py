@@ -20,7 +20,7 @@ pair -- they were never reviewed as a mechanism and are
 not paper-1 scope. What is left of the pair is one field, ``state``, and the container
 exists anyway rather than collapsing back to a bare :class:`~fsla._state.FSLAState`:
 future layer-level recurrences become fields on this container, never on the op's, and
-the membership rule (docs/internals/state.md §7) needs a place to land them.
+the membership rule (docs/specs/state/format.md §7) needs a place to land them.
 
 **Execution backends: two arms, and the choice is STRUCTURAL.** ``'prefill'`` is the
 prefill arm through :func:`fsla.prefill`, whose kernels are not built: the op validates
@@ -89,7 +89,7 @@ class LayerContinuation:
     ``state`` is the op's state (:class:`~fsla._state.FSLAState`) or ``None``
     for a fresh sequence. It is the only field today; a future layer-level recurrence
     is a field on THIS container, never on the op's state, per the membership rule
-    (docs/internals/state.md §7): an object holds exactly the recurrences its own
+    (docs/specs/state/format.md §7): an object holds exactly the recurrences its own
     level introduced.
     """
 

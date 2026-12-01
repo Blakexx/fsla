@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// See docs/internals/common/sm_clock.md
+// See docs/specs/measurement/stamps.md
 
 #include "common/arch_runtime.cuh"
 #include "common/select.cuh"

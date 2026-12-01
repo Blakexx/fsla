@@ -1,4 +1,4 @@
-// THE CARRY'S READOUT, its device code -- docs/internals/carry/carry_read.md
+// THE CARRY'S READOUT, its device code -- docs/specs/kernels/carry-readout.md
 // The readout warpgroup (docs/specs/kernels/carry-readout.md): a read slot's 64 readers' coefficients expanded from the staged bytes into
 // register A and stepped on the image's rows (B) over the read tile's leaves and on its den plane, the sums added at the readers' output lines.
 #pragma once
@@ -19,7 +19,7 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-//: THE READOUT'S STEP AT CHANNEL SHARE `kN`: its sums a thread and its step on the image's rows -- see docs/internals/carry/carry_read.md#share
+//: THE READOUT'S STEP AT CHANNEL SHARE `kN`: its sums a thread and its step on the image's rows -- see docs/specs/kernels/carry-readout.md
 template <int kN>
 struct ReadStep {
   static_assert(
@@ -51,7 +51,7 @@ __device__ __forceinline__ void hold(ReadSums<kN>& s) {
 
 //: A READ TILE AS A READOUT THREAD HOLDS IT: its first reader's staged row in a slot and that row's turn, the tile's inner level's place (the lane's
 //: first leaf's byte apart: `t2`) and its outer level's (the tile's narrow levels' shift folded in), the inner level's tile bits, the k-steps, and the
-//: two steps' descriptors at the tile's first k-step -- see docs/internals/carry/carry_read.md#tile
+//: two steps' descriptors at the tile's first k-step -- see docs/specs/kernels/carry-readout.md
 struct ReadTile {
   std::uint32_t row, turn, inner, outer, t2;
   int bits, steps;
@@ -117,7 +117,7 @@ __device__ __forceinline__ ReadFacts<kWide> read_facts(const ReadTile& f, ops::S
 
 //: A K-STEP'S REGISTER A, a readout thread's 8 coefficients: its two readers by its leaves `16 s + 2 t`, `+ 1`, `+ 8`, `+ 9` (`k16` is `16 s`), a
 //: reader's inner and outer bytes multiplied as integers, times its scales' product in one rounding, narrowed to bf16 -- see
-//: docs/internals/carry/carry_read.md#expand
+//: docs/specs/kernels/carry-readout.md
 template <bool kWide>
 __device__ __forceinline__ void read_expand(const ReadTile& f, const ReadFacts<kWide>& r,
                                             ops::SmemAddr slot, int k16, std::uint32_t (&a)[4]) {
@@ -170,7 +170,7 @@ __device__ __forceinline__ void read_issue(ReadSums<kN>& s, const std::uint32_t 
 //: THE ADDS (hopper-carry.md#output-adds, the fp32 line): a thread's two readers' sums from registers at their output lines (`num` fp32
 //: `[B, T, H_r, d_v]`, `den` fp32 `[B, T, H_r]`), a vector add a row's 8-channel group and the den step's column a thread (column 0 the den, the
 //: others' exact zeros), a warp's 8 rows none where all are at or past the slot's count; a row past it within a warp's 8 adds its zero sums at the
-//: place the supply padded -- see docs/internals/carry/carry_read.md#adds
+//: place the supply padded -- see docs/specs/kernels/carry-readout.md
 template <int kN>
 __device__ __forceinline__ void read_adds(const ReadSums<kN>& s, const ce::CarryArgs& a,
                                           ops::SmemAddr slot, int window, int count) {
@@ -205,7 +205,7 @@ __device__ __forceinline__ void read_adds(const ReadSums<kN>& s, const ce::Carry
 
 //: A READ SLOT'S STEPS AND ADDS: the tile's k-steps on its readers (A a ring of two: an issue's A written after the wait that retires the issue
 //: before it, the loop rolled by pairs and a one-step tile apart), its sums whole at the first step, added after the last -- see
-//: docs/internals/carry/carry_read.md#steps
+//: docs/specs/kernels/carry-readout.md
 template <int kN, bool kWide>
 __device__ __forceinline__ void read_slot(ReadSums<kN>& s, const ce::CarryArgs& a,
                                           const ReadTile& f, int window, ops::SmemAddr slot,
@@ -266,7 +266,7 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
 //: FIXED by the readout's compiled forms, no card's fact: the inner level's tile 16 digits or more (0), 2 to 8 (1)
 constexpr int kReadForms = 2;
 
-//: THE READOUT'S WARPGROUP: its form from the read tile, its line fp32 (ruled 2026-11-30) -- see docs/internals/carry/carry_read.md#role
+//: THE READOUT'S WARPGROUP: its form from the read tile, its line fp32 (ruled 2026-11-30) -- see docs/specs/kernels/carry-readout.md
 template <int kN, int kDepth>
 __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const Place& p,
                                           ops::SmemAddr base, ops::SmemAddr bars) {

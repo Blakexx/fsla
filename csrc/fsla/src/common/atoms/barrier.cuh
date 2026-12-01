@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/atoms/barrier.cuh -- a concern of the baseline operations (`common/ops.cuh`).
-// see docs/internals/common/atoms/barrier.md
+// see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -14,7 +14,7 @@
 namespace denseref {
 namespace ops {
 
-//: A SHARED-MEMORY BARRIER OBJECT (`mbarrier`, sm_80+) -- see docs/internals/common/atoms/barrier.md#mbarrier
+//: A SHARED-MEMORY BARRIER OBJECT (`mbarrier`, sm_80+) -- see docs/guides/atoms.md
 __device__ __forceinline__ void mbar_init(SmemAddr a, uint32_t count) {
   asm volatile("mbarrier.init.shared.b64 [%0], %1;\n" ::"r"(a), "r"(count) : "memory");
 }
@@ -37,7 +37,7 @@ __device__ __forceinline__ void mbar_wait(SmemAddr a, uint32_t parity) {
       : "memory");
 }
 
-//: THE SAME WAIT, SUSPENDING -- see docs/internals/common/atoms/barrier.md#suspended
+//: THE SAME WAIT, SUSPENDING -- see docs/guides/atoms.md
 __device__ __forceinline__ void mbar_wait_suspended(SmemAddr a, uint32_t parity) {
   asm volatile(
       "{\n.reg .pred p;\n"
@@ -63,35 +63,35 @@ __device__ __forceinline__ bool mbar_test(SmemAddr a, uint32_t parity) {
 
 __device__ __forceinline__ void rendezvous() { __syncthreads(); }
 
-//: THE WARP'S OWN EDGE, stated as the instruction -- see docs/internals/common/atoms/barrier.md#warp-sync
+//: THE WARP'S OWN EDGE, stated as the instruction -- see docs/guides/atoms.md
 __device__ __forceinline__ void warp_sync() {
   asm volatile("bar.warp.sync 0xffffffff;" ::: "memory");
 }
 
-//: A BARRIER OVER `n` WARP-ALIGNED THREADS at named barrier `id` -- see docs/internals/common/atoms/barrier.md#rendezvous-group
+//: A BARRIER OVER `n` WARP-ALIGNED THREADS at named barrier `id` -- see docs/guides/atoms.md
 __device__ __forceinline__ void rendezvous_group(int id, int n) {
   asm volatile("bar.sync %0, %1;\n" ::"r"(id), "r"(n) : "memory");
 }
 
-//: AN ARRIVE AT A NAMED BARRIER, without waiting -- see docs/internals/common/atoms/barrier.md#rendezvous-group
+//: AN ARRIVE AT A NAMED BARRIER, without waiting -- see docs/guides/atoms.md
 __device__ __forceinline__ void rendezvous_arrive(int id, int n) {
   asm volatile("bar.arrive %0, %1;\n" ::"r"(id), "r"(n) : "memory");
 }
 
-//: THE ORDER BETWEEN A UNIT'S SHARED WRITES AND THE FLAG THAT PUBLISHES THEM -- see docs/internals/common/atoms/barrier.md#publish-fence
+//: THE ORDER BETWEEN A UNIT'S SHARED WRITES AND THE FLAG THAT PUBLISHES THEM -- see docs/guides/atoms.md
 __device__ __forceinline__ void publish_fence() { __threadfence_block(); }
 
 //: THE ORDER BETWEEN A THREAD'S GLOBAL ACCESSES AND THE DEVICE COUNTER THAT PUBLISHES OR CONSUMES THEM: acquire and
-//: release at the GPU's scope, not sequentially consistent -- see docs/internals/common/atoms/barrier.md#device-fence
+//: release at the GPU's scope, not sequentially consistent -- see docs/guides/atoms.md
 __device__ __forceinline__ void device_fence() { asm volatile("fence.acq_rel.gpu;" ::: "memory"); }
 
-//: THE ORDER BETWEEN THREADS' SHARED WRITES AND AN ASYNCHRONOUS OPERATION'S READ OF THEM -- see docs/internals/common/atoms/barrier.md#async-fence
+//: THE ORDER BETWEEN THREADS' SHARED WRITES AND AN ASYNCHRONOUS OPERATION'S READ OF THEM -- see docs/guides/atoms.md
 __device__ __forceinline__ void async_fence() {
   asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
 }
 
 //: THE DEPENDENT LAUNCH'S TWO EDGES (programmatic dependent launch, sm_90+): the primary lets its dependents launch; a dependent waits for its primaries' grids
-//: to end and their writes to be visible -- see docs/internals/common/atoms/barrier.md#dependent-launch
+//: to end and their writes to be visible -- see docs/guides/atoms.md
 __device__ __forceinline__ void dependents_launch() {
   asm volatile("griddepcontrol.launch_dependents;" ::: "memory");
 }
@@ -101,7 +101,7 @@ __device__ __forceinline__ void dependency_wait() {
 }
 
 //: A FLAG BETWEEN CTAS OF ONE GRID: the writer's release (its prior writes visible to whoever acquires the flag) and the reader's acquire, at GPU scope --
-//: see docs/internals/common/atoms/barrier.md#grid-flag
+//: see docs/guides/atoms.md
 __device__ __forceinline__ void flag_release(uint32_t* p, uint32_t v) {
   asm volatile("st.release.gpu.global.u32 [%0], %1;" ::"l"(p), "r"(v) : "memory");
 }
@@ -113,7 +113,7 @@ __device__ __forceinline__ uint32_t flag_acquire(const uint32_t* p) {
 }
 
 //: AN ARRIVAL THAT STATES THE BYTES an asynchronous copy will complete the barrier's phase with (`expect_tx`), the
-//: arrival a tensor copy's barrier takes -- see docs/internals/common/atoms/barrier.md#expect-bytes
+//: arrival a tensor copy's barrier takes -- see docs/guides/atoms.md
 __device__ __forceinline__ void mbar_expect_bytes(SmemAddr a, uint32_t bytes) {
   asm volatile(
       "{\n.reg .b64 st;\nmbarrier.arrive.expect_tx.shared::cta.b64 st, [%0], %1;\n}\n" ::"r"(a),

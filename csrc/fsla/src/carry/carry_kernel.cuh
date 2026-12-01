@@ -1,4 +1,4 @@
-// THE CARRY, its device code -- docs/internals/carry/carry_kernel.md
+// THE CARRY, its device code -- docs/specs/kernels/carry.md
 // The CTA of docs/specs/kernels/carry.md composed through the carry's entry (carry_entry.cuh): two fold warpgroups, the readout warpgroup and
 // the light supply's four warps, each component at its real signature.
 #pragma once
@@ -20,7 +20,7 @@ namespace detail {
 
 //: THE FOLD RINGS' VALUE LINES AND THE DEN PLANE ZEROED once, before the plan is read: a step's rows past its slot's count are read times a zero
 //: coefficient, so they hold a finite value -- zero, or a line landed before -- never what the memory held at launch; the den plane's columns past
-//: the den's are its step's zeros, which no publish writes -- see docs/internals/carry/carry_kernel.md#the-cta
+//: the den's are its step's zeros, which no publish writes -- see docs/specs/kernels/carry.md
 __device__ __forceinline__ void zero_values(ops::SmemAddr base) {
   constexpr int kRings = kFolds * kSlots, kQuanta = kFoldValues / 16, kDenQuanta = kDenPlane / 16;
   const uint4 zero{0u, 0u, 0u, 0u};
@@ -38,7 +38,7 @@ __device__ __forceinline__ void zero_values(ops::SmemAddr base) {
 }
 
 //: THE CTA AT DEPTH `kDepth`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body,
-//: the kernel's launch edges around it (carry.cu's) -- see docs/internals/carry/carry_kernel.md#the-cta
+//: the kernel's launch edges around it (carry.cu's) -- see docs/specs/kernels/carry.md
 template <class Bt, int kDepth>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a) {
   std::uint64_t* const barriers = Smem<Bt>::template get<Barriers>();

@@ -1,6 +1,6 @@
 // csrc/fsla/src/common/arm_switch.cuh -- the HOST dispatch over the shipped arm set,
 // the host twin of common/structure_switch.cuh's `uniform_switch`. docs/rules/kernels/no-fuzzy-threshold.md's four layers,
-// host side: see docs/internals/common/arm_switch.md
+// host side: see docs/rules/kernels/uniform-switch.md
 #pragma once
 
 #include <torch/headeronly/util/Exception.h>
@@ -20,7 +20,7 @@ namespace fsla {
 //: before this macro is used): `FSLA_DEFINE_ARM_SET(DecodeArmSet, DECODE)` defines the struct `arm_switch` takes -- what THIS
 //: BINARY carries and what the declaration declares (both, because the refusal tells an unbuilt arm from an undeclared one),
 //: the visit over the built arms, the built set spelled and as rows, and the field that has no member at all.
-//: -- see docs/internals/common/arm_switch.md#arm-set
+//: -- see docs/rules/kernels/uniform-switch.md
 #define FSLA_ARM_VISIT(I, ...)                                                          \
   if (matches(k, ::fsla::Arm<I, __VA_ARGS__>::values)) {                                       \
     ++hits;                                                                             \
@@ -78,7 +78,7 @@ namespace fsla {
       return out;                                                                                     \
     }                                                                                                 \
                                                                                                       \
-    /* WHICH FIELD HAS NO MEMBER AT ALL -- see docs/internals/common/arm_switch.md#offending-field */ \
+    /* WHICH FIELD HAS NO MEMBER AT ALL -- see docs/rules/kernels/uniform-switch.md */ \
     static std::string offending_field(const Key& k) {                                                \
       (void)k;                                                                                        \
       bool seen[arity] = {};                                                                          \
@@ -90,7 +90,7 @@ namespace fsla {
   }
 
 //: ONE HOST BRANCH OVER A GENERATED ARM SET; an empty set refuses every call by name.
-//: -- see docs/internals/common/arm_switch.md#arm-switch
+//: -- see docs/rules/kernels/uniform-switch.md
 template <class ArmSet, class Body>
 inline void arm_switch(const typename ArmSet::Key& k, Body&& body) {
   static_assert(ArmSet::count >= 0, "an arm set carries a member count");

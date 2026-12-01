@@ -1,12 +1,12 @@
 {"python": "3.11"}
 {"pinned_at": "1ec38c498250", "reviewed": true, "sha256": "", "target": "bazel"}
 {"pinned_at": "8d5d62ec4f80", "reviewed": true, "sha256": "", "target": "bazel/front_door.py"}
-{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "cfac0a7aea8e9d53", "target": "docs/build-graph.md#compile"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "f15b3edc8386e015", "target": "docs/internals/common/trace.md#the-stamped-variant"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "89e3f21d200c7e1d", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "fd50388906a8", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev.md"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "2853851cc1c32d30", "target": "docs/internals/tools/dev_config.md#bootstrap"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "6d19d9a98044900b", "target": "docs/internals/tools/dev_config.md#bootstrap"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/setup.md#the-build-limit"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "fd50388906a8", "reviewed": true, "sha256": "", "target": "tools/dev_config.py"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "53452c51f69f5d4d", "target": "tools/dev_config.py::HANDOFFS"}
 {"pinned_at": "0bc2b6107110", "reviewed": true, "sha256": "4b41dbae1508b210", "target": "tools/dev_config.py::SCHEMA"}

@@ -1,7 +1,7 @@
 #pragma once
 
 // THE BASELINE OPERATIONS: every atom (`common/atoms/`), one include.
-// See docs/internals/common/ops.md
+// See docs/guides/atoms.md
 
 #include <cuda_bf16.h>
 #include <cuda_runtime.h>

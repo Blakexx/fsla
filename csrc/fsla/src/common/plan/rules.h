@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE RULE LANGUAGE (docs/internals/common/plan/rules.md): what a matcher is written in. Header-only and
+// THE RULE LANGUAGE (docs/specs/interface/descriptors.md): what a matcher is written in. Header-only and
 // constexpr, so the build evaluates a matcher over the contract's ranges and the run time over a
 // device's points with the same code.
 #pragma once
@@ -162,7 +162,7 @@ constexpr void ladder_from(Interval x, const int* upto, std::size_t n, std::size
 
 }  // namespace detail
 
-//: THE LADDER over an int fact (docs/internals/common/plan/rules.md#exact): `leaf(i)` for the values from `first` up to `upto[i]`
+//: THE LADDER over an int fact (docs/specs/interface/descriptors.md): `leaf(i)` for the values from `first` up to `upto[i]`
 //: (`upto` ascends, `first <= upto[0]`); `hole()` below `first` or above `upto[n - 1]`
 template <typename Hole, typename Leaf>
 constexpr void ladder(Interval x, int first, const int* upto, std::size_t n, const Hole& hole,

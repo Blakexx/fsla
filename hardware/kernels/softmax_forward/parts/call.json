@@ -7,28 +7,28 @@
         "lo": 2,
         "hi": 256
       },
-      "declared_by": "docs/internals/entmax/entmax.md#the-contract: every width from 2 (Routing refuses a level narrower, fsla/routing/producer.py) up to MAX_BRANCH_WIDTH 256 is served by the arm of its padded width class"
+      "declared_by": "docs/specs/kernels/entmax.md: every width from 2 (Routing refuses a level narrower, fsla/routing/producer.py) up to MAX_BRANCH_WIDTH 256 is served by the arm of its padded width class"
     },
     "levels": {
       "value": {
         "lo": 1,
         "hi": 16
       },
-      "declared_by": "docs/internals/entmax/entmax.md#the-contract: one launch solves from 1 up to 16 levels, the level table's size; a deeper topology issues a second launch"
+      "declared_by": "docs/specs/kernels/entmax.md: one launch solves from 1 up to 16 levels, the level table's size; a deeper topology issues a second launch"
     },
     "logit_dtype": {
       "value": {
         "lo": 1,
         "hi": 1
       },
-      "declared_by": "docs/internals/entmax/entmax.md#the-contract: the logit plane is bf16: the library sends the solve bf16 logits alone (fsla/ops/produce.py, projection_dtype), and a plane of another dtype is refused"
+      "declared_by": "docs/specs/kernels/entmax.md: the logit plane is bf16: the library sends the solve bf16 logits alone (fsla/ops/produce.py, projection_dtype), and a plane of another dtype is refused"
     },
     "value_dtype": {
       "value": {
         "lo": 1,
         "hi": 1
       },
-      "declared_by": "docs/internals/entmax/entmax.md#the-contract: the route values are bf16, the stored form (docs/specs/interface/op.md), and a plane of another dtype is refused"
+      "declared_by": "docs/specs/kernels/entmax.md: the route values are bf16, the stored form (docs/specs/interface/op.md), and a plane of another dtype is refused"
     }
   }
 }
