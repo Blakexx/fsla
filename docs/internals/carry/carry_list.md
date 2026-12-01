@@ -1,7 +1,7 @@
 # `carry/carry_list.cuh` — the carry's listing
 
 Mirrors `csrc/fsla/src/carry/carry_list.cuh`: the light supply's list of a (tile, window)'s live tokens
-([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#supply)), called by the supply's ring
+([`docs/specs/kernels/carry.md`](../../specs/kernels/carry-supply.md)), called by the supply's ring
 ([`carry_supply.md`](carry_supply.md#ring)) on the AND of the tile's range words; an experiment's own select by live tokens and ANDed words, not this listing, was measured alone (`data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json`).
 
 WHY THIS FORM. A window's token words are a warp's lanes; the owner asked for the count inline and one form whether a side

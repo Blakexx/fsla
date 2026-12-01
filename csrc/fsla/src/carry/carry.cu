@@ -48,7 +48,7 @@ void check_on(const Tensor& t, Dtype dtype, int device, const char* name) {
   STD_TORCH_CHECK(t.scalar_type() == dtype, name, " has the wrong dtype, got ", t.scalar_type());
 }
 
-//: A LEVEL-SIDE'S ROWS, uint8 tile-major `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` (docs/api.md, the bundle), contiguous
+//: A LEVEL-SIDE'S ROWS, uint8 tile-major `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` (docs/specs/interface/bundle.md, the bundle), contiguous
 void check_rows(const Tensor& rows, std::int64_t B, std::int64_t H, std::int64_t T,
                 std::int64_t width, int device, const char* name) {
   check_on(rows, Dtype::Byte, device, name);
@@ -60,7 +60,7 @@ void check_rows(const Tensor& rows, std::int64_t B, std::int64_t H, std::int64_t
       " is a contiguous uint8 [B, H, ceil(T / 64), ceil(width / 16), 64, 16], its side's heads and its level's width");
 }
 
-//: A LEVEL-SIDE'S SCALES, fp32 `[B, H, T]` head-major (docs/api.md#head-major-scales), contiguous
+//: A LEVEL-SIDE'S SCALES, fp32 `[B, H, T]` head-major (docs/specs/interface/bundle.md), contiguous
 void check_scales(const Tensor& scales, std::int64_t B, std::int64_t H, std::int64_t T, int device,
                   const char* name) {
   check_on(scales, Dtype::Float, device, name);

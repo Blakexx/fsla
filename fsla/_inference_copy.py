@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """A parameter's copy in the dtype a step with no gradient reads, made once and reused while the parameter
-is unchanged (docs/api.md section 2.3, projection-weight).
+is unchanged (docs/specs/interface/routing.md, projection-weight).
 
 Casting a weight on every call is a whole pass over it, and at one token a step that pass costs more than the work
 it feeds: the routing projection's cast of `route_W` measured ~55 us a decode step at `H = 16`, the value and output

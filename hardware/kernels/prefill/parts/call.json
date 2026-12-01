@@ -11,7 +11,7 @@
     },
     "decay": {
       "value": 0,
-      "declared_by": "docs/api.md section 1.1: a prefill's decay is refused -- every call refuses decay in v1 (section 3), outside the first paper's scope"
+      "declared_by": "docs/specs/interface/op.md: a prefill's decay is refused -- every call refuses decay in v1 (section 3), outside the first paper's scope"
     },
     "tokens": {
       "value": {
@@ -25,14 +25,14 @@
         "lo": 1,
         "hi": 536870911
       },
-      "declared_by": "docs/open-work.md row A-h: the prefill launch function (row A-f: the carve, the window and the grid) fixes this range when the carry is built; until then it is declared wide; the range is declared as wide as decode's (docs/api.md#batch-heads)"
+      "declared_by": "docs/open-work.md row A-h: the prefill launch function (row A-f: the carve, the window and the grid) fixes this range when the carry is built; until then it is declared wide; the range is declared as wide as decode's (docs/specs/interface/op.md)"
     },
     "stateful": {
       "value": {
         "lo": 0,
         "hi": 1
       },
-      "declared_by": "docs/api.md section 1: a prefill is stateless (None) or carries a state in and out; either is a lawful call"
+      "declared_by": "docs/specs/interface/op.md: a prefill is stateless (None) or carries a state in and out; either is a lawful call"
     }
   }
 }

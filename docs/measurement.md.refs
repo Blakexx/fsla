@@ -1,5 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
 {"pinned_at": "b53676095c58", "reviewed": true, "sha256": "49756e013939902e", "target": "docs/build-graph.md#stamp"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "9ef7bb01015ca930", "target": "docs/build.md#kernel-identity"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "8dcd56e356ec713c", "target": "docs/guides/floors.md#the-runs"}

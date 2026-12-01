@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE L2 FETCH GRAIN's surface (docs/api.md#l2-fetch-grain): the caller's opt-in, refused before it reaches a device
+"""THE L2 FETCH GRAIN's surface (docs/specs/interface/l2-fetch-grain.md): the caller's opt-in, refused before it reaches a device
 unless it is 32, 64 or 128 bytes; and the grain is a fact of decode's contract, one context, which no arm reads. No GPU."""
 from __future__ import annotations
 

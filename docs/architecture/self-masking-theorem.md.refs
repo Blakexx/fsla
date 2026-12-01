@@ -1,8 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "5893367f2de4", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
-{"pinned_at": "5893367f2de4", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
-{"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/architecture/guarantees-choices-preferences.md"}
-{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "6dac0247b67271a2", "target": "docs/internals/engine/rules.md#run-table"}
-{"pinned_at": "a91be1e98087", "reviewed": true, "sha256": "fd2effc3c52af0c1", "target": "docs/internals/facts/liveness_contract.md#digits"}
-{"pinned_at": "e51d707b980f", "reviewed": true, "sha256": "", "target": "docs/internals/paging/paging.md"}
-{"pinned_at": "e51d707b980f", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}

@@ -9,7 +9,7 @@ consumer that computes the bundle from them, and the masks beside it in the layo
 hidden width and the value width are read off the arguments, never declared twice. It is the whole job --
 the projection, every level's solve, the write gain (folded into write level 0's scale), the quantization into
 unit-max tile-major rows and the raw bf16 values -- because every step reads the same declaration, and it is one call so that one fused kernel stands
-behind it (docs/api.md section 2): on CUDA with no gradient, the producer kernel's one launch (:func:`launch`). The torch
+behind it (docs/specs/interface/bundle.md): on CUDA with no gradient, the producer kernel's one launch (:func:`launch`). The torch
 composition is the reference -- fp64, the host -- and, until the
 native backward has the kernel write the levels a gradient reads, the path a gradient takes. The bundles it
 returns are the ones the ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` (the
@@ -90,7 +90,7 @@ def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
 def produce_decode(x: torch.Tensor, routing: Routing, weights: ProducerWeights) -> tuple[RouteFactors, torch.Tensor]:
     """``x [B, 1, hidden]`` -> ``(RouteFactors, v)``, the operands the decode step takes: the bundle and the values RAW,
     ``v_proj``'s output as it is (bf16 ``[B, 1, H_w, d_v]``; fp64 on the fp64 reference), no scale and no mask
-    (docs/CONSTITUTION.md#r17; the step ballots its own digits); the fused
+    (docs/specs/precision/formats.md; the step ballots its own digits); the fused
     kernel's one launch on CUDA with no gradient (:func:`launch`), the composition's otherwise."""
     layout = _admitted(x, routing, weights)
     if _fused(x, weights):
@@ -109,7 +109,7 @@ def _admitted(x: torch.Tensor, routing: Routing, weights: ProducerWeights) -> Ro
 
 def _fused(x: torch.Tensor, weights: ProducerWeights) -> bool:
     """Whether the call is the fused kernel's: CUDA, not the fp64 reference, and no gradient to carry (a gradient takes the
-    composition until the backward kernels land, docs/api.md#training)."""
+    composition until the backward kernels land, docs/specs/precision/lo-plane.md)."""
     operands = (x, weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W)
     return x.is_cuda and x.dtype != torch.float64 and not requires_backward(*(t for t in operands if t is not None))
 
@@ -155,7 +155,7 @@ def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     return (torch.zeros(_MAX_ROWS * _MAX_LEVELS, dtype=torch.int64, device=device), torch.zeros(1, dtype=torch.int32, device=device))
 
 
-def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Produced:  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward kernels read it (docs/api.md#training)
+def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Produced:  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward kernels read it (docs/specs/precision/lo-plane.md)
     """THE FUSED PRODUCER, one launch (``produce_forward``, csrc/fsla/src/produce/produce.cu): ``x [B, T, hidden]`` and the
     weights in, every plane the call's bundle is a view of out, the lo plane and the gain with ``lo`` (the training
     forward's variant). A routing the kernel does not solve, or a shape outside its plan, is refused by name."""
@@ -234,7 +234,7 @@ def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weight
     logits, gain_logits = route_logits(x, routing, weights)
     read_bh, write_bh, support = production_routing_levels(logits, layout)
 
-    #: THE LEVELS AS THEY ARE: no level need sum to 1 (docs/CONSTITUTION.md#r23). The producer's write gain is its
+    #: THE LEVELS AS THEY ARE: no level need sum to 1 (docs/specs/interface/operands.md). The producer's write gain is its
     #: own, folded into write level 0, so its scale carries it as the kernel's level-0 job stores it.
     read_levels, write_levels = _public(read_bh, B=B, H=H_w * layout.group), _public(write_bh, B=B, H=H_w)
     g_write = _write_gain(gain_logits, weights.gain_bias, B=B, T=T, H=H_w, dtype=read_levels[0].dtype,
@@ -242,7 +242,7 @@ def _composition(x: torch.Tensor, routing: Routing, layout: RouterLayout, weight
     write_levels = (write_levels[0] * g_write.unsqueeze(-1), *write_levels[1:])
     routes = RouteFactors.from_levels(routing.topology, read_levels, write_levels)
 
-    #: `v` FLOWS bf16 into the format (docs/api.md section 4.1); the fp64 reference computes it in fp64
+    #: `v` FLOWS bf16 into the format (docs/specs/interface/layer.md); the fp64 reference computes it in fp64
     v_dtype = torch.float64 if x.dtype == torch.float64 else torch.bfloat16
     v = F.linear(x.to(v_dtype), weights.v_W.to(v_dtype))
     return routes, rearrange(v, "b l (h d) -> b l h d", d=d_v), read_levels, write_levels, support

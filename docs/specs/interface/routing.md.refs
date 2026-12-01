@@ -1,0 +1,4 @@
+{"python": "3.11"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "fsla/_inference_copy.py"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "fsla/routing/activations.py"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "d402494d990afb10", "target": "fsla/routing/projection.py::RouterLayout"}

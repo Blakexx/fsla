@@ -16,11 +16,11 @@ CONSTRUCTED for the call's routing, batch, write heads and value width (`fsla.de
 interface's one seam, `state._entry`, which checks the call against the state's format. There is no host-visible verdict to read: nothing in the step is
 conditional on a fact the host holds, which is what makes a CUDA graph captured over it valid for the sequence's life.
 
-`values` are `v_proj`'s output RAW, bf16 `[B, 1, H_w, d_v]` (`docs/CONSTITUTION.md#r17`), and the step takes NO masks: it ballots its own digits.
+`values` are `v_proj`'s output RAW, bf16 `[B, 1, H_w, d_v]` (`docs/specs/precision/formats.md``), and the step takes NO masks: it ballots its own digits.
 
 ## <a id="the-order"></a>2. The step, read top to bottom
 
-`decode_step(routes, values, state, *, decay=None)` takes its inputs only. It validates (`validate_context`, the fast-fail, which refuses a decay by name before it reads anything else: no v1 call runs one, [`api.md` §3](../../api.md#3-the-decay-source-slot)) and then calls, in this order:
+`decode_step(routes, values, state, *, decay=None)` takes its inputs only. It validates (`validate_context`, the fast-fail, which refuses a decay by name before it reads anything else: no v1 call runs one, [`docs/specs/interface/decay.md`](../../specs/interface/decay.md)) and then calls, in this order:
 
 | step | returns |
 |---|---|
@@ -59,7 +59,7 @@ added to the call that reads a device value, or allocates per step, fails there 
 THERE IS NO DECODE PLAN. The decode op builds the validated `Descriptor` itself (`descriptor_of`, over `fsla.ops.produce._decode_descriptor`: every device fact and every call fact,
 immutable, hashable; the key of the scratch), and what the call derives is the descriptor's or the launch function's: the widths, the state's level order and `d_v`
 are call facts the descriptor states and `plan::decode_launch` ([`decode_launch.md`](../common/plan/decode_launch.md)) reads; the L2 fetch grain in force (`fsla.l2_fetch_grain`,
-[`../../api.md#l2-fetch-grain`](../../api.md#l2-fetch-grain)) is a call fact the descriptor states and nothing in the launch reads, the step's floor pricing a cell at it; the per-level row offsets are the launch function's output (the widths'
+[`docs/specs/interface/l2-fetch-grain.md``](../../specs/interface/l2-fetch-grain.md)) is a call fact the descriptor states and nothing in the launch reads, the step's floor pricing a cell at it; the per-level row offsets are the launch function's output (the widths'
 prefix sums); `eps` is data and `ctas` a private keyword of the internal `step`. None of that is a derived axis.
 
 `scratch` holds its buffers in one module-level `WeakKeyDictionary` keyed on the sequence's state object, each value a dict keyed by the descriptor; the terminal values beside it

@@ -11,7 +11,7 @@
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "81408c46fd59b158", "target": "docs/internals/common/trace.md#ops"}
 {"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "0f8e00d4c99c5be8", "target": "docs/internals/decode/decode.md#build-order"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "c43c0e04d24c4795", "target": "docs/internals/decode/decode.md#queue"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "0965327593fa1bf5", "target": "docs/internals/decode/decode_api.md#build-stamp"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "b747668354f66094", "target": "docs/internals/decode/decode_api.md#build-stamp"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "f59d0387e19f4025", "target": "docs/internals/decode/decode_api.md#dense-state"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}
 {"pinned_at": "041b4e2da837", "reviewed": true, "sha256": "", "target": "tests/unit/test_closed_world_arch_gate.py"}

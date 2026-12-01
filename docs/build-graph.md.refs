@@ -13,11 +13,10 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "", "target": "bazel/private"}
 {"pinned_at": "9548e6243f7d", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
 {"pinned_at": "e53efed36a66", "reviewed": true, "sha256": "", "target": "csrc"}
-{"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/architecture/families.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "e75e3e97ffbdd754", "target": "docs/build-graph.md#arms"}
 {"pinned_at": "b302c8f3a411", "reviewed": true, "sha256": "d13a4655a4cb645d", "target": "docs/build-graph.md#census"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "130b40ca54e38fb9", "target": "docs/build-graph.md#checks"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "ed6bdc2dca25086b", "target": "docs/build-graph.md#compile"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "cfac0a7aea8e9d53", "target": "docs/build-graph.md#compile"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "0083ac2f1adc7c10", "target": "docs/build-graph.md#declarations"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "d93d60586e71af79", "target": "docs/build-graph.md#front-door"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "efed266e1f1e9e6d", "target": "docs/build-graph.md#gates"}
@@ -35,6 +34,7 @@
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/setup.md#the-build-limit"}
 {"pinned_at": "291e6972adf4", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/setup.md#the-devices"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/families.md"}
 {"pinned_at": "14daa4d062a3", "reviewed": true, "sha256": "", "target": "docs/support.md"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "c8f94f037281fe32", "target": "docs/testing.md#running-it"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "911e85b99a8122ed", "target": "docs/testing.md#the-sanitizer-lane"}

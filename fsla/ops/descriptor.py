@@ -4,7 +4,7 @@
 them, validated against the kernel's contract before any launch. Each call builds its own, internally: immutable, hashable, reusable by every
 call of the same shape on the same device. Python reads no hardware fact: the device's are the planner's read, the call's are the
 caller's -- the L2 fetch grain in force among them, the process's state its caller set (`fsla.set_l2_fetch_grain`), which the decode step
-reads with `fsla.l2_fetch_grain` (Blake, 2026-11-29: docs/api.md#l2-fetch-grain) -- and what a launch takes from them is the planner's launch function's (:func:`fsla.ops.decode.decode_launch`).
+reads with `fsla.l2_fetch_grain` (Blake, 2026-11-29: docs/specs/interface/l2-fetch-grain.md) -- and what a launch takes from them is the planner's launch function's (:func:`fsla.ops.decode.decode_launch`).
 """
 from __future__ import annotations
 

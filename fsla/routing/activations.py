@@ -29,10 +29,10 @@ with a ROW, and the row is the only place the properties live.
 | column | question it answers | who reads it |
 |---|---|---|
 | `exact_zeros` | does it produce exact structural zeros, not merely small values? | `fsla.routing.types.mask_rows` (which prefill (head, level)s get a mask), the solve's support words (`fsla.routing.projection.RouterLayout`) |
-| `nonnegative` | is every output entry `>= 0`? | `fsla.routing.types.Topology`, which refuses a level-side whose activation is not: v1's routing is nonnegative and its readout normalized (docs/api.md section 2.3) |
+| `nonnegative` | is every output entry `>= 0`? | `fsla.routing.types.Topology`, which refuses a level-side whose activation is not: v1's routing is nonnegative and its readout normalized (docs/specs/interface/routing.md) |
 
 A column is kept only while something reads it. Whether a map's output sums to 1 is not
-a column: no level is required to (docs/CONSTITUTION.md#r23), so nothing asks.
+a column: no level is required to (docs/specs/interface/operands.md), so nothing asks.
 
 The op is agnostic to activations: it eats tensors and masks and cannot tell what produced them, so no
 activation reaches it and none is refused by it. What a producer supports is the producer's own registry

@@ -1,14 +1,11 @@
 {"python": "3.11"}
-{"pinned_at": "e7b06cc8e87c", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "bb1337d6c9d0", "reviewed": true, "sha256": "196aaacde86a17aa", "target": "docs/api.md#11-the-built-envelope-is-the-surface"}
-{"pinned_at": "47ac193fb1d9", "reviewed": true, "sha256": "d9efbea67b484733", "target": "docs/api.md#the-state"}
 {"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "fb5f8a4d83e4bcf9", "target": "docs/internals/common/state_page.md#geometry"}
 {"pinned_at": "46550c89594e", "reviewed": true, "sha256": "1859de16661bde01", "target": "docs/internals/decode/decode.md#determinism"}
-{"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "a274fc6f62082596", "target": "docs/internals/engine/decode_step.md#the-scratch"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "86a8c981fc14f36d", "target": "docs/internals/engine/decode_step.md#the-scratch"}
 {"pinned_at": "66f7352e0d1c", "reviewed": true, "sha256": "", "target": "docs/internals/engine/prefill_call.md"}
 {"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "6dac0247b67271a2", "target": "docs/internals/engine/rules.md#run-table"}
 {"pinned_at": "c8c2c819d723", "reviewed": true, "sha256": "", "target": "docs/internals/padding.md"}
-{"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "d37f0fc36b24b89e", "target": "docs/internals/state.md#binding"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "ba0dd29275a9c33c", "target": "docs/internals/state.md#binding"}
 {"pinned_at": "2caf74d3dbb5", "reviewed": true, "sha256": "bc7933bcb241effb", "target": "docs/internals/state.md#conv-rings"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "fe2a6d94f1bbc713", "target": "docs/internals/state.md#decode-seam"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "42da6470117ac9c5", "target": "docs/internals/state.md#format"}
@@ -18,8 +15,10 @@
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "3a5cae2f43e7ee5b", "target": "docs/internals/state.md#stored-width"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "018f3769d6911864", "target": "docs/internals/state.md#the-dense-continuation"}
-{"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "91a01d8ab8c181c0", "target": "docs/internals/state.md#view"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "a4ab3234e2c20da6", "target": "docs/internals/state.md#view"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/state/format.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "f02f35b309ebfb4d", "target": "fsla/__init__.py::FSLAState"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "4d61eba9f71d116f", "target": "fsla/__init__.py::Routing"}
 {"pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "760ae90224e24724", "target": "fsla/__init__.py::dense_state"}

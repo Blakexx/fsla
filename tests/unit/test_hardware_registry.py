@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 
 from hardware import registry  # noqa: E402
 
-#: the largest B times H a decode step serves (docs/api.md#batch-heads)
+#: the largest B times H a decode step serves (docs/specs/interface/op.md)
 BATCH_HEADS_MAX = 536870911
 
 DECODE_CALL = ("d_v", "levels", "batch_heads", "group", "l2_fetch_grain", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",

@@ -6,7 +6,7 @@ FSLA is linear attention under a structured feature map, and the feature map is 
 :class:`Routing` is DATA, the layer owns the weights it implies, and the producer (:func:`fsla.ops.produce.produce_prefill`)
 computes the bundle from them in one call. The format and its producer are ours, so a routing the registry does not
 hold is added to the registry -- its activation, its solve, its reference and its oracle -- never plugged in beside
-it (docs/api.md section 2).
+it (docs/specs/interface/bundle.md).
 
 **THE TOPOLOGY IS DECLARED ONCE.** ``Routing(topology=(64, 64), write=(entmax(1.5), softmax()), read=(softmax(),
 entmax(1.5)))``: the widths, outermost level first, then one flat activation a write level and the read heads' tuples --

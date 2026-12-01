@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""THE TENSOR STEP'S WIDTH LINT (gating, CONSTITUTION R25): no library kernel issues a `wgmma.mma_async` step wider than 64
+"""THE TENSOR STEP'S WIDTH LINT (gating, docs/specs/kernels/carry-execution-tile.md): no library kernel issues a `wgmma.mma_async` step wider than 64
 columns. A GROUP is a layout and its steps are shaped to it, narrow up to 64 columns and never wider: a layout wider than a
 step is several 64-column steps (a step's own time is 32, 64 and 128 cycles at 64, 128 and 256 columns, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`: past 64 a wider
-step buys no tensor time). Hopper's form: a step of another instruction family is not read (CONSTITUTION R25).
+step buys no tensor time). Hopper's form: a step of another instruction family is not read (docs/specs/kernels/carry-execution-tile.md).
 
 Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
 Comments are text and pass. The mnemonic is read as written in the source: a shape spelled by a template argument or built from
@@ -43,7 +43,7 @@ def findings(path: Path, text: str) -> list[str]:
         if columns > MAX_COLUMNS:
             line = code.count("\n", 0, m.start()) + 1
             out.append(f"{path}:{line}: `{m.group(0)}` is a step of {columns} columns; a library kernel's step is at most "
-                       f"{MAX_COLUMNS} (CONSTITUTION R25): lay the group out as {columns // MAX_COLUMNS} steps of {MAX_COLUMNS} columns "
+                       f"{MAX_COLUMNS} (docs/specs/kernels/carry-execution-tile.md): lay the group out as {columns // MAX_COLUMNS} steps of {MAX_COLUMNS} columns "
                        "on one A operand")
     return out
 

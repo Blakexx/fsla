@@ -257,7 +257,7 @@ def poison_torch_memory(request):
 def alternating_routing(depth):
     """THE ALTERNATING SPLIT, one ``(write, read)`` pair a level for ``build_routing``/``build_layer``: entmax on the
     write side at the even levels (read-dense) and on the read side at the odd (write-dense), so every side has a dense
-    level and, from depth two, a sparse one (docs/api.md section 2.1). At depth one the one level is softmax on both
+    level and, from depth two, a sparse one (docs/specs/interface/bundle.md). At depth one the one level is softmax on both
     sides."""
     from fsla import entmax, softmax
 
@@ -335,7 +335,7 @@ def raw_side_gain(x, route_W, gain_W, gain_bias, layout):
     Not a second implementation: the projection is `router_logits`' gain span
     and the nonlinearity is `softplus_side_gain`, which is exactly what the producer
     composes -- what the producer does NOT expose is the gain apart from write level 0's
-    scale (docs/CONSTITUTION.md#r23), which is what a gate on that fold has to see.
+    scale (docs/specs/interface/operands.md), which is what a gate on that fold has to see.
     """
     from fsla.routing.projection import router_logits
     from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
@@ -356,7 +356,7 @@ def produce_routing(x, v, route_W, route_bias, gain_W, gain_bias, topology):
     ``v`` sizes the value half the producer also computes (from a zero weight: these gates read the routing) and is
     the callers' input to the oracle afterwards. The return carries the levels those gates read, dequantized
     (`read_levels`/`write_levels`): as the solve produced them, the write gain in write level 0
-    (docs/CONSTITUTION.md#r23).
+    (docs/specs/interface/operands.md).
     """
     from types import SimpleNamespace
 

@@ -30,7 +30,7 @@ there is no tile to choose, no split, a statistics population of one) and carrie
 its own envelope -- BC-blind and general in the topology, so it is never gated on
 the prefill matrix.
 
-**THE BUILT ENVELOPE IS THE WHOLE SURFACE** (docs/api.md §1). Everything outside it
+**THE BUILT ENVELOPE IS THE WHOLE SURFACE** (docs/specs/interface/op.md). Everything outside it
 raises: training mode and any grad-bearing call (the backward arrives with the native
 backward), a CPU device, decay, a jagged topology, ``d_v != 64``, an unbuilt
 ``(D, B)``. The layer's own clause is ``self.training``, which
@@ -136,7 +136,7 @@ class FSLA(nn.Module):
             :class:`~fsla.segmentation.SegmentContext` to a policy or ``None``), or ``None`` (one prefill is one op call).
             The default is 64 windows a step of every head, ``SegmentPolicy(max_tokens=65_536)``. The layer's, not the op's:
             the plan of a call is made once (:func:`fsla.segment_plan`), and the layer loops over its head blocks and, in
-            each, its token steps, carrying the block's state (docs/api.md section 4.2).
+            each, its token steps, carrying the block's state (docs/specs/interface/segments.md).
     """
 
     def __init__(
@@ -155,7 +155,7 @@ class FSLA(nn.Module):
             raise TypeError(
                 "FSLA's first argument is the declared routing, a fsla.Routing -- got "
                 f"{type(routing).__name__}. The routing is data the layer compiles into its producer; a "
-                "callable feature map is not taken (docs/api.md section 2).")
+                "callable feature map is not taken (docs/specs/interface/bundle.md).")
         if type(d_v) is not int or d_v < 1:
             raise ValueError(f"d_v must be a positive exact int, got {d_v!r}")
         if segments is not None and type(segments) is not SegmentPolicy and not callable(segments):
@@ -258,7 +258,7 @@ class FSLA(nn.Module):
         ``continuation`` is ``None`` (a stateless call) or the container a previous
         forward returned. The op's state lives on it as ``.state``; a bare
         :class:`~fsla.FSLAState` or the retired ``(state, conv_rings)`` tuple is
-        refused by name (docs/api.md §1.2).
+        refused by name (docs/specs/interface/continuation.md).
         """
         if attention_mask is not None and attention_mask.dim() != 2:
             raise ValueError(
@@ -330,7 +330,7 @@ class FSLA(nn.Module):
         return copy(W, torch.bfloat16) if reads_copy(W) else W.to(torch.bfloat16)
 
     def _prefill(self, x: torch.Tensor, state, decay):
-        """THE PREFILL (docs/api.md section 4.2). A call the plan does not cut is one op call: the producer's one call and
+        """THE PREFILL (docs/specs/interface/segments.md). A call the plan does not cut is one op call: the producer's one call and
         :func:`fsla.prefill`, which builds its own descriptor and workspace. Else the plan is made once
         (:func:`fsla.segment_plan`), and for each head block, for each token range, the step projects only that block's
         heads over that stretch of tokens, runs the op on it and writes the output's block, carrying the block's state to its

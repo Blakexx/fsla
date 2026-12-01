@@ -3,7 +3,7 @@
 THE MASK FORM IS THE PLANNING LAUNCH (RULED 2026-11-29; Blake: "if it turns out the best mask form is the one i am biased towards, just pick it", the
 pick fired by the repriced rows): ONE LAUNCH A CALL, before the carry, runs the carve's search and writes the plan and the per-level range words; the
 carry launches dependent on it (programmatic dependent launch), so the search is to hide behind the carry's prologue; the carry's supply consumes the
-plan ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#mask-pass)). This is that launch. Its device code is
+plan ([`docs/specs/kernels/carry.md`](../../specs/kernels/planning-launch.md)). This is that launch. Its device code is
 `carry_plan_kernel.cuh` ([`carry_plan_kernel.md`](carry_plan_kernel.md)), its launch on the host `carry_plan_launch.cuh`, the op's host half (its checks,
 the launch's facts from the call's shape, the launch) `carry_plan.cu`; what it writes and where is
 [`../common/plan/carry_plan.md`](../common/plan/carry_plan.md). Hand CUDA: one cooperative grid of 512-thread CTAs, the search's table in shared

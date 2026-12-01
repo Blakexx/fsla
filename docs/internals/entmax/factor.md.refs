@@ -4,7 +4,6 @@
 {"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/entmax/factor.cu::softmax_backward_kernel"}
 {"pinned_at": "f9bbe53ee6ea", "reviewed": true, "sha256": "5e694c1c82adb3e5", "target": "csrc/fsla/src/entmax/factor.cu::warp_sum"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/entmax/factor.cu::width"}
-{"pinned_at": "785f354f7f10", "reviewed": true, "sha256": "", "target": "docs/architecture/self-masking-theorem.md"}
 {"pinned_at": "d099c3242e3c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/entmax_launch.md"}
 {"pinned_at": "785f354f7f10", "reviewed": true, "sha256": "", "target": "docs/internals/entmax/entmax.md"}
 {"pinned_at": "0afb887015f1", "reviewed": true, "sha256": "c81fa68874466fd5", "target": "docs/internals/entmax/entmax.md#bf16-support-boundary"}
@@ -17,6 +16,7 @@
 {"pinned_at": "0afb887015f1", "reviewed": true, "sha256": "1147a4d61ad57308", "target": "docs/internals/entmax/entmax.md#threshold"}
 {"pinned_at": "110b78553c98", "reviewed": true, "sha256": "6c44d5f931e22d4b", "target": "docs/internals/entmax/factor.md#read-heads"}
 {"pinned_at": "9d4763a9929a", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/semantics/self-masking.md"}
 {"pinned_at": "785f354f7f10", "reviewed": true, "sha256": "", "target": "fsla"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
 {"pinned_at": "b8efd4e3a49c", "reviewed": true, "sha256": "3eb0d3304f46f9c4", "target": "fsla/ops/produce.py::projection_dtype"}

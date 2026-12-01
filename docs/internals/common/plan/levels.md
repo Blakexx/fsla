@@ -15,7 +15,7 @@ because `rules.h` is the rule language and cannot include a kernel's `facts.h` (
 
 ## <a id="rows"></a>The rows' grains
 
-A level-side's rows are tile-major ([`api.md#tile-major`](../../../api.md#tile-major)): `kRowTileTokens` (64) a (sequence,
+A level-side's rows are tile-major ([`docs/specs/interface/bundle.md``](../../../specs/interface/bundle.md)): `kRowTileTokens` (64) a (sequence,
 head)'s tile, `kRowBlockDigits` (16) a token's block, `kRowBlockBytes` a block's 64 lines of 16 bytes -- the format's, on
 every card, stated once here for every reader and writer: the producer's format (a warpgroup's 64 tokens one tile, a token's
 block one line), the decode step's row address (a digit's block `kRowBlockBytes` on in its token's tile-0 line) and a step's

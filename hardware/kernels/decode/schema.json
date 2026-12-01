@@ -26,7 +26,7 @@
       "type": "int",
       "unit": "read heads a write head",
       "read": "CALL",
-      "doc": "G = H / H_w, the query heads reading each write head (grouped queries): a compiled axis of the arm, the register shape a lane's accumulators take (docs/CONSTITUTION.md#r12)"
+      "doc": "G = H / H_w, the query heads reading each write head (grouped queries): a compiled axis of the arm, the register shape a lane's accumulators take (docs/rules/kernels/axis-law.md)"
     },
     {
       "name": "l2_fetch_grain",

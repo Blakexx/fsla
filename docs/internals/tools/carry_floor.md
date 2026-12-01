@@ -31,7 +31,7 @@ list's leaves in the box, a step's own time MEASURED at 8, 16, 32 and 64 columns
 that (warpline's H100 card's `wgmma.step` costs); the readout's leaves run whole steps of sixteen.
 
 THE PAIR (`--pair f16 | fp32`) is a form of the output's sum the model takes as a parameter; the library's line is fp32
-([`CONSTITUTION.md`](../../CONSTITUTION.md#r17-one-family-one-form-a-component)), and `f16` prices the known follow-up. A CTA holds two boxes
+([`docs/rules/implementation/owner-rulings-and-free-axes.md`](../../specs/precision/formats.md)), and `f16` prices the known follow-up. A CTA holds two boxes
 neighbouring along a level the read side is dense on, so a token that reads one reads both; one readout warpgroup
 runs each read digit's step on both boxes' images into ONE accumulator, and drain warps add one line a token.
 - `f16`: the steps, the panel and the drain are MEASURED whole (`data:records/fsla/measure/lab/readout_role.run/20261112T050826Z-294aea64/output.json`: 12.0 to
@@ -50,7 +50,7 @@ THE CLUSTER. A cluster shares no load -- a multicast copy costs each CTA more th
 and is refused. THE CLUSTER'S SUM takes
 one of two forms, each summing a token's partials inside a
 cluster before one fp32 drain to global memory. `slots` is the fp32 sum the format states
-([precision.md](../../architecture/precision.md)):
+([precision.md](../../specs/precision/formats.md)):
 each box stages its partial and sends it by a bulk copy into its own slot of a collector's shared memory, and the
 collector adds a token's slots in registers. `s64` sends 64-bit integers by a bulk reduction, at a scale agreed a
 window -- outside the fp32 sum the format states, counted for comparison. Both are MEASURED by `data:records/fsla/measure/lab/cluster_sum.run/20261111T180733Z-6b78643e/output.json` at two round sizes, and the

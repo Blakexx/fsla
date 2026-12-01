@@ -1,5 +1,5 @@
 // THE CARRY, its device code -- docs/internals/carry/carry_kernel.md
-// The CTA of docs/architecture/hopper-carry.md#the-cta composed through the carry's entry (carry_entry.cuh): two fold warpgroups, the readout warpgroup and
+// The CTA of docs/specs/kernels/carry.md composed through the carry's entry (carry_entry.cuh): two fold warpgroups, the readout warpgroup and
 // the light supply's four warps, each component at its real signature.
 #pragma once
 

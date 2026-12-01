@@ -104,7 +104,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
 
 - THE BUILD'S PARAMETERS are the root package's settings: `--//:archs` (default the committed `bazel/flags.bzl`'s
   `BUILT_ARCHS`, the registry's built architectures: those a device part of `hardware/parts/device` states,
-  [`architecture/families.md`](architecture/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
+  [`docs/specs/kernels/families.md`](specs/kernels/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
   `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](build.md#narrowed)). Any value but a default makes an iteration build, which its record says; `//:gate`
   refuses a non-default `--//:contract`.
 - A CUDA UNIT'S OBJECTS ARE BOTH FORMS: nvcc's object is position-independent, and `cuda_unit` names it as the unit's

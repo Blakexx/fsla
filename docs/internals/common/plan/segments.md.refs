@@ -2,10 +2,10 @@
 {"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan/segments.h"}
 {"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "e703f3d55b9215f8", "target": "csrc/fsla/src/common/plan/segments.h::step_bytes"}
 {"pinned_at": "3de42c072242", "reviewed": true, "sha256": "40f29dc00cfba004", "target": "csrc/fsla/src/common/plan/segments.h::step_tokens_within"}
-{"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9f2dbed769bcd379", "target": "docs/internals/common/plan/carry_plan.md#layout"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "334a597604b95bb4", "target": "docs/internals/common/plan/carry_plan.md#layout"}
 {"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/levels.md"}
 {"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/plan_tool.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "e7b06cc8e87c", "reviewed": true, "sha256": "023444c17910ae27", "target": "fsla/__init__.py::SegmentPolicy"}
 {"pinned_at": "e7b06cc8e87c", "reviewed": true, "sha256": "58cc04d1e3f85292", "target": "fsla/__init__.py::max_memory"}
 {"pinned_at": "a7d07913870f", "reviewed": true, "sha256": "", "target": "fsla/segmentation.py"}

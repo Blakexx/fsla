@@ -1,9 +1,9 @@
 {"python": "3.11"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/l2_grain.cu"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "cceaaffd74678329", "target": "csrc/fsla/src/common/l2_grain.cu::l2_fetch_grain"}
-{"pinned_at": "088418b3c44d", "reviewed": true, "sha256": "5fbf774333fa4bd2", "target": "docs/api.md#l2-fetch-grain"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "", "target": "docs/internals/decode/decode_floor.md"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "", "target": "docs/internals/fsla_api.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/l2-fetch-grain.md"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "1ac058b027305786", "target": "fsla/__init__.py::l2_fetch_grain"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "7e49a1b8371ea663", "target": "fsla/__init__.py::set_l2_fetch_grain"}
 {"pinned_at": "433e64609493", "reviewed": true, "sha256": "", "target": "fsla/l2_grain.py"}

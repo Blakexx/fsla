@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL'S DENSITY (docs/api.md section 2.6): the helpers that build it against a brute-force count in integers, the call's refusals by their
+"""THE PREFILL'S DENSITY (docs/specs/interface/masks.md): the helpers that build it against a brute-force count in integers, the call's refusals by their
 words, and that it changes no defined result. No device.
 
 Symbols: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``G = H / H_w`` read heads a write head, ``D`` levels, ``w`` a level's width;

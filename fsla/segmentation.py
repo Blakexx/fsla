@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """SEGMENTATION: how a layer cuts a long prefill into steps, each one call of the op, over head blocks and token ranges.
 
-The op runs one segment and knows nothing of segmentation (docs/api.md section 4.2). The layer is handed a SEGMENT POLICY,
+The op runs one segment and knows nothing of segmentation (docs/specs/interface/segments.md). The layer is handed a SEGMENT POLICY,
 the most tokens and the most write heads a step may hold (``None`` on an axis: no limit there), or a SEGMENT HANDLE, a
 function from the call's context to one, and the plan of a call is made once, by the planner
 (``csrc/fsla/src/common/plan/segments.h``), from the sequence's length, its batch and write heads, the policy and the

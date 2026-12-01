@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""THE DESK MODEL OF THE CARRY UNDER THE EXECUTION CARVE (docs/architecture/hopper-carry.md, the owner's rulings of 2026-11-29). Desk only.
+"""THE DESK MODEL OF THE CARRY UNDER THE EXECUTION CARVE (docs/specs/kernels/carry.md, the owner's rulings of 2026-11-29). Desk only.
 
 From a cell (level widths, each side's density per level, G read heads, T tokens, d_v 64): the CTA's box (the box of
 the least binding total),
 each side's execution tile by the rule, and per window per CTA every stream's cycles -- the tensor pipe, the
 shared-memory pipe (value landings, B reads, the image's publish, the coefficient loads' passes through the banks),
 the issue slots, the output adds -- the L2 and HBM bytes, the lists, the registers a thread, the mask's two forms (a per-level
-pass or none, OPEN: docs/architecture/hopper-carry.md#mask-pass).
+pass or none, OPEN: docs/specs/kernels/planning-launch.md).
 
 Run: python3 desk.py   (prints every cell's row as JSON; tests: test_desk.py, the gate's
 //measure/floors:carry_model)
@@ -171,7 +171,7 @@ DEN_OPS = 2.0
 FOLD_CAP = 256   # a fold tile's leaves at most: one fold warpgroup's half (its accumulators); the register budget may cap it
 
 
-#: THE MASK'S TWO FORMS, OPEN (docs/architecture/hopper-carry.md#mask-pass): a per-level pass writes a range word a (level,
+#: THE MASK'S TWO FORMS, OPEN (docs/specs/kernels/planning-launch.md): a per-level pass writes a range word a (level,
 #: range, window) that the supply reads, or there is no pass and the supply reads the producer's masks itself
 MASK_FORMS = ("per_level", "no_pass")
 
@@ -473,7 +473,7 @@ def call_us(cell, s):
 
 # ------------------------------------------------------------------------------------------------ the mask's two forms
 def mask_forms(cell, s, search_us=None):
-    """The mask's two forms on a solve's tiles (docs/architecture/hopper-carry.md#mask-pass), and a third, THE PLAN: THE PASS each needs -- the
+    """The mask's two forms on a solve's tiles (docs/specs/kernels/planning-launch.md), and a third, THE PLAN: THE PASS each needs -- the
     per-level pass, a launch that reads the producer's masks and writes a range word a (masked level, range) of the tile,
     sum_l w_l / t_l bits a token a side (a read head each) over the masked levels, its workspace and its HBM floor (no
     launch where no level-side is masked); no pass, none -- and THE SUPPLY'S

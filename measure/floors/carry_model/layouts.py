@@ -1,4 +1,4 @@
-"""The two supply layouts (docs/architecture/hopper-carry.md#supply, 2026-11-29), and the readout's own adds' back-pressure.
+"""The two supply layouts (docs/specs/kernels/carry-supply.md, 2026-11-29), and the readout's own adds' back-pressure.
 (A) each fold warpgroup supplies itself: its lists, value-line copies, and its coefficient bytes loaded from global
 into registers by each of its 4 warps; (B) a light 4-warp supply: the lists (range words ANDed a tile, compacted) and the
 copies (value lines, and the routing bytes into shared memory), no coefficients; the folds and the readout expand from

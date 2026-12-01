@@ -18,7 +18,7 @@ tree carried when it began gating are a baseline that only shrinks.
 | `run_ruff_e3.sh` | pycodestyle's blank-line family. It keeps its own invocation because ruff preview-gates that family, and turning preview on in `pyproject.toml` would gate every other family's preview rules too |
 | `readability_spacing.py` | a function or kernel body of forty lines or more with ZERO blank lines in it, and a run of blank lines in `csrc` (Python's own two-line convention is ruff's `E303` territory). The rule asks for segmentation and does not say where |
 | `python -m fsla_devtools.mirror --check` | every tracked path is under a `ships` entry of `.github/declarations.json`, so a new file is never left undeclared (the tool is fsla-devtools', linked into the venvs; its README describes the declarations and the tripwire) |
-| `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
+| `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (`docs/specs/kernels/carry-execution-tile.md`): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
 | `clang-format` (root `.clang-format`) | the formatting floor, including `MaxEmptyLinesToKeep: 1` and `SeparateDefinitionBlocks: Always` — the formatter's half of the readability rule above |
 
 <a id="primitives-census"></a>**`primitives_census.py`** is a graph test over one probe translation unit
@@ -152,7 +152,7 @@ on the fix, so that the flip can decide which message a finding carries.
 ### The facts-in-the-template rules
 
 Three rules of their own lint, `facts_in_template.py` (ratchet target `//:ratchet_facts_in_template`, fixtures target
-`//tools/lint:facts_in_template_fixtures`, baseline `tools/lint/baselines/facts_in_template.json`), enforce [`CONSTITUTION.md#r8`](../../CONSTITUTION.md#r8)'s "FACTS IN THE TEMPLATE, DECISIONS IN THE
+`//tools/lint:facts_in_template_fixtures`, baseline `tools/lint/baselines/facts_in_template.json`), enforce [`docs/rules/kernels/architecture-dependencies.md``](../../rules/kernels/architecture-dependencies.md)'s "FACTS IN THE TEMPLATE, DECISIONS IN THE
 KERNEL": the card's facts reach a kernel as constants of its build, every quantity the card decides is derived from them
 at compile time, and a kernel's shared memory is declared only through `SmemLayout`, whose sizes are expressions and
 never numbers ([`../common/smem_layout.md`](../common/smem_layout.md)). Their scope is `csrc/fsla/src/**/*.cu` and `*.cuh`

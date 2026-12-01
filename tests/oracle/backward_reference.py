@@ -77,7 +77,7 @@ def carry_backward_reference(read_levels, write_levels, v, widths, window,
     Returns ``(d_read, d_write, d_v, d_state_in)`` with ``d_read``/``d_write``
     tuples of ``[B,T,H,width_l]``, ``d_v`` ``[B,T,H,d_v]`` and ``d_state_in``
     ``[B,H,N,cols]`` in CANONICAL leaf order. A producer's gain is in the write levels
-    (docs/CONSTITUTION.md#r23), so its gradient is theirs.
+    (docs/specs/interface/operands.md), so its gradient is theirs.
     """
     Bn, T, H, d_v = v.shape
     N = math.prod(widths)

@@ -28,7 +28,7 @@ _HIDDEN = _H * _DV
 
 
 def _layer(*, gain: bool, **kwargs) -> FSLA:
-    #: the alternating scheme: every side has a dense level (docs/api.md section 2.1)
+    #: the alternating scheme: every side has a dense level (docs/specs/interface/bundle.md)
     routing = Routing(topology=(4, 4), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),), gain=gain,
                       **kwargs)
     return FSLA(routing, hidden_size=_HIDDEN, num_heads=_H, d_v=_DV).double()
@@ -47,7 +47,7 @@ def _factors(layer: FSLA, x: torch.Tensor):
 def _gain(layer: FSLA, x: torch.Tensor):
     """``(gain, with, without)``: the layer's bundle, its gain-free twin's (the same routing columns, the gain column
     removed) and the write gain between them -- write level 0's scale over the twin's, since the producer folds its
-    gain into that scale and nowhere else (docs/CONSTITUTION.md#r23)."""
+    gain into that scale and nowhere else (docs/specs/interface/operands.md)."""
     twin = _layer(gain=False)
     with torch.no_grad():
         twin.route_W.copy_(layer.route_W[:, :twin.route_W.shape[1]])

@@ -341,7 +341,7 @@ tree_test(
     ],
 )
 
-#: NO LIBRARY KERNEL ISSUES A TENSOR STEP WIDER THAN 64 COLUMNS (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of csrc/fsla with N over 64
+#: NO LIBRARY KERNEL ISSUES A TENSOR STEP WIDER THAN 64 COLUMNS (docs/specs/kernels/carry-execution-tile.md): a `wgmma.mma_async` mnemonic of csrc/fsla with N over 64
 tree_test(
     name = "wgmma_width",
     size = "small",

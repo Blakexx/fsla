@@ -262,7 +262,7 @@ __device__ __forceinline__ void epilogue(const Plan& p, const Job& job, const Sh
 //: a job's K-steps over the hidden axis
 __device__ __forceinline__ int k_steps(const Plan& p) { return (p.hidden + kKStep - 1) / kKStep; }
 
-//: the job carrying the gain's column: write level 0's, whose scale it multiplies (CONSTITUTION R23.3)
+//: the job carrying the gain's column: write level 0's, whose scale it multiplies (docs/specs/interface/operands.md)
 __device__ __forceinline__ bool carries_gain(const Plan& p, const Job& job) {
   return job.kind == kWriteJob && job.level == 0 && p.gain_column >= 0;
 }
@@ -361,7 +361,7 @@ constexpr uint32_t kStageLines = static_cast<uint32_t>(sizeof(Stage)) / 16, kSte
                    kSliceLines = 64 * kLine / 16;
 //: FIXED by the ring's form: a stage's k16 steps
 constexpr int kKSlices = kKStep / 16;
-//: FIXED by CONSTITUTION R25: no step is wider than 64 columns
+//: FIXED by docs/specs/kernels/carry-execution-tile.md: no step is wider than 64 columns
 constexpr int kWidestStep = 64;
 
 //: A STAGE'S STEPS: its FULL edge, the fence, a step a k16 slice and 64 columns, the commit -- see
@@ -727,7 +727,7 @@ __device__ __forceinline__ int counted_row(const Plan& p, int row, int l) {
 }
 
 //: a level's density byte from its live digits `n` of `total`: the nearest 256th, a half up, held to 1..256, less one
-//: -- the library's rule (docs/api.md#density)
+//: -- the library's rule (docs/specs/interface/density.md)
 __device__ __forceinline__ uint8_t density_byte(unsigned long long n, unsigned long long total) {
   const unsigned long long share = (2ull * 256ull * n + total) / (2ull * total);
   return static_cast<uint8_t>((share < 1ull ? 1ull : share > 256ull ? 256ull : share) - 1ull);

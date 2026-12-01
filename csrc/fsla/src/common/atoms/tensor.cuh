@@ -107,7 +107,7 @@ __device__ __forceinline__ void step_n64(float (&d0)[8], float (&d1)[8], float (
   "+f"(d[o + 0]), "+f"(d[o + 1]), "+f"(d[o + 2]), "+f"(d[o + 3]), "+f"(d[o + 4]), "+f"(d[o + 5]), \
       "+f"(d[o + 6]), "+f"(d[o + 7])
 
-//: 64 BY N BY 16, bf16 into fp32, both operands K-major (`N` 16, 32 or 64: no step is wider, CONSTITUTION R25): `d` +=
+//: 64 BY N BY 16, bf16 into fp32, both operands K-major (`N` 16, 32 or 64: no step is wider, docs/specs/kernels/carry-execution-tile.md): `d` +=
 //: A [64 x 16] B [16 x N], or `d` = A B -- see docs/internals/common/atoms/tensor.md#step-k
 template <int N>
 __device__ __forceinline__ void step_k(float (&d)[N / 2], uint64_t a, uint64_t b, bool add);

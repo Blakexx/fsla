@@ -16,7 +16,7 @@ place); a ROW of the density and the masks, read head `g` at `g` and the write s
 `CarryPlan`, 96 bytes at the workspace's start (16-byte aligned), read as whole 16-byte words: `box[l]`, `fold_box[l]` (the folds' half, `carry_fold_box`),
 `fold_tile[l]` and `read_tile[l]`, a level's extent in digits each (1 past the call's levels); `cycles`, the binding stream's cycles a (CTA, window) by
 the work function, and `stream`, which stream binds (`CarryStream`); `levels` and `read_heads`, the call's. It holds no output line: the line is fp32
-([the output's line](../../../architecture/hopper-carry.md#output-line)). Every field is the
+([the output's line](../../../specs/kernels/carry-readout.md)). Every field is the
 search's winner's ([`carry_work.md`](carry_work.md#tile-rule): the least binding cycles, the first in code order on a tie); `carry_plan_is` holds a record to a host solve, every field exact and the cycles within 1e-9 (the device's
 reciprocals are `carry_rcp`'s). The record's line is 128 bytes (`kPlanRecordBytes`).
 
@@ -42,7 +42,7 @@ since the tile is the device's: the plan's ranges use its first `w_l / t_l` rang
 A RANGE WORD is the OR, over its range's `t_l` digits, of the producer's mask words of those digits at its 32 tokens (the masks' PREFILL layout,
 [`fsla/routing/masks.py`](../../../../fsla/routing/masks.py): int32 `[B, H, ceil(T / 32), w_l]`): bit `j` is 1 where token `32 x word + j` is live on
 some digit of the range. The supply ANDs a tile's range words across its masked levels into the tile's list words
-([the light supply](../../../architecture/hopper-carry.md#supply)); words past the masks' token words are zero.
+([the light supply](../../../specs/kernels/carry-supply.md)); words past the masks' token words are zero.
 
 At the design cell (two levels of 256, the write side masked on level 0, the read side on level 1, 64K tokens): 2,048 words a range, the read side's
 region at 256 and the write side's at 256 + 2 MB, 128 items; the plan's tiles (4 x 16 and 32 x 4) take 64 ranges a side, 512 KB each of the regions'

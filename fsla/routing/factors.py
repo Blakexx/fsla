@@ -12,7 +12,7 @@ are, and they are structural rather than provenance-based.
 
 The bundle carries blocks and nothing else, which is why it is constructible rather
 than sealed. What its invariants are, and why unit-sum-ness is not among them:
-``docs/api.md`` section 2.1. The layer's producer (:func:`fsla.ops.produce.produce_prefill`) builds it from a declared
+`docs/specs/interface/op.md` section 2.1. The layer's producer (:func:`fsla.ops.produce.produce_prefill`) builds it from a declared
 :class:`~fsla.routing.producer.Routing`; :meth:`RouteFactors.from_levels` builds it from any levels, equally checked.
 """
 
@@ -39,14 +39,14 @@ class RouteFactors:
     over ``H`` query heads read and ``H_w`` write heads (each read by ``H / H_w`` consecutive query heads), each
     row UNIT-MAX -- u8 with its largest digit at 255, at every level, a zero a zero -- and its scale the row's max, fp32
     head-major ``[B, H, T]`` (``H_w`` on the write side). An all-zero row is a dead token at that level. Whatever magnitude a level carries, a
-    producer's gain included, is in its scale; no level need sum to 1 (docs/CONSTITUTION.md#r23). A side's shared scale
+    producer's gain included, is in its scale; no level need sum to 1 (docs/specs/interface/operands.md). A side's shared scale
     is the product of its levels'. A block's ``source`` is the producer's floating level, held ONLY when it requires a
     gradient -- the straight-through gradient's anchor for :meth:`dequantized` -- so an inference bundle holds the rows
     and nothing else.
 
     The format is written by the framework's producers and by nothing else (ruled 2026-09-26): a new
     production is a producer class here. Direct construction is legal for a fixture; ``__post_init__``
-    holds it to the format's invariants (``docs/api.md`` section 2.1).
+    holds it to the format's invariants (`docs/specs/interface/op.md` section 2.1).
     """
 
     topology: Topology
@@ -88,10 +88,10 @@ class RouteFactors:
         if (b, t) != (bw, tw) or hw < 1 or h % hw:
             raise ValueError(f"the write side's [B, T, H_w]={prefixes['write']} must share the read side's B and T "
                              f"and its H_w divide H ({prefixes['read']}): each write head is read by H / H_w "
-                             "consecutive query heads (docs/api.md section 2.1)")
+                             "consecutive query heads (docs/specs/interface/bundle.md)")
         if h // hw != self.topology.G:
             raise ValueError(f"the bundle's H / H_w = {h // hw} read heads a write head are the topology's G = {self.topology.G} "
-                             "read tuples (docs/api.md#the-routing)")
+                             "read tuples (docs/specs/interface/routing.md)")
 
     @classmethod
     def from_levels(cls, topology: Topology, read, write) -> RouteFactors:

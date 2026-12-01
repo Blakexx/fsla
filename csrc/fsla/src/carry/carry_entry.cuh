@@ -38,7 +38,7 @@ struct CarryArgs {
   int cta_leaves;
 };
 
-//: FIXED by the CTA's layout (docs/architecture/hopper-carry.md#the-cta): two fold warpgroups, the readout warpgroup, the supply's four warps; each role's
+//: FIXED by the CTA's layout (docs/specs/kernels/carry.md): two fold warpgroups, the readout warpgroup, the supply's four warps; each role's
 //: registers a thread, set once at its head
 constexpr int kGroup = 128;
 constexpr int kThreads = 4 * kGroup;

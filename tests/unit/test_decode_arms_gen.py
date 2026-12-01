@@ -27,7 +27,7 @@ from hardware import registry  # noqa: E402
 TOOL = ROOT / "csrc" / "fsla" / "arms_gen"
 PLAN = ROOT / "csrc" / "fsla" / "decode_plan"
 
-#: the compiled groups (G, the query heads a write head: docs/CONSTITUTION.md#r12)
+#: the compiled groups (G, the query heads a write head: docs/rules/kernels/axis-law.md)
 GROUPS = (1, 2, 4, 8)
 
 #: every arm the contract reaches: each built value width at each depth and group

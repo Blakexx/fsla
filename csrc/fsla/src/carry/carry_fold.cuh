@@ -1,5 +1,5 @@
 // THE CARRY'S FOLDS, their device code -- docs/internals/carry/carry_fold.md
-// A fold warpgroup (docs/architecture/hopper-carry.md#fold-operands): its blocks of the box's state in its accumulators, each slot's coefficients
+// A fold warpgroup (docs/specs/kernels/carry-readout.md): its blocks of the box's state in its accumulators, each slot's coefficients
 // expanded from the staged bytes into register A and stepped on the slot's value lines (B, the rows form), the den its A fragments' sum, and the
 // image of its state published a window in the readout's order.
 #pragma once

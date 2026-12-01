@@ -15,12 +15,6 @@
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json"}
 {"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json"}
 {"pinned_at": "be4495b0e659", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
-{"pinned_at": "a184fbcff359", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
-{"pinned_at": "8e7970ee46c6", "reviewed": true, "sha256": "187415b493c3c49e", "target": "docs/CONSTITUTION.md#r25"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "bba8d82f9d4ac8d4", "target": "docs/api.md#head-major-scales"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "9325756b78c4e7d9", "target": "docs/api.md#tile-major"}
-{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "8e48cc0d2846886c", "target": "docs/api.md#training"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/bank-conflicts.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/budgets.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/ilp.md"}
@@ -34,6 +28,14 @@
 {"pinned_at": "a1a822e1117f", "reviewed": true, "sha256": "", "target": "docs/internals/produce/solve.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/measurement.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/bundle.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/density.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/descriptors.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/masks.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/operands.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-execution-tile.md"}
+{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/precision/lo-plane.md"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/floors/produce.work.json"}
 {"pinned_at": "3235145356f3", "reviewed": true, "sha256": "", "target": "tests/oracle"}

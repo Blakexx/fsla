@@ -35,7 +35,7 @@
         "lo": 1,
         "hi": 1
       },
-      "declared_by": "docs/internals/entmax/entmax.md#the-contract: the route values are bf16, the stored form (docs/api.md), and a plane of another dtype is refused"
+      "declared_by": "docs/internals/entmax/entmax.md#the-contract: the route values are bf16, the stored form (docs/specs/interface/op.md), and a plane of another dtype is refused"
     }
   }
 }

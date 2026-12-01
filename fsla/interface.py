@@ -13,7 +13,7 @@ a (head, level)'s mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every di
 ``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, a byte ``b`` the share ``(b + 1) / 256``, 255 for every digit live), the
 ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial: the data changes the mathematics.
 The call carries only its inputs: it builds its own validated descriptor from the bundles, the dial, the state and the operands' device,
-and the workspace it passes around inside (docs/api.md section 1).
+and the workspace it passes around inside (docs/specs/interface/op.md).
 
 ONE SEGMENT a call: the op runs the prefill call (:mod:`fsla.engine.prefill_call`)
 over the segment it is handed and continues the state it is handed. Splitting a long

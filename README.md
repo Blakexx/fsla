@@ -10,7 +10,7 @@ large usable, where dense linear-attention kernels hold the feature dimension to
 capacity chosen by the topology; it is not a cache that grows with the sequence.
 
 The executable definition is an fp64 oracle (`fsla.naive_fsla`); the kernels are optimizations of it, never a second
-definition ([`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)). This repository is the kernels, the layer around them,
+definition ([`docs/specs/semantics/recurrence.md`](docs/specs/semantics/recurrence.md)). This repository is the kernels, the layer around them,
 and the evidence for both. The API keeps the word "routing" in its names (`fsla.Routing`); the
 construction is factored sparse linear attention, not a router.
 
@@ -30,9 +30,9 @@ against warpline's hardware facts and measured in its own stamped run.
 | decode (the `T = 1` step, over the dense fixed-size state) | its skeleton: every arm launches and writes `y = 0`, the fold, the lists and the walk not yet built |
 | entmax / softmax row solves, the dense state | built |
 | prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`) |
-| prefill: the carry | built, not run on a device: its op (`fsla.ops.carry.carry`) from a zero state, the planning launch and the carry launched dependent on it, each unbuilt form refused by name ([`docs/architecture/hopper-carry.md`](docs/architecture/hopper-carry.md#today)) |
+| prefill: the carry | built, not run on a device: its op (`fsla.ops.carry.carry`) from a zero state, the planning launch and the carry launched dependent on it, each unbuilt form refused by name ([`docs/specs/kernels/carry.md`](docs/specs/kernels/carry.md)) |
 | prefill: the producer kernel | built (one launch, `fsla.ops.produce.launch`): the projection, the solves, the format, the masks, the gain and the raw values; graded on a card against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`, written, its run owed to an H100) |
-| prefill: the intra | **not built.** Designed in [`docs/architecture/hopper-intra.md`](docs/architecture/hopper-intra.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
+| prefill: the intra | **not built.** Designed in [`docs/specs/kernels/intra.md`](docs/specs/kernels/intra.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
 | backward | **not built.** `fsla.prefill` refuses any call that carries a gradient; there is no training path yet |
 | depth three and four, state in and out of a prefill | **not built** (owed: [`docs/open-work.md`](docs/open-work.md)) |
 
@@ -50,7 +50,7 @@ Two levels. **The layer** declares its levels and does everything. **The op** ta
 values and the prefill's masks, and a static plan. Masks are the prefill's data: decode takes none (it ballots the digits
 it loads), and the prefill takes its mask as the caller's guarantee that a row is zero where its bit is 0, beside its own `density` input (a uint8 `[1 + G, D]`, a row a read head and the write side's, a byte `b` the share `(b + 1) / 256` of a level's digits live, 255 every digit),
 which the library's helpers build
-([`docs/api.md` §2.6](docs/api.md#26-the-masks-are-data-in-each-consumers-native-layout)). Plans are frozen static
+([`docs/specs/interface/masks.md`](docs/specs/interface/masks.md)). Plans are frozen static
 objects chosen from the declaration, never a runtime configuration. The op is agnostic to activations: no activation
 reaches it. The producer implements a set of them and a layer's configuration selects one. Anything outside the built
 envelope is refused by name rather than routed to a slower path: there is no fallback.
@@ -102,7 +102,7 @@ y, state = fsla.decode_step(routes, values, state)
 The masks' layouts: **prefill**, int32 `[B, H, ceil(T / 32), width_l]` per level and side, token-packed (bit `t % 32` of
 word `t // 32` is token `t`'s liveness of that digit); decode takes none. A level-side whose activation cannot make exact zeros (softmax) has no mask: its entry is absent (`None`), and absent means dense, every digit of every token live.
 `fsla.naive_fsla` is the oracle, shipped in the wheel so a suspected numerical problem can be checked on your own
-shapes with no checkout. The contract in full is [`docs/api.md`](docs/api.md).
+shapes with no checkout. The contract in full is [`docs/specs/interface/op.md`](docs/specs/interface/op.md).
 
 ## Building and testing
 
@@ -163,8 +163,8 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 | `bazel/`, `BUILD.bazel`, `MODULE.bazel` | the build graph |
 | `docs/` | the documents, one owner per topic ([`docs/README.md`](docs/README.md)) |
 
-Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (what is computed and what is built),
-[`docs/api.md`](docs/api.md), [`docs/open-work.md`](docs/open-work.md), and
+Start with [`docs/README.md`](docs/README.md) (the map of the rules, specs and guides),
+[`docs/specs/interface/op.md`](docs/specs/interface/op.md), [`docs/open-work.md`](docs/open-work.md), and
 [`docs/measurement.md`](docs/measurement.md) for how anything here is measured. A contribution that changes a kernel
 starts from [the rules](docs/rules/kernels/process.md) and warpline's hardware facts.
 

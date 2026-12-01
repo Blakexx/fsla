@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """THE FACTS-IN-THE-TEMPLATE RULES, gated by `tools/lint/ratchet.py facts_in_template`.
 
-docs/CONSTITUTION.md#r8, "FACTS IN THE TEMPLATE, DECISIONS IN THE KERNEL": the card's facts reach a kernel as constants
+docs/rules/kernels/architecture-dependencies.md, "FACTS IN THE TEMPLATE, DECISIONS IN THE KERNEL": the card's facts reach a kernel as constants
 of its build, every quantity the card decides is derived from them at compile time, and a kernel's shared memory is
 declared only through `SmemLayout`, whose sizes are expressions and never numbers. Three rules, each a heuristic over
 text that says so in its own docstring: a finding is a question for a reviewer, not a proof. This file prints an
@@ -44,7 +44,7 @@ def _rel(p: Path) -> str:
         return str(p)
 
 
-#: THE FACTS-IN-THE-TEMPLATE RULES' SCOPE (docs/CONSTITUTION.md#r8, "FACTS IN THE TEMPLATE, DECISIONS IN THE KERNEL"): the
+#: THE FACTS-IN-THE-TEMPLATE RULES' SCOPE (docs/rules/kernels/architecture-dependencies.md, "FACTS IN THE TEMPLATE, DECISIONS IN THE KERNEL"): the
 #: library's kernel sources and the planner's headers, where the card's rules are written. Not generated files, not the host tools beside the
 #: planner (`plan_tool.cpp`, `arms_gen.cpp`: no `.cu`/`.cuh`/`.h` suffix).
 SMEM_LAYOUT = "common/smem_layout.cuh"
@@ -64,7 +64,7 @@ def _code_lines(text: str) -> list[str]:
 
 
 def rule_shared_memory_through_the_layout(files=None) -> list[str]:  #: reserved: the fixtures' self-test and tests/unit/test_drift_facts_rules.py pass their own files
-    """A kernel's shared memory is declared through `SmemLayout` (docs/CONSTITUTION.md#r8), nowhere else.
+    """A kernel's shared memory is declared through `SmemLayout` (docs/rules/kernels/architecture-dependencies.md), nowhere else.
 
     Heuristic: the token `__shared__` on a line, once `//` and `/* */` comments are blanked, in any file of the scope
     (`facts_files`) but `common/smem_layout.cuh`. One finding a line. It sees the token only: a shared array declared
@@ -115,7 +115,7 @@ def _tile_arguments(code: str, start: int) -> list[tuple[int, str]]:
 
 
 def rule_layout_sizes_are_expressions(files=None) -> list[str]:  #: reserved: the fixtures' self-test and tests/unit/test_drift_facts_rules.py pass their own files
-    """A tile's size is an expression of the build's facts, never a number (docs/CONSTITUTION.md#r8).
+    """A tile's size is an expression of the build's facts, never a number (docs/rules/kernels/architecture-dependencies.md).
 
     Heuristic: the template name `Fixed` or `Share` followed by `<`, in comment-blanked text across line breaks; its
     arguments are split at the top nesting level of `<>`, `()`, `[]`, `{}`, and the third (`COUNT`, or `LEAST`) is a

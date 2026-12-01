@@ -1,5 +1,5 @@
 // THE CARRY'S SUPPLY, its device code -- docs/internals/carry/carry_supply.md
-// The light supply (docs/architecture/hopper-carry.md#supply): a warp a ring, each (tile, window)'s live tokens from the planning launch's range words,
+// The light supply (docs/specs/kernels/carry-supply.md): a warp a ring, each (tile, window)'s live tokens from the planning launch's range words,
 // compacted 64 a slot, and every copy a slot's consumer reads -- the value lines, the routing bytes on the tile's digits and the rows' scales.
 #pragma once
 
@@ -59,7 +59,7 @@ __device__ __forceinline__ const void* address_of(std::uint32_t lo, std::uint32_
   return reinterpret_cast<const void*>(static_cast<std::uint64_t>(hi) << 32 | lo);
 }
 
-//: THE ROWS' TILE-MAJOR FORM (docs/api.md, the bundle): a level-side's rows u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`, a token's 16 digits
+//: THE ROWS' TILE-MAJOR FORM (docs/specs/interface/bundle.md, the bundle): a level-side's rows u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`, a token's 16 digits
 //: of a block one 16-byte line of its 64-token tile, a tile's blocks 1 KB apart. A token's TILE PLACE `q` is `(b H + h) ceil(T / 64) 64 + t`; its
 //: line of block 0 is the `q + (q >> 6) skip`-th 16-byte line of the plane, `skip` 64 (`ceil(width / 16) - 1`) a level -- see
 //: docs/internals/carry/carry_supply.md#rows

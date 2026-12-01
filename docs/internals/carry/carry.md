@@ -1,7 +1,7 @@
 # The carry, its op (`csrc/fsla/src/carry/carry.cu`, `carry.cuh`)
 
 THE CARRY OF A CALL, from a zero state: every pair whose write fell in a strictly earlier window than its read, the inter term of the prefill's
-composition ([`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md)). This is its op: the host's checks, the planning
+composition ([`docs/specs/kernels/carry.md`](../../specs/kernels/carry.md)). This is its op: the host's checks, the planning
 launch, and the carry's kernel launched dependent on it. The CTA it launches is [`carry_kernel.md`](carry_kernel.md)'s. The Python face is
 `fsla/ops/carry.py` (`carry`).
 
@@ -21,15 +21,15 @@ launch, and the carry's kernel launched dependent on it. The CTA it launches is 
   issue loops' branches (96: a slot's count exits and the uniform switch to an issue's block, [`carry_fold.md`](carry_fold.md#steps)) and
   the roles' loops' convergence regions (176).
 - <a id="refusals"></a>THE REFUSALS, each by name before any launch: a depth other than 2 (the readout's inner and outer level); a value
-  width other than 64 (the image's rows form: the channel share's other arms are owed, [the box axis](../../architecture/hopper-carry.md#d-v));
+  width other than 64 (the image's rows form: the channel share's other arms are owed, [the box axis](../../specs/kernels/carry-carve.md));
   a form whose fold tile may pass the fold's compiled forms (`carry_ruled_form(carry_leaf_budget(64)).fold_cap` against
   `kCarryFoldTileMost`, the one fact [`carry_fold.cuh`](carry_fold.md) asserts); a read level's 16-byte lines past 2^32 (the supply's
   32-bit places: a token's tile place, its scale's place and its value row, [`carry_supply.md`](carry_supply.md#rows)); a card whose window
   is not the kernel's 1,024 tokens; and every operand's shape, dtype, device and contiguity -- the rows tile-major, the scales head-major,
-  the values raw bf16 ([`../../api.md`](../../api.md)). A state handed in or out is NOT BUILT: the op takes none, and its sums are a carry
+  the values raw bf16 ([`docs/specs/interface/op.md`](../../specs/interface/op.md)). A state handed in or out is NOT BUILT: the op takes none, and its sums are a carry
   from a zero state.
 
-THE OUTPUT LINE IS fp32 (ruled 2026-11-30, [`../../architecture/hopper-carry.md`](../../architecture/hopper-carry.md#output-line)).
+THE OUTPUT LINE IS fp32 (ruled 2026-11-30, [`docs/specs/kernels/carry.md`](../../specs/kernels/carry-readout.md)).
 
 STATUS: BUILT, NOT RUN (no H100 on this box): the library and its stamped variant compile with the carry under their SASS and clock gates;
 its oracle tier is `tests/oracle/test_carry_vs_oracle.py` (the cells of its built form against the fp64 inter term, the others' refusals),

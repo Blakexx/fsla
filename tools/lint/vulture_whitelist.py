@@ -60,7 +60,7 @@ class _Whitelist:
     poison_torch_memory = None
 
     # DOCUMENTED PUBLIC SURFACE, read by a user rather than by this tree: `Activation`, the spec-facing
-    # type alias (`docs/api.md`).
+    # type alias (docs/specs/interface/op.md).
     Activation = None
 
     # PEP 517's BUILD BACKEND HOOKS, which pip calls by name on `pyproject.toml`'s backend

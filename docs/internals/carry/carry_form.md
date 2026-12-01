@@ -15,7 +15,7 @@ CTA's place on the plan and the folds' share of the tiles -- so the roles ([`car
   (`staged_bytes`), and lie at `Tiling::stage`, the levels of 16 digits or more first, then 8, then 4 or fewer, so each copy lands on its
   size's boundary. A fold slot's LIST (`kFoldListAt`) is the supply's own, 2 bytes a listed token. THE SLOT'S WORD (`SlotWord`) is what the supply tells the consumer beside the copies: the slot's
   listed count and whether it is its (tile, window)'s last, so a consumer holds no list state
-  ([the supply](../../architecture/hopper-carry.md#supply)). A ring is two slots (`kSlots`; the depths are NOT DESIGNED).
+  ([the supply](../../specs/kernels/carry-supply.md)). A ring is two slots (`kSlots`; the depths are NOT DESIGNED).
 - <a id="access"></a>THE ACCESS TABLE ([the rule section 30](../../guides/bank-conflicts.md)), every tenant's writers and readers:
   (i) A SLOT'S VALUE ROWS: the supply's copies write whole 16-byte pieces of 4 rows an instruction, the rows form's turn putting a row's 8
   pieces on 8 bank groups: conflict-free; the fold's step reads them through its descriptor. (ii) A SLOT'S STAGED ROWS: the supply's 4-, 8- and

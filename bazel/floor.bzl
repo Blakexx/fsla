@@ -1,4 +1,4 @@
-"""THE FLOOR GATE (docs/guides/pipelining.md, CONSTITUTION's performance targets; docs/guides/floors.md): a kernel's work
+"""THE FLOOR GATE (docs/guides/pipelining.md, docs/specs/performance/targets.md; docs/guides/floors.md): a kernel's work
 function on its perf cell, priced by warpline's floor at the card's rates into the floor and into each profiled counter's band, the
 bound written by a build action and judged by warpline's checkers over the kernel's run manifests (`warpline run`'s, stamped and
 profiled, kept with the runs' records). `kernel_floor` is the whole gate of one kernel on one cell: the cell's facts

@@ -98,7 +98,7 @@ def bundle_of(spec, drawn, tokens: slice = slice(None)):
     from fsla.routing.types import Topology
 
     topology = Topology.opaque(spec.routing.topology, drawn.read[0].shape[2] // drawn.write[0].shape[2])
-    #: the cell's drawn write gain folded into write level 0, as a producer folds its own (docs/CONSTITUTION.md#r23)
+    #: the cell's drawn write gain folded into write level 0, as a producer folds its own (docs/specs/interface/operands.md)
     read = [x[:, tokens] for x in drawn.read]
     write = [x[:, tokens] for x in drawn.write]
     write[0] = write[0] * drawn.gain[:, tokens, :, None].float()
@@ -347,7 +347,7 @@ def applicable(spec) -> list[str]:
             continue
         if subject.decodes and spec.decode_steps == 0:
             continue
-        #: the state is the dense state alone (docs/api.md section 1): a paged backing has no constructor
+        #: the state is the dense state alone (docs/specs/interface/op.md): a paged backing has no constructor
         if spec.backing != "dense":
             continue
         #: the intra runs at widths it reads (any length: a partial last window has its own arms)
