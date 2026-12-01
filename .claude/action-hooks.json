@@ -3,6 +3,7 @@
     {"matcher": "Bash", "command": ".claude/hooks/no_polling.py"},
     {"matcher": "Bash", "command": ".claude/hooks/no_verify.py"},
     {"matcher": "Bash", "command": ".claude/hooks/graph_only.py"},
-    {"matcher": "Edit|Write|MultiEdit", "command": ".claude/hooks/guidance.py"}
+    {"matcher": "Edit|Write|MultiEdit", "command": ".claude/hooks/guidance.py"},
+    {"matcher": "Edit|Write|MultiEdit|NotebookEdit", "command": ".claude/hooks/rules.py"}
   ]
 }
