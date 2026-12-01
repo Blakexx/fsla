@@ -29,7 +29,7 @@ the contract does not hold is refused by a user's first launch -- unless you adm
 Then ADMIT THE DEVICE to the contract: write its candidate part (`hardware/parts/device/<id>.candidate.json`) from the
 driver's reported facts and warpline's hardware facts (a probe that measures them is warpline's, owed), complete what
 it names in `unestablished`, and commit it renamed to `<id>.json` with a descriptor composing it. The registry refuses a candidate file, so only a reviewed part
-counts; the build's contract check then covers it ([`internals/hardware/registry.md#probe`](internals/hardware/registry.md#probe)).
+counts; the build's contract check then covers it ([`internals/hardware/registry.md#candidate`](internals/hardware/registry.md#candidate)).
 
 ## 2. Add the architecture as a device part, and read the census
 

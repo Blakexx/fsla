@@ -3,7 +3,7 @@
 {"pinned_at": "7acb055d635d", "reviewed": true, "sha256": "484df67a600b4d04", "target": "docs/internals/common/arch_runtime.md#check-arch-table"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/hardware.md"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "d95827705a80aedd", "target": "docs/internals/common/hardware.md#builds"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "46f2e391c1aa41af", "target": "docs/internals/hardware/registry.md#probe"}
+{"pinned_at": "33c38683517c", "reviewed": true, "sha256": "564d2b3049fbdbd1", "target": "docs/internals/hardware/registry.md#candidate"}
 {"pinned_at": "5aad05570217", "reviewed": true, "sha256": "", "target": "docs/internals/tools/toolchains.md"}
 {"pinned_at": "c06f08dda0f2", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}

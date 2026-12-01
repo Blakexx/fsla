@@ -33,7 +33,7 @@ its own call facts (`registry.facts(kernel)`), and `emit.py --kernel <k>` writes
 a launch function is written over the names its kernel's registry states ([`../common/plan/rules.md`](../common/plan/rules.md)). A fact a kernel does not state is a fact its matcher cannot read: decode's descriptor carries no read-side walk and no token count.
 
 `sm_count` is a DEVICE fact of the Hopper context as a range (114 to 132, the H100 PCIe and SXM parts' counts, from NVIDIA's
-documentation); the first reviewed device part ([below](#probe)) restates it as measured. `l2_bytes` is not a fact of the device table
+documentation); the first reviewed device part ([below](#candidate)) restates it as measured. `l2_bytes` is not a fact of the device table
 yet: a context states a value for every fact and the contract must build at every commit, so the table gains it in the same commit as
 that reviewed part, whose candidate carries them.
 
@@ -76,7 +76,7 @@ the device-parts directory as a tree, so a device part added or changed is a new
 MIG and MPS register no context: neither is documented to report a slice's own SM count, L2 share or shared memory, so a context for them waits
 for a measurement on a real slice and until then the run time refuses them.
 
-<a id="probe"></a>
+<a id="candidate"></a>
 
 ## Onboarding a device: its candidate part
 

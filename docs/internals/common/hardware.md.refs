@@ -8,7 +8,7 @@
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_caps.md"}
 {"pinned_at": "a089f4a7c16e", "reviewed": true, "sha256": "", "target": "docs/internals/common/arch_runtime.md"}
 {"pinned_at": "4fccefb736db", "reviewed": true, "sha256": "", "target": "docs/internals/common/window.md"}
-{"pinned_at": "1703032b5e1c", "reviewed": true, "sha256": "57b674f7bbbfab08", "target": "docs/internals/hardware/registry.md#architectures"}
+{"pinned_at": "33c38683517c", "reviewed": true, "sha256": "4b9072a561853959", "target": "docs/internals/hardware/registry.md#architectures"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "hardware/parts/device"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "5d4c42f4c9374436", "target": "measure/data.py::cited_record"}
 {"pinned_at": "00c88ba51297", "reviewed": true, "sha256": "", "target": "measure/rates.json"}
