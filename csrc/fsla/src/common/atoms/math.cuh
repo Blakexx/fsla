@@ -1,6 +1,6 @@
 // csrc/fsla/src/common/atoms/math.cuh -- THE ELEMENTWISE MATH: the special-function unit's roots and powers, byte and
 // halfword selects and packs, the bf16 pair arithmetic; a concern of the baseline operations
-// (`common/ops.cuh`). see docs/internals/common/atoms/math.md
+// (`common/ops.cuh`). see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -14,7 +14,7 @@ namespace denseref {
 namespace ops {
 
 //: THE SQUARE ROOT ON THE SPECIAL-FUNCTION UNIT (`sqrt.approx.f32`, one `MUFU`): never the IEEE root's slow-path call,
-//: whose register convention spills a body holding its registers full. -- see docs/internals/common/atoms/math.md#sqrt-approx
+//: whose register convention spills a body holding its registers full. -- see docs/guides/atoms.md
 __device__ __forceinline__ float sqrt_approx(float x) {
   float d;
   asm("sqrt.approx.f32 %0, %1;" : "=f"(d) : "f"(x));
@@ -22,14 +22,14 @@ __device__ __forceinline__ float sqrt_approx(float x) {
 }
 
 //: TWO TO THE POWER `x` ON THE SPECIAL-FUNCTION UNIT (`ex2.approx.ftz.f32`, one `MUFU`): -inf gives 0.
-//: -- see docs/internals/common/atoms/math.md#exp2-approx
+//: -- see docs/guides/atoms.md
 __device__ __forceinline__ float exp2_approx(float x) {
   float d;
   asm("ex2.approx.ftz.f32 %0, %1;" : "=f"(d) : "f"(x));
   return d;
 }
 
-//: FOUR BYTES CHOSEN FROM EIGHT by a selector word: the byte gathers of an int8 operand. -- see docs/internals/common/atoms/math.md#prmt
+//: FOUR BYTES CHOSEN FROM EIGHT by a selector word: the byte gathers of an int8 operand. -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t prmt(uint32_t lo, uint32_t hi, uint32_t sel) {
   uint32_t d;
   asm("prmt.b32 %0, %1, %2, %3;" : "=r"(d) : "r"(lo), "r"(hi), "r"(sel));
@@ -61,7 +61,7 @@ __device__ __forceinline__ float pair_lo(uint32_t p) { return __uint_as_float(p 
 
 __device__ __forceinline__ float pair_hi(uint32_t p) { return __uint_as_float(p & 0xFFFF0000u); }
 
-//: THE ACCUMULATOR'S TOP HALVES, TAKEN AS A bf16 PAIR. -- see docs/internals/common/atoms/math.md#hi-bf16
+//: THE ACCUMULATOR'S TOP HALVES, TAKEN AS A bf16 PAIR. -- see docs/guides/atoms.md
 __device__ __forceinline__ uint16_t hi_bf16(float v) {
   return (uint16_t)(__float_as_uint(v) >> 16);
 }
@@ -86,13 +86,13 @@ __device__ __forceinline__ uint32_t lo_bf16x2(float lo, float hi) {
 //: a halfword into both halves of a packed pair.
 __device__ __forceinline__ uint32_t splat_u16(uint32_t x) { return (x & 0xFFFFu) * 0x10001u; }
 
-//: One bf16 into BOTH halves of a packed pair, so that a scalar can be an -- see docs/internals/common/atoms/math.md#splat-bf16x2
+//: One bf16 into BOTH halves of a packed pair, so that a scalar can be an -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t splat_bf16x2(__nv_bfloat16 x) {
   const __nv_bfloat162 p = __bfloat162bfloat162(x);
   return *reinterpret_cast<const uint32_t*>(&p);
 }
 
-//: the same splat over a raw bf16 BIT PATTERN. -- see docs/internals/common/atoms/math.md#splat-bf16x2-bits
+//: the same splat over a raw bf16 BIT PATTERN. -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t splat_bf16x2_bits(unsigned short x) {
   return ((uint32_t)x << 16) | (uint32_t)x;
 }
@@ -103,7 +103,7 @@ __device__ __forceinline__ float bf16_bits_to_float(unsigned short x) {
   return *reinterpret_cast<const float*>(&w);
 }
 
-//: THE ARCHETYPAL INSTRUCTION-SELECTED ENTRY. Every implementation satisfies ONE contract: -- see docs/internals/common/atoms/math.md#mul-bf16x2
+//: THE ARCHETYPAL INSTRUCTION-SELECTED ENTRY. Every implementation satisfies ONE contract: -- see docs/guides/atoms.md
 template <bool Simd = arch::kCaps.bf16_simd_arith, bool Fma = arch::kCaps.bf16_simd_fma>
 __device__ __forceinline__ uint32_t mul_bf16x2(uint32_t a, uint32_t b) {
   static_assert(Simd <= arch::kCaps.bf16_simd_arith,
@@ -117,7 +117,7 @@ __device__ __forceinline__ uint32_t mul_bf16x2(uint32_t a, uint32_t b) {
     asm volatile("mul.rn.bf16x2 %0, %1, %2;\n" : "=r"(d) : "r"(a), "r"(b));
     return d;
   } else if constexpr (Fma) {
-    //: the packed pair of bf16 NEGATIVE ZEROS, which is the sign-preserving -- see docs/internals/common/atoms/math.md#knegzeropair
+    //: the packed pair of bf16 NEGATIVE ZEROS, which is the sign-preserving -- see docs/guides/atoms.md
     constexpr uint32_t kNegZeroPair = 0x80008000u;
     uint32_t d;
     asm volatile("fma.rn.bf16x2 %0, %1, %2, %3;\n" : "=r"(d) : "r"(a), "r"(b), "r"(kNegZeroPair));
@@ -130,7 +130,7 @@ __device__ __forceinline__ uint32_t mul_bf16x2(uint32_t a, uint32_t b) {
   }
 }
 
-//: THE STATE'S LO HALVES, PACKED. The top 16 bits of an fp32 ARE its bf16 -- see docs/internals/common/atoms/math.md#pack-lo
+//: THE STATE'S LO HALVES, PACKED. The top 16 bits of an fp32 ARE its bf16 -- see docs/guides/atoms.md
 __device__ __forceinline__ uint32_t pack_lo(float a, float b) {
   return (__float_as_uint(a) & 0xFFFFu) | (__float_as_uint(b) << 16);
 }
@@ -139,10 +139,10 @@ __device__ __forceinline__ float join_hi_lo(uint32_t hi, uint32_t lo, int k) {
   return __uint_as_float(k ? ((hi & 0xFFFF0000u) | (lo >> 16)) : ((hi << 16) | (lo & 0xFFFFu)));
 }
 
-//: The magnitude bits of a packed bf16 pair.  A run of bf16 is entirely zero -- see docs/internals/common/atoms/math.md#kbf16magnitudemask
+//: The magnitude bits of a packed bf16 pair.  A run of bf16 is entirely zero -- see docs/guides/atoms.md
 constexpr uint32_t kBf16MagnitudeMask = 0x7FFF7FFFu;
 
-//: THE OR OF A CONTIGUOUS RUN, AT THE WIDEST ACCESS THAT COVERS IT. -- see docs/internals/common/atoms/math.md#or-run
+//: THE OR OF A CONTIGUOUS RUN, AT THE WIDEST ACCESS THAT COVERS IT. -- see docs/guides/atoms.md
 template <int N>
 __device__ __forceinline__ uint32_t or_run(const __nv_bfloat16* p) {
   static_assert(N == 1 || N == 2 || N == 4 || (N >= 8 && N % 8 == 0),
@@ -157,7 +157,7 @@ __device__ __forceinline__ uint32_t or_run(const __nv_bfloat16* p) {
     return x.x | x.y;
   } else {
     uint32_t acc = 0;
-    //: §6: `N` is this function's template parameter -- see docs/internals/common/atoms/math.md#koctets
+    //: §6: `N` is this function's template parameter -- see docs/guides/atoms.md
     constexpr int kOctets = N / 8;
 #pragma unroll
     for (int i = 0; i < kOctets; ++i) {

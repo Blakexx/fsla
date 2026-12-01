@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PREFILL LAUNCH FUNCTION'S HOST HALF (docs/internals/common/plan/prefill_launch.md): what the host decides of a call from its descriptor, never its densities.
+// THE PREFILL LAUNCH FUNCTION'S HOST HALF (docs/specs/kernels/carry-carve.md): what the host decides of a call from its descriptor, never its densities.
 #pragma once
 
 #include <cstdint>
@@ -15,7 +15,7 @@ namespace fsla::plan {
 
 using PrefillDescriptor = prefill::Facts;
 
-//: THE WINDOW the device of a descriptor runs, in tokens (`window_of_cc`, docs/internals/common/plan/prefill_launch.md#window); a card with none aborts
+//: THE WINDOW the device of a descriptor runs, in tokens (`window_of_cc`, docs/specs/kernels/carry-carve.md); a card with none aborts
 constexpr int prefill_window(const PrefillDescriptor& d) {
   const int window = prefill::Reader::cc(d).point() ? window_of_cc(prefill::Reader::cc(d).lo) : 0;
   if (window == 0) std::abort();
@@ -23,7 +23,7 @@ constexpr int prefill_window(const PrefillDescriptor& d) {
 }
 
 //: THE ARM'S CHANNEL SHARE of `d_v` channels: the widest step N with rates (64 to 8) that divides it, 0 where none -- see
-//: docs/internals/common/plan/prefill_launch.md#arm
+//: docs/specs/kernels/carry-carve.md
 constexpr int prefill_channel_share(int d_v) {
   int share = 0;
   for (int n = 8; n <= 64; n *= 2) share = d_v % n == 0 ? n : share;
@@ -31,7 +31,7 @@ constexpr int prefill_channel_share(int d_v) {
 }
 
 //: THE LAUNCH'S HOST HALF: the leaves a batch-head, the arm, a CTA's box leaves, the CTAs a head, the innermost level, the windows -- see
-//: docs/internals/common/plan/prefill_launch.md#the-launch
+//: docs/specs/kernels/carry-carve.md
 struct PrefillLaunch {
   int levels;
   int width_bits[kCarryMaxLevels];

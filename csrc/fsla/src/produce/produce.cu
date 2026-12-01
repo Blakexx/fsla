@@ -1,6 +1,6 @@
 // THE PRODUCER'S LAUNCH -- hand CUDA: one launch a call, a CTA a sequence's 128-token tile and a write head, writing every
 // level-side's tile-major rows and scales, the masks, the raw values, the density, and with a gradient on
-// the lo plane and the gain. Design of record: docs/internals/produce/produce.md#launch.
+// the lo plane and the gain. Design of record: docs/specs/kernels/producer.md.
 // Gate: `tests/oracle/test_produce_vs_composition.py` (the device oracle tier: every plane against the composition's).
 //
 // The op's host half: its operands checked, the plan built from the call's shape and the routing's codes, the tensor maps

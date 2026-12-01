@@ -7,7 +7,7 @@
         "lo": 2,
         "hi": 128
       },
-      "declared_by": "docs/open-work.md row A-h: the value widths the carry's cells are drawn at, 2 up to 128 (the central carry cells' `dv` 32, 64 and 128); the prefill launch function (row A-f: the carve, the window and the grid) fixes the range when the carry is built; the padding seam (docs/internals/padding.md) serves the widths between"
+      "declared_by": "docs/open-work.md row A-h: the value widths the carry's cells are drawn at, 2 up to 128 (the central carry cells' `dv` 32, 64 and 128); the prefill launch function (row A-f: the carve, the window and the grid) fixes the range when the carry is built; the padding seam (docs/specs/interface/two-contracts.md) serves the widths between"
     },
     "decay": {
       "value": 0,

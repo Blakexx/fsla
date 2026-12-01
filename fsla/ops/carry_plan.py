@@ -1,11 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PLANNING LAUNCH, its Python face (csrc/fsla/src/carry_plan/carry_plan.cu, docs/internals/carry_plan/carry_plan.md).
+"""THE CARRY'S PLANNING LAUNCH, its Python face (csrc/fsla/src/carry_plan/carry_plan.cu, docs/specs/kernels/planning-launch.md).
 
 :func:`plan_carry` runs the planning launch over a call -- one grid: its first CTA builds the call's cell from the density and runs the carve's search (the
 work function's, ``csrc/fsla/src/common/plan/carry_work.h``), writing the PLAN'S RECORD (the box, the folds' half, each side's execution tile, the binding
 stream); its other CTAs, the writers, OR each read head's and the write side's mask words into the RANGE WORDS of its side's
-batch-heads (a read head's are its query heads', head-major: no OR across heads) at the record's tile on that level -- into one uint8 workspace at the layout of ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/internals/common/plan/carry_plan.md). The carry
+batch-heads (a read head's are its query heads', head-major: no OR across heads) at the record's tile on that level -- into one uint8 workspace at the layout of ``csrc/fsla/src/common/plan/carry_plan.h`` (docs/specs/kernels/planning-launch.md). The carry
 launches dependent on it (programmatic dependent launch) and reads both (:func:`fsla.ops.carry.carry`).
 :func:`read_plan` is the record as the host reads it back, for tests and tools: the host never reads it on a call's path.
 """

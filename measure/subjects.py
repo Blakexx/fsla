@@ -109,7 +109,7 @@ def bundle_of(spec, drawn, tokens: slice = slice(None)):
 
 
 def carry(fx) -> Launch:
-    """THE CARRY on this cell's bundle (`fsla.ops.carry.carry`, docs/internals/carry/carry.md): the planning launch and the carry
+    """THE CARRY on this cell's bundle (`fsla.ops.carry.carry`, docs/specs/kernels/carry.md): the planning launch and the carry
     launched dependent on it, from a zero state, its outputs and workspace made zeroed by the op each call; a form the op does not
     build is refused by name."""
     from fsla.ops.carry import carry as carry_op
@@ -125,7 +125,7 @@ def carry(fx) -> Launch:
 
 
 def carry_plan(fx) -> Launch:
-    """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/internals/carry_plan/carry_plan.md):
+    """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/specs/kernels/planning-launch.md):
     the search over the cell's density and the writers' range words over its masks, one cooperative launch, as the carry's call
     shape hands it -- the batch-heads of each side, the tokens, the state's storage-innermost level (its level order's last) and
     the arm's channel share (the widest step of 64 to 8 dividing d_v: the host's `prefill_channel_share`, which has no Python

@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PLANNER ON A SYNTHETIC ENVIRONMENT (docs/internals/common/plan/plan_tool.md)
+// THE PLANNER ON A SYNTHETIC ENVIRONMENT (docs/specs/interface/descriptors.md)
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -208,7 +208,7 @@ void print_policy(const std::string& text) {
 
 //: THE PLAN'S WORKSPACE of one call (`widths/masked/heads/tokens/window`: the levels' digits, each side's masked levels as a bit a level and its batch-heads,
 //: the read side first, comma lists; the tokens a head; the card's window), as one line of JSON: the regions' byte offsets a level-side (`side * 4 + level`,
-//: -1 where none), the token words a range, the writers' items, the bytes -- see docs/internals/common/plan/carry_plan.md#layout
+//: -1 where none), the token words a range, the writers' items, the bytes -- see docs/specs/kernels/planning-launch.md
 void print_carry_plan(const std::string& text) {
   using namespace fsla::plan;
   std::vector<std::vector<std::int64_t>> part;

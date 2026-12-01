@@ -1,4 +1,4 @@
-// THE CARRY'S SUPPLY, its device code -- docs/internals/carry/carry_supply.md
+// THE CARRY'S SUPPLY, its device code -- docs/specs/kernels/carry-supply.md
 // The light supply (docs/specs/kernels/carry-supply.md): a warp a ring, each (tile, window)'s live tokens from the planning launch's range words,
 // compacted 64 a slot, and every copy a slot's consumer reads -- the value lines, the routing bytes on the tile's digits and the rows' scales.
 #pragma once
@@ -46,7 +46,7 @@ __device__ __forceinline__ int write_head(const ce::CarryArgs& a) {
 }
 
 //: LEVEL `l`'S ENTRY of a fact a level, `l` a lane's: a select a level, so no fact is indexed at run time (local memory) -- see
-//: docs/internals/carry/carry_supply.md#table
+//: docs/specs/kernels/carry-supply.md
 __device__ __forceinline__ int level_pick(const int (&v)[kLevels], int l) {
   int out = 0;
 #pragma unroll
@@ -62,7 +62,7 @@ __device__ __forceinline__ const void* address_of(std::uint32_t lo, std::uint32_
 //: THE ROWS' TILE-MAJOR FORM (docs/specs/interface/bundle.md, the bundle): a level-side's rows u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]`, a token's 16 digits
 //: of a block one 16-byte line of its 64-token tile, a tile's blocks 1 KB apart. A token's TILE PLACE `q` is `(b H + h) ceil(T / 64) 64 + t`; its
 //: line of block 0 is the `q + (q >> 6) skip`-th 16-byte line of the plane, `skip` 64 (`ceil(width / 16) - 1`) a level -- see
-//: docs/internals/carry/carry_supply.md#rows
+//: docs/specs/kernels/carry-supply.md
 constexpr int kTileTokens = 64, kBlockDigits = 16, kBlockBytes = kTileTokens * kBlockDigits;
 
 __device__ __forceinline__ int tile_skip(int width_bits) {
@@ -81,7 +81,7 @@ __device__ __forceinline__ void store_address(ops::SmemAddr at, std::uintptr_t p
 //: A RING'S LEVEL TABLE, ITS SIDE'S FACTS, written once, lane `l` level `l`: the scales plane, the rows plane's tile skip, the place a level's bytes take
 //: in a staged row, its copy's kind, what a tile's facts are formed from (the rows plane, the range words of the CTA's first side head, a range's
 //: stride of them, the level's place in a tile's index and in the box) and a masked level's entry in the words table, where its head's stride of the
-//: range words and its place in a half are written -- see docs/internals/carry/carry_supply.md#table
+//: range words and its place in a half are written -- see docs/specs/kernels/carry-supply.md
 template <bool kFold>
 __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place& p, const Tiling& t,
                                             ops::SmemAddr table, ops::SmemAddr words_table) {
@@ -136,7 +136,7 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const Place&
 
 //: A TILE'S FACTS IN THE LEVEL TABLE, lane `l` level `l`: the tile's first byte the copies read in the rows plane (a tile of under 4 digits from the
 //: word that holds them), its range words, and the next tile's range words, which the ring's prefetch reads -- see
-//: docs/internals/carry/carry_supply.md#table
+//: docs/specs/kernels/carry-supply.md
 __device__ __forceinline__ void level_tile(ops::SmemAddr table, ops::SmemAddr words_table, int tile,
                                            int next) {
   const int l = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
@@ -172,7 +172,7 @@ __device__ __forceinline__ void level_tile(ops::SmemAddr table, ops::SmemAddr wo
 //: A (TILE, HEAD)'S RANGE WORDS ISSUED a head ahead of their listing, a lane's word a masked level copied into its warp's word buffer `into` (a
 //: head's half of two), committed as a group: side head `g` of the tile whose range words the words table's entries hold at `which` (0 this
 //: tile's, 8 the next's), `at` the lane's word's byte; none where it is `kNoWords` (past the last window) -- see
-//: docs/internals/carry/carry_supply.md#words
+//: docs/specs/kernels/carry-supply.md
 template <bool kFold>
 __device__ __forceinline__ void issue_words(ops::SmemAddr words_table, int which, int g,
                                             std::uint32_t at, ops::SmemAddr into) {
@@ -214,7 +214,7 @@ __device__ __forceinline__ std::uint32_t tile_word(ops::SmemAddr from, std::uint
 }
 
 //: A LEVEL'S COPIES OF A SLOT: a lane a token, its first 32 tokens' and, where `two`, its next 32's (`line` their 16-byte lines of the plane) -- see
-//: docs/internals/carry/carry_supply.md#copies
+//: docs/specs/kernels/carry-supply.md
 template <int kBytes, bool kTwo>
 __device__ __forceinline__ void level_copies(ops::SmemAddr into, const void* plane,
                                              const std::uint32_t (&line)[2]) {
@@ -227,7 +227,7 @@ __device__ __forceinline__ void level_copies(ops::SmemAddr into, const void* pla
 }
 
 //: A LEVEL'S SCALES OF A SLOT, a lane a token as `level_copies` (`scale` their places in the head-major scales); a place at or past the slot's count copies none and stores a zero (the slot's
-//: arrival behind its stores): its staged row's coefficients are zero, the pad the fold steps over -- see docs/internals/carry/carry_supply.md#copies
+//: arrival behind its stores): its staged row's coefficients are zero, the pad the fold steps over -- see docs/specs/kernels/carry-supply.md
 template <bool kTwo>
 __device__ __forceinline__ void scale_copies(ops::SmemAddr into, const void* plane,
                                              const std::uint32_t (&scale)[2], int lane, int count) {
@@ -244,7 +244,7 @@ __device__ __forceinline__ void scale_copies(ops::SmemAddr into, const void* pla
 //: A SLOT'S STAGED ROWS: a level at a time, its copy's kind the warp's -- a lane a token, two a lane (the second where
 //: `kTwo`, compiled so a slot's copies hold no branch on it; `place` their tile places, `scale` their places in the head-major scales), the token's bytes on the tile's digits
 //: and its row's scale, a pad's scale zero; on a
-//: fold ring a place's row is `staged_row`'s; uncommitted copies of the warp -- see docs/internals/carry/carry_supply.md#copies
+//: fold ring a place's row is `staged_row`'s; uncommitted copies of the warp -- see docs/specs/kernels/carry-supply.md
 template <bool kFold, bool kTwo>
 __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAddr table,
                                             ops::SmemAddr staged, const std::uint32_t (&place)[2],
@@ -343,7 +343,7 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, ops::SmemAddr
 }
 
 //: A SUPPLY WARP'S RING: its consumer's tiles a window, a slot at a time once its consumers released it; a (tile, window)'s list is each read head's
-//: live tokens in turn, 64 a slot -- see docs/internals/carry/carry_supply.md#ring
+//: live tokens in turn, 64 a slot -- see docs/specs/kernels/carry-supply.md
 template <bool kFold>
 __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, int consumer,
                                             bool shared, ops::SmemAddr ring, ops::SmemAddr table,
@@ -441,7 +441,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, int tiles, i
 }
 
 //: THE SUPPLY'S FOUR WARPS: warp 0 fold ring 0 (both folds' where they share the tiles), warp 1 fold ring 1, warp 2 the readout's ring; warp 3 holds
-//: no ring -- see docs/internals/carry/carry_supply.md#warps
+//: no ring -- see docs/specs/kernels/carry-supply.md
 __device__ __forceinline__ void supply_role(const ce::CarryArgs& a, const Place& p,
                                             ops::SmemAddr base, ops::SmemAddr bars) {
   const int warp = (static_cast<int>(threadIdx.x) - kSupplyRole * kGroup) / ops::kBallotLanes;

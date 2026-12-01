@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE ARM GENERATOR (docs/internals/common/plan/arms_gen.md): a host tool the graph builds and
+// THE ARM GENERATOR (docs/specs/interface/descriptors.md): a host tool the graph builds and
 // runs, once for each arm family. It evaluates the family's matcher over every context of the family's
 // contract and writes the arm list the graph instantiates, and the selection record. A context the matcher
 // maps to no arm (some point of its ranges reaches none), fails the run naming the context.
@@ -124,7 +124,7 @@ class Generator {
 
   //: THE COVERAGE CHECK, exact and without sampling: the matcher's reach walks the arm half's decision tree over the context's ranges, following both
   //: branches of a Maybe, so it reaches every arm some point of the ranges reaches and the NONE leaf exactly when some point reaches no arm
-  //: (docs/internals/common/plan/rules.md#exact). The count of ranged facts does not matter.
+  //: (docs/specs/interface/descriptors.md). The count of ranged facts does not matter.
   static bool reaches_a_gap(const Facts& f) {
     typename Family::Reach r = Family::reach(f);
     return r.gap || r.arms.none();

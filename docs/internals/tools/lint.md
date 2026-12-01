@@ -155,7 +155,7 @@ Three rules of their own lint, `facts_in_template.py` (ratchet target `//:ratche
 `//tools/lint:facts_in_template_fixtures`, baseline `tools/lint/baselines/facts_in_template.json`), enforce [`docs/rules/kernels/architecture-dependencies.md``](../../rules/kernels/architecture-dependencies.md)'s "FACTS IN THE TEMPLATE, DECISIONS IN THE
 KERNEL": the card's facts reach a kernel as constants of its build, every quantity the card decides is derived from them
 at compile time, and a kernel's shared memory is declared only through `SmemLayout`, whose sizes are expressions and
-never numbers ([`../common/smem_layout.md`](../common/smem_layout.md)). Their scope is `csrc/fsla/src/**/*.cu` and `*.cuh`
+never numbers ([`../common/smem_layout.md`](../../rules/kernels/facts-in-template.md)). Their scope is `csrc/fsla/src/**/*.cu` and `*.cuh`
 and the planner's headers `csrc/fsla/src/common/plan/*.h` (the planner is where the window and a CTA's leaves are
 written, and a rule's own definition is no unexplained number either); not the host tools `plan_tool.cpp` and `arms_gen.cpp`. Comments are blanked before any
 match, `//` and `/* */`. Each has its fixture pair `drift_facts_bad.cuh` / `drift_facts_ok.cuh` and its tests in
@@ -194,7 +194,7 @@ to `docs/`, `measure/`, `tools/`, `CLAUDE.md` and `README.md`, the standards amo
 file-reading checks
 (`check_vendored_pin`, a function of the
 tree's files, never of an imported `fsla`), `check_facts_reader_confined` (no file under `csrc/` outside `csrc/fsla/src/common/plan/` names
-`Reader`, the planner's accessor of the facts: [`../common/plan/planner.md#the-reader`](../common/plan/planner.md#the-reader)), and
+`Reader`, the planner's accessor of the facts: [`../common/plan/planner.md#the-reader`](../../specs/interface/descriptors.md)), and
 `check_repo_portability` (§17): every tracked file scanned for an absolute home-directory path, a citation of an
 out-of-repo journal by path, a real worktree path or a session's scratch path, with no allowlist (its own source is
 excluded by name, because its patterns spell what they catch). Every finding prints its section, `file:line` and the

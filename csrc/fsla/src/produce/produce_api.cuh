@@ -1,4 +1,4 @@
-// THE PRODUCER'S LAUNCH, its entry point -- docs/internals/produce/produce_api.md
+// THE PRODUCER'S LAUNCH, its entry point -- docs/specs/kernels/producer.md
 #pragma once
 
 #include <cstdint>
@@ -11,7 +11,7 @@ namespace fsla {
 namespace produce {
 
 //: the one launch over a call: every plane the producer writes, from `x` and the weights -- see
-//: docs/internals/produce/produce_api.md
+//: docs/specs/kernels/producer.md
 void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::optional<Tensor>& route_bias,
                      const std::optional<Tensor>& gain_bias, const Tensor& v_W,

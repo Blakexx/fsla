@@ -1,4 +1,4 @@
-// THE PLANNING LAUNCH, its launch on the host -- docs/internals/carry_plan/carry_plan_kernel.md#launch
+// THE PLANNING LAUNCH, its launch on the host -- docs/specs/kernels/planning-launch.md
 // The shared bytes a CTA takes and the cooperative launch of the kernel compiled for the call's levels.
 #pragma once
 

@@ -1,4 +1,4 @@
-"""THE PRODUCER'S SOLVES' ARM FAMILIES, one for each kernel (`factor.cu`; docs/internals/entmax/entmax.md#the-contract). A family's arms are not listed
+"""THE PRODUCER'S SOLVES' ARM FAMILIES, one for each kernel (`factor.cu`; docs/specs/kernels/entmax.md). A family's arms are not listed
 here: they are what `entmax_reach` (`common/plan/entmax_launch.h`) reaches over the kernel's contract (`hardware/kernels/<kernel>/`), which `arms_gen` writes as the
 rows file `arm_family` reads, an arm's index its row's in canonical order. The key is the kernel's template arguments the arm fixes, named as the kernel names them: `lw` (the lane width), `ipt` (the
 items a thread), `alpha15` (the two kernels that have an alpha: 1 for alpha 1.5, 0 for 2.0) and each plane's element type as the code `common/plan/entmax_launch.h`
@@ -49,7 +49,7 @@ ENTMAX_KERNEL = {
 
 _PREDATES = "predates the rule; fixed at the family's Hopper rewrite: "
 #: A FAMILY WHOSE DECLARATIONS HAVE THEIR OWN REASON: the entmax factor backward's trip loop holds convergence instructions whose cause is open
-#: (docs/internals/entmax/factor.md#backward-stages); every other family's are `_PREDATES`
+#: (docs/specs/kernels/entmax.md); every other family's are `_PREDATES`
 _REASON = {
     "factor_backward": "cause open, the counts fit the slow paths of the trip's division and of each item's square root: ",
 }
@@ -253,7 +253,7 @@ ENTMAX_DECLARATIONS = {kernel: _declarations(kernel) + _expansions(kernel) for k
 
 #: THE STAMPED VARIANT'S COUNTS (`--//:stamped`), each row `[rule, allow, <the key's fields>]` in place of the shipped count of that arm (0: none): the
 #: launch edges' asm is a compiler fence, and the kernel's own 64-bit address multiplies are not shared across it (Blake, 2026-11-29: the
-#: stamped build gets its own SASS declarations; docs/internals/common/trace.md#the-sass-gate)
+#: stamped build gets its own SASS declarations; docs/specs/measurement/stamps.md)
 _STAMPED_REASON = "the stamped variant: the launch edges' asm is a compiler fence the kernel's own 64-bit address multiplies are not shared across"
 _STAMPED_EXPANSIONS = {
     "factor_backward": [

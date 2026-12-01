@@ -10,7 +10,7 @@
 // consumers): one CTA owns exactly the 32 tokens of one support word.
 //
 // Why this is CUDA and not Triton, the measured occupancy history, and the whole
-// solve: docs/internals/entmax/entmax.md
+// solve: docs/specs/kernels/entmax.md
 //
 // The device-side block below is the warp-row vocabulary the solves (`factor.cu`) speak; the host
 // declarations follow it.
@@ -39,22 +39,22 @@ namespace fsla {
 namespace entmax {
 
 #ifdef __CUDACC__
-//: `fsla_api.cpp` includes this header and is compiled by the HOST compiler, so every -- see docs/internals/entmax/entmax.md#near-line-33
+//: `fsla_api.cpp` includes this header and is compiled by the HOST compiler, so every -- see docs/specs/kernels/entmax.md
 namespace detail {
 
-//: FROZEN (nine downstream consumers): one CTA owns exactly the 32 tokens of one -- see docs/internals/entmax/entmax.md#wordtokens
+//: FROZEN (nine downstream consumers): one CTA owns exactly the 32 tokens of one -- see docs/specs/kernels/entmax.md
 constexpr int WORD_TOKENS = 32;
 constexpr int BLOCK_WARPS = 4;
 constexpr int WARP_SIZE = 32;
 constexpr int BLOCK_THREADS = BLOCK_WARPS * WARP_SIZE;
 //: THE SOLVES' REGISTER TARGET a thread: 64, and the backward's a width class -- 72 where a thread holds 8 items' two
-//: terms across its reduction. -- see docs/internals/entmax/entmax.md#residency
+//: terms across its reduction. -- see docs/specs/kernels/entmax.md
 constexpr int kForwardRegs = 64;
 
 constexpr int backward_regs(int ipt) { return ipt == 8 ? 80 : kForwardRegs; }
 
 //: THE SOLVES' PLAN at build `B`: the blocks an SM their register targets fit in the card's registers, each launch
-//: bound's residency. -- see docs/internals/entmax/entmax.md#residency
+//: bound's residency. -- see docs/specs/kernels/entmax.md
 template <::denseref::arch::Build B>
 struct EntmaxPlan {
   static constexpr int kRegsPerSm = ::denseref::arch::traits_of(B).caps.regs_per_sm;
@@ -65,19 +65,19 @@ struct EntmaxPlan {
   }
 };
 
-//: `(stream, stream2, token, col, tile, lane)` -- ONE address expression serves -- see docs/internals/entmax/entmax.md#strides-2
+//: `(stream, stream2, token, col, tile, lane)` -- ONE address expression serves -- see docs/specs/kernels/entmax.md
 struct Strides {
   int64_t stream, stream2, token, col, tile, lane;
 };
 
-//: THE FLAT ADDRESS, unchanged: ONE stream register, and every term after it -- see docs/internals/entmax/entmax.md#addr
+//: THE FLAT ADDRESS, unchanged: ONE stream register, and every term after it -- see docs/specs/kernels/entmax.md
 __device__ __forceinline__ int64_t addr(const Strides& s, int64_t stream, int64_t tok,
                                         int64_t col) {
   return stream * s.stream + tok * s.token + (tok >> 5) * s.tile + col * s.col
          + (tok & 31) * s.lane;
 }
 
-//: THE SPLIT ADDRESS, for the LOGIT plane alone. `b` and `h` are separate axes -- see docs/internals/entmax/entmax.md#addr-split
+//: THE SPLIT ADDRESS, for the LOGIT plane alone. `b` and `h` are separate axes -- see docs/specs/kernels/entmax.md
 __device__ __forceinline__ int64_t addr_split(const Strides& s, int64_t sb, int64_t sh, int64_t tok,
                                               int64_t col) {
   return sb * s.stream + sh * s.stream2 + tok * s.token + col * s.col;
@@ -113,16 +113,16 @@ struct Descending {
   __device__ __forceinline__ bool operator()(float a, float b) const { return a > b; }
 };
 
-//: THE ROW SORT. Phase B needs one token's row in descending order; `RowSort` -- see docs/internals/entmax/entmax.md#rowsort
+//: THE ROW SORT. Phase B needs one token's row in descending order; `RowSort` -- see docs/specs/kernels/entmax.md
 template <int LW, int IPT>
 struct RowSort {
   using Merge = cub::WarpMergeSort<float, IPT, LW>;
   static constexpr bool kInRegisters = IPT <= 4;
-  //: Shared bytes per PHYSICAL warp. Zero for the register network, which is the whole -- see docs/internals/entmax/entmax.md#kslotbytes
+  //: Shared bytes per PHYSICAL warp. Zero for the register network, which is the whole -- see docs/specs/kernels/entmax.md
   static constexpr int kSlotBytes =
       kInRegisters ? 0 : (WARP_SIZE / LW) * (int)sizeof(typename Merge::TempStorage);
 
-  //: The element's rank is the BLOCKED index `lane*IPT + i`, which is the layout -- see docs/internals/entmax/entmax.md#sort
+  //: The element's rank is the BLOCKED index `lane*IPT + i`, which is the layout -- see docs/specs/kernels/entmax.md
   __device__ __forceinline__ static void sort(float (&keys)[IPT], int lane, unsigned lmask,
                                               char* slot, int logical_in_warp) {
     if constexpr (!kInRegisters) {
@@ -173,7 +173,7 @@ struct PairAdd {
   }
 };
 
-//: THE ROW REDUCTIONS, owned here with the bodies CCCL 2.x shipped as `cub::Max`/`Min`/`Sum` -- see docs/internals/entmax/entmax.md#reductions
+//: THE ROW REDUCTIONS, owned here with the bodies CCCL 2.x shipped as `cub::Max`/`Min`/`Sum` -- see docs/specs/kernels/entmax.md
 struct Max {
   template <typename T, typename U>
   __device__ __forceinline__ typename ::cuda::std::common_type<T, U>::type operator()(T&& t,
@@ -202,7 +202,7 @@ __device__ __forceinline__ bool bf16_nonzero(float v) {
   return __bfloat162float(__float2bfloat16(v)) != 0.0f;
 }
 
-//: HAZARD logical-warp-mask -- docs/internals/entmax/entmax.md#logical-warp-mask -- see docs/internals/entmax/entmax.md#near-line-183
+//: HAZARD logical-warp-mask -- docs/rules/kernels/entmax-hazards.md
 template <int LW>
 __device__ __forceinline__ unsigned logical_warp_mask() {
   return (LW == WARP_SIZE) ? 0xffffffffu
@@ -210,7 +210,7 @@ __device__ __forceinline__ unsigned logical_warp_mask() {
 }
 
 //: THE ALPHA-ENTMAX THRESHOLD (alpha 1.5 or 2) of one row held striped: `valid` marks its `valid_count` members,
-//: shifted in place by the row max; tau is relative to that shift. -- see docs/internals/entmax/entmax.md#threshold
+//: shifted in place by the row max; tau is relative to that shift. -- see docs/specs/kernels/entmax.md
 template <int LW, int IPT, bool ALPHA15>
 __device__ __forceinline__ float threshold(float (&z)[IPT], uint32_t valid, int valid_count,
                                            int lane, unsigned lmask, char* slot,
@@ -238,7 +238,7 @@ __device__ __forceinline__ float threshold(float (&z)[IPT], uint32_t valid, int 
   float row_min = WarpRedF(red_store).Reduce(local_min, Min());
   row_min = __shfl_sync(lmask, row_min, 0, LW);
 
-  //: A finite row-relative sentinel keeps padded lanes strictly below every real -- see docs/internals/entmax/entmax.md#near-line-161
+  //: A finite row-relative sentinel keeps padded lanes strictly below every real -- see docs/specs/kernels/entmax.md
   const float sentinel = (row_min - row_max) - 1.0f;
   float keys[IPT];
 #pragma unroll
@@ -247,7 +247,7 @@ __device__ __forceinline__ float threshold(float (&z)[IPT], uint32_t valid, int 
     z[i] = member ? z[i] - row_max : 0.0f;
     keys[i] = member ? z[i] : sentinel;
   }
-  //: A sort is a PERMUTATION, so striped input is fine and the blocked output is what -- see docs/internals/entmax/entmax.md#near-line-165
+  //: A sort is a PERMUTATION, so striped input is fine and the blocked output is what -- see docs/specs/kernels/entmax.md
   RowSort<LW, IPT>::sort(keys, lane, lmask, slot, logical_in_warp);
 
   Pair local_sum{0.0f, 0.0f};
@@ -283,7 +283,7 @@ __device__ __forceinline__ float threshold(float (&z)[IPT], uint32_t valid, int 
       best_tau = tau_c;
     }
   }
-  //: ONE reduction selects the greatest valid k AND carries its tau: the column in the -- see docs/internals/entmax/entmax.md#packedkey
+  //: ONE reduction selects the greatest valid k AND carries its tau: the column in the -- see docs/specs/kernels/entmax.md
   unsigned long long packed_key = ((unsigned long long)(uint32_t)(best_col + 1) << 32)
                                   | (unsigned long long)__float_as_uint(best_tau);
   packed_key = WarpRedU(redu_store).Reduce(packed_key, Max());
@@ -292,7 +292,7 @@ __device__ __forceinline__ float threshold(float (&z)[IPT], uint32_t valid, int 
   return chosen >= 0 ? __uint_as_float((uint32_t)(packed_key & 0xffffffffu)) : 0.0f;
 }
 
-//: THE PER-LAUNCH LEVEL TABLE. It travels in the kernel's PARAMETER space (448 -- see docs/internals/entmax/entmax.md#max-batched-levels
+//: THE PER-LAUNCH LEVEL TABLE. It travels in the kernel's PARAMETER space (448 -- see docs/specs/kernels/entmax.md
 constexpr int MAX_BATCHED_LEVELS = ::fsla::plan::kEntmaxMaxLevels;
 
 struct LevelTable {
@@ -302,13 +302,13 @@ struct LevelTable {
   int width[MAX_BATCHED_LEVELS];
 };
 
-//: The tuple a tensor's own RANK implies: rank-4 is the tile-major arena (no -- see docs/internals/entmax/entmax.md#five
+//: The tuple a tensor's own RANK implies: rank-4 is the tile-major arena (no -- see docs/specs/kernels/entmax.md
 inline Strides five(const Tensor& t) {
   if (t.dim() == 4) return {t.stride(0), 0, 0, t.stride(2), t.stride(1), t.stride(3)};
   return {t.stride(0), 0, t.stride(1), t.stride(2), 0, 0};
 }
 
-//: THE LOGIT PLANE, in whichever of its two layouts the caller holds it: token- -- see docs/internals/entmax/entmax.md#five-logits
+//: THE LOGIT PLANE, in whichever of its two layouts the caller holds it: token- -- see docs/specs/kernels/entmax.md
 inline Strides five_logits(const Tensor& t, int heads) {
   STD_TORCH_CHECK(heads >= 1, "the stream split needs heads >= 1; 1 is one head");
   if (t.dim() == 4) {
@@ -355,7 +355,7 @@ inline LevelTable build_table(const std::vector<int64_t>& logit_off,
 }  // namespace detail
 #endif  // __CUDACC__
 
-//: TWO DTYPE AXES, ONE CALL: the LOGIT plane's and the route values'. -- see docs/internals/entmax/entmax.md#check-logits
+//: TWO DTYPE AXES, ONE CALL: the LOGIT plane's and the route values'. -- see docs/specs/kernels/entmax.md
 #ifdef __CUDACC__
 namespace detail {
 //: the logit plane is on the device; its dtype is the contract's to refuse (`dtype_code`)

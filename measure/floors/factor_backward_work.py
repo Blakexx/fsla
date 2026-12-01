@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The entmax backward's work function (`factor_backward_kernel`, csrc/fsla/src/entmax/factor.cu;
-docs/internals/entmax/factor.md#backward-stages): a layer cell's facts to one launch of the alpha-entmax Jacobian action, the
+docs/specs/kernels/entmax.md): a layer cell's facts to one launch of the alpha-entmax Jacobian action, the
 level-side launch the cell's backward issues (entmax_plan.py: one a level-side, its entmax launches agree, else refused).
 
 A CTA is one word's 32 tokens of one stream, 128 threads. Each thread reads its columns' support words once (`wword[i]`), then

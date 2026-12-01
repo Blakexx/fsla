@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE PER-LEVEL FACTS (docs/internals/common/plan/levels.md): the one lookup of a level's width and of the state's level order, over a kernel's `Facts`.
+// THE PER-LEVEL FACTS (docs/specs/interface/descriptors.md): the one lookup of a level's width and of the state's level order, over a kernel's `Facts`.
 #pragma once
 
 #include "plan/rules.h"
@@ -16,7 +16,7 @@ inline constexpr int kHopperWindow = 1024;
 inline constexpr int kRowTileTokens = 64, kRowBlockDigits = 16,
                      kRowBlockBytes = kRowTileTokens * kRowBlockDigits;
 
-//: THE WINDOW OF A CARD, in tokens, from its compute capability: the one statement of it (docs/internals/common/plan/prefill_launch.md#window); 0 where no window is derived for the card
+//: THE WINDOW OF A CARD, in tokens, from its compute capability: the one statement of it (docs/specs/kernels/carry-carve.md); 0 where no window is derived for the card
 constexpr int window_of_cc(std::int64_t cc) { return cc == kHopperCc ? kHopperWindow : 0; }
 
 //: the call's width fact of level `l` (0-based): the log2 of that level's width
@@ -35,7 +35,7 @@ constexpr Interval level_width_bits(const F& d, int l) {
   }
 }
 
-//: the call's stored-level fact of storage position `k` (0-based, outermost first) -- see docs/internals/common/plan/levels.md#level-stored-at
+//: the call's stored-level fact of storage position `k` (0-based, outermost first) -- see docs/specs/interface/descriptors.md
 template <typename F>
 constexpr Interval level_stored_at(const F& d, int k) {
   using R = typename F::Read;

@@ -1,6 +1,6 @@
 #pragma once
 
-// THE T=1 DECODE STEP: its plan and its parameter block; see docs/internals/decode/decode.md
+// THE T=1 DECODE STEP: its plan and its parameter block; see docs/specs/kernels/decode.md
 
 #include <cuda_bf16.h>
 
@@ -13,13 +13,13 @@
 namespace fsla {
 namespace decode {
 
-//: FIXED by the state's page: a page holds 16 leaves of the storage-innermost level -- see docs/internals/state.md#format
+//: FIXED by the state's page: a page holds 16 leaves of the storage-innermost level -- see docs/specs/state/format.md
 constexpr int kAtomLeaves = 16;
-//: 1 <= D <= 4 -- see docs/internals/decode/decode.md#kmaxlevels
+//: 1 <= D <= 4 -- see docs/specs/kernels/decode.md
 constexpr int kMaxLevels = plan::kDecodeMaxLevels;
 
 //: THE STEP'S PLAN at build `B`: ONE CTA an SM, of the threads the build's registers hold (`plan::decode_threads`)
-//: -- see docs/internals/decode/decode.md#declared-residency
+//: -- see docs/specs/kernels/decode.md
 template <::denseref::arch::Build B>
 struct DecodePlan {
   static constexpr int kThreads =
@@ -35,7 +35,7 @@ constexpr int kTileTokens = plan::kRowTileTokens, kBlockDigits = plan::kRowBlock
 
 //: one operand's address as the producer left it: a view's strides, in elements, 32-bit (a level's tile-major rows: a
 //: sequence's and a head's, the digit's from its block); the entry refuses a view whose farthest element is 2^31 elements
-//: or more past its base -- see docs/internals/decode/decode.md#decodeparams
+//: or more past its base -- see docs/specs/kernels/decode.md
 struct Span {
   const void* base;
   int32_t sb;
@@ -45,7 +45,7 @@ struct Span {
 
 //: A DIVISOR MADE ONCE ON THE HOST: `n / d` for every `0 <= n < 2^31` as `(umulhi(n, m) >> s) + n x one`, `m` =
 //: `ceil(2^(31 + l) / d)` and `s = l - 1` for `l = ceil(log2 d)` (Granlund and Montgomery's round-up multiplier, which
-//: fits 32 bits at a 31-bit numerator); `d = 1` is `one` alone -- see docs/internals/decode/decode.md#decodeparams
+//: fits 32 bits at a 31-bit numerator); `d = 1` is `one` alone -- see docs/specs/kernels/decode.md
 struct Divisor {
   uint32_t m;
   uint32_t s;
@@ -62,7 +62,7 @@ inline Divisor divisor_of(int d) {
       static_cast<uint32_t>(l - 1), 0u};
 }
 
-//: EVERY POINTER AND EXTENT ONE STEP NEEDS -- see docs/internals/decode/decode.md#decodeparams
+//: EVERY POINTER AND EXTENT ONE STEP NEEDS -- see docs/specs/kernels/decode.md
 struct DecodeParams {
   Span read[kMaxLevels];         // the read side's u8 rows over the H query heads
   Span write[kMaxLevels];        // the write side's over the H_w write heads
@@ -72,8 +72,7 @@ struct DecodeParams {
   uint8_t* state;                // [B H_w, atoms, page bytes], in the state's level order
   __nv_bfloat16* y;  // [B H, d_v]: every query head's output, written by its write head's finisher
   float* yacc;       // [B H, DV + 1]: a query head's sums, zeroed by its finisher
-  int32_t*
-      queue;  // [3 B H_w + 2]: the work queue's counters -- see docs/internals/decode/decode.md#queue
+  int32_t* queue;    // [3 B H_w + 2]: the work queue's counters (docs/specs/kernels/decode.md)
   int widths[kMaxLevels];       // B_l, declared order
   int row_offsets[kMaxLevels];  // into the flattened per-level rows
   int stored[kMaxLevels];       // the declared level at storage position k, outermost first

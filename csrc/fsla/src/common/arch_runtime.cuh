@@ -1,4 +1,4 @@
-// the closed-world arch rule's runtime half -- see docs/internals/common/arch_runtime.md
+// the closed-world arch rule's runtime half -- see docs/specs/kernels/families.md
 #pragma once
 
 namespace fsla {

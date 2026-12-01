@@ -137,7 +137,7 @@ def _cell(name: str, **changed) -> dict:
 
 def test_the_decode_steps_work_is_its_routings_sides_by_grain(warpline):
     _checkers, _declare, floor, _manifest = warpline
-    #: docs/internals/decode/decode_floor.md's table at k_w = k_r = 16 on (256, 256)
+    #: docs/specs/kernels/decode.md's table at k_w = k_r = 16 on (256, 256)
     assert decode_step_work.counts(_cell("carry-alt-k16-256x256-T1024")) == {
         "atoms_written": 256, "leaves_written": 0, "atoms_read": 0, "leaves_read": 3840}
     g8 = _cell("carry-alt-k16-256x256-T1024", group=8)

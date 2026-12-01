@@ -1,7 +1,7 @@
 // THE T=1 DECODE STEP -- ONE KERNEL a call, an arm `(d_v, D, G)`: resident CTAs visit write heads from a work
 // queue; a visit's prologue stages its write head's and G read heads' digits and lists the touched atoms, its warps
 // walk them -- each touched leaf of the state updated in place, then read -- and the head's last visit writes its G
-// query heads' outputs (docs/internals/decode/decode.md)
+// query heads' outputs (docs/specs/kernels/decode.md)
 #include "common/torch_seam.cuh"
 #include <cuda_bf16.h>
 
@@ -22,7 +22,7 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/internals/decode/decode.md#queue
+//: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/specs/kernels/decode.md
 template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
@@ -33,7 +33,7 @@ __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_ste
 }
 
 //: THE STEP'S OWN FOOTPRINT, recompiled with this translation unit, so a test that reads it proves the binary is the
-//: source -- see docs/internals/decode/decode.md#decodestampkernel
+//: source -- see docs/specs/kernels/decode.md
 template <class Bt>
 __global__ void decode_stamp_kernel(int64_t* out) {
   *out = static_cast<int64_t>(sizeof(DecodeParams)) * 1000003 + DecodePlan<Bt::build>::kWarps;
@@ -50,7 +50,7 @@ void check_i32(const Tensor& t, const char* name) {
 }
 
 //: THE STEP'S 32-BIT BOUND: an operand's farthest element, the state's pages and the outputs' elements are under 2^31,
-//: so the device forms every offset in 32 bits -- see docs/internals/decode/decode.md#decodeparams
+//: so the device forms every offset in 32 bits -- see docs/specs/kernels/decode.md
 constexpr int64_t kOffsets = int64_t{1} << 31;
 
 //: a view's strides, refused unless non-negative with its farthest element under 2^31 elements past its base
@@ -101,7 +101,7 @@ Span scale_of(const Tensor& t, int64_t B, int64_t heads, const char* name) {
 
 }  // namespace detail
 
-//: THE DECODE ARM SET over the generated selection header: the key `(d_v, levels, group)` -- see docs/internals/common/arm_switch.md#arm-set
+//: THE DECODE ARM SET over the generated selection header: the key `(d_v, levels, group)` -- see docs/rules/kernels/uniform-switch.md
 FSLA_DEFINE_ARM_SET(DecodeArmSet, DECODE);
 
 std::vector<std::vector<int64_t>> fsla_decode_arms() { return DecodeArmSet::rows(); }
@@ -118,7 +118,7 @@ int64_t fsla_decode_build_stamp() {
   return item<int64_t>(out);
 }
 
-//: THE ONE LAUNCH SITE: the arm's kernel at the card's build, one wave of one CTA an SM -- see docs/internals/decode/decode.md#launch
+//: THE ONE LAUNCH SITE: the arm's kernel at the card's build, one wave of one CTA an SM -- see docs/specs/kernels/decode.md
 void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, const DecodeParams& p) {
   const plan::DecodeArm& arm = launch.arm;
   auto stream = current_stream();
@@ -175,12 +175,12 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   " levels; the descriptor's arm serves ", launch.arm.levels);
   STD_TORCH_CHECK(launch.arm.group * H_w == H, "the descriptor's arm reads ", launch.arm.group,
                   " query heads a write head; the call's bundle has ", H, " over ", H_w);
-  //: THE WALK AT G 8 is a stub, refused here: docs/internals/decode/decode.md#build-order
+  //: THE WALK AT G 8 is a stub, refused here: docs/specs/kernels/decode.md
   STD_TORCH_CHECK(
       launch.arm.group < 8,
       "the decode walk at G = 8 is not built: its accumulators and its walk's state pass a lane's ",
-      "128 registers (docs/internals/decode/decode.md#build-order); this call reads ",
-      launch.arm.group, " query heads a write head");
+      "128 registers (docs/specs/kernels/decode.md); this call reads ", launch.arm.group,
+      " query heads a write head");
   STD_TORCH_CHECK(d_v + launch.args.pad == launch.arm.d_v, "v is ", d_v,
                   " channels wide; the descriptor's arm serves ", launch.arm.d_v, " padded by ",
                   launch.args.pad);
@@ -224,7 +224,7 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   "ctas is -1 (the card's grid) or a gate's forced count of at least 1, got ",
                   ctas);
 
-  //: `empty`, not `zeros`: every element is written by its write head's finisher -- see docs/internals/decode/decode.md#y
+  //: `empty`, not `zeros`: every element is written by its write head's finisher -- see docs/specs/kernels/decode.md
   auto y = empty_cuda({B * H, d_v}, Dtype::BFloat16, v.get_device_index());
   p.state = state.mutable_data_ptr<uint8_t>();
   p.y = reinterpret_cast<__nv_bfloat16*>(y.mutable_data_ptr());

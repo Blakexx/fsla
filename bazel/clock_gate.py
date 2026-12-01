@@ -6,7 +6,7 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
 `SR_CLOCKLO`, `SR_CLOCKHI`, `SR_GLOBALTIMERLO` or `SR_GLOBALTIMERHI`).
 
 - THE SHIPPED BUILD reads no clock but the clock instrument's (`CLOCK_KERNELS`: the SM clock's measurement, an op the library
-  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/internals/common/trace.md#switch), so a clock
+  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/specs/measurement/stamps.md), so a clock
   read anywhere else is a stamp that leaked into the production build, or an instrument nobody declared.
 - THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`, csrc/fsla/src/common/trace.cuh):
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary
@@ -14,7 +14,7 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
 
     clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --so LIB --stamped True|False --out VERDICT
 
-Docs: docs/internals/common/trace.md#the-clock-gate.
+Docs: docs/specs/measurement/stamps.md.
 """
 from __future__ import annotations
 
@@ -113,7 +113,7 @@ def main() -> int:
     names = _demangle(a.cuxxfilt, sorted({m for _, m in found}))
     refusals = verdict(found, names, a.stamped == "True")
     if refusals:
-        print("RED  the clock gate (docs/internals/common/trace.md#the-clock-gate):", *refusals, sep="\n  ", file=sys.stderr)
+        print("RED  the clock gate (docs/specs/measurement/stamps.md):", *refusals, sep="\n  ", file=sys.stderr)
         return 1
     readers = sorted({names[m] for (_, m), regs in found.items() if regs})
     a.out.write_text(f"OK  the clock gate, {'the stamped variant' if a.stamped == 'True' else 'the shipped build'}: "

@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE CARRY'S WORK FUNCTION AND ITS CARVE (docs/internals/common/plan/carry_work.md): a side's execution tile priced by stream on the card's rates, the tile rule, the box
+// THE CARRY'S WORK FUNCTION AND ITS CARVE (docs/specs/kernels/carry-carve.md): a side's execution tile priced by stream on the card's rates, the tile rule, the box
 // search over every budget-filling shape, the call's floor with its wave tail. One text for the host and the device; the desk model it reproduces is measure/floors/carry_model.
 #pragma once
 
@@ -12,7 +12,7 @@
 
 //: what the device's search calls is the host's too; a loop over the levels (or a chunk's terms, or a free tile's doublings) is unrolled where the CUDA compiler reads the
 //: file, every choice in it a select, so no array is indexed at run time there (no stack frame) and no branch splits a warp -- see
-//: docs/internals/common/plan/carry_work.md#register-shaped
+//: docs/specs/kernels/carry-carve.md
 #if defined(__CUDACC__)
 #define FSLA_CARRY_FN __host__ __device__
 #define FSLA_CARRY_UNROLL _Pragma("unroll")
@@ -48,7 +48,7 @@ inline constexpr int kCarryMaxLeafBits = 12;
 //: THE CARD'S WINDOW, in tokens: the tree's one statement of it, the card's compute capability's (plan/levels.h `window_of_cc`)
 inline constexpr int kCarryCardWindow = window_of_cc(kHopperCc);
 
-//: THE CARD'S RATES the work function prices with -- see docs/internals/common/plan/carry_work.md#rates
+//: THE CARD'S RATES the work function prices with -- see docs/specs/kernels/carry-carve.md
 struct CarryRates {
   double clock_ghz;
   int sms;
@@ -69,7 +69,7 @@ struct CarryRates {
   double land_ca_line;
 };
 
-//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/internals/common/plan/carry_work.md#rates
+//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
   return CarryRates{1.995,
                     132,
@@ -144,11 +144,11 @@ struct CarryCell {
   int budget;
 };
 
-//: THE SUPPLY'S FORM a tile is priced in -- see docs/internals/common/plan/carry_work.md#forms
+//: THE SUPPLY'S FORM a tile is priced in -- see docs/specs/kernels/carry-carve.md
 enum class CarrySupply : int { kSelf = 0, kSelfLow = 1, kStaged = 2, kRefined = 3 };
 enum class CarryMapping : int { kSquare = 0, kLine = 1 };
 //: THE MASK'S FORM, OPEN: a per-level pass's range words the supply reads, or no pass and the producer's masks read by the supply -- see
-//: docs/internals/common/plan/carry_work.md#masks
+//: docs/specs/kernels/carry-carve.md
 enum class CarryMask : int { kLevelPass = 0, kNoPass = 1 };
 //: a work function's mask form read at run time (the form's), the template default; a device's table compiles its own form in
 inline constexpr int kCarryMaskOfForm = -1;
@@ -161,7 +161,7 @@ struct CarryForm {
 };
 
 //: FIXED by the carry fold's compiled forms, no card's fact: THE LARGEST FOLD TILE THEY HOLD, in leaves (a share of at most two 64-leaf blocks a fold
-//: warpgroup; carry_fold.cuh asserts it), the one fact the carry's launch is to refuse a form's cap past -- see docs/internals/common/plan/carry_work.md#fold-cap
+//: warpgroup; carry_fold.cuh asserts it), the one fact the carry's launch is to refuse a form's cap past -- see docs/specs/kernels/carry-carve.md
 inline constexpr int kCarryFoldTileMost = 256;
 
 //: THE RULED PARTS OF THE FORM: the light supply's staged layout, the square mapping, a fold tile within a fold warpgroup's half of the budget; the mask's form is the
@@ -235,7 +235,7 @@ FSLA_CARRY_FN inline double carry_live_share(double p, int t) {
 }
 
 //: A TILE'S KEY: its dense levels' extents 1, its extents ascending in the levels' order among the levels of one density (a selection sort a density); every tile of a key
-//: has the key's share bitwise, so a side prices a density product once -- see docs/internals/common/plan/carry_work.md#keys
+//: has the key's share bitwise, so a side prices a density product once -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline void carry_key_tile(const double* p, const int* t, int levels, int* key) {
   FSLA_CARRY_UNROLL
   for (int l = 0; l < kCarryMaxLevels; ++l) key[l] = l < levels && p[l] < 1.0 ? t[l] : 1;
@@ -266,7 +266,7 @@ FSLA_CARRY_FN inline double carry_p_tile(const double* p, const int* t, int leve
 inline constexpr int kCarryFactors = kCarryMaxWidthBits + 1;
 
 //: A SIDE'S FACTOR TABLE at extent 2^b: a level's live share `carry_live_share(p, 2^b)` at `[level * kCarryFactors + b]`, a level past the cell's 1 -- see
-//: docs/internals/common/plan/carry_work.md#keys
+//: docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline double carry_side_factor(const CarryCell& c, int side, int level, int b) {
   const double p = side == 0 ? c.write_p[level] : c.read_p[level];
   return level < c.levels ? carry_live_share(p, 1 << b) : 1.0;
@@ -312,7 +312,7 @@ struct CarryChunkSum {
 };
 
 //: A CHUNK of a span: the terms `x0 .. x0 + 15` by a backward Horner of exact fractions (no division a term), a term's ratio to the next `(n - x) / (x + 1) * ratio`
-//: (`ratio` = p / (1 - p)), 0 at `hi` and past it -- see docs/internals/common/plan/carry_work.md#binomial
+//: (`ratio` = p / (1 - p)), 0 at `hi` and past it -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline CarryChunkSum carry_chunk(std::int64_t n, double ratio, std::int64_t hi,
                                                std::int64_t x0) {
   const double n1 = static_cast<double>(n + 1);
@@ -465,7 +465,7 @@ struct CarryMaskReads {
 
 //: THE NO-PASS FORM'S READS of a side's masks (densities `p`) a (tile, window): a masked level's range in the producer's token-packed masks, a 16-byte load a lane along
 //: the window's rows, ORed in a lane, across a token word's lanes and to its lane; a dense level-side priced as the per-level pass prices its word -- see
-//: docs/internals/common/plan/carry_work.md#masks
+//: docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline CarryMaskReads carry_no_pass(const CarryCell& c, const CarryRates& r,
                                                   const int* t, const double* p) {
   const int words = r.window / 32, warp = 32;
@@ -510,7 +510,7 @@ FSLA_CARRY_FN inline double carry_extent_sum(const int* t, int levels) {
 }
 
 //: A STAGED ROW'S LANDING a listed token, in the shared port's cycles: a level of 16 digits or more its 16-byte cg chunks, a narrower one's word or
-//: two and each level's scale ca copies, at the card's two lines' rates (the ca line the 16-byte copy's, ESTIMATED for 4 and 8 bytes) -- see docs/internals/common/plan/carry_work.md#supply
+//: two and each level's scale ca copies, at the card's two lines' rates (the ca line the 16-byte copy's, ESTIMATED for 4 and 8 bytes) -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline double carry_staged_landing(const int* t, int levels, const CarryRates& r) {
   double cg = 0, ca = 4.0 * levels;
   FSLA_CARRY_UNROLL
@@ -523,7 +523,7 @@ FSLA_CARRY_FN inline double carry_staged_landing(const int* t, int levels, const
 }
 
 //: THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS's price at the design cell (`E` its listed tokens of `heads` side heads, `P` a token's
-//: share) -- see docs/internals/common/plan/carry_work.md#supply
+//: share) -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int heads, double E,
                                               double P, bool fold) {
   //: no branch on the share (a search's lanes price different tiles)
@@ -539,7 +539,7 @@ FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int head
 
 //: THE FOLD over the box in tiles of `t`, a (CTA, window), the tile's share `P` and `Ec` = E[ceil(live tokens / 16)] given; `kRefined` compiles the refined supply's
 //: alone (a device's table, the ruled form), `kMask` a mask form's alone (`CarryMask`'s number; the form's at run time by default) -- see
-//: docs/internals/common/plan/carry_work.md#fold
+//: docs/specs/kernels/carry-carve.md
 template <bool kRefined = false, int kMask = kCarryMaskOfForm>
 FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRates& r,
                                              const CarryForm& f, const int* t, double P,
@@ -602,7 +602,7 @@ FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRate
 }
 
 //: THE READOUT over the box in tiles of `t`, the read heads' readers together on M, the tile's share `P` and `Em` = E[ceil(live readers / 64)] given -- see
-//: docs/internals/common/plan/carry_work.md#read
+//: docs/specs/kernels/carry-carve.md
 template <bool kRefined = false, int kMask = kCarryMaskOfForm>
 FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRates& r,
                                              const CarryForm& f, const int* t, double P,
@@ -768,7 +768,7 @@ FSLA_CARRY_FN inline void carry_density_ranks(const double* p, int levels, int* 
 
 //: THE CODES of a cell's shapes, a box's or a tile's: an extent's bits a level, level 0 the most significant, a level's radix its width's bits and one. A
 //: digit is taken by a multiply and a shift, no division: `magic` = ceil(2^16 / radix), exact below 2^16 / 8 for a radix at most 9 (a code is below 9^4,
-//: a lattice's node below 3^4) -- see docs/internals/common/plan/carry_work.md#codes
+//: a lattice's node below 3^4) -- see docs/specs/kernels/carry-carve.md
 //: FIXED by the digits' range: a 16-bit magic takes every number below 2^13 to its digit, and a product stays within 32 bits
 inline constexpr int kCarryMagicBits = 16;
 
@@ -780,7 +780,7 @@ struct CarryCodes {
 };
 
 //: ceil(2^16 / radix) for a radix 1 to 9, or one more where the radix is a power of two: on the device the reciprocal's approximation, rounded up and
-//: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/internals/common/plan/carry_work.md#codes)
+//: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/specs/kernels/carry-carve.md)
 FSLA_CARRY_FN inline unsigned carry_magic(int radix) {
 #if defined(__CUDA_ARCH__)
   float inverse;
@@ -883,7 +883,7 @@ struct CarryDirect {
 
 //: THE TABLE: an entry a side's code, seven rows -- the five streams, the tile's share, at a key's code its binomial -- laid out a row at a time
 //: over every item (both sides' codes, the fold's first), so the items a warp stores at once are consecutive doubles -- see
-//: docs/internals/common/plan/carry_work.md#tile-rule
+//: docs/specs/kernels/carry-carve.md
 enum CarryRow : int {
   kCarryRowP = kCarryStreams,
   kCarryRowE = kCarryStreams + 1,
@@ -977,7 +977,7 @@ FSLA_CARRY_FN inline int carry_side_box(const CarryCell& c, const CarryForm& f, 
 }
 
 //: A SIDE'S FREE TILE from its prefixes' tests (`tests`' bit k the readout's k-th prefix free; a fold's unread): the prefix of its first K doublings, K the
-//: prefixes free from the first within its room (`most`) -- a fold's 6 at most -- see docs/internals/common/plan/carry_work.md#tile-rule
+//: prefixes free from the first within its room (`most`) -- a fold's 6 at most -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN inline void carry_free_tile(const CarryCell& c, int side, const int* bb,
                                           const int* rank, int most, unsigned tests, int* out) {
   int bits[kCarryMaxLevels], read = 0;
@@ -1017,7 +1017,7 @@ static_assert((1 << kCarryJumps) >= kCarryGrowDepth, "the jumps reach a grow's d
 
 //: A GROW'S LATTICE: the tiles between its side's free tile and its side's box, a node's offsets a level past the free tile (`span` the most, within the side's
 //: cap), its number in mixed radices (`stride`, the last level's 1), its code the free tile's plus its offsets' weights; the side's order's ranks -- see
-//: docs/internals/common/plan/carry_work.md#tile-rule
+//: docs/specs/kernels/carry-carve.md
 struct CarryLattice {
   int free[kCarryMaxLevels];
   int span[kCarryMaxLevels];
@@ -1133,7 +1133,7 @@ FSLA_CARRY_FN int carry_grow(const CarryLattice& g, const CarryCodes& codes, int
 //: THE TILE RULE OF A BOX, a grow at a time: six grows, the readout's first (against the image alone), then the fold's, each against the image and the other
 //: side's latest tile; a grow from its side's free tile ends at its lattice's fixed point (a doubling a round, the first in the side's order that lowers the
 //: CTA's binding total, until none does); a grow whose input is the one its side's previous grow saw ends the solve (the grows after it repeat) -- see
-//: docs/internals/common/plan/carry_work.md#tile-rule
+//: docs/specs/kernels/carry-carve.md
 struct CarrySolver {
   int box[kCarryMaxLevels], fold_box[kCarryMaxLevels];
   CarryLattice fold_lattice, read_lattice;
@@ -1353,7 +1353,7 @@ FSLA_CARRY_FN inline CarryWork carry_entry(const CarryCell& c, const CarryRates&
   return side == kCarryFold ? carry_fold_at(c, r, f, t, P, E) : carry_read_at(c, r, f, t, P, E);
 }
 
-//: THE CALL'S FLOOR with its wave tail -- see docs/internals/common/plan/carry_work.md#call
+//: THE CALL'S FLOOR with its wave tail -- see docs/specs/kernels/carry-carve.md
 struct CarryFloor {
   double us;
   int row;

@@ -100,7 +100,7 @@ def staged_landing(t, D):
 
 
 def supply_tile(t, D, heads, E, P, fold):
-    """THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS price at the design cell (docs/internals/carry/carry_supply.md#budget;
+    """THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS price at the design cell (docs/specs/kernels/carry-supply.md;
     carry_work.h's carry_supply_tile): the tile's facts, words, listing and waits; a slot's iteration and close; the lay's
     trips, the expected most of 32 lanes' words (mean and 2.07 deviations); the value lines a half of 32 tokens; each level's
     head a slot and its 16-byte chunks and scale a half. RE-FITTED to the built supply's static counts (the prefetch's tile 146 and

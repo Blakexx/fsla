@@ -147,7 +147,7 @@ def _ptx_gate(ctx, so, stem):
     return ptx
 
 def _clock_gate(ctx, so, stem):
-    """THE CLOCK GATE on the linked library `so` (`bazel/clock_gate.py`, docs/internals/common/trace.md#the-clock-gate): the shipped
+    """THE CLOCK GATE on the linked library `so` (`bazel/clock_gate.py`, docs/specs/measurement/stamps.md): the shipped
     build reads no clock but the clock instrument's, and the stamped variant (`--//:stamped`) reads both clocks in each stamped kernel.
     A refusal fails its action, so the library's build. Returns the verdict (`<stem>.txt`)."""
     verdict = ctx.actions.declare_file(stem + ".txt")
@@ -215,7 +215,7 @@ def _extension_impl(ctx):
     #: THE BINARY GATES, on the linked library: the SASS gate (with rule 2), and the arm table with its coverage sweep (the binary
     #: asked what it carries)
     #: warpline's check holds both variants, each to its own declarations: the stamped variant's (`--//:stamped`) are the arm families'
-    #: `stamped_declarations` in place of the shipped counts its fence moves (docs/internals/common/trace.md#the-sass-gate)
+    #: `stamped_declarations` in place of the shipped counts its fence moves (docs/specs/measurement/stamps.md)
     sass_verdicts, manifests = _sass_gate(ctx, so, "fsla_cu13/sass_gate")
     ptx_verdict = _ptx_gate(ctx, so, "fsla_cu13/sass_gate")
     clock_verdict = _clock_gate(ctx, so, "fsla_cu13/clock_gate")

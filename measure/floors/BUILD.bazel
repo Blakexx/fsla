@@ -151,7 +151,7 @@ perf_run(
 )
 
 #: - the carry's planning launch on the long alternating carry cell (the design's (256, 256), 4 live digits a side, 64K tokens):
-#:   no work function prices it yet (its search's work is its data's: docs/internals/carry_plan/carry_plan_kernel.md#budget), so
+#:   no work function prices it yet (its search's work is its data's: docs/specs/kernels/planning-launch.md), so
 #:   its metrics are warpline's standard counters, the counts its work function is written against
 perf_run(
     name = "carry_plan",

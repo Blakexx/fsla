@@ -63,7 +63,7 @@ def _stamped_library_impl(ctx):
         ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaStamped")
         outs.append(out)
 
-    #: its STATIC MANIFESTS, the stamped build's own (its SASS gate's, docs/internals/common/trace.md#the-sass-gate), which a perf-cell
+    #: its STATIC MANIFESTS, the stamped build's own (its SASS gate's, docs/specs/measurement/stamps.md), which a perf-cell
     #: row stores beside the shipped build's (`//:static_manifest_stamped`)
     return [
         DefaultInfo(files = depset(outs), runfiles = ctx.runfiles(files = outs)),
@@ -77,6 +77,6 @@ stamped_library = rule(
     },
     doc = "THE STAMPED VARIANT beside the shipped build: the library's files as `--//:stamped` builds them, its gates' verdicts among " +
           "them, laid out as the plugin's package (`<name>/fsla_cu13/`) so a process can import it in place of the shipped one: " +
-          "a stamped run's binary (`tools/perf_run.py`, docs/internals/common/trace.md#the-stamped-variant); its output group `manifest` " +
+          "a stamped run's binary (`tools/perf_run.py`, docs/specs/measurement/stamps.md); its output group `manifest` " +
           "the stamped build's static manifests.",
 )

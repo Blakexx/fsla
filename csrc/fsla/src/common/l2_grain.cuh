@@ -1,4 +1,4 @@
-// THE L2 FETCH GRAIN, the caller's opt-in: a device's `cudaLimitMaxL2FetchGranularity` read and set -- see docs/internals/common/l2_grain.md
+// THE L2 FETCH GRAIN, the caller's opt-in: a device's `cudaLimitMaxL2FetchGranularity` read and set -- see docs/specs/interface/l2-fetch-grain.md
 #pragma once
 
 #include <cstdint>

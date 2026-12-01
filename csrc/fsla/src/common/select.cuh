@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/select.cuh -- THE SELECTION LAYER: a device's card (its build), the builds this
-// binary carries, and the host's branch to the card's build at compile time. see docs/internals/common/select.md
+// binary carries, and the host's branch to the card's build at compile time. see docs/specs/kernels/families.md
 #pragma once
 
 #include <utility>
@@ -21,11 +21,11 @@ struct Card {
   Traits traits;
 };
 
-//: `device`'s card, admitted once a process -- see docs/internals/common/select.md#card-of
+//: `device`'s card, admitted once a process -- see docs/specs/kernels/families.md
 const Card& card_of(int device);
 const Card& current_card();
 
-//: TRUE where build `b`'s kernels compile -- see docs/internals/common/select.md#in-image
+//: TRUE where build `b`'s kernels compile -- see docs/specs/kernels/families.md
 constexpr bool in_image(Build b) {
 #ifdef __CUDA_ARCH__
   return b.cc == __CUDA_ARCH__;
@@ -34,7 +34,7 @@ constexpr bool in_image(Build b) {
 #endif
 }
 
-//: ONE HOST BRANCH TO THE CARD'S BUILD -- see docs/internals/common/select.md#build-switch
+//: ONE HOST BRANCH TO THE CARD'S BUILD -- see docs/specs/kernels/families.md
 template <class Body>
 inline void build_switch(const Card& c, Body&& body) {
 #define FSLA_BUILD_CASE(CC_)                      \

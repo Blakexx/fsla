@@ -1,6 +1,6 @@
 #pragma once
 
-// THE DECODE PATH'S HOST-FACING DECLARATIONS, the one decode header `csrc/fsla/fsla_api.cpp` includes: docs/internals/decode/decode_api.md
+// THE DECODE PATH'S HOST-FACING DECLARATIONS, the one decode header `csrc/fsla/fsla_api.cpp` includes: docs/specs/kernels/decode.md
 
 #include "common/torch_seam.cuh"
 

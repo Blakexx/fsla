@@ -1,6 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "", "target": "csrc/fsla/fsla_api.cpp"}
-{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/produce/produce_api.cuh"}
-{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "ad6d412ba528d581", "target": "docs/internals/produce/produce.md#launch"}
-{"pinned_at": "cf9d9b14e874", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
-{"pinned_at": "aff29d6e979e", "reviewed": true, "sha256": "c691fad949ee1415", "target": "fsla/ops/produce.py::launch"}

@@ -1,5 +1,5 @@
 // csrc/fsla/src/common/plan/environment.cu -- a device's facts read once, and the descriptors made
-// from them, a kernel's contract at a time. see docs/internals/common/plan/environment.md
+// from them, a kernel's contract at a time. see docs/specs/interface/descriptors.md
 
 #include "common/torch_seam.cuh"
 #include <cuda_runtime.h>

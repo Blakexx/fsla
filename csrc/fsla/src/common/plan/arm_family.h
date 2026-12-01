@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// THE ARM GENERATOR'S VIEW OF A FAMILY (docs/internals/common/plan/arms_gen.md): for each kernel whose arms the build generates, its facts, its
+// THE ARM GENERATOR'S VIEW OF A FAMILY (docs/specs/interface/descriptors.md): for each kernel whose arms the build generates, its facts, its
 // arm and the arm's key, and the matcher's arm half over a context. One generator (`arms_gen.cpp`) serves every family through it.
 #pragma once
 

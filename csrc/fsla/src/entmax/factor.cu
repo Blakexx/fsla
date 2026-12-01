@@ -1,5 +1,5 @@
 // THE PRODUCER'S INDEPENDENT (PER-SIDE) ROUTING SOLVES -- hand CUDA, CUB warp primitives.
-// Design of record: docs/internals/entmax/factor.md.
+// Design of record: docs/specs/kernels/entmax.md.
 // Gates: `tests/integration/test_production_levels.py` (fp64 oracle),
 // `tests/unit/test_entmax_production.py`.
 //
@@ -8,7 +8,7 @@
 //
 // ONE LAUNCH ACROSS LEVELS: `blockIdx.z` selects a LevelTable entry, so a plan's levels
 // that share a width class, an alpha and an output dtype run in ONE launch with
-// bit-identical arithmetic -- docs/internals/entmax/factor.md#batched-levels
+// bit-identical arithmetic -- docs/specs/kernels/entmax.md
 
 #include <cub/warp/warp_reduce.cuh>
 #include <cub/warp/warp_scan.cuh>
@@ -40,7 +40,7 @@ namespace detail {
 // ---------------------------------------------------------------------------
 // FORWARD -- the threshold-after-sort solve
 // ---------------------------------------------------------------------------
-//: THE FORWARD'S SLOT, a warp's: the sort's bytes or the stage's, whichever is more -- see docs/internals/entmax/factor.md#sort-bytes
+//: THE FORWARD'S SLOT, a warp's: the sort's bytes or the stage's, whichever is more -- see docs/specs/kernels/entmax.md
 template <int LW, int IPT>
 constexpr int forward_slot_bytes() {
   const int sort = RowSort<LW, IPT>::kSlotBytes;
@@ -66,7 +66,7 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
   constexpr int LOGICAL_PER_BLOCK = BLOCK_THREADS / LW;
   constexpr int ITERS = (WORD_TOKENS + LOGICAL_PER_BLOCK - 1) / LOGICAL_PER_BLOCK;
 
-  //: HAZARD smem-slot-alias -- docs/internals/entmax/entmax.md#smem-slot-alias -- see docs/internals/entmax/factor.md#sort-bytes
+  //: HAZARD smem-slot-alias -- docs/rules/kernels/entmax-hazards.md
   constexpr int SLOT = forward_slot_bytes<LW, IPT>();
   char* const smem = ForwardSmem<Bt, LW, IPT>::template get<ForwardSlots>();
 
@@ -78,7 +78,7 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
 
   const int64_t stream = blockIdx.y;
   const int word = blockIdx.x;
-  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/internals/entmax/factor.md#stream32
+  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/specs/kernels/entmax.md
   const int stream32 = (int)blockIdx.y;
   const int64_t sb = stream32 / heads;
   const int64_t sh = stream32 - (int)sb * heads;
@@ -123,16 +123,16 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
       const float p = ALPHA15 ? base * base : base;
       const int64_t off = addr(sv, stream, token, value_base + col);
       store_value(values, off, p);
-      //: The second output is the SAME solve, never a second one: a level a read head ties -- see docs/internals/entmax/factor.md#near-line-200
+      //: The second output is the SAME solve, never a second one: a level a read head ties -- see docs/specs/kernels/entmax.md
       if (values_second != nullptr)
         store_value(values_second, addr(sv2, stream, token, value_base + col), p);
-      //: HAZARD bf16-support-boundary -- docs/internals/entmax/entmax.md#bf16-support-boundary -- see docs/internals/entmax/factor.md#near-line-204
+      //: HAZARD bf16-support-boundary -- docs/rules/kernels/entmax-hazards.md
       if (sup && bf16_nonzero(p)) part[i] |= (1u << (token & 31));
     }
   }
 
   // ---- EPILOGUE: pack the 32-token support word. ONE barrier. ----
-  //: The butterfly runs over exactly the bits at or above LW, which is what separates -- see docs/internals/entmax/factor.md#near-line-212
+  //: The butterfly runs over exactly the bits at or above LW, which is what separates -- see docs/specs/kernels/entmax.md
 #pragma unroll
   for (int i = 0; i < IPT; ++i) {
     for (int d = LW; d < WARP_SIZE; d <<= 1) part[i] |= __shfl_xor_sync(0xffffffffu, part[i], d);
@@ -157,7 +157,7 @@ factor_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ valu
   trace::edge<warpline::kLaunchEnd>();
 }
 
-//: A LOGICAL WARP'S SUM, in every one of its lanes: a butterfly over the lane bits below `LW`, the whole warp shuffling -- see docs/internals/entmax/factor.md#backward-stages
+//: A LOGICAL WARP'S SUM, in every one of its lanes: a butterfly over the lane bits below `LW`, the whole warp shuffling -- see docs/specs/kernels/entmax.md
 template <int LW>
 __device__ __forceinline__ float warp_sum(float x) {
 #pragma unroll
@@ -165,7 +165,7 @@ __device__ __forceinline__ float warp_sum(float x) {
   return x;
 }
 
-//: THE BACKWARD'S READS of one block, WALKED: a row offset a tensor, stepped a token, and a column step an item -- see docs/internals/entmax/factor.md#backward-stages
+//: THE BACKWARD'S READS of one block, WALKED: a row offset a tensor, stepped a token, and a column step an item -- see docs/specs/kernels/entmax.md
 template <int LW, int IPT, typename OutT>
 struct BackwardReads {
   const OutT* values;
@@ -212,7 +212,7 @@ struct BackwardReads {
 
 // ---------------------------------------------------------------------------
 // BACKWARD -- the alpha-entmax rank-1 Jacobian action.
-// see docs/internals/entmax/factor.md#launch-bounds
+// see docs/specs/kernels/entmax.md
 template <class Bt, int LW, int IPT, bool ALPHA15, typename LogitT, typename OutT>
 __global__ __launch_bounds__(BLOCK_THREADS, EntmaxPlan<Bt::build>::backward_min_blocks(IPT)) void
 factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restrict__ support_words,
@@ -228,7 +228,7 @@ factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restric
   const unsigned lmask = logical_warp_mask<LW>();
   const int64_t stream = blockIdx.y;
   const int word = blockIdx.x;
-  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/internals/entmax/factor.md#stream32-2
+  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/specs/kernels/entmax.md
   const int stream32 = (int)blockIdx.y;
   const int64_t sb = stream32 / heads;
   const int64_t sh = stream32 - (int)sb * heads;
@@ -238,11 +238,11 @@ factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restric
   const int64_t value_base = table.value_off[level];
   const int64_t support_base = table.support_off[level];
 
-  //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/internals/entmax/factor.md#backward-stages
+  //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/specs/kernels/entmax.md
   if (logical >= WORD_TOKENS) return;
   trace::edge<warpline::kLaunchBegin>();
 
-  //: THE SUPPORT WORDS of the block's 32 tokens, a column each, read once -- see docs/internals/entmax/factor.md#backward-stages
+  //: THE SUPPORT WORDS of the block's 32 tokens, a column each, read once -- see docs/specs/kernels/entmax.md
   uint32_t wword[IPT];
 #pragma unroll
   for (int i = 0; i < IPT; ++i) {
@@ -253,7 +253,7 @@ factor_backward_kernel(const OutT* __restrict__ values, const int32_t* __restric
     wword[i] = col < width ? w : 0u;
   }
 
-  //: A STAGE AHEAD: a trip takes its token's terms from what the last trip loaded, issues the next token's loads, then reduces and stores -- see docs/internals/entmax/factor.md#backward-stages
+  //: A STAGE AHEAD: a trip takes its token's terms from what the last trip loaded, issues the next token's loads, then reduces and stores -- see docs/specs/kernels/entmax.md
   const int t0 = word * WORD_TOKENS;
   BackwardReads<LW, IPT, OutT> reads{values, d_values, d_values_second, sv, sdv, sdv2};
   reads.lane = lane;
@@ -326,7 +326,7 @@ softmax_forward_kernel(const LogitT* __restrict__ logits, OutT* __restrict__ val
   const unsigned lmask = logical_warp_mask<LW>();
   const int64_t stream = blockIdx.y;
   const int word = blockIdx.x;
-  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/internals/entmax/factor.md#stream32-3
+  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/specs/kernels/entmax.md
   const int stream32 = (int)blockIdx.y;
   const int64_t sb = stream32 / heads;
   const int64_t sh = stream32 - (int)sb * heads;
@@ -389,7 +389,7 @@ softmax_backward_kernel(const OutT* __restrict__ values, const OutT* __restrict_
   const unsigned lmask = logical_warp_mask<LW>();
   const int64_t stream = blockIdx.y;
   const int word = blockIdx.x;
-  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/internals/entmax/factor.md#stream32-4
+  //: ONE 32-BIT division per BLOCK on a uniform value: `blockIdx.y` is the -- see docs/specs/kernels/entmax.md
   const int stream32 = (int)blockIdx.y;
   const int64_t sb = stream32 / heads;
   const int64_t sh = stream32 - (int)sb * heads;
@@ -398,11 +398,11 @@ softmax_backward_kernel(const OutT* __restrict__ values, const OutT* __restrict_
   const int64_t logit_base = table.logit_off[level];
   const int64_t value_base = table.value_off[level];
 
-  //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/internals/entmax/factor.md#backward-stages
+  //: A BLOCK OF MORE LOGICAL WARPS THAN ITS WORD HAS TOKENS idles whole warps -- see docs/specs/kernels/entmax.md
   if (logical >= WORD_TOKENS) return;
   trace::edge<warpline::kLaunchBegin>();
 
-  //: A STAGE AHEAD: a trip takes its token's terms from what the last trip loaded, issues the next token's loads, then reduces and stores -- see docs/internals/entmax/factor.md#backward-stages
+  //: A STAGE AHEAD: a trip takes its token's terms from what the last trip loaded, issues the next token's loads, then reduces and stores -- see docs/specs/kernels/entmax.md
   const int t0 = word * WORD_TOKENS;
   BackwardReads<LW, IPT, OutT> reads{values, d_values, d_values_second, sv, sdv, sdv2};
   reads.lane = lane;
@@ -450,7 +450,7 @@ softmax_backward_kernel(const OutT* __restrict__ values, const OutT* __restrict_
 // ---------------------------------------------------------------------------
 // HOST DISPATCH -- the matcher (`common/plan/entmax_launch.h`) chooses the arm from the call's
 // facts, so the kernel branches on nothing. The level table's entries are the caller's grouping: same
-// class, same alpha, same dtype -- docs/internals/entmax/factor.md#batched-levels
+// class, same alpha, same dtype -- docs/specs/kernels/entmax.md
 // ---------------------------------------------------------------------------
 using FactorForward = plan::factor_forward::Kernel;
 using FactorBackward = plan::factor_backward::Kernel;
@@ -467,7 +467,7 @@ template <class Bt, int LW, int IPT, bool ALPHA15, typename LogitT, typename Out
 void launch_factor_forward_at(const Tensor& logits, Tensor& values,
                               const std::optional<Tensor>& values_second, Tensor& support,
                               const LevelTable& table, int levels, int heads) {
-  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/internals/entmax/factor.md#nstreams
+  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/specs/kernels/entmax.md
   const int n_streams = logits.size(0) * heads, tokens = logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
@@ -507,7 +507,7 @@ template <class Bt, int LW, int IPT, bool ALPHA15, typename LogitT, typename Out
 void launch_factor_backward_at(const Tensor& values, const Tensor& support, const Tensor& d_values,
                                const std::optional<Tensor>& d_values_second, Tensor& d_logits,
                                const LevelTable& table, int levels, int heads) {
-  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/internals/entmax/factor.md#nstreams-2
+  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/specs/kernels/entmax.md
   const int n_streams = d_logits.size(0) * heads, tokens = d_logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
@@ -547,7 +547,7 @@ template <class Bt, int LW, int IPT, typename LogitT, typename OutT>
 void launch_softmax_forward_at(const Tensor& logits, Tensor& values,
                                const std::optional<Tensor>& values_second, const LevelTable& table,
                                int levels, int heads) {
-  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/internals/entmax/factor.md#nstreams-3
+  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/specs/kernels/entmax.md
   const int n_streams = logits.size(0) * heads, tokens = logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();
@@ -582,7 +582,7 @@ template <class Bt, int LW, int IPT, typename LogitT, typename OutT>
 void launch_softmax_backward_at(const Tensor& values, const Tensor& d_values,
                                 const std::optional<Tensor>& d_values_second, Tensor& d_logits,
                                 const LevelTable& table, int levels, int heads) {
-  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/internals/entmax/factor.md#nstreams-4
+  //: A token-major plane's stream is TWO axes, so the grid's stream extent is `B * H`; -- see docs/specs/kernels/entmax.md
   const int n_streams = d_logits.size(0) * heads, tokens = d_logits.size(1);
   dim3 grid((tokens + WORD_TOKENS - 1) / WORD_TOKENS, n_streams, levels);
   auto stream = current_stream();

@@ -8,10 +8,6 @@
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "130b40ca54e38fb9", "target": "docs/build-graph.md#checks"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8ea3051dc5e98a79", "target": "docs/build-graph.md#committed-files"}
 {"pinned_at": "0d159b2b4e3e", "reviewed": true, "sha256": "", "target": "docs/internals"}
-{"pinned_at": "46550c89594e", "reviewed": true, "sha256": "1859de16661bde01", "target": "docs/internals/decode/decode.md#determinism"}
-{"pinned_at": "c513a044d95e", "reviewed": true, "sha256": "c1164b8ed2446e87", "target": "docs/internals/engine/decode_step.md#capturable"}
-{"pinned_at": "e379d33489e1", "reviewed": true, "sha256": "6dac0247b67271a2", "target": "docs/internals/engine/rules.md#run-table"}
-{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "docs/internals/fsla_api.md"}
 {"pinned_at": "0d159b2b4e3e", "reviewed": true, "sha256": "", "target": "docs/internals/tools"}
 {"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
 {"pinned_at": "21adb696165f", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
@@ -19,8 +15,11 @@
 {"pinned_at": "b35416c75008", "reviewed": true, "sha256": "9a58a5b7e10b3d35", "target": "docs/measurement.md#the-diffs"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/ratification.md#the-readers-fail-where-they-must"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/testing/sanitizer.md"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "docs/specs/build/stable-abi.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/bundle.md"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "docs/specs/interface/engine.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/decode.md"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "6baddbe6a3a8", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "9f8b745b0c9b", "reviewed": true, "sha256": "a3f9e8ae3c5dfd41", "target": "fsla/ops/_ext.py::extension"}

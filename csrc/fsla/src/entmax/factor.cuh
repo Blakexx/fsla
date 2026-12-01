@@ -2,7 +2,7 @@
 // kernels and the host dispatch are `factor.cu`. ONE ENTRY, MANY LEVELS: a plan's
 // levels sharing a width class, alpha and output dtype run in ONE launch
 // (`blockIdx.z` indexes the table). Full solve, batching rule and contracts:
-// see docs/internals/entmax/factor.md
+// see docs/specs/kernels/entmax.md
 #pragma once
 
 #include <cstdint>

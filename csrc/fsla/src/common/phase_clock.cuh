@@ -1,7 +1,7 @@
 // csrc/fsla/src/common/phase_clock.cuh -- THE PHASE LEDGER AND TRACE, one warp's: cycles per phase
 // accumulated by lane 0 into the warp's shared row and added to the launch's ledger at the end; when a
 // trace is bound, a stamp per lap and per stream step. Shared by every kernel family that measures itself.
-// See docs/internals/common/phase_clock.md
+// See docs/specs/measurement/stamps.md
 #pragma once
 
 #include <cuda_runtime.h>
@@ -10,7 +10,7 @@
 
 namespace fsla {
 
-//: `Gated`: an unbound clock's laps issue nothing. -- see docs/internals/common/phase_clock.md#on
+//: `Gated`: an unbound clock's laps issue nothing. -- see docs/specs/measurement/stamps.md
 template <int Phases, bool Gated = false>
 struct PhaseClock {
   //: A warp's shared row: its `Phases` accumulators, then the last lap's mark, so the clock holds no register across a phase.
@@ -49,7 +49,7 @@ struct PhaseClock {
 
   //: the cycles since the last mark go to phase `ph`.
   //: The mark's load is the instruction a deferred barrier issues before it blocks, so a lap right after
-  //: `__syncthreads` books the release, not the arrival -- see docs/internals/common/phase_clock.md#deferred-barrier
+  //: `__syncthreads` books the release, not the arrival -- see docs/specs/measurement/stamps.md
   __device__ __forceinline__ void lap(int ph) {
     if constexpr (Gated) {
       for (int k = denseref::ops::once(on); k > 0; --k) lap_lead(ph);

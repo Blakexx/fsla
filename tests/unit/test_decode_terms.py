@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""DECODE'S TOUCHED SET AS THE STEP ENUMERATES IT (docs/internals/decode/decode_kernel.md#terms, #exact), mirrored on the host: the
+"""DECODE'S TOUCHED SET AS THE STEP ENUMERATES IT (docs/specs/kernels/decode.md, #exact), mirrored on the host: the
 D + 1 terms over the storage levels -- the write term `prod W` and read term `t`'s `prod_{k < t-1} (U & W) x (U & ~W)_{t-1} x
 prod_{k > t-1} U` -- cover the union of the write side's and the read heads' leaf supports EXACTLY ONCE, at the atom grain
 (an inner level's 16-digit runs) with each atom's live leaves; and a unit's split by `ceil(2^32 / n)` is exact over the
@@ -100,7 +100,7 @@ def test_the_terms_cover_the_union_of_supports_exactly_once(seed):
 
 def test_a_unit_split_by_its_inverse_is_exact_over_the_contract():
     """`q (n - 1) < 2^32` holds at every split the step makes: the innermost's `q` under 2^28 with n <= 16 runs, an outer
-    split's under the product of the levels outside it with n <= 256 (docs/internals/decode/decode_kernel.md#exact)."""
+    split's under the product of the levels outside it with n <= 256 (docs/specs/kernels/decode.md)."""
     for n in [1, 2, 3, 5, 7, 15, 16, 17, 100, 255, 256]:
         bound = (1 << 28) if n <= 16 else (1 << 24)
         for q in [0, 1, n - 1, n, n + 1, bound - 1, bound - 2, bound // 2 + 1, *random.Random(n).sample(range(bound), 200)]:
@@ -139,7 +139,7 @@ def _divide(n: int, div: tuple[int, int, int]) -> int:
 
 def test_a_ticket_split_by_the_hosts_divisor_is_exact_below_2_31():
     """The visit's write head, sequence and head are split from its ticket by the host's divisors
-    (docs/internals/decode/decode.md#decodeparams): exact for every numerator under 2^31, every divisor the queue allows."""
+    (docs/specs/kernels/decode.md): exact for every numerator under 2^31, every divisor the queue allows."""
     rng = random.Random(7)
     top = (1 << 31) - 1
     for d in [1, 2, 3, 5, 7, 16, 63, 64, 65, 255, 1000, 4095, 65537, (1 << 29) - 1, *rng.sample(range(2, 1 << 29), 40)]:

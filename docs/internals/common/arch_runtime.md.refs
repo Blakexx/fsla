@@ -1,6 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "913ba49e5ac3", "reviewed": true, "sha256": "b6c72322593594c1", "target": "csrc/fsla/src/common/arch_runtime.cu::check_arch_table"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/environment.md"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/planner.md"}
-{"pinned_at": "913ba49e5ac3", "reviewed": true, "sha256": "0e55f44b4bcedadb", "target": "docs/internals/common/select.md#card-of"}
-{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "tests/unit/test_closed_world_arch_gate.py"}

@@ -1,13 +1,13 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Decode's step's work function (fsla.decode_step; docs/internals/decode/decode_floor.md): a cell's facts to the step's
+"""Decode's step's work function (fsla.decode_step; docs/specs/kernels/decode.md): a cell's facts to the step's
 bytes by side, as decode_ring's counters measured each unit's (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json, its measured section) by the
 PIECES ring at d_v 64 on the split page (3,168 bytes), at the L2 FETCH GRAIN the cell states (`l2_fetch_grain`, the
 fact decode's descriptor reads from the grain in force, fsla.l2_fetch_grain; the device's own 64 bytes where the cell
 states none): the device's 64-byte grain, or 32 bytes, the caller's opt-in (fsla.set_l2_fetch_grain). A STREAM is one
 write head of one sequence (`B x H`).
 
-The side a leaf falls on follows the state's level order (docs/internals/state.md#level-order) at the alternating routing:
+The side a leaf falls on follows the state's level order (docs/specs/state/format.md) at the alternating routing:
 the write side sparse on level A with `k_w` live digits, every read head sparse on level B with `k_r`, each dense on the
 other level. A is dense for the `G` read heads and B for the write side alone, the fewest outermost and a tie kept in the
 declared order: B is innermost at G = 1 (the written leaves fill whole atoms, the read-only leaves are scattered) and A

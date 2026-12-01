@@ -1,4 +1,4 @@
-"""THE CONTRACT REGISTRY'S GRAPH TARGETS (docs/internals/hardware/registry.md): the registry's files, and for each kernel the `Facts` header generated from the
+"""THE CONTRACT REGISTRY'S GRAPH TARGETS (docs/specs/platform/contract.md): the registry's files, and for each kernel the `Facts` header generated from the
 shared device table and the kernel's schema, its contract and the contract as the matchers' tools read it."""
 
 load("@rules_cc//cc:defs.bzl", "cc_library")

@@ -195,7 +195,7 @@ Two prohibitions, both of which have cost this project time:
 A pair is (a) or (b), and where one comparison carries both, those are separate assertions with separate
 preconditions. The decode step is the live example: its STATE is class (a) — the write positions partition the leaves,
 so a written leaf's bytes are a function of its old bytes and the token alone — while its `y` is class (b), each head's
-partials added in arrival order ([`internals/decode/decode.md#determinism`](internals/decode/decode.md#determinism)).
+partials added in arrival order ([`internals/decode/decode.md#determinism`](specs/kernels/decode.md)).
 
 ## The build-shape gates
 
@@ -239,7 +239,7 @@ A document nothing checks is a document that drifts. These run in the gate (`baz
   of the mirrored source. `bazel run //:docrefs -- move OLD NEW` re-pins the citations of a moved target, its
   functions and sections included. `BUILD.bazel`'s `docrefs` target is this tree's configuration -- the package roots a dotted name
   resolves under, the mirror rules (a page under `docs/internals/` mirrors the source at its stem under
-  `csrc/fsla/src/`, `docs/internals/fsla_api.md` the `csrc/fsla/fsla_api.cpp`, one under `docs/internals/tools/` the tool under
+  `csrc/fsla/src/`, `docs/specs/build/stable-abi.md` the `csrc/fsla/fsla_api.cpp`, one under `docs/internals/tools/` the tool under
   `tools/`), and the pinned data a `data:` citation resolves in
   ([`measurement.md`](measurement.md#the-data)). Under the mirror rules the checker also holds the mirror's shape: every C++
   source file has its page (a `.cu` and its `.cuh` share one), and a page names only identifiers the tree carries (or declares
@@ -259,12 +259,12 @@ The engine's host steps are host-only, so their battery is too.
 per-sequence scratch: one build a key `(descriptor, BH, device)`, no sharing between two live sequences, the weakness itself (a dropped
 sequence drops its buffers), the refusal of a second scratch for one state, and the TRANSIENTS-ONLY discipline (the build runs against a
 state that raises on any attribute read). The step's capture property (no host read of a device value, no allocation a step) is stated in
-[`internals/engine/decode_step.md#capturable`](internals/engine/decode_step.md#capturable); the capture itself is owed a test on the GPU tier.
+[`internals/engine/decode_step.md#capturable`](specs/interface/engine.md); the capture itself is owed a test on the GPU tier.
 
 **`tests/unit/test_facts_rules.py`** holds the RULE layer: every rule fed plain values and asserted on its
 decision. The
 run table is derived over all eight liveness bytes against every row of
-[`internals/engine/rules.md#run-table`](internals/engine/rules.md#run-table), whose row lines are matched against the
+[`internals/engine/rules.md#run-table`](specs/interface/engine.md), whose row lines are matched against the
 rule. It must pass under `CUDA_VISIBLE_DEVICES=""`, and it asserts that the battery never resolved the compiled
 extension.
 

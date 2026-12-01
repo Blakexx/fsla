@@ -1,9 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "e794486e985f", "reviewed": true, "sha256": "", "target": "bazel/gates.py"}
-{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arm_switch.cuh"}
-{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "c3311d5851cba890", "target": "csrc/fsla/src/common/arm_switch.cuh::FSLA_DEFINE_ARM_SET"}
-{"pinned_at": "682e8f6e3c7c", "reviewed": true, "sha256": "224c9a9ccb6709e3", "target": "csrc/fsla/src/common/arm_switch.cuh::arm_switch"}
-{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "18e55f8d86e67b26", "target": "csrc/fsla/src/common/arm_switch.cuh::offending_field"}
-{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "2cdab0d33b32afc1", "target": "docs/ratification.md#arm-switch"}
-{"pinned_at": "d3d24b1ea3ba", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_switch.py"}
-{"pinned_at": "682e8f6e3c7c", "reviewed": true, "sha256": "c90229efd7d3b0b1", "target": "tools/lint/drift_guards.py::rule_host_dispatch_is_arm_switch"}

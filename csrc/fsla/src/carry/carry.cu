@@ -1,5 +1,5 @@
 // THE CARRY -- hand CUDA: a CTA a (box, write head, batch), launched dependent on the planning launch, from a zero state. Design of record:
-// docs/internals/carry/carry.md. Gate: `tests/oracle/test_carry_vs_oracle.py` (`num` and `den` against the fp64 inter term, the device tier).
+// docs/specs/kernels/carry.md. Gate: `tests/oracle/test_carry_vs_oracle.py` (`num` and `den` against the fp64 inter term, the device tier).
 //
 // The op's host half: every operand checked and every form the kernel does not build refused by name before any launch, then the planning launch, the
 // carry's arguments from the call's shape, the dependent launch. The device half is carry_kernel.cuh.
@@ -25,7 +25,7 @@ namespace detail {
 constexpr int kDepth = 2;
 
 //: THE CARRY: the launch's edges (the stamped variant's) around the CTA at depth 2 -- see
-//: docs/internals/carry/carry.md#kernel
+//: docs/specs/kernels/carry.md
 template <class Bt>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
@@ -40,7 +40,7 @@ namespace host {
 
 //: THE CALL'S 32-BIT PLACES: a token's value row (`(b T + t) H_w + h`), its tile place in a side's rows (`(b H + h) ceil(T / 64) 64 + t`, a line of a
 //: level's plane at most 16 times it) and its head-major scale's place (`(b H + h) T + t`) are under 2^32 -- see
-//: docs/internals/carry/carry.md#refusals
+//: docs/specs/kernels/carry.md
 constexpr std::int64_t kRows = std::int64_t{1} << 32;
 
 void check_on(const Tensor& t, Dtype dtype, int device, const char* name) {

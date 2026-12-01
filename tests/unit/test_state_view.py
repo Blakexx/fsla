@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A STATE'S VIEW OVER A RANGE OF BATCH-HEADS, on the host (docs/internals/state.md#view).
+"""A STATE'S VIEW OVER A RANGE OF BATCH-HEADS, on the host (docs/specs/interface/segments.md).
 
 The layer runs a call's head blocks on views of the caller's state (docs/specs/interface/segments.md): a block is whole sequences
 or a range of one sequence's write heads, so its rows of the batch-major plane are one contiguous run, and a view shares

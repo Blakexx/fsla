@@ -1,9 +1,9 @@
 {"python": "3.11"}
+{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "docs/README.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/bringup.md"}
 {"pinned_at": "a2a4b48d4e1a", "reviewed": true, "sha256": "", "target": "docs/build-graph.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/build.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/internals/README.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/provenance.md"}

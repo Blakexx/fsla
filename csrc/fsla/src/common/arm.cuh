@@ -1,4 +1,4 @@
-// csrc/fsla/src/common/arm.cuh -- an arm's key and constants, any family's, torch-free; see docs/internals/common/arm.md
+// csrc/fsla/src/common/arm.cuh -- an arm's key and constants, any family's, torch-free; see docs/specs/interface/descriptors.md
 #pragma once
 
 namespace fsla {

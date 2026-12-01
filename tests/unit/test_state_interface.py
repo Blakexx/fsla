@@ -4,7 +4,7 @@
 
 `fsla.FSLAState` is the interface a caller and the ops hold; `fsla.dense_state(routing, batch=, write_heads=, d_v=,
 device=)` constructs the one implementation, `fsla._state.DenseState`, its format fixed and its plane zeroed there
-(docs/internals/state.md#interface).
+(docs/specs/state/format.md).
 """
 from __future__ import annotations
 

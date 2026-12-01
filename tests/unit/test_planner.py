@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PLANNER ON ENVIRONMENTS THAT ARE NOT THIS MACHINE'S (`csrc/fsla/src/common/plan/planner.h`, `decode_launch.h`, docs/internals/common/plan/planner.md):
+"""THE PLANNER ON ENVIRONMENTS THAT ARE NOT THIS MACHINE'S (`csrc/fsla/src/common/plan/planner.h`, `decode_launch.h`, docs/specs/interface/descriptors.md):
 `plan_tool` is the library's own planner on device facts and a call given by hand, with no GPU. A device in the contract's ranges plans; one
 outside it is refused naming the facts, as is a call outside it; the launch function maps a call's `d_v` into its arm's; the call's stored level order is the launch's."""
 from __future__ import annotations

@@ -4,7 +4,7 @@
 """THE REGISTRY'S OUTPUTS, written for the graph's actions. For a KERNEL (`--kernel`): `plan/<kernel>/facts.h` (the kernel's `Facts` class and reader, from the shared
 device table and the kernel's schema), `plan/<kernel>/contract.h` (its contract, its owed contexts and its `Kernel` definition, as the run time holds them) and the
 contract as the matchers' tool reads it (`--contexts`). And `common/hardware.cuh`, the architectures the device parts state as the kernels read them (`--arch-header`).
-Docs: docs/internals/hardware/registry.md.
+Docs: docs/specs/platform/contract.md.
 """
 from __future__ import annotations
 

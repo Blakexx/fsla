@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE STAMPED VARIANT (docs/internals/common/trace.md): the library kernels' launch edges compiled in by `--//:stamped` alone, the
+"""THE STAMPED VARIANT (docs/specs/measurement/stamps.md): the library kernels' launch edges compiled in by `--//:stamped` alone, the
 clock gate that holds the shipped build to no clock read but the clock instrument's and the stamped variant to both clocks in each
 stamped kernel (`bazel/clock_gate.py`), and the perf-cell run's stamped half (`tools/perf_run.py`): a stamped launch placed at the
 profiled launch of its function and ordinal, its twin the two binaries' medians. No device: the gate reads listings written here, and

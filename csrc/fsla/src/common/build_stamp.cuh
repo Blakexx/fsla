@@ -1,4 +1,4 @@
-// the extension's freshness fact -- see docs/internals/common/build_stamp.md
+// the extension's freshness fact -- see docs/specs/build/device-stamp.md
 #pragma once
 
 #include <cstdint>

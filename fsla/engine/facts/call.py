@@ -5,8 +5,8 @@
 The rules fold VALUES -- that is what makes them testable with no device present --
 so something has to read those values off the objects a caller actually holds. This
 is that adapter and nothing else: it finds the facts and decides nothing of its own
-(docs/internals/engine/engine.md). The prefill's other refusals are made when its descriptor is
-(docs/internals/hardware/registry.md#the-owed-folder).
+(docs/specs/interface/engine.md). The prefill's other refusals are made when its descriptor is
+(docs/specs/platform/contract.md).
 """
 from __future__ import annotations
 

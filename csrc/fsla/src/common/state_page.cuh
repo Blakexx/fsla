@@ -1,7 +1,7 @@
 #pragma once
 
 // THE STATE PAGE: 16 leaves as [16 x DV hi s16][16 x DV lo u8][16 x DV/32 exponent s8][16 mass fp32].
-// See docs/internals/common/state_page.md
+// See docs/specs/state/page.md
 
 #include <cuda_runtime.h>
 
@@ -11,7 +11,7 @@
 
 namespace fsla::state_page {
 
-//: The page's byte geometry: a leaf-channel is the s24 `hi << 8 | lo` at its group's exponent. -- see docs/internals/common/state_page.md#geometry
+//: The page's byte geometry: a leaf-channel is the s24 `hi << 8 | lo` at its group's exponent. -- see docs/specs/state/page.md
 template <int DV>
 struct Blocks {
   static constexpr int kRows = 16;
@@ -24,14 +24,14 @@ struct Blocks {
   static_assert(DV % 32 == 0, "a channel group is 32 channels");
 };
 
-//: The s24 mantissa's bound and the smallest group exponent. -- see docs/internals/common/state_page.md#codec
+//: The s24 mantissa's bound and the smallest group exponent. -- see docs/specs/state/page.md
 constexpr int kMantissaMax = (1 << 23) - 1;
 constexpr int kExpMin = -126;
 
 //: `2^e` for `kExpMin <= e <= 127`, as the float's exponent field.
 __device__ __forceinline__ float pow2(int e) { return __int_as_float((e + 127) << 23); }
 
-//: The exponent a group stores at, from its largest magnitude: `frexp`'s exponent less 23, from the float's field. -- see docs/internals/common/state_page.md#codec
+//: The exponent a group stores at, from its largest magnitude: `frexp`'s exponent less 23, from the float's field. -- see docs/specs/state/page.md
 __device__ __forceinline__ int group_exponent(float amax) {
   return amax == 0.0f ? 0 : max((__float_as_int(amax) >> 23) - 149, kExpMin);
 }
@@ -42,7 +42,7 @@ __device__ __forceinline__ int mantissa(float v, int e) {
   return min(max(m, -kMantissaMax), kMantissaMax);
 }
 
-//: A lane's word `i` of its eight channels' planes. -- see docs/internals/common/state_page.md#lane-eight
+//: A lane's word `i` of its eight channels' planes. -- see docs/specs/state/page.md
 __device__ __forceinline__ uint32_t word(const uint4& v, int i) {
   return i == 0 ? v.x : (i == 1 ? v.y : (i == 2 ? v.z : v.w));
 }

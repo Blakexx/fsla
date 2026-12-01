@@ -4,7 +4,7 @@
   "facts": {
     "levels": {
       "value": 3,
-      "declared_by": "docs/internals/decode/decode.md#kmaxlevels-2: kMaxLevels, the hierarchy depths the step's per-level arrays hold; this part is depth 3"
+      "declared_by": "docs/specs/kernels/decode.md: kMaxLevels, the hierarchy depths the step's per-level arrays hold; this part is depth 3"
     },
     "width_bits_1": {
       "value": {
@@ -36,21 +36,21 @@
         "lo": 1,
         "hi": 3
       },
-      "declared_by": "docs/internals/state.md#level-order: position 1 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+      "declared_by": "docs/specs/state/format.md: position 1 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
     "stored_level_2": {
       "value": {
         "lo": 1,
         "hi": 3
       },
-      "declared_by": "docs/internals/state.md#level-order: position 2 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+      "declared_by": "docs/specs/state/format.md: position 2 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
     "stored_level_3": {
       "value": {
         "lo": 1,
         "hi": 3
       },
-      "declared_by": "docs/internals/state.md#level-order: position 3 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
+      "declared_by": "docs/specs/state/format.md: position 3 of a depth-3 state holds one of its 3 declared levels (the order a permutation, fsla/_state.py StateFormat)"
     },
     "stored_level_4": {
       "value": 0,

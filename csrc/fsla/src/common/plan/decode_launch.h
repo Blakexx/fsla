@@ -1,6 +1,6 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
-// DECODE'S LAUNCH FUNCTION (docs/internals/common/plan/decode_launch.md): the arm to launch and its
+// DECODE'S LAUNCH FUNCTION (docs/specs/kernels/decode.md): the arm to launch and its
 // arguments, from a descriptor; the arm half is evaluable over ranges, the args half is not.
 #pragma once
 
@@ -49,7 +49,7 @@ struct DecodeArgs {
 };
 
 //: THE LAUNCH'S LAYOUT, a function of the call's facts: the `leaves` and `atoms` a write head's state holds and the
-//: digits of every level together, `total_rows` -- see docs/internals/common/plan/decode_launch.md
+//: digits of every level together, `total_rows` -- see docs/specs/kernels/decode.md
 struct DecodeLayout {
   std::int64_t leaves;
   std::int64_t atoms;
@@ -65,7 +65,7 @@ struct DecodeLaunch {
 inline constexpr std::size_t kMaxDecodeArms = 64;
 
 //: THE WALK'S REGISTERS A THREAD, from which the CTA's threads follow on a card's register file
-//: -- see docs/internals/decode/decode.md#decode-threads
+//: -- see docs/specs/kernels/decode.md
 inline constexpr int kDecodeRegsPerThread = 128;
 
 //: THE CTA'S THREADS from a register file of `regs_per_sm`: the one function of the device's fact (`decode_args`) and of a build's
@@ -79,7 +79,7 @@ inline constexpr int kDecodeArmWidths[] = {32, 64};
 
 inline constexpr int kDecodeLevelsUpto[] = {1, 2, 3, 4};
 
-//: the read heads a write head the arms are compiled at: the carry's set (Blake, 2026-11-27) -- see docs/internals/decode/decode.md#arms
+//: the read heads a write head the arms are compiled at: the carry's set (Blake, 2026-11-27) -- see docs/specs/kernels/decode.md
 inline constexpr int kDecodeGroups[] = {1, 2, 4, 8};
 
 using DecodeReach = Reach<DecodeArm, kMaxDecodeArms>;
@@ -102,7 +102,7 @@ constexpr void decode_levels(DecodeReach& r, const DecodeDescriptor& d, int d_v)
   ladder(decode::Reader::levels(d), 1, kDecodeLevelsUpto, 4, hole, leaf);
 }
 
-//: THE ARM HALF, a decision tree on Truth, exact over ranges (docs/internals/common/plan/rules.md#exact)
+//: THE ARM HALF, a decision tree on Truth, exact over ranges (docs/specs/interface/descriptors.md)
 constexpr DecodeReach decode_reach(const DecodeDescriptor& d) {
   DecodeReach r;
   const auto hole = [&] { r.hole(); };
@@ -171,7 +171,7 @@ constexpr int decode_lane_groups(int d_v) { return 32 / decode_leaf_lanes(d_v); 
 //: wave's CTAs beyond one a head, at most a visit for every position's atoms a visit's warps hold at once (its warps
 //: times the arm's lane groups, `decode_lane_groups`) of a head's `atoms` -- on one wave of the declared residency,
 //: at most a CTA a visit; `forced` (a gate's CTA count, at least 1) replaces the wave, -1 leaves it -- see
-//: docs/internals/decode/decode.md#the-split-policy
+//: docs/specs/kernels/decode.md
 struct DecodeGrid {
   int ctas;
   int visits;

@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The entmax forward's work function (`factor_forward_kernel`, csrc/fsla/src/entmax/factor.cu; docs/internals/entmax/factor.md): a
+"""The entmax forward's work function (`factor_forward_kernel`, csrc/fsla/src/entmax/factor.cu; docs/specs/kernels/entmax.md): a
 layer cell's facts to one launch of the alpha-entmax threshold solve, the launch the cell's plan issues (entmax_plan.py: its
 launches of this kernel agree, else the cell is refused).
 

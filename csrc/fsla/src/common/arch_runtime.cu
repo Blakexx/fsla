@@ -1,4 +1,4 @@
-// the runtime half of the closed-world arch rule (R4): docs/internals/common/arch_runtime.md
+// the runtime half of the closed-world arch rule (R4): docs/specs/kernels/families.md
 
 #include "common/torch_seam.cuh"
 #include <cuda_runtime.h>
@@ -10,7 +10,7 @@
 
 namespace fsla {
 
-//: the current device's card admitted (`common/select.cu`) -- see docs/internals/common/arch_runtime.md#check-arch-table
+//: the current device's card admitted (`common/select.cu`) -- see docs/specs/kernels/families.md
 void check_arch_table() { (void)current_card(); }
 
 }  // namespace fsla

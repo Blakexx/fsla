@@ -3,7 +3,7 @@
 A kernel declares its arm family in a `.bzl` beside it: the arm's key (`<FAMILY>_KEY`, the fields that make one
 instantiation) and its kernel and declarations. The arms are either literal rows (`arms`, with each field's domain, in canonical order: a
 family with per-arm units needs them at load time) or a rows file (`arms_file`) a host tool wrote, the arm list `arms_gen` evaluates
-the family's launch function's arm half into over the contract (docs/internals/common/plan/arms_gen.md). `arm_family` makes, for that one list:
+the family's launch function's arm half into over the contract (docs/specs/interface/descriptors.md). `arm_family` makes, for that one list:
 
 - one translation unit per arm and per BUILT architecture (`<name>_arm_<i>_sm_<arch>`) when the family has per-arm units
   (`unit`), whose source is the family's arm header and one `<NAME>_ARM_DEFINE(i, key...)` under the arm's own selection
@@ -141,7 +141,7 @@ arm_declarations = rule(
         "rows": attr.label(mandatory = True, allow_single_file = True, doc = "the family's rows file"),
         "kernel": attr.string(mandatory = True, doc = "the arm's kernel pattern (`cuda.bzl`'s `kernel_pattern`), `@field@` standing for a template argument the emitter fills"),
         "declarations": attr.string_list(doc = "the family's declarations (`arm_declaration`), each as JSON"),
-        "stamped_declarations": attr.string_list(doc = "the stamped variant's declarations in place of the shipped ones of the same rule, arms and architecture (docs/internals/common/trace.md#the-sass-gate), each as JSON"),
+        "stamped_declarations": attr.string_list(doc = "the stamped variant's declarations in place of the shipped ones of the same rule, arms and architecture (docs/specs/measurement/stamps.md), each as JSON"),
         "stamped_flag": attr.label(default = "//:stamped", providers = [BuildSettingInfo]),
         "spellings": attr.string(doc = "the spelling of each key field whose template argument is a type, JSON: `{field: [the type's name for value 0, for value 1, ...]}`"),
         "archs_flag": attr.label(default = "//:archs", providers = [BuildSettingInfo]),

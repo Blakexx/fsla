@@ -19,7 +19,7 @@ filegroup(
 )
 
 #: THE ARCHITECTURES' HEADER, `common/hardware.cuh`, generated from the registry's device parts (`hardware/parts/device`) and checked in nowhere
-#: (docs/internals/common/hardware.md); it does not depend on the build's parameters
+#: (docs/specs/platform/hardware-facts.md); it does not depend on the build's parameters
 genrule(
     name = "hardware_header",
     srcs = ["//hardware:registry"],
@@ -90,7 +90,7 @@ cc_library(
 
 #: THE STAMPED VARIANT'S SWITCH (`--//:stamped`, the root package's flag): every unit compiles with `FSLA_STAMPED` 1 or 0, which
 #: `common/trace.h` turns into the library kernels' launch edges or into nothing, and warpline's in-kernel and host headers they
-#: are written with (docs/internals/common/trace.md)
+#: are written with (docs/specs/measurement/stamps.md)
 cc_library(
     name = "trace_switch",
     defines = select({
@@ -127,25 +127,25 @@ cuda_unit(
 #: the planning launch's findings: the work function's 64-bit counts (`carry_product`'s leaves, the binomial's trials), the one text the host's search shares,
 #: two at two levels, up to eight at three and four; and the writers' spin on the search's flag, a load read in its own trip by construction
 _CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
-_CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/internals/carry_plan/carry_plan_kernel.md#sass)"
-_CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/internals/carry_plan/carry_plan_kernel.md#flag)"
+_CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/specs/kernels/planning-launch.md)"
+_CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/specs/kernels/planning-launch.md)"
 
-#: THE CARRY'S FINDINGS, its design's (docs/internals/carry/carry.md), on the composed CTA: the folds' issue loops'
+#: THE CARRY'S FINDINGS, its design's (docs/specs/kernels/carry.md), on the composed CTA: the folds' issue loops'
 #: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
 #: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
 _CARRY_KERNEL = "^void fsla::carry::detail::carry_cta_kernel<"
-_CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/internals/carry/carry_fold.md#steps)"
-_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/internals/carry/carry_kernel.md)"
-#: the producer's findings, each its design's (docs/internals/produce/produce.md#sass): a CTA's item by two divisions once (its tile, sequence and
+_CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/specs/kernels/carry-readout.md)"
+_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/specs/kernels/carry.md)"
+#: the producer's findings, each its design's (docs/specs/kernels/producer.md): a CTA's item by two divisions once (its tile, sequence and
 #: write head); a level-side's plane addressed in 64 bits (a head's and a tile's products once a job: the planes the plan admits pass 2^31 bytes);
 #: a tied read head's copy reading back the lane's own stored words and the tickets' counts once a launch (the loads in and behind a trip); the
 #: joins of a lane's own stores once a job (quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last
 #: tokens)
 _PRODUCE_KERNEL = "^void fsla::produce::detail::produce_kernel<"
-_PRODUCE_ITEM = "a CTA's item, once: its tile, sequence and write head by two divisions of its index (docs/internals/produce/produce.md#cta)"
-_PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes; the stamped build one more, its launch edges' (docs/internals/produce/produce.md#sass)"
-_PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line words, one round trip a tied head a job, and the tickets read the counts once a launch (docs/internals/produce/produce.md#format)"
-_PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/internals/produce/produce.md#sass)"
+_PRODUCE_ITEM = "a CTA's item, once: its tile, sequence and write head by two divisions of its index (docs/specs/kernels/producer.md)"
+_PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes; the stamped build one more, its launch edges' (docs/specs/kernels/producer.md)"
+_PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line words, one round trip a tied head a job, and the tickets read the counts once a launch (docs/specs/kernels/producer.md)"
+_PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/specs/kernels/producer.md)"
 
 cuda_unit(
     name = "units",
@@ -200,7 +200,7 @@ cc_library(
 )
 
 #: THE ARM GENERATOR, one for every family: the family's matcher evaluated over the whole of its contract. It writes the rows file `arm_family` instantiates and
-#: the selection record, and FAILS the build, naming the context, when a contract context reaches no arm (docs/internals/common/plan/arms_gen.md)
+#: the selection record, and FAILS the build, naming the context, when a contract context reaches no arm (docs/specs/interface/descriptors.md)
 cc_binary(
     name = "arms_gen",
     srcs = ["src/common/plan/arms_gen.cpp"],

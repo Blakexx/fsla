@@ -1,7 +1,7 @@
 #pragma once
 
 // THE T=1 DECODE STEP'S DEVICE CODE: a CTA's visits, each a write head's prologue (the stage, the lists, the terms), its
-// warps' walks and its finish, each component a method of one job -- see docs/internals/decode/decode_kernel.md#components
+// warps' walks and its finish, each component a method of one job -- see docs/specs/kernels/decode.md
 
 #include <cuda_bf16.h>
 
@@ -103,7 +103,7 @@ struct Leaf {
 };
 
 //: THE LIST LENGTHS' INVERSES, `ceil(2^32 / n)`'s low word for every length a list holds (`2 <= n <= 256`; 0 below),
-//: made at compile time and read once a visit a term's level: the exact mixed radix's (docs/internals/decode/decode_kernel.md#exact)
+//: made at compile time and read once a visit a term's level: the exact mixed radix's (docs/specs/kernels/decode.md)
 struct Inverses {
   uint32_t m[(1 << plan::kCarryMaxWidthBits) + 1];
 };
@@ -133,7 +133,7 @@ struct Cursors;
 struct Ring;
 
 //: THE STEP at an arm `(DV, LEVELS, GROUP)` on the build `Bt`: its shape, its shared memory and its components --
-//: see docs/internals/decode/decode_kernel.md#components
+//: see docs/specs/kernels/decode.md
 template <class Bt, int DV, int LEVELS, int GROUP>
 struct Step {
   using Page = sp::Blocks<DV>;
@@ -179,7 +179,7 @@ struct Step {
   static_assert(kKinds * LEVELS <= kWarps, "a list a warp");
   static_assert(kTerms <= 32, "a term a lane");
 
-  //: THE SHARED MEMORY: the call's tables, then the rings in what the budget leaves -- see docs/internals/decode/decode_kernel.md#smem
+  //: THE SHARED MEMORY: the call's tables, then the rings in what the budget leaves -- see docs/specs/kernels/decode.md
   using Smem =
       SmemLayout<Bt, 1, Fixed<Amps, float, kSides * kRows>, Fixed<Masks, uint32_t, kSides * kWords>,
                  Fixed<Lists, uint8_t, kKinds * kRows>, Fixed<Value, float, DV>,
@@ -225,7 +225,7 @@ struct Step {
 
   //: THE CALL'S LEVEL GEOMETRY, once a kernel: each level's first mask word and each storage level's atom stride,
   //: computed and stored by every thread (the same words), so no thread's work is a branch -- see
-  //: docs/internals/decode/decode_kernel.md#geometry
+  //: docs/specs/kernels/decode.md
   __device__ __forceinline__ void geometry() const {
     int words = 0;
 #pragma unroll
@@ -261,7 +261,7 @@ struct Step {
                 "a side's chunks of a level fit the CTA's warps");
 
   //: THE STAGE: the S sides' digits as fp32 amplitudes, a ballot of 32 a mask word, the value as fp32; warp `w` a chunk
-  //: of each level of side `2 r + w / 8`, unrolled, its loads all first -- see docs/internals/decode/decode_kernel.md#stage
+  //: of each level of side `2 r + w / 8`, unrolled, its loads all first -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void stage(int b, int hw) const {
     const int c = warp % kLevelChunks, d = 32 * c + lane;
     //: every load first, each inside its row (past it, the row's last): one round trip
@@ -334,7 +334,7 @@ struct Step {
 
   //: THE LISTS: a warp a list, a kind on a storage level -- an outer level's digits of the kind in order; the
   //: innermost level's 16-digit runs whose kind mask is not empty, a word each (the run's number above its 16-bit kind
-  //: mask), and whether every such run is full -- see docs/internals/decode/decode_kernel.md#lists
+  //: mask), and whether every such run is full -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void make_lists() const {
     if (warp >= kKinds * LEVELS) return;
     const int kind = warp / LEVELS, s = warp - kind * LEVELS;
@@ -379,7 +379,7 @@ struct Step {
 
   //: THE TERMS: the touched set as LEVELS + 1 disjoint products of the lists, a lane a term -- its lists, their
   //: lengths' inverses, its units, its first position and whether it is whole; its end, from its positions, into the
-  //: control words -- see docs/internals/decode/decode_kernel.md#terms
+  //: control words -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void make_terms() const {
     if (warp != 0) return;
     //: a lane past the terms computes and stores the last term's words, and counts nothing in the scan
@@ -425,7 +425,7 @@ struct Step {
   }
 
   //: unit `u` of term `t` RESOLVED, by exact mixed radix over the storage levels, the innermost fastest -- see
-  //: docs/internals/decode/decode_kernel.md#resolve
+  //: docs/specs/kernels/decode.md
   __device__ __forceinline__ Unit<GROUP> resolve(int t, uint32_t u, int head) const {
     const Term<LEVELS>& term = terms[t];
     Unit<GROUP> out;
@@ -477,7 +477,7 @@ struct Step {
 
   //: A BLOCK OF POSITIONS TAKEN from the head's word by the warp's first lane, its number in that lane's register and
   //: read a block later: the increment's limit keeps the assembler from aggregating it, whose broadcast would wait on
-  //: the round trip at once -- see docs/internals/decode/decode_kernel.md#claim
+  //: the round trip at once -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ int take(int* word, int held, bool live) const {
     return ops::atom_global_inc_if(word, 0x7fffffff, live && lane == 0, held);
   }
@@ -523,7 +523,7 @@ struct Step {
   }
 
   //: A UNIT'S COPIES ISSUED into a slot: a whole atom by every lane (a written page whole; a read atom's hi plane and
-  //: tail), or each lane group's next live leaf's pieces; and the slot's header -- see docs/internals/decode/decode_kernel.md#issue
+  //: tail), or each lane group's next live leaf's pieces; and the slot's header -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void issue(Cursor& c, uint32_t at) const {
     //: the modes as votes (the warp's branches); every lane of a unit stores its header entry, the same words
     if (__any_sync(0xffffffffu, c.whole)) {
@@ -577,7 +577,7 @@ struct Step {
     const uint8_t* const page = page_at(number);
     const uint32_t piece = at + k * kPiece;
     //: THE PIECE'S CHUNKS, unpredicated: lane `j` copies chunk `j` (hi) and `kLanes + j` (lo, exponents, masses), a
-    //: dead copy zero-filling its chunk of the piece -- see docs/internals/decode/decode_kernel.md#issue
+    //: dead copy zero-filling its chunk of the piece -- see docs/specs/kernels/decode.md
     ops::stage_tile_if(piece + 16 * j, page + Page::kHi + row * kHiLine + 16 * j, live);
     const uint8_t* const ex = page + Page::kExp + ((row * kExpLeaf) & ~15u);
     const uint8_t* const ms = page + Page::kMass + ((4 * row) & ~15);
@@ -620,7 +620,7 @@ struct Step {
 
   //: A LEAF WRITTEN, THEN READ: the deposit `S + w [v, 1]` re-rounded to its group's exponent (four lanes a group),
   //: stored from registers into its page where `live`, then read by every head from the stored value (update first,
-  //: then read) -- see docs/internals/decode/decode.md#update-then-read
+  //: then read) -- see docs/specs/kernels/decode.md
   template <class Weight>
   __device__ __forceinline__ void write_leaf(const Leaf& s, uint8_t* page, int row, bool live,
                                              float w, const Weight& r, Sums& acc) const {
@@ -668,7 +668,7 @@ struct Step {
   }
 
   //: AN ITEM COMPUTED from its slot: a whole atom's sixteen leaves a lane group a trip, or each lane group's leaf --
-  //: see docs/internals/decode/decode_kernel.md#consume
+  //: see docs/specs/kernels/decode.md
   __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
     const uint32_t word = ops::load_shared_u32(at + kData);
     if (!__any_sync(0xffffffffu, (word & kPresent) != 0u)) return;
@@ -740,7 +740,7 @@ struct Step {
 
   //: THE WALK, a warp's own pipeline: take blocks of positions a block ahead, issue each item's copies into the warp's
   //: ring K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
-  //: sync -- no CTA barrier inside it -- see docs/internals/decode/decode_kernel.md#walk
+  //: sync -- no CTA barrier inside it -- see docs/specs/kernels/decode.md
   //: @barrier-free
   __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
     const uint32_t ring = ops::smem_addr(rings) + static_cast<uint32_t>(warp * K) * kSlot;
@@ -797,7 +797,7 @@ struct Step {
 
   //: THE FINISH: the warp's sums over its lane groups, a fold row a warp in the rings' bytes, the CTA's G (DV + 1)
   //: sums added into the head's `yacc` once a visit; the visit that completes the head writes its G outputs, zeroes
-  //: their sums and resets the head's words -- see docs/internals/decode/decode.md#queue-finish
+  //: their sums and resets the head's words -- see docs/specs/kernels/decode.md
   template <class Tracer>
   __device__ __forceinline__ void finish(int head, Sums& acc, const Tracer& tracer) const {
 #pragma unroll
@@ -832,7 +832,7 @@ struct Step {
     //: the head's first query head, `b H + hw G` (`H = H_w G`)
     const int q0 = head * GROUP;
     //: A HEAD OF ONE VISIT: the CTA's sums are the head's, so its outputs come from the fold's rows -- no sums in L2,
-    //: no join -- and only its claimed word is reset (docs/internals/decode/decode.md#queue-finish)
+    //: no join -- and only its claimed word is reset (docs/specs/kernels/decode.md)
     if (p.visits == 1) {
       tracer.phase(kPhaseOutputs);
 #pragma unroll
@@ -905,7 +905,7 @@ struct Step {
   }
 
   //: THE STEP'S VISITS, the kernel's body, `tracer` marking each part of a visit -- see
-  //: docs/internals/decode/decode_kernel.md#run
+  //: docs/specs/kernels/decode.md
   template <class Tracer>
   __device__ __forceinline__ void run(const Tracer& tracer) const {
     int32_t* const cursor = p.queue + 3 * p.bh_w;

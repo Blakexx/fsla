@@ -1,4 +1,4 @@
-// THE CARRY'S LISTING, its device code -- docs/internals/carry/carry_list.md
+// THE CARRY'S LISTING, its device code -- docs/specs/kernels/carry-supply.md
 #pragma once
 
 #include <cstdint>
@@ -13,7 +13,7 @@ namespace detail {
 
 namespace ops = ::denseref::ops;
 
-//: A (TILE, WINDOW) AS A WARP HOLDS IT, a lane a token word -- see docs/internals/carry/carry_list.md#listing
+//: A (TILE, WINDOW) AS A WARP HOLDS IT, a lane a token word -- see docs/specs/kernels/carry-supply.md
 struct Listing {
   std::uint32_t word;
   int before;
@@ -21,7 +21,7 @@ struct Listing {
   int total;
 };
 
-//: THE LISTING OF A WINDOW from a lane's word of it (the tile's range words ANDed) -- see docs/internals/carry/carry_list.md#listing
+//: THE LISTING OF A WINDOW from a lane's word of it (the tile's range words ANDed) -- see docs/specs/kernels/carry-supply.md
 template <int WORDS>
 __device__ __forceinline__ Listing listing_of(std::uint32_t word) {
   static_assert(WORDS == ops::kBallotLanes, "a window's mask words are a warp's lanes");
@@ -35,7 +35,7 @@ constexpr int kWordTokens = 32;
 
 //: THE LISTING'S TOKENS OF RANK `from` TO `to` LAID at places `place + rank - from` of `list` (2 bytes a token: its token of the window and `high`),
 //: lane by lane in rank order: `rest` a lane's word left to lay and `rank` the rank of its next token, both carried from the span before; a trip a
-//: token of the lane with the most in the span -- see docs/internals/carry/carry_list.md#lay
+//: token of the lane with the most in the span -- see docs/specs/kernels/carry-supply.md
 __device__ __forceinline__ void lay(std::uint32_t& rest, int& rank, int from, int to, int place,
                                     std::uint32_t high, ops::SmemAddr list) {
   const int lane = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
