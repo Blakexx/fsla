@@ -225,7 +225,7 @@ def test_a_descriptor_leaving_a_fact_out_is_refused(tree):
 
 @pytest.mark.parametrize("edit, match", [
     (lambda p: p["facts"]["cc"].pop("documented_by"), "cites exactly one of"),
-    (lambda p: p["facts"]["cc"].update(measured_by="a lab row"), "cites exactly one of"),
+    (lambda p: p["facts"]["cc"].update(measured_by="a measured row"), "cites exactly one of"),
     (lambda p: p["facts"]["cc"].update(value="nine hundred"), "is an int"),
     (lambda p: p["facts"]["cc"].update(value={"lo": 9, "hi": 1}), "lo above hi"),
     (lambda p: p["facts"]["tensor"].update(value={"set": ["fp4"]}), "has no member"),

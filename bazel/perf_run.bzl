@@ -8,7 +8,7 @@ load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "warpline_root")
 
 #: A PERF-CELL RUN'S NEEDS (the measurements' rule, Blake 2026-11-29): the stamped run's launch edges and the twin's times need the
-#: lab's architecture with the device to itself, its profiled run the counters and the card's clock held by the worker too (the
+#: timing architecture with the device to itself, its profiled run the counters and the card's clock held by the worker too (the
 #: profiler leaves the clocks as they are) -- one session on one card, so one need set
 _PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters", "gpu_clock_lock"]
 
@@ -108,7 +108,7 @@ def perf_run(name, arm, cell, work = None, standard = False, timeout_s = 1800):
     whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
     `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
     of the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function
-    prices on its cell."""
+    prices on its cell. The calling package defines `:stamp` (`workspace_stamp`), the commit the sample names."""
     if standard and work:
         fail("perf_run %s: the standard counters stand in place of a work function's" % name)
     _perf_run(
@@ -117,7 +117,7 @@ def perf_run(name, arm, cell, work = None, standard = False, timeout_s = 1800):
         cell = cell,
         work = work,
         standard = standard,
-        stamp = "//measure/lab:stamp",
+        stamp = ":stamp",
         workspace = native.module_name(),
         tags = ["manual"],
         **device_routing(name + ".perf_run", _PERF_RUN_NEEDS, timeout_s)

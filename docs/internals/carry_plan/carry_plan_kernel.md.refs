@@ -10,9 +10,10 @@
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "b528a51fca46b194", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::sizes_of"}
 {"pinned_at": "1a0bd8079e74", "reviewed": true, "sha256": "df5f2070c8e96e4c", "target": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh::staged_at"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
-{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "264a0951a71ac785", "target": "docs/internals/carry_plan/carry_plan.md#writers"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "4825b64542532832", "target": "docs/internals/carry_plan/carry_plan.md#writers"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan_launch.md"}
 {"pinned_at": "734dfacbe7ff", "reviewed": true, "sha256": "b8355eda76f2ad37", "target": "docs/internals/common/atoms/barrier.md#dependent-launch"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "6a4333483d27c29d", "target": "docs/internals/common/atoms/barrier.md#grid-flag"}
@@ -20,5 +21,3 @@
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_plan.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "fc4f8a37e8c030cd", "target": "docs/internals/common/plan/carry_plan.md#flag"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
-{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "7ed83b20a7d380fd", "target": "docs/lab/carry_plan.md#attribution"}
-{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "3087d62806b0883c", "target": "docs/lab/carry_plan.md#prediction"}

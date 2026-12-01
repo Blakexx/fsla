@@ -11,15 +11,15 @@ import dev_config  # noqa: E402
 
 def test_scratch_is_stable_for_one_root(tmp_path, monkeypatch):
     monkeypatch.setattr(dev_config, "get", lambda key: str(tmp_path))
-    assert dev_config.scratch("lab") == dev_config.scratch("lab")
-    assert dev_config.scratch("lab").parent == dev_config.scratch("cubins").parent
+    assert dev_config.scratch("tool") == dev_config.scratch("tool")
+    assert dev_config.scratch("tool").parent == dev_config.scratch("cubins").parent
 
 
 def test_scratch_differs_for_two_roots(tmp_path, monkeypatch):
     monkeypatch.setattr(dev_config, "get", lambda key: str(tmp_path))
-    here = dev_config.scratch("lab")
+    here = dev_config.scratch("tool")
     monkeypatch.setattr(dev_config, "ROOT", Path("/somewhere/else/fsla"))
-    there = dev_config.scratch("lab")
+    there = dev_config.scratch("tool")
     assert here != there
     assert here.parent.parent == there.parent.parent == tmp_path
-    assert here.name == there.name == "lab"
+    assert here.name == there.name == "tool"

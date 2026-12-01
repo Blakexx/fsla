@@ -18,9 +18,9 @@ The table is `{"rules": [the rows], "checker": {the guidance}}`. Check 5, THE CH
 section, which is not a standard and carries no mechanism: it runs both ways against the rules of the pinned checker
 (`warpline.checker.manifest.rule_names` over the checker's base ledger): every rule has an entry
 keyed by its name, no entry names a rule the pin lacks, and every id an entry lists under `rules` (the standards rows it serves, none where
-no row states the rule) is a row. An entry carries `guidance` (fsla's one line: the atom or practice, the standards anchor, the lab page with
+no row states the rule) is a row. An entry carries `guidance` (fsla's one line: the atom or practice, the standards anchor, the record of
 the evidence; where fsla has nothing to add it says "nothing beyond the generic fix"), `triggers` (the regexes over new kernel source at which
-the edit hook injects it, `.claude/hooks/guidance.py`) and `rules`. The refusals of `tools/lab.py` print `guidance` after the checker's fix;
+the edit hook injects it, `.claude/hooks/guidance.py`) and `rules`. The library's SASS gate prints `guidance` after the checker's fix (its `note:`);
 a checker that is not on the path fails the lint, never reads as zero.
 
 Check 4, OWED ONLY SHRINKS, is the ratchet's: `--owed` prints each `owed` row's id as a finding and

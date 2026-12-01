@@ -15,11 +15,10 @@ tree carried when it began gating are a baseline that only shrinks.
 | `lint_standards.py` | unroll discipline (§6), the arm-TU torch include, the barrier-free regions (no CTA barrier between a file's `//: @barrier-free` and `//: @barrier-free-end`), the `docs/internals/` mirror contract's citations (anchors resolve, a hazard stub cites its own slug, no anchor twice; that every source has a page and a page names only identifiers the tree carries is `//:docrefs`'s), the flock spelling, the supported matrix, the vendored pin, the comment-density mandate, repository portability |
 | `unit_lints.py` + `.clang-tidy`, `clang-tidy-device.yaml` | the pinned clang-tidy (fsla-devtools' `pins/clang_tidy_pin.json`) on every unit the library links, for each built architecture: `.clang-tidy` on the host units (every finding fails), `clang-tidy-device.yaml` on the device units through clang's CUDA front end (dead stores, unused parameters, redundant expressions); and the host units' `-Wall -Wextra -Wunused` front-end compile. A finding in the unit's own package fails, and so does any compiler error -- a unit the compiler cannot parse is a unit no lint read ([below](#unit-lints)) |
 | `unused_instantiations.py` | every `__global__` function template must demangle-match a kernel the library's static manifests name (the census's, `bazel test //csrc/fsla:unused_instantiations`). `__device__` templates are found, counted and explicitly NOT checked: the manifests hold entry functions only, and a wrapped-once helper has no standalone symbol |
-| `lab_consumed.py` | every experiment of `measure/lab/experiments/` measures one thing and compiles no kernel's own header outside `common/` (`tools/lab_headers.py`; the part harnesses that remain are the lint's `PART_HARNESSES` debt, which only shrinks) and is named, as a whole word, by a tracked file outside `docs/`, its own source and pages, the experiments' directory and the lab package's build file (a build file, tool, test or data file: KERNEL_STANDARDS section 26 item 2); one only the docs cite is evidence, and its source, page and target go with each citation pointing at its stored record (`bazel test //:lab_consumed`) |
 | `run_ruff_e3.sh` | pycodestyle's blank-line family. It keeps its own invocation because ruff preview-gates that family, and turning preview on in `pyproject.toml` would gate every other family's preview rules too |
 | `readability_spacing.py` | a function or kernel body of forty lines or more with ZERO blank lines in it, and a run of blank lines in `csrc` (Python's own two-line convention is ruff's `E303` territory). The rule asks for segmentation and does not say where |
 | `python -m fsla_devtools.mirror --check` | every tracked path is under a `ships` entry of `.github/declarations.json`, so a new file is never left undeclared (the tool is fsla-devtools', linked into the venvs; its README describes the declarations and the tripwire) |
-| `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; `measure/lab/` is exempt (an experiment may measure wide steps); its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
+| `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
 | `rules_table.py` | every rule of the constitution and the standards has a row in [`docs/rules.json`](../../rules.json) naming its mechanism, and every enforcer a row names resolves ([below](#rules-table)) |
 | `learnings.py` | every row of [`LEARNINGS.md`](../LEARNINGS.md) names, as `path::text`, a mechanism the tree holds: a row that names none, a file that is gone or a string its file no longer contains fails the gate |
 | `clang-format` (root `.clang-format`) | the formatting floor, including `MaxEmptyLinesToKeep: 1` and `SeparateDefinitionBlocks: Always` — the formatter's half of the readability rule above |
@@ -88,21 +87,21 @@ site states more than one rule.
    ledger): a rule with no entry, an entry whose key is a rule the pin does not have,
    and an id an entry lists under `rules` that is no row. The section is the checker's own map to fsla's mechanism, not a standard:
    an entry is keyed by the checker rule's name and carries `guidance`, one line -- the atom or
-   practice, the standards anchor, the lab page with the evidence, or "nothing beyond the generic fix" where fsla has nothing to
+   practice, the standards anchor, the record of the evidence, or "nothing beyond the generic fix" where fsla has nothing to
    add -- `triggers`, regexes over kernel source (a list, empty where no source text shows the rule), and `rules`, the ids of the
    standards rows it serves (a list, empty where no row states the rule); it holds no mechanism, enforcer or coverage, so it claims
-   no enforcement, and a row's `enforcer` names `tools/lab.py::check` only where that check holds the rule. The lint needs the
-   checker on its path (`//:rules_table` carries `@warpline` as data) and fails without it. `tools/lab.py` hands each entry's guidance to the checker
-   as its notes, so a refusal prints the finding, the checker's fix, then `note: <guidance>`
-   ([`lab.md`](lab.md#hazards)); the edit hook [below](#action-hooks) injects it.
+   no enforcement, and a row's `enforcer` names the library's SASS gate only where that gate holds the rule. The lint needs the
+   checker on its path (`//:rules_table` carries `@warpline` as data) and fails without it. The library's SASS gate hands each entry's
+   guidance to the checker as its notes, so a refusal prints the finding, the checker's fix, then `note: <guidance>`
+   ([`sass_gate.md`](sass_gate.md#checker)); the edit hook [below](#action-hooks) injects it.
 
 A resolving enforcer is not proof that it checks the rule: the table names the check a person opened and saw check the rule,
 and `coverage` says what it leaves unchecked. A NEW RULE lands with its mechanism and never as `owed`. The fixtures are
 `tools/lint/fixtures/rules_table/`: a small tree (two documents, a table, build files) that passes, and twenty edits of its
 table, each failing one check with its own message, the last seven for the `checker` section (a rule with no entry, an entry naming a rule
 the pin lacks, an entry listing an id that is no row, an entry with no guidance, an entry with a key it does not carry, a trigger that is no regex,
-a table with no section); its tree holds a manifest with one listed and one unlisted action hook. `tests/unit/test_lab_guidance.py` covers the lab's
-note and the hook.
+a table with no section); its tree holds a manifest with one listed and one unlisted action hook. `tests/unit/test_guidance_hook.py` covers
+the hook.
 
 <a id="action-hooks"></a>
 ## The agent files: action hooks and their dispatcher
@@ -116,7 +115,7 @@ session, runs only checkouts under the dev config's `workspace.hook_roots` (a cl
 returns the first refusal; the install is [`dev.md`](dev.md#action-hooks), and a hook holds only where it is installed.
 Four exist, each with its patterns and its override in its own docstring: `no_polling.py` (KERNEL_STANDARDS §14),
 `no_verify.py` (`#no-verify`), `graph_only.py` (`KERNEL_STANDARDS#s14-graph`: the toolchain is the graph's, so a toolchain or install command typed by hand is refused, and the refusal names the graph target that does the step; a `git worktree add` or `remove` typed by hand is refused the same way, naming the worktree tool, which keeps the machine's cap on live worktrees (Blake, 2026-11-27); a cargo build typed by hand (the NativeLink fork's, which builds outside Bazel) is refused naming fsla-devtools' `bazel --heavy -C <dir> -- cargo ...`, which runs it inside the build's slice, because heavy non-Bazel work ran outside the build's memory bound; `tests/unit/test_graph_only.py`) and `guidance.py`, which is advisory and never refuses: on an Edit, MultiEdit or Write of a kernel
-source (`csrc/**/*.cu*`, `measure/lab/**/*.cu*`) it injects the `guidance` of each entry of the `checker` section of `docs/rules.json` whose
+source (`csrc/**/*.cu*`) it injects the `guidance` of each entry of the `checker` section of `docs/rules.json` whose
 `triggers` match the edit's new text (a branch around a tensor step, a new shared store, a collective), and says nothing of an edit
 that matches none. `portable_claude.py` gates them like every file under `.claude/` ([above](#portable-agent-files)).
 
@@ -216,8 +215,7 @@ KERNEL": the card's facts reach a kernel as constants of its build, every quanti
 at compile time, and a kernel's shared memory is declared only through `SmemLayout`, whose sizes are expressions and
 never numbers ([`../common/smem_layout.md`](../common/smem_layout.md)). Their scope is `csrc/fsla/src/**/*.cu` and `*.cuh`
 and the planner's headers `csrc/fsla/src/common/plan/*.h` (the planner is where the window and a CTA's leaves are
-written, and a rule's own definition is no unexplained number either); not `measure/lab/` (an experiment is where a form is
-tried before it is a kernel), not the host tools `plan_tool.cpp` and `arms_gen.cpp`. Comments are blanked before any
+written, and a rule's own definition is no unexplained number either); not the host tools `plan_tool.cpp` and `arms_gen.cpp`. Comments are blanked before any
 match, `//` and `/* */`. Each has its fixture pair `drift_facts_bad.cuh` / `drift_facts_ok.cuh` and its tests in
 `tests/unit/test_drift_facts_rules.py`; each has a `gate` row of `docs/rules.json` at site `CONSTITUTION#r8`.
 

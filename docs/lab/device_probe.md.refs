@@ -1,4 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "46f2e391c1aa41af", "target": "docs/internals/hardware/registry.md#probe"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "measure/lab/experiments/device_probe.cu"}

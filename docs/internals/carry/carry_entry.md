@@ -2,7 +2,7 @@
 
 THE CARRY AS THE PLANNING LAUNCH'S DEPENDENT: its arguments, its prologue as the design states it, each role's head (its registers, the wait for the plan's
 grid, the plan's read) and the dependent launch. ITS BODY IS THE CARRY'S CTA ([`carry_kernel.md`](carry_kernel.md#the-cta): `carry_cta` passes `roles`
-each role's whole body); the lab's [`carry_plan`](../../lab/carry_plan.md) gives it a body of its own that checks the plan it read, so the planning
+each role's whole body); the lab's `data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json` gives it a body of its own that checks the plan it read, so the planning
 launch's cost behind the carry's prologue is measured apart from the carry's work.
 
 ## <a id="args"></a>The arguments
@@ -24,7 +24,7 @@ down to 64: [the supply's registers](carry_supply.md#registers)), then `griddepc
 ([`dependency_wait`](../common/atoms/barrier.md#dependent-launch)), then the plan's record read (`read_plan`: the box and both tiles).
 EVERYTHING ELSE THE DESIGN'S CTA DOES READS THE PLAN: the box's state load at entry (the box's shape is the plan's), the tiles' lists (the range words
 and the tiles are the plan's). So the prologue the search can hide behind is the barriers and the
-registers alone, predicted a few hundred cycles against the search's measured 5.4 to 17.5 us ([`../../lab/carry_plan.md`](../../lab/carry_plan.md)):
+registers alone, predicted a few hundred cycles against the search's measured 5.4 to 17.5 us (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`):
 THE SEARCH IS PREDICTED NOT TO HIDE. The ruling owes this check ("the built carry's prologue measured against the search; if the search does not hide,
 the cost is re-examined"); it is reported, not decided here.
 

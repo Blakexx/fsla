@@ -99,18 +99,18 @@ HANDOFFS = {
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
     "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",
     "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's `repos`)",
-    "FSLA_WARPLINE_PYTHON": "the directory that holds the `warpline` package (the reader of the lab's traced rows), "
-                            "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `lab_run` and gate action, "
-                            "bazel/lab.bzl's validation action)",
+    "FSLA_WARPLINE_PYTHON": "the directory that holds the `warpline` package (its checker and the reader of a stamped run's records), "
+                            "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `checker_run`, "
+                            "a perf-cell row's action)",
     "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package (`//:library_stamped`), "
                             "which a perf-cell row's action hands its runs (bazel/perf_run.bzl's `perf_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
             "`bazel` past it)",
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
                            "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
-                           "`ratify_run`, `lab_run`, a check's or a tier's `repos`: the CPU tier)",
+                           "`ratify_run`, `checker_run`, a check's or a tier's `repos`: the CPU tier)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
-                 "a stored record (bazel/defs.bzl's `lab_run`, a check's or a tier's `repos`; measure/data.py)",
+                 "a stored record (bazel/defs.bzl's `checker_run`, a check's or a tier's `repos`; measure/data.py)",
 }
 
 
@@ -159,8 +159,8 @@ def cuda_home() -> str:
 
 
 def warpline_python() -> str | None:
-    """The directory that holds the `warpline` package, which reads the lab's traced rows: the pinned module's
-    (`@warpline//:warpline`), which `bazel run //tools:lab` hands in (`FSLA_WARPLINE_PYTHON`) and a test tier carries as
+    """The directory that holds the `warpline` package, its checker and the reader of a stamped run's records: the pinned module's
+    (`@warpline//:warpline`), which a `checker_run` target hands in (`FSLA_WARPLINE_PYTHON`) and a test tier carries as
     data, where it is the module's directory of the tier's runfiles. None where the process has none (a run outside Bazel: the binary writes the records, and nothing there reads them)."""
     found = os.environ.get("FSLA_WARPLINE_PYTHON")
     if not found and os.environ.get("TEST_SRCDIR"):

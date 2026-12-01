@@ -1,8 +1,8 @@
 {"python": "3.11"}
 {"pinned_at": "876a1f476c12", "reviewed": true, "sha256": "", "target": "docs/CONSTITUTION.md"}
 {"pinned_at": "876a1f476c12", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "d87c0ccdf36d59ce", "target": "docs/api.md#tile-major"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "9325756b78c4e7d9", "target": "docs/api.md#tile-major"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "3b33baa1c90fbe1f", "target": "docs/internals/state.md#dense-state"}
 {"pinned_at": "946f82a2294a", "reviewed": true, "sha256": "", "target": "fsla/routing/quant.py"}
 {"pinned_at": "40aa31904b2d", "reviewed": true, "sha256": "a0e751e09e940628", "target": "fsla/routing/quant.py::AMP_LEVELS"}

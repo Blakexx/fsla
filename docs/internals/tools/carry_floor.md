@@ -39,7 +39,7 @@ runs each read digit's step on both boxes' images into ONE accumulator, and drai
   sum of two measurements.
 Both store an image of the state once a window (`data:records/fsla/measure/lab/state_image.run/20261112T024635Z-cfc3f940/output.json`), which the readout
 warpgroup reads. The pair is priced at 64 channels and for sides sparse on different levels alone: nothing else was
-measured by the labs this tool reads; where the sides are sparse on the same levels the image is laid along a
+measured by the records this tool reads; where the sides are sparse on the same levels the image is laid along a
 sparse digit's dense digits (`carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`) measures it), and this tool has no term
 for it.
 
@@ -88,7 +88,7 @@ WHAT IT SHOWS. A token's cost is bytes moved and steps run, a (token, box) each;
   PARTIAL DOES NOT BEAT FLASHATTENTION'S FLOOR: square boxes are 1,604 to 2,033 against 2,049, which is parity,
   and parity is a loss. Seven tenths of it is the output's sum, 58 partials a token.
 - THE PAIR'S ONE LINE BEATS IT: with an f16 line 925 to 1,303, between 0.45 and 0.64 of FlashAttention's floor;
-  with an fp32 line 1,204 to 1,582, between 0.59 and 0.77. Its terms are each a lab's whole measurement -- the
+  with an fp32 line 1,204 to 1,582, between 0.59 and 0.77. Its terms are each a record's whole measurement -- the
   pair's readout, panel and f16 drain 349 to 633, the state's image 138, the fold's operands 345 to 438 and its
   steps 80. THESE ARE ROLES MEASURED APART AND SUMMED; the low end's 8 producer warps
   and 4 drain warps do not fit the SM's register file beside two fold warpgroups and a readout warpgroup, and

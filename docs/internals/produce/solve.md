@@ -2,11 +2,11 @@
 
 `csrc/fsla/src/produce/solve.cuh` turns a level row's logits into its threshold and its scale. The row is the producer's
 job's `wgmma` accumulators. The activation is entmax 1.5, entmax 2 or softmax. Two callers share the one body: the
-producer's CTA ([`produce.md#solve`](produce.md#solve)), which runs it in each level job's epilogue, and the lab's
-[`entmax_solve`](../../lab/entmax_solve.md), whose producer arms run the same functions so its cycles are the
+producer's CTA ([`produce.md#solve`](produce.md#solve)), which runs it in each level job's epilogue, and the deleted experiment of
+`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`, whose producer arms run the same functions so its cycles are the
 producer's. The method is a free axis (the owner's ruling of 2026-11-28: any method, picked by measured speed, held to
 the producer's accuracy class against the fp64 oracle). The form here is the climb's pick, BINS 16 JUMP
-([`entmax_solve.md#climb-measured`](../../lab/entmax_solve.md#climb-measured)).
+(`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`).
 
 SYMBOLS. A ROW is one token's level-side logits. It lies across the four lanes of a quad, `V` values a lane, so a
 thread holds two rows (`acc(j, v)` is row `j`'s value `v`, column `column(v, t)`, in `wgmma`'s accumulator layout).
@@ -50,9 +50,9 @@ SCALE is the level's max, the row's max's level: `tau^2 / 4` and `-tau`.
 Each pass's closed form lands on the far side of it, and the side tests alternate around it forever. So a row also
 settles where the bound is that close. At entmax 1.5 that is `|4 f| <= 1e-4` (the bound within 2.5e-5 of `tau*`, a
 misplaced level under 2e-10). At entmax 2 it is `|f| <= 1e-6 n` (within 1e-6, a misplaced level under 1e-6, inside
-`tests/oracle/tolerances.py`'s ENTMAX_VALUES clause). The lab's TIE kind is a random row whose greatest non-member sits
+`tests/oracle/tolerances.py`'s ENTMAX_VALUES clause). The experiment's TIE kind is a random row whose greatest non-member sits
 at its fp64 threshold. It is the fixture that stalls without the stop: the desk counts its rows that reach the cap
-with the stop removed ([`entmax_solve.md#the-producer`](../../lab/entmax_solve.md#the-producer)).
+with the stop removed (`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`).
 
 <a id="softmax"></a>
 ## The softmax

@@ -298,7 +298,7 @@ def cmd_check(a) -> int:
     scratch = Path(dev_config.get("host.scratch"))
     scratch.mkdir(parents=True, exist_ok=True)
     row(os.access(scratch, os.W_OK), f"host.scratch writable: {scratch}")
-    row(True, f"this checkout's scratch: {dev_config.scratch('lab').parent}")
+    row(True, f"this checkout's scratch: {dev_config.scratch('cubins').parent}")
     #: the host agent (fsla-devtools' `agent`, `host.agent_dir`): every lock is its; it answers
     #: (started where none does), what it offers, its installed root copy (fsla-devtools' README.md#the-host-agent)
     from fsla_devtools import agent

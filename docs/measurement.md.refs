@@ -1,17 +1,13 @@
 {"python": "3.11"}
 {"pinned_at": "41db5dbcb26e", "reviewed": true, "sha256": "c362f5b49bb39a47", "target": "docs/CONSTITUTION.md#r8"}
-{"pinned_at": "d20161af3fd2", "reviewed": true, "sha256": "dedb54cec8b3a52e", "target": "docs/KERNEL_STANDARDS.md#cards"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "77d79292490f119e", "target": "docs/KERNEL_STANDARDS.md#cards"}
 {"pinned_at": "b53676095c58", "reviewed": true, "sha256": "49756e013939902e", "target": "docs/build-graph.md#stamp"}
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "9ef7bb01015ca930", "target": "docs/build.md#kernel-identity"}
-{"pinned_at": "4405470868a4", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
-{"pinned_at": "ad670ccf7893", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "acf6aa20732e", "reviewed": true, "sha256": "9e27e02b2bf45d53", "target": "docs/internals/tools/lab.md#rows"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "4f02bcd0614ccbc3", "target": "docs/internals/tools/lab.md#timed"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "8783e23cb894aff5", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
-{"pinned_at": "f3237f5d9c61", "reviewed": true, "sha256": "1e001c0f1aeff1c5", "target": "docs/measurement.md#a-commit"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "e2329a720fe743b0", "target": "docs/measurement.md#a-commit"}
 {"pinned_at": "369148dcc02f", "reviewed": true, "sha256": "0ec665aa7c54ce8e", "target": "docs/measurement.md#bundles"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "22a2512c0e0f39ee", "target": "docs/measurement.md#preconditions"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "c41e111a8368127d", "target": "docs/measurement.md#preconditions"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "e7dfd69b9f6b", "reviewed": true, "sha256": "", "target": "measure"}
 {"pinned_at": "31958c975d8a", "reviewed": true, "sha256": "", "target": "measure/cells"}

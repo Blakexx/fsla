@@ -7,8 +7,8 @@ true only of the current implementation, it belongs in
 [`docs/internals/`](../internals/README.md) — the per-source-file mirror, which
 carries the reasons attached to a *line*. If it is the record of who measured
 what on which day, it belongs in the measurement record
-([`docs/measurement.md`](../measurement.md)) or the lab's results. Each document here
-states a decision and its argument, with citations back to the test, the lab record,
+([`docs/measurement.md`](../measurement.md)) or the stored records. Each document here
+states a decision and its argument, with citations back to the test, the stored record,
 or the source line, so that a future reader can **re-derive** rather than trust.
 
 Everything here is falsifiable. Where the record is genuinely uncertain, the

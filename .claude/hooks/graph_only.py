@@ -8,7 +8,7 @@ word, by name or by a path ending in one; and `git worktree add|remove`, which t
 --heavy` (heavy non-Bazel work ran outside the build's memory bound; the NativeLink fork builds outside Bazel). A word
 inside a quoted string, a heredoc body or an argument (`git log | grep nvcc`,
 `echo "nvcc is a compiler"`) is text, not a command, and a `bazel` command passes whatever its arguments (`bazel run
-//measure/lab:x.lab -- sass`). The refusal names the target that does it. Override: `GRAPH_OVERRIDE="<why>"` in the command.
+//tools:sass_bodies -- nvcc`). The refusal names the target that does it. Override: `GRAPH_OVERRIDE="<why>"` in the command.
 Fired by the repo's dispatcher (`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/lint.md#action-hooks."""
 import json
 import re
@@ -19,15 +19,14 @@ HEREDOC = re.compile(r"<<-?\s*(['\"]?)(\w+)\1[^\n]*\n.*?\n\s*\2(?=\s|$)", re.S)
 OVERRIDE = re.compile(r"\bGRAPH_OVERRIDE=\S")
 #: a toolchain command word and the graph target that runs it
 TOOLS = {
-    "nvcc": "`bazel run //:library` (the shipped build; `--//:archs=<arch>` for one architecture) or, for an experiment, "
-            "`bazel build //measure/lab:<name>` (its row: `bazel build //measure/lab:<name>.store`)",
-    "ptxas": "`bazel run //measure/lab:<name>.lab -- sass` or `bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text)",
-    "cuobjdump": "`bazel run //measure/lab:<name>.lab -- sass [REGEX] [--full]`, `bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
+    "nvcc": "`bazel run //:library` (the shipped build; `--//:archs=<arch>` for one architecture)",
+    "ptxas": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text)",
+    "cuobjdump": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
                  "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
-    "nvdisasm": "`bazel run //measure/lab:<name>.lab -- sass [REGEX] [--full]`, `bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
+    "nvdisasm": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
                  "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
-    "ncu": "`bazel build //measure/lab:<name>.counters.store --//measure/lab:metrics=M` (a lab row, a device action)",
-    "nsys": "`bazel build //measure/lab:<name>.store` (a lab row, a device action) or `bazel build //measure:session_entmax` (a declared timing)",
+    "ncu": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row: its profiled run, a device action)",
+    "nsys": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row, a device action) or `bazel build //measure:session_entmax` (a declared timing)",
     "compute-sanitizer": "`bazel test //tests:sanitizer` (the sanitizer lane, which passes the pinned toolkit's own)",
     "cmake": "`bazel run //:library` (the graph builds the extension)",
     "make": "`bazel run //:library` (the graph builds the extension)",

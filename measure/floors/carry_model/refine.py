@@ -220,7 +220,7 @@ def mask_rows(cell):
                      "binding": cu["binding"], "window_cycles": cyc, "supply_busy_4warps": sup / (4 * cyc)} | forms[mask]
         if mask == "per_level":
             out["plan"] = {k: out[mask][k] for k in ("box", "fold_tile", "read_tile", "us", "binding")} | forms["plan"]
-    #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, docs/lab/carry_plan.md): the search on both paths (mask_forms'
+    #: THE PLAN FORM'S CALL OVER NO PASS'S where the search does not hide (measured, data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json): the search on both paths (mask_forms'
     #: `search_us` and `carry_search_us`), so the per-level carry and mask_forms' plan launch and pass against the no-pass carry
     plan = out["plan"]
     out["plan_over_no_pass_us"] = plan["us"] + plan["launch_us"] + plan["after_search_us"] - out["no_pass"]["us"]

@@ -23,8 +23,8 @@ graph's environment interpreter, its arguments after `--`.
   assembler check outside the graph's own rules reads through `dev_config.cuda_home()`; init fetches none and `check` holds
   the graph's nvcc to the pin.
 - The developer's pinned tools (`DEV_TOOLS`: Nsight Systems), each where it is missing or does not report its pin's version
-  (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which the lab's rows and its
-  `ledger` are handed.
+  (fsla-devtools' `fsla_devtools.pinned.ensure`); Nsight Compute is the graph's (`@nsight_compute`), which a perf-cell row's profiled
+  run is handed.
 - The Windows System32 mount under WSL.
 - The action-hook dispatcher, on a machine that has `~/.claude` ([below](#action-hooks)).
 
@@ -95,7 +95,7 @@ worktree's venv (`venv-<name>`) is left beside it; a worktree made again under t
 `//:dev_env` that `//:worktree` runs, as any venv that tool wrote.
 
 **The measurements store** (`store.root`, a checkout of the data repository, fsla-results, which `init` names: the
-sibling `fsla-results`; read, and checked, by the commands that store -- the lab's `run` and `counters` -- never by
+sibling `fsla-results`; read, and checked, by the commands that store -- a row's store step -- never by
 `check`, which reads only what every developer needs) is data, which nothing imports; its code is fsla-devtools' (`fsla_devtools.results`), which
 `init` links into each checkout's own venv (it names the environment's site-packages as a plain path, which reads none
 of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own pin's devtools, and `dev-env` links

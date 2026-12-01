@@ -19,9 +19,8 @@ git_override(
     remote = "https://github.com/Blakexx/fsla-devtools.git",
 )
 
-#: WARPLINE'S MODULE: the header `warpline/stamp.cuh` the lab's `lab.cuh` includes (`@warpline//:stamp`, a dependency of each
-#: experiment's compile in bazel/lab.bzl), the checker (`warpline.checker`, `@warpline//:checker`) the experiments'
-#: validation action runs for every hazard a rule computes -- at the public commit this tree is tested with, the one pin
+#: WARPLINE'S MODULE: the header `warpline/stamp.cuh` the library's stamped variant includes (`@warpline//:stamp`), the checker
+#: (`warpline.checker`, `@warpline//:checker`) the library's SASS gate runs for every hazard a rule computes -- at the public commit this tree is tested with, the one pin
 bazel_dep(name = "warpline", version = "0.1.0")
 git_override(
     module_name = "warpline",
@@ -59,7 +58,7 @@ environment.pinned(
     pin = "@fsla_devtools//pins:clang_tidy_pin.json",
 )
 #: THE KERNEL PROFILER, the pinned Nsight Compute: the CLI of its target directory and the files it runs with, an input of
-#: the lab's counted rows (bazel/lab.bzl), so a box profiles with the graph's own and never a machine's install
+#: a perf-cell row's profiled run (bazel/perf_run.bzl), so a box profiles with the graph's own and never a machine's install
 environment.pinned(
     name = "nsight_compute",
     build_file = "//bazel:nsight_compute.BUILD",
@@ -75,7 +74,7 @@ environment.cuda_toolkit(
     pin = "@fsla_devtools//pins:cuda_toolkit_pin.json",
 )
 #: THE DATA, at ONE commit of the data repository (fsla-results): every record a doc cites (`data:records/fsla/measure/lab/...`) and a tool
-#: reads (the lab's pages, the rates) is the file at this pin, fixed content by the archive's digest
+#: reads (the rates, a kernel's stored runs) is the file at this pin, fixed content by the archive's digest
 environment.data(
     name = "fsla_data",
     commit = "643cf4d06456a231dec19cb737b87fc45f066ee0",

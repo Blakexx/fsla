@@ -12,12 +12,6 @@ load(":unit/fixtures/fixture_arms.bzl", "FIXTURE_ROWS")
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
 package(default_visibility = ["//:__pkg__"])
 
-#: THE LAB'S UNIT TESTS: the lab's and the dev config's, which `:lab` runs and `:cpu` leaves out
-LAB_TESTS = [
-    "unit/test_dev_config*.py",
-    "unit/test_lab_*.py",
-]
-
 #: THE ORACLE'S DIFF SIDES and what they import, which the sides' bundle carries (`//measure:side_bundle`)
 filegroup(
     name = "oracle_sides",
@@ -210,7 +204,7 @@ pytest_tier(
         ":sass_gate_probe",
     ],
     marks = "not cuda",
-    #: the pinned data (MODULE.bazel's `environment.data`): the H100 lab records the rates and the floor model's rates file are checked against
+    #: the pinned data (MODULE.bazel's `environment.data`): the H100 records the rates and the floor model's rates file are checked against
     repos = {
         "@fsla_data//:records": "FSLA_DATA",
         #: fsla-devtools' shared pins (the toolkit pin tests/unit/test_cuda_toolkit_pin.py reads, the action environment's
@@ -221,32 +215,7 @@ pytest_tier(
         "@host_toolchain//:binaries": "FSLA_HOST_TOOLCHAIN",
     },
     shard_count = 4,
-    tests = ["tests/" + f for f in glob(
-        ["unit/test_*.py"],
-        exclude = LAB_TESTS,
-    )],
-)
-
-#: THE LAB'S UNIT TESTS, which the gate runs (`//:gate`): the lab's, the dev config's and the measurement declaration's rows of the CPU tier, on their
-#: own, with the checker from `@warpline` (the module this tree pins) on their path, never a machine's. The lane's
-#: `:cpu` leaves them out, so each test is in one tier
-pytest_tier(
-    name = "lab",
-    size = "large",
-    data = [
-        "//:library",
-        "//:tree",
-        #: warpline's hardware facts: the card's rates the perf-cell run's floor reads by default (`tools/perf_run.py`'s `RATES`), and the architectures
-        #: the registry's device parts read
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-        "@warpline//:shared",
-        "@warpline//:checker",
-        "@warpline//:recorder",
-    ],
-    marks = "not cuda",
-    repos = {"@fsla_data//:records": "FSLA_DATA"},
-    tests = ["tests/" + f for f in glob(LAB_TESTS)],
+    tests = ["tests/" + f for f in glob(["unit/test_*.py"])],
 )
 
 pytest_tier(
@@ -304,7 +273,6 @@ test_suite(
     tests = [
         ":cpu",
         ":integration",
-        ":lab",
         ":oracle",
         ":unit_cuda",
     ],

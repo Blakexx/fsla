@@ -1,7 +1,7 @@
 """THE TREE'S TOOLS AS THE GRAPH'S INPUTS: the pins and records the graph's repositories read, and the generators its
 actions run."""
 
-load("//bazel:defs.bzl", "lab_run", "tool_run", "tree_part")
+load("//bazel:defs.bzl", "checker_run", "tool_run", "tree_part")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -19,14 +19,6 @@ filegroup(
 #: this package's part of the tree the checks read
 tree_part()
 
-#: THE LAB, a run target of its own: it hands the tool the directory of warpline's Python package, which
-#: `tools/lab_trace.py` reads the traced rows with and the lab's checks read the code with (`FSLA_WARPLINE_PYTHON`). The experiments are
-#: targets of the graph (`//measure/lab`, bazel/lab.bzl): the lab builds the one it reads, and compiles nothing itself
-lab_run(
-    name = "lab",
-    library = "@warpline//:warpline",
-)
-
 #: what a perf-cell row's runs read of the tools, in the tree its action lays out (bazel/perf_run.bzl's `perf_run`): the runner, the
 #: functions' names it places launches by and the dev config's reader
 filegroup(
@@ -38,47 +30,10 @@ filegroup(
     ],
 )
 
-#: what the lab's graph actions read (bazel/lab.bzl): the lab's checks and the modules they import, never the rest of the tools
-filegroup(
-    name = "lab_sources",
-    srcs = [
-        "checked.py",
-        "lab.py",
-        "lab_headers.py",
-        "lab_verified.py",
-        "perf_run.py",
-        "pipe_counters.py",
-        "region_ledger.py",
-    ],
-)
-
-#: what the lab's driver imports and reads in a lab row's actions (bazel/lab.bzl's rows): its modules, the traced rows' reader,
-#: the dev config's reader (the handoffs), the registry the device's architecture is read by, the records' key and the
-#: rules' notes a refusal prints
-filegroup(
-    name = "lab_row_sources",
-    srcs = [
-        "dev_config.py",
-        "lab_trace.py",
-        ":lab_sources",
-        "//:docs/rules.json",
-        "//hardware:registry",
-        "//measure:lab_data",
-    ],
-)
-
-#: what a row's record action reads to tell a COMPOSED kernel and a component's PART HARNESS (`tools/lab.py`'s `composed` and
-#: `components`, KERNEL_STANDARDS #stepped): the library's sources an experiment includes, the lab's own headers it includes them
-#: through and the kernels' budget files
-filegroup(
-    name = "lab_composed",
-    srcs = ["//csrc/fsla:sources", "//measure/lab:harness_sources"] + glob(["budgets/*.json"]),
-)
-
 #: THE TOOLS THAT READ COMPILED CODE THROUGH WARPLINE (`tools/checked.py`, the seam): each a run target handed the directory of
-#: warpline's package, its readers, model and flow, as the lab is (`FSLA_WARPLINE_PYTHON`): the register life ranges, the region
+#: warpline's package, its readers, model and flow (`FSLA_WARPLINE_PYTHON`): the register life ranges, the region
 #: ledger, the codegen-equivalence hashes
-[lab_run(
+[checker_run(
     name = name,
     library = "@warpline//:checker",
     tool = "tools/%s.py" % name,

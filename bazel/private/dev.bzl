@@ -1,5 +1,5 @@
 """THE CHECKOUT'S RUN TARGETS: a tools/dev.py command (`dev_run`) and a tool that reads compiled code through
-warpline or the lab's records (`lab_run`)."""
+warpline (`checker_run`)."""
 
 load("@bazel_skylib//lib:shell.bzl", "shell")
 load("@fsla_devtools//bazel:defs.bzl", _environment = "environment", _venv_line = "venv_line")
@@ -45,71 +45,47 @@ dev_run = rule(
     doc = "A tools/dev.py command run by `bazel run` in the checkout (docs/build-graph.md#use): its arguments follow `--`.",
 )
 
-_LAB_RUN = """\
+_CHECKER_RUN = """\
 #!/bin/bash
-# a tool that reads compiled code through warpline or the lab's records, as a run target (bazel/defs.bzl's lab_run): {tool} in the checkout, on the
-# checkout's own venv, handed the pinned data's root (`FSLA_DATA`, measure/data.py), the directory that holds the `warpline` package (the checker, and
-# the library that reads the traced rows), and for an experiment's run target the directory its build lies in and the workspace's
-# stamp, each by its resolved path (the runfiles' links do not outlive the run)
+# a tool that reads compiled code through warpline, as a run target (bazel/defs.bzl's checker_run): {tool} in the checkout, on the
+# checkout's own venv, handed the pinned data's root (`FSLA_DATA`, measure/data.py) and the directory that holds the `warpline`
+# package (its checker), each by its resolved path (the runfiles' links do not outlive the run)
 set -euo pipefail
 checkout="${{BUILD_WORKSPACE_DIRECTORY:?run through bazel run}}"
 data="$(dirname "$(readlink -f {data})")"
-{package}{built}{toolchain}venv="$(git -C "$checkout" config --get fsla.venv || true)"
+{package}{toolchain}venv="$(git -C "$checkout" config --get fsla.venv || true)"
 if [ ! -x "$venv/bin/python" ]; then
   echo "$checkout has no venv of its own (git config fsla.venv)" >&2
   exit 1
 fi
 cd "$checkout"
 export FSLA_DATA="$data"
-{warpline}exec "$venv/bin/python" {tool} {experiment}"$@"
+{warpline}exec "$venv/bin/python" {tool} "$@"
 """
 
-def _lab_run_impl(ctx):
+def _checker_run_impl(ctx):
     package, files = warpline_root(ctx, ctx.attr.library)
-    experiment, built = "", ""
-    if ctx.attr.experiment:
-        name = ctx.attr.experiment.label.name
-        binary = [f for f in ctx.files.experiment if f.basename.startswith(name + ".") and "." not in f.basename[len(name) + 1:]]
-        if len(binary) != 1 or not ctx.file.stamp or not ctx.attr.workspace:
-            fail("%s: an experiment's run takes its target (`lab_experiment`, which builds `<name>.<arch>`), the stamp and its workspace" % ctx.label)
-        built = 'built="$(dirname "$(readlink -f %s)")"\nstamp="$(readlink -f %s)"\n' % (
-            shell.quote(binary[0].short_path),
-            shell.quote(ctx.file.stamp.short_path),
-        )
-        label = "@%s//%s:%s" % (ctx.attr.workspace, ctx.label.package, ctx.label.name)
-        experiment = '--built "$built" --stamp "$stamp" --label %s --ncu "$ncu" %s ' % (shell.quote(label), shell.quote(name))
-        built += 'ncu="$(readlink -f %s)"\n' % shell.quote(ctx.file._ncu.short_path)
-        files = files + ctx.files.experiment + [ctx.file.stamp, ctx.file._ncu] + ctx.files._ncu_files
     toolchain, toolchain_files = host_toolchain_export(ctx)
     files = files + toolchain_files
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
-    ctx.actions.write(script, _LAB_RUN.format(
+    ctx.actions.write(script, _CHECKER_RUN.format(
         toolchain = toolchain,
         tool = shell.quote(ctx.attr.tool),
         data = shell.quote(ctx.file.data.short_path),
         package = 'package="$(readlink -f %s)"\n' % shell.quote(package.short_path),
         warpline = 'export FSLA_WARPLINE_PYTHON="$(dirname "$(dirname "$package")")"\n',
-        built = built,
-        experiment = experiment,
     ), is_executable = True)
     return [DefaultInfo(executable = script, runfiles = ctx.runfiles(files = files + [ctx.file.data]))]
 
-lab_run = rule(
-    implementation = _lab_run_impl,
+checker_run = rule(
+    implementation = _checker_run_impl,
     executable = True,
     attrs = HOST_TOOLCHAIN_ATTRS | {
-        "library": attr.label(doc = "warpline's modules the tool reads (`@warpline//:recorder`, `@warpline//:checker`, or both: `@warpline//:warpline`)", mandatory = True),
+        "library": attr.label(doc = "warpline's modules the tool reads (`@warpline//:checker`)", mandatory = True),
         "data": attr.label(default = "@fsla_data//:root", allow_single_file = True, doc = "the pinned data, by its root's BUILD file (MODULE.bazel's `environment.data`)"),
-        "tool": attr.string(default = "tools/lab.py", doc = "the tree's tool that reads compiled code through the checker"),
-        "experiment": attr.label(doc = "an experiment's target (`lab_experiment`): its build, in the runfiles, is what the lab runs and reads"),
-        "stamp": attr.label(allow_single_file = True, doc = "the workspace's stamp (`workspace_stamp`), the commit an experiment's run is stored against"),
-        #: the profiler a reading command runs (`ledger`): the graph's pinned Nsight Compute, the one the rows profile with
-        "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = "exec"),
-        "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = "exec"),
-        "workspace": attr.string(doc = "the repository's module name (`native.module_name()`): an experiment's run stores its samples at `@<workspace>//<package>:<name>`, its own label"),
+        "tool": attr.string(mandatory = True, doc = "the tree's tool that reads compiled code through the checker"),
     },
-    doc = "The lab (`tools/lab.py`, or `tool`: another tree tool that reads compiled code through the checker) run by `bazel run` in the checkout, handed the " +
+    doc = "A tree tool that reads compiled code through warpline's checker, run by `bazel run` in the checkout, handed the " +
           "pinned data's root as `FSLA_DATA`, the directory of warpline's `warpline` package as `FSLA_WARPLINE_PYTHON` and " +
-          "the pinned toolchain's root (its `c++filt`) as `FSLA_HOST_TOOLCHAIN`; " +
-          "with `experiment`, the experiment's build and the stamp: its arguments follow `--`.",
+          "the pinned toolchain's root (its `c++filt`) as `FSLA_HOST_TOOLCHAIN`: its arguments follow `--`.",
 )

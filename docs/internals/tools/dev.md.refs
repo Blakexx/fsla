@@ -1,9 +1,9 @@
 {"python": "3.11"}
 {"pinned_at": "7b3f03b6a9d0", "reviewed": true, "sha256": "", "target": ".claude/hooks/graph_only.py"}
 {"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "", "target": ".claude/hooks/repo_hooks.py"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "ead06a59406428d1", "target": "docs/build-graph.md#front-door"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "d93d60586e71af79", "target": "docs/build-graph.md#front-door"}
 {"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "docs/internals/common/sm_clock.md"}
-{"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "e1195741e68167f9", "target": "docs/internals/tools/dev.md#action-hooks"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "936270a054f6222b", "target": "docs/internals/tools/dev.md#action-hooks"}
 {"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "docs/internals/tools/dev_config.md"}
 {"pinned_at": "12a42842b36e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/internals/tools/lint.md#action-hooks"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/setup.md#the-build-limit"}

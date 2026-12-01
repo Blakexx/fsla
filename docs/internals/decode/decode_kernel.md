@@ -33,7 +33,7 @@ missed, the price that was wrong is corrected in the price list and the miss is 
 | component | who, how often | trips at the reference cell | instructions (by class) | floor it is held to |
 |---|---|---|---|---|
 | `geometry` | every thread, once a kernel | `D` levels | ~10 a level: integer | none (once) |
-| `stage` | every warp, a visit | `ceil(S / 2) D` = 2 chunks a warp (a chunk of each level of its side, every one unrolled) | ~38 a chunk: 2 global loads (the digit, the scale), 1 float conversion by the float pipe (`IADD` + `FADD`), 2 `FMUL`, 1 shared store, 1 vote, 1 shared store by lane 0; the side's two views selected by the warp (half the CTA stages the write side, half a read head): 4 `LDC` of each view's fields by a computed address and the address 2, a view's offset 3 `IMAD` and the 64-bit add 2 (IADD3 + LEA.HI.X), the masks' and amplitudes' addresses and the chunk's predicates ~8; the value's channel once (~10) | latency: ONE global round trip a visit (every load issued before any is used): ~700 cycles, ~1,000 where the rows are read from DRAM, and the loads' issue |
+| `stage` | every warp, a visit | `ceil(S / 2) D` = 2 chunks a warp (a chunk of each level of its side, every one unrolled) | ~38 a chunk: 2 global loads (the digit, the scale), 1 float conversion by the float pipe (IADD + `FADD`), 2 `FMUL`, 1 shared store, 1 vote, 1 shared store by lane 0; the side's two views selected by the warp (half the CTA stages the write side, half a read head): 4 LDC of each view's fields by a computed address and the address 2, a view's offset 3 `IMAD` and the 64-bit add 2 (IADD3 + LEA.HI.X), the masks' and amplitudes' addresses and the chunk's predicates ~8; the value's channel once (~10) | latency: ONE global round trip a visit (every load issued before any is used): ~700 cycles, ~1,000 where the rows are read from DRAM, and the loads' issue |
 | `make_lists` | warp `w < 4 D`, a list each, a visit | an outer level's 8 chunks, unrolled (past `ceil(B_l / 32)` dropped); the inner level one pass | ~17 a chunk: `1 + G` shared loads, 2 logic for the kind, 1 for the prefix's mask, 1 bit test, 2 POPC, 2 adds (the place, the count), 1 shared store predicated in the instruction, the tail's compare and select 2, the addresses 3; NO vote (the chunk's word is every lane's); the inner pass ~27 (a run's word stored: its number above its kind mask) | latency: one shared round trip (the chunks' loads independent), ~100 cycles |
 | `make_terms` | warp 0, a lane a term, a visit | `D` levels a lane | ~8 a level: 1 shared load (the length), 1 constant load (its inverse, from the compile-time table; none for the outermost, which takes no split), 6 integer; the scan 5 x 3; the entry's stores by every lane (the lanes past the terms the last term's words) | latency: `D` dependent constant reads, ~150 cycles |
 | `open` + `resolve` | every lane, a position | 1 a position | the position's term: one shared load of the terms' ends (two at `D` 4), `kTerms` compares (the last the cursor's validity) and their select, ~8 with its vote; the term's words, 3 shared loads; the two mode votes 4; the unit's number and its hold ~5; `D - 1` exact splits of 3 integer each (`IMAD.HI`, `IMAD`, `IMAD`: the outermost level's digit is the quotient left); a level's list entry 1 shared load and 2 address; an outer level's `1 + G` amplitude loads and `FMUL`s, its row and stride ~4; the inner run's word unpacked to its number and its live leaves 2; the inner level's first row 2; the page's number in 32 bits ~2 (its address one 32-by-32 wide multiply at each use, `page_at`, in `issue` and `consume`): ~43 at `D` 2; and the terms' and the lists' shared-window bases, which the assembler forms each position inside the walk's loop (~6, [`../tools/budgets.md#prices`](../tools/budgets.md#prices)): ~49 | issue |
@@ -57,7 +57,7 @@ AT THE REFERENCE CELL, a warp's walk per unit (the lines above, summed), against
   the read stream's 12.42 B a cycle, 351 issue slots: 0.41 of the issue. Bound by bytes and latency (decode_ring's
   READ_ONE PIECES: 0.80 of its floor at the 64-byte grain).
 - THE PROLOGUE: 2,000 to 3,000 cycles a visit, as `decode_step`'s stamps measure it
-  ([`../../lab/decode_step.md#measured`](../../lab/decode_step.md#measured)): the stage's round trip and issue, the
+  (`data:records/fsla/measure/lab/decode_step.run/20261129T183318Z-734520-8add206a/output.json`): the stage's round trip and issue, the
   lists', the terms', three barriers. The parts' line (one global round trip ~700 to 1,000, the lists' ~100, the terms' ~150, the barriers' arrivals unpriced) is
   its ledger's row ([`../tools/budgets.md#ledger`](../tools/budgets.md#ledger)); until a row stamps the parts, the
   measured span is the prologue's price, the fixed cost the step's setup floor is.
@@ -185,7 +185,7 @@ and its warps `V x 16` (`V` its visits): 4 where `P >= 32 V 16` (each warp takes
 else 1; and `blocks = (P - 2 V 16) / b`, so the head's last two positions a warp are taken one at a time and its warps end
 within a trip or two of each other. A head of no more positions than its warps (`P <= 16 V`) takes nothing past the
 warps' first takes: they hand out exactly `[0, 16 V)`, which covers its positions, so no warp waits a round trip for a
-take that can hold none (the setup's slowest walk, [`../../lab/decode_step.md#third-run`](../../lab/decode_step.md#third-run)). A visit's every warp takes before the prologue (that round trip under it); a block's
+take that can hold none (the setup's slowest walk, `data:records/fsla/measure/lab/decode_step.run/20261129T183318Z-734520-8add206a/output.json`). A visit's every warp takes before the prologue (that round trip under it); a block's
 first trip reads the take made when the block before it opened and takes the next -- a round trip a block, under the
 block's trips -- unless the block reaches the head's end, so every take is read before the walk ends and the head's
 reset follows them all. THE FORM THE ASSEMBLER ALLOWS: a one-lane `atom.add`, or an `inc` without a limit (`-1`), is
@@ -200,18 +200,16 @@ the prologue and the finish over the read union and a stub walk ([below](#regist
 
 ## <a id="run"></a>The composition, `run`
 
-`Step::run(tracer)` is the step's body: the kernel `decode_step_kernel` is its launch's two edges around it, and the
-lab's `decode_step` runs it under a clock. Each visit's parts -- the prologue, the walk, the finish (`Phase`) -- are
+`Step::run(tracer)` is the step's body: the kernel `decode_step_kernel` is its launch's two edges around it. Each visit's parts -- the prologue, the walk, the finish (`Phase`) -- are
 marked by `tracer.phase(part)` -- the prologue's three (the stage, the lists, the terms), the walk and the finish's three
-(the fold and its adds, the head's join, the outputs) -- the kernel's tracer (`NoPhases`) marks nothing, the lab's
-stamps a warp's timeline, so the lab times the library's composition itself. The visits' loop, the queue's words and the exit are
+(the fold and its adds, the head's join, the outputs) -- the kernel's tracer (`NoPhases`) marks nothing; the visits' stamps in the stamped variant are owed, to be read by the
+kernel's perf-cell row's stamped run. The visits' loop, the queue's words and the exit are
 [`decode.md#queue`](decode.md#queue)'s.
 
 ## <a id="sass-read"></a>The SASS, read on the desk
 
 The arm `(64, 2, 1)` as built (`bazel build //csrc/fsla:decode_sass` and `//:static_manifest`, sm_90a, the pinned
-toolkit; the components by the inline line marks of the lab's build of the same composition, `bazel build
-//measure/lab:decode_step`): 1,747 instructions, 105 registers, no spill and no stack at any of the 32 arms (the `G = 8`
+toolkit; the components by the inline line marks of a build of the same composition, since deleted): 1,747 instructions, 105 registers, no spill and no stack at any of the 32 arms (the `G = 8`
 arms' walk a stub, [below](#registers)). A loop's count is static (a loop's instructions, not its trips).
 
 | component | read | the budget's line |
@@ -252,7 +250,7 @@ LEFT, 14 at `G` 1, 2 and 4, each a convergence region the assembler places:
 | the CTA's sums (`G (DV + 1)` over 512 threads) | 2 | the threads past the sums branched around their loads and their `RED` |
 | the head's join (warp 0's atomic) | 2 | a one-lane atomic, aggregated |
 
-The step's time and phase timeline are `decode_step`'s rows ([`../../lab/decode_step.md`](../../lab/decode_step.md)):
+The step's time and phase timeline are `decode_step`'s rows (`data:records/fsla/measure/lab/decode_step.run/20261129T183318Z-734520-8add206a/output.json`):
 measured on the H100 at the composition before the takes and the lone visit, and owed again at this one.
 
 ## <a id="registers"></a>The registers a lane holds, by `G`
@@ -278,4 +276,4 @@ sums, and the whole written atom's deposit then passes the cap. Its arms compile
 call by name. The register shape at `G = 8` is the owner's choice, each a measured trade: 384 threads at `G = 8` (170
 registers a lane; twelve warps, so the lists' sixteen warps at `D = 4` take two rounds), four channels a lane at `G = 8`
 (a leaf over `DV / 4` lanes, half the leaves a warp holds at once), a declared spill of a few words a lane in L1, or a
-producer warp feeding consumers that hold the sums alone (`decode_ring`'s PRODUCER form, [`../../lab/decode_ring.md`](../../lab/decode_ring.md)).
+producer warp feeding consumers that hold the sums alone (`decode_ring`'s PRODUCER form, `data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json`).

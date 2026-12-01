@@ -7,6 +7,6 @@
 {"pinned_at": "9a79cb4d56d7", "reviewed": true, "sha256": "01e22fa8d347f672", "target": "csrc/fsla/src/common/smem_layout.cuh::reserved_to"}
 {"pinned_at": "5e974a1eab1b", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/decode/decode.cu"}
 {"pinned_at": "5e974a1eab1b", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/entmax/factor.cu"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7c7cc135e19f4ffa", "target": "docs/internals/common/atoms/tensor.md#rows"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "7a3ec6e98d4ed1b6", "target": "docs/internals/common/atoms/tensor.md#rows"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "ab24672ed24b0d5f", "target": "docs/internals/tools/lint.md#facts-in-the-template"}
 {"pinned_at": "b1408afdb354", "reviewed": true, "sha256": "", "target": "tools/lint/facts_in_template.py"}

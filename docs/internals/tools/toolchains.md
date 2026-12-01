@@ -34,6 +34,6 @@ per (toolchain, built architecture).
 
 `sass(cuobjdump, nvdisasm, object)` is the one way a tool reads an object's SASS text: `cuobjdump -sass` with the graph's `nvdisasm` first
 on the search path (cuobjdump runs the disassembler it finds there), so the listing is the pin's, never the machine's; the clock gate,
-the primitives census, the lab's facts and the unit `_sass` targets all read through it.
+the primitives census and the unit `_sass` targets all read through it.
 
 Changing the toolchain is [`../../bringup.md`](../../bringup.md#changing-the-toolchain).

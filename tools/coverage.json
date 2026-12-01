@@ -7,7 +7,7 @@
   "phases": "a phase ledger the kernel books and a test or tool that reads it (KERNEL_STANDARDS \u00a722)",
   "manifest": "the kernel in the library's STATIC MANIFEST, judged by its checkers as the build's validation (bazel/private/extension.bzl's `_sass_gate`: warpline's check a built architecture, the kernel a presence of fsla's declarations, its rules' findings, the toolkit's notices and its convergence calls compared with them, so a refusal fails `//:library`); every perf-cell row takes the manifests as an input and stores them beside its run manifests (bazel/perf_run.bzl). A pointer is `//:static_manifest`. Never owed: a kernel lands with it (or exempt with its reason)",
   "stamps": "the kernel's coarse marks behind the compile-time switch (docs/internals/common/trace.md): its launch edges (`trace::edge`) and its rows' bind (`trace::bind`) under `FSLA_STAMPED`, compiled in by the stamped variant alone (`--//:stamped`, `//:library_stamped`, whose clock gate requires both clocks in it: bazel/clock_gate.py's `STAMPED_KERNELS`), none in the shipped build (its clock gate refuses any clock read but the instrument's). A pointer is `//:library_stamped`. Never owed: a kernel lands with it (or exempt with its reason)",
-  "runs": "the kernel's PERF-CELL ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): on a central cell, its stamped run (`warpline run --stamps`, the stamped variant, timed beside its plain twin in the same session) and its profiled run (`warpline run --profile`), a run manifest a launch, the static manifests of both variants beside them, its stamped records read by `bazel run //tools:lab -- trace <row>.perf_run`. A pointer is the row, `//measure/floors:<row>.perf_run`",
+  "runs": "the kernel's PERF-CELL ROW (bazel/perf_run.bzl's `perf_run`, docs/internals/tools/floor.md#the-runs): on a central cell, its stamped run (`warpline run --stamps`, the stamped variant, timed beside its plain twin in the same session) and its profiled run (`warpline run --profile`), a run manifest a launch, the static manifests of both variants beside them, its stamped records read by warpline's readers (`path`, `window`, `rates`). A pointer is the row, `//measure/floors:<row>.perf_run`",
   "stored": "the perf-cell row's sample STORED in fsla-results at its producing target's label and held by the pinned data (MODULE.bazel's `environment.data`), the newest of which the kernel's floor gate reads without a device (bazel/floor.bzl's `stored_runs`). A pointer is the record's label, `@fsla//measure/floors:<row>.perf_run`",
   "floor": "the kernel's floor gate on its perf cell (KERNEL_STANDARDS \u00a728, CONSTITUTION's performance targets): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`"
  },
@@ -34,7 +34,7 @@
   "carry_plan_kernel": {
    "oracle": "tests/unit/test_carry_plan.py",
    "sanitizer": {
-    "owed": "no sanitizer row launches it: memcheck and synccheck of //measure/lab:carry_plan owed to an H100"
+    "owed": "no sanitizer row launches it: memcheck and synccheck of the planning launch owed to an H100"
    },
    "budget": {
     "owed": "no budget line under tools/budgets/: its lines are docs/internals/carry_plan/carry_plan_kernel.md#budget, the search's resting on measured medians whose SASS-priced prediction missed"
@@ -113,7 +113,7 @@
     "owed": "no tools/budgets/decode.json: the step's budget lines by class are docs/internals/decode/decode_kernel.md#components, read against its SASS there (#sass-read), not a gated file"
    },
    "phases": {
-    "owed": "books no library phase ledger: the lab's decode_step stamps each visit's prologue, walk and finish (docs/lab/decode_step.md), owed to its first device run"
+    "owed": "books no library phase ledger: each visit's prologue, walk and finish are owed as stamps of its stamped variant, read by its perf-cell row's stamped run"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
@@ -122,7 +122,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:decode_step.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and its row's cell, the lab's geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
+    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and its row's cell, the decode step's measured geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
    }
   },
   "factor_backward_kernel": {
@@ -169,10 +169,10 @@
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
    "phases": {
-    "owed": "the library kernel books no phase ledger: its phases are the lab twin's (`produce_skeleton`'s Site stamps through its tracer), read by //tools:lab trace; the library's NoTrace keeps none"
+    "owed": "the library kernel books no phase ledger: its phases (each warp's window and steps, solve and epilogue) are owed as stamps of its stamped variant, read by its perf-cell row's stamped run; the library's NoTrace keeps none"
    },
    "sanitizer": {
-    "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of //measure/lab:produce_skeleton owed to an H100"
+    "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of the producer's launch owed to an H100"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",

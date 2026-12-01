@@ -30,6 +30,6 @@ The rules most often violated by newcomers, restated:
   changes go through the dual-run protocol, no exceptions.
 - Never run unscoped `pytest tests/`. No GPU program runs by hand and none takes a lock: every GPU run is an
   action whose declared needs its worker enforces (the card's GPU lock, the machine's quiet lock, the clock lock;
-  fsla-devtools' README.md#the-one-worker) -- a test tier, a lab row, a session, a sanitizer or trace lane.
+  fsla-devtools' README.md#the-one-worker) -- a test tier, a perf-cell row, a session, a sanitizer or trace lane.
 - A commit subject states in words what the commit makes true, never a work code.
 

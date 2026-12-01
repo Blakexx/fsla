@@ -11,8 +11,8 @@ memory, the writers' rows staged in shared memory; no tensor core. The Python fa
 
 STATUS: COMPILED for the hopper card, the SASS gate's rules held (no local memory; its declared findings
 [`carry_plan_kernel.md`](carry_plan_kernel.md#sass)). RUN on an H100 (2026-11-29, at 42bd040e and ee4f83f2): `tests/unit/test_carry_plan.py`'s device
-cases passed (in `//tests:unit_cuda`), the sanitizer lane's memcheck and synccheck of the lab's launch passed, and the lab's rows are stored
-([`../../lab/carry_plan.md`](../../lab/carry_plan.md)); the narrow tiles' ORs and the writers from the items came after that run, their device rows
+cases passed (in `//tests:unit_cuda`), the sanitizer lane's memcheck and synccheck of an experiment's launch passed, and its rows are stored
+(`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`); the narrow tiles' ORs and the writers from the items came after that run, their device rows
 owed. The carry's op runs it and launches the carry dependent on it ([`../carry/carry.md`](../carry/carry.md)), reading the range words by the layout
 `carry_plan_launch` returns; the prefill's call path does not reach it yet (`fsla.ops.prefill.prefill` refuses by name: the intra is not built).
 
@@ -39,5 +39,5 @@ prologue cannot overlap the search on; more writers shorten the range words' tai
 carry is its CTA's entry and prologue under the plan, 0.42 us of prologue on the H100 and an entry not measured apart. At the desk's cells a carry
 of 128 CTAs a write head finds an SM for each of its CTAs only at three writers or fewer (43 items a writer at the design, some 55 us of tail), so no
 writer count between the two ends buys the carry's entry for less than the tail it adds, and the default takes the fewer items; a call with few items (the design at 16K: 32) leaves
-the carry most of the card by the same rule. The lab measures the default and a quarter of the SMs
-([`../../lab/carry_plan.md`](../../lab/carry_plan.md)).
+the carry most of the card by the same rule. The stored record measured the default and a quarter of the SMs
+(`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`).

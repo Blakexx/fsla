@@ -9,7 +9,7 @@ the work's; `tests/unit/test_floor_gate.py` holds the macro's arguments, the wor
 floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
-load("//bazel:defs.bzl", "pytest_tier", "tree_part")
+load("//bazel:defs.bzl", "pytest_tier", "tree_part", "workspace_stamp")
 load("//bazel:floor.bzl", "kernel_floor")
 load("//bazel:perf_run.bzl", "perf_run")
 
@@ -91,6 +91,9 @@ H100 = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
     ("softmax_backward", "entmax_backward"),
 ]]
 
+#: the workspace's stamp: the commit a perf-cell row's sample is stored against (bazel/perf_run.bzl's `perf_run`, `:stamp`)
+workspace_stamp(name = "stamp")
+
 #: THE PERF-CELL ROWS: `bazel build //measure/floors:<row>.perf_run.store` runs a row on a platform its needs route it to and stores
 #: its sample at the row's label (docs/internals/tools/floor.md#the-runs): its runs, a run manifest a launch, and the static
 #: manifests of both builds beside them, which the gates above read once the data pin holds it.
@@ -111,7 +114,7 @@ perf_run(
     work = "factor_backward",
 )
 
-#: - decode's step at the lab's geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
+#: - decode's step at its measured geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
 #:   function prices a routing of fixed live digits and the cell's is entmax's, so its metrics are warpline's standard counters
 #:   and no gate judges it until a cell both hold exists (docs/internals/tools/floor.md#the-obligation)
 perf_run(

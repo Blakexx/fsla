@@ -102,16 +102,6 @@ tree_test(
 )
 
 tree_test(
-    name = "lab_consumed_fixtures",
-    size = "small",
-    cmd = ["python3", "tools/lint/lab_consumed.py", "--test-fixtures"],
-    data = [
-        ":tracked",
-        "//tools:lab_headers.py",
-    ],
-)
-
-tree_test(
     name = "unused_instantiations_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/unused_instantiations.py", "--test-fixtures"],
@@ -171,7 +161,6 @@ test_suite(
         ":facts_in_template_fixtures",
         ":graph_only_fixtures",
         ":host_warnings_fixtures",
-        ":lab_consumed_fixtures",
         ":r9_enforcement_fixtures",
         ":readability_spacing_fixtures",
         ":rules_table_fixtures",
@@ -226,7 +215,6 @@ tool_test(
     "drift_guards",
     "facts_in_template",
     "graph_only",
-    "lab_consumed",
     "lint_standards",
     "portable_claude",
     "r9_enforcement",

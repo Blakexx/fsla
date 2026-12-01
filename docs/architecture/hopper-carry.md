@@ -32,7 +32,7 @@ NOT BUILT against this one.
   read slots' turned rows (conflict-free staged loads), 1.07 and 1.08 times; a slot about 155 against 95 restated to about 131 with its causes,
   1.18 times ([`carry_read.md`](../internals/carry/carry_read.md#budget)). It builds in
   the readout's 80 registers (R0 to R76), its adds on the fp32 line ([the output's line](#output-line)).
-- BUILT AND RUN ON AN H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md)): THE PLANNING LAUNCH ([the mask
+- BUILT AND RUN ON AN H100 (2026-11-29, stored; `data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`): THE PLANNING LAUNCH ([the mask
   form](#mask-pass)) -- the carve's search in a kernel of its own once a call, writing the plan's record and the per-level range words into
   the workspace ([`carry_plan.md`](../internals/carry_plan/carry_plan.md)) -- and THE CARRY'S ENTRY as its dependent: the carry's arguments,
   its prologue as designed, each role's wait and plan read ([`carry_entry.md`](../internals/carry/carry_entry.md)), whose body the skeleton is.
@@ -58,7 +58,7 @@ hill climb (Blake, 2026-11-23: "if we know the general design then we should jus
 hill climb rather than optimizing a lab kernel"). THE FORM (RULED 2026-11-29; Blake: "we need to drop the
 concept of groups"): no groups, an execution tile a side, the coefficients register A on both sides, the values and the
 image B. The code [today](#today) is not yet this form; the internals pages walk the code as it is. Every form says what it
-stands on: RULED (a ruling of the owner's, with his words), MEASURED (a lab's page holds the record), DESK MODEL
+stands on: RULED (a ruling of the owner's, with his words), MEASURED (a stored record holds it), DESK MODEL
 (priced by the carry's desk model, [`measure/floors/carry_model/`](../../measure/floors/carry_model/desk.py): `desk.py` the cells, the box
 and the tiles, `refine.py` the CTA's layout below, `layouts.py` the two supply layouts, held by `test_desk.py` in the gate, and reproduced by the C++ work function, `test_carry_work.py`;
 its counts ESTIMATED, no H100 row yet), PROPOSED or TO TRY (the owner's direction, not a ruling), or OPEN.
@@ -178,7 +178,7 @@ sides -- its tiles' token lists, its value lines and its coefficients -- from th
   `writers_tail`: the default writers from the items, an item 1.3 us) -- lower on the four sparse cells of the 12 (-3.1 to -124.7 us: (256,256)
   sparse at 8 read heads), higher by 0.77 to 8.4 us on the others, the design +3.2 us and the design at 16K +1.9. The ruling owed this check; the
   search not hiding, its cost is the owner's to re-examine.
-  BUILT AND RUN on an H100 (2026-11-29, stored; [`lab/carry_plan.md`](../lab/carry_plan.md#attribution)): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
+  BUILT AND RUN on an H100 (2026-11-29, stored; `data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`): the launch ([`carry_plan.md`](../internals/carry_plan/carry_plan.md): CTA 0 the search, the other CTAs, the writers, the
   range words, one cooperative grid, every CTA letting the carry launch at its entry) and the carry's entry with its prologue before its wait
   ([`carry_entry.md`](../internals/carry/carry_entry.md)). PREDICTED NOT TO HIDE: the carry's prologue as designed reads nothing of the plan only
   in its barriers and its roles' registers (its box's state load, its tiles' lists and its output line all read the plan), a few hundred
@@ -299,7 +299,7 @@ A CTA loads its box from the state's plane at entry and stores what it wrote at 
 - THE SCALES. A row's bytes are multiplied by the row's fp32 scale where its coefficient is formed, on both sides: a
   read row is a simplex's ([`api.md`](../api.md#simplex)), so a reader's weights sum to one up to the digits' rounding
   and its readout is a weighted average of state entries. The values are raw bf16, `v_proj`'s output as it is, with no
-  scale ([`api.md`](../api.md#values)). No lab ran on scaled operands: it is built with the kernel and checked against
+  scale ([`api.md`](../api.md#values)). No experiment ran on scaled operands: it is built with the kernel and checked against
   the oracle.
 - <a id="den"></a>THE FOLD'S DEN IS THE PER-THREAD FRAGMENT SUM, EVERYWHERE, TO START (RULED 2026-11-29; Blake: "\"The
   fragment sum everywhere\" is ok to start with"): each fold thread sums its A fragment's bf16-rounded coefficients --
@@ -348,7 +348,7 @@ each exact against the fp64 oracle at the skeleton's cell before the next.
    floor gate pricing it through warpline; the search cut to a cost a call can carry (BUILT; its stored H100 record 2.3 to 3.0 times its
    SASS-priced prediction, [the carve](#carve), `data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`); the prefill launch function's half on the host is the arm, a CTA's leaves and the grid, and the
    window ([`prefill_launch.md`](../internals/common/plan/prefill_launch.md)).
-2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows stored on an H100 ([`lab/carry_plan.md`](../lab/carry_plan.md);
+2. The mask form, the planning launch ([the mask form](#mask-pass)): BUILT, its rows stored on an H100 (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`;
    the narrow tiles' ORs and the writers from the items since, their rows owed); then the supply's reading of its range
    words, and the carry's prologue measured against the search.
 3. The carry's skeleton in the layout above at the cell, then its components, the state zero at entry: the supply's

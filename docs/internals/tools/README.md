@@ -33,8 +33,8 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 | tool | what it is | called by | writes |
 |---|---|---|---|
 | [`ratify.py`](ratify.md) | the census (every instantiation's registers and spills, from the library's static manifests, warpline's) | a person, `bazel run //:ratify -- --census`; the template lint | — |
-| [`carry_floor.py`](carry_floor.md) | the hopper carry's floor a token for a routing shape, a box and a cluster, term by term, from the H100 labs' records and stated estimates | a shape, a box, a cluster | the terms, their total, the call's time beside FlashAttention's floor |
-| `checked.py` | THE SEAM TO WARPLINE: warpline's checker imported from the directory the graph hands in, and what the tools ask of it: the model of the texts a built experiment's disassembly wrote, the static manifest, the figures' checkers (`checks`) and the one judgment (a manifest compared with the declarations and those checkers), the profile rule (`lab.md#hazards`); a built extension's image from warpline's cubin cache, a function's model with its life ranges, its inline frames, a SourceCounters dump's source page; warpline reads the SASS and the profiler, this tree attributes and budgets | `lab.py`, `lab_facts.py`, `ratify.py`, `region_ledger.py`, `life_ranges.py`, `sass_bodies.py` | -- (a module) |
+| [`carry_floor.py`](carry_floor.md) | the hopper carry's floor a token for a routing shape, a box and a cluster, term by term, from the H100 records and stated estimates | a shape, a box, a cluster | the terms, their total, the call's time beside FlashAttention's floor |
+| `checked.py` | THE SEAM TO WARPLINE: warpline's checker imported from the directory the graph hands in, and what the tools ask of it: a built extension's image from warpline's cubin cache, a function's model and its registers' life ranges, a listing's inline frames, a SourceCounters page, the running device's architecture | `ratify.py`, `region_ledger.py`, `life_ranges.py`, `sass_bodies.py` | -- (a module) |
 | `sass_bodies.py` | per-instantiation SASS body hashes, the codegen-equivalence instrument, on warpline's line grammar | a person, comparing two builds; `tests/unit/test_arm_family.py` | `--json` |
 | `header_selfcheck.py` | every header has its compiled unit: the test over the graph's compile of each header alone (`bazel test //csrc/fsla:header_selfcheck`) | the gate's lints | — |
 
@@ -42,14 +42,10 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 
 | tool | what it is | called by | writes |
 |---|---|---|---|
-| [`pipe_counters.py`](pipe_counters.md) | the standard counters: the profiler's counters the lab reads for every experiment kernel, and their reading by short name | `lab.py` | -- (a module) |
 | [`life_ranges.py`](life_ranges.md) | peak LIVE registers per source region, beside ptxas's allocation: warpline's pressure, this tree's regions | a person | `--json` |
 | `region_ledger.py` | executed instructions and stall samples per COMPONENT, against the kernel's budget file: warpline reads the dump, this tree attributes it | a person, attributing a phase | `--json` |
-| [`budgets.md`](budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (KERNEL_STANDARDS §29); no `budgets/` directory exists yet, each kernel's budget file is owed | `region_ledger.py`, the lab | — |
-| [`bank_model.py`](bank_model.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run; the lab | — |
-| [`lab.py`](lab.md) | the lab: small SASS-gated CUDA experiments whose measurements become kernel rules ([`docs/lab/`](../../lab/README.md)), and the components' part harnesses ([building a kernel with warpline](building_with_warpline.md)) | a person | `data:records/fsla/measure/lab/` |
-| [`lab_facts.py`](lab.md#graph) | what the graph's disassemblers read of one unit of a lab experiment (its object, [a kernel a unit](lab.md#units)), written once: the cubin, the listings, the demangled names, the toolkit's version | the graph (`bazel/lab.bzl`'s `lab_experiment`) | `//measure/lab:<name>`'s outputs |
-| [`lab_check.py`](lab.md#graph) | the lab's checks (the SASS checker, the notices' ledger, the declarations) over one unit's files, writing the unit's static manifest (warpline's), then the experiment's own over every unit's verdict: a refusal fails the build | the graph (the target's validation) | `<name>.sm_90a[.unit<k>].kernels`, `<name>.sm_90a[.unit<k>].manifest.json`, `<name>.sm_90a.check` |
+| [`budgets.md`](budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (KERNEL_STANDARDS §29); no `budgets/` directory exists yet, each kernel's budget file is owed | `region_ledger.py` | — |
+| [`bank_model.py`](bank_model.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |
 
 ## The oracle's own gates
 

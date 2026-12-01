@@ -75,7 +75,7 @@ facts by the prefill launch function's matcher ([`window.md`](window.md)).
 
 A rate (`measure/rates.json`) is `{"cycles": ..., <source>}` -- or, a stream's, `{"bytes_a_cycle": ..., <source>}`, bytes a cycle an SM -- with exactly one source (`measure/rates.py` reads either as a `Rate`'s `value`, its `unit` the key):
 
-- `measured` -- a lab (its record's newest sample, `measure/data.py`'s `lab_record`), its result `row`, and the product it was measured
+- `measured` -- a stored record (the sample its citation names, `measure/data.py`'s `cited_record`), its result `row`, and the product it was measured
   `on` (a product's own overrides are measured on it). The check refuses a value off its record's median by more
   than its rounding, or a record taken on another device.
 - `documented` -- the public document and the figure in it.
@@ -87,7 +87,7 @@ wavefronts an SM), and `mma.<kind>` (an MMA a scheduler); the schema lists the M
 issue, the shared-memory bank rate, peak tensor rates and the arithmetic pipes' throughputs; a shared atomic's cost,
 the shared pipe's and the global path's other prices are measured
 (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`); the instruction taxes and latencies the
-ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper schedule's are owed to its own labs.
+ampere line's MMA-chain labs measured are the branch `ampere`'s, and a hopper schedule's are owed to its own measurements.
 
 <a id="shared"></a>
 

@@ -31,13 +31,10 @@ counts, failed cases and margins), and each `results_store` records a build outp
 `store_static_manifest` the library's static manifests (`//:static_manifest`), `store_oracle_tier` the oracle tier, a
 device action, each stored by `bazel build` through the store step (docs/measurement.md#instruments).
 
-**`measure/lab/` — THE LAB.** Small CUDA experiments on the machine itself (what a pipe costs beside the tensor pipe,
-what ptxas does to a pattern), each a `experiments/<name>.cu` on the kit `lab.cuh`, compiled, SASS-gated, timed and
-stored by each experiment's row (its device actions, `tools/lab.py`'s row commands, and the store step: `//measure/lab:<name>.store`, at `<name>.run`'s label) into the
-data repository's checkout (a sample of the record its question keys); a KERNEL_STANDARDS rule about the
-machine cites a sample's output by its path in that repository (docs/internals/tools/lab.md). `measure/data.py`'s
-`lab_record` is the one reader of a lab record: the newest sample. `measure/data.py` finds the pinned data
-repository every reader takes the records from, its root handed in by the graph (`FSLA_DATA`).
+**THE RECORDS.** A KERNEL_STANDARDS rule about the machine cites a warpline fact or a stored record, a sample's output by its
+path in the data repository; the experiments whose records lie under `records/fsla/measure/lab/` are deleted,
+their records the evidence. `measure/data.py` finds the pinned data repository every reader takes the records from, its root
+handed in by the graph (`FSLA_DATA`), and reads a citation (`cited_record`).
 
 **`measure/` — the library.** `subjects.py` is the roster: one lean callable per
 kernel this line carries, each taking a registry cell and returning the launch to time,

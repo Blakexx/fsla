@@ -13,7 +13,6 @@
 {"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "46f2e391c1aa41af", "target": "docs/internals/hardware/registry.md#probe"}
 {"pinned_at": "bc0c883570c3", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
-{"pinned_at": "84beafffca1c", "reviewed": true, "sha256": "", "target": "docs/lab/device_probe.md"}
 {"pinned_at": "b6465d84ec22", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "fc1d3da2b35d", "reviewed": true, "sha256": "32ecf972cc5f91d9", "target": "fsla/_state.py::StateFormat"}
 {"pinned_at": "654ed864a9db", "reviewed": true, "sha256": "73dcbf5766f48f0f", "target": "fsla/ops/_ext.py::not_built"}

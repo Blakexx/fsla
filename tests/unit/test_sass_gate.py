@@ -189,7 +189,7 @@ def test_a_source_kernels_pattern_names_the_function_the_demangler_names():
 
 def test_the_notices_of_a_functions_build_are_read_against_the_ledger_and_the_declarations(cubin, tmp_path):
     """The units' ptxas reports are the gate's notices: a spill the toolkit warns of in a function is the rule `register_spill` at it,
-    refused as the lab refuses it and allowed by a declaration; the toolkit's per-function summaries are accepted by default."""
+    refused as the library's gate refuses it and allowed by a declaration; the toolkit's per-function summaries are accepted by default."""
     summary = ("ptxas info    : Compiling entry function '_Z11clean_probePfPKf' for 'sm_90a'\n"
                "ptxas info    : Function properties for _Z11clean_probePfPKf\n"
                "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\n"

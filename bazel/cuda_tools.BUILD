@@ -29,7 +29,7 @@ cc_library(
 #: what the library links by path: the runtime by its soname and the driver's stub (the real driver at load)
 filegroup(name = "runtime_libs", srcs = ["lib/libcudart.so.13", "lib/stubs/libcuda.so"])
 
-#: the runtime linked statically, for the lab's experiments and the probes
+#: the runtime linked statically, for the probes
 cc_library(
     name = "cuda_runtime_static",
     srcs = ["lib/libcudart_static.a", "lib/libcudadevrt.a"],

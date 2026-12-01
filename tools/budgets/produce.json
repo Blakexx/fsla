@@ -1,5 +1,5 @@
 {
-  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), every component landed: the projection, solve, format and masks, gain and values (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (the lab's skeleton launch of the CTA at one CTA an SM, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. Docs: docs/internals/produce/produce.md#budget",
+  "about": "THE PRODUCER'S FUSED FORWARD (csrc/fsla/src/produce/produce.cuh), every component landed: the projection, solve, format and masks, gain and values (KERNEL_STANDARDS s19, s29): each component's warp instructions a CTA (a sequence's 128-token tile and a write head) at the cell, each line its trips times its trip's SASS price read from the built kernel (an experiment's skeleton launch of the CTA at one CTA an SM, since deleted, the innermost produce.cuh frame of each instruction), by opcode class in the price's own mix; its peak live registers; each phase's cycles a CTA. Docs: docs/internals/produce/produce.md#budget",
   "unit": "warp instructions a CTA",
   "components": {
     "glue": "produce_cta",
@@ -210,7 +210,7 @@
     "math_role": "the job loop and a job's kind: ~10 a warp a job, 5 jobs x 8 warps",
     "tickets": "the CTA's: thread 0's counts (2 adds), its fence and the launch's ticket; the density by the launch's last CTA: ~170",
     "glue": "~220 a warp (the item's three divisions, the shares, the barriers' init, two CTA barriers) and the register trade, x 12 warps",
-    "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from the lab's build; on random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, 2 jobs x 8 warps",
+    "entmax": "THE SOLVE, entmax 1.5 at the 256-wide class (bins 16 jump, the library body entmax_solve's producer arms run): its SASS 575 instructions outside the passes (FMNMX 230, FADD 203, SHFL 46, FFMA 32, FMUL 22, FSETP 12, FSEL 8) and 792 a pass (FADD 280, FSETP 144, FMNMX 138, FFMA 136, FSEL 22, FMUL 20, SHFL 16, LOP3 7), from that experiment's build; on random tokens ~2.2 passes a warp (the desk): ~2,320 a warp a job, 2 jobs x 8 warps",
     "softmax": "THE SOLVE, softmax at the 256-wide class: 531 a warp a job (FADD 132, FMNMX 130, FFMA 128, MUFU.EX2 128, SHFL 8), 2 jobs x 8 warps",
     "project": "THE PROJECTION's frame a job a warp (built SASS, the 256-wide class): the descriptors' first values, the peeled stage's setup, the K-loop's control and the job's wait and holds, ~100; 4 jobs x 8 warps",
     "pad": "none at the cell: its widths are their class's (the pad loop skipped by one uniform branch); a narrower level ~200 a warp a job at the 256-wide class",

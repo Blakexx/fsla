@@ -1,6 +1,6 @@
 {"python": "3.11"}
 {"pinned_at": "aa1b4c733da8", "reviewed": true, "sha256": "8f6511f10308972d", "target": "docs/build.md#wheels"}
-{"pinned_at": "607f821dab32", "reviewed": true, "sha256": "606da2f38d5d00d1", "target": "docs/internals/common/trace.md#the-stamped-variant"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "1d8590d1ebc9a0d7", "target": "docs/internals/common/trace.md#the-stamped-variant"}
 {"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "fsla"}
 {"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "fsla_cu13"}
 {"pinned_at": "9edbb7b546c4", "reviewed": true, "sha256": "", "target": "tools/wheels.py"}

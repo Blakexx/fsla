@@ -6,6 +6,7 @@
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/cluster_sum.run/20261111T180733Z-6b78643e/output.json"}
 {"pinned_at": "d253829d948d", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json"}
 {"pinned_at": "5463331785f2", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/state_move.run/20261111T200624Z-c185b6a1/output.json"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/value_cast.run/20261112T060215Z-7bb6c049/output.json"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json"}
@@ -13,8 +14,8 @@
 {"pinned_at": "6dd8d1e6e193", "reviewed": true, "sha256": "2785873f2d86968a", "target": "docs/CONSTITUTION.md#r23"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/KERNEL_STANDARDS.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/api.md"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "00cc81ee1175a0aa", "target": "docs/api.md#21-the-bundle-is-the-contract-and-it-is-the-internal-format"}
-{"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "02531d270751eace", "target": "docs/api.md#head-major-scales"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "447cf98513edb56d", "target": "docs/api.md#21-the-bundle-is-the-contract-and-it-is-the-internal-format"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "bba8d82f9d4ac8d4", "target": "docs/api.md#head-major-scales"}
 {"pinned_at": "6763677a3b71", "reviewed": true, "sha256": "d9efbea67b484733", "target": "docs/api.md#the-state"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/closed-world-codegen.md"}
@@ -23,12 +24,12 @@
 {"pinned_at": "fd4f26f0816e", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-carry.md"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "9a1ec3e399eccd4f", "target": "docs/architecture/hopper-carry.md#carve"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "065b2e074c57ba1c", "target": "docs/architecture/hopper-carry.md#fold-operands"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "a192ad910fcd57ea", "target": "docs/architecture/hopper-carry.md#readout-form"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "5f37f14043c1e5fe", "target": "docs/architecture/hopper-carry.md#today"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "286be8dbc74bc2e1", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "91c2fd54de57af1a", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "2414c060519cda86", "target": "docs/architecture/hopper-carry.md#what-a-cta-makes"}
 {"pinned_at": "717283b2c647", "reviewed": true, "sha256": "", "target": "docs/architecture/hopper-intra.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/architecture/no-delta-rule.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/architecture/precision.md"}
@@ -61,9 +62,6 @@
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/internals/state.md"}
 {"pinned_at": "1bf0fc811cc4", "reviewed": true, "sha256": "bbf5bc7ad0476c06", "target": "docs/internals/state.md#interface"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "2f6fe9b0974c2224", "target": "docs/internals/state.md#level-order"}
-{"pinned_at": "fbb38e2e3e0f", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lab.md"}
-{"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "docs/lab/README.md"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "docs/lab/reader_factor.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/measurement.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}

@@ -59,7 +59,7 @@ L2_SHARED = [(131072, 62.2725, 1.9065), (1048576, 48.268, 1.9452), (4194304, 44.
 #: THE PLAN'S LAUNCH in us, MEASURED (carry_rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
 PLAN_LAUNCH_US = RATES["constants"]["PLAN_LAUNCH_US"]["value"]
-#: THE PLANNING LAUNCH'S WRITERS (docs/lab/carry_plan.md#attribution; the stored record 20261129T184120Z-011567-0540838d, H100, its counted
+#: THE PLANNING LAUNCH'S WRITERS (data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json, H100, its counted
 #: launches): an ITEM (a masked level-side's batch-head over 32 token words) at a level of 64 digits or more is about 6,800 warp instructions at
 #: every tile (a warp's share ORed four digits a trip whatever its ranges), at the record's 1.52 times its issue price over four schedulers, 1.3 us;
 #: at 16 digits (a share of one digit) 0.95 us (the four-level cells' two writer counts); the tail's fixed part past the search (the flag's
@@ -475,7 +475,7 @@ def mask_forms(cell, s, search_us=None):
     (each side's tile ranges a level) and the per-level pass's range words for exactly those ranges, so the carry runs no
     search and its supply ANDs one range word a level -- the per-level form's tiles and supply; its cost the launch's
     gap to the carry's first read (PLAN_LAUNCH_US, carry_rates.json), the search and past it the writers' tail or the pass's HBM floor, the
-    larger (`writers_tail`: the default writers from the items, docs/lab/carry_plan.md#attribution), serial (the range words need the plan) -- against
+    larger (`writers_tail`: the default writers from the items, data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json), serial (the range words need the plan) -- against
     which the per-level and no-pass carries each run the search themselves (`carry_search_us`) and the per-level pass's
     own launch overhead is not priced."""
     f, r = s["fold_tile"], s["read_tile"]

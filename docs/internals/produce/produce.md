@@ -6,7 +6,7 @@ ruling of 2026-11-27: one fused forward for inference and training). It is built
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). Every component is built: the [PROJECTION](#projection), the SOLVE
 ([`solve.md`](solve.md)) on its accumulators, the [FORMAT](#format) and the masks, the [GAIN](#gain) and the
-[VALUES](#values). Its gate is the lab's [`produce_skeleton`](../../lab/produce_skeleton.md): every element of every
+[VALUES](#values). Its gate is the lab's `data:records/fsla/measure/lab/produce_skeleton.run/20261129T193638Z-408742-39d444f7/output.json`: every element of every
 output checked against the host's exact solve for every routing of the test matrix, under the card's kill timeout, and
 the pipeline read by its timeline. The library launches it ([the launch](#launch)) for every no-gradient CUDA call, and its device
 oracle tier grades every plane against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`).
@@ -22,7 +22,7 @@ query head `w G + g`); its masks are one a row (the owner's 2026-11-28 rulings):
 | output | layout | why |
 |---|---|---|
 | rows, a level-side | u8 `[B, H, ceil(T / 64), ceil(b_l / 16), 64, 16]` (`H_w` on the write side): TILE-MAJOR, a (sequence, head)'s 64-token tiles, each its 16-digit blocks, a block a token's 16 bytes a line, pads zero ([api.md](../../api.md#tile-major)) | the public form is the layout its readers load cheapest (the owner's 2026-11-28 ruling on a level's public form); a warpgroup's 64 tokens are one tile, one contiguous run |
-| scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 (`data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([api.md](../../api.md#head-major-scales)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major ([reader_factor](../../lab/reader_factor.md)), and decode reads a token's scale through its strides |
+| scales, a level-side | fp32 `[B, H, T]`, head-major | a row's fp32 max; head-major so a share's scales are one run of whole 32-byte sectors: token-major over the heads, each sector is written in pieces by `H` CTAs and the L2 reads it back to merge, ~36 us of the cell's 161 (`data:records/fsla/measure/lab/write_pattern.run/20261128T220523Z-920449-1961a050/output.json`). The owner ruled the scales' layout a free axis on 2026-11-28 (the fastest, where no consumer is slower): the public form ([api.md](../../api.md#head-major-scales)); the one built reader of a call's scales, the readout's reader factor, is no slower head-major (`data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json`), and decode reads a token's scale through its strides |
 | the lo plane, a level-side | int8, the rows' layout, written only with a gradient on (`produce_cta<..., LO>`) | the backward's residual, int8: `lo = rint(254 (255 r - hi))` in -127..127, `p = (hi + lo / 254) max / 255`, an exact zero (0, 0) (the owner's 2026-11-30 ruling on the lo byte, the signed residual at scale 254) |
 | the gain, write level 0's | fp32 `[B, H_w, T]`, head-major, written only with a gradient on | the backward's: write level 0's scale carries `g x max`, so `d g = <d k0, k0 / g> x softplus'(y)` needs `g` apart, and `softplus'(y) = 1 - e^-g` is formed from it |
 | masks, a masked (row, level) | i32 `[B, H_w, ceil(T / 32), b_l]`, token-packed | one per (head, level), the write side included (the owner's 2026-11-28 ruling on masks); a tied read head reads the write side's |
@@ -183,14 +183,14 @@ A row's entmax or softmax threshold, solved on its job's accumulators, is a FREE
 2026-11-28): any method -- Newton, Halley, bisection, a sorted or
 bracketed hybrid, packed half precision -- chosen by measured speed and held to the producer's accuracy class against
 the fp64 oracle. It has its own floor, its design's instructions over the issue rate: an exact start and one verifying
-pass, about 980 cycles a 64-token block whatever the tokens ([`entmax_solve`](../../lab/entmax_solve.md#the-climb)).
+pass, about 980 cycles a 64-token block whatever the tokens (`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`).
 The climb's pick is BINS 16 JUMP, the jump from the threshold of 16 bins'
 maxima, confirmed on an H100: 3,187 / 2,827 / 1,756 / 2,357 cycles a block on random, near-the-boundary, collapsed and
 five-times-the-scale tokens, within 5% of its prediction and 0.83 / 0.66 / 0.87 / 1.03 of start 8, the first run's
-fastest; about 101 us at the cell ([`entmax_solve`](../../lab/entmax_solve.md#climb-measured)).
+fastest; about 101 us at the cell (`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json`).
 
-BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA and the lab's
-[`entmax_solve`](../../lab/entmax_solve.md#the-producer) both call. It covers the 16 bins' jump at entmax 1.5 and 2,
+BUILT in that form: `solve.cuh` ([`solve.md`](solve.md)), one body that the CTA and the deleted experiment of
+`data:records/fsla/measure/lab/entmax_solve.run/20261129T184416Z-344628-fd886cf3/output.json` both call. It covers the 16 bins' jump at entmax 1.5 and 2,
 and the softmax, at the width classes 16 to 256. A math warpgroup's job (`run_job`) picks the job's width class
 with `uniform_switch`, runs the projection into that class's accumulators, then (the `solve` phase of the tracer) adds the
 bias, sets the pads and solves the row at the job's activation, then forms its rows ([the format](#format)).
@@ -208,9 +208,9 @@ launch's end.
 <a id="trace"></a>
 ## The tracer
 
-`produce_cta` takes a tracer: the library's `NoTrace` is nothing; the lab's stamps each phase (`Site`) and each ring
-barrier's wait and arrival through warpline, so the composed kernel is read by its timeline (KERNEL_STANDARDS
-[#stepped](../../KERNEL_STANDARDS.md#stepped), [`lab.md#trace`](../tools/lab.md#trace)).
+`produce_cta` takes a tracer: the library's `NoTrace` is nothing; a tracer that stamps each phase (`Site`) and each ring
+barrier's wait and arrival through warpline, so the composed kernel is read by its timeline in its perf-cell row's stamped run, is
+owed (KERNEL_STANDARDS [#stepped](../../KERNEL_STANDARDS.md#stepped)).
 
 <a id="launch"></a>
 ## The launch
@@ -244,7 +244,7 @@ counted by a shift (a box 64 rows or 16), so the loader divides by nothing.
 A decode step's producer is weight-bound: its grid is the write heads by the jobs, so at a small `H_w` it fills few of
 the card's SMs, a cost in SMs used and not in the data. The producer accepts that underfilled grid (the owner's ruling
 of 2026-11-27): a configuration's cost is its own, with no second strategy beside it. Splitting the hidden axis across
-CTAs, joined by a cluster or a second kernel, gets a lab row only if a decode measurement shows the producer binds the
+CTAs, joined by a cluster or a second kernel, gets a measured row only if a decode measurement shows the producer binds the
 step.
 
 <a id="floor"></a>

@@ -28,4 +28,4 @@
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "3f5e64a2f23676af", "target": "docs/internals/carry/carry_fold.md#image"}
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "9afd39735506026a", "target": "docs/internals/common/atoms/reduce.md#fan-in-add"}
 {"pinned_at": "71c340a0fb65", "reviewed": true, "sha256": "", "target": "docs/internals/common/ops.md"}
-{"pinned_at": "ae5d1e7ceadc", "reviewed": true, "sha256": "cdb2b753aeb61106", "target": "docs/internals/decode/decode_kernel.md#convergence"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "6d477ac7dd4a4e07", "target": "docs/internals/decode/decode_kernel.md#convergence"}

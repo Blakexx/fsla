@@ -797,7 +797,7 @@ def _repo_build_config() -> dict | None:
 
 def check_hardware() -> list[str]:
     """`measure/rates.py --check`: every built
-    architecture has a row carrying its pipes' and MMAs' rates, and every rate a source that holds -- a measured one matches the lab
+    architecture has a row carrying its pipes' and MMAs' rates, and every rate a source that holds -- a measured one matches the stored
     record it names, on the product it names. Files only (the module imports no `fsla`)."""
     if str(ROOT) not in sys.path:
         sys.path.insert(0, str(ROOT))
