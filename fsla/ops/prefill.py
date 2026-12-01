@@ -37,7 +37,7 @@ def _build_workspace(descriptor: Descriptor) -> torch.Tensor:
 
 def reader_factor(routes) -> torch.Tensor:
     """``[BH, L]``: each token's read scales multiplied -- the per-token factor the kernels leave out of ``num`` and
-    ``den``; the scales head-major ``[B, H, T]``, so a view of the product (docs/lab/reader_factor.md)."""
+    ``den``; the scales head-major ``[B, H, T]``, so a view of the product (data:records/fsla/measure/lab/reader_factor.run/20261129T184906Z-509867-9e22fe6d/output.json)."""
     scales = routes.scales("read")
     r = scales[0]
     for scale in scales[1:]:

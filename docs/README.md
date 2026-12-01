@@ -23,4 +23,3 @@ truth; what was removed, and why, is in commit messages.
 | [`provenance.md`](provenance.md) | where the code came from and the related repositories |
 | [`open-work.md`](open-work.md) | what is knowingly unfinished |
 | [`internals/`](internals/README.md) | the per-source mirror: one page a source file under `csrc/fsla/src/` and the Python modules named there, each explaining why and how pieces connect; the tools' pages under `internals/tools/` |
-| [`lab/`](lab/README.md) | one page a lab experiment: the machine's measured facts the laws cite |

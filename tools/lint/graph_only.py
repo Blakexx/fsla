@@ -416,23 +416,17 @@ def clause(letter: str, quote: str) -> tuple[str, str, str]:
 
 
 _CUDA_UNIT = rule("bazel/cuda.bzl `cuda_unit`, whose action is this script", "THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`)")
-_LAB = rule("bazel/lab.bzl `lab_experiment`, whose facts action is this script", "THE LAB'S FACTS, read in the graph (bazel/lab.bzl's `lab_experiment`")
-_SANITIZER = clause("b", "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own")
+_SANITIZER = clause("a", "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own")
 _RATIFY = rule("//:ratify (`ratify_run`) and the census tests (`census_test`), on the graph's ptxas (`ratify.cuda_bin`)", "ONE toolchain location for ptxas and the readers, the build's own")
 _ORACLE_TIER = rule("//measure:oracle_tier (`instrument`), a device action its store target `//measure:store_oracle_tier` records",
                     "THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`)")
-_PROFILER = clause("a", "THE PROFILER OF A READING COMMAND, on the host that grants its counters")
 
 #: ONE ENTRY A CALL SITE -- (file, the function it is in, the tool) -- NAMING WHAT RUNS IT, no baseline: an entry that matches no site fails
 ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("bazel/cuda_compile.py", "main", "nvcc"): _CUDA_UNIT,
     ("bazel/cuda_compile.py", "main", "temporary directory"): _CUDA_UNIT,
-    ("tools/lab_facts.py", "main", "cuobjdump"): _LAB,
-    ("tools/lab_facts.py", "main", "nvdisasm"): _LAB,
-    ("tools/lab_facts.py", "main", "nvcc"): _LAB,
-    ("tools/lab_facts.py", "main", "temporary directory"): _LAB,
-    ("tools/toolchains.py", "sass", "cuobjdump"): rule("`toolchains.sass`, the one reading of a SASS text, run by the graph's actions (bazel/cuda.bzl `CudaSass`, bazel/private/extension.bzl `_clock_gate`, tools/lab_facts.py) and //tools/lint:primitives_census, on the graph's cuobjdump and nvdisasm",
-                                                       "the one helper reads `cuobjdump -sass` with the graph's nvdisasm first on the search path (clock gate, census, lab facts, unit SASS text)"),
+    ("tools/toolchains.py", "sass", "cuobjdump"): rule("`toolchains.sass`, the one reading of a SASS text, run by the graph's actions (bazel/cuda.bzl `CudaSass`, bazel/private/extension.bzl `_clock_gate`) and //tools/lint:primitives_census, on the graph's cuobjdump and nvdisasm",
+                                                       "the one helper reads `cuobjdump -sass` with the graph's nvdisasm first on the search path (clock gate, census, unit SASS text)"),
     ("tools/sass_bodies.py", "bodies", "cuobjdump"): rule("//tools:sass_bodies, on the graph's cuobjdump (`dev_config.cuda_bin`)", "PER-INSTANTIATION SASS BODY HASHES -- the codegen-equivalence instrument"),
     ("tools/ratify.py", "ptxas_version", "ptxas"): _RATIFY,
     ("tools/sanitize_oracle.py", "main", "compute-sanitizer"): _SANITIZER,
@@ -440,9 +434,6 @@ ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("tools/sanitize_oracle.py", "run_absent", "pytest"): _SANITIZER,
     ("measure/oracle_tier.py", "tier", "pytest"): _ORACLE_TIER,
     ("measure/oracle_tier.py", "tier", "temporary directory"): _ORACLE_TIER,
-    ("tools/lab.py", "ledger", "ncu"): _PROFILER,
-    ("tools/lab.py", "main", "temporary directory"): rule("bazel/lab.bzl `lab_row`, whose row actions run these commands, each its own temporary directory",
-                                                         "A LAB ROW (docs/internals/tools/lab.md#rows): a build of device actions routed by their needs"),
     ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
     ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
 }

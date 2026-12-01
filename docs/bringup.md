@@ -18,18 +18,18 @@ Take the FACT fields (`smem_per_sm` from `cudaDevAttrMaxSharedMemoryPerMultiproc
 `max_threads_per_sm` from `cudaDeviceProp::maxThreadsPerMultiProcessor`, `regs_per_sm` from
 `cudaDeviceProp::regsPerMultiprocessor`, and the rest) from the CUDA C Programming Guide's
 *Compute Capabilities* table, state them in the device part (the rates too, in `measure/rates.json`: the documented
-ones with their document, the undocumented ones measured by the stored lab records on the
+ones with their document, the undocumented ones measured by the stored records on the
 card). **Do not guess**: an overstated resource makes `ptxas`
 silently discard the launch bound, which is a silent occupancy loss on the architecture
 nobody checked. `check_arch_table()` (`csrc/fsla/src/common/arch_runtime.cu`, called from
 every family's launching entry, carry included) admits the device's card by the planner's contract check: the driver's own
 numbers must lie in a registered context ([`arch_runtime.md`](internals/common/arch_runtime.md#check-arch-table)), so a number
-the contract does not hold is refused by a user's first launch -- unless you probe it first.
+the contract does not hold is refused by a user's first launch -- unless you admit it first.
 
-Then PROBE THE DEVICE, which admits it to the contract: run `//measure/lab:device_probe` on the card (`bazel build //measure/lab:device_probe.store`, a device action routed to it, which stores its record, then
-`bazel run //tools:lab -- page device_probe --instance LABEL`), read the candidate part it writes (`hardware/parts/device/<id>.candidate.json`), complete what
+Then ADMIT THE DEVICE to the contract: write its candidate part (`hardware/parts/device/<id>.candidate.json`) from the
+driver's reported facts and warpline's hardware facts (a probe that measures them is warpline's, owed), complete what
 it names in `unestablished`, and commit it renamed to `<id>.json` with a descriptor composing it. The registry refuses a candidate file, so only a reviewed part
-counts; the build's contract check then covers it ([`internals/hardware/registry.md#probe`](internals/hardware/registry.md#probe)).
+counts; the build's contract check then covers it ([`internals/hardware/registry.md#candidate`](internals/hardware/registry.md#candidate)).
 
 ## 2. Add the architecture as a device part, and read the census
 

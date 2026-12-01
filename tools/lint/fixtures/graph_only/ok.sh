@@ -1,7 +1,7 @@
 #!/bin/bash
 # nvcc, ptxas and make named in a comment
 echo "nvcc ptxas make"
-bazel run //measure/lab:nvcc.lab -- sass
+bazel run //tools:sass_bodies -- nvcc
 grep nvcc docs.md
 bazel --heavy -- cargo build
 cargo fmt

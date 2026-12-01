@@ -3,8 +3,8 @@
 """THE MEASURED AND DOCUMENTED RATES, READ FROM THEIR ONE FILE: `measure/rates.json` holds every architecture's rates and every product's overrides,
 each rate with its source, and the rate-name schema. This module resolves a product's rates (its overrides over its architecture's defaults, for run
 time) and checks that every source holds -- a measured rate matches the stored record it cites (`data:records/...`), on the product it names -- and that every architecture
-named there is one the registry builds (`hardware/`: the device facts and the architectures live there once). No `fsla` and no GPU (the lab's
-records through `measure/data.py`, the results store's reader), so the lint runs it. docs/internals/common/hardware.md.
+named there is one the registry builds (`hardware/`: the device facts and the architectures live there once). No `fsla` and no GPU (the stored
+records through `measure/data.py`, the pinned data's reader), so the lint runs it. docs/internals/common/hardware.md.
 
     python -m measure.rates [--product h10080gbhbm3 | --arch sm_90a]   # the resolved rates
     python -m measure.rates --check                                   # the gate

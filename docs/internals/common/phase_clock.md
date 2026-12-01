@@ -11,7 +11,7 @@ the decode step's deep arms, whose walk fills the register file. When a trace is
 `cycle << 8 | event` into the warp's trace row up to its capacity.
 
 <a id="deferred-barrier"></a>**A lap after a barrier books the release.** `__syncthreads` is
-`BAR.SYNC.DEFER_BLOCKING`: a warp arrives, issues one more instruction, then blocks. A clock read
+BAR.SYNC.DEFER_BLOCKING: a warp arrives, issues one more instruction, then blocks. A clock read
 placed right after the barrier is that instruction, so it read the ARRIVAL, and every barrier's
 wait landed in the next phase (the decode step's owner-mask phase measured 6.3K cycles that were
 the digit masks' wait). `lap` therefore loads the previous mark first and reads the clock with

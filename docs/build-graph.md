@@ -34,10 +34,10 @@ results mount) the one host directory it writes.
 | the Python environment | `requirements.lock`'s wheels, one repository each (rules_python's `pip.parse`, `@fsla_pypi`, the FSLA workspaces' shared hub name -- fsla-devtools' `SHARED_HUB`, so a wheel the bench's and fsla-devtools' locks also hold is one extracted repository on the machine: Bazel's downloader against the lock's hashes, torch and its CUDA wheels from the toolkit pin's index), the pinned CPython (rules_python's 3.11) and fsla-devtools' source, composed in the graph by fsla-devtools' `py_environment` (`MODULE.bazel`'s `environment.python` tag, `@fsla_env//:venv`): runfiles, one link a file in a tree of real directories; uv (fsla-devtools' `pins/uv_pin.json`, `@uv`) compiles the lock (`//:lock_update`) and writes `//:dev_env`'s venv | the shared repository cache, the wheels once; the composed tree is each output base's links into it; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL: a test or a run takes its runfiles, an action runs its launcher as a tool (its runfiles staged beside it, in a sandbox or on an executor), its key (the lock's digest, the wheel repositories, fsla-devtools' files) an input of every record made on it |
 | the linker | mold at fsla-devtools' `pins/mold_pin.json`'s release (`@mold`) | the shared repository cache |
 | the lints' analyzer | clang-tidy at fsla-devtools' `pins/clang_tidy_pin.json`'s wheel, by the wheel's digest (`@clang_tidy`) | the shared repository cache |
-| the profiler | Nsight Compute at fsla-devtools' `pins/nsight_compute_pin.json`'s archive, by its digest (`@nsight_compute`: its CLI's target directory and section files), an input of every profiled run (a lab row's, a perf-cell row's, the lab's `ledger`) | the shared repository cache |
+| the profiler | Nsight Compute at fsla-devtools' `pins/nsight_compute_pin.json`'s archive, by its digest (`@nsight_compute`: its CLI's target directory and section files), an input of every profiled run (a perf-cell row's) | the shared repository cache |
 | the pinned toolkit, the one CUDA toolkit (the graph's compile takes nvcc, its headers and the runtime from it) | fsla-devtools' `pins/cuda_toolkit_pin.json`: NVIDIA's redistributable manifest by its digest, every component it names unpacked into one tree, `@cuda_tools` -- what the compile reads and every tool too, through `dev_config.cuda_home()` (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest and the declared toolchain to the pin): the disassemblers the SASS gate reads with (cuobjdump, nvdisasm), compute-sanitizer (the sanitizer lane's) and the whole toolkit the test tiers hand their tests (`FSLA_CUDA_HOME`); beside it cuRAND's headers, the graph's alone (clang's CUDA front end includes one) | the shared repository cache |
 | the host C++ toolchain, the one C++ toolchain (every rules_cc action's, and nvcc's host compiler, `-ccbin`) | PyTorch's own: the gcc-toolset of its CUDA 13 manylinux_2_28 builder (GCC 13.3.1 and binutils 2.40) on that builder's AlmaLinux 8 sysroot (glibc 2.28, the floor torch's wheels are built to; the toolset's libstdc++ links the system's GCC 8 `libstdc++.so.6` and the newer symbols statically), fsla-devtools' `host_toolchain` tag over `pins/host_toolchain_pin.json`'s RPMs by digest (`MODULE.bazel`), registered as the C++ toolchain; rules_cc never detects the machine's compiler (`.bazelrc`'s `BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1`); its files key every compile whole; `//tests:host_abi` reads its version and sysroot through a probe it compiled and holds every symbol version `_C.abi3.so` needs to its floor (torch's `manylinux_2_28`: glibc 2.28, `GLIBCXX_3.4.25`) | the shared repository cache |
-| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of no target: a device tier, an instrument on the device and a lab row are keyed on their execution platform, this machine's (`local`) carrying the devices as its `gpu_devices` | the output base | the output base |
+| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of no target: a device tier, an instrument on the device and a perf-cell row are keyed on their execution platform, this machine's (`local`) carrying the devices as its `gpu_devices` | the output base | the output base |
 
 ## <a id="front-door"></a>The front door
 
@@ -51,25 +51,21 @@ THE COMMIT `MODULE.bazel` PINS (its `git_override` of `fsla_devtools`, checked o
 `workspace.devtools` the explicit override, for developing fsla-devtools -- and, run by `python3` before `bazel`
 exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
 
-- THE LAB'S IN-KERNEL STAMP AND ITS CHECKER ARE WARPLINE'S MODULE: `MODULE.bazel` pins it at a public commit (`git_override`, the one pin
-  of warpline), and `bazel run //tools:lab` (bazel/defs.bzl's `lab_run`) hands `tools/lab.py` the directory of the `warpline` Python package
-  (`@warpline//:warpline`) as `FSLA_WARPLINE_PYTHON`, which `tools/lab_trace.py` reads the records with and `tools/lab.py`'s `check` calls the checker
-  (`warpline.checker`) through, for every hazard one of its rules computes (the CPU test
-  tier and `unit_cuda` carry the same target as data). The stamp's headers (`@warpline//:stamp`, `@warpline//:host`, the writer of the record of
-  a traced row) are the lab experiments' compile dependencies, compile-time only: a lab binary carries
-  nothing of warpline. THE LAB'S EXPERIMENTS ARE THE GRAPH'S TARGETS (`//measure/lab:<name>`,
-  `bazel/lab.bzl`, [`internals/tools/lab.md`](internals/tools/lab.md#graph)): each is compiled by the same CUDA rule as the library's
-  units (`cuda_unit`) for sm_90a and linked into its binary, read once by the graph's disassemblers (`tools/lab_facts.py`), and checked by
-  a validation action (`tools/lab_check.py`) whose refusal fails the build; no tool runs nvcc, cuobjdump or nvdisasm for the lab outside the
-  graph's actions. The front door
+- THE IN-KERNEL STAMP, THE CHECKER AND THE HARDWARE FACTS ARE WARPLINE'S MODULE: `MODULE.bazel` pins it at a public commit
+  (`git_override`, the one pin of warpline). The library's SASS gate runs its checker (`warpline.checker`) for every hazard one of
+  its rules computes; a tool that reads compiled code through it is a run target (bazel/defs.bzl's `checker_run`: `bazel run
+  //tools:life_ranges`, `region_ledger`, `sass_bodies`) handed the directory of the `warpline` Python package as
+  `FSLA_WARPLINE_PYTHON` (the CPU test tier and `unit_cuda` carry the same target as data). The stamp's headers
+  (`@warpline//:stamp`) are the library's stamped variant's compile dependencies, compile-time only: the shipped build carries
+  nothing of warpline. The front door
   overrides only fsla-devtools' pin with a local checkout; warpline is always the pinned commit.
 - THE SHARED MACHINERY IS FSLA-DEVTOOLS' MODULE: its environment extension and generic rules (`tree_test`,
   `checkout_test`, `tool_test`, `tool_run`, `tree_part`, `pytest_tier`, `device_lane`, from its one public file
   `@fsla_devtools//bazel:defs.bzl`; `bazel/private/wrappers.bzl` hands each fsla's environment). fsla's own Starlark
   keeps the module's standard layout, held by the gate's `//:starlark_layout`: `bazel/defs.bzl` only re-exports, each
   rule family a file of `bazel/private/` (`headers`, `extension`, `ratify`, `wheels`, `committed`, `dev`, `lints`,
-  `contract`, `wrappers`, and `common` for what they share); the CUDA rule, the arm families, the lab, the floor and the perf-cell row are
-  `bazel/cuda.bzl`, `arms.bzl`, `lab.bzl`, `floor.bzl` and `perf_run.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
+  `contract`, `wrappers`, and `common` for what they share); the CUDA rule, the arm families, the floor and the perf-cell row are
+  `bazel/cuda.bzl`, `arms.bzl`, `floor.bzl` and `perf_run.bzl`. `MODULE.bazel` pins the module at a public commit (`git_override`), the one pin of
   fsla-devtools; the front door overrides that pin with the checkout it found, in an rc file of this workspace's own
   (`--override_module`), so a change made there is the one the graph runs. A machine with no checkout fetches one at
   the pin (the stub, `bazel/front_door.py`; CI's runner too), so every graph runs on an override and `MODULE.bazel.lock` is
@@ -113,8 +109,7 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   refuses a non-default `--//:contract`.
 - A CUDA UNIT'S OBJECTS ARE BOTH FORMS: nvcc's object is position-independent, and `cuda_unit` names it as the unit's
   PIC and non-PIC object alike, so a binary links it in every compilation mode -- under `-c opt`, the exec
-  configuration's mode a binary built for a tool is in, Bazel links a binary's non-PIC objects
-  (`//measure/lab:unit_links_in_opt`).
+  configuration's mode a binary built for a tool is in, Bazel links a binary's non-PIC objects.
 - THE FLAGS ARE `tools/build_flags.py`'S: the committed `bazel/flags.bzl` holds them (`bazel/flags.py`, which the
   graph's `//:flags_generated` runs on the environment's interpreter; `//:flags` fails when the file differs, `bazel run
   //:flags_update` writes it) -- the nvcc codegen flags and torch's extension defines, the host C++ flags, the built
@@ -224,8 +219,8 @@ whose record is no iteration build.
 ## <a id="checks"></a>The checks
 
 `bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
-`//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:lab`, the lab's unit
-tests; and `//:commit_checks`, the checks of the commit. The gate holds it and every other target the CPU
+`//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:cpu`, the CPU
+tier; and `//:commit_checks`, the checks of the commit. The gate holds it and every other target the CPU
 workers can serve: `bazel test --config=gate //...` (`--keep_going` among its options) runs it
 with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
 target skipped, since it runs in a GPU session), and CI runs it on each push to master (`.github/workflows/gate.yml`).
@@ -272,9 +267,8 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   libraries of the pinned C++ toolchain the unit compiled with (`tools/lint/unit_lints.py`'s `toolchain_flags`: its GCC
   installation and sysroot), never the machine's. `bazel build //:compile_commands` makes the editor's
   compile database (`.bazel/bin/compile_commands.json`, which `.clangd` names) from the same commands, for the first built architecture.
-- THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all five, with `//tests:lab`; `bazel/defs.bzl`'s
-  `pytest_tier`; `//tests:lab`, the lab's and the dev config's unit tests on their own, is in the gate, its checker the
-  `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
+- THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all four; `bazel/defs.bzl`'s
+  `pytest_tier`; `//tests:cpu` is in the gate, its checker the `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
   built library copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
   on a card's, each under linux-sandbox in the one image's container: fsla-devtools' README.md#the-one-worker). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a

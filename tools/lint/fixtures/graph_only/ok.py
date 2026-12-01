@@ -12,7 +12,7 @@ def named():
     assert "nvcc" in "nvcc is a compiler"
     print("run nvcc by hand: no")
     subprocess.run(["git", "status"], check=True)
-    subprocess.run(["bazel", "run", "//tools:lab", "--", "sass", "nvcc"], check=True)
+    subprocess.run(["bazel", "run", "//tools:sass_bodies", "--", "nvcc"], check=True)
     subprocess.run("echo nvcc ptxas | cat", shell=True, check=True)
     subprocess.run(["bazel", "--heavy", "--", "cargo", "build"], check=True)
     subprocess.run(["cargo", "fmt"], check=True)

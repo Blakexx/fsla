@@ -90,11 +90,11 @@ whose checkers passed, and its sample keeps them as parts, `static/shipped/` and
 
 THE ROWS (`measure/floors/BUILD.bazel`): `entmax_solve` (the solve's launches, the two forward solves' gates), `entmax_backward`
 (the solve and its backward, `measure/subjects.py`'s `entmax_backward`: the two backward solves' gates), `decode_step` (decode's
-step at the lab's geometry, `layer-alt-entmax1.5-256x256-T65536-h4-dec1`, standard counters) and
+step at its measured geometry, `layer-alt-entmax1.5-256x256-T65536-h4-dec1`, standard counters) and
 `carry_plan` (the planning launch on `carry-alt-k4-256x256-T65536`, standard counters) and `produce` (the producer's one
 launch on `layer-alt-entmax1.5-256x256-T65536-h4`, standard counters). A row's stamped records are its
-kernel's trace: `bazel run //tools:lab -- trace <row>.perf_run [--sample DIR | --data DIR]` reads each stamped launch's record
-of the newest stored sample (or an unstored one), its CTAs' launch edges ([lab.md](lab.md#trace)).
+kernel's trace: each stamped launch's record of the stored sample (its `stamped/` parts), read by warpline's readers (`path`,
+`window`, `rates`), its CTAs' launch edges.
 
 A gate's `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json` are its kernel's launch's two manifests.
 warpline judges the twin, and fsla compares nothing. One gap is warpline's at the pinned commit: a twin is read by `merge`

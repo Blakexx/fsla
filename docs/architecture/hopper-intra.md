@@ -12,7 +12,7 @@ module's constants (`VALUE_WIDTH`, `MAX_LEVELS`, `WIDTH_GRANULE`, `MAX_LEVEL_WID
 ## The design
 
 STATUS: THE TARGET, NOT BUILT. Every form says what it stands on: RULED (the owner's ruling, with his words), MEASURED
-(a lab page holds the record), PROPOSED (this page's design, not ruled), DESK (a number from this page's arithmetic,
+(a stored record holds it), PROPOSED (this page's design, not ruled), DESK (a number from this page's arithmetic,
 not the floor [`KERNEL_STANDARDS.md`](../KERNEL_STANDARDS.md#stepped) names: no model of a measured intra timeline
 exists), or OPEN.
 
@@ -187,7 +187,7 @@ PROPOSED.
 DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles in a group of 16
 (`intra_chain`); the bf16 step 18 / 20 / 24 / 32 cycles at 8 / 16 / 32 / 64 columns
 (`data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`); HBM 12.415 bytes a cycle an SM (warpline's H100 `hbm.read` row,
-[`lab/decode_ring.md`](../lab/decode_ring.md)); a 128-byte line of adds about every 9.6 cycles an SM
+`data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json`); a 128-byte line of adds about every 9.6 cycles an SM
 (`data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json`).
 
 - TENSOR, a trip: `Σ_l ceil(w_l / 32) · 36` for the level products, plus `4 · Σ_slices step(N)` for the values, plus
@@ -213,7 +213,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
   other warpgroup's 776 tensor cycles at the flagship it has room; at two levels of 16 the two are near each other.
 - L2 TO THE SM: a pair lands its writer tiles once for both items -- 72 writer tiles and 16 reader tiles a window at
   `G` 1, about 3.4 KB a token at the flagship. The L2-to-SM rate that turns it into cycles is NOT MEASURED in this repository
-  (no lab here reads a shared table past L1), so whether it sits under the tensor time is the build's row 2 to measure,
+  (no record here reads a shared table past L1), so whether it sits under the tensor time is the build's row 2 to measure,
   not a figure this page states.
 - THE SHARED-MEMORY PIPE: a level-product step with both operands in shared memory reads 4 KB, 32 wavefronts in its 32
   pipe cycles (`data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json`), which would explain 36 against 32; the value steps add
@@ -225,7 +225,7 @@ DESK, the prices MEASURED on an H100 SXM (132 SMs): the integer step 36 cycles i
 
 NOT MEASURED: an integer step with A in registers; two consumer warpgroups on the intra; the intra on uncached rows;
 scaled operands; a grouped intra; depth 3 and 4 or widths other than 64 and 256; a partial last window on hopper; the
-intra's bulk copies (the labs used a loader warp's tensor copies); the adds into a plane the carry adds into at the
+intra's bulk copies (the experiments used a loader warp's tensor copies); the adds into a plane the carry adds into at the
 same time.
 
 ## <a id="build"></a>The order of the build
@@ -235,9 +235,9 @@ and what refutes it; a miss stops work until the wrong price or model is named
 ([`KERNEL_STANDARDS.md` section 32](../KERNEL_STANDARDS.md#s32)). The skeleton first, then a component at a time
 ([section 19](../KERNEL_STANDARDS.md#s19)).
 
-0. THE ATOMS AND THEIR LAB ROWS: the u8 step `m64n64k32` (PREDICT 36 cycles in a group of 16, the chain's), the bf16
+0. THE ATOMS AND THEIR RATES, warpline's (its probes on the card): the u8 step `m64n64k32` (PREDICT 36 cycles in a group of 16, the chain's), the bf16
    step with A in registers, the `m64n8k16` den step on a constant tile (PREDICT 18), the bulk copy with an
-   expect-tx barrier and an L2 hint, the vector add. Refuted by a row off its prediction by more than its spread.
+   expect-tx barrier and an L2 hint, the vector add. Refuted by a measured rate off its prediction by more than its spread.
 1. THE LAUNCH (host and device, beside the prefill's window): items, pairs, units, the grid. PREDICT: a unit test
    covers every causal (item, writer tile) pair exactly once across `T`, `G` and a partial window.
 2. THE SKELETON: three roles, every shared tenant and barrier, the real grid; stub products, a pass-through weight,

@@ -45,8 +45,7 @@ def _rel(p: Path) -> str:
 
 
 #: THE FACTS-IN-THE-TEMPLATE RULES' SCOPE (docs/CONSTITUTION.md#r8, "FACTS IN THE TEMPLATE, DECISIONS IN THE KERNEL"): the
-#: library's kernel sources and the planner's headers, where the card's rules are written. Not `measure/lab/` (an
-#: experiment is where a form is tried before it is a kernel), not generated files, not the host tools beside the
+#: library's kernel sources and the planner's headers, where the card's rules are written. Not generated files, not the host tools beside the
 #: planner (`plan_tool.cpp`, `arms_gen.cpp`: no `.cu`/`.cuh`/`.h` suffix).
 SMEM_LAYOUT = "common/smem_layout.cuh"
 

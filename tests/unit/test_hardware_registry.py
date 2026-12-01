@@ -225,7 +225,7 @@ def test_a_descriptor_leaving_a_fact_out_is_refused(tree):
 
 @pytest.mark.parametrize("edit, match", [
     (lambda p: p["facts"]["cc"].pop("documented_by"), "cites exactly one of"),
-    (lambda p: p["facts"]["cc"].update(measured_by="a lab row"), "cites exactly one of"),
+    (lambda p: p["facts"]["cc"].update(measured_by="a measured row"), "cites exactly one of"),
     (lambda p: p["facts"]["cc"].update(value="nine hundred"), "is an int"),
     (lambda p: p["facts"]["cc"].update(value={"lo": 9, "hi": 1}), "lo above hi"),
     (lambda p: p["facts"]["tensor"].update(value={"set": ["fp4"]}), "has no member"),
@@ -289,7 +289,7 @@ def test_ranges_and_sets_expand_without_crossing(tree):
 
 
 def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
-    """The device table gains `l2_bytes` with the first reviewed probe part, never before; the refusal is tested on a table with an extra device fact the parts do not state."""
+    """The device table gains `l2_bytes` with the first reviewed device part that carries it, never before; the refusal is tested on a table with an extra device fact the parts do not state."""
     data = json.loads((tree / "schema.json").read_text())
     data["facts"].append({"name": "l2_bytes", "type": "int", "unit": "bytes", "read": "DEVICE", "doc": "a test"})
     _write(tree / "schema.json", data)
@@ -298,7 +298,7 @@ def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
 
 
 def test_a_candidate_file_is_refused_until_it_is_renamed_to_a_part(tree):
-    """A candidate part the probe wrote is no part: the registry refuses it by name (in `check` and in `contexts`), and accepts the same file renamed."""
+    """A candidate part, written from a device's reported facts, is no part: the registry refuses it by name (in `check` and in `contexts`), and accepts the same file renamed."""
     admitted = tree
     hopper = json.loads((admitted / "parts" / "device" / "hopper_sm90a.json").read_text())
     candidate = {**hopper, "name": "device/cc900_x", "arch": "sm_100a", "family": "blackwell", "model": {"cc": 1000, "name": "X"}, "unestablished": [],

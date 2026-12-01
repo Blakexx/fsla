@@ -5,7 +5,7 @@ step's work on a cell for warpline's floor ([`floor.md`](../tools/floor.md)). No
 step on a perf cell is stored, and no device row of the built step has run. This page reads the work function and answers the owner's layout
 question (2026-11-28) from it. It is evidence only: the page's layout is Blake's decision.
 
-Every price here is a byte cost measured by `decode_ring`'s records ([`docs/lab/decode_ring.md`](../../lab/decode_ring.md),
+Every price here is a byte cost measured by `decode_ring`'s records (`data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json`,
 its measured section), or a layout's bytes priced at the measured grain where no row measures them (MODEL). `d_v` 64;
 the state `(256, 256)`, 65,536 leaves, 4,096 atoms a write head. A STREAM is one write head of one sequence (`B x H_w`
 of them).
@@ -55,7 +55,7 @@ step's bytes. Evidence for the order's rule; the rule is ruled and not changed h
 ## Whether the step is bandwidth-bound
 
 A step's bytes at the card's read rate are about 0.8 us (G 1) to 1.0 us (G 8) a stream. Its fixed cost, the launch and
-a visit's prologue and finish, is MEASURED on the H100 by `decode_step` ([`../../lab/decode_step.md#measured`](../../lab/decode_step.md#measured)):
+a visit's prologue and finish, is MEASURED on the H100 by `decode_step` (`data:records/fsla/measure/lab/decode_step.run/20261129T183318Z-734520-8add206a/output.json`):
 13.0 us at the composition that waited its claims and its finish's round trips (4.2 us outside the kernel, a prologue
 of 2,000 to 3,000 cycles), predicted 8.8 us at the composition now (its second run owed); taken as 5 to 13 us, the bytes
 equal it at about 6 to 16 streams and are 90% of the step past about 60 to 160.
@@ -107,5 +107,5 @@ WHICH REGIME FAVOURS WHICH:
   leaf 256 bytes against 272 at the 64-byte grain.
 
 WHAT WOULD DECIDE IT, NOT YET MEASURED: a record page's whole-atom read and write and its scattered written leaf (the
-MODEL rows); whether the step's own walk holds the 32-byte grain's prices (the lab rows hold it for the experiment's
+MODEL rows); whether the step's own walk holds the 32-byte grain's prices (the stored rows hold it for the experiment's
 launch alone); and the G = 8 drop's price, which bounds how much of the whole atoms' bytes turn into time.

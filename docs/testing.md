@@ -274,17 +274,16 @@ Each tier is one target of the build graph (`tests/BUILD.bazel`, [`build-graph.m
 test is in exactly one:
 
 ```bash
-bazel test //tests:cpu              # tests/unit -m "not cuda", with no device visible, but the lab's (next line)
-bazel test //tests:lab              # the lab's and the dev config's unit tests, in the gate, the checker on their path
+bazel test //tests:cpu              # tests/unit -m "not cuda", with no device visible, the checker on their path
 bazel test //tests:unit_cuda        # tests/unit's CUDA-marked rows
 bazel test //tests:oracle           # kernels vs the fp64 baselines
 bazel test //tests:integration      # composition, dispatch, two-branches-agree
-bazel test //:lane                  # all five
+bazel test //:lane                  # all four
 bazel test //tests:oracle --test_filter=carry_fold --test_output=streamed   # some of a tier, by pytest's -k
 ```
 
 Every tier takes the built library -- collecting a tier reaches the plugin (a module that calls a kernel's entry at
-import) -- so a source change rebuilds it first. The CPU tier is `tests/unit/test_*.py` less `LAB_TESTS` (the lab's and the dev config's tests, which `:lab` runs): an oracle or integration row needs the device whatever its marker (with none
+import) -- so a source change rebuilds it first. The CPU tier is `tests/unit/test_*.py`: an oracle or integration row needs the device whatever its marker (with none
 visible, such rows fail rather than skip), so the oracle tier runs `tests/oracle` whole. A unit row marked `cuda` is one that needs the driver, a kernel launch or not: a row that reads the loaded extension (`fsla.ops._ext.extension()`) carries the mark, because the extension links `libcuda.so.1`, which a machine with no device lacks.
 
 **The commit lane is the whole battery above, inside five minutes.** The build-shape gates and `tools/ratify.py` run
@@ -302,7 +301,7 @@ path of the checkout.
 
 **A device tier declares what it needs, never where** (`needs`, fsla-devtools' README.md#gpu-routing): the build's
 architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,
-`integration`, the sanitizer lane and the lab's sanitizer lanes. Each runs on the first of the machine's execution
+`integration` and the sanitizer lane. Each runs on the first of the machine's execution
 platforms that has it: this machine's own device (`host.devices`) first, then a remote GPU pool the dev config declares
 (`host.gpu_platforms`, while an executor is set), and its pass is keyed on that platform (its exec properties: this
 machine's devices, a pool's pool), never replayed for another. On a machine with none (the desk's sm_86, CI's no

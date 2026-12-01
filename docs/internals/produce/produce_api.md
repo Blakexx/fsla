@@ -6,4 +6,4 @@ call: the host half that checks its operands, builds the plan and encodes the te
 ([`fsla/ops/produce.py`](../../../fsla/ops/produce.py)), which allocates every plane the call's bundle is a view of and the
 call's own zeroed tickets.
 
-The entry is apart from `produce.cuh` so the lab's unit, which compiles the CTA under its own launch, includes no host seam.
+The entry is apart from `produce.cuh` so the device code includes no host seam.

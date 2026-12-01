@@ -6,7 +6,7 @@ registry on every function, there is no subset, and the build's ptxas notices co
 with fsla's declarations. A refusal fails the comparison's action, so `bazel build //:library` fails, printing it; the comparison's
 text is a verdict of the library (`fsla_cu13/sass_gate.<arch>.check.txt`), and so is closed-world rule 2 (beside it, `sass_gate.ptx.txt`,
 [below](#graph)). What is fsla's is only what the declarations say ([below](#declarations)), the notice ledger
-(warpline's base ledger, [`lab.md`](lab.md#ledger)) and the notes (the `checker` section of `docs/rules.json`); the rules, their
+(warpline's base ledger) and the notes (the `checker` section of `docs/rules.json`); the rules, their
 counts, the refusals' texts and the one judgment are warpline's. The step cover (KERNEL_STANDARDS §32.4) is a family's machine model's
 reading, and the gate runs none until a family's model exists.
 
@@ -34,8 +34,7 @@ and the rules over loops and loads (`load_in_trip`, `load_behind_load`, `loop_co
 default (zero, or a notice row's allowance), a declaration's `allow` is the count its kernels may keep (a bound rule's ceiling), the
 first declaration of a rule whose regex names the function wins, and a count above it is a refusal printed in the checker's lines -- the
 kernel, the rule, the count found and declared, the declaration's reason or `undeclared`, the sites, the fix and fsla's `note:`. A bound
-rule with no bound declared is a figure, shown and never refused. The lab judges through the same comparison (`tools/checked.py`'s
-`judge`, with an experiment's opcode counts as `checks`' sums, [`lab.md`](lab.md#hazards)).
+rule with no bound declared is a figure, shown and never refused.
 
 The notices are the units' ptxas reports (`--notices`, one a unit), read as one build's against the notice ledger: a notice
 naming a function of the binary is counted at it, any other at its own place (a front end's warning at its `file(line)`, a summary that
@@ -87,20 +86,19 @@ warpline's form, which that architecture's check reads:
   so the declarations say only what is so;
 - the notes, fsla's guidance a rule (the `checker` section of `docs/rules.json`), printed after a refusal's fix.
 
-A declaration may tighten (`allow` 0 where a ledger row accepts the notice by default) as well as allow; a rule is a rule of the checker or of its notice ledger
-([`lab.md`](lab.md#ledger)). `decode`'s and the producer's solves' declarations (`csrc/fsla/src/decode/arms.bzl`, `csrc/fsla/src/entmax/arms.bzl`: each family's, over its arms' keys) are each kernel's exact count of `load_in_trip` and `loop_convergence`, the two rules the full set found on code that predates them ("predates the rule; fixed at the family's Hopper rewrite"; the entmax factor backward's are its trip loop's, their cause open, `docs/internals/entmax/factor.md#backward-stages`), a cap and never more; the toolkit's notices of production (ptxas's per-function summaries, and `--warn-on-spills`, which finds none) are the base ledger's accepted rows.
+A declaration may tighten (`allow` 0 where a ledger row accepts the notice by default) as well as allow; a rule is a rule of the checker or of its notice ledger. `decode`'s and the producer's solves' declarations (`csrc/fsla/src/decode/arms.bzl`, `csrc/fsla/src/entmax/arms.bzl`: each family's, over its arms' keys) are each kernel's exact count of `load_in_trip` and `loop_convergence`, the two rules the full set found on code that predates them ("predates the rule; fixed at the family's Hopper rewrite"; the entmax factor backward's are its trip loop's, their cause open, `docs/internals/entmax/factor.md#backward-stages`), a cap and never more; the toolkit's notices of production (ptxas's per-function summaries, and `--warn-on-spills`, which finds none) are the base ledger's accepted rows.
 
 ## <a id="probes"></a>A library of probes
 
-A library of probes (`bazel/gate_declarations.py --probes`: a family's part harness, whose library rule lands with the family's
+A library of probes (`bazel/gate_declarations.py --probes`: a family's calibration, whose library rule lands with the family's
 first schedule) is gated as the extension is, but its kernels are PROBES: its declarations owe none of the source's kernels (no source presence), and a
 probe keeps a signature -- branches, the conversion unit or global memory in an MMA step -- only where its units' declarations name it
-(`cuda_unit(declarations = ...)`, a permit: an `allow` of 10^9, the lab's `checked.PERMIT`, the cost the probe measures as the reason).
+(`cuda_unit(declarations = ...)`, a permit: an `allow` of 10^9, `tools/checked.py`'s `PERMIT`, the cost the probe measures as the reason).
 A calibration that puts a global reduction between its MMAs does so to measure that very cost, so it declares it, by the regex over the
 function's demangled name. An undeclared signature is refused, as on the extension, and so, by strict, is a declaration an architecture
 the binary carries does not show (a declaration attaches to its architecture's target, so a one-card iteration build reads none of
 another card's). Every other signature (local memory, a stack frame, convergence calls, predicated HMMA, instructions per HMMA over a
-declared ceiling) is refused on a probe as on any kernel. This is section 29's lab declaration (STEP_XU, STEP_GLOBAL) for an
+declared ceiling) is refused on a probe as on any kernel. This is section 29's declaration (`step_conversion`, `step_global`) for an
 instrument, beside its source.
 
 ## <a id="graph"></a>The graph's gate

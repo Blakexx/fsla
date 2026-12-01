@@ -1,12 +1,12 @@
 {"python": "3.11"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "18f176a2c37efd28", "target": "docs/KERNEL_STANDARDS.md#s26"}
-{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
-{"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "013ea576811bbf15", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "ed29ae83148c9ec5", "target": "docs/internals/common/trace.md#edges"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "606da2f38d5d00d1", "target": "docs/internals/common/trace.md#the-stamped-variant"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "7f46961d29443b6b", "target": "docs/KERNEL_STANDARDS.md#s19"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "299c273271c83789", "target": "docs/KERNEL_STANDARDS.md#s26"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "69d459fe0e9d77b3", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "de606454648873fd", "target": "docs/KERNEL_STANDARDS.md#stepped-component"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "f4150d833dfb8cf0", "target": "docs/internals/common/trace.md#edges"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "1d8590d1ebc9a0d7", "target": "docs/internals/common/trace.md#the-stamped-variant"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}
 {"pinned_at": "6c9ce72220f2", "reviewed": true, "sha256": "", "target": "docs/internals/tools/floor.md"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "8e38b5478e030165", "target": "docs/internals/tools/floor.md#the-runs"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "8783e23cb894aff5", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "docs/internals/tools/sass_gate.md"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "3dde0d2fb6d84b1f", "target": "docs/internals/tools/sass_gate.md#declarations"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "909bdd89669b4137", "target": "docs/internals/tools/sass_gate.md#declarations"}

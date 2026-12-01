@@ -3,19 +3,18 @@
 KERNEL_STANDARDS [§29](../../KERNEL_STANDARDS.md#s29) asks for every kernel's instructions to be budgeted by opcode
 class before code. This page is how a budget is built, checked and corrected, and holds the two pieces of data the
 method runs on: the PRICES of the primitives kernels are written in, and the LEDGER of stated budgets against measured
-counts. A lab states its budget with `Bench::budget` (per MMA, or per declared unit with `Bench::units`); a production
-kernel in `tools/budgets/<kernel>.json`.
+counts. A kernel states its budget in `tools/budgets/<kernel>.json` (per MMA, or per declared unit).
 
 ## Building a budget
 
 1. Name the kernel's PHASES as its source does: each phase is a `//:` heading in the kernel body (a device function is
    its own phase). The ledger attributes instructions by these headings, so the budget and the code share one outline.
-2. For each phase, its TRIPS per unit of work on each cell, from the experiment's mirror (its `.inputs.py`) or the
+2. For each phase, its TRIPS per unit of work on each cell, from the kernel's mirror page or the
    facts it stands for -- a lane-divergent loop at the warp's longest lane, never the mean (§29.12).
 3. For each trip, the PRICE: the primitives the phase is written in, each from the table below for the architecture.
-   A primitive missing from the table is compiled alone and its SASS read (`tools/lab.py sass`) before it is priced;
-   it then enters the table with the experiment it was read from.
-4. The line item is trips x price, by class; the budget is the sum, stated before the code (`Bench::budget`).
+   A primitive missing from the table is read from a build's SASS (`bazel build //csrc/fsla:<unit>_sass`) before it is priced;
+   it then enters the table with the build it was read from.
+4. The line item is trips x price, by class; the budget is the sum, stated before the code (the kernel's budget file).
 5. A production kernel's budget also states, before the code, each component's peak live registers (`registers`,
    gated by `tools/life_ranges.py --budget`, [`life_ranges.md#budget`](life_ranges.md#budget)) and, per cell, each
    ledger phase's predicted cycles a warp a window (`phase_cycles`, to be gated by the family's phase ledger, which is owed: none exists yet):
@@ -25,13 +24,10 @@ A COMPONENT is a definition the region ledger's function map finds (`tools/regio
 
 ## Checking it
 
-A lab row's record (`tools/lab.py sample`, `bazel build //measure/lab:<experiment>.store`) gates the executed counts by class (ncu's per-opcode counts of the first launch, its counted action's). When
-a kernel is over, `tools/lab.py ledger <experiment> [--kernel REGEX]` attributes the executed instructions to its
-phases, so the miss is a phase and a price rather than a total. The attribution is ncu's SourceCounters of one launch
-mapped to source lines (the lab builds carry `-lineinfo`); an inlined helper's instructions land on the helper's own
-lines, so a helper is a phase of its own.
-
-`tools/region_ledger.py` maps a production launch's samples the same way, over the one function `--kernel` names: a
+`tools/region_ledger.py` attributes a launch's executed instructions to its components against the kernel's budget file,
+so a miss is a component and a price rather than a total. The attribution is ncu's SourceCounters of one launch mapped to
+source lines (the library builds carry `-lineinfo`); an inlined helper's instructions land on the helper's own lines, so a
+helper is a component of its own. It reads the one function `--kernel` names: a
 member holding several (a carry arm holds the carry and its plan pass) is refused without it, since offsets restart in
 every function and two functions' frames would overwrite each other's.
 
@@ -46,15 +42,15 @@ Instruction counts never stand alone: time, IPC and stall reasons go beside them
 
 A restated budget names the price that was wrong and corrects the table in the same commit; a restatement that
 corrects no price is a guess replaced by a measurement, and teaches the next budget nothing (§29.13). The ledger below
-records each lab's stated line against its measured count.
+records each stated line against its measured count.
 
 <a id="prices"></a>
 ## Prices
 
 SASS instructions per use, sm_86 (ampere branch, unreproducible here) (ptxas of the pinned toolkit), with where each was read. A price is the instructions
-the warp issues; a rate (cycles) belongs to `measure/rates.json` and its labs (the rates it holds:
-[hardware.md](../common/hardware.md#shared)), and a lab prints each pipe's measured
-busy share ([pipe_counters.md](pipe_counters.md)).
+the warp issues; a rate (cycles) belongs to `measure/rates.json` and its records (the rates it holds:
+[hardware.md](../common/hardware.md#shared)), and a profiled run collects each pipe's measured
+busy share (warpline's standard counters).
 
 | primitive | price | read in |
 |---|---|---|
@@ -103,7 +99,7 @@ busy share ([pipe_counters.md](pipe_counters.md)).
 
 The cheapest known form for each recurring job, what it costs and where that was measured. A budget line names the
 form it uses, or why it departs (KERNEL_STANDARDS §29.15); a form found cheaper replaces its row in the commit that
-measures it. Pipe cycles are an SM's, from `measure/rates.json` and the labs ([hardware.md](../common/hardware.md#sources)).
+measures it. Pipe cycles are an SM's, from `measure/rates.json` and its records ([hardware.md](../common/hardware.md#sources)).
 
 | job | the form | its cost | measured in |
 |---|---|---|---|
@@ -120,7 +116,7 @@ measures it. Pipe cycles are an SM's, from `measure/rates.json` and the labs ([h
 | a value every lane needs from a warp reduction | `__reduce_*_sync` | 2 instructions (its uniform-register move) | `color_union` |
 
 HOW IT IS WRITTEN (sm_90a, ptxas of the pinned toolkit): what the compiler does with a way of writing a kernel,
-each read off a build of the experiment named -- its SASS, its notices, or the lab's refusal.
+each read off a build of the experiment named -- its SASS, its notices, or its check's refusal.
 
 | the job | written this way | written the other way, the compiler | read in |
 |---|---|---|---|
@@ -137,10 +133,10 @@ each read off a build of the experiment named -- its SASS, its notices, or the l
 | a value a lane derives once and uses every trip | held: an empty `asm volatile` hides its derivation | rematerialized from `S2R` and its arithmetic at every use | `read_image`, `carry_window` |
 | a role's clock in a role short of registers | the start stored as it is read | a held 64-bit start costs two registers for the role's whole span: the last spill of a 40-register producer and drain | `carry_window` (the five-warpgroup row) |
 | values published for another warpgroup's step | the tile's major chosen so a 16-byte line is one thread's own values, packed by `PRMT` | a line that is eight lanes' values is eight 2-byte stores a line: 32 store instructions a thread where 4 do | `carry_window` (the image) |
-| a role's wait for work | at its barrier, the poll SUSPENDING (`mbarrier.try_wait`) | a plain `test_wait` loop spins a test and a branch a trip and loses 2 to 3% of the composed window (the lab's page holds the session's cycles) | `carry_window` |
+| a role's wait for work | at its barrier, the poll SUSPENDING (`mbarrier.try_wait`) | a plain `test_wait` loop spins a test and a branch a trip and loses 2 to 3% of the composed window (the experiment's record holds the session's cycles) | `carry_window` |
 | a readiness test a warp branches on | one vote of the warp | each lane's own read of the barrier under a collective is a lane-divergent branch the SASS cannot rule out | `carry_window` (the serve warps, removed) |
 | registers given to a warpgroup's roles | one `setmaxnreg` a whole warpgroup, first in the role's branch | two counts inside one warpgroup compile clean and hang the CTA on the device | `carry_window` (the per-warp row, removed) |
-| a role's order around a global load | the loads issued, then the role's arithmetic and stores, then the loaded values' use | the use straight after the issue holds the warp for the load's whole latency (`LOAD_IN_TRIP`) | `carry_window` (the producer), `load_rate` |
+| a role's order around a global load | the loads issued, then the role's arithmetic and stores, then the loaded values' use | the use straight after the issue holds the warp for the load's whole latency (`load_in_trip`) | `carry_window` (the producer), `load_rate` |
 
 THE HOPPER CARRY'S FORMS (sm_90, an H100), each beside the form it was measured against:
 
@@ -149,13 +145,13 @@ THE HOPPER CARRY'S FORMS (sm_90, an H100), each beside the form it was measured 
 | scattered global rows into shared memory, each its own request | warps' own loads, 16 bytes a lane and four rows an instruction, then stores; a producing warp holds TWO batches of 32 entries where the lean readout frees it the registers, one otherwise | 3.5 cycles a row from four warps, 10.6 from one (a row a lane's 4 bytes: 8.5 and 33.0); a warp's rate rises with the entries it holds up to about a batch | `load_rate` (record `data:records/fsla/measure/lab/load_rate.run/20261112T053432Z-1be3338f/output.json`), `value_gather` (record `data:records/fsla/measure/lab/value_gather.run/20261112T050823Z-259d5810/output.json`), `carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`) |
 | an output row summed into global memory | one atomic add of the row's whole 128-byte line, from warps that do nothing else | 12.2 cycles a line a warp alone on the SXM, 10.2 on the PCIe card, and with every SM adding some 10 an SM: the card's
 limit, some 13 lines a cycle, a vector add's lines the same; the issuing warp is held until the SM passes the add | `data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`, `carry_window` |
-| a register state published as a wgmma's shared-memory operand | the major whose 16-byte line is one thread's own values (K-major for a fold's accumulators) | 4 stores a thread a tile group; a few percent of a window (the page's row with the image's stores out) | `carry_window` |
+| a register state published as a wgmma's shared-memory operand | the major whose 16-byte line is one thread's own values (K-major for a fold's accumulators) | 4 stores a thread a tile group; a few percent of a window (the row with the image's stores out) | `carry_window` (record `data:records/fsla/measure/lab/carry_window.run/20261118T222237Z-5dbd39e4/output.json`) |
 | registers moved between a CTA's roles | `setmaxnreg`, one count a whole warpgroup, each role's body in its own branch; the counts sum to what the kernel enters with, which goes by whole warpgroups (128 a thread at 512 threads, 96 at 640) | about 200 cycles a warp, once | `data:records/fsla/measure/lab/reg_trade.run/20261111T044002Z-68cff01d/output.json`, `reg_five` (record `data:records/fsla/measure/lab/reg_five.run/20261113T002849Z-abe7c49c/output.json`) |
 | the register A operands of several asynchronous steps | TWO sets reused (depth 2, KERNEL_STANDARDS 4's two stages), a digit's steps a commit group, the freed 16 registers a thread to the producers, which then hold two batches; with suspended waits the fastest composed form | 4 words a thread a set held through its group's wait; the extra commit groups' round trips, paid back by the producers' second batch: the two are NOT ISOLATED from each other | `carry_window` |
 
 FORMS THAT LOST there or bought nothing, with what each was measured against (a row stays until a later measurement
-overturns it; one that says NOT ISOLATED or OPEN is open). The cycles are on each lab's page, which a session
-re-measures whole; a row here states the size of the difference, not the session's figures:
+overturns it; one that says NOT ISOLATED or OPEN is open). The cycles are in each experiment's stored record; a row here
+states the size of the difference, not the record's figures:
 
 | the form | what it lost to | by how much | measured in |
 |---|---|---|---|
@@ -172,10 +168,10 @@ re-measures whole; a row here states the size of the difference, not the session
 <a id="ledger"></a>
 ## Ledger
 
-Stated lines against measured counts, by lab. A miss over 1.3x means the table was wrong somewhere; its correction is
+Stated lines against measured counts, by experiment. A miss over 1.3x means the table was wrong somewhere; its correction is
 the entry's last column.
 
-| lab | stated | measured | correction |
+| experiment | stated | measured | correction |
 |---|---|---|---|
 | the carry's fold, an issue (static, the fold's deleted part harness's build, sm_90a) | ~71 | ~85 one share block, ~92 two | the offsets' unpack (4: the price above, held packed for the fold's fit at 184), the descriptor's `R2UR` pair (2: above), the uniform switch's dispatch and the count's exits (~8 against the line's 3: the price above): restated ~85, 1.0 and 1.08 times |
 | the carry's readout, a k-step and a slot (static, the readout's deleted part harness's build, sm_90a) | a k-step 48 wide, 40 narrow; a slot ~95 | a k-step ~56 wide, ~48 narrow; a slot ~155 | the read slots' turned rows, an XOR an address (~4 a k-step: the price above), the k-steps restated 52 and 44, 1.07 and 1.08 times; a reader's output lines ~13 a row, not ~5, and the row groups' votes (the prices above); the slot's head ~57 against ~40 (its scales' and the first expansion's addresses and turns): the slot restated ~131, 1.18 times |

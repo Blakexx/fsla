@@ -1,7 +1,5 @@
 {
-  "machine": {
-    "/bin/sh": "the lab's run script's interpreter (bazel/lab.bzl's launcher): POSIX plumbing that execs the lab, as /bin/bash is for every other script"
-  },
+  "machine": {},
   "repositories": {},
   "environment": {},
   "tools": {},

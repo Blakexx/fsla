@@ -23,7 +23,7 @@ use, thats fine, it should be done in a correct, generic way that is decoupled f
 just use. then its fine for us to use those in our descriptor system"): warpline's public facts module, which fsla's hardware descriptor
 reads. NOT BUILT: the descriptor carries no rates yet, so the accessor returns the desk's numbers as literals, the H100 80GB HBM3's --
 the window from `window_of_cc` (no copy of its own); from warpline's card rows the SM count, the clock (2.04 GHz), the issue rate (3.18056 warp instructions a cycle), the HBM read row and
-the four `l2.shared` rows; from the lab's records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
+the four `l2.shared` rows; from the stored records the rest: the step a channel share (the step's N 8 / 16 / 32 / 64: 18, 20, 24 and
 32.009 cycles, `data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json`, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`), the shared-memory port's 128
 bytes a cycle, a landed 128-byte line (0.257304, a `cp.async.cg` line) and an L2-hit sector (1.183222 / 4, an `ld.global.cg` line's
 quarter), both the H100's record `data:records/fsla/measure/lab/smem_rates.run/20261115T223226Z-d0b5016e/output.json` (

@@ -23,12 +23,3 @@ def test_a_row_without_a_mechanism_is_refused(tmp_path):
     assert "not in the tree" in learnings.findings(HEAD + "| a | b | c | `gone.py::CHECK` |\n", tmp_path)[0]
     assert "no longer holds" in learnings.findings(HEAD + "| a | b | c | `tool.py::OTHER` |\n", tmp_path)[0]
     assert learnings.findings(HEAD, tmp_path) == ["the ledger holds no row"]
-
-
-def test_an_experiments_timeline_is_read_from_its_header(tmp_path):
-    import lab
-
-    with_one, without = tmp_path / "a.cu", tmp_path / "b.cu"
-    with_one.write_text("// a.cu -- QUESTION: q METHOD: m\n// TIMELINE: load, then use\n#include \"lab.cuh\"\n")
-    without.write_text("// b.cu -- QUESTION: q METHOD: m\n#include \"lab.cuh\"\n// TIMELINE: too late\n")
-    assert lab.timeline(with_one) and not lab.timeline(without)

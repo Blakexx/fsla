@@ -65,7 +65,7 @@ dependent kernel's first read 0.77 us after the first's last CTA exits eager and
 plain launch's entry 1.54 us after it eager and 0.77 in a graph, the prologue then after it (the stored H100 record `data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json`; the desk model's `PLAN_LAUNCH_US`) -- and
 loses the masks' prefetch and first item staged under the search, against the flag's one acquire and the writers' SMs held through the search
 ([`carry_plan.md`](carry_plan.md#writers)). Measured beside it (the planning launch's stored record of 2026-11-29,
-[`../../lab/carry_plan.md`](../../lab/carry_plan.md#attribution)): the writers' tail past the search has a fixed part of about 1.1 us -- the flag's
+`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`): the writers' tail past the search has a fixed part of about 1.1 us -- the flag's
 hand-off, the last item's barrier and the exit -- the same order as the gap the one launch saves. Safe only because the grid is cooperative (CTA 0 is
 resident whatever the writers do).
 
@@ -95,7 +95,7 @@ gathers (section 30.2), their spread the codes':
 | the factors (STS.64, predicated: the other lanes store nothing) | 18 lanes: a side's 9 extents at a level | `side x 41 + level x 9 + extent` | each half-warp's lanes on distinct double-banks (the second side 9 past a line) |
 | the claims (a slot's item and first chunk, a box's code) and one lane's records (a box's cycles, tiles, stream; the scan's warp sum) | the claiming lanes, or lane 0 / 31 | the lane's place in the scan's count | predicated: the others store nothing; the claims' places consecutive |
 | a warp's lattice words (STS) | 32 nodes of a slot | `slot x 32 + lane` | consecutive: conflict-free |
-| GATHERS: an item's key's share and binomial, a node's tile's streams, the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 items, chunks, keys or nodes | the lane's key, probe, chunk or node | DATA-DEPENDENT (the codes' spread), as the lab measured them |
+| GATHERS: an item's key's share and binomial, a node's tile's streams, the slots' search, the keys' words through a slot, a join's chunks from its key's top, a jump's next | 32 items, chunks, keys or nodes | the lane's key, probe, chunk or node | DATA-DEPENDENT (the codes' spread), as the stored record measured them |
 
 ## <a id="budget"></a>The budget (KERNEL_STANDARDS sections 19, 29, 32.2: before code)
 
@@ -132,7 +132,7 @@ around a search of 5.4 -- the cooperative launch's own cost from an idle card, w
 carry's, the plan's work and the launch gap); the search, the carve's cycles (`data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json`, 14,331 at the
 design: 7.24 us); the writers' tail, about 1.1 us and an item's price for each item the slowest writer takes (the desk model's `writers_tail`), at
 the call's writers ([`carry_plan.md`](carry_plan.md#writers): one item a writer at the design, 2.4 us of tail). Predicted
-([`../../lab/carry_plan.md`](../../lab/carry_plan.md#prediction)).
+(`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`).
 
 ## <a id="sass"></a>As compiled (sm_90a)
 

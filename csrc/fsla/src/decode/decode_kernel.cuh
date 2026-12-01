@@ -192,7 +192,7 @@ struct Step {
   static constexpr uint32_t kSlot = (kData + kHeader + 127) / 128 * 128;
   static constexpr int64_t kRingBytes = Smem::template count<Ring> * 16;
   static constexpr int kFit = static_cast<int>(kRingBytes / (kWarps * kSlot));
-  //: FIXED by the walk's measured form: at most 8 slots a ring (docs/lab/decode_ring.md)
+  //: FIXED by the walk's measured form: at most 8 slots a ring (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json)
   static constexpr int K = kFit < 8 ? kFit : 8;
   static_assert(K >= 2, "a ring holds two slots at least");
   static_assert(kWarps * GROUP * kCols * 4 <= kRingBytes, "the fold's rows fit the rings' bytes");
@@ -904,7 +904,7 @@ struct Step {
                              static_cast<uint32_t>(ctl->end[kTerms - 1]), first);
   }
 
-  //: THE STEP'S VISITS, the kernel's body and the lab's, `tracer` marking each part of a visit -- see
+  //: THE STEP'S VISITS, the kernel's body, `tracer` marking each part of a visit -- see
   //: docs/internals/decode/decode_kernel.md#run
   template <class Tracer>
   __device__ __forceinline__ void run(const Tracer& tracer) const {

@@ -21,27 +21,27 @@ Paper: *(link on publication)* · Citation: [below](#citation)
 The library is architecture-generic by design: kernels are built per architecture, and a new architecture or arm slots
 in through the architecture table and the arm registry ([`docs/bringup.md`](docs/bringup.md) for an architecture,
 [`docs/build-graph.md`](docs/build-graph.md#arms) for an arm). **Hopper (`sm_90a`) is the one architecture built
-today**; one that is not built refuses to build and refuses to load. Kernels are added one at a time, each designed and
-measured in the lab before it is written into the library.
+today**; one that is not built refuses to build and refuses to load. Kernels are added one at a time, each designed
+against warpline's hardware facts and measured in its own stamped run.
 
 | piece | state |
 |---|---|
 | fp64 oracle, routing declaration, activations, the layer's modules | built, tested against the oracle |
 | decode (the `T = 1` step, over the dense fixed-size state) | its skeleton: every arm launches and writes `y = 0`, the fold, the lists and the walk not yet built |
 | entmax / softmax row solves, the dense state | built |
-| prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored ([`docs/lab/carry_plan.md`](docs/lab/carry_plan.md)) |
+| prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`) |
 | prefill: the carry | built, not run on a device: its op (`fsla.ops.carry.carry`) from a zero state, the planning launch and the carry launched dependent on it, each unbuilt form refused by name ([`docs/architecture/hopper-carry.md`](docs/architecture/hopper-carry.md#today)) |
 | prefill: the producer kernel | built (one launch, `fsla.ops.produce.launch`): the projection, the solves, the format, the masks, the gain and the raw values; graded on a card against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`, written, its run owed to an H100) |
-| prefill: the intra | **not built.** Designed and measured in [`docs/lab/`](docs/lab/README.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
+| prefill: the intra | **not built.** Designed in [`docs/architecture/hopper-intra.md`](docs/architecture/hopper-intra.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
 | backward | **not built.** `fsla.prefill` refuses any call that carries a gradient; there is no training path yet |
 | depth three and four, state in and out of a prefill | **not built** (owed: [`docs/open-work.md`](docs/open-work.md)) |
 
 [`docs/open-work.md`](docs/open-work.md) is the full list of what is owed, with where each item's contract lives.
 Nothing here is a speed claim: no end-to-end performance number is stated for the built decode kernel. The measured
-facts the designs rest on are the lab pages; for example the intra's window as a kernel of its own costs 176 SM-cycles a
+facts the designs rest on are stored records; for example the intra's window as a kernel of its own costs 176 SM-cycles a
 token at 1,024 tokens with the levels tile-major (`intra_window`, record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`), and a carry,
 its denominator and an intra together run 0.392 ms a head on two streams against 0.401 on one at 65,536 tokens, one
-cell, tables cached (`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`). Those are measurements of lab kernels on one
+cell, tables cached (`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`). Those are measurements of experiment kernels on one
 H100, not of the library.
 
 ## What the interface looks like
@@ -116,7 +116,7 @@ bazel run //:check                     # every dependency, one row each
 bazel run //:library                   # build the extension for the built architectures
 bazel run //:wheels                    # the two wheels (fsla, fsla-cu13) of a clean commit
 
-bazel test //:gate                     # the checks: lints, docrefs, the committed generated files, the lab's tests
+bazel test //:gate                     # the checks: lints, docrefs, the committed generated files, the CPU tier
 bazel test //tests:cpu                 # each unit's public contract, no device
 bazel test //tests:unit_cuda           # the unit tier's CUDA rows
 bazel test //tests:oracle              # kernels against the fp64 oracle
@@ -158,7 +158,7 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 | `fsla/` | the Python package: the oracle, routing, the layer, the state, the engine's plans and graphs |
 | `csrc/fsla/` | the CUDA kernels (decode, the entmax solves) and the code they share |
 | `tests/` | `oracle/`, `integration/`, `unit/` |
-| `measure/` | the cells, the timing subjects, and the lab (`measure/lab/`: small CUDA experiments on the machine) |
+| `measure/` | the cells, the timing subjects, the floors and the perf-cell rows |
 | `tools/` | the gates, the census, the toolchain pins and the generators (`tools/supported.py` writes this README's support summary and docs/support.md's contract tables) |
 | `bazel/`, `BUILD.bazel`, `MODULE.bazel` | the build graph |
 | `docs/` | the documents, one owner per topic ([`docs/README.md`](docs/README.md)) |
@@ -166,14 +166,14 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 Start with [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (what is computed and what is built),
 [`docs/api.md`](docs/api.md), [`docs/open-work.md`](docs/open-work.md), and
 [`docs/measurement.md`](docs/measurement.md) for how anything here is measured. A contribution that changes a kernel
-starts from [`docs/KERNEL_STANDARDS.md`](docs/KERNEL_STANDARDS.md) and the lab ([`docs/lab/`](docs/lab/README.md)).
+starts from [`docs/KERNEL_STANDARDS.md`](docs/KERNEL_STANDARDS.md) and warpline's hardware facts.
 
 ## Related repositories
 
 | Repository | What lives there |
 |---|---|
 | [`fsla-devtools`](https://github.com/Blakexx/fsla-devtools) | the tools every FSLA repository shares: the build system front door, the central cells, the timing system |
-| [`warpline`](https://github.com/Blakexx/warpline) | the GPU lab's checker and recorder, and the stamp header the lab's experiments include |
+| [`warpline`](https://github.com/Blakexx/warpline) | the SASS checker, the stamped run's recorder and readers, the stamp header the library's stamped variant includes, and the hardware facts |
 | [`fsla-bench`](https://github.com/Blakexx/fsla-bench) | the benchmarks and the measurement suite |
 | [`fsla-results`](https://github.com/Blakexx/fsla-results) | the measurement records every reported number is read from |
 | [`chromatic-recall`](https://github.com/Blakexx/chromatic-recall) | recall tasks whose difficulty is a certified number (the chromatic number of the contract's conflict graph); the research harness for what a state of a given size can recall |

@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).absolute().parent
 
-#: how a value is known: the lab record that measured it, the test range that validated it, the document that states it, the
+#: how a value is known: the stored record that measured it, the test range that validated it, the document that states it, the
 #: declaration that makes it the contract
 PROVENANCE = ("measured_by", "validated_by", "documented_by", "declared_by")
 READS = ("DEVICE", "CALL")
@@ -35,7 +35,7 @@ FULL = "full"
 BUILT = "descriptors"
 DEV = "descriptors/dev"
 OWED = "descriptors/owed"
-#: the suffix of a part the device probe wrote (`hardware/parts/device/<id>.candidate.json`): a candidate is never a part
+#: the suffix of a part written from a device's reported facts and not yet reviewed (`hardware/parts/device/<id>.candidate.json`): a candidate is never a part
 CANDIDATE = ".candidate"
 TYPES = ("int", "set<enum>")
 #: a device fact an ARCHITECTURE's file of warpline's hardware facts states (`warpline/facts/architectures/<sm_XY>.json`, docs/facts.md of the pinned
@@ -225,7 +225,7 @@ def part(name: str, root: Path = ROOT, kernel: str | None = None) -> dict:
         raise RegistryError(f"part {name!r} is no device part, and no kernel is named for it")
     path = _parts_base(None if shared else kernel, root) / f"{name}.json"
     if shared and name.endswith(CANDIDATE):
-        raise RegistryError(f"{path}: a CANDIDATE part, written by the device probe (`//measure/lab:device_probe`): a reviewer reads it and renames it "
+        raise RegistryError(f"{path}: a CANDIDATE part, written from a device's reported facts: a reviewer reads it and renames it "
                             f"to {name[:-len(CANDIDATE)]}.json, which admits it; until then the registry refuses it")
     if not path.is_file():
         raise RegistryError(f"no part {name!r}: {path} does not exist")

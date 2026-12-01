@@ -21,10 +21,10 @@ gates; every GPU test and every measurement runs on a rented H100.
   branch `ampere` where it names one this tree does not hold; it stands here as the default shape of the code, and its
   re-check on sm_90a is owed (§26.1) -- on the instruction this line issues, where it was measured around `mma.sync`.
 - `[MACHINE]`: what a card's pipes cost, and the form that cost forces. A card's rates are its rows of the hardware
-  table, each citing its lab record: a number quoted beside a rule here is the measurement the rule was drawn from,
+  table, each citing its stored record: a number quoted beside a rule here is the measurement the rule was drawn from,
   and the row is the rate. A rule drawn from them holds for the family it was measured on, and gives way on another
-  family to that family's own lab row (Blake, 2026-11-13). Every `[MACHINE]` rule here is hopper's, measured on an H100
-  as its labs run; the ampere family's are the branch's.
+  family to that family's own measured row (Blake, 2026-11-13). Every `[MACHINE]` rule here is hopper's, measured on an H100
+  as its measurements run; the ampere family's are the branch's.
 
 <a id="every-rule-has-a-row"></a>**EVERY RULE HAS A ROW (Blake, 2026-11-17).** A rule exists only with a mechanism that enforces it.
 `docs/rules.json` holds a row for every rule of the constitution and of this document: the site that states it (a section,
@@ -41,8 +41,8 @@ resolve and, through the ratchet (`//:ratchet_rules_owed`), a new `owed` row
 <a id="owed-hopper"></a>**OWED TO THE FIRST HOPPER SCHEDULE.** No op runs on this line until the carry, the intra and the producer have hopper
 schedules. These land with the first of them, each red or an owed entry until then (§25.3, §32.5):
 1. the SASS gate's hopper machine model and its step cover (§32.4), and each kernel's budget file (§19, §29);
-2. the family's part harness, phase ledger, composer and calibrations (§19, §22);
-3. hopper's rows of the hardware table and of the price list, from its labs (§26, §29.11, §29.14);
+2. the family's stamped run, phase ledger, composer and calibrations (§19, §22);
+3. hopper's rows of the hardware table and of the price list, from its measurements (§26, §29.11, §29.14);
 4. every `[COMPILER]` rule's re-check and every `[MACHINE]` rule's run on sm_90a;
 5. the sm_90a arms declared in the carry's `arms.bzl` (a family registered in `ARM_FAMILIES`) and built (§7);
 6. THE FAMILY'S TIMELINE, FIRST OF THESE (§22 addendum 2): the measured timeline of its composed kernel and the model
@@ -195,9 +195,9 @@ or stop and name the gap; efficiency is correctness.
 ## <a id="s11"></a>11. Debugging a device hang or race (recorded 2026-08-26 after a stage burned 2.5 h reasoning blind)
 No GPU program runs by hand (Blake, 2026-11-29): a hang or a race is diagnosed by ACTIONS, each routed by its needs
 and its worker holding the card -- `compute-sanitizer --tool synccheck|racecheck|memcheck` (the lane's cells: `bazel
-test //tests:sanitizer`; an experiment's own, `bazel test //measure/lab:<name>.<tool>`) for barrier misuse,
-shared-memory hazards and addressing (it found the decode pool race), and a traced row (warpline's records,
-`docs/internals/tools/lab.md`) for where each warp stood. Device `printf` flushes only on kernel completion — useless
+test //tests:sanitizer`) for barrier misuse,
+shared-memory hazards and addressing (it found the decode pool race), and a kernel's stamped run (warpline's records,
+`docs/internals/tools/floor.md#the-runs`) for where each warp stood. Device `printf` flushes only on kernel completion — useless
 for a hang; a bounded loop + `__trap()` converts a hang into a fault but skips barriers, so prefer the sanitizer and
 the trace. RULE: a hang or a run-to-run-varying miscount is diagnosed with the sanitizer or a trace within the first
 hour, never by inspection alone; the finding goes in FINDINGS with its output.
@@ -258,17 +258,11 @@ The gate (`//:graph_only`, `tools/lint/graph_only.py`) refuses the same toolchai
 allowlist is one entry a call site, each citing a graph rule whose action runs the step or one of the clauses below.
 WHAT STAYS OUTSIDE THE GRAPH, and why (the only clauses; a step outside the graph that none of them names moves into a
 graph rule):
-- (a) THE PROFILER OF A READING COMMAND, on the host that grants its counters: the lab's `ledger` (`bazel run
-  //measure/lab:<name>.lab -- ledger`) runs `ncu` on the host it is run on, whose driver must grant them. A lab row's and a
-  perf-cell row's profiled runs are no such step: they are device actions that declare `gpu_counters`, routed to a platform that
-  grants them (Blake, 2026-11-29: "Measurements declare their needs like tests"; docs/internals/tools/lab.md#rows). The reading
-  command stays outside because a rented host may refuse it (Blake, 2026-11-07: "can we not start with vast, and then when we actually need to
-  profile etc, we can find the best path forward"; §16 addendum 4 above: a gate that reads profiler counters runs on a host that grants them).
-- (b) THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own
+- (a) THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own
   compute-sanitizer), and `tools/sanitize_oracle.py` runs each (family, tool) pair as its own compute-sanitizer-wrapped pytest process under a kill
   timeout, the lane's worker holding the card, so one pair's hang or error cannot block another or hold the card (Blake, 2026-10-12: "every commit too noisyt, maybe we
   can run it on a reduced cadence, i remmeber it nearly crasehed the computer sometimes though, racecheck especially, so i asked it to be run less").
-- (c) WHAT RUNS ON A RENTED BOX: a machine's own provisioning is its bootstrap, and a rental's sessions are run there, not by the
+- (b) WHAT RUNS ON A RENTED BOX: a machine's own provisioning is its bootstrap, and a rental's sessions are run there, not by the
   graph of the machine that rents it; a tool that lives outside the graph is pinned and part of the dev setup, and an action runs in the one
   action image, the pinned devbox_base (Blake, 2026-11-29: a developer needs only Bazel and the container runtime, the front door fetches
   every pinned tool, and actions run in the one action image). No call site of tracked code names this clause today; the lint's allowlist cites it only for one that does.
@@ -395,10 +389,9 @@ ever compared. From here the floor is a GATE, per component, before composition:
   schedulers; bandwidth: bytes / BW; latency: chain depth x latency at the stated prefetch distance), its instruction
   budget derived from the design's own operation count, and WHO EXECUTES IT HOW MANY TIMES (a per-window job is done
   once per CTA, by one warp or split across warps -- never replicated on every warp).
-- Each component is built into its family's PART HARNESS (one `__global__` driver per component over the real device
-  functions, inputs shaped by a cell's liveness)
-  and measured there -- cycles at the locked clock, instructions, the binding counter -- against its
-  floors. It is accepted at <= 1.3x its binding floor and within its instruction budget; the numbers
+- Each component is measured in its KERNEL'S STAMPED RUN (the stamped variant's stamps around the component, its
+  kernel's perf-cell row, [§22 addendum 2](#stepped-component)) -- cycles at the locked clock, instructions, the binding
+  counter -- against its floors. It is accepted at <= 1.3x its binding floor and within its instruction budget; the numbers
   enter the regression store, and a later change that moves a ratio is red.
 - The COMPOSED kernel carries a phase ledger (a debug build's per-warp `clock64` per phase) and is
   compared to the sum of its parts; the difference is the composition cost and is reported as such.
@@ -412,7 +405,7 @@ ever compared. From here the floor is a GATE, per component, before composition:
   the cheapest thing that keeps the composition correct in shape (a zero fold, a pass-through head) --
   so the final form, its ledger and its phase structure are fixed and compile before the first real
   component lands. Components are then implemented one at a time into the skeleton, each gated in the
-  part harness and in the composed phase ledger before the next begins. A component is never written
+  kernel's stamped run and in the composed phase ledger before the next begins. A component is never written
   outside the form it will live in.
 - A design verdict is never drawn from a build whose components have not passed their gates
   ("slop numbers get misread as design verdicts" is now a gate, not a memory).
@@ -472,8 +465,7 @@ line's `wgmma` steps (owed).
   INSIDE A STEP (`mma_loop_branches`; §27). The loop's own exit followed only by register
   copies and an unconditional back-edge is its latch, the step's end, not inside it (2026-11-06,
   `docs/internals/tools/sass_gate.md#step-branches`). No kernel built before the rule still
-  branches in a step, so the gate names no branch debt; a lab form that keeps its branches declares them (an
-  expectation on BSSY), or its number is refused, and an instrument's probe declares the step signatures it keeps
+  branches in a step, so the gate names no branch debt, and an instrument's probe declares the step signatures it keeps
   beside its source, red when undeclared or unused (`docs/internals/tools/sass_gate.md#probes`).
 - A warp's copy tasks mapped so its lanes touch different rows: one L2 request per copy. Rule: tasks
   CONTIGUOUS in memory across a warp's lanes; coalescing is checked by `l1tex__t_requests` per
@@ -576,23 +568,21 @@ a per-unit bound says what no form can beat, not what a form reaches. Until a fa
 composition stops at the instrument (§32.2: a missed prediction stops only the rows whose predictions rest on its price).
 
 THE MECHANISM (Blake, 2026-11-28, "The stepped rule gets its mechanism"): the TIMELINE is warpline's trace -- each
-warp's stamps through the kernel's tracer, recorded by `Bench::trace` and read with `lab trace` and warpline's `path`,
-`window` and `rates` ([`lab.md#trace`](internals/tools/lab.md#trace)); the MODEL's first part is warpline's floor
-(`warpline.floor`, the kernel's declared work at the card's rates, [`floor.md`](internals/tools/floor.md)), the
-predictive model on top of it built later as its own thing. `tools/lab.py` refuses to record a row of a COMPOSED
-kernel -- an experiment that compiles, directly or through the lab's own headers, a library header whose kernel has a
-`tools/budgets/<k>.json`, or that defines more than one role -- that holds no traced row (`untraced`, held by
-`tests/unit/test_lab_stepped.py`), and every
-library kernel has its `tools/coverage.json` entry, owing `floor` where it has no gate, from its first lab row.
+warp's stamps through the kernel's tracer, compiled in by the stamped variant alone (`--//:stamped`,
+[`trace.md`](internals/common/trace.md#the-stamped-variant)), recorded by the kernel's perf-cell row's stamped run
+(`bazel/perf_run.bzl`) and read with warpline's `path`, `window` and `rates` ([`floor.md`](internals/tools/floor.md#the-runs));
+the MODEL's first part is warpline's floor (`warpline.floor`, the kernel's declared work at the card's rates,
+[`floor.md`](internals/tools/floor.md)), the predictive model on top of it built later as its own thing. Every library
+kernel has its `tools/coverage.json` entry, its stamps and static manifest never owed (`tools/lint/coverage.py`'s
+`NEVER_OWED`), owing `floor` where it has no gate.
 
 <a id="stepped-component"></a>EVERY COMPONENT IS BUILT WARPLINE-NATIVE, IN EVERY KERNEL (Blake, 2026-11-30: "do we apply this to all
-the other kernels, warpline native development? ... yes"). A component's PART HARNESS (§19) carries warpline's stamps behind the compile switch -- a stamped twin of its CTA, the
-stamps compiled out of the plain one -- and builds its STATIC MANIFEST with warpline's static checkers as the build's validation, in
-the gate, no device needed; its budget line names the warpline region it is priced against; its device row is the stamped run,
-checked against its floor band. `tools/lab.py` refuses to record a row of a part harness -- an experiment that compiles a kernel's
-own library header, one outside `common/`, directly or through the lab's own headers -- whose build's static manifests hold none of
-its kernels (`unmanifested`, held by `tests/unit/test_lab_stepped.py`), as it refuses a composed kernel's untraced row. The loop --
-stamp, static check, part harness, price from SASS, stamped device run -- is
+the other kernels, warpline native development? ... yes"). A component is measured in ITS KERNEL'S STAMPED RUN (§19): the
+kernel's stamped variant carries warpline's stamps behind the compile switch (`--//:stamped`, the stamps compiled out of the
+shipped build, the clock gate holding both), the library builds its STATIC MANIFESTS with warpline's static checkers as its
+validation, in the gate, no device needed (`//:static_manifest`, `//:static_manifest_stamped`); its budget line names the
+warpline region it is priced against; its device row is the kernel's perf-cell row's stamped run, checked against its floor
+band (`bazel/floor.bzl`'s `kernel_floor`). The loop -- stamp, static check, price from SASS, stamped device run -- is
 [building a kernel with warpline](internals/tools/building_with_warpline.md).
 
 ## <a id="s23"></a>§23 — THE DEV ENVIRONMENT IS ONE SYSTEM (law, 2026-09-12, from Blake's "one unified dev config ... everything reads that one file", "consolidate everything into one dev env init script, and also ensure docker stays maintained")
@@ -623,7 +613,7 @@ A phase that issues MMAs is split in the source into a DECIDE tier (everything d
 a list and a count) and a BURST tier (a counted loop over the list with no vote, wait or data branch inside it), the
 form the branch `ampere` measured around a synchronous `mma.sync`. On hopper the split is the hardware's -- an asynchronous `wgmma`, TMA, mbarriers: producer warps decide and stage, a
 consumer warpgroup issues -- and what it asks of the source is unmeasured. No hopper schedule is designed yet: its
-design states its two tiers in its steady-state timeline (§32.1), and this section is rewritten from its labs.
+design states its two tiers in its steady-state timeline (§32.1), and this section is rewritten from its measurements.
 
 What holds on every card is the shape of a step (§27): one block, no data-dependent branch; sparsity a shorter list,
 never a skip; a decision needed mid-way two loops with the decision between them; the list built by the lanes at
@@ -650,7 +640,7 @@ with masking by predication; ThunderKittens' producer and consumer warpgroups.
    instructions between an `ldmatrix` and its consumer, the bad one one or two, and the cause was register pressure
    (lubits.ch, A100). The gate's exposed-latency reading is this rule's number.
 4. REGISTERS ARE THE PIPELINING BUDGET, AND THE THRESHOLDS ARE NUMBERS. Allocation is in eights a thread against a
-   scheduler's register partition, so the warps a scheduler a count buys is arithmetic (sm_90a's partition is a lab's to read).
+   scheduler's register partition, so the warps a scheduler a count buys is arithmetic (sm_90a's partition is owed to warpline's facts).
    A component states its live-register cost; the gate prints the arm's distance to the next threshold.
 5. CONTROL BITS ARE THE COMPILER'S UNTIL THE GATE SAYS OTHERWISE. The compiler schedules the interleave itself (DeepGEMM's patch of yield and reuse bits no longer gains). Nothing below ptxas is patched
    unless the coverage reading shows the order right and only the bits wrong, and then as a measured artifact
@@ -716,38 +706,32 @@ phase-ledger tool and declared arm set named the carry alone. Nothing had decide
    inside one fails the standards lint, and so does a region that never closes. The decode step's walk is one; the
    work queue's visit folds and switches heads behind barriers after it.
 
-## <a id="s26"></a>§26 — A RULE ABOUT THE MACHINE CITES A LAB EXPERIMENT (law, 2026-10-04, from Blake's "create a system where we can experiment with different cuda structures and get information we can eventually record as rules")
+## <a id="s26"></a>§26 — A RULE ABOUT THE MACHINE CITES A WARPLINE FACT OR A KERNEL'S STORED RUN (law, 2026-10-04, from Blake's "create a system where we can experiment with different cuda structures and get information we can eventually record as rules"; amended 2026-11-30, Blake: "the idea of a lab has no purpose anymore. hardware facts go in warpline, floors use those facts, actual kernels are measured against it")
 Two days of fold work rested on a per-instruction cost table that a later experiment overturned, and two rows of the
 probe that replaced it measured instructions ptxas had folded or turned into calls. So:
 1. A CLAIM ABOUT THE HARDWARE OR THE COMPILER — a rate, an overlap, a cost beside the tensor pipe, what ptxas does to a
-   pattern — is a rule only when a lab experiment measured it (`measure/lab/experiments/`, run by `tools/lab.py`;
-   docs/internals/tools/lab.md), and the rule names the experiment, its record (a sample's output, `data:records/fsla/measure/lab/<name>.run/<run>/output.json`)
-   and the architectures it holds on. An architecture not measured is stated as unmeasured; a new card or toolkit
-   re-measures what its rules cite. A LAB PAGE HOLDS THE RECORDS OF THE CARDS THIS LINE BUILDS: a card it does not
-   build (sm_80, sm_86) has no record on one, a rule measured there names the branch `ampere`'s measurement with its
-   sm_90a run owed, and an experiment on the ampere family's own instructions is the branch's -- source, record and page.
-2. AN EXPERIMENT'S NUMBER COUNTS ONLY AFTER ITS SASS GATE: the declared instructions present, no local memory, no
-   undeclared convergence call. The driver refuses to time otherwise. AN EXPERIMENT'S KERNEL IS KERNEL CODE (Blake,
-   2026-11-11, after a lab's producers written against §32 and §33 cost three rented runs): its header states its
-   TIMELINE before the kernel is written, and every kernel of it is held to the loop hazards the driver reads
-   (docs/internals/tools/lab.md#hazards). A LESSON AN AGENT LEARNS IS KEPT BY ITS ENFORCEMENT: a row of
-   docs/internals/LEARNINGS.md naming the hook, lint or tool check that refuses its repeat, gated on naming one.
-   AN EXPERIMENT IS KEPT ONLY WHILE SOMETHING CONSUMES IT (Blake, 2026-11-30, "Evidence, not code"): it measures ONE
-   thing and implements no component (it compiles no kernel's own header: the kernels report their own figures; the part
-   harnesses that remain are a debt that only shrinks), and a build file, tool, test or data file outside the docs names it -- a
-   rate a tool reads, a fixture a test runs; an experiment only the docs cite is evidence, which is its stored record in the
-   data repository (`data:records/fsla/measure/lab/<name>.run/<run>/output.json`), so its source, page and target go and each
-   citation names the record (docs/lab/README.md).
+   pattern — is a rule only when it was measured: a hardware fact or rate is warpline's (its hardware facts and the rates
+   its probes measure, at the commit this tree pins), and a claim about a kernel's form cites that kernel's own stored run
+   (its perf-cell row's record) or the stored record that measured it (a sample's output, `data:records/<label path>/<run>/output.json`). The rule
+   names the fact or the record and the architectures it holds on. An architecture not measured is stated as unmeasured; a
+   new card or toolkit re-measures what its rules cite. A record of a card this line does not build (sm_80, sm_86) is the
+   branch `ampere`'s measurement, its sm_90a run owed.
+2. A LESSON AN AGENT LEARNS IS KEPT BY ITS ENFORCEMENT: a row of docs/internals/LEARNINGS.md naming the hook, lint or tool
+   check that refuses its repeat, gated on naming one. THERE IS NO LAB (Blake, 2026-11-30, "Evidence, not code"; "the
+   idea of a lab has no purpose anymore"): a question about the machine is warpline's (a probe or a fact there), a question
+   about a kernel's form is answered by the kernel's own stamped run, and what a deleted experiment measured is evidence,
+   its stored record in the data repository (`data:records/fsla/measure/lab/<name>.run/<run>/output.json`), which each
+   citation names.
 3. THE RULES THAT STAND (the `[COMPILER]` rules, each measured on sm_86 under CUDA 13.0, its sm_90a run owed). The
    ampere family's machine rules -- what an instruction costs beside `mma.sync`, its pass pipelines, pools, lists and
    readout steps, a stream's row span and a wait's polling -- are the branch's, with the card's rates; hopper's
-   `[MACHINE]` rules take new letters as its labs run.
+   `[MACHINE]` rules take new letters as its measurements run.
    b. `[COMPILER]` COLLECTIVES (`collective_branch`): a warp collective under control flow that depends on the thread —
       a branch on the warp id, or a trip count the warp's role sets — is not inline as written: on sm_86 it compiled into a
       CALL into a convergence subroutine (~1.65x the inline shuffle's cycles, the branch `ampere`'s measurement:
       `data:records/fsla/measure/lab/collective_branch.run/20261004T185721Z-6e41ebae/output.json`); under a branch on the block index or a kernel argument it
       stays inline. A collective's enclosing control flow derives from kernel arguments, the block index or constants.
-      UNMEASURED ON sm_90a: its form there is recorded nowhere (owed: a new experiment when this rule is next changed);
+      UNMEASURED ON sm_90a: its form there is recorded nowhere (owed: a measurement when this rule is next changed);
       the library's SASS gate refuses an undeclared convergence call on every build (`convergence_call`).
    s. `[COMPILER]` A STEP'S BODY IS ONE BASIC BLOCK (`read_step` modes 6-8, the branch's): ptxas schedules within a
       block and does not speculate a memory operation, so `in ? load : 0`, `if (lane) atomic` and a predicated atomic
@@ -758,7 +742,7 @@ probe that replaced it measured instructions ptxas had folded or turned into cal
       whole sequence unrolled so its rings sit at fixed registers. Rotating a ring by copies in a rolled loop costs
       ~20 moves a step.
    ee. A STREAMING PASS'S FLOOR COUNTS ITS WRITES (a pass that writes moves more than it reads, and its rate
-      against the read bytes alone understates the stream). Every streaming lab and gate prices the floor on read plus write bytes at a flat
+      against the read bytes alone understates the stream). Every streaming kernel's floor and gate prices it on read plus write bytes at a flat
       stream's rate measured in the same run.
 
 ## <a id="s27"></a>§27 — A STEP IS ONE BLOCK, INTERLEAVED BY CONSTRUCTION (law, 2026-10-06, from Blake's "we should have lints and sass checks that enforce we properly interleave loops by default, and only override if justified")
@@ -782,8 +766,7 @@ shape of a step on this line, re-read on its `wgmma` steps (owed).
    instructions; a data dependency is the only lever that places an MMA, and a zero-valued one costs an instruction.
 ENFORCED: the SASS gate (§20) refuses a convergence barrier or a forward conditional branch in the innermost loop that
 issues MMAs (§20), on every function of every build; no kernel built before the rule still branches in a step, so
-it names no debt, and an instrument's probe keeps one only where it declares it (§20). `tools/lab.py` refuses a lab number whose step branches unless
-the experiment declares them (an expectation on BSSY: a comparison baseline kept on purpose). The burst tier's lint
+it names no debt, and an instrument's probe keeps one only where it declares it (§20). The burst tier's lint
 (§24) holds the source side: no data-dependent `if` inside a burst function, `@burst-exempt <reason>` the only way
 out. The MMA gap (the longest MMA-free run in the
 step loop's body, and around it) is reported, and register moves per MMA in a step (the copy-rotation signature) are not yet (OWED); the gate on what they cost is §32.4's step cover, which runs once a family's model exists. Measured: §26.3 s.
@@ -840,7 +823,7 @@ method is a procedure with a gate, not a memory.
    (`warpline.checker.model.INSTRUCTION_CLASSES`: tensor, shared load, shared store, shared atomic, global, shuffle, pack,
    conversion unit, float, select/compare, integer/address, control), derived from the design at the declared regime: per step, plus each per-digit (per-list) and per-window
    cost divided by the steps it amortizes over there (at alt-k4 a read digit is one step a window, so its bookkeeping
-   lands on every step). The lab states it with `Bench::budget`; a production component in `tools/budgets/<kernel>.json` (owed: none exists yet).
+   lands on every step). A kernel states it in `tools/budgets/<kernel>.json` (the producer's, `tools/budgets/produce.json`, is the first; every other kernel's is owed).
 2. HOIST BY FREQUENCY: every value is computed at the outermost level its inputs allow -- once a kernel (a lane's
    fragment offsets), a window, a digit or list, a token, a step, an element -- and never again below it, WITHIN THE
    REGISTER LINE (§32.3): a hoisted value is a register for its whole level, and one that would pass a phase's line
@@ -870,15 +853,14 @@ method is a procedure with a gate, not a memory.
    the factor products come from is OPEN.
 6. `[MACHINE]` CONVERSIONS RUN ON THE FMA PIPE: an fp32 to integer conversion is one FFMA adding 1.5 x 2^23 (the
    rounded integer in the low bits), a pair packed by one PRMT; the conversion unit (F2I/I2F/F2F/MUFU) never in a step. ON HOPPER (amended 2026-11-13) a step's trip keeps a conversion instruction
-   where a lab row on the card measures it against the float-pipe form, and declares it: an integer under 2^24 made
+   where a measurement on the card puts it against the float-pipe form, and declares it: an integer under 2^24 made
    fp32 by a cast (compiled `I2FP.F32.S32`) is 985 cycles a tile pair of the intra's chain against 1,336 by two adds
-   and a multiply-add (`data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`); the declaration is the lab's `STEP_XU`.
+   and a multiply-add (`data:records/fsla/measure/lab/intra_chain.run/20261113T194959Z-4b1fda80/output.json`); the declaration names `step_conversion` (§20).
 7. GLOBAL MEMORY NEVER IN A STEP: a step's operands are staged ahead by the family's copy (TMA on hopper); a reduction
    to global memory is a drain outside the steps.
-8. A LAB'S NUMBERS ARE A CORRECT KERNEL'S: every recorded variant checks its outputs against a host reference
-   (`Bench::check`; inputs chosen so the reference is exact), or states why it has none (`Bench::unchecked`: an
-   isolation whose outputs fold into a sink); every MMA kernel in a lab has a budget or a stated exemption
-   (`Bench::exempt`: a rate probe, an isolation, a baseline). Found 2026-10-11: the readout lab's pad words overran
+8. A MEASURED NUMBER IS A CORRECT KERNEL'S: a kernel is measured only as a build its oracle tests grade (`tests/oracle/`,
+   each kernel's pointer in `tools/coverage.json`), and every MMA kernel has a budget or a stated exemption
+   (`tools/coverage.json`). Found 2026-10-11: the readout lab's pad words overran
    into a warp's heads -- in bounds, so memcheck passed, and even a zero atomic add is a read-modify-write that raced
    the next window's copy -- and the corrupted counts were measured as a form's cost; its exact check fails on it.
 9. `[COMPILER]` WHAT PTXAS ADDS IS PREVENTED AT THE SOURCE (measured 2026-10-11 in `read_image`, 13.2 -> 8.2
@@ -901,20 +883,20 @@ method is a procedure with a gate, not a memory.
    SASS read before it is used, and enters the list. The coloring labs missed their stated lines 1.4-2.4x on operations
    counted where instructions are paid: a `redux.sync`'s move back from a uniform register, a runtime-indexed counter
    as a compare-select-add a word, both sides of a lane-dependent select.
-12. TRIPS COME FROM THE MIRROR, AT THE WARP'S MAXIMUM: an experiment's mirror (its `.inputs.py`) or the facts it
+12. TRIPS COME FROM THE MIRROR, AT THE WARP'S MAXIMUM: a kernel's mirror page or the facts it
    stands for counts each phase's trips per cell, and a lane-divergent loop is priced at the warp's longest lane, never
    the mean (alt-k16's tokens average 2.3 digits; the warp paid ~5-6). The fixed part is itemized phase by phase, never
    a lump.
-13. A MISS NAMES ITS PHASE AND ITS PRICE: `tools/lab.py ledger <experiment>` attributes executed instructions to the
-   kernel's phases (its `//:` headings) against the line items. A restated budget names the price that was wrong and
+13. A MISS NAMES ITS PHASE AND ITS PRICE: `tools/region_ledger.py` attributes a kernel's executed instructions to its
+   components against its budget file's line items. A restated budget names the price that was wrong and
    corrects the list in the same commit; the stated-against-measured record is
    docs/internals/tools/budgets.md#ledger. Convergence regions inside a budgeted kernel's loops (`BSSY`/`BSYNC`,
-   `BRA.DIV`) are removed by item 9's source patterns or declared (`LOOP_CONVERGENCE`); a lab row's record (`tools/lab.py sample`) refuses an
+   `BRA.DIV`) are removed by item 9's source patterns or declared (`loop_convergence`); the library's SASS gate (§20) refuses an
    undeclared one.
 14. EVERY RUN PRINTS THE STANDARD COUNTERS (amended 2026-11-23, Blake's approval of this wording; the priced report it
    replaces could price no built architecture): for every kernel, instructions by pipe, shared-memory traffic by
    kind, L2 sectors, each pipe's measured busy share and the stall reasons
-   ([`tools/pipe_counters.py`](internals/tools/pipe_counters.md), printed by a lab row's record, `tools/lab.py sample`). A count times a
+   (warpline's standard counters, `warpline.floor.metrics()`, collected by a perf-cell row's profiled run, `tools/perf_run.py`). A count times a
    rate gives the floor of perfect overlap and full use (§28): a bound to measure a kernel against. It is never by
    itself a prediction for a composed kernel, which comes from its timeline ([the stepped-kernel rule](#stepped)). A hand-off
    measured only inside the composed window hid a binding integer pipe that no gate printed: the measured busy
@@ -929,22 +911,17 @@ method is a procedure with a gate, not a memory.
    warps for the steps' whole run and the tensor pipe for the rest of the window (`data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`: the
    fold's 32 steps are a third of its window, its fill another). Work that reads none of the group's accumulators --
    the next window's fill, a copy's issue, an arrival -- goes between the issue and the wait; a wait straight after
-   its issue is declared (`WAIT_AFTER_ISSUE`), with the reason. The check reads the SASS: a `WARPGROUP.DEPBAR` leaving
+   its issue is declared (`wait_after_issue`), with the reason. The check reads the SASS: a `WARPGROUP.DEPBAR` leaving
    no group in flight (the commit is no instruction, the `gsb0` flag on a group's last `HGMMA`) whose nearest `HGMMA`
    in straight-line code is followed by no WORK OF SUBSTANCE -- a load or store, an asynchronous issue (`LDGSTS`,
    `UBLKCP`, `UTMA*`) or a barrier arrival (`SYNCS.ARRIVE`, `BAR.ARV`); register moves, address and predicate
-   arithmetic, `LDC` and `WARPGROUP.ARRIVE` are not -- counts one. `tools/lab.py waits` prints, beside it and
-   never as a refusal, each wait's candidates to precede it.
-ENFORCED: a lab row's record (`tools/lab.py sample`) reads each budgeted kernel's executed instructions by class (ncu's per-opcode counts,
-its counted action's), prints them against the budget, and refuses to record a variant over it (`--//measure/lab:force` to record a
-known-over variant on purpose). The SASS gate (§20) refuses, on every function of every build, conversion-unit instructions and global
+   arithmetic, `LDC` and `WARPGROUP.ARRIVE` are not -- counts one.
+ENFORCED: `tools/region_ledger.py` attributes a budgeted kernel's executed instructions by class (a profiler export of its
+launch) against its budget file and reds a component over it. The SASS gate (§20) refuses, on every function of every build, conversion-unit instructions and global
 accesses other than the family's staged copy inside an innermost MMA loop; a kernel built before the rule whose steps
 still read global memory is a named debt with what replaces it, and the list only shrinks; no kernel keeps the
 conversion unit in a step but a hopper one under item 6's amendment, so it names no such debt. A
-lab variant that keeps one on purpose declares STEP_XU or STEP_GLOBAL, and an instrument's probe declares it beside its
-source (§20).
-A lab row (`tools/lab.py timed`) also records no variant whose output check failed, and none without a check or a stated
-reason, and builds no MMA kernel without a budget or exemption.
+kernel or an instrument's probe that keeps one on purpose declares it (`step_conversion`, `step_global`) beside its source (§20).
 Measured: `read_image` (sm_86, the branch's).
 
 ## <a id="s30"></a>§30 — SHARED MEMORY IS CONFLICT-FREE BY CONSTRUCTION (law, 2026-10-11, from Blake's "Should we create principles to ensure things are consistently designed to minimize bank conflicts always from ground up")
@@ -956,7 +933,7 @@ three cut conflicts from 1.6-2.1 an MMA to 0.02-0.03 and wavefronts 25%, with no
    a copy's stores) by lanes, addresses and banks; its layout (pitch, swizzle) is chosen to satisfy all its readers and
    writers, and states the instruction shapes it is conflict-free for. A new access shape on an existing layout gets
    its own placement rule or layout, never an assumption (§3 extends from fixed tensors to every buffer). The table is
-   written in the component's mirror page, or in the lab experiment's header.
+   written in the component's mirror page.
 2. WHEN THE DATA PICKS ADDRESSES, A PRODUCER'S FORMAT CARRIES CONFLICT-FREEDOM ONLY WHERE THE COMPOSED CONSUMER EARNS
    IT (amended 2026-10-13): gathered rows and atomic targets indexed by slot can get slots the producer places so each
    instruction's set is conflict-free (a union's slots colored by residue, a slot's residue mod 8 its row's bank group,
@@ -968,10 +945,10 @@ three cut conflicts from 1.6-2.1 an MMA to 0.02-0.03 and wavefronts 25%, with no
 3. A PAD SITS WHERE A REAL ELEMENT WOULD: a free residue's row for a gather, a dummy row aligned to that residue for
    an add -- never a spare word that may share a bank with real traffic.
 4. WAVEFRONTS ARE BUDGETED LIKE INSTRUCTIONS: each §29 budget has a `wavefronts` line, the design's bytes a 128-byte
-   wavefront plus what the counter is known to add, and `tools/lab.py` gates ncu's measured count against it (and
-   prints the bank conflicts in it). It is the floor of a card whose shared memory binds, checked on every local run.
+   wavefront plus what the counter is known to add, read beside ncu's measured count in a kernel's profiled run (warpline's
+   standard counters hold the shared wavefronts). It is the floor of a card whose shared memory binds.
 5. A BANK MODEL RUNS BEFORE THE GPU: `tools/bank_model.py` gives an instruction's wavefronts from its lanes'
-   addresses; the producer (the facts pass, or a lab's inputs standing in for it) runs it on what it emits and reports
+   addresses; the producer (the facts pass) runs it on what it emits and reports
    wavefronts by part, so a format change that adds conflicts is seen without hardware. It is checked per operation
    against ncu's counters once a layout (sm_86, 2026-10-11: matrix loads and atomics exact, entry loads within 0.03).
 6. CONFLICTS ARE PRICED ACROSS DENSITIES: dense, sparse and the W = 1024 lists each, since a data-dependent conflict
@@ -1005,7 +982,7 @@ pass alone; the time goes in the composition, and no gate looked there. So the c
 gated, and an instrument's missing target is a red.
 1. THE STEADY STATE FIRST: before a kernel's components are written (§19's skeleton), its design states ONE WARP's
    steady-state window (or item) as a timeline: each phase, the stream it runs under, every load issued a stage ahead
-   of its use (its load-to-use distance in issue cycles against the family's latencies, from its labs), and the registers live in each phase. Components get interfaces split at those stages (an issue
+   of its use (its load-to-use distance in issue cycles against the family's latencies, from its measured rates), and the registers live in each phase. Components get interfaces split at those stages (an issue
    half and a wait half), so the composition overlaps by construction, never by a later rebuild. More warps is never
    the overlap mechanism (§5, CONSTITUTION R15): a warp's own steps cover its pipe at the warps a scheduler its
    registers admit.
@@ -1013,7 +990,7 @@ gated, and an instrument's missing target is a red.
    timeline model (§22 addendum 2: the model that reproduces the measured timelines; a budget line's per-primitive
    prices bound a phase from below and are not its prediction) and written to the budget (`phase_cycles` per cell) before a schedule or composition change is built;
    the family's phase ledger (OWED: none exists yet) reds a phase over 1.3x its prediction or without one. A miss stops only the rows whose
-   predictions use the missed price: each lab row states the measured prices its prediction rests on, and a row is
+   predictions use the missed price: each measured row states the measured prices its prediction rests on, and a row is
    independent only when no price it rests on is the missed one or derived from it, so its prediction cannot change with
    the correction. An independent row runs on; a dependent row waits until the price or the model that was wrong is named
    and corrected (§29.13) -- §22's abandonment rule applied to a phase.
@@ -1027,7 +1004,7 @@ gated, and an instrument's missing target is a red.
    sources and swizzles re-derived at each use and priced nowhere.
 4. EVERY STEP LOOP COVERS ITS PIPE: the SASS gate (§20) is to simulate every innermost MMA loop of every function, on
    every build, once a family's model exists (OWED: it runs no cover today), from ptxas's control words and the family's machine model (its MMA's pipe time, its latencies and its
-   shared-memory rates the hardware table's rows, each a lab's), and reds a loop whose COVER -- its pipe share with
+   shared-memory rates the hardware table's rows, each a stored record's), and reds a loop whose COVER -- its pipe share with
    the warps a scheduler its registers admit running it together, sharing the scheduler's issue port and the SM's
    memory pipe, at most its share alone times those warps and 100% -- is under 1/1.15 (§28's line): a loop under it
    cannot be covered by the warps the design has (an instrument's probe that sets the pipe's share on purpose declares
@@ -1038,7 +1015,7 @@ gated, and an instrument's missing target is a red.
    the commit, or in the commit that corrects the model, every floor re-read on an unchanged kernel (the first model
    read one warp alone times its warps, blind to the shared issue port). A floor of an architecture the host cannot
    run is lowered only on that architecture's own rented run. `[MACHINE]` Hopper's model -- an asynchronous `wgmma`'s
-   pipe time, TMA's rates -- is built from its labs with the first hopper schedule (owed); the gate runs no cover until
+   pipe time, TMA's rates -- is built from its measured rates with the first hopper schedule (owed); the gate runs no cover until
    a family's model exists.
 5. A TARGET THAT DISAPPEARS IS RED: a floor, budget line or gate row naming a function, loop or cell the tree no longer
    has fails; it never reads as nothing.
@@ -1048,7 +1025,7 @@ gated, and an instrument's missing target is a red.
    (`docs/measurement.md`), the baseline a bundle of its commit -- at the card's own clocks, each member's clock reads
    recorded beside its samples (Blake, 2026-11-27: real-world performance is measured at real clocks), or by ncu's
    cycles of one launch each; times from separate runs are never compared. A LOCKED CLOCK is for isolation work -- a
-   part harness's cycles, attributing a unit, targeting one mechanism -- never for a claim about real-world performance.
+   component's cycles in its kernel's stamped run, attributing a unit, targeting one mechanism -- never for a claim about real-world performance.
 8. WORK MOVED ACROSS A RENDEZVOUS IS PRICED ON THE CRITICAL PATH FIRST: reordering work around a barrier cannot
    shorten warps that all do the same work, since their critical path is unchanged.
 ENFORCED: item 5 by the SASS gate's declarations (`bazel/gate_declarations.py`: a declaration, an arm or a source kernel that names

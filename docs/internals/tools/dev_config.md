@@ -45,12 +45,12 @@ resolved value and the file it came from ([dev.md](dev.md)).
   (`bazel query --output=location @cuda_tools//:bin/nvcc`); there is no second install. Every compile, disassembly and assembler check outside the graph's own rules uses them, so
   the ptxas a gate reads is the one the build ran.
 - `scratch(name)` returns a tool's scratch directory, this checkout's own: `<host.scratch>/<digest>/<name>`, where
-  `<digest>` is the first 12 hex digits of the SHA-256 of the checkout's absolute root path (`/tmp/fsla/<digest>/lab`
-  for the lab's run records, input files and profiler dumps by default). Two checkouts of one machine write
+  `<digest>` is the first 12 hex digits of the SHA-256 of the checkout's absolute root path (`/tmp/fsla/<digest>/cubins`
+  for the cubins a tool extracts, by default). Two checkouts of one machine write
   different directories; no environment variable names it. The digest, not a directory inside the checkout, because
   what a run leaves (a record, a dump, the cubins ratify extracts) is bulky, is read back by no one, and `host.scratch` is
   the one place the machine's config already puts it (`bazel run //:check` prints this checkout's directory). It holds
-  no compile: the lab's experiments are the graph's targets (`docs/internals/tools/lab.md#graph`), whose outputs Bazel keeps.
+  no compile: a compile is the graph's action, whose outputs Bazel keeps.
 - `windows_tool(rel)` returns a Windows tool under WSL.
 - `ncu()` returns the pinned Nsight Compute (fsla-devtools' `pinned.installed`), refusing until init installed it.
 - `detect()` returns what `init` writes.
@@ -67,12 +67,12 @@ f-string prefixes resolved) and shell expansions.
     (on this machine the same file, on a remote pool's none: the defaults); neither reads a path of the checkout.
   - The graph's copy of the pinned toolkit a test tier hands its tests (`FSLA_CUDA_HOME`).
   - The root of fsla-devtools' module a test tier hands its tests, whose `pins/` they read (`FSLA_DEVTOOLS`).
-  - The directory that holds warpline's Python package, which the `lab` run target hands the lab and the lab's graph
-    actions carry (`FSLA_WARPLINE_PYTHON`).
+  - The directory that holds warpline's Python package, which a `checker_run` target hands its tool and a perf-cell row's
+    action carries (`FSLA_WARPLINE_PYTHON`).
   - The directory that holds the library's stamped variant as the plugin's package, which a perf-cell row's action hands
     its stamped task (`bazel/perf_run.bzl`'s `perf_run`, `FSLA_STAMPED_LIBRARY`, [`common/trace.md`](../common/trace.md#the-stamped-variant)).
   - The pinned C++ toolchain's root, whose `c++filt` a tool that demangles runs (`tools/kernels.py`'s `demangle`), never the
-    machine's: the census checks, `ratify_run`, the `lab_run` targets, the demangling lint's fixtures and the CPU test tier hand it
+    machine's: the census checks, `ratify_run`, the `checker_run` targets, the demangling lint's fixtures and the CPU test tier hand it
     (`FSLA_HOST_TOOLCHAIN`).
   - pytest-xdist's worker id.
   - The agent harness's campaign directory.

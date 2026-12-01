@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """Decode's step's work function (fsla.decode_step; docs/internals/decode/decode_floor.md): a cell's facts to the step's
-bytes by side, as decode_ring's counters measured each unit's (docs/lab/decode_ring.md, its measured section) by the
+bytes by side, as decode_ring's counters measured each unit's (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json, its measured section) by the
 PIECES ring at d_v 64 on the split page (3,168 bytes), at the L2 FETCH GRAIN the cell states (`l2_fetch_grain`, the
 fact decode's descriptor reads from the grain in force, fsla.l2_fetch_grain; the device's own 64 bytes where the cell
 states none): the device's 64-byte grain, or 32 bytes, the caller's opt-in (fsla.set_l2_fetch_grain). A STREAM is one
@@ -21,7 +21,7 @@ import re
 ATOM_LEAVES = 16
 #: the device's own L2 fetch grain, in bytes: a cell that states no grain runs at it
 DEVICE_GRAIN = 64
-#: the measured bytes a unit at each grain, by side (docs/lab/decode_ring.md): a whole atom written (read, written), a
+#: the measured bytes a unit at each grain, by side (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json): a whole atom written (read, written), a
 #: scattered leaf written (read, written), a whole atom read, a scattered leaf read; a whole atom's sectors are whole
 #: at either grain
 PRICES = {64: {"atom_written": (3168, 3168), "leaf_written": (427, 249), "atom_read": 2208, "leaf_read": 272},
@@ -67,7 +67,7 @@ def prices(cell: dict) -> dict:
     grain = cell.get("l2_fetch_grain", DEVICE_GRAIN)
     if grain not in PRICES:
         raise ValueError(f"decode_step: the L2 fetch grain {grain} bytes: the units' bytes are measured at {sorted(PRICES)} "
-                         "bytes alone (docs/lab/decode_ring.md)")
+                         "bytes alone (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json)")
     return PRICES[grain]
 
 

@@ -22,25 +22,11 @@ load(
     "tree_part",
 )
 load("//bazel:flags.bzl", "BUILT_ARCHS")
-load("//bazel:lab.bzl", "TIMED_NEEDS")
 load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
 package(default_visibility = ["//:__pkg__"])
 
-#: what a lab row's actions read of this package: the lab's records' key (`measure/data.py`'s `lab_semantics`); and the package a
-#: lab timed row's bundle imports its entry executor from (`//measure/lab:entry_code`)
-filegroup(
-    name = "lab_data",
-    srcs = [
-        "__init__.py",
-        "data.py",
-    ],
-    visibility = [
-        "//measure/lab:__pkg__",
-        "//tools:__pkg__",
-    ],
-)
 
 #: the Python a timing entry's executor imports, beside the library its bundle carries: this package, the `fsla` package,
 #: the contract registry `hardware` and the arm families' one reader with the registry it reads
@@ -97,9 +83,9 @@ timing_entry(
     kind = "clock",
 )
 
-#: WHAT A SESSION NEEDS of its platform (the measurements' rule): a lab row's timed needs, the timing architecture and the
-#: device to itself; no clock lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
-TIMING_NEEDS = TIMED_NEEDS
+#: WHAT A SESSION NEEDS of its platform (the measurements' rule): the timing architecture and the device to itself; no clock
+#: lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
+TIMING_NEEDS = ["sm_90a", "gpu_exclusive"]
 
 device_session(
     name = "session_entmax",
@@ -108,7 +94,7 @@ device_session(
     needs = TIMING_NEEDS,
 )
 
-#: THE SORTED SOLVE AT 256 COLUMNS (the producer's Newton form's reference, `docs/lab/newton_row.md`): the production
+#: THE SORTED SOLVE AT 256 COLUMNS (the producer's Newton form's reference, data:records/fsla/measure/lab/newton_row.run/20261129T191118Z-830687-1bc3a34c/output.json): the production
 #: solve on the 65,536-token, four-head cell whose levels are 256 wide, entmax 1.5 and softmax on each side
 device_session(
     name = "session_entmax_256",

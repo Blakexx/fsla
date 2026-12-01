@@ -182,7 +182,7 @@ def _setup(name: str, obligation: str, value, at: str, rows) -> list[str]:
         if value != STAMPED_VARIANT or not root_target_exists(value):
             return [f"{at}: `{name}`'s stamps point at {value!r}, not `{STAMPED_VARIANT}` (BUILD.bazel)"]
         #: the clock gate's list is the source's kernels that stamp both edges and bind their rows (held by
-        #: tests/unit/test_lab_stamped_variant.py), and the stamped variant's build requires both clocks in each of them
+        #: tests/unit/test_stamped_variant.py), and the stamped variant's build requires both clocks in each of them
         if name in stamped_kernels():
             return []
         return [f"{at}: `{name}`'s stamps point at the stamped variant, whose clock gate does not stamp it (not in "

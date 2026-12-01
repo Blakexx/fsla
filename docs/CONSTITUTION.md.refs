@@ -18,7 +18,7 @@
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/carry_work.md"}
 {"pinned_at": "a3bc7fc4d3fe", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}
 {"pinned_at": "302c5190a965", "reviewed": true, "sha256": "", "target": "docs/internals/common/smem_layout.md"}
-{"pinned_at": "b5ef2ac7d90f", "reviewed": true, "sha256": "b44b4127b9a954d9", "target": "docs/open-work.md#the-surface"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "b71bc8e12216b014", "target": "docs/open-work.md#the-surface"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/ratification.md"}
 {"pinned_at": "1522787068fb", "reviewed": true, "sha256": "", "target": "docs/testing.md"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "4d61eba9f71d116f", "target": "fsla/__init__.py::Routing"}

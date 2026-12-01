@@ -57,5 +57,5 @@ row's masked levels, a bit each), the write side's its row `G`'s and the read si
 head-major, never a union, so the expected live readers are the sum of the G read densities (the owner's ruling of 2026-11-30, "the planning cell
 reads the G read heads head-major"), the arm the host's (its
 channel share `dv` and leaf budget `budget`, `carry_leaf_budget(dv)`, passed in so the device divides by nothing at run time). The device builds it
-from the density it reads; the host builds the same cell from the same bytes in the tests and the lab, and from whole densities to count the codes and
+from the density it reads; the host builds the same cell from the same bytes in the tests, and from whole densities to count the codes and
 the boxes, which are the widths', the order's and the arm's alone.

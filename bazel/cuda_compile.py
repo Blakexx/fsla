@@ -39,7 +39,7 @@ def unused(candidates: list[str], read: list[str]) -> list[str]:
 
 
 #: ptxas's per-function timing line (`-v`): its milliseconds differ run to run, so the report kept as an output -- a cache
-#: entry, the lab's diagnostics -- leaves it out and is the same for the same compile
+#: entry, a diagnostic -- leaves it out and is the same for the same compile
 _COMPILE_TIME = re.compile(r"ptxas info\s*: Compile time = ")
 
 

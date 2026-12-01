@@ -319,7 +319,7 @@ tree_test(
     #: warpline's hardware facts: the registry's device parts read their architecture's facts from them (`hardware/registry.py`)
     data = [":tree", "@warpline//:facts_files"],
     git = True,
-    #: the rates' check reads the lab records the measured rates name, in the pinned data
+    #: the rates' check reads the stored records the measured rates name, in the pinned data
     repos = {"@fsla_data//:records": "FSLA_DATA"},
 )
 
@@ -342,14 +342,6 @@ tree_test(
         ":tree_python",
         "//csrc/fsla:tracked",
     ],
-)
-
-#: THE LAB KEEPS NO EXPERIMENT THAT NOTHING CONSUMES (KERNEL_STANDARDS section 26 item 2): an experiment only the docs cite is evidence, and its record stays in the data repository
-tree_test(
-    name = "lab_consumed",
-    size = "small",
-    cmd = ["python3", "tools/lint/lab_consumed.py"],
-    data = [":tree"],
 )
 
 #: NO LIBRARY KERNEL ISSUES A TENSOR STEP WIDER THAN 64 COLUMNS (CONSTITUTION R25): a `wgmma.mma_async` mnemonic of csrc/fsla with N over 64
@@ -428,7 +420,7 @@ tree_test(
 )
 
 #: EVERY RULE HAS A ROW (KERNEL_STANDARDS, the preamble): docs/rules.json names the mechanism of every rule of both documents,
-#: and a row for every rule of the pinned checker (`@warpline`, the module the lab's check calls) carrying fsla's guidance on it
+#: and a row for every rule of the pinned checker (`@warpline`, the module the library's SASS gate calls) carrying fsla's guidance on it
 tree_test(
     name = "rules_table",
     size = "small",
@@ -522,7 +514,6 @@ test_suite(
         ":graph_only",
         ":readability_spacing",
         ":wgmma_width",
-        ":lab_consumed",
         ":portable_agent_files",
         ":declarations",
         ":rules_table",
@@ -597,18 +588,16 @@ hermetic_test(
         ":static_manifest",
         ":support_update",
         ":worktree",
-        "//measure/lab:checked",
         "//measure:memory.program",
         "//measure:session_entmax.program",
         "//measure:side_oracle",
         "//tests:cpu",
         "//tests:host_abi",
-        "//tests:lab",
         "//tools/lint:lint_fixtures",
     ],
 )
 
-#: THE GATE: every check the graph holds, the lab's experiments' checked build among them (docs/build-graph.md#checks)
+#: THE GATE: every check the graph holds (docs/build-graph.md#checks)
 test_suite(
     name = "gate",
     tests = [
@@ -616,10 +605,7 @@ test_suite(
         ":full_contract",
         ":hermetic",
         ":lints",
-        "//measure/lab:checked",
-        "//measure/lab:unit_links_in_opt",
         "//tests:host_abi",
-        "//tests:lab",
         #: THE FLOOR GATES (KERNEL_STANDARDS section 28, bazel/floor.bzl): every kernel's `kernel_floor`
         "//measure/floors:floor",
         #: the carry's desk model's checks (measure/floors/carry_model/)

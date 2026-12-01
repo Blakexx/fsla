@@ -33,16 +33,16 @@ its own call facts (`registry.facts(kernel)`), and `emit.py --kernel <k>` writes
 a launch function is written over the names its kernel's registry states ([`../common/plan/rules.md`](../common/plan/rules.md)). A fact a kernel does not state is a fact its matcher cannot read: decode's descriptor carries no read-side walk and no token count.
 
 `sm_count` is a DEVICE fact of the Hopper context as a range (114 to 132, the H100 PCIe and SXM parts' counts, from NVIDIA's
-documentation); the first reviewed device-probe part ([below](#probe)) restates it as measured. `l2_bytes` is not a fact of the device table
+documentation); the first reviewed device part ([below](#candidate)) restates it as measured. `l2_bytes` is not a fact of the device table
 yet: a context states a value for every fact and the contract must build at every commit, so the table gains it in the same commit as
-that reviewed part. The probe reads both already and a candidate part carries them.
+that reviewed part, whose candidate carries them.
 
 <a id="parts"></a>
 
 ## Parts, descriptors and contexts
 
 A PART states facts, each `{"value", <provenance>}` with exactly one of
-`measured_by` (a lab record), `validated_by` (the test or check that holds it), `documented_by` or `declared_by` (the family's own declaration).
+`measured_by` (a stored record), `validated_by` (the test or check that holds it), `documented_by` or `declared_by` (the family's own declaration).
 A value is a point, a range `{"lo", "hi"}`, a set `{"set": [members]}`, or a list of those: a list is ALTERNATIVES, each its own context. A DEVICE part (`parts/device/hopper_sm90a.json`, named `device/hopper_sm90a`) states device facts; a KERNEL's part
 (`kernels/decode/parts/call.json`, `depth1.json`, named `call`, `depth1`) states that kernel's call facts, and a part stating a fact of the other side is refused.
 
@@ -76,20 +76,20 @@ the device-parts directory as a tree, so a device part added or changed is a new
 MIG and MPS register no context: neither is documented to report a slice's own SM count, L2 share or shared memory, so a context for them waits
 for a measurement on a real slice and until then the run time refuses them.
 
-<a id="probe"></a>
+<a id="candidate"></a>
 
-## Onboarding a device: the probe
+## Onboarding a device: its candidate part
 
-A device enters the contract by a MEASURED part, in four steps (the reviewer also names its `arch` and `family`):
+A device enters the contract by a REVIEWED part, in four steps (the reviewer also names its `arch` and `family`):
 
-1. RUN THE PROBE on the device: `bazel build //measure/lab:device_probe.store`, a device action routed to it, which stores its record, then
-   `bazel run //tools:lab -- page device_probe --instance LABEL` ([`device_probe`](../../lab/device_probe.md)). The probe reads every DEVICE fact of the device table
-   (the table's DEVICE facts, and `sm_count` and `l2_bytes` for the table's coming entries) through the properties and the attributes, checks the two routes
-   and the device's own registers agree, and the page step writes `hardware/parts/device/<id>.candidate.json` from the record. The `<id>` is the compute capability and the
+1. WRITE THE CANDIDATE, `hardware/parts/device/<id>.candidate.json`: every DEVICE fact of the device table (and `sm_count` and
+   `l2_bytes` for the table's coming entries) as the driver reports them (its properties and attributes). No probe runs in this
+   tree: the device's facts are warpline's (its hardware facts, `@warpline//:facts`), and a probe that checks a card's reported
+   facts against them is warpline's to build (owed). The `<id>` is the compute capability and the
    driver's name (`cc900_nvidia_h100_80gb_hbm3`); the PCI slot the driver reports (`pciDeviceID` is the slot, not the product id) is the machine's, so it is not in the key.
-2. REVIEW THE CANDIDATE. Each value cites its row of the record (`measured_by`); `tensor` is the MMA kinds of `measure/rates.json`'s architecture of the same compute capability and `instructions` the registry's device part of it
-   (`documented_by`), and each is left out, named in `unestablished`, when there is none: the reviewer supplies them from a lab experiment or a document. MIG and MPS
-   slices are not probed (see above).
+2. REVIEW THE CANDIDATE. Each value cites its source (`measured_by`, a stored record); `tensor` is the MMA kinds of `measure/rates.json`'s architecture of the same compute capability and `instructions` the registry's device part of it
+   (`documented_by`), and each is left out, named in `unestablished`, when there is none: the reviewer supplies them from a stored record or a document. MIG and MPS
+   slices are not admitted (see above).
 3. COMMIT THE PART: rename `<id>.candidate.json` to `<id>.json` (`hardware/parts/device/`), add to each kernel that serves the device a descriptor composing it with that kernel's parts, and commit. THE REGISTRY REFUSES
    A CANDIDATE FILE (`registry.CANDIDATE`): `registry.check()` and `registry.contexts(kernel)` fail naming it, so a candidate never reaches the contract unreviewed.
 4. THE BUILD'S CONTRACT CHECK THEN COVERS IT: the part's contexts are in `//hardware:decode_contexts`, the kernel's matcher is evaluated over them, and a context mapped to no arm

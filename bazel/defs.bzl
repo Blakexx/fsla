@@ -5,12 +5,12 @@ and run (`ratify.bzl`), the wheels (`wheels.bzl`), the committed files (`committ
 (`dev.bzl`), the unit lints and the compile database (`lints.bzl`, docs/build-graph.md#checks), the full contract
 and the stamped variant (`contract.bzl`) and fsla-devtools' rules bound to this workspace (`wrappers.bzl`: the checks, the tiers, the timing
 entries and sessions, the instruments and the records' stores, docs/measurement.md). The CUDA rule (`cuda.bzl`), the arm
-families (`arms.bzl`), the lab (`lab.bzl`), the floor (`floor.bzl`) and the perf-cell row (`perf_run.bzl`) are their own files beside this one."""
+families (`arms.bzl`), the floor (`floor.bzl`) and the perf-cell row (`perf_run.bzl`) are their own files beside this one."""
 
 load("//bazel/private:committed.bzl", _committed_file = "committed_file", _lock_update = "lock_update")
 load("//bazel/private:common.bzl", _warpline_root = "warpline_root")
 load("//bazel/private:contract.bzl", _full_contract_test = "full_contract_test", _stamped_library = "stamped_library", _with_contract = "with_contract")
-load("//bazel/private:dev.bzl", _dev_run = "dev_run", _lab_run = "lab_run")
+load("//bazel/private:dev.bzl", _checker_run = "checker_run", _dev_run = "dev_run")
 load("//bazel/private:extension.bzl", _fsla_extension = "fsla_extension")
 load(
     "//bazel/private:headers.bzl",
@@ -72,7 +72,7 @@ committed_file = _committed_file
 lock_update = _lock_update
 
 dev_run = _dev_run
-lab_run = _lab_run
+checker_run = _checker_run
 
 UnitLintInfo = _UnitLintInfo
 compile_database = _compile_database

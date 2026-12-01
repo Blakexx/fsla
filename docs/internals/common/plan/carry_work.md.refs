@@ -53,7 +53,7 @@
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_rate.run/20261111T045443Z-23fc4ac0/output.json"}
 {"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "9a1ec3e399eccd4f", "target": "docs/architecture/hopper-carry.md#carve"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "c62c9ef517cf1039", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
@@ -62,7 +62,7 @@
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "2177bbe79c512a6b", "target": "docs/internals/carry/carry_fold.md#role"}
 {"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "e3d486859c75b738", "target": "docs/internals/carry/carry_supply.md#budget"}
 {"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "a36ee5fef1f86043", "target": "docs/internals/carry/carry_supply.md#rows"}
-{"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "266c0ce25140de8f", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "3016e0bc5b308677", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "6c885d1792ec1ca0", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
 {"pinned_at": "f26e87dda958", "reviewed": true, "sha256": "2efd93d4e4f62b32", "target": "docs/internals/common/plan/carry_work.md#masks"}
 {"pinned_at": "fe99b0bafeed", "reviewed": true, "sha256": "0d16609a0302b88b", "target": "docs/internals/common/plan/carry_work.md#reference"}

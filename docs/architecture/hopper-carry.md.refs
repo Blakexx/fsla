@@ -3,6 +3,7 @@
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_carve.run/20261129T184046Z-772263-22500115/output.json"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_list.run/20261125T041550Z-3206139f/output.json"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/carry_supply.run/20261126T012949Z-94fcac9b/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/drain_rate.run/20261112T015827Z-bc35ef7c/output.json"}
 {"pinned_at": "22e4c1212f9e", "reviewed": true, "sha256": "", "target": "data:records/fsla/measure/lab/launch_gap.run/20261129T160255Z-875986-2955c04e/output.json"}
@@ -13,10 +14,10 @@
 {"pinned_at": "ffb19531bb24", "reviewed": true, "sha256": "7fd480b65c86ab57", "target": "docs/ARCHITECTURE.md#3-the-state"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "faedfce374ea5273", "target": "docs/ARCHITECTURE.md#63-the-carry--the-inter-window-term"}
 {"pinned_at": "1f1ccb18a4c8", "reviewed": true, "sha256": "8bbb4b37b020f98c", "target": "docs/CONSTITUTION.md#r20"}
-{"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "899c99b33eedcf22", "target": "docs/KERNEL_STANDARDS.md#s19"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "7f46961d29443b6b", "target": "docs/KERNEL_STANDARDS.md#s19"}
 {"pinned_at": "435aa5530fca", "reviewed": true, "sha256": "62a2245e2701014d", "target": "docs/KERNEL_STANDARDS.md#s28"}
-{"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "9bce9b8384c558fb", "target": "docs/KERNEL_STANDARDS.md#s30"}
-{"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "f92ded19b039dbf4", "target": "docs/KERNEL_STANDARDS.md#stepped"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "d1efde40e5954ac1", "target": "docs/KERNEL_STANDARDS.md#s30"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "69d459fe0e9d77b3", "target": "docs/KERNEL_STANDARDS.md#stepped"}
 {"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "c5453ccca910a24d", "target": "docs/api.md#density"}
 {"pinned_at": "907018594c0b", "reviewed": true, "sha256": "da2b0c8b6444a140", "target": "docs/api.md#output"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "d586f9a109f7fcad", "target": "docs/api.md#simplex"}
@@ -25,7 +26,7 @@
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "1f744943b948b237", "target": "docs/architecture/hopper-carry.md#d-v"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "d9be9ba6320bc2d6", "target": "docs/architecture/hopper-carry.md#fold-registers"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "507ff7e00bd5a7a6", "target": "docs/architecture/hopper-carry.md#fold-share"}
-{"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "151b9d286b25c978", "target": "docs/architecture/hopper-carry.md#mask-pass"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "18cce7b178733e59", "target": "docs/architecture/hopper-carry.md#mask-pass"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "063835d82cf020b4", "target": "docs/architecture/hopper-carry.md#no-groups"}
 {"pinned_at": "56bcb475263b", "reviewed": true, "sha256": "fa5df512b9982d38", "target": "docs/architecture/hopper-carry.md#output-adds"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "1baef381c7da14c4", "target": "docs/architecture/hopper-carry.md#output-line"}
@@ -34,8 +35,8 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "c62c9ef517cf1039", "target": "docs/architecture/hopper-carry.md#the-calls-shape"}
 {"pinned_at": "ee366a8680fb", "reviewed": true, "sha256": "120f688bbb044bef", "target": "docs/architecture/hopper-carry.md#the-cta"}
 {"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "5f37f14043c1e5fe", "target": "docs/architecture/hopper-carry.md#today"}
-{"pinned_at": "9809247d20b6", "reviewed": true, "sha256": "4c79679f8ab0a4df", "target": "docs/architecture/hopper-intra.md#build"}
+{"pinned_at": "252b38515939", "reviewed": true, "sha256": "91c2fd54de57af1a", "target": "docs/architecture/hopper-carry.md#today"}
+{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "eaf13010220cb5a3", "target": "docs/architecture/hopper-intra.md#build"}
 {"pinned_at": "c84c6646c566", "reviewed": true, "sha256": "e16bd41c2dfd7325", "target": "docs/architecture/hopper-intra.md#the-rulings-it-stands-on"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry.md"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
@@ -62,8 +63,6 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "091c3dcf7d8a1000", "target": "docs/internals/common/plan/carry_work.md#supply"}
 {"pinned_at": "a3bc7fc4d3fe", "reviewed": true, "sha256": "", "target": "docs/internals/common/plan/prefill_launch.md"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "e2721ae6db76e2f0", "target": "docs/internals/common/plan/prefill_launch.md#the-launch"}
-{"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/lab/carry_plan.md"}
-{"pinned_at": "e7a6bb7f6368", "reviewed": true, "sha256": "7ed83b20a7d380fd", "target": "docs/lab/carry_plan.md#attribution"}
 {"pinned_at": "58f61386e3d0", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}
 {"pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model"}
 {"pinned_at": "f3c6dec6dbe2", "reviewed": true, "sha256": "", "target": "measure/floors/carry_model/desk.py"}

@@ -72,8 +72,8 @@ ROWS = 1 << 22
 
 
 def _dev_config():
-    """The dev config, loaded where a command needs the machine's settings (warpline's package, the profiler): the lab's
-    graph actions import this module (`write_manifests`) and read none."""
+    """The dev config, loaded where a command needs the machine's settings (warpline's package, the profiler): a graph
+    action that imports this module (`write_manifests`) reads none."""
     sys.path.insert(0, str(ROOT / "tools"))
     import dev_config
 

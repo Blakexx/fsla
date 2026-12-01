@@ -10,7 +10,7 @@ the shipped build in the same session, which gives the floor gate's time figure 
 [floor.md](../tools/floor.md#the-runs)).
 
 <a id="switch"></a>**Why a compile-time switch.** A stamp switched off by a run-time branch costs more than the stamp itself.
-The lab measured 22.1 to 25.0 cycles a site behind a branch never taken, against 1.0 to 17.0 for the stamp
+An experiment measured 22.1 to 25.0 cycles a site behind a branch never taken, against 1.0 to 17.0 for the stamp
 (`data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json`). So the switch is the build's: `//:stamped`, a bool flag, which
 `//csrc/fsla:trace_switch` turns into the define `FSLA_STAMPED`, 1 or 0. Every unit compiles with that define, because the
 include root `//csrc/fsla:headers` depends on the switch, and `trace.h` refuses a unit that has none. Each device function
@@ -76,7 +76,7 @@ linked library's SASS for any instruction that names the cycle counter or the gl
 - In the stamped variant, every function of each stamped kernel (`STAMPED_KERNELS`) reads both, every stamped kernel is
   present, and nothing else reads them but the instrument. A stamped kernel the switch did not reach is refused.
 
-`tests/unit/test_lab_stamped_variant.py` holds the verdicts on listings it writes, and that the gate's list is the source's
+`tests/unit/test_stamped_variant.py` holds the verdicts on listings it writes, and that the gate's list is the source's
 kernels that stamp their edges and bind their rows. A stamped run's records are a perf-cell row's sample's parts
-(`stamped/records/launch<i>.record.json`), read by `bazel run //tools:lab -- trace <row>.perf_run`
+(`stamped/records/launch<i>.record.json`), read by warpline's readers
 ([floor.md](../tools/floor.md#the-runs)).
