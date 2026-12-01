@@ -1025,7 +1025,7 @@ gated, and an instrument's missing target is a red.
    (`docs/measurement.md`), the baseline a bundle of its commit -- at the card's own clocks, each member's clock reads
    recorded beside its samples (Blake, 2026-11-27: real-world performance is measured at real clocks), or by ncu's
    cycles of one launch each; times from separate runs are never compared. A LOCKED CLOCK is for isolation work -- a
-   part harness's cycles, attributing a unit, targeting one mechanism -- never for a claim about real-world performance.
+   component's cycles in its kernel's stamped run, attributing a unit, targeting one mechanism -- never for a claim about real-world performance.
 8. WORK MOVED ACROSS A RENDEZVOUS IS PRICED ON THE CRITICAL PATH FIRST: reordering work around a barrier cannot
    shorten warps that all do the same work, since their critical path is unchanged.
 ENFORCED: item 5 by the SASS gate's declarations (`bazel/gate_declarations.py`: a declaration, an arm or a source kernel that names

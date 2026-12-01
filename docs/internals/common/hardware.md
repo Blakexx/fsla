@@ -133,8 +133,8 @@ facts, and an architecture stated by two parts.
 
 ## Extending it
 
-- A product: its block under `product` in `measure/rates.json`, with the overrides that differ from its architecture (and a
-  confirmation lab on the card).
+- A product: its block under `product` in `measure/rates.json`, with the overrides that differ from its architecture (and the card's
+  rates measured by warpline's probes on it).
 - An architecture: its device part, then its default rates (documented where a document gives them, the rest
   measured); [`bringup.md`](../../bringup.md) walks it.
 - A rate: a field in the schema's vocabulary, a value with its source in each row that has it.

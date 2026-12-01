@@ -289,7 +289,7 @@ def test_ranges_and_sets_expand_without_crossing(tree):
 
 
 def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
-    """The device table gains `l2_bytes` with the first reviewed probe part, never before; the refusal is tested on a table with an extra device fact the parts do not state."""
+    """The device table gains `l2_bytes` with the first reviewed device part that carries it, never before; the refusal is tested on a table with an extra device fact the parts do not state."""
     data = json.loads((tree / "schema.json").read_text())
     data["facts"].append({"name": "l2_bytes", "type": "int", "unit": "bytes", "read": "DEVICE", "doc": "a test"})
     _write(tree / "schema.json", data)
