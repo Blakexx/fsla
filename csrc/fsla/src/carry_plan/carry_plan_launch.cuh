@@ -1,6 +1,5 @@
 // THE PLANNING LAUNCH, its launch on the host -- docs/internals/carry_plan/carry_plan_kernel.md#launch
-// The shared bytes a CTA takes and the cooperative launch of the kernel compiled for the call's levels; apart from the device code, so a unit that runs the
-// search alone (the lab's) compiles no launch's kernels.
+// The shared bytes a CTA takes and the cooperative launch of the kernel compiled for the call's levels.
 #pragma once
 
 #include <cuda_runtime.h>

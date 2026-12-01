@@ -60,8 +60,8 @@
 {"pinned_at": "241a46182d55", "reviewed": true, "sha256": "01c7bb7e6972b892", "target": "docs/architecture/hopper-carry.md#the-execution-tile"}
 {"pinned_at": "7b1b24f78061", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_entry.md"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "2177bbe79c512a6b", "target": "docs/internals/carry/carry_fold.md#role"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "6acd70b165da7f46", "target": "docs/internals/carry/carry_supply.md#budget"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "20568ce5aca3d6d4", "target": "docs/internals/carry/carry_supply.md#rows"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "e3d486859c75b738", "target": "docs/internals/carry/carry_supply.md#budget"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "a36ee5fef1f86043", "target": "docs/internals/carry/carry_supply.md#rows"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "266c0ce25140de8f", "target": "docs/internals/carry_plan/carry_plan_kernel.md#budget"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "6c885d1792ec1ca0", "target": "docs/internals/carry_plan/carry_plan_kernel.md#search"}
 {"pinned_at": "f26e87dda958", "reviewed": true, "sha256": "2efd93d4e4f62b32", "target": "docs/internals/common/plan/carry_work.md#masks"}

@@ -22,6 +22,6 @@
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "56c4478f0310879e", "target": "docs/internals/carry/carry_form.md#access"}
 {"pinned_at": "f0cb6abeba49", "reviewed": true, "sha256": "ee997498f538bafb", "target": "docs/internals/carry/carry_form.md#share"}
 {"pinned_at": "7e5cb5e73ccd", "reviewed": true, "sha256": "af3bb4173d918073", "target": "docs/internals/carry/carry_list.md#lay"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "20568ce5aca3d6d4", "target": "docs/internals/carry/carry_supply.md#rows"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "a36ee5fef1f86043", "target": "docs/internals/carry/carry_supply.md#rows"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "c84bfa6d4b7b3762", "target": "docs/internals/carry/carry_values.md#copies"}
 {"pinned_at": "0790ad5d11fe", "reviewed": true, "sha256": "030b5e7cefa930e1", "target": "docs/internals/tools/budgets.md#prices"}

@@ -39,7 +39,7 @@ BUILT, NOT RUN: no H100 row exists. Depth 2 alone
   32 places, so its place is 0 and its scales zero ([`carry_supply.md`](carry_supply.md#copies)): it adds zeros at the window's first token.
   THE LINE IS fp32 (ruled 2026-11-30, [the output's line](../../architecture/hopper-carry.md#output-line)). THE VECTOR IS v2, THE WIDEST THE
   SPAN ALLOWS: a thread owns its row's channel pairs `8 q + 2 t`, `+ 1`, so a `v4` needs a pair exchange (two shuffles and six selects a
-  pair of groups); PRICED FROM ITS SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
+  pair of groups); PRICED FROM THE DELETED PART HARNESS'S SASS (the `v4` form built and read, then removed): the function's `RED`s 36 to 20, `SHFL` 168 to
   200, `SEL` 212 to 311, 8,039 to 8,229 instructions -- about 29 more a row half, 58 a slot a thread, on the readout's issue that binds; a `v4`
   add costs the L2 by its lines as the `v2` does (`data:records/fsla/measure/lab/add_rate.run/20261115T223232Z-1d3a5b7b/output.json`), so it buys nothing there.
 - <a id="role"></a>THE ROLE (`read_role`, `read_windows`): the form chosen once; a window behind the folds' image (`kImageReadyId`),

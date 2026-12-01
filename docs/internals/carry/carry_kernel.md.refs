@@ -22,7 +22,7 @@
 {"pinned_at": "dcbc15e7ac4a", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_read.md"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "02a73a8cd9dd8d0a", "target": "docs/internals/carry/carry_read.md#registers"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "1985a1bffc834875", "target": "docs/internals/carry/carry_read.md#role"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "1b9cc07ca063a133", "target": "docs/internals/carry/carry_read.md#steps"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "00b3e75ea4b04004", "target": "docs/internals/carry/carry_read.md#steps"}
 {"pinned_at": "190e8f220a02", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_supply.md"}
 {"pinned_at": "9fa3b715b2be", "reviewed": true, "sha256": "7c7cc135e19f4ffa", "target": "docs/internals/common/atoms/tensor.md#rows"}
 {"pinned_at": "8d14595e3eaa", "reviewed": true, "sha256": "", "target": "docs/internals/common/trace.md"}

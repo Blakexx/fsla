@@ -10,7 +10,7 @@
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_fold.md"}
 {"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "064ae5ee2219bdbb", "target": "docs/internals/carry/carry_fold.md#steps"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry/carry_kernel.md"}
-{"pinned_at": "f355f5c0c9da", "reviewed": true, "sha256": "20568ce5aca3d6d4", "target": "docs/internals/carry/carry_supply.md#rows"}
+{"pinned_at": "6dba211c9571", "reviewed": true, "sha256": "a36ee5fef1f86043", "target": "docs/internals/carry/carry_supply.md#rows"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "docs/internals/carry_plan/carry_plan.md"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "", "target": "fsla/ops/carry.py"}
 {"pinned_at": "a4917afec6b8", "reviewed": true, "sha256": "f770b15ee6951a30", "target": "fsla/ops/carry.py::carry"}

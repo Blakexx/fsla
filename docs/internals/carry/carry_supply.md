@@ -87,5 +87,5 @@ consumer reads. Not run on a card.
   NOT MEASURED (no H100 row).
   ITS SCHEDULE: a (tile, head)'s range words are issued a head ahead, under the head before's lay and copies (about 300 to 450 instructions
   of the warp's issue), so its listing's wait is what that issue leaves of one L2 round trip; PREDICTED, the read ring's window issue-bound
-  at about 2,900 of its warp's instructions a window (4 tiles), a window of a CTA 3,000 to 4,000 cycles with every other component a stub.
+  at about 2,900 of its warp's instructions a window (4 tiles), a window of the deleted part harness's CTA, every other component a stub, 3,000 to 4,000 cycles (not predicted for the library's CTA, whose components are all built).
  ITS WARPLINE REGION (KERNEL_STANDARDS #stepped-component): the carry's stamped run (its perf-cell row), the launch's span from every warp's entry to its exit; the component's own stamps in the kernel's stamped variant and its floor band, warpline's floor of the carry's work function at the design plan, are NOT BUILT (owed with the op's floor gate).
