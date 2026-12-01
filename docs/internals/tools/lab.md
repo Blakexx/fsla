@@ -440,7 +440,7 @@ the experiment makes, as a profiler from the start did; outside a profiler the r
 * A shared-memory address, `smem`;
   the mbarrier as `ops.cuh` spells it: `mbar_init`, `mbar_arrive`, `mbar_arrive_when_landed`, `mbar_wait` (polled).
 * WHAT THE LAB TAKES FROM PRODUCTION: `lab.cuh` includes `common/atoms/warp.cuh` (no copy; `csrc/fsla/src` is on the lab's
-  include path), whose `opaque` the carry's harness header calls. `lab::warp_id` stays beside `uniform_warp` because it
+  include path). `lab::warp_id` stays beside `uniform_warp` because it
   differs in meaning: it is a per-thread value (`uniform_warp` is warp-uniform to ptxas).
 * `lab::sink(out, v)` — a fold of everything a thread computed, stored unconditionally.
 * `lab::Trace<ON>` — a warp's timeline (`lab trace`; which stamps a row keeps is its experiment's): the lab's switch and its row's head over warpline's cursor, whose
