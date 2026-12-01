@@ -38,6 +38,7 @@
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/floors/h100.rates.json"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "measure/floors/produce.work.json"}
+{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "", "target": "tests/oracle"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "", "target": "tests/oracle/test_produce_vs_composition.py"}
 {"pinned_at": "511ca5f39661", "reviewed": true, "sha256": "", "target": "tests/unit/test_produce_plan_facts.py"}
 {"pinned_at": "eaa2e325cac6", "reviewed": true, "sha256": "", "target": "tools/budgets/produce.json"}

@@ -2,8 +2,8 @@
 
 THE CARRY AS THE PLANNING LAUNCH'S DEPENDENT: its arguments, its prologue as the design states it, each role's head (its registers, the wait for the plan's
 grid, the plan's read) and the dependent launch. ITS BODY IS THE CARRY'S CTA ([`carry_kernel.md`](carry_kernel.md#the-cta): `carry_cta` passes `roles`
-each role's whole body); the lab's `data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json` gives it a body of its own that checks the plan it read, so the planning
-launch's cost behind the carry's prologue is measured apart from the carry's work.
+each role's whole body); an experiment gave it a body of its own that checked the plan it read, so the planning launch's cost behind the carry's
+prologue was measured apart from the carry's work (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`).
 
 ## <a id="args"></a>The arguments
 

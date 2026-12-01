@@ -235,9 +235,9 @@ and what refutes it; a miss stops work until the wrong price or model is named
 ([`KERNEL_STANDARDS.md` section 32](../KERNEL_STANDARDS.md#s32)). The skeleton first, then a component at a time
 ([section 19](../KERNEL_STANDARDS.md#s19)).
 
-0. THE ATOMS AND THEIR LAB ROWS: the u8 step `m64n64k32` (PREDICT 36 cycles in a group of 16, the chain's), the bf16
+0. THE ATOMS AND THEIR RATES, warpline's (its probes on the card): the u8 step `m64n64k32` (PREDICT 36 cycles in a group of 16, the chain's), the bf16
    step with A in registers, the `m64n8k16` den step on a constant tile (PREDICT 18), the bulk copy with an
-   expect-tx barrier and an L2 hint, the vector add. Refuted by a row off its prediction by more than its spread.
+   expect-tx barrier and an L2 hint, the vector add. Refuted by a measured rate off its prediction by more than its spread.
 1. THE LAUNCH (host and device, beside the prefill's window): items, pairs, units, the grid. PREDICT: a unit test
    covers every causal (item, writer tile) pair exactly once across `T`, `G` and a partial window.
 2. THE SKELETON: three roles, every shared tenant and barrier, the real grid; stub products, a pass-through weight,

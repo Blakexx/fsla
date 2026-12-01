@@ -6,9 +6,9 @@ ruling of 2026-11-27: one fused forward for inference and training). It is built
 tickets -- with each component a stub at its place, then one component at a time against its line of
 [`tools/budgets/produce.json`](#budget). Every component is built: the [PROJECTION](#projection), the SOLVE
 ([`solve.md`](solve.md)) on its accumulators, the [FORMAT](#format) and the masks, the [GAIN](#gain) and the
-[VALUES](#values). Its gate is the lab's `data:records/fsla/measure/lab/produce_skeleton.run/20261129T193638Z-408742-39d444f7/output.json`: every element of every
-output checked against the host's exact solve for every routing of the test matrix, under the card's kill timeout, and
-the pipeline read by its timeline. The library launches it ([the launch](#launch)) for every no-gradient CUDA call, and its device
+[VALUES](#values). Its gate is its oracle tier (every element of every output against the host's exact solve, `tests/oracle/`) and its
+perf-cell row (`//measure/floors:produce.perf_run`); an experiment's run of the same CTA checked every routing of the test
+matrix under the card's kill timeout (`data:records/fsla/measure/lab/produce_skeleton.run/20261129T193638Z-408742-39d444f7/output.json`). The library launches it ([the launch](#launch)) for every no-gradient CUDA call, and its device
 oracle tier grades every plane against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`).
 
 <a id="plan"></a>

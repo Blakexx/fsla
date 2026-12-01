@@ -44,7 +44,7 @@ is its target's ([`measurement.md`](../../measurement.md#instruments)).
 |---|---|---|---|
 | [`life_ranges.py`](life_ranges.md) | peak LIVE registers per source region, beside ptxas's allocation: warpline's pressure, this tree's regions | a person | `--json` |
 | `region_ledger.py` | executed instructions and stall samples per COMPONENT, against the kernel's budget file: warpline reads the dump, this tree attributes it | a person, attributing a phase | `--json` |
-| [`budgets.md`](budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (KERNEL_STANDARDS §29); no `budgets/` directory exists yet, each kernel's budget file is owed | `region_ledger.py` | — |
+| [`budgets.md`](budgets.md) | the budget's form and price table: an instruction budget by class, per MMA (KERNEL_STANDARDS §29); the producer's budget file is `tools/budgets/produce.json`, every other kernel's is owed | `region_ledger.py` | — |
 | [`bank_model.py`](bank_model.md) | the shared-memory wavefronts a warp instruction costs, from its lanes' byte addresses (§30) | a person, before a GPU run | — |
 
 ## The oracle's own gates

@@ -42,7 +42,7 @@ facts the designs rest on are stored records; for example the intra's window as 
 token at 1,024 tokens with the levels tile-major (`intra_window`, record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`), and a carry,
 its denominator and an intra together run 0.392 ms a head on two streams against 0.401 on one at 65,536 tokens, one
 cell, tables cached (`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`). Those are measurements of experiment kernels on one
-H100, since deleted, not of the library.
+H100, not of the library.
 
 ## What the interface looks like
 

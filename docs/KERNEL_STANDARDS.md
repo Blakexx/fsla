@@ -911,7 +911,7 @@ method is a procedure with a gate, not a memory.
    warps for the steps' whole run and the tensor pipe for the rest of the window (`data:records/fsla/measure/lab/carry_token.run/20261123T072325Z-c059d2ad/output.json`: the
    fold's 32 steps are a third of its window, its fill another). Work that reads none of the group's accumulators --
    the next window's fill, a copy's issue, an arrival -- goes between the issue and the wait; a wait straight after
-   its issue is declared (`WAIT_AFTER_ISSUE`), with the reason. The check reads the SASS: a `WARPGROUP.DEPBAR` leaving
+   its issue is declared (`wait_after_issue`), with the reason. The check reads the SASS: a `WARPGROUP.DEPBAR` leaving
    no group in flight (the commit is no instruction, the `gsb0` flag on a group's last `HGMMA`) whose nearest `HGMMA`
    in straight-line code is followed by no WORK OF SUBSTANCE -- a load or store, an asynchronous issue (`LDGSTS`,
    `UBLKCP`, `UTMA*`) or a barrier arrival (`SYNCS.ARRIVE`, `BAR.ARV`); register moves, address and predicate

@@ -136,7 +136,7 @@ each read off a build of the experiment named -- its SASS, its notices, or its c
 | a role's wait for work | at its barrier, the poll SUSPENDING (`mbarrier.try_wait`) | a plain `test_wait` loop spins a test and a branch a trip and loses 2 to 3% of the composed window (the experiment's record holds the session's cycles) | `carry_window` |
 | a readiness test a warp branches on | one vote of the warp | each lane's own read of the barrier under a collective is a lane-divergent branch the SASS cannot rule out | `carry_window` (the serve warps, removed) |
 | registers given to a warpgroup's roles | one `setmaxnreg` a whole warpgroup, first in the role's branch | two counts inside one warpgroup compile clean and hang the CTA on the device | `carry_window` (the per-warp row, removed) |
-| a role's order around a global load | the loads issued, then the role's arithmetic and stores, then the loaded values' use | the use straight after the issue holds the warp for the load's whole latency (`LOAD_IN_TRIP`) | `carry_window` (the producer), `load_rate` |
+| a role's order around a global load | the loads issued, then the role's arithmetic and stores, then the loaded values' use | the use straight after the issue holds the warp for the load's whole latency (`load_in_trip`) | `carry_window` (the producer), `load_rate` |
 
 THE HOPPER CARRY'S FORMS (sm_90, an H100), each beside the form it was measured against:
 

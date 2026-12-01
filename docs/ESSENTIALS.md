@@ -43,7 +43,7 @@ kernel:
   stored; `docs/measurement.md`), `bazel build //measure:store_oracle_tier` (the oracle tier on the device, recorded) and
   `bazel build //measure:store_static_manifest` (the static manifests, recorded); attribution:
   `bazel run //tools:region_ledger -- --csv <ncu SourceCounters> --so <.so> --member <cubin member>
-  --source <kernel.cuh> --budget tools/budgets/<k>.json` (no kernel has a budget file yet: owed).
+  --source <kernel.cuh> --budget tools/budgets/<k>.json` (the producer's is the one budget file; every other kernel's is owed).
 - Correctness: `tests/oracle/` (scoped runs only; never a bare `tests/`).
 - Guidance on a checker rule: its entry in the `checker` section of `docs/rules.json` (`guidance`, `triggers`, `rules`; no standard, no row) is printed after the checker's fix in the library's SASS gate's refusal and injected by the edit hook `.claude/hooks/guidance.py` when new kernel source matches its triggers (`docs/internals/tools/lint.md#rules-table`).
 - Build: `bazel run //:library` with `--//:archs`; the machine is `bazel run //:check`

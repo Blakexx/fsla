@@ -21,5 +21,6 @@
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}
 {"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_family.py"}
 {"pinned_at": "bf797997b3e5", "reviewed": true, "sha256": "", "target": "tools"}
+{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "", "target": "tools/budgets/produce.json"}
 {"pinned_at": "4d9938a2040f", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
 {"pinned_at": "bf797997b3e5", "reviewed": true, "sha256": "", "target": "tools/lint"}

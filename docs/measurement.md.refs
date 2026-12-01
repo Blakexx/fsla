@@ -5,7 +5,7 @@
 {"pinned_at": "07d120f28493", "reviewed": true, "sha256": "9ef7bb01015ca930", "target": "docs/build.md#kernel-identity"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "8783e23cb894aff5", "target": "docs/internals/tools/floor.md#the-runs"}
 {"pinned_at": "a296c560ffc2", "reviewed": true, "sha256": "7183a4e46bbb768d", "target": "docs/internals/tools/sass_gate.md#manifest"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "e2329a720fe743b0", "target": "docs/measurement.md#a-commit"}
+{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "9611a091c5159d0f", "target": "docs/measurement.md#a-commit"}
 {"pinned_at": "369148dcc02f", "reviewed": true, "sha256": "0ec665aa7c54ce8e", "target": "docs/measurement.md#bundles"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "c41e111a8368127d", "target": "docs/measurement.md#preconditions"}
 {"pinned_at": "3360bacd82eb", "reviewed": true, "sha256": "", "target": "docs/open-work.md"}

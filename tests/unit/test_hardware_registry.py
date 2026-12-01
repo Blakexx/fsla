@@ -298,7 +298,7 @@ def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
 
 
 def test_a_candidate_file_is_refused_until_it_is_renamed_to_a_part(tree):
-    """A candidate part the probe wrote is no part: the registry refuses it by name (in `check` and in `contexts`), and accepts the same file renamed."""
+    """A candidate part, written from a device's reported facts, is no part: the registry refuses it by name (in `check` and in `contexts`), and accepts the same file renamed."""
     admitted = tree
     hopper = json.loads((admitted / "parts" / "device" / "hopper_sm90a.json").read_text())
     candidate = {**hopper, "name": "device/cc900_x", "arch": "sm_100a", "family": "blackwell", "model": {"cc": 1000, "name": "X"}, "unestablished": [],

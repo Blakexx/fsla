@@ -5,7 +5,7 @@
 {"pinned_at": "6f7f357fd1e5", "reviewed": true, "sha256": "0e9553078083169d", "target": "docs/KERNEL_STANDARDS.md#s12"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "299c273271c83789", "target": "docs/KERNEL_STANDARDS.md#s26"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "3af04b436d0b5ce6", "target": "docs/KERNEL_STANDARDS.md#s27"}
-{"pinned_at": "252b38515939", "reviewed": true, "sha256": "e827140ed8ecbcc6", "target": "docs/KERNEL_STANDARDS.md#s29"}
+{"pinned_at": "3235145356f3", "reviewed": true, "sha256": "cef2e983769592b6", "target": "docs/KERNEL_STANDARDS.md#s29"}
 {"pinned_at": "252b38515939", "reviewed": true, "sha256": "bce6356b5f4e40ae", "target": "docs/KERNEL_STANDARDS.md#s32"}
 {"pinned_at": "ba70675c5fb4", "reviewed": true, "sha256": "39dc78cb3fdca6bb", "target": "docs/KERNEL_STANDARDS.md#s33"}
 {"pinned_at": "20c39fe1c849", "reviewed": true, "sha256": "", "target": "docs/internals/tools/lint.md"}
