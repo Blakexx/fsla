@@ -1,0 +1,60 @@
+"""THE ORACLE TESTS, one target a file (tests/tier.bzl): device tests, on the first platform that serves the build's architecture; `//tests:oracle` is the suite of them."""
+
+load("//bazel:defs.bzl", "tree_part")
+load("//tests:tier.bzl", "dir_device_test")
+
+package(default_visibility = ["//tests:__pkg__"])
+
+#: every file of the directory: the tests and the modules they share, read by the tests that name them (`tests/unit/test_coverage_gate.py`)
+filegroup(
+    name = "files",
+    srcs = glob(["*.py"]),
+    visibility = ["//tests/unit:__pkg__"],
+)
+
+exports_files(
+    glob(["*.py"]),
+    visibility = ["//visibility:public"],
+)
+
+[dir_device_test(
+    name = name,
+    dir = "oracle",
+    timeout = "long",
+) for name in [
+    "test_carry_hypothesis_cells",
+    "test_carry_vs_oracle",
+    "test_decode_vs_oracle",
+    "test_intra_vs_oracle",
+    "test_masks",
+    "test_oracle_gradcheck",
+    "test_oracle_grouped",
+    "test_oracle_independence",
+    "test_padding_seam",
+    "test_prefill_backward_reference",
+    "test_prefill_vs_oracle",
+    "test_produce_vs_composition",
+    "test_producer",
+]]
+
+test_suite(
+    name = "tests",
+    tests = [
+        ":test_carry_hypothesis_cells",
+        ":test_carry_vs_oracle",
+        ":test_decode_vs_oracle",
+        ":test_intra_vs_oracle",
+        ":test_masks",
+        ":test_oracle_gradcheck",
+        ":test_oracle_grouped",
+        ":test_oracle_independence",
+        ":test_padding_seam",
+        ":test_prefill_backward_reference",
+        ":test_prefill_vs_oracle",
+        ":test_produce_vs_composition",
+        ":test_producer",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

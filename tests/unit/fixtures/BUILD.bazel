@@ -1,0 +1,14 @@
+"""THE UNIT TESTS' FIXTURES: the probes' sources and the fixture arm family's rows, which the probes' targets (tests/BUILD.bazel) compile."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+exports_files(
+    glob(
+        ["*"],
+        exclude = ["BUILD.bazel"],
+    ),
+    visibility = ["//tests:__pkg__"],
+)
+
+#: this package's part of the tree the checks read
+tree_part()
