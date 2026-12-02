@@ -19,6 +19,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 import dev_config  # noqa: E402
+import perf_run  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "measure" / "floors"))
 
@@ -34,6 +35,8 @@ sys.path.insert(0, str(ROOT))
 
 
 MACROS = ROOT / "bazel" / "floor.bzl"
+#: the SM clock the floors are asked at (tools/perf_run.py's), the one bazel/floor.bzl's `CLOCK_GHZ` names
+CLOCK_GHZ = perf_run.FLOOR_CLOCK_GHZ
 WIRING = ROOT / "measure" / "floors"
 
 
@@ -175,7 +178,7 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
     cell = _cell("carry-alt-k4-16x16-T64")
     work = floor.work_of(bound["work_function"], cell)
     assert work.kernel == wiring_work.work(cell)["kernel"]
-    result = floor.floor(work, hardware.load_rates((WIRING / "wiring.rates.json").read_text()), cell)
+    result = floor.floor(work, hardware.load_rates((WIRING / "wiring.rates.json").read_text()), cell, 1.0)
     assert result.ns == pytest.approx(64 * 1048576 / 10)
     text = declare.joined([json.dumps(floor.declarations(result, work.kernel, float(bound["factor"]), bound["figure"])),
                            (WIRING / "coverage.json").read_text()])
@@ -192,7 +195,7 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
     dropped["places"][0]["figures"]["health"]["dropped"] = 3
     assert any("health/dropped is 3" in line for line in refusals(dropped, profiled))
     over = json.loads((WIRING / "wiring.over.run.manifest.json").read_text())
-    assert any("launch/grid_ns is 8000000, at most" in line for line in refusals(over, profiled))
+    assert any("launch/grid_ns is 8e+06, at most 1.15 x the floor" in line for line in refusals(over, profiled))
     counted = json.loads(json.dumps(profiled))
     counted["places"][0]["figures"]["counters"]["dram__bytes_read.sum"] *= 2
     assert any("UNDER-DECLARED" in line for line in refusals(inside, counted))
@@ -280,9 +283,9 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
     assert softmax_back["phases"][0]["work"]["hbm"] == {"read": 2 * PLANE, "write": PLANE}
     rates = hardware.rates_of("h100-80gb-hbm3")
     for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
-        result = floor.floor(floor.load_work(module.work(cell)), rates, cell)
+        result = floor.floor(floor.load_work(module.work(cell)), rates, cell, CLOCK_GHZ)
         #: issue binds each: its warp instructions over the card's issue row, every SM, at the card's clock
-        assert result.ns == pytest.approx(_issue(module.work(cell)) / (rates.row("issue").rate * rates.sms * rates.clock_ghz),
+        assert result.ns == pytest.approx(_issue(module.work(cell)) / (rates.row("issue").rate * rates.sms * CLOCK_GHZ),
                                           rel=1e-4)
 
 
@@ -352,3 +355,8 @@ def test_a_perf_rows_sample_keeps_both_builds_static_manifests():
         perf_run.static_parts(["shipped=/x/a.json"])
     with pytest.raises(SystemExit, match="VARIANT=FILE"):
         perf_run.static_parts(["profiled=/x/a.json"])
+
+
+def test_the_macros_clock_is_the_perf_runs_clock():
+    """The bound's counters are priced at `floor.bzl`'s `CLOCK_GHZ`, the run's collected metrics at `perf_run.FLOOR_CLOCK_GHZ`: one clock."""
+    assert f'CLOCK_GHZ = "{CLOCK_GHZ}"' in MACROS.read_text()

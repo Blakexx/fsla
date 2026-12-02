@@ -49,11 +49,13 @@ def _card():
 
 
 CARD = _card()
-CLOCK, SMS, SUSTAINED = CARD.rates.clock_ghz, CARD["sm_count"], 1.45
+#: the SM clock the desk asks the card at, GHz: the card's locked top, the clock `bazel/floor.bzl`'s `CLOCK_GHZ` asks its floors at (a card's rows are lists
+#: of points at the clocks it was recorded at: warpline.facts' `rate_at`, `per_cycle_an_sm` read a row at one)
+CLOCK, SMS, SUSTAINED = 1.98, CARD["sm_count"], 1.45
 #: THE CARRY'S OWN NUMBERS (no hardware fact): the constants of `measure/floors/carry_rates.json`
 RATES = json.loads((HERE.parent / "carry_rates.json").read_text())
 
-STEP = 4 / CARD.rates.row("tensor", "m64n64k16", "bf16.f32").rate   # an m64n64k16 (a warp instruction each of a warpgroup's 4 warps) a 32.0 cycles of the SM's one tensor pipe
+STEP = 4 / CARD.rates.row("tensor", "m64n64k16", "bf16.f32").rate_at(CLOCK)   # an m64n64k16 (a warp instruction each of a warpgroup's 4 warps) a 32.0 cycles of the SM's one tensor pipe
 #: an m64n64k16 step's B (K 16 x N 64 bf16) through the shared-memory port, a wavefront (the banks' words) a cycle: 16 cycles
 B_READ = 2048 / (CARD["shared_banks"] * CARD["shared_bank_bytes"])
 LAND = CARD.rates.cost("shared.port", "cp.async.cg").cycles   # the shared port's cycles a 128 B a cp.async.cg line lands
@@ -61,12 +63,12 @@ LDG_SECTOR_LOW = CARD.rates.cost("shared.port", "ld.global.cg").cycles / 4   # l
 LAND_CA = CARD.rates.cost("shared.port", "cp.async.ca").cycles   # 16 bytes a lane, port cycles a 128 B; the supply's 4- and 8-byte copies
                                # at it, ESTIMATED (the card's cost is the 16-byte form)
 LDG_LINE_HIGH = 1.0            # ESTIMATED: a warp load instruction's wavefront a distinct line it touches
-STMATRIX = round(128 / CARD.rates.row("shared.write").rate, 1)   # a 16-byte-a-lane store, a cycle a wavefront (128 B): the card's shared stores
-ISSUE = CARD.rates.row("issue").rate   # warp instructions a cycle an SM
+STMATRIX = round(128 / CARD.rates.row("shared.write").rate_at(CLOCK), 1)   # a 16-byte-a-lane store, a cycle a wavefront (128 B): the card's shared stores
+ISSUE = CARD.rates.row("issue").rate_at(CLOCK)   # warp instructions a cycle an SM
 DRAIN = CARD.rates.cost("global.reduce", "red.global.add.v2.f32", "own").cycles / 128   # a byte of fp32 adds into a CTA's own lines, the readout's two-wide reductions
-HBM_READ = (CARD.rates.row("hbm.read").rate, CARD.rates.row("hbm.read").clock_ghz)   # bytes a clock an SM, the row's clock
-HBM_WRITE = (CARD.rates.row("hbm.write").rate, CARD.rates.row("hbm.write").clock_ghz)
-L2_SHARED = sorted((r.key[0], r.rate, r.clock_ghz) for r in CARD.rates.rows if r.stream == "l2.shared" and r.sms == SMS)
+HBM_READ = CARD.rates.row("hbm.read").per_cycle_an_sm(CLOCK)   # bytes a cycle an SM at CLOCK (a device stream: the card's bytes a nanosecond over its SMs and the clock)
+HBM_WRITE = CARD.rates.row("hbm.write").per_cycle_an_sm(CLOCK)
+L2_SHARED = sorted((r.key[0], r.per_cycle_an_sm(CLOCK)) for r in CARD.rates.rows if r.stream == "l2.shared" and r.sms == SMS)
 #: THE PLAN'S LAUNCH in us (carry_rates.json's PLAN_LAUNCH_US): the carry launched programmatically, its first read of the plan after the plan's last CTA exits, its prologue hidden behind a search of 6.4 us, eager (0.51 in a graph;
 #: a plain launch's entry 1.54 eager, 0.77 a graph, its prologue after it) -- the plan form's (mask_forms) launch
 PLAN_LAUNCH_US = RATES["constants"]["PLAN_LAUNCH_US"]["value"]
@@ -320,7 +322,7 @@ def add(*cs):
 def binding(c, cell: Cell):
     """The CTA-window's binding stream, L2 priced at its row (bytes over a cycle an SM at its footprint)."""
     fp = cell.T * (128 + cell.D * 32 * (1 + cell.G))
-    _, rate, _clk = l2_row(fp)
+    _, rate = l2_row(fp)
     rows = {k: c[k] for k in STREAMS} | {"issue": c["issue"] / ISSUE, "l2": c["l2"] / rate}
     k = max(rows, key=rows.get)
     return k, rows[k], rows
@@ -460,10 +462,10 @@ def call_us(cell, s):
     tot = s["total"]
     own = {k: (tot[k] / ISSUE if k == "issue" else tot[k]) * cw / SMS / CLOCK / 1e3 for k in STREAMS}
     fp = cell.T * (128 + cell.D * 32 * (1 + cell.G))
-    _, rate, clk = l2_row(fp)
-    dev = {"l2": tot["l2"] * cw / (rate * SMS * clk) / 1e3,
+    _, rate = l2_row(fp)
+    dev = {"l2": tot["l2"] * cw / (rate * SMS * CLOCK) / 1e3,
            "hbm": (cell.T * (2 * DV + sum(cell.widths) + 4 * cell.D) + cell.G * cell.T * (sum(cell.widths) + 4 * cell.D))
-           / (HBM_READ[0] * SMS * HBM_READ[1]) / 1e3}
+           / (HBM_READ * SMS * CLOCK) / 1e3}
     rows = own | dev
     k = max(rows, key=rows.get)
     sus = {kk: v * CLOCK / SUSTAINED for kk, v in own.items()} | dev
@@ -501,7 +503,7 @@ def mask_forms(cell, s, search_us=None):
     out["per_level"] = {
         "launches": int(any(wm + rm)), "bytes_a_token_write": words["write"], "bytes_a_token_read_head": words["read_per_head"],
         "workspace_bytes_a_token": per_tok, "workspace_MB": cell.T * per_tok / 1e6,
-        "pass_us": cell.T * (per_tok + masks_in) / (HBM_WRITE[0] * SMS * HBM_WRITE[1]) / 1e3,
+        "pass_us": cell.T * (per_tok + masks_in) / (HBM_WRITE * SMS * CLOCK) / 1e3,
         "supply": {side: {"warp_instr": cell.D + ands, "pipe_cycles": cell.D * 4 * LDG_SECTOR_LOW, "l2_bytes": cell.D * 128}
                    for side in ("fold", "read_per_head")}}
     sup = {}

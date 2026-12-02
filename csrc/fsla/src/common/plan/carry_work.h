@@ -50,6 +50,7 @@ inline constexpr int kCarryCardWindow = window_of_cc(kHopperCc);
 
 //: THE CARD'S RATES the work function prices with -- see docs/specs/kernels/carry-carve.md
 struct CarryRates {
+  //: the SM clock the card's rates are read at, GHz: bazel/floor.bzl's `CLOCK_GHZ`
   double clock_ghz;
   int sms;
   int window;
@@ -62,32 +63,28 @@ struct CarryRates {
   double issue;
   double drain_a_byte;
   double hbm_read;
-  double hbm_read_clock_ghz;
   double l2_footprint[kCarryL2Rows];
   double l2_rate[kCarryL2Rows];
-  double l2_clock_ghz[kCarryL2Rows];
   double land_ca_line;
 };
 
 //: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
-  return CarryRates{1.995,
+  return CarryRates{1.98,
                     132,
                     kCarryCardWindow,
                     {18.0, 20.0, 24.0, 4 / 0.124998},
                     128.0,
-                    0.289461,
-                    1.19355 / 4,
+                    0.289709,
+                    1.18123 / 4,
                     1.0,
                     1.0,
-                    3.18056,
-                    11.4108 / 128,
-                    12.1537,
-                    1.9609,
+                    3.80863,
+                    10.7893 / 128,
+                    12.35632843587389,
                     {131072, 1048576, 4194304, 16777216},
-                    {62.0473, 47.8934, 45.3311, 48.708},
-                    {1.9126, 1.9416, 1.9557, 1.9542},
-                    1.32557};
+                    {74.7157177838996, 47.52180899908173, 43.224288337924705, 47.39439853076217},
+                    1.33535};
 }
 
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division
@@ -1379,11 +1376,11 @@ FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const Carry
   for (int l = 0; l < c.levels; ++l) widths += c.width[l];
   const int row = carry_l2_row(c, r);
   out.rows[kCarryL2] = total.cost[kCarryL2] * static_cast<double>(out.ctas * out.windows)
-                       / (r.l2_rate[row] * r.sms * r.l2_clock_ghz[row]) / 1e3;
+                       / (r.l2_rate[row] * r.sms * r.clock_ghz) / 1e3;
   const double T = static_cast<double>(c.tokens), rows = widths + 4 * c.levels;
   out.rows[kCarryStreams] = static_cast<double>(write_heads)
                             * (T * (2 * head_dv + rows) + c.heads * T * rows)
-                            / (r.hbm_read * r.sms * r.hbm_read_clock_ghz) / 1e3;
+                            / (r.hbm_read * r.sms * r.clock_ghz) / 1e3;
   out.row = 0;
   for (int i = 1; i < kCarryStreams + 1; ++i)
     out.row = out.rows[i] > out.rows[out.row] ? i : out.row;

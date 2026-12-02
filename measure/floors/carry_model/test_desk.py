@@ -103,11 +103,11 @@ def test_every_hardware_number_is_warpline_s_card():
     """The desk prices with warpline's H100 card alone (its clock, SMs, rows and costs); carry_rates.json holds no
     hardware fact (no stream's rate, no instruction's cost), only the carry's own numbers."""
     rates = desk.CARD.rates
-    assert (rates.clock_ghz, desk.CARD["sm_count"], rates.row("issue").rate) == (desk.CLOCK, desk.SMS, desk.ISSUE)
-    assert 4 / rates.row("tensor", "m64n64k16", "bf16.f32").rate == desk.STEP
+    assert (desk.CARD["sm_count"], rates.row("issue").rate_at(desk.CLOCK)) == (desk.SMS, desk.ISSUE)
+    assert 4 / rates.row("tensor", "m64n64k16", "bf16.f32").rate_at(desk.CLOCK) == desk.STEP
     assert tuple(rates.cost("shared.port", op).cycles for op in ("cp.async.cg", "ld.global.cg", "cp.async.ca")) == (
         desk.LAND, desk.LDG_SECTOR_LOW * 4, desk.LAND_CA)
     assert rates.cost("global.reduce", "red.global.add.v2.f32", "own").cycles == desk.DRAIN * 128
-    assert (rates.row("hbm.read").rate, rates.row("hbm.read").clock_ghz) == desk.HBM_READ
+    assert rates.row("hbm.read").per_cycle_an_sm(desk.CLOCK) == desk.HBM_READ
     assert [r[0] for r in desk.L2_SHARED] == [131072, 1048576, 4194304, 16777216]
     assert set(desk.RATES["records"]) == {"byte_expand", "cluster_sum", "pool_fill", "readout_role", "state_image", "state_move"}
