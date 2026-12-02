@@ -295,6 +295,11 @@ device_lane(
         "//:library",
         "//:tree",
     ],
+    #: A LARGE MEMORY NEED (Blake, 2026-12-02: the sanitizer declares a large one): compute-sanitizer over a torch process
+    #: holds far more than a card worker's slot's share, so its worker runs it beside only what fits in its part of the
+    #: machine's memory budget (fsla-devtools' docs/guides/build-limit.md#the-builds-limit). An estimate, not yet a
+    #: measured peak: the lane's first run on the desk reads its peak (the worker container's memory) and restates it
+    memory_gb = 4,
     needs = _DEVICE_NEEDS,
     #: the toolkit's own sanitizer, fsla-devtools' toolkit pin that names its version text, and the built library's
     #: extension, an input (never the checkout's `.bazel/bin`, which an executor's input root has not)

@@ -373,7 +373,9 @@ input, whose toolchain the script holds to the pin's, and which it refuses to ru
 a family declared ABSENT (a kernel not built on this line) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is
-`manual`: no suite holds it.
+`manual`: no suite holds it. It declares a large memory need (`memory_gb = 4`, its `EstimatedMemory`: an estimate until
+its first run's peak is read), which the router places on and the card's worker holds against its part of the
+machine's memory budget, so the lane runs beside only what fits.
 It runs **when a component lands, before a ratify, and on a schedule, never per commit**
 (`docs/rules/testing/sanitizer.md`) — the tools cost one to two orders of magnitude, and a gate that takes an hour
 gets disabled — with `--error-exitcode=1`, an explicit skip-list whose entries carry their
