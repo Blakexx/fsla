@@ -27,7 +27,8 @@ template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
   trace::edge<warpline::kLaunchBegin>();
-  const Step<Bt, D_V, LEVELS, GROUP> step(p);
+  const Step<Bt, D_V, LEVELS, GROUP> step(p, static_cast<int>(threadIdx.x),
+                                          static_cast<int>(blockIdx.x));
   step.run(NoPhases{});
   trace::edge<warpline::kLaunchEnd>();
 }
