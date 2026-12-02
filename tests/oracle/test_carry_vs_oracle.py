@@ -161,8 +161,8 @@ def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():
     workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
     order = list(level_order(routes.topology))
     with pytest.raises(RuntimeError, match="stored value width"):
-        extension().carry(tensors, slots, [b.data for b in routes.read], [b.scale for b in routes.read],
-                          [b.data for b in routes.write], [b.scale for b in routes.write], widths, values, density,
+        extension().carry(tensors, slots, [b.data for b in routes.read], [b.data for b in routes.write],
+                          [b.scale for b in routes.write], widths, values, density,
                           order[-1], order, None, None, workspace, num, den)
 
 
