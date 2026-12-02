@@ -1,5 +1,6 @@
 // THE PLANNING LAUNCH, its launch on the host -- docs/specs/kernels/planning-launch.md
-// The shared bytes a CTA takes and the cooperative launch of the kernel compiled for the call's levels.
+// The shared bytes a CTA takes, and the cooperative launch of the kernel compiled for the call's levels, declared here and defined by each arm's unit
+// (carry_plan_arm.cuh).
 #pragma once
 
 #include <cuda_runtime.h>
@@ -8,6 +9,7 @@
 #include <cstdint>
 
 #include "carry_plan/carry_plan_kernel.cuh"
+#include "common/select.cuh"
 
 namespace fsla {
 namespace carry_plan {
@@ -26,28 +28,15 @@ constexpr int reserved_bytes() {
                                                                         : WriterSmem<Bt>::bytes);
 }
 
-//: THE LAUNCH: 1 + writers CTAs, cooperative (every CTA resident at once, so a writer's wait for the search's CTA cannot hold it out), the kernel compiled for
-//: the build and the call's levels (the arm `arm_switch` reached), the part reserved whole
-template <class Bt, int LEVELS>
-cudaError_t launch_levels(const Args& a, const std::uint8_t* density, std::uint8_t* workspace,
-                          cudaStream_t stream) {
-  const int bytes = reserved_bytes<Bt>();
-  const cudaError_t set = cudaFuncSetAttribute(carry_plan_kernel<Bt, LEVELS>,
-                                               cudaFuncAttributeMaxDynamicSharedMemorySize, bytes);
-  if (set != cudaSuccess) return set;
-  cudaLaunchAttribute attribute{};
-  attribute.id = cudaLaunchAttributeCooperative;
-  attribute.val.cooperative = 1;
-  cudaLaunchConfig_t config{};
-  config.gridDim = dim3(static_cast<unsigned>(1 + a.writers));
-  config.blockDim = dim3(kThreads);
-  config.dynamicSmemBytes = static_cast<std::size_t>(bytes);
-  config.stream = stream;
-  config.attrs = &attribute;
-  config.numAttrs = 1;
-  return cudaLaunchKernelEx(&config, carry_plan_kernel<Bt, LEVELS>, a, density, workspace);
-}
-
 }  // namespace detail
+
+namespace host {
+
+//: THE LAUNCH of the planning launch's arm `LEVELS` on `card`, defined by the arm's unit (carry_plan_arm.cuh): 1 + writers CTAs, cooperative
+template <int LEVELS>
+cudaError_t launch_arm(const Card& card, const detail::Args& a, const std::uint8_t* density,
+                       std::uint8_t* workspace, cudaStream_t stream);
+
+}  // namespace host
 }  // namespace carry_plan
 }  // namespace fsla
