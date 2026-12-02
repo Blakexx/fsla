@@ -81,26 +81,6 @@ __device__ __forceinline__ void stage_run_lanes(SmemAddr dst, const void* src, b
   }
 }
 
-//: `stage_run_lanes` WITH AN L2 POLICY: the live lanes' copy carries `policy` (`l2_evict_first`, `l2_evict_last`, memory.cuh's) -- see
-//: docs/guides/atoms.md
-template <int Bytes>
-__device__ __forceinline__ void stage_run_lanes(SmemAddr dst, const void* src, bool live,
-                                                uint64_t policy) {
-  static_assert(Bytes == 4 || Bytes == 8 || Bytes == kStageBytes,
-                "an asynchronous run is 4, 8 or `kStageBytes` bytes");
-  if constexpr (Bytes == kStageBytes) {
-    asm volatile(
-        "{\n.reg .pred p;\nsetp.ne.b32 p, %2, 0;\n"
-        "@p cp.async.cg.shared.global.L2::cache_hint [%0], [%1], 16, %3;\n}\n" ::"r"(dst),
-        "l"(src), "r"((int)live), "l"(policy));
-  } else {
-    asm volatile(
-        "{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n"
-        "@p cp.async.ca.shared.global.L2::cache_hint [%0], [%1], %2, %4;\n}\n" ::"r"(dst),
-        "l"(src), "n"(Bytes), "r"((int)live), "l"(policy));
-  }
-}
-
 __device__ __forceinline__ void stage_commit() { asm volatile("cp.async.commit_group;\n"); }
 
 template <int KeepInFlight>

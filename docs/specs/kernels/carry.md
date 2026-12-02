@@ -50,10 +50,9 @@ role's phase (`fold`, `read`, `supply`) after the plan is read and parks its cur
 no register at the folds' 184.
 
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
-groups (a wait_group of N above 0) so the next work overlaps the steps in flight; L2 cache policies on the copies (a
-read-once stream evict-first, a reused table kept: a window's value lines, routing bytes and scales are its stream, read
-by the window's CTAs as they take it and dead after it, evict-first; the planning launch's range words are its table,
-every tile's of every window, evict-last); programmatic dependent launch across a call's chain of kernels.
+groups (a wait_group of N above 0) so the next work overlaps the steps in flight; programmatic dependent launch
+across a call's chain of kernels. The copies carry no L2 policy: evict-first on a window's lines was measured to
+re-fetch from HBM the lines the window's later CTAs share.
 
 <a id="target"></a>THE TARGET is this design's hardware floor with every unit perfectly overlapped -- the shared-memory pipe, the issue
 slots, the output's adds, the tensor pipe -- read from the floor at the run's clock; the climb removes what keeps the
