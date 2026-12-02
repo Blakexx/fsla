@@ -216,6 +216,20 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_budget_sass",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla/src/carry:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:budget_sass.py",
+        "//tools:budgets/carry.json",
+        "//tools:checked.py",
+        "//tools:region_ledger.py",
+    ],
+)
+
+cpu_test(
     name = "test_carry_stamps",
     data = [
         "//:pyproject.toml",
@@ -1983,6 +1997,7 @@ test_suite(
         ":test_carry_plan",
         ":test_carry_plan_stamps",
         ":test_carry_protocol",
+        ":test_budget_sass",
         ":test_carry_stamps",
         ":test_carry_units",
         ":test_central_cells",
