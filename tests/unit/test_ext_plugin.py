@@ -51,3 +51,17 @@ def test_the_refusal_names_the_extra_at_this_version():
     assert f'pip install "fsla[{_ext.EXTRA}]=={__version__}"' in message
     with pytest.raises(ImportError):
         raise ImportError(message)
+
+
+def test_importing_fsla_loads_no_extension_until_a_kernel_is_called():
+    """The pure-Python parts import and run with no binary: `import fsla` leaves the plugin's modules unimported, and the first
+    `extension()` call (a kernel's) is what loads them."""
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    probe = ("import sys, fsla; assert not [m for m in sys.modules if m.startswith('fsla_cu13')], 'loaded at import'; "
+             "from fsla.ops import _ext; _ext.is_available(); assert 'fsla_cu13._build_config' in sys.modules")
+    root = Path(__file__).resolve().parents[2]
+    done = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr

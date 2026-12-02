@@ -114,22 +114,25 @@ fi
 echo "rule 2: no PTX image, the binary carries cubins alone" > "$3"
 """
 
-def _sass_gate(ctx, so, stem):
-    """THE SASS GATE (docs/guides/ptxas-signatures.md) on the linked library `so`: warpline's check (`warpline_check_actions`, its manifest
-    and its comparison) once a built architecture, on the graph's disassemblers, with the units' ptxas reports as the build's notices,
-    and the architecture's declarations file (`_gated`: fsla's declarations, its arms and source kernels as
-    presences, its notes, strict). A refusal fails its action, so the library's build. Returns the verdicts (each check's comparison
-    text, `<stem>.<arch>.check.txt`) and the static manifests (`<stem>.<arch>.manifest.json`)."""
-    declared, reports = _gated(ctx)
+def _sass_gate(ctx, stem):
+    """THE SASS GATE (docs/guides/ptxas-signatures.md) on the library's units: warpline's check (`warpline_check_actions`, its manifest
+    and its comparison) once a built architecture, on the graph's disassemblers. THE MANIFEST IS READ A UNIT AT A TIME: each unit's
+    object is an action of its own (`binaries`, its own ptxas report its notices), the units in parallel and a change to one unit re-reading
+    that unit alone; the comparison is the one cheap merge, judging every unit's manifest as one against the architecture's declarations file
+    (`_gated`: fsla's declarations, its arms and source kernels as presences, its notes, strict). A refusal fails its action, so the
+    library's build. Returns the verdicts (each check's comparison text, `<stem>.<arch>.check.txt`) and the static manifests
+    (`<stem>.<arch>.manifest.json`, the units' merged)."""
+    declared, _ = _gated(ctx)
     toolkit = [ctx.file._cuobjdump, ctx.file._nvdisasm, ctx.file._cuxxfilt]
+    units = depset(transitive = [dep[CudaUnitInfo].units for dep in ctx.attr.deps if CudaUnitInfo in dep]).to_list()
     checks = [warpline_check_actions(
         ctx,
         name = "%s.%s" % (stem, arch),
-        binary = so,
+        binaries = [unit.object for unit in units],
+        unit_notices = {unit.object: [unit.report] for unit in units},
         declarations = declared[arch],
         arch = arch,
         toolkit = toolkit,
-        notices = reports,
     ) for arch in sorted(declared)]
     return [c.report for c in checks], [c.manifest for c in checks]
 
@@ -216,7 +219,7 @@ def _extension_impl(ctx):
     #: asked what it carries)
     #: warpline's check holds both variants, each to its own declarations: the stamped variant's (`--//:stamped`) are the arm families'
     #: `stamped_declarations` in place of the shipped counts its fence moves (docs/specs/measurement/stamps.md)
-    sass_verdicts, manifests = _sass_gate(ctx, so, "fsla_cu13/sass_gate")
+    sass_verdicts, manifests = _sass_gate(ctx, "fsla_cu13/sass_gate")
     ptx_verdict = _ptx_gate(ctx, so, "fsla_cu13/sass_gate")
     clock_verdict = _clock_gate(ctx, so, "fsla_cu13/clock_gate")
     arm_verdict = ctx.actions.declare_file("fsla_cu13/arm_gate.txt")
