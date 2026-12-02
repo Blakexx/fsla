@@ -17,7 +17,10 @@ architecture's build, so a kernel compiles once an architecture, never once a pr
 not tabulated. A card's measured RATES and COSTS are not facts a kernel selects code on: they are warpline's, each card's file
 (`@warpline//:warpline/facts/cards/<card>.json`), measured by warpline's probes (the measurement primitives of its
 `probes/common/` mapped by its per-architecture descriptor, `probes/sm90a.cu`) in their canonical units -- an SM's streams
-a cycle an SM, the device's a nanosecond -- and read by the floors through `warpline.facts`. fsla keeps no rate table.
+a cycle an SM, the device's a nanosecond -- and read by the floors through `warpline.facts`. A model the build compiles
+(the carry's carve) reads the card the floors price with (`bazel/floor.bzl`'s `CARD`) through the card header
+`plan/card.h`, generated from warpline's card file at the floors' SM clock (`//hardware:card`, `hardware/emit.py
+--card-header`) and checked in nowhere. fsla keeps no rate table.
 
 ## Why
 

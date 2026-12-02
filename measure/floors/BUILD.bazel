@@ -10,7 +10,7 @@ floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
-load("//bazel:floor.bzl", "kernel_floor")
+load("//bazel:floor.bzl", "CARD", "kernel_floor")
 load("//bazel:perf_run.bzl", "perf_run")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
@@ -46,7 +46,7 @@ kernel_floor(
 #: gate judges what the store holds and never reruns the GPU. They are OWED (one H100 hold): the pinned data holds no sample of a
 #: row yet, so each gate is `manual` -- out of `:floor` and `//:gate` until its row's sample is stored and the data pin holds it
 #: (tools/coverage.json's `stored` and `floor` rows). Its bound builds now: `bazel build //measure/floors:<name>_bound`.
-H100 = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
+H100 = CARD
 
 #: the entmax family on the timing session's cell (measure/BUILD.bazel's `session_entmax`): the forward solves' launches from the
 #: solve's row, the backward's from the backward's row, each kernel's first launch of a call

@@ -190,6 +190,7 @@ cc_library(
     hdrs = glob(["src/common/plan/*.h"]),
     includes = ["src/common"],
     deps = [
+        "//hardware:card",
         "//hardware:prefill_contract",
         "//hardware:prefill_facts",
     ] + [

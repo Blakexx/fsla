@@ -8,7 +8,13 @@
 
 #include <cstdint>
 
+#include "plan/card.h"
 #include "plan/levels.h"
+
+#if defined(__CUDACC__)
+#include "common/atoms/math.cuh"
+#include "common/atoms/warp.cuh"
+#endif
 
 //: what the device's search calls is the host's too; a loop over the levels (or a chunk's terms, or a free tile's doublings) is unrolled where the CUDA compiler reads the
 //: file, every choice in it a select, so no array is indexed at run time there (no stack frame) and no branch splits a warp -- see
@@ -48,6 +54,10 @@ inline constexpr int kCarryMaxLeafBits = 12;
 //: THE CARD'S WINDOW, in tokens: the tree's one statement of it, the card's compute capability's (plan/levels.h `window_of_cc`)
 inline constexpr int kCarryCardWindow = window_of_cc(kHopperCc);
 
+//: FIXED by warpline's costs: a cost is a 128-byte line's (a shared port's, a reduction's), and a line is four 32-byte sectors
+inline constexpr double kCarryLine = 128;
+inline constexpr double kCarrySector = 32;
+
 //: THE CARD'S RATES the work function prices with -- see docs/specs/kernels/carry-carve.md
 struct CarryRates {
   //: the SM clock the card's rates are read at, GHz: bazel/floor.bzl's `CLOCK_GHZ`
@@ -68,30 +78,36 @@ struct CarryRates {
   double land_ca_line;
 };
 
-//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/specs/kernels/carry-carve.md
+static_assert(card::kL2SharedRows == kCarryL2Rows, "the card states the L2's four shared rows");
+
+//: THE ONE ACCESSOR of the rates: the card's (plan/card.h, warpline's card at the floors' clock) as the work function reads them: a step's cycles the card's
+//: warpgroup step at its N, the shared port's bytes a cycle its read row's, a line's wavefront at the read and write rows, a byte's adds and a sector's
+//: load their line's costs -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
-  return CarryRates{1.98,
-                    132,
+  constexpr card::Card k = card::card();
+  return CarryRates{k.clock_ghz,
+                    k.sm_count,
                     kCarryCardWindow,
-                    {18.0, 20.0, 24.0, 4 / 0.124998},
-                    128.0,
-                    0.289709,
-                    1.18123 / 4,
-                    1.0,
-                    1.0,
-                    3.80863,
-                    10.7893 / 128,
-                    12.35632843587389,
-                    {131072, 1048576, 4194304, 16777216},
-                    {74.7157177838996, 47.52180899908173, 43.224288337924705, 47.39439853076217},
-                    1.33535};
+                    {k.wgmma_step_m64n8k16_bf16_f32, k.wgmma_step_m64n16k16_bf16_f32,
+                     k.wgmma_step_m64n32k16_bf16_f32, k.wgmma_step_m64n64k16_bf16_f32},
+                    k.shared_read,
+                    k.shared_port_cp_async_cg,
+                    k.shared_port_ld_global_cg * kCarrySector / kCarryLine,
+                    kCarryLine / k.shared_read,
+                    kCarryLine / k.shared_write,
+                    k.issue,
+                    k.global_reduce_red_global_add_v2_f32_own / kCarryLine,
+                    k.hbm_read,
+                    {k.l2_shared_footprint[0], k.l2_shared_footprint[1], k.l2_shared_footprint[2],
+                     k.l2_shared_footprint[3]},
+                    {k.l2_shared[0], k.l2_shared[1], k.l2_shared[2], k.l2_shared[3]},
+                    k.shared_port_cp_async_ca};
 }
 
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division
 FSLA_CARRY_FN inline double carry_rcp(double x) {
 #if defined(__CUDA_ARCH__)
-  double y;
-  asm("rcp.approx.ftz.f64 %0, %1;" : "=d"(y) : "d"(x));
+  double y = denseref::ops::rcp_approx_f64(x);
   y = fma(y, fma(-x, y, 1.0), y);
   return fma(y, fma(-x, y, 1.0), y);
 #else
@@ -102,8 +118,7 @@ FSLA_CARRY_FN inline double carry_rcp(double x) {
 //: sqrt(x) for a positive normal x: on the device the reciprocal root's approximation, two Newton steps and a correction, no slow path; on the host the library's
 FSLA_CARRY_FN inline double carry_sqrt(double x) {
 #if defined(__CUDA_ARCH__)
-  double y;
-  asm("rsqrt.approx.ftz.f64 %0, %1;" : "=d"(y) : "d"(x));
+  double y = denseref::ops::rsqrt_approx_f64(x);
   const double h = 0.5 * x;
   y = fma(y, fma(-h * y, y, 0.5), y);
   y = fma(y, fma(-h * y, y, 0.5), y);
@@ -780,11 +795,9 @@ struct CarryCodes {
 //: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/specs/kernels/carry-carve.md)
 FSLA_CARRY_FN inline unsigned carry_magic(int radix) {
 #if defined(__CUDA_ARCH__)
-  float inverse;
-  asm("rcp.approx.ftz.f32 %0, %1;" : "=f"(inverse) : "f"(static_cast<float>(radix)));
-  unsigned magic = __float2uint_ru(static_cast<float>(1 << kCarryMagicBits) * inverse);
-  asm volatile("" : "+r"(magic));
-  return magic;
+  const float inverse = denseref::ops::rcp_approx(static_cast<float>(radix));
+  const unsigned magic = __float2uint_ru(static_cast<float>(1 << kCarryMagicBits) * inverse);
+  return static_cast<unsigned>(denseref::ops::opaque(static_cast<int>(magic)));
 #else
   return ((1u << kCarryMagicBits) + static_cast<unsigned>(radix) - 1)
          / static_cast<unsigned>(radix);
