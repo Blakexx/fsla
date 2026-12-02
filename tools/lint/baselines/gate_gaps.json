@@ -10,7 +10,7 @@
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
    "message": "a shipped arm declares `stack_memory`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
-   "line_sha256": "f0a4ece7c87e9489",
+   "line_sha256": "20e0341353719733",
    "count": 2
   },
   {
@@ -227,8 +227,8 @@
  "follows": [
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
-   "from_sha256": "8d6ea414f45effba",
-   "to_sha256": "f0a4ece7c87e9489",
+   "from_sha256": "f0a4ece7c87e9489",
+   "to_sha256": "20e0341353719733",
    "count": 2
   }
  ]

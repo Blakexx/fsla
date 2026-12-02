@@ -60,13 +60,13 @@ CARRY_DECLARATIONS = [
     arm_declaration("step_branches", 268, _STEPS, where = {"levels": [1, 2]}, arch = "sm_90a"),
     arm_declaration("step_branches", 276, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
     arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
-] + _by_depth("stack_memory", (8, 16, 48, 112), _SPILL, 0) + _by_depth("stack_memory", (280, 288, 296, 304), _STATE + "; " + _SPILL, 1) + \
-    _by_depth("expansion_wide_integer", (6, 4, 4, 5), _VALUES_WIDE + "; " + _TABLE_WIDE, 0) + _by_depth("expansion_wide_integer", (30, 11, 22, 62), _STATE_WIDE + "; " + _VALUES_WIDE, 1)
+] + _by_depth("stack_memory", (16, 16, 48, 112), _SPILL, 0) + _by_depth("stack_memory", (280, 288, 296, 304), _STATE + "; " + _SPILL, 1) + \
+    _by_depth("expansion_wide_integer", (8, 6, 6, 6), _VALUES_WIDE + "; " + _TABLE_WIDE, 0) + _by_depth("expansion_wide_integer", (30, 17, 22, 92), _STATE_WIDE + "; " + _VALUES_WIDE, 1)
 
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks and
 #: each role's phase stamp (the cursor parked across the role's body) change the compiler's code -- the stack frames and the 64-bit multiplies differ
 #: (measured)
 CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (264, 272, 304, 296), _STATE + _MARKS, 1) + \
-    _by_depth("stack_memory", (16, 16, 40, 136), _SPILL + _MARKS, 0) + \
+    _by_depth("stack_memory", (16, 16, 48, 136), _SPILL + _MARKS, 0) + \
     _by_depth("expansion_wide_integer", (22, 53, 64, 34), _STATE_WIDE + "; " + _VALUES_WIDE + _MARKS, 1) + \
-    _by_depth("expansion_wide_integer", (6, 6, 9, 6), _VALUES_WIDE + "; " + _TABLE_WIDE + _MARKS, 0)
+    _by_depth("expansion_wide_integer", (6, 6, 9, 7), _VALUES_WIDE + "; " + _TABLE_WIDE + _MARKS, 0)
