@@ -52,8 +52,9 @@ it -- `cudaProfilerStart` and `cudaProfilerStop` through torch, the device synch
 launches a profiled run captures and no other (docs/run-layer.md of the pinned warpline).
 
 `time`, THE TWIN'S TIMES (`times`): the arm on the cell, launched once, then `--reps` times under torch's profiler, reset
-before each (the reset's copies and fills are not kernels and are not timed: `is_kernel`); each kernel's device time by its function's name and its ordinal among that function's launches in a call
-(`tools/kernels.py`'s `function_name`), the median over the calls, in nanoseconds.
+before each (the reset's copies and fills are not kernels, not timed: `is_kernel`); each kernel's device time by its
+function's name and its ordinal among that function's launches in a call (`tools/kernels.py`'s `function_name`), the
+median over the calls, in nanoseconds.
 
 `stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows
 zeroed and bound, each stamped launch's record written into the run with its twin: the plain kernel's median (`--plain`) and
