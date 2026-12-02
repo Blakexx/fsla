@@ -230,7 +230,16 @@ struct Step {
   static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
   static constexpr int K = kFit;
   static_assert(K >= 2, "a ring holds two slots at least");
-  static_assert(kWarps * GROUP * kCols * 4 <= kRingBytes, "the fold's rows fit the rings' bytes");
+  //: THE RING TILE'S TWO TENANTS, in turn over its one allocation (`Ring`: what the descriptor's budget leaves after the tables,
+  //: fixed at compile time; ruling 2026-12-02, docs/rules/kernels/memory-layout.md#allocation-not-use). The walk's ring slots, a
+  //: warp's `K`, hold it from the visit's first copy to every warp's walk done; the finish's fold rows, `kWarps G kCols` floats,
+  //: hold it from there until the visit's last read of them. Their handoffs: the slots to the rows, the finish's first
+  //: `__syncthreads` (every warp's walk done); the rows written to read, its second; the rows to the next visit's slots, the
+  //: CTA's next barrier (the join's, or the ticket's) before any next-visit copy
+  static constexpr int64_t kWalkBytes = static_cast<int64_t>(kWarps) * K * kSlot;
+  static constexpr int64_t kFoldBytes = static_cast<int64_t>(kWarps) * GROUP * kCols * 4;
+  static_assert(kWalkBytes <= kRingBytes, "the walk's slots fit the ring tile");
+  static_assert(kFoldBytes <= kRingBytes, "the fold's rows fit the ring tile");
 
   const DecodeParams& p;
   float* amps;
@@ -241,6 +250,12 @@ struct Step {
   Control<LEVELS>* ctl;
   float* cursors;
   uint8_t* rings;
+
+  //: the ring tile's address as the walk's slots (the first tenant) and as the finish's fold rows (the second)
+  __device__ __forceinline__ uint32_t walk_tenant() const { return ops::smem_addr(rings); }
+
+  __device__ __forceinline__ uint32_t fold_tenant() const { return ops::smem_addr(rings); }
+
   //: the thread's index in its CTA and the CTA's in the grid, both read at the kernel's entry
   int thread, cta;
   int warp, lane, k, j;
@@ -781,7 +796,7 @@ struct Step {
   //: sync -- no CTA barrier inside it -- see docs/specs/kernels/decode.md
   //: @barrier-free
   __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
-    const uint32_t ring = ops::smem_addr(rings) + static_cast<uint32_t>(warp * K) * kSlot;
+    const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * K) * kSlot;
 
     //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
     //: may hold a position, so every take is read before the walk ends (the head's reset follows them all)
@@ -850,10 +865,10 @@ struct Step {
       for (int m = 0; m < kMasses; ++m) acc.m[m] += __shfl_xor_sync(0xffffffffu, acc.m[m], x);
     }
 
-    //: every warp's walk is done: the rings' bytes are the fold's (the issue edge of its tenancy)
+    //: every warp's walk is done: the ring tile passes from its slots to the fold rows (the handoff barrier)
     __syncthreads();
     //: the fold row: every lane of a channel's lanes stores its sums (the same words), a mass its holder
-    const uint32_t fold = ops::smem_addr(rings);
+    const uint32_t fold = fold_tenant();
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
       const uint32_t row = fold + 4 * (warp * GROUP + g) * kCols;
