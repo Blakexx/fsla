@@ -32,14 +32,9 @@ import toolchains  # noqa: E402
 #: (csrc/fsla/src/common/sm_clock.cu), which `sm_clock_ghz` serves
 CLOCK_KERNELS = ("sm_clock_kernel",)
 
-#: THE STAMPED KERNELS, each stamping its launch's edges (`trace::edge`) in the stamped variant: decode's step, the producer's
-#: four solves, the carry's planning launch and the carry
+#: THE STAMPED KERNELS, each stamping its launch's edges (`trace::edge`) in the stamped variant: decode's step, the carry's planning launch and the carry
 STAMPED_KERNELS = (
     "decode_step_kernel",
-    "factor_forward_kernel",
-    "factor_backward_kernel",
-    "softmax_forward_kernel",
-    "softmax_backward_kernel",
     "carry_plan_kernel",
     "carry_cta_kernel",
     "produce_kernel",

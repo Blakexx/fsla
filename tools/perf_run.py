@@ -21,8 +21,8 @@ record holds the kernel's static manifest beside its run manifests.
 `run`, in one session on the machine's device, in this order:
 1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the shipped
    build, the metrics those the kernel's floor on the cell expects (`warpline.floor.metrics` of its work function,
-   `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several:
-   `entmax_solve`'s `factor_forward`, on the cell's facts at the card's rates; a cell the work function does not price is refused in
+   `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several,
+   on the cell's facts at the card's rates; a cell the work function does not price is refused in
    its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a kernel no work function
    prices on its cell); then each launch the region captured is written as its run manifest,
    `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by

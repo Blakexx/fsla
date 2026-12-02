@@ -119,11 +119,7 @@ Every fact of every kernel's contract, value by value, is [`docs/specs/platform/
 | Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |
 |---|---|---|---|---|---|---|---|
 | `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
-| `factor_backward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | entmax 1.5, entmax 2 | CUDA 13.5 | built |
-| `factor_forward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | entmax 1.5, entmax 2 | CUDA 13.5 | built |
 | `prefill` | -- | -- | -- | -- | -- | -- | not built |
-| `softmax_backward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | -- | CUDA 13.5 | built |
-| `softmax_forward` | H100 (`sm_90a`) | -- | 2 to 256 | -- | -- | CUDA 13.5 | built |
 <!-- END GENERATED: tools/supported.py -->
 
 An architecture that is not built refuses to load. Bringing one up is a measurement:
@@ -134,7 +130,7 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 | path | what lives there |
 |---|---|
 | `fsla/` | the Python package: the oracle, routing, the layer, the state, the engine's plans and graphs |
-| `csrc/fsla/` | the CUDA kernels (decode, the entmax solves) and the code they share |
+| `csrc/fsla/` | the CUDA kernels (decode, the producer, the carry) and the code they share |
 | `tests/` | `oracle/`, `integration/`, `unit/` |
 | `measure/` | the cells, the timing subjects, the floors and the perf-cell rows |
 | `tools/` | the gates, the census, the toolchain pins and the generators (`tools/supported.py` writes this README's support summary and docs/specs/platform/support.md's contract tables) |

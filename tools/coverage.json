@@ -125,46 +125,6 @@
     "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and its row's cell, the decode step's measured geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
    }
   },
-  "factor_backward_kernel": {
-   "oracle": "tests/integration/test_production_levels.py::test_cuda_lowering_matches_the_fp64_oracle",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it"
-   },
-   "budget": {
-    "owed": "no budget line"
-   },
-   "phases": {
-    "owed": "books no phase ledger"
-   },
-   "manifest": "//:static_manifest",
-   "stamps": "//:library_stamped",
-   "runs": "//measure/floors:entmax_backward.perf_run",
-   "stored": {
-    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_backward.perf_run.store`), then the data pin moves to the commit that holds it"
-   },
-   "floor": {
-    "owed": "work function written (measure/floors/factor_backward_work.py), its gate `//measure/floors:factor_backward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_backward.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
-   }
-  },
-  "factor_forward_kernel": {
-   "oracle": "tests/integration/test_production_levels.py::test_cuda_lowering_matches_the_fp64_oracle",
-   "sanitizer": "entmax",
-   "budget": {
-    "owed": "no budget line"
-   },
-   "phases": {
-    "owed": "books no phase ledger"
-   },
-   "manifest": "//:static_manifest",
-   "stamps": "//:library_stamped",
-   "runs": "//measure/floors:entmax_solve.perf_run",
-   "stored": {
-    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_solve.perf_run.store`), then the data pin moves to the commit that holds it"
-   },
-   "floor": {
-    "owed": "work function written (measure/floors/factor_forward_work.py), its gate `//measure/floors:factor_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
-   }
-  },
   "produce_kernel": {
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
@@ -209,52 +169,6 @@
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
-   }
-  },
-  "softmax_backward_kernel": {
-   "oracle": {
-    "owed": "no test grades the softmax level's gradient against a reference"
-   },
-   "sanitizer": {
-    "owed": "no sanitizer row launches it"
-   },
-   "budget": {
-    "owed": "no budget line"
-   },
-   "phases": {
-    "owed": "books no phase ledger"
-   },
-   "manifest": "//:static_manifest",
-   "stamps": "//:library_stamped",
-   "runs": "//measure/floors:entmax_backward.perf_run",
-   "stored": {
-    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_backward.perf_run.store`), then the data pin moves to the commit that holds it"
-   },
-   "floor": {
-    "owed": "work function written (measure/floors/softmax_backward_work.py), its gate `//measure/floors:softmax_backward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_backward.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
-   }
-  },
-  "softmax_forward_kernel": {
-   "oracle": {
-    "owed": "no test grades the softmax level against a reference (the dense-level tests are self-consistency)"
-   },
-   "sanitizer": {
-    "owed": "no sanitizer row launches it"
-   },
-   "budget": {
-    "owed": "no budget line"
-   },
-   "phases": {
-    "owed": "books no phase ledger"
-   },
-   "manifest": "//:static_manifest",
-   "stamps": "//:library_stamped",
-   "runs": "//measure/floors:entmax_solve.perf_run",
-   "stored": {
-    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:entmax_solve.perf_run.store`), then the data pin moves to the commit that holds it"
-   },
-   "floor": {
-    "owed": "work function written (measure/floors/softmax_forward_work.py), its gate `//measure/floors:softmax_forward_floor` manual on its perf cell layer-alt-entmax1.5-64x64-T2048, reading the newest stored sample of its row `//measure/floors:entmax_solve.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   }
  }

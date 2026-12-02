@@ -25,8 +25,6 @@
 #include "src/carry_plan/carry_plan.cuh"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
-#include "src/entmax/entmax.cuh"
-#include "src/entmax/factor.cuh"
 #include "src/produce/produce_api.cuh"
 
 using fsla::check_arch_table;
@@ -79,22 +77,6 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("l2_fetch_grain(int device) -> int");
   m.def("set_l2_fetch_grain(int bytes, int device) -> ()");
 
-  // ---- the producer's solves -----------------------------------------------
-  m.def(
-      "entmax_factor_forward(Tensor logits, Tensor(a!) values, Tensor(b!)? values_second, "
-      "Tensor(c!) support_words, int[] logit_offsets, int[] value_offsets, int[] support_offsets, int[] widths, "
-      "int heads, float alpha) -> ()");
-  m.def(
-      "entmax_factor_backward(Tensor values, Tensor support_words, Tensor d_values, "
-      "Tensor? d_values_second, Tensor(a!) d_logits, int[] logit_offsets, int[] value_offsets, "
-      "int[] support_offsets, int[] widths, int heads, float alpha) -> ()");
-  m.def(
-      "routing_softmax_forward(Tensor logits, Tensor(a!) values, Tensor(b!)? values_second, int[] logit_offsets, "
-      "int[] value_offsets, int[] widths, int heads) -> ()");
-  m.def(
-      "routing_softmax_backward(Tensor values, Tensor d_values, Tensor? d_values_second, Tensor(a!) d_logits, "
-      "int[] logit_offsets, int[] value_offsets, int[] widths, int heads) -> ()");
-
   // ---- the producer's one launch ----------------------------------------------
   m.def(
       "produce_forward(Tensor x, Tensor route_W, Tensor? route_bias, Tensor? gain_bias, Tensor v_W, int[] widths, "
@@ -114,12 +96,6 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, Tensor(a!) workspace, Tensor(b!) num, "
       "Tensor(c!) den) -> ()");
 
-  m.def("entmax_max_levels() -> int");
-  m.def("entmax_width_class(int width) -> int");
-  m.def("fsla_factor_forward_arms() -> int[][]");
-  m.def("fsla_factor_backward_arms() -> int[][]");
-  m.def("fsla_softmax_forward_arms() -> int[][]");
-  m.def("fsla_softmax_backward_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
@@ -164,20 +140,10 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("sm_clock_ghz", TORCH_BOX(&fsla::sm_clock_ghz));
   m.impl("l2_fetch_grain", TORCH_BOX(&fsla::l2_fetch_grain));
   m.impl("set_l2_fetch_grain", TORCH_BOX(&fsla::set_l2_fetch_grain));
-  m.impl("entmax_factor_forward", TORCH_BOX(&fsla::entmax::factor_forward));
-  m.impl("entmax_factor_backward", TORCH_BOX(&fsla::entmax::factor_backward));
-  m.impl("routing_softmax_forward", TORCH_BOX(&fsla::entmax::softmax_forward));
-  m.impl("routing_softmax_backward", TORCH_BOX(&fsla::entmax::softmax_backward));
   m.impl("produce_forward", TORCH_BOX(&fsla::produce::produce_forward));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
   m.impl("carry", TORCH_BOX(&fsla::carry::carry));
-  m.impl("entmax_max_levels", TORCH_BOX(&fsla::entmax::max_levels));
-  m.impl("entmax_width_class", TORCH_BOX(&fsla::entmax::width_class));
-  m.impl("fsla_factor_forward_arms", TORCH_BOX(&fsla::entmax::factor_forward_arms));
-  m.impl("fsla_factor_backward_arms", TORCH_BOX(&fsla::entmax::factor_backward_arms));
-  m.impl("fsla_softmax_forward_arms", TORCH_BOX(&fsla::entmax::softmax_forward_arms));
-  m.impl("fsla_softmax_backward_arms", TORCH_BOX(&fsla::entmax::softmax_backward_arms));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));

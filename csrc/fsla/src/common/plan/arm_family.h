@@ -11,11 +11,6 @@
 
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
-#include "plan/entmax_launch.h"
-#include "plan/factor_backward/contract.h"
-#include "plan/factor_forward/contract.h"
-#include "plan/softmax_backward/contract.h"
-#include "plan/softmax_forward/contract.h"
 
 namespace fsla::plan {
 
@@ -44,50 +39,5 @@ struct ArmFamily<decode::Kernel> {
 
   static bool launch_reflects(const Facts& d) { return decode_args_reflect(d, decode_launch(d)); }
 };
-
-//: the family of each of the four entmax kernels, over `entmax_launch.h`'s matcher
-template <typename K>
-struct EntmaxFamily {
-  using Facts = typename K::Descriptor;
-  using Arm = EntmaxArmOf<K>;
-  using Reach = EntmaxReach<K>;
-
-  static constexpr auto fields = Arm::fields;
-  static constexpr const char* matcher = "csrc/fsla/src/common/plan/entmax_launch.h";
-
-  static constexpr auto key(const Arm& a) { return a.key(); }
-
-  static constexpr Reach reach(const Facts& d) { return entmax_reach<K>(d); }
-
-  static constexpr Arm arm(const Facts& d) { return entmax_arm<K>(d); }
-
-  static std::string read(const Facts& d) {
-    std::string out;
-    for (std::string_view name : K::call_fact_names) {
-      Interval v{};
-      K::Reader::get(d, name, v);
-      out += (out.empty() ? "" : " ") + std::string(name) + "=" + spell_interval(v);
-    }
-    return out;
-  }
-
-  static bool launch_reflects(const Facts& d) {
-    const EntmaxLaunch<K> launch = entmax_launch<K>(d);
-    return launch.arm == arm(d) && launch.levels == K::Reader::levels(d).lo
-           && launch.klass == launch.arm.lw * launch.arm.ipt;
-  }
-};
-
-template <>
-struct ArmFamily<factor_forward::Kernel> : EntmaxFamily<factor_forward::Kernel> {};
-
-template <>
-struct ArmFamily<factor_backward::Kernel> : EntmaxFamily<factor_backward::Kernel> {};
-
-template <>
-struct ArmFamily<softmax_forward::Kernel> : EntmaxFamily<softmax_forward::Kernel> {};
-
-template <>
-struct ArmFamily<softmax_backward::Kernel> : EntmaxFamily<softmax_backward::Kernel> {};
 
 }  // namespace fsla::plan

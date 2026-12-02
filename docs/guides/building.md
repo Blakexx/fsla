@@ -124,8 +124,7 @@ refuses a torch header in a per-arm unit. MEASURED per `cicc` (`--threads=1`, on
 | a bare CUDA unit (one trivial kernel) | 0.9 s | 0.19 GB |
 | the same, plus `torch/extension.h` | 33.7 s | 2.86 GB |
 
-Over a full both-arch build every unit that parses the extension header lands in one narrow band (`factor.cu` 2.92 GB,
-`decode.cu` 2.81), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
+Over a full both-arch build every unit that parses the extension header lands in one narrow band (`decode.cu` 2.81 GB), and no generated arm unit is in the top twelve. A build's peak is the header's footprint times the
 `cicc` the server runs at once, and it stops being a function of the arm count. The compile rule declares these peaks
 (`bazel/cuda.bzl`'s `CICC_PEAK_MB`: 3000 MB a cicc of a unit whose deps' include roots hold torch's headers, 400 MB of
 one whose do not), so the server admits no more compiles than its memory holds.

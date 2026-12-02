@@ -20,30 +20,6 @@ fails if it drifts): change the contract, not the table.
 | Compute capability | GPUs | d_v | levels | batch_heads | group | l2_fetch_grain | width_bits_1 | width_bits_2 | width_bits_3 | width_bits_4 | stored_level_1 | stored_level_2 | stored_level_3 | stored_level_4 | Toolchain | Assembler | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `sm_90a` | H100 | 2..64 | 1, 2, 3, 4 | 1..536870911 | 1, 2, 4, 8 | 32..128 | 4..8 | 0, 4..8 | 0, 4..8 | 0, 4..8 | 1, 1..2, 1..3, 1..4 | 0, 1..2, 1..3, 1..4 | 0, 1..3, 1..4 | 0, 1..4 | `cu13` | ptxas 13.5.37 | built |
-
-**`factor_backward`**
-
-| Compute capability | GPUs | width | levels | alpha_tenths | logit_dtype | value_dtype | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..256 | 1..16 | 15, 20 | 1 | 1 | `cu13` | ptxas 13.5.37 | built |
-
-**`factor_forward`**
-
-| Compute capability | GPUs | width | levels | alpha_tenths | logit_dtype | value_dtype | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..256 | 1..16 | 15, 20 | 1 | 1 | `cu13` | ptxas 13.5.37 | built |
-
-**`softmax_backward`**
-
-| Compute capability | GPUs | width | levels | logit_dtype | value_dtype | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..256 | 1..16 | 1 | 1 | `cu13` | ptxas 13.5.37 | built |
-
-**`softmax_forward`**
-
-| Compute capability | GPUs | width | levels | logit_dtype | value_dtype | Toolchain | Assembler | Status |
-|---|---|---|---|---|---|---|---|---|
-| `sm_90a` | H100 | 2..256 | 1..16 | 1 | 1 | `cu13` | ptxas 13.5.37 | built |
 <!-- END GENERATED: tools/supported.py --contract -->
 
 ## Why

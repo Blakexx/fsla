@@ -47,8 +47,6 @@ def test_each_launch_is_written_as_its_run_manifest_a_kernel_counted_in_the_orde
 def test_a_perf_cells_run_collects_the_metrics_its_floor_expects():
     found = perf_run.metrics("decode_step", "carry-alt-k16-256x256-T1024", perf_run.RATES)
     assert "dram__bytes_read.sum" in found and found == sorted(found)
-    #: a kernel of an arm that launches several, by its work function's stem: the entmax solve's forward factor
-    assert "sm__inst_executed.sum" in perf_run.metrics("factor_forward", "layer-alt-entmax1.5-64x64-T2048", perf_run.RATES)
     #: a cell the work function does not price (an entmax routing's live digits are its data's): refused in its words
     with pytest.raises(SystemExit, match="does not price layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32: .*entmax.*--standard"):
         perf_run.metrics("decode_step", "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32", perf_run.RATES)

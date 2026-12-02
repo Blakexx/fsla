@@ -79,9 +79,9 @@ def test_the_clock_gates_stamped_kernels_are_the_declarations_stamped_kernels():
 
 
 def test_a_runs_pointer_is_a_perf_cell_row_and_a_stored_pointer_its_records_label():
-    assert coverage.perf_row_exists("entmax_solve") and not coverage.perf_row_exists("renamed")
-    assert coverage._check("k", "runs", "//measure/floors:entmax_solve.perf_run", "at", {}) == []
+    assert coverage.perf_row_exists("decode_step") and not coverage.perf_row_exists("renamed")
+    assert coverage._check("k", "runs", "//measure/floors:decode_step.perf_run", "at", {}) == []
     assert coverage._check("k", "runs", "//measure/floors:renamed.perf_run", "at", {}) != []
-    assert coverage._check("k", "runs", "//measure/floors:entmax_solve", "at", {}) != []
-    assert coverage._check("k", "stored", "@fsla//measure/floors:entmax_solve.perf_run", "at", {}) == []
-    assert coverage._check("k", "stored", "//measure/floors:entmax_solve.perf_run", "at", {}) != []
+    assert coverage._check("k", "runs", "//measure/floors:decode_step", "at", {}) != []
+    assert coverage._check("k", "stored", "@fsla//measure/floors:decode_step.perf_run", "at", {}) == []
+    assert coverage._check("k", "stored", "//measure/floors:decode_step.perf_run", "at", {}) != []

@@ -1,56 +1,32 @@
-"""Production routing factors: the exact sorted alpha=1.5/2.0 solve and its analytic VJP.
+"""Production routing factors: the exact sorted alpha=1.5/2.0 solve (the torch lowering) and the autograd scaffolding of its backward.
 
 This module is deliberately separate from ``routing.entmax.reference``. The reference is an fp64
-bisection oracle; this module owns the value path every runtime caller takes, and its analytic
-fixed-alpha VJP. Its plan-level surface is ``production_routing_levels``: dense per-level
-``[BH, T, width_l]`` factors, the contract the consumer and its fp64 oracle both consume. This is what
-the producer calls.
+bisection oracle; this module owns the host and fp64 value path, and its analytic fixed-alpha VJP. Its
+plan-level surface is ``production_routing_levels``: dense per-level ``[BH, T, width_l]`` factors, the
+contract the consumer and its fp64 oracle both consume.
 
-It runs through two lowerings of one semantics: hand-CUDA on bf16 CUDA tensors, and the identical
-sorted closed form in torch for the domains the kernels do not cover (CPU, fp64). Neither surface
-ever calls the reference; it is the test oracle, not a fallback.
-
-THE KERNELS ARE `csrc/fsla/src/entmax/` -- `factor.cu` for the
-independent per-side solves and the softmax pair. There is no Triton in this package and no torch
-fallback on CUDA: `fsla.ops._ext` raises loudly if the wheel is missing
-(docs/specs/kernels/entmax.md).
+THE ONE FORWARD ON CUDA IS THE FUSED PRODUCER (``fsla.ops.produce.launch``, csrc/fsla/src/produce/): the standalone
+solve kernels are deleted, and so are the standalone backward kernels. The scaffolding of the backward stays as
+the seam a later backward design fills: :class:`_ProductionLevelsFn` and the two ``_launch_*_backward_into_logits``
+seams keep their signatures, and each kernel call refuses by name as unbuilt (:class:`fsla.ops._ext.KernelNotBuilt`; the
+CUDA forward of :class:`_ProductionLevelsFn` refuses the same way). The torch lowering (CPU, fp64) is the sorted
+closed form of the same semantics with its analytic VJP; the fp64 bisection in ``entmax/reference.py`` is the
+test oracle, never a fallback.
 """
 
 from __future__ import annotations
 
-from functools import cache
-
 import torch
 
-from fsla.routing.masks import WORD_BITS
 from fsla.routing.projection import RouterLayout
 from fsla.routing.types import EntmaxActivation, SoftmaxActivation
-
-
-def _cdiv(a: int, b: int) -> int:
-    return -(-a // b)
-
-
-def _extension():
-    # NO FALLBACK, by policy: `fsla.ops._ext` raises loudly if the wheel is missing.
-    from fsla.ops._ext import extension
-
-    return extension()
-
-
-def _one(width: int) -> list[int]:
-    """The single-level table a one-level launch takes: offsets are already in the
-    tensors' own `data_ptr`, because every caller here hands a level SLICE."""
-    return [width]
 
 
 def _arena_shape(logits: torch.Tensor) -> tuple[int, int]:
     """``(streams, tokens)`` for either logit layout.
 
     Rank 3 is the flat ``[BH, T, W]`` plane; rank 4 is the TOKEN-MAJOR ``[B, T, H, W]``
-    the packed router GEMM writes directly, whose stream ``b*H + h`` is two axes. Which
-    one arrived is `_heads`' question, and the solve carries the answer as a stride pair
-    rather than as a copy.
+    the packed router GEMM writes directly, whose stream ``b*H + h`` is two axes.
     """
     if logits.ndim == 4:
         return logits.shape[0] * logits.shape[2], logits.shape[1]
@@ -61,109 +37,17 @@ def _arena_shape(logits: torch.Tensor) -> tuple[int, int]:
     return logits.shape[0], logits.shape[1]
 
 
-def _heads(logits: torch.Tensor) -> int:
-    """The STREAM SPLIT the launch runs under: ``H`` for token-major logits, 1 for flat.
-
-    NEVER 0, and that is the kernel's constraint rather than a convention: the split is
-    unconditional there because guarding it cost the family its register budget, so
-    ``heads = 1`` -- one head, ``sb = stream``, ``sh = 0`` -- is how a flat plane says it
-    has no head axis (docs/specs/kernels/entmax.md).
-    """
-    return logits.shape[2] if logits.ndim == 4 else 1
-
-
 # ---------------------------------------------------------------------------
-# THE LAUNCH PLAN -- one launch per (operator, alpha, width class, operand set),
-# which is what makes `producer.py`'s "one batched solve" true rather than aspirational.
+# THE BACKWARD'S SEAMS: one call per level-side, the kernels' signatures kept, each refusing by name as unbuilt.
 # ---------------------------------------------------------------------------
 
-@cache
-def _max_batched_levels() -> int:
-    """The levels one launch's table holds: the matcher's bound (`common/plan/entmax_launch.h`), read from the extension. A topology deeper than this
-    issues a second launch of the same arm, not a wider table."""
-    return _extension().entmax_max_levels()
 
+def _not_built(kernel: str):
+    """THE REFUSAL BY NAME, the op's own not-built style (:class:`fsla.ops._ext.KernelNotBuilt`): the standalone solve kernels are
+    deleted, the fused producer is the one forward, and a backward is a later design."""
+    from fsla.ops._ext import not_built
 
-@cache
-def _width_class(width: int) -> int:
-    """The PADDED width, which is what selects the template arm: the matcher's answer (`common/plan/entmax_launch.h`), read from the extension.
-
-    Two levels may share a launch only if they share this. `LW`/`IPT` set how the sort
-    permutes and how the prefix scan associates, so running a narrow level in a wider
-    arm would round `tau` differently and could move a support boundary -- the batch has
-    to be the loop, not an approximation of it.
-    """
-    return _extension().entmax_width_class(int(width))
-
-
-class _Launch:
-    """The levels of ONE kernel launch: one operator, one alpha, one width class, one
-    set of base tensors. Offsets are COLUMN indices into those bases, which is the unit
-    the kernel's address expression adds them in."""
-
-    __slots__ = ("kind", "alpha", "operands", "heads",
-                 "logit", "value", "support", "widths")
-
-    def __init__(self, kind, alpha, operands, heads):
-        self.kind, self.alpha, self.operands, self.heads = kind, alpha, operands, heads
-        self.logit, self.value, self.support, self.widths = [], [], [], []
-
-    def full(self) -> bool:
-        return len(self.widths) == _max_batched_levels()
-
-    def add(self, width, logit_off, value_off, support_off) -> None:
-        self.widths.append(int(width))
-        self.logit.append(int(logit_off))
-        self.value.append(int(value_off))
-        self.support.append(int(support_off))
-
-    def issue(self) -> None:
-        extension = _extension()
-        if self.kind == "entmax":
-            logits, values, values_second, support = self.operands
-            extension.entmax_factor_forward(
-                logits, values, values_second, support,
-                self.logit, self.value, self.support, self.widths, self.heads, self.alpha)
-        else:
-            logits, values, values_second = self.operands
-            extension.routing_softmax_forward(
-                logits, values, values_second, self.logit, self.value, self.widths, self.heads)
-
-
-class _Plan:
-    """The forward walk's launches, grouped by arm and issued in FIRST-APPEARANCE order.
-
-    That order is what makes the grouping safe rather than merely faster. In the forward
-    every level owns disjoint output columns, so there is no write hazard to preserve at
-    all; the order is kept because a reader should be able to read the launch sequence
-    off the plan walk.
-    """
-
-    def __init__(self):
-        self._open: dict = {}
-        self._issued: list[_Launch] = []
-
-    def add(self, kind, alpha, operands, width, *, logit_off,
-            value_off=0, support_off=0, heads=1):
-        key = (kind, alpha, _width_class(width), heads, *(id(t) for t in operands))
-        launch = self._open.get(key)
-        if launch is None or launch.full():
-            launch = _Launch(kind, alpha, operands, heads)
-            self._open[key] = launch
-            self._issued.append(launch)
-        launch.add(width, logit_off, value_off, support_off)
-
-    def issue(self) -> int:
-        for launch in self._issued:
-            launch.issue()
-        return len(self._issued)
-
-
-# ---------------------------------------------------------------------------
-# THE BACKWARD stays one launch per level-side, and that is a MEASURED shape, not an
-# oversight: autograd delivers D separate cotangent tensors with no common base, so
-# batching them would mean copying D of them into one plane to save D-1 launches.
-# ---------------------------------------------------------------------------
+    not_built(kernel)
 
 
 def _launch_factor_backward_into_logits(
@@ -174,10 +58,7 @@ def _launch_factor_backward_into_logits(
     d_logits: torch.Tensor,
     alpha: float,
 ) -> None:
-    _extension().entmax_factor_backward(
-        output, support_words, d_output, d_output_second, d_logits,
-        [0], [0], [0], _one(d_logits.shape[-1]), _heads(d_logits),
-        float(alpha))
+    _not_built("entmax_factor_backward")
 
 
 def _launch_softmax_backward_into_logits(
@@ -186,9 +67,7 @@ def _launch_softmax_backward_into_logits(
     d_output_second: torch.Tensor | None,
     d_logits: torch.Tensor,
 ) -> None:
-    _extension().routing_softmax_backward(
-        output, d_output, d_output_second, d_logits,
-        [0], [0], _one(d_logits.shape[-1]), _heads(d_logits))
+    _not_built("routing_softmax_backward")
 
 
 class _ProductionLevelsFn(torch.autograd.Function):
@@ -198,7 +77,7 @@ class _ProductionLevelsFn(torch.autograd.Function):
     kernels, the same tied/independent dispatch, the same packed support -- against one
     dense plane per side rather than the tile-major arena the earlier chunk ABI took.
 
-    The CUDA solve writes the STORED form (docs/specs/kernels/entmax.md):
+    The CUDA solve wrote the STORED form:
     ``bfloat16`` is what the consumer reads and therefore what the producer emits, and
     the solve writes it directly rather than through a narrowing pass.
 
@@ -217,68 +96,8 @@ class _ProductionLevelsFn(torch.autograd.Function):
 
     @staticmethod
     def forward(ctx, logits, layout):
-        n_streams, tokens = _arena_shape(logits)
-        device, G = logits.device, layout.group
-        words = _cdiv(tokens, WORD_BITS)
-        write_support = torch.empty((n_streams, words, layout.write_support_width), dtype=torch.int32, device=device)
-        read_support = torch.empty((n_streams * G, words, layout.read_support_width), dtype=torch.int32, device=device)
-        empty_launch = n_streams == 0 or tokens == 0
-        heads = _heads(logits)
-        #: ONE PLANE PER SIDE, sliced into levels. Each level is still a distinct graph
-        #: output, at its own columns of one allocation -- which is what lets the levels
-        #: of a width class share a launch
-        #: (docs/specs/kernels/entmax.md), and what makes the whole
-        #: side ONE contiguous tensor in the layout the consumer reads.
-        #:
-        #: UNINITIALIZED: a dense level is exactly the tokens, and every solve writes
-        #: every element of one (unlike the tile-major arena, whose tail lanes past
-        #: `tokens` no kernel touches).
-        packed_width = layout.side_width
-        write_plane = torch.empty((n_streams, tokens, packed_width), dtype=torch.bfloat16, device=device)
-        read_plane = torch.empty((n_streams * G, tokens, packed_width), dtype=torch.bfloat16, device=device)
-        read_heads = tuple(_head(read_plane, G, g) for g in range(G))
-        support_heads = tuple(_head(read_support, G, g) for g in range(G))
-
-        read_levels: list[torch.Tensor] = []
-        write_levels: list[torch.Tensor] = []
-        copies: list[tuple[int, int, int]] = []
-        plan = _Plan()
-
-        def solve(activation, output, second, support, width, *, logit_off, value_off, support_off):
-            if isinstance(activation, EntmaxActivation):
-                plan.add("entmax", activation.alpha, (logits, output, second, support), width,
-                         logit_off=logit_off, value_off=value_off, support_off=support_off, heads=heads)
-            else:
-                plan.add("softmax", 0.0, (logits, output, second), width,
-                         logit_off=logit_off, value_off=value_off, heads=heads)
-
-        for index, width in enumerate(layout.widths):
-            offset = layout.level_offsets[index]
-            read_levels.append(read_plane[:, :, offset:offset + width])
-            write_levels.append(write_plane[:, :, offset:offset + width])
-            tied = layout.tied_heads(index)
-            copies.extend((g, offset, width) for g in tied[1:])
-            if empty_launch:
-                continue
-            solve(layout.topology.write[index], write_plane, read_heads[tied[0]] if tied else None, write_support,
-                  width, logit_off=layout.write_columns(index).start, value_off=offset,
-                  support_off=layout.write_support_offsets[index])
-            for g, entries in enumerate(layout.heads):
-                columns = layout.read_columns(g, index)
-                if columns is not None:
-                    solve(entries[index], read_heads[g], None, support_heads[g], width, logit_off=columns.start,
-                          value_off=offset, support_off=layout.read_support_offsets[index])
-
-        plan.issue()
-        for g, offset, width in copies:
-            read_heads[g][:, :, offset:offset + width].copy_(write_plane[:, :, offset:offset + width])
-
-        ctx.save_for_backward(*read_levels, *write_levels, write_support, read_support)
-        ctx.layout = layout
-        ctx.logits_shape = logits.shape
-        ctx.logits_dtype = logits.dtype
-        ctx.mark_non_differentiable(write_support, read_support)
-        return (*read_levels, *write_levels, write_support, read_support)
+        #: the fused producer (`fsla.ops.produce.launch`) is the one forward on CUDA
+        _not_built("standalone entmax and softmax solve")
 
     @staticmethod
     def backward(ctx, *grads):
@@ -434,27 +253,19 @@ def production_routing_levels(
 
     Returns one tensor per level-side: ``[B * H_w, T, width_l]`` write and ``[B * H, T, width_l]`` read, query head
     ``w * G + g`` read head ``g`` of write head ``w`` -- the shape the producer hands ``naive_fsla`` and the consumer.
-    A tied read entry's rows are its write level's. Lowered to the hand-CUDA solve
-    on CUDA bf16 and to the identical sorted closed form in torch elsewhere;
-    the two agree by construction rather than by tolerance, since the threshold is a
-    closed form and not an iterate.
+    A tied read entry's rows are its write level's. Lowered to the sorted closed form in torch
+    (CPU and fp64); CUDA bf16 logits are refused by name, since the standalone solve kernel is deleted and the fused
+    producer is the one forward on CUDA.
 
-    CUDA LOGITS ARRIVE IN ``bfloat16``, which is what the shipped projection emits -- bf16
-    operands on the tensor cores, fp32 accumulate, bf16 out -- or in ``float64``, which takes
-    the torch lowering (the oracle-equivalence gate runs there); any other CUDA dtype is
-    refused by name. The kernels widen each logit IN REGISTER, so no pass over the plane
-    exists in either direction (docs/specs/kernels/entmax.md).
+    CUDA LOGITS ARRIVE IN ``float64``, which takes the torch lowering (the oracle-equivalence gate runs there); a CUDA
+    ``bfloat16`` call is refused by name and any other CUDA dtype too.
 
     LAYOUT: the projection's logits (:func:`fsla.routing.projection.router_logits`), flat
     ``[B * H_w, T, packed_router_width]`` or the TOKEN-MAJOR ``[B, T, H_w, packed_router_width]`` the packed router
     GEMM writes without a transpose; every solve reads its level's column span of the one plane. The OUTPUT layout is
-    the same either way. Only the CUDA solve reads the second one as it lies (it addresses ``b`` and ``h`` as two
-    strides); the torch lowering flattens it first, which is the transpose this seam exists to avoid paying on the
-    shipped path and does not mind paying on the oracle's.
+    the same either way. The torch lowering flattens it first, a transpose the oracle's path does not mind paying.
 
-    The CUDA solve's output is the STORED form: the consumer reads bf16 and nothing else
-    reads these at all, so the kernel writes bf16 and no narrowing pass exists. The torch
-    lowering returns its own dtype, the domains (CPU, fp64) where the stored form is not
+    The torch lowering returns its own dtype, the domains (CPU, fp64) where the stored form is not
     the question.
     """
     if type(layout) is not RouterLayout:
@@ -466,8 +277,8 @@ def production_routing_levels(
             f"packed_router_width={layout.packed_router_width}, got {tuple(getattr(logits, 'shape', ()))}")
     if logits.is_cuda and logits.dtype not in (torch.bfloat16, torch.float64):
         raise TypeError(
-            "the CUDA routing solve takes bfloat16 logits (the kernels) or float64 logits (the torch "
-            f"lowering the oracle-equivalence gate runs), got {logits.dtype}")
+            "the CUDA routing solve takes bfloat16 logits (refused: the standalone kernels are deleted) or float64 logits "
+            f"(the torch lowering the oracle-equivalence gate runs), got {logits.dtype}")
     if logits.is_cuda and logits.dtype is torch.bfloat16:
         if logits.requires_grad and torch.is_grad_enabled():
             several = [level for level in range(layout.D) if len(layout.tied_heads(level)) > 1]
@@ -476,10 +287,7 @@ def production_routing_levels(
                     f"the solve's backward adds two cotangents a level, and level(s) {several} are tied by several "
                     "read heads, whose gradients are each one more: the gradient of such a level is not built "
                     "The forward, without a gradient, is.")
-        #: NOT `.contiguous()`: every solve entry below reads the logits through an
-        #: explicit stride tuple, so the projection's routing slice -- and its head
-        #: axis -- are addressable as they stand, and materializing either is a whole
-        #: extra pass over the plane.
+        #: THE STANDALONE CUDA SOLVE IS DELETED: the Function's forward refuses by name (the fused producer is the forward)
         outputs = _ProductionLevelsFn.apply(logits, layout)
         D = layout.D
         return tuple(outputs[:D]), tuple(outputs[D:2 * D]), (outputs[2 * D], outputs[2 * D + 1])

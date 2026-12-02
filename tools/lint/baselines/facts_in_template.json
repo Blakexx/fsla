@@ -44,60 +44,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxAlpha15 is the number 15: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "618655739c85d791",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxAlpha20 is the number 20: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "67e4df18596eb3f6",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxBf16 is the number 1: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "636fc8c2d538ca47",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxFp32 is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "1bf2e1e8a182516c",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxMaxLevels is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "366abd5b62a20755",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxMaxWidth is the number 256: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "0e751fdad25e91f5",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxNoAlpha is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "1d7d7b0e21ae6c92",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kEntmaxWarpLanes is the number 32: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "9887a25f150f261b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/entmax_launch.h",
-   "message": "kMaxEntmaxArms is the number 64: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "a7dd0d8082fe57ce",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/plan/levels.h",
    "message": "kHopperCc is the number 900: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "a6b2988873166fd6",
@@ -125,30 +71,6 @@
    "path": "csrc/fsla/src/common/state_page.cuh",
    "message": "kRows is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "a014589cd118a790",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/entmax/entmax.cuh",
-   "message": "BLOCK_WARPS is the number 4: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "d9e592fff5216d76",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/entmax/entmax.cuh",
-   "message": "WARP_SIZE is the number 32: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "72d9e51e3d3b78af",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/entmax/entmax.cuh",
-   "message": "WORD_TOKENS is the number 32: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "dbe79ce7e7ed53e8",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/entmax/entmax.cuh",
-   "message": "kForwardRegs is the number 64: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "4782c5d0644b2d19",
    "count": 1
   }
  ]
