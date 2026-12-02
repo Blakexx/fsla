@@ -17,7 +17,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f3a2f65d3dfb2fd7", "target": "docs/guides/census.md#the-closed-world-rules"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
-{"pinned_at": "d589d1ec4c47", "reviewed": true, "sha256": "9a0c3e5438abe923", "target": "docs/guides/testing.md#the-sanitizer-lane"}
+{"pinned_at": "dd3ebbcb3668", "reviewed": true, "sha256": "c3a2a0b8f81b9c16", "target": "docs/guides/testing.md#the-sanitizer-lane"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/lint.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/toolchains.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/wheels.md"}
