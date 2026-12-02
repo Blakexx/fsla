@@ -723,9 +723,11 @@ cpu_test(
     name = "test_perf_run_manifests",
     data = [
         "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
         "//measure/floors:decode_step_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
+        "//tools:budgets/decode.json",
         "//tools:dev_config.py",
         "//tools:perf_run.py",
         "@warpline//:checker",
