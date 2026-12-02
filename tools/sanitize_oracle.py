@@ -85,32 +85,45 @@ _FAMILIES = {
     #: oracle's whole-call cell.
     "carry_call": Family(
         test="tests/oracle/test_carry_vs_oracle.py::"
-             "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
-        kernel="fsla::carry::detail::carry_cta_kernel", present=True),
+        "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
+        kernel="fsla::carry::detail::carry_cta_kernel",
+        present=True,
+    ),
     #: THE DECODE STEP: one launch over four write heads' alternating (64, 64) routing, the walk's pieces and whole atoms.
     "decode": Family(
         test="tests/oracle/test_decode_vs_oracle.py::test_a_step_is_the_oracles_step[64-alternating at (64, 64)]",
-        kernel="fsla::decode::detail::decode_step_kernel", present=True),
+        kernel="fsla::decode::detail::decode_step_kernel",
+        present=True,
+    ),
     #: THE DECODE STEP AT G = 8, its eight warps of 255 registers (docs/specs/kernels/decode.md#the-launch): one
     #: launch over four write heads whose eight read heads disagree at (64, 64), the walk's pieces and whole atoms.
     "decode_g8": Family(
         test="tests/oracle/test_decode_vs_oracle.py::"
-             "test_a_grouped_step_is_the_oracles_step[64-8-heads disagreeing at (64, 64)]",
-        kernel="fsla::decode::detail::decode_step_kernel", present=True),
+        "test_a_grouped_step_is_the_oracles_step[64-8-heads disagreeing at (64, 64)]",
+        kernel="fsla::decode::detail::decode_step_kernel",
+        present=True,
+    ),
     #: THE PLANNING LAUNCH: the design cell's search and one writer, which spins on the search's flag (the release and the
     #: acquire synccheck and memcheck read), its record and every range word compared to the host's.
     "carry_plan": Family(
         test="tests/unit/test_carry_plan.py::test_the_record_is_the_host_search_and_the_range_words_the_masks_ors[1-design]",
-        kernel="fsla::carry_plan::detail::carry_plan_kernel", present=True),
+        kernel="fsla::carry_plan::detail::carry_plan_kernel",
+        present=True,
+    ),
     #: THE INTRA: its one launch over the smallest oracle cell, a partial row tile (one pair runs, every other leaves at its
     #: entry), its numerator compared to the fp64 within-window term.
     "intra": Family(
         test="tests/oracle/test_intra_vs_oracle.py::test_the_intra_numerator_is_the_fp64_reference[carry-dense-16x16-T32]",
-        kernel="fsla::intra::detail::intra_kernel", present=True),
-    #: THE FUSED PRODUCER: its one launch over a two-level sparse routing's short call, every plane compared to the composition's.
+        kernel="fsla::intra::detail::intra_kernel",
+        present=True,
+    ),
+    #: THE FUSED PRODUCER: its one launch over a two-level sparse routing's short call, every plane compared to the
+    #: composition's.
     "produce": Family(
         test="tests/oracle/test_produce_vs_composition.py::test_every_plane_of_the_launch_is_the_compositions[both_sparse-1.5-T40]",
-        kernel="fsla::produce::detail::produce_kernel", present=True),
+        kernel="fsla::produce::detail::produce_kernel",
+        present=True,
+    ),
 }
 
 _FAMILY_TESTS = {name: row.test for name, row in _FAMILIES.items()}
@@ -285,7 +298,10 @@ def adjudicate(decl: AssertedRaces, out: str) -> tuple[bool, str]:
     want_w, want_r = decl.lines(decl.writes), decl.lines(decl.reads)
     types = set(_HAZARD.findall(out))
     if types - decl.hazard_types:
-        return False, f"hazard types {sorted(types - decl.hazard_types)} are not declared (declared: {sorted(decl.hazard_types)})"
+        return (
+            False,
+            f"hazard types {sorted(types - decl.hazard_types)} are not declared (declared: {sorted(decl.hazard_types)})",
+        )
 
     records, offenders = 0, []
     pending = False

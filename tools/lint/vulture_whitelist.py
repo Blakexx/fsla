@@ -82,7 +82,8 @@ class _Whitelist:
     # mode) and `compress_type` on each member and `zipfile` reads them when it writes the entry.
     external_attr = None
     compress_type = None
-    # `shlex.shlex` READS `whitespace_split` and `commenters` when it tokenizes: `tools/lint/graph_only.py` sets them on its lexer.
+    # `shlex.shlex` READS `whitespace_split` and `commenters` when it tokenizes: `tools/lint/graph_only.py` sets them on its
+    # lexer.
     whitespace_split = None
     commenters = None
     dont_write_bytecode = None  # sys's flag, set by the front door (bazel/front_door.py): a store vulture reads as unused
@@ -94,11 +95,35 @@ class _Whitelist:
 
 
 _ = _Whitelist()
-_referenced = (_.pytestmark, _.pytest_addoption, _.pytest_configure,
-               _.pytest_collection_modifyitems, _.pytest_pyfunc_call, _.pytest_terminal_summary,  # ruff B018: a bare attribute is "useless"
-               _.timed, _.read_clock,
-               _.forward, _.poison_torch_memory,
-               _.union_table, _.v_row_bytes, _.y_dtype, _.token_bit, _.Activation, _.state_size, _.sequence_length,
-               _.external_attr, _.compress_type, _.whitespace_split, _.commenters, _.assert_fresh_binary,
-               _.d_output_second, _.support_words, _.__getattr__, _.__dir__,
-               _.build_wheel, _.build_sdist, _.build_editable, _.dont_write_bytecode)
+_referenced = (
+    _.pytestmark,
+    _.pytest_addoption,
+    _.pytest_configure,
+    _.pytest_collection_modifyitems,
+    _.pytest_pyfunc_call,
+    _.pytest_terminal_summary,  # ruff B018: a bare attribute is "useless"
+    _.timed,
+    _.read_clock,
+    _.forward,
+    _.poison_torch_memory,
+    _.union_table,
+    _.v_row_bytes,
+    _.y_dtype,
+    _.token_bit,
+    _.Activation,
+    _.state_size,
+    _.sequence_length,
+    _.external_attr,
+    _.compress_type,
+    _.whitespace_split,
+    _.commenters,
+    _.assert_fresh_binary,
+    _.d_output_second,
+    _.support_words,
+    _.__getattr__,
+    _.__dir__,
+    _.build_wheel,
+    _.build_sdist,
+    _.build_editable,
+    _.dont_write_bytecode,
+)

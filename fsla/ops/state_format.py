@@ -107,7 +107,9 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
     return out.reshape(*logical.shape[:-2], layout.bytes)
 
 
-def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed: docs/specs/kernels/decode.md)
+def decode_pages(  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed)
+    stored: torch.Tensor, d_v: int, *, hi_only: bool = False
+) -> torch.Tensor:
     """The inverse view: stored ``[..., page_bytes]`` uint8 pages as the logical ``[..., 16, d_v + 1]`` fp32 -- every
     leaf-channel ``(hi << 8 | lo) * 2^e`` and the mass; ``hi_only`` reads what a READ-ONLY load reconstructs, the records
     alone (``lo`` taken as zero). ORACLE AND BRIDGE ONLY: a measured path never rejoins a page on the host
@@ -189,8 +191,8 @@ def bytes_equal(a: torch.Tensor, b: torch.Tensor) -> bool:
 
     ``torch.equal`` is a FLOAT comparison, and a stored page is not a float: its 32-bit
     words are two neighbouring elements' halves, so a page pair that is byte-identical
-    can contain a word whose float reading is NaN and compare UNEQUAL. A claim about stored pages is about bytes, so it is asserted on the integer view -- which is
-    also strictly stronger than the fp32 ``torch.equal`` it replaces.
+    can contain a word whose float reading is NaN and compare UNEQUAL. A claim about stored pages is about bytes, so it is
+    asserted on the integer view -- which is also strictly stronger than the fp32 ``torch.equal`` it replaces.
     """
     return a.shape == b.shape and torch.equal(a.contiguous().view(torch.int32),
                                               b.contiguous().view(torch.int32))

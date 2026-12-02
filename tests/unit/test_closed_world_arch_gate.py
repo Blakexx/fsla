@@ -64,21 +64,30 @@ _LAUNCHLESS = {
     "fsla_carry_plan_arms": "reads the built arm set out of compile-time constants",
     "fsla_produce_arms": "reads the built arm set out of compile-time constants",
     "fsla_intra_arms": "reads the built arm set out of compile-time constants",
-    "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace layout); it launches nothing",
-    "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no device work",
-    "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract (common/plan/environment.cu); no device work",
-    "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on (common/plan/environment.cu); no device work",
+    "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace "
+    "layout); it launches nothing",
+    "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no "
+    "device work",
+    "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract "
+    "(common/plan/environment.cu); no device work",
+    "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on "
+    "(common/plan/environment.cu); no device work",
     "fsla_call_facts": "names a kernel's call facts; no device work",
-    "fsla_segment_plan": "a host derivation over a call's length, batch and write heads, a policy's maxima and the device's window (common/plan/segments.h); no device work",
-    "fsla_step_bytes": "a host derivation over a step's shape and the device's window (common/plan/segments.h); no device work",
-    "fsla_step_policy": "a host derivation over a step's shape, a byte limit and the device's window (common/plan/segments.h); no device work",
+    "fsla_segment_plan": "a host derivation over a call's length, batch and write heads, a policy's maxima and the device's "
+    "window (common/plan/segments.h); no device work",
+    "fsla_step_bytes": "a host derivation over a step's shape and the device's window (common/plan/segments.h); "
+    "no device work",
+    "fsla_step_policy": "a host derivation over a step's shape, a byte limit and the device's window "
+    "(common/plan/segments.h); no device work",
     "carry_build_stamp": "returns a compiled-in stamp",
     "intra_build_stamp": "returns a compiled-in stamp",
     "fsla_decode_build_stamp": "returns a compiled-in stamp",
     "csrc_build_stamp": "returns a compiled-in stamp",
-    "fsla_trace_bind": "binds the stamped variant's rows to the trace (common/stamp_rows.cuh); the stamped variant's, no kernel is launched",
+    "fsla_trace_bind": "binds the stamped variant's rows to the trace (common/stamp_rows.cuh); the stamped variant's, no "
+    "kernel is launched",
     "fsla_trace_launches": "lists the launches the stamped variant recorded (common/stamp_rows.cuh); no device work",
-    "fsla_trace_write": "writes a launch's rows, held on the host, into the run's record (common/stamp_rows.cuh); no device work",
+    "fsla_trace_write": "writes a launch's rows, held on the host, into the run's record (common/stamp_rows.cuh); no device "
+    "work",
     "fsla_trace_hold": "a held call's first pass: rows bound, none launched (common/stamp_rows.cuh); no device work",
     "fsla_trace_play": "a held call's second pass: each launch on its rows (common/stamp_rows.cuh); no device work",
     "fsla_trace_done": "checks a held call's second pass made every launch (common/stamp_rows.cuh); no device work",
@@ -120,8 +129,9 @@ def _check_arch_table_definitions() -> list[pathlib.Path]:
 
 
 def test_the_runtime_half_refuses_a_device_the_contract_does_not_hold():
-    """``check_arch_table()`` admits the device's card, and the admission (``common/select.cu``'s ``admit``) takes the planner's read of the device
-    (``common/plan/environment.cu``: the driver's own numbers, checked against the contract) and the builds the binary carries."""
+    """``check_arch_table()`` admits the device's card, and the admission (``common/select.cu``'s ``admit``) takes the
+    planner's read of the device (``common/plan/environment.cu``: the driver's own numbers, checked against the contract) and
+    the builds the binary carries."""
     defs = _check_arch_table_definitions()
     assert len(defs) == 1, (
         f"check_arch_table has {len(defs)} definitions "
@@ -134,7 +144,9 @@ def test_the_runtime_half_refuses_a_device_the_contract_does_not_hold():
     body = text[text.index("Card admit(int device) {"):]
     body = body[:body.index("\n}\n") + 3]
     assert "carried(build)" in body, "the admission refuses a device whose build the binary does not carry"
-    assert "plan::device_facts(device)" in body, "the admission takes the planner's read of the device, the one place a hardware fact is asked for"
+    assert "plan::device_facts(device)" in body, (
+        "the admission takes the planner's read of the device, the one place a hardware fact is asked for"
+    )
     environment = (SRC / "common" / "plan" / "environment.cu").read_text()
     read = environment[environment.index("DeviceFacts read_device(int device) {"):]
     read = read[:read.index("\n}\n") + 3]
@@ -194,7 +206,9 @@ def test_this_device_is_tabulated_and_the_gate_admits_it():
         route_W=torch.randn(1, routing.columns(), 16, device="cuda", dtype=torch.bfloat16),
         route_bias=None,
         gain_bias=torch.zeros(1, 0, device="cuda"), v_W=torch.zeros(64, 16, device="cuda", dtype=torch.bfloat16))
-    routes, _values, _masks, _density = produce_prefill(torch.randn(1, L, 16, device="cuda", dtype=torch.bfloat16), routing, weights)
+    routes, _values, _masks, _density = produce_prefill(
+        torch.randn(1, L, 16, device="cuda", dtype=torch.bfloat16), routing, weights
+    )
     torch.cuda.synchronize()
     read_levels, _write_levels = routes.dequantized()
     #: the stored rows are quantized to unit-max bytes: a softmax row's sum is one within the format's own error

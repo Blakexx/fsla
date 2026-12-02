@@ -161,8 +161,8 @@ class Topology:
 
     ``widths``: one width a level, outermost first, ``D = len(widths)`` in ``[1, 4]`` and each in ``[1, 256]``
     (``validate_routing_shape``). ``write``: one activation a level. ``read``: one tuple a read head, ``G`` of them (a
-    caller whose heads read alike writes ``(row,) * G``) -- each tuple one entry a level, an activation or :func:`tied`. Every read head
-    has the write side's widths: the read side states none. Every activation is a registry row, and the row
+    caller whose heads read alike writes ``(row,) * G``) -- each tuple one entry a level, an activation or :func:`tied`. Every
+    read head has the write side's widths: the read side states none. Every activation is a registry row, and the row
     nonnegative.
 
     **The value width is not here, and that is the point.** ``d_v`` is the width of the state each leaf holds, a fact

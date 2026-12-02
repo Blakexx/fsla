@@ -3,14 +3,16 @@
 """The bundles a launch travels in.
 
 NO FAMILY HAS A PLAN. An operator is ``op(data...)``: the data is what is given at the boundary and changes the
-mathematics; the call builds the validated descriptor (:class:`fsla.ops.descriptor.Descriptor`), every device fact and every call fact, and the workspace,
-what the call derives. Everything derived from the descriptor's facts is the planner's launch function's, computed right before the launch and
-never stored (docs/specs/kernels/decode.md).
+mathematics; the call builds the validated descriptor (:class:`fsla.ops.descriptor.Descriptor`), every device fact and every
+call fact, and the workspace, what the call derives. Everything derived from the descriptor's facts is the planner's launch
+function's, computed right before the launch and never stored (docs/specs/kernels/decode.md).
 
-A LAUNCH is one internal bundle per kernel family (:class:`DecodeLaunch`, :class:`PrefillLaunch`), built by the call's launch step (``build_launch`` in ``fsla/engine/decode_step.py``, ``launch`` in ``fsla/engine/prefill_call.py``) and passed to
-the launcher, never public. It holds three named parts: the ``descriptor``, the ``operands`` (the data -- rows, scales, values, masks, the prefill's decay and the
-state -- what the oracle also takes) and the ``workspace`` (what the call derives for itself). The public op takes the operands as arguments;
-the launch is how they and the call's descriptor travel inside it (docs/specs/interface/engine.md).
+A LAUNCH is one internal bundle per kernel family (:class:`DecodeLaunch`, :class:`PrefillLaunch`), built by the call's launch
+step (``build_launch`` in ``fsla/engine/decode_step.py``, ``launch`` in ``fsla/engine/prefill_call.py``) and passed to the
+launcher, never public. It holds three named parts: the ``descriptor``, the ``operands`` (the data -- rows, scales, values,
+masks, the prefill's decay and the state -- what the oracle also takes) and the ``workspace`` (what the call derives for
+itself). The public op takes the operands as arguments; the launch is how they and the call's descriptor travel inside it
+(docs/specs/interface/engine.md).
 """
 from __future__ import annotations
 
@@ -21,7 +23,8 @@ import torch
 
 @dataclass(frozen=True, slots=True)
 class PrefillOperands:
-    """The prefill's data: the bundle, the values, the masks, the density, the decay, and the state's entry plane and the plane it stores into."""
+    """The prefill's data: the bundle, the values, the masks, the density, the decay, and the state's entry plane and the plane
+    it stores into."""
 
     routes: object
     values: object
@@ -34,16 +37,17 @@ class PrefillOperands:
 
 @dataclass(frozen=True, slots=True)
 class PrefillWorkspace:
-    """What the prefill call derives: ``buffer``, the one byte buffer the call's private workspace builder (:func:`fsla.ops.prefill._build_workspace`) laid out: the planning launch's record and range words and whatever the carry's kernel needs.
-    The state is not in it: the state is the op's own argument, in and out."""
+    """What the prefill call derives: ``buffer``, the one byte buffer the call's private workspace builder
+    (:func:`fsla.ops.prefill._build_workspace`) laid out: the planning launch's record and range words and whatever the carry's
+    kernel needs. The state is not in it: the state is the op's own argument, in and out."""
 
     buffer: torch.Tensor | None
 
 
 @dataclass(frozen=True, slots=True)
 class PrefillLaunch:
-    """One prefill launch's whole execution data: the ``descriptor`` (the validated context the planner's launch function reads,
-    :class:`fsla.ops.descriptor.Descriptor`), the ``operands`` and the ``workspace``."""
+    """One prefill launch's whole execution data: the ``descriptor`` (the validated context the planner's launch function
+    reads, :class:`fsla.ops.descriptor.Descriptor`), the ``operands`` and the ``workspace``."""
 
     descriptor: object
     operands: PrefillOperands
@@ -53,8 +57,9 @@ class PrefillLaunch:
 @dataclass(frozen=True, slots=True)
 class DecodeOperands:
     """The decode step's data: the bundle's own tile-major read and write unit-max coefficient rows (u8 ``[B, heads, 1,
-    ceil(width_l / 16), 64, 16]``, the token tile 0's line 0) and their fp32 ``[B, heads, 1]`` maxima head-major, per side; the raw bf16 value ``[B, 1, H_w,
-    d_v]`` (docs/specs/precision/formats.md); the state plane. No masks: the step ballots its own digits."""
+    ceil(width_l / 16), 64, 16]``, the token tile 0's line 0) and their fp32 ``[B, heads, 1]`` maxima head-major, per side; the
+    raw bf16 value ``[B, 1, H_w, d_v]`` (docs/specs/precision/formats.md); the state plane. No masks: the step ballots its own
+    digits."""
 
     read: tuple[torch.Tensor, ...]
     write: tuple[torch.Tensor, ...]
@@ -74,7 +79,8 @@ class DecodeWorkspace:
 @dataclass(frozen=True, slots=True)
 class DecodeLaunch:
     """Everything one decode launch reads, in three named parts: the ``descriptor`` (the validated context the planner's launch
-    function reads, :class:`fsla.ops.descriptor.Descriptor`), the ``operands`` and the ``workspace``. NO FIELD IS DERIVED AT THE LAUNCH SITE."""
+    function reads, :class:`fsla.ops.descriptor.Descriptor`), the ``operands`` and the ``workspace``. NO FIELD IS DERIVED AT
+    THE LAUNCH SITE."""
 
     descriptor: object
     operands: DecodeOperands

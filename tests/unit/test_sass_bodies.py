@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CODEGEN-EQUIVALENCE INSTRUMENT (`tools/sass_bodies.py`): its BODY HASH can fail both ways -- two different instruction texts
-hash apart, the same text laid out with other padding hashes alike, a function emitted twice with two bodies is refused -- and its
-RENAME RULE (docs/specs/platform/hardware-facts.md): a kernel's own-image `Build` argument is dropped from its
+"""THE CODEGEN-EQUIVALENCE INSTRUMENT (`tools/sass_bodies.py`): its BODY HASH can fail both ways -- two different instruction
+texts hash apart, the same text laid out with other padding hashes alike, a function emitted twice with two bodies is refused
+-- and its RENAME RULE (docs/specs/platform/hardware-facts.md): a kernel's own-image `Build` argument is dropped from its
 signature, another image's is refused, and the source stamp is reported, never a verdict."""
 from __future__ import annotations
 

@@ -60,7 +60,8 @@ def test_a_pin_is_read_from_its_file(tmp_path):
 
 
 def test_the_sass_helper_runs_cuobjdump_with_the_given_nvdisasm_first_on_its_path(tmp_path):
-    """The listing is read with the disassembler handed in: a stand-in cuobjdump prints the `nvdisasm` the search path finds."""
+    """The listing is read with the disassembler handed in: a stand-in cuobjdump prints the `nvdisasm` the search path
+    finds."""
     graph = tmp_path / "graph"
     graph.mkdir()
     (graph / "nvdisasm").write_text("#!/bin/sh\n")

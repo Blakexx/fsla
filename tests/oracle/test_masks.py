@@ -76,7 +76,8 @@ def test_the_prefill_producer_returns_its_masks_in_the_prefill_layout():
 
 
 def test_the_producers_read_their_geometry_off_the_arguments_and_refuse_by_name():
-    """`num_heads` is `route_W`'s leading extent, `hidden` is `x`'s last and `route_W`'s middle, `d_v` is `v_W`'s rows over the heads."""
+    """`num_heads` is `route_W`'s leading extent, `hidden` is `x`'s last and `route_W`'s middle, `d_v` is `v_W`'s rows over the
+    heads."""
     layer, x = _layer_and_x(4)
     weights = layer._weights(x)
     routes, values, *_ = produce_prefill(x, layer.routing, weights)
@@ -84,9 +85,13 @@ def test_the_producers_read_their_geometry_off_the_arguments_and_refuse_by_name(
     with pytest.raises(ValueError, match=r"x must be \[B, T, hidden\] with hidden = route_W's 32"):
         produce_prefill(x[..., :16], layer.routing, weights)
     with pytest.raises(ValueError, match=r"v_W must be \[H \* d_v, hidden\]"):
-        produce_prefill(x, layer.routing, type(weights)(weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W[:3]))
+        produce_prefill(
+            x, layer.routing, type(weights)(weights.route_W, weights.route_bias, weights.gain_bias, weights.v_W[:3])
+        )
     with pytest.raises(ValueError, match=r"route_W must be \[H, columns, hidden\]"):
-        produce_decode(x[:, :1], layer.routing, type(weights)(weights.route_W[0], weights.route_bias, weights.gain_bias, weights.v_W))
+        produce_decode(
+            x[:, :1], layer.routing, type(weights)(weights.route_W[0], weights.route_bias, weights.gain_bias, weights.v_W)
+        )
 
 
 def test_masks_are_validated_for_shape_and_dtype_and_never_for_values():
@@ -103,9 +108,9 @@ def test_masks_are_validated_for_shape_and_dtype_and_never_for_values():
 
 
 def test_the_walk_rule_reads_the_declaration_alone():
-    """The producer-owned rule chooses from the DECLARATION: the (head, level)s that can make exact zeros, which the prefill's masks
-    are made for, in the density's rows (each read head's, then the write side's); no operand is read, and the declaration is hashable
-    (the rule's cache key)."""
+    """The producer-owned rule chooses from the DECLARATION: the (head, level)s that can make exact zeros, which the prefill's
+    masks are made for, in the density's rows (each read head's, then the write side's); no operand is read, and the
+    declaration is hashable (the rule's cache key)."""
     layer, _x = _layer_and_x(1)
     assert mask_rows(layer.topology) == ((False, False), (False, False))
     topology = Topology(widths=(256, 256), write=(softmax(), softmax()), read=((softmax(), softmax()),))

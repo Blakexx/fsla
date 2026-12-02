@@ -65,8 +65,8 @@ def line_map(frames: dict[int, list[tuple[str, int]]], source_name: str) -> dict
 
 
 def live_counts(cubin: Path, kernel: str | None) -> list[tuple[int, str, int]]:
-    """(offset, instruction, live registers) per SASS instruction of the function `kernel` names: the vector registers warpline's
-    flow holds across it (`flow.pressure`, over the life-range marks), the outlined subroutines' bodies left out."""
+    """(offset, instruction, live registers) per SASS instruction of the function `kernel` names: the vector registers
+    warpline's flow holds across it (`flow.pressure`, over the life-range marks), the outlined subroutines' bodies left out."""
     k = checked.kernel_of(cubin, kernel)
     held = checked.checker().flow.pressure(k)
     return [(ins.address, f"{ins.opcode} {ins.operands}".strip(), sum(1 for r in held[ins.address] if _VECTOR.fullmatch(r)))

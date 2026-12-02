@@ -4,15 +4,14 @@
 
     FSLA(Routing(topology=(...), write=(...), read=(...)), hidden_size=..., num_heads=..., d_v=..., decay=..., layer_idx=...)
 
-The routing is DECLARED (:class:`~fsla.routing.producer.Routing`): data the producer reads. The layer owns every weight the declaration implies -- the packed routing projection, its bias, the write
-gain's bias, ``v_proj`` and ``o_proj`` -- and one producer call (:func:`fsla.ops.produce.produce_prefill`) turns a stretch
-of tokens into the bundle the op takes. ``num_heads`` are the WRITE heads, the state's owners; ``group`` (``G``) query
-heads read each, ``num_heads * group`` in all, read head ``g`` of a write head reading by the routing's ``g``-th read
-tuple (or by its one tuple). ``d_v`` is the per-head value width, which is the LAYER's: it sizes
-``v_proj`` and ``o_proj``, and the routing carries no value geometry at all. ``decay`` is a decay
-SOURCE (:mod:`fsla.routing.decay`), the slot that decides where the recurrence's
-forgetting rates come from. Everything else the layer used to take was either one of
-those facts spelled out flat, or a launch decision the op makes.
+The routing is DECLARED (:class:`~fsla.routing.producer.Routing`): data the producer reads. The layer owns every weight the
+declaration implies -- the packed routing projection, its bias, the write gain's bias, ``v_proj`` and ``o_proj`` -- and one
+producer call (:func:`fsla.ops.produce.produce_prefill`) turns a stretch of tokens into the bundle the op takes. ``num_heads``
+are the WRITE heads, the state's owners; ``group`` (``G``) query heads read each, ``num_heads * group`` in all, read head ``g``
+of a write head reading by the routing's ``g``-th read tuple (or by its one tuple). ``d_v`` is the per-head value width, which
+is the LAYER's: it sizes ``v_proj`` and ``o_proj``, and the routing carries no value geometry at all. ``decay`` is a decay
+SOURCE (:mod:`fsla.routing.decay`), the slot that decides where the recurrence's forgetting rates come from. Everything else
+the layer used to take was either one of those facts spelled out flat, or a launch decision the op makes.
 
 **Continuation is a container the layer owns** (:class:`LayerContinuation`). It drops
 ``value_conv``/``route_conv`` and the conv-ring half of the old ``(state, conv_rings)``
@@ -159,8 +158,10 @@ class FSLA(nn.Module):
         if type(d_v) is not int or d_v < 1:
             raise ValueError(f"d_v must be a positive exact int, got {d_v!r}")
         if segments is not None and type(segments) is not SegmentPolicy and not callable(segments):
-            raise TypeError(f"segments is a fsla.SegmentPolicy, a segment handle (fsla.max_memory, a function of the call's context "
-                            f"returning a policy or None), or None; got {type(segments).__name__}")
+            raise TypeError(
+                f"segments is a fsla.SegmentPolicy, a segment handle (fsla.max_memory, a function of the call's context "
+                f"returning a policy or None), or None; got {type(segments).__name__}"
+            )
         for name, value in (("hidden_size", hidden_size), ("num_heads", num_heads)):
             if type(value) is not int or value < 1:
                 raise ValueError(f"{name} must be a positive exact int, got {value!r}")
@@ -330,13 +331,13 @@ class FSLA(nn.Module):
         return copy(W, torch.bfloat16) if reads_copy(W) else W.to(torch.bfloat16)
 
     def _prefill(self, x: torch.Tensor, state, decay):
-        """THE PREFILL (docs/specs/interface/segments.md). A call the plan does not cut is one op call: the producer's one call and
-        :func:`fsla.prefill`, which builds its own descriptor and workspace. Else the plan is made once
-        (:func:`fsla.segment_plan`), and for each head block, for each token range, the step projects only that block's
-        heads over that stretch of tokens, runs the op on it and writes the output's block, carrying the block's state to its
-        next step, so the projections are bounded with the op. Stateless: a block that spans steps carries a fresh state of
-        its own and nothing is handed back. Stateful, over more than one block: each block runs on a view of the caller's state's
-        rows, so its update lands in the caller's plane in place."""
+        """THE PREFILL (docs/specs/interface/segments.md). A call the plan does not cut is one op call: the producer's one call
+        and :func:`fsla.prefill`, which builds its own descriptor and workspace. Else the plan is made once
+        (:func:`fsla.segment_plan`), and for each head block, for each token range, the step projects only that block's heads
+        over that stretch of tokens, runs the op on it and writes the output's block, carrying the block's state to its next
+        step, so the projections are bounded with the op. Stateless: a block that spans steps carries a fresh state of its own
+        and nothing is handed back. Stateful, over more than one block: each block runs on a view of the caller's state's rows,
+        so its update lands in the caller's plane in place."""
         plan = self._segment_plan(x)
         weights = self._weights(x)
         blocks = plan.blocks()
@@ -360,7 +361,9 @@ class FSLA(nn.Module):
     def _prefill_step(self, x: torch.Tensor, weights: ProducerWeights, state, decay):
         """One step: one stretch of tokens through the producer, over the heads ``weights`` hold, and the op."""
         routes, values, masks, density = self._produce(x, weights)
-        refuse_backward(routes, values, decay)  #: the gradient clause speaks before the descriptor's, so a training call is told why
+        refuse_backward(
+            routes, values, decay
+        )  #: the gradient clause speaks before the descriptor's, so a training call is told why
         return prefill(routes, values, masks, density, state=state, decay=decay)
 
     def _block_weights(self, weights: ProducerWeights, block: HeadBlock) -> ProducerWeights:

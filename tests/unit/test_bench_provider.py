@@ -78,7 +78,8 @@ def test_a_binary_built_under_a_narrowed_contract_is_refused_though_its_own_tabl
 
 
 def test_a_timing_entry_times_the_shipped_build_and_a_stamped_task_the_stamped_variant(binary, monkeypatch):
-    #: the stamped variant (`--//:stamped`) is a measurement's binary: a timing entry refuses it, a stamped run's task asks for it
+    #: the stamped variant (`--//:stamped`) is a measurement's binary: a timing entry refuses it, a stamped run's task asks for
+    #: it
     monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": True})
     with pytest.raises(RuntimeError, match="is the stamped variant.*a timing entry times the shipped build"):
         provider.arms(by_name(DECODE_CELL))

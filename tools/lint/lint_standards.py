@@ -256,7 +256,8 @@ def arm_families() -> list[str]:
 
 
 def check_no_torch_in_arm_tus() -> list[str]:
-    """No torch include under any registered family's sources (the directory its `arms.bzl` declares it in: the producer's six solves share `entmax/`); and the ast-grep rule scans those same directories."""
+    """No torch include under any registered family's sources (the directory its `arms.bzl` declares it in: the producer's six
+    solves share `entmax/`); and the ast-grep rule scans those same directories."""
     import yaml
 
     findings = []
@@ -502,7 +503,9 @@ def check_docs_layout() -> list[str]:
         rel = path.relative_to(ROOT).as_posix()
         if not rel.startswith("docs/") or rel.startswith(_DOCS_HOMES) or rel in ("docs/README.md", "docs/README.md.refs"):
             continue
-        findings.append(f"docs layout (docs/rules/documentation/layout.md): {rel} is in no kind's folder (guides/, rules/, specs/)")
+        findings.append(
+            f"docs layout (docs/rules/documentation/layout.md): {rel} is in no kind's folder (guides/, rules/, specs/)"
+        )
     return findings
 
 
@@ -735,8 +738,9 @@ def check_no_bare_flock_on_gpu_lock() -> list[str]:
     return findings
 
 
-#: THE FACTS' ONLY FRIEND: the generated `Facts` (`hardware/registry.py`) is read through `Reader`, and only the planner's own files (`csrc/fsla/src/common/plan/`)
-#: name it, so a hardware fact reaches a kernel's launch only through the planner (docs/specs/interface/descriptors.md)
+#: THE FACTS' ONLY FRIEND: the generated `Facts` (`hardware/registry.py`) is read through `Reader`, and only the planner's own
+#: files (`csrc/fsla/src/common/plan/`) name it, so a hardware fact reaches a kernel's launch only through the planner
+#: (docs/specs/interface/descriptors.md)
 _READER_HOME = "csrc/fsla/src/common/plan/"
 _READER_RE = re.compile(r"\bReader\b")
 _CXX_SUFFIXES = (".cu", ".cuh", ".cpp", ".h", ".hpp")
@@ -746,12 +750,20 @@ def check_facts_reader_confined() -> list[str]:
     findings = []
     for path in sorted((ROOT / "csrc").rglob("*")):
         rel = path.relative_to(ROOT).as_posix()
-        if path.suffix not in _CXX_SUFFIXES or "third_party" in path.parts or rel.startswith(_READER_HOME) or not path.is_file():
+        if (
+            path.suffix not in _CXX_SUFFIXES
+            or "third_party" in path.parts
+            or rel.startswith(_READER_HOME)
+            or not path.is_file()
+        ):
             continue
         for idx, line in enumerate(path.read_text().splitlines(), start=1):
             if _READER_RE.search(line):
-                findings.append(f"THE FACTS' ONLY FRIEND: {rel}:{idx}: names `Reader`, which only {_READER_HOME} may -- a hardware fact reaches a launch "
-                                f"through the planner's launch function, never a raw read -- {line.strip()!r}")
+                findings.append(
+                    f"THE FACTS' ONLY FRIEND: {rel}:{idx}: names `Reader`, which only {_READER_HOME} may -- a hardware fact "
+                    f"reaches a launch "
+                    f"through the planner's launch function, never a raw read -- {line.strip()!r}"
+                )
     return findings
 
 

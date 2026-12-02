@@ -1,8 +1,9 @@
 """THE WHEELS: the graph's library of a clean commit, packaged as `fsla` (pure Python) and `fsla-cu13` (the binary
 plugin).
 
-    bazel run //:wheels                          # dist/fsla-<v>-py3-none-any.whl, dist/fsla_cu13-<v>-cp310-abi3-linux_x86_64.whl
-    bazel run //tools:wheels -- --check dist     # install both into a scratch venv and prove what each one does alone
+    bazel run //:wheels                          # dist/fsla-<v>-py3-none-any.whl,
+    dist/fsla_cu13-<v>-cp310-abi3-linux_x86_64.whl bazel run //tools:wheels -- --check dist     # install both into a scratch
+    venv and prove what each one does alone
 
 Wheel naming D (docs/guides/building.md#wheels): `pip install "fsla[cu13]"` installs both at one version. The binary in
 `fsla-cu13` is `//:library`'s, which its gates passed, and the build's record must name this version and the toolchain

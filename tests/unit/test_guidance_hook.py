@@ -1,8 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Fsla's guidance on the checker's rules (bazel/checker_guidance.json: an entry a checker rule, with `guidance`, `triggers`, `rules`): the edit
-hook (.claude/hooks/guidance.py) injects the lines whose triggers an edit's new text matches into a kernel source. The two-way lint of the
-table against the checker's rules is tools/lint/rules_table.py's, with its own fixtures; these tests cover the hook."""
+"""Fsla's guidance on the checker's rules (bazel/checker_guidance.json: an entry a checker rule, with `guidance`, `triggers`,
+`rules`): the edit hook (.claude/hooks/guidance.py) injects the lines whose triggers an edit's new text matches into a kernel
+source. The two-way lint of the table against the checker's rules is tools/lint/rules_table.py's, with its own fixtures; these
+tests cover the hook."""
 import json
 import subprocess
 import sys
@@ -41,7 +42,12 @@ def entries():
 
 
 def hook(path, **args):
-    call = {"hook_event_name": "PreToolUse", "tool_name": "Edit", "cwd": str(ROOT), "tool_input": {"file_path": str(ROOT / path), **args}}
+    call = {
+        "hook_event_name": "PreToolUse",
+        "tool_name": "Edit",
+        "cwd": str(ROOT),
+        "tool_input": {"file_path": str(ROOT / path), **args},
+    }
     ran = subprocess.run([sys.executable, str(HOOK)], input=json.dumps(call), capture_output=True, text=True, cwd=ROOT,
                          env={"PATH": ""}, check=True)
     return json.loads(ran.stdout)["hookSpecificOutput"] if ran.stdout.strip() else None
@@ -66,7 +72,10 @@ def test_a_file_that_is_no_kernel_source_is_given_nothing_whatever_it_holds():
 
 def test_a_write_and_a_multi_edit_are_read_by_their_new_text():
     assert "step_rolled" in hook("csrc/fsla/src/common/new.cuh", content=SAMPLES["step_rolled"])["additionalContext"]
-    out = hook("csrc/fsla/src/common/ops.cuh", edits=[{"old_string": "a", "new_string": "int b;"}, {"old_string": "c", "new_string": SAMPLES["clock_uniform"]}])
+    out = hook(
+        "csrc/fsla/src/common/ops.cuh",
+        edits=[{"old_string": "a", "new_string": "int b;"}, {"old_string": "c", "new_string": SAMPLES["clock_uniform"]}],
+    )
     assert "- clock_uniform" in out["additionalContext"]
 
 
@@ -78,10 +87,30 @@ def test_every_rule_with_triggers_fires_on_a_line_of_source_that_shows_it(rule):
 
 def test_a_rule_whose_entry_has_no_triggers_names_no_source_text_for_it_and_is_not_in_the_samples():
     quiet = {rule for rule, entry in entries().items() if not entry["triggers"]}
-    #: the checker's own rules a source text never shows, and the notice rules (the toolkit's messages, which no source line triggers)
-    assert quiet == {"step_density", "step_gap", "profiler_verdicts", "function_size", "loop_held", "load_behind_load", "build_info", "launch_bound_discarded",
-                     "local_memory_used", "register_spill",
-                     "setmaxnreg_ignored", "unreachable_loop", "unused_variable", "variable_unset", "wgmma_arrive_injected",
-                     "expansion_float_division", "expansion_float_reciprocal", "expansion_float_sqrt", "expansion_integer_division", "expansion_slow_call",
-                     "expansion_transcendental", "expansion_wide_integer"}
+    #: the checker's own rules a source text never shows, and the notice rules (the toolkit's messages, which no source line
+    #: triggers)
+    assert quiet == {
+        "step_density",
+        "step_gap",
+        "profiler_verdicts",
+        "function_size",
+        "loop_held",
+        "load_behind_load",
+        "build_info",
+        "launch_bound_discarded",
+        "local_memory_used",
+        "register_spill",
+        "setmaxnreg_ignored",
+        "unreachable_loop",
+        "unused_variable",
+        "variable_unset",
+        "wgmma_arrive_injected",
+        "expansion_float_division",
+        "expansion_float_reciprocal",
+        "expansion_float_sqrt",
+        "expansion_integer_division",
+        "expansion_slow_call",
+        "expansion_transcendental",
+        "expansion_wide_integer",
+    }
     assert not quiet & set(SAMPLES)

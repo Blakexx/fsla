@@ -1,10 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""DECODE'S LAUNCH FUNCTION OVER THE CONTRACT AND THE ARM GENERATOR (`csrc/fsla/src/common/plan/decode_launch.h`, `arms_gen.cpp`,
-docs/specs/interface/descriptors.md): the arms the launch function reaches over the contract are the decode arm list, in canonical order
-(`d_v`, then `levels`, then `group`); a contract context no arm covers fails the generator, naming the context, and so fails the build; a
-context whose ranges hold a point no arm covers fails it too, naming such a point, whatever the count of its ranged facts (the coverage check is the rule
-language's three-valued walk over the ranges, exact: no corner is sampled)."""
+"""DECODE'S LAUNCH FUNCTION OVER THE CONTRACT AND THE ARM GENERATOR (`csrc/fsla/src/common/plan/decode_launch.h`,
+`arms_gen.cpp`, docs/specs/interface/descriptors.md): the arms the launch function reaches over the contract are the decode arm
+list, in canonical order (`d_v`, then `levels`, then `group`); a contract context no arm covers fails the generator, naming the
+context, and so fails the build; a context whose ranges hold a point no arm covers fails it too, naming such a point, whatever
+the count of its ranged facts (the coverage check is the rule language's three-valued walk over the ranges, exact: no corner is
+sampled)."""
 from __future__ import annotations
 
 import itertools
@@ -39,12 +40,15 @@ def _run(contexts: str, tmp_path: Path):
     path.write_text(contexts)
     out = tmp_path / "out"
     out.mkdir()
-    return subprocess.run([str(TOOL), "--contexts", str(path), "--out-dir", str(out)], capture_output=True, text=True, timeout=60), out
+    return subprocess.run(
+        [str(TOOL), "--contexts", str(path), "--out-dir", str(out)], capture_output=True, text=True, timeout=60
+    ), out
 
 
 def _contract_with(tmp_path: Path, parts: dict | None = None, levels=None, **call_facts) -> str:
-    """The decode contract's text with the decode `call` part's facts replaced (`d_v=[32, 64, 128]`), and any other part's (`{"device/hopper_sm90a": {...}}`).
-    `levels` replaces the depth: the contract is then the depth-1 descriptor alone, its part's `levels` the given value."""
+    """The decode contract's text with the decode `call` part's facts replaced (`d_v=[32, 64, 128]`), and any other part's
+    (`{"device/hopper_sm90a": {...}}`). `levels` replaces the depth: the contract is then the depth-1 descriptor alone, its
+    part's `levels` the given value."""
     root = tmp_path / "registry"
     shutil.copytree(registry.ROOT, root, ignore=shutil.ignore_patterns("__pycache__", "*.py", "BUILD.bazel"))
     (root / "parts" / "device" / "hopper_sm90a.json").write_text(json.dumps(registry.part("device/hopper_sm90a")))
@@ -70,7 +74,11 @@ def test_the_launch_function_over_the_contract_reaches_the_thirty_two_arms_in_ca
 
 
 def test_the_graphs_arm_list_is_that_list_and_each_context_reaches_both_value_widths():
-    assert json.loads((PLAN / "decode_arm_rows.json").read_text()) == {"family": "decode", "key": ["d_v", "levels", "group"], "arms": REACHED}
+    assert json.loads((PLAN / "decode_arm_rows.json").read_text()) == {
+        "family": "decode",
+        "key": ["d_v", "levels", "group"],
+        "arms": REACHED,
+    }
     lines = (PLAN / "decode_selection_record.txt").read_text().splitlines()[1:]
     assert len(lines) == 16
     for line in lines:
@@ -97,7 +105,12 @@ def test_a_contract_context_no_arm_covers_fails_the_generator_naming_it(tmp_path
 def test_a_range_wider_than_the_arms_fails_at_a_point_no_arm_serves(tmp_path):
     run, out = _run(_contract_with(tmp_path, d_v={"lo": 2, "hi": 128}), tmp_path)
     assert run.returncode == 1
-    assert "context 'hopper_decode" in run.stderr and "maps the point" in run.stderr and "d_v=65" in run.stderr and "to NONE" in run.stderr
+    assert (
+        "context 'hopper_decode" in run.stderr
+        and "maps the point" in run.stderr
+        and "d_v=65" in run.stderr
+        and "to NONE" in run.stderr
+    )
     assert not list(out.iterdir())
 
 
@@ -123,7 +136,9 @@ def test_a_range_reaches_every_arm_the_range_can(tmp_path):
     assert "d_v=32:64" in contract
     run, out = _run(contract, tmp_path)
     assert run.returncode == 0, run.stderr
-    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [[dv, 1, group] for dv in (32, 64) for group in GROUPS]
+    assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == [
+        [dv, 1, group] for dv in (32, 64) for group in GROUPS
+    ]
     assert "0(d_v=32, levels=1, group=1) 4(d_v=64, levels=1, group=1)" in (out / "decode_selection_record.txt").read_text()
 
 
@@ -137,9 +152,12 @@ NINE = list(registry.device_point().items())
 
 
 def test_a_context_with_nine_ranged_facts_is_checked_exactly_and_fast(tmp_path):
-    """All nine integer facts ranged: the walk is exact at any number of ranged facts and fast, and finds the gap at the cc the contract does not serve."""
+    """All nine integer facts ranged: the walk is exact at any number of ranged facts and fast, and finds the gap at the cc the
+    contract does not serve."""
     ranged = {name: {"lo": value - 1, "hi": value + 1} for name, value in NINE}
-    contract = _contract_with(tmp_path, parts={"device/hopper_sm90a": ranged}, d_v={"lo": 2, "hi": 64}, levels={"lo": 1, "hi": 2})
+    contract = _contract_with(
+        tmp_path, parts={"device/hopper_sm90a": ranged}, d_v={"lo": 2, "hi": 64}, levels={"lo": 1, "hi": 2}
+    )
     assert len(re.findall(r"\w+=\d+:\d+", contract.splitlines()[-1])) >= 9
     start = time.monotonic()
     run, out = _run(contract, tmp_path)
@@ -151,14 +169,17 @@ def test_a_context_with_nine_ranged_facts_is_checked_exactly_and_fast(tmp_path):
 
 def test_eight_ranged_facts_the_launch_function_serves_pass(tmp_path):
     ranged = {name: {"lo": value - 1, "hi": value + 1} for name, value in NINE[1:]}
-    contract = _contract_with(tmp_path, parts={"device/hopper_sm90a": ranged}, d_v={"lo": 2, "hi": 64}, levels={"lo": 1, "hi": 4})
+    contract = _contract_with(
+        tmp_path, parts={"device/hopper_sm90a": ranged}, d_v={"lo": 2, "hi": 64}, levels={"lo": 1, "hi": 4}
+    )
     run, out = _run(contract, tmp_path)
     assert run.returncode == 0, run.stderr
     assert json.loads((out / "decode_arm_rows.json").read_text())["arms"] == REACHED
 
 
 def _expected(d_v, levels):
-    """The arms the ranges reach and whether some point of them reaches none, by enumerating every point (the oracle of the exact walk)."""
+    """The arms the ranges reach and whether some point of them reaches none, by enumerating every point (the oracle of the
+    exact walk)."""
     arms, gap = set(), False
     for dv, lv in itertools.product(range(d_v[0], d_v[1] + 1), range(levels[0], levels[1] + 1)):
         if 1 <= dv <= 64 and 1 <= lv <= 4:
@@ -169,7 +190,8 @@ def _expected(d_v, levels):
 
 
 def test_the_walk_is_exact_against_every_point_of_seeded_ranges(tmp_path):
-    """The walk over a context's ranges reaches the arms and the NONE leaf of exactly the points inside: seeded random ranges, many straddling an arm width."""
+    """The walk over a context's ranges reaches the arms and the NONE leaf of exactly the points inside: seeded random ranges,
+    many straddling an arm width."""
     rng = random.Random(23)
 
     def span(low, high, reach):
@@ -190,13 +212,28 @@ def test_the_walk_is_exact_against_every_point_of_seeded_ranges(tmp_path):
 
 
 def test_sampled_points_of_every_context_reach_an_arm_among_the_contexts(tmp_path):
-    """The sanity check of the argument, not its guarantee: seeded random points inside each context of the contract and of a wide one."""
+    """The sanity check of the argument, not its guarantee: seeded random points inside each context of the contract and of a
+    wide one."""
     wide = _contract_with(tmp_path, d_v={"lo": 1, "hi": 64}, levels={"lo": 1, "hi": 4})
     for n, contexts in enumerate((registry.contexts_text("decode", registry.contexts("decode")), wide)):
         sub = tmp_path / f"s{n}"
         sub.mkdir()
         (sub / "contexts.txt").write_text(contexts)
         (sub / "out").mkdir()
-        run = subprocess.run([str(TOOL), "--contexts", str(sub / "contexts.txt"), "--out-dir", str(sub / "out"), "--sample", "300", "--seed", "93"],
-                             capture_output=True, text=True, timeout=60)
+        run = subprocess.run(
+            [
+                str(TOOL),
+                "--contexts",
+                str(sub / "contexts.txt"),
+                "--out-dir",
+                str(sub / "out"),
+                "--sample",
+                "300",
+                "--seed",
+                "93",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
         assert run.returncode == 0, run.stderr

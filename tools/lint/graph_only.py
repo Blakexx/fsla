@@ -9,14 +9,16 @@ or shell step that runs
 - a toolkit or profiler tool: `nvcc`, `ptxas`, `cuobjdump`, `nvdisasm`, `cu++filt`, `ncu`, `nsys`, `compute-sanitizer`;
 - a build tool: `cmake`, `make`, `ninja`;
 - a package install: `pip install`, `uv pip install`, `uv sync`, `uv add`;
-- a cargo build (`cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install`, `nextest`), which the hook refuses too;
+- a cargo build (`cargo build`, `test`, `bench`, `check`, `clippy`, `run`, `doc`, `install`, `nextest`), which the hook refuses
+too;
 - `pytest`, as a subprocess (`pytest`, `python -m pytest`);
 - or makes a temporary directory by hand (`tempfile.mkdtemp`, `tempfile.TemporaryDirectory`, `mktemp -d`), where a build or a
   compile would stage its files;
 
 unless `ALLOWLIST` holds an entry for it. There is no baseline: an entry is one call site (the file, the function it is in and
-the tool), and names what runs it -- the graph's rule whose action it is (`rule`), or the clause of docs/rules/build/graph-only.md that keeps it outside the
-graph (`clause`) -- with the words of that rule or clause quoted. An entry that matches no site fails too, so the list is the sites.
+the tool), and names what runs it -- the graph's rule whose action it is (`rule`), or the clause of
+docs/rules/build/graph-only.md that keeps it outside the graph (`clause`) -- with the words of that rule or clause quoted. An
+entry that matches no site fails too, so the list is the sites.
 
 A step is read from the syntax, never from the words: a Python call of `subprocess` (or `os.system`, `os.exec*`, `asyncio`'s
 subprocesses, or a runner a tool names `run`, `_run`, `sh`, ...) whose command is a list or a shell string whose first word is
@@ -26,7 +28,8 @@ runs is text and passes.
 
     bazel test //:graph_only                       # the gate
     bazel run //tools/lint:graph_only              # the findings (and the allowlist's stale entries)
-    bazel test //tools/lint:graph_only_fixtures    # a new subprocess `nvcc` fails it; the same in a comment or a test string passes
+    bazel test //tools/lint:graph_only_fixtures    # a new subprocess `nvcc` fails it; the same in a comment or a test string
+    passes
 Docs: docs/guides/tools/lint.md#graph-only.
 """
 from __future__ import annotations
@@ -44,8 +47,12 @@ FIXTURES = Path(__file__).resolve().parent / "fixtures" / "graph_only"
 
 TOOLS = ("nvcc", "ptxas", "cuobjdump", "nvdisasm", "cu++filt", "ncu", "nsys", "compute-sanitizer", "cmake", "make", "ninja")
 #: a word of source that names a tool as a variable or attribute (`nvcc`, `cuppfilt`), compared as a bare lower-case identifier
-_IDENT = {re.sub(r"\W", "", t): t for t in TOOLS} | {"cufilt": "cu++filt", "cuppfilt": "cu++filt", "computesanitizer": "compute-sanitizer",
-                                                                         "sanitizer": "compute-sanitizer"}
+_IDENT = {re.sub(r"\W", "", t): t for t in TOOLS} | {
+    "cufilt": "cu++filt",
+    "cuppfilt": "cu++filt",
+    "computesanitizer": "compute-sanitizer",
+    "sanitizer": "compute-sanitizer",
+}
 #: the calls that hand a tool's path back (`dev_config.cuda_bin("cuobjdump")`)
 GETTERS = {"tool", "cuda_bin", "_graph_bin", "_tool", "toolkit_tool"}
 PREFIX = {"sudo", "env", "time", "nohup", "exec", "command", "nice", "stdbuf", "setsid", "timeout", "xargs"}
@@ -95,7 +102,8 @@ def cargo_build(words: list[str]) -> bool:
 
 
 def shell_commands(text: str) -> list[list[str]]:
-    """Each simple command of a shell text as its words (quotes joined, `&& || ; | ( )` and newlines end one, `#` starts a comment)."""
+    """Each simple command of a shell text as its words (quotes joined, `&& || ; | ( )` and newlines end one, `#` starts a
+    comment)."""
     out: list[list[str]] = []
     for line in HEREDOC.sub(" ", text).replace("\\\n", " ").splitlines():
         lex = shlex.shlex(line, posix=True, punctuation_chars=True)
@@ -120,8 +128,8 @@ def shell_commands(text: str) -> list[list[str]]:
 
 
 def command_tools(words: list[str], depth: int = 0) -> list[str]:
-    """The tools a command (its words, the first the command word) runs: the toolkit and build tools by name or by a path ending in
-    one, `pytest`, an install, a shell's `-c` text (read as a shell text), a `bazel` command none."""
+    """The tools a command (its words, the first the command word) runs: the toolkit and build tools by name or by a path
+    ending in one, `pytest`, an install, a shell's `-c` text (read as a shell text), a `bazel` command none."""
     words = [w for w in words if w != "\0redirect"]
     while words and (re.fullmatch(r"\w+=.*", words[0]) or base(words[0]) in PREFIX):
         words = words[2:] if base(words[0]) == "timeout" and len(words) > 1 else words[1:]
@@ -170,7 +178,8 @@ class Scan(ast.NodeVisitor):
         self.scope: list[str] = []
         self.assigned: list[dict[str, ast.AST]] = [{}]
         self.imported_runners: set[str] = set()
-        #: temporary directories of a file with a toolchain step beside them: a compile's or a disassembly's staging, found at the end
+        #: temporary directories of a file with a toolchain step beside them: a compile's or a disassembly's staging, found at
+        #: the end
         self.temp_dirs: list[ast.Call] = []
 
     def where(self) -> str:
@@ -181,7 +190,9 @@ class Scan(ast.NodeVisitor):
         """The dotted names of the functions and classes around `target`."""
         def walk(node: ast.AST, names: list[str]) -> list[str] | None:
             for child in ast.iter_child_nodes(node):
-                inner = names + [child.name] if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else names
+                inner = (
+                    names + [child.name] if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) else names
+                )
                 if child is target:
                     return inner
                 found = walk(child, inner)
@@ -230,8 +241,8 @@ class Scan(ast.NodeVisitor):
         return node
 
     def words(self, node: ast.AST, depth: int = 0) -> list[str]:
-        """A command's words as far as the syntax gives them: a literal, an f-string's literal head, a getter's name, an identifier
-        (`$nvcc`), a list's elements, a concatenation; a word the syntax does not give is `?`."""
+        """A command's words as far as the syntax gives them: a literal, an f-string's literal head, a getter's name, an
+        identifier (`$nvcc`), a list's elements, a concatenation; a word the syntax does not give is `?`."""
         node = self.resolve(node)
         if isinstance(node, (ast.List, ast.Tuple)):
             out: list[str] = []
@@ -315,7 +326,9 @@ class Scan(ast.NodeVisitor):
         elif RUNNER.match(attr or "") and node.args:
             #: a tool's own runner: its positional words are the command, or its first is a list of them
             first = self.resolve(node.args[0])
-            words = self.words(first) if isinstance(first, (ast.List, ast.Tuple)) else [w for a in node.args for w in self.one(a)]
+            words = (
+                self.words(first) if isinstance(first, (ast.List, ast.Tuple)) else [w for a in node.args for w in self.one(a)]
+            )
             words = [self.ident(w) for w in words]
             if words and (words[0] != "?" or "-m" in words):
                 for tool in command_tools(words):
@@ -344,8 +357,8 @@ def scan_shell(text: str, rel: str) -> list[Site]:
 
 
 def scan_build(text: str, rel: str) -> list[Site]:
-    """A build file or a `.bzl`: Starlark is Python syntax, so a `cmd`/`command` string of a rule or action is a shell text and a
-    `ctx.actions.run`'s `executable` a command, read as a Python step; the file's script strings are read as shell."""
+    """A build file or a `.bzl`: Starlark is Python syntax, so a `cmd`/`command` string of a rule or action is a shell text and
+    a `ctx.actions.run`'s `executable` a command, read as a Python step; the file's script strings are read as shell."""
     sites = scan_python(text, rel)
     try:
         tree = ast.parse(text)
@@ -353,8 +366,12 @@ def scan_build(text: str, rel: str) -> list[Site]:
         return sites
     seen = {(s.where, s.tool) for s in sites}
     for node in ast.walk(tree):
-        if isinstance(node, ast.keyword) and node.arg in ("cmd", "command", "cmd_bash") and isinstance(node.value, ast.Constant) \
-                and isinstance(node.value.value, str):
+        if (
+            isinstance(node, ast.keyword)
+            and node.arg in ("cmd", "command", "cmd_bash")
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+        ):
             for tool in shell_tools(node.value.value):
                 if ("<build>", tool) not in seen:
                     seen.add(("<build>", tool))
@@ -397,7 +414,12 @@ def scan_tree(files: list[str]) -> list[Site]:
     sites: list[Site] = []
     for rel in files:
         path = ROOT / rel
-        if path.is_symlink() or not path.is_file() or rel.startswith("tools/lint/fixtures/") or rel == "tools/lint/graph_only.py":
+        if (
+            path.is_symlink()
+            or not path.is_file()
+            or rel.startswith("tools/lint/fixtures/")
+            or rel == "tools/lint/graph_only.py"
+        ):
             continue
         sites += scan_file(path, rel)
     return sites
@@ -415,27 +437,52 @@ def clause(letter: str, quote: str) -> tuple[str, str, str]:
     return ("clause", f"docs/rules/build/graph-only.md ({letter})", quote)
 
 
-_CUDA_UNIT = rule("bazel/cuda.bzl `cuda_unit`, whose action is this script", "THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`)")
-_SANITIZER = clause("a", "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own")
-_RATIFY = rule("//:ratify (`ratify_run`) and the census tests (`census_test`), on the graph's ptxas (`ratify.cuda_bin`)", "ONE toolchain location for ptxas and the readers, the build's own")
-_ORACLE_TIER = rule("//measure:oracle_tier (`instrument`), a device action its store target `//measure:store_oracle_tier` records",
-                    "THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`)")
+_CUDA_UNIT = rule(
+    "bazel/cuda.bzl `cuda_unit`, whose action is this script",
+    "THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`)",
+)
+_SANITIZER = clause(
+    "a",
+    "THE SANITIZER LANE'S PAIR: the lane is the graph's target (`//tests:sanitizer`, which hands the tool the toolkit's own",
+)
+_RATIFY = rule(
+    "//:ratify (`ratify_run`) and the census tests (`census_test`), on the graph's ptxas (`ratify.cuda_bin`)",
+    "ONE toolchain location for ptxas and the readers, the build's own",
+)
+_ORACLE_TIER = rule(
+    "//measure:oracle_tier (`instrument`), a device action its store target `//measure:store_oracle_tier` records",
+    "THE ORACLE TIER ON THE DEVICE (`oracle_tier.py`)",
+)
 
-#: ONE ENTRY A CALL SITE -- (file, the function it is in, the tool) -- NAMING WHAT RUNS IT, no baseline: an entry that matches no site fails
+#: ONE ENTRY A CALL SITE -- (file, the function it is in, the tool) -- NAMING WHAT RUNS IT, no baseline: an entry that matches
+#: no site fails
 ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("bazel/cuda_compile.py", "main", "nvcc"): _CUDA_UNIT,
     ("bazel/cuda_compile.py", "main", "temporary directory"): _CUDA_UNIT,
-    ("tools/toolchains.py", "sass", "cuobjdump"): rule("`toolchains.sass`, the one reading of a SASS text, run by the graph's actions (bazel/cuda.bzl `CudaSass`, bazel/private/extension.bzl `_clock_gate`) and //tools/lint:primitives_census, on the graph's cuobjdump and nvdisasm",
-                                                       "the one helper reads `cuobjdump -sass` with the graph's nvdisasm first on the search path (clock gate, census, unit SASS text)"),
-    ("tools/sass_bodies.py", "bodies", "cuobjdump"): rule("//tools:sass_bodies, on the graph's cuobjdump (`dev_config.cuda_bin`)", "PER-INSTANTIATION SASS BODY HASHES -- the codegen-equivalence instrument"),
+    ("tools/toolchains.py", "sass", "cuobjdump"): rule(
+        "`toolchains.sass`, the one reading of a SASS text, run by the graph's actions (bazel/cuda.bzl `CudaSass`, "
+        "bazel/private/extension.bzl `_clock_gate`) and //tools/lint:primitives_census, on the graph's cuobjdump and nvdisasm",
+        "the one helper reads `cuobjdump -sass` with the graph's nvdisasm first on the search path (clock gate, census, unit "
+        "SASS text)",
+    ),
+    ("tools/sass_bodies.py", "bodies", "cuobjdump"): rule(
+        "//tools:sass_bodies, on the graph's cuobjdump (`dev_config.cuda_bin`)",
+        "PER-INSTANTIATION SASS BODY HASHES -- the codegen-equivalence instrument",
+    ),
     ("tools/ratify.py", "ptxas_version", "ptxas"): _RATIFY,
     ("tools/sanitize_oracle.py", "main", "compute-sanitizer"): _SANITIZER,
     ("tools/sanitize_oracle.py", "run_one", "compute-sanitizer"): _SANITIZER,
     ("tools/sanitize_oracle.py", "run_absent", "pytest"): _SANITIZER,
     ("measure/oracle_tier.py", "tier", "pytest"): _ORACLE_TIER,
     ("measure/oracle_tier.py", "tier", "temporary directory"): _ORACLE_TIER,
-    ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
-    ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
+    ("tools/wheels.py", "check", "pip install"): rule(
+        "//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)",
+        "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes",
+    ),
+    ("tools/wheels.py", "check", "temporary directory"): rule(
+        "//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)",
+        "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes",
+    ),
 }
 
 
@@ -443,9 +490,11 @@ def judge(sites: list[Site], allowlist) -> list[str]:
     problems = []
     for site in sites:
         if site.key not in allowlist:
-            problems.append(f"{site.path}:{site.line}: `{site.tool}` runs in `{site.where}` outside the graph: move it into a graph rule "
-                            f"(docs/rules/build/graph-only.md) or, where a rule or a clause keeps it out, add an ALLOWLIST entry "
-                            f"citing the rule or the clause of docs/rules/build/graph-only.md that keeps it out (tools/lint/graph_only.py)")
+            problems.append(
+                f"{site.path}:{site.line}: `{site.tool}` runs in `{site.where}` outside the graph: move it into a graph rule "
+                f"(docs/rules/build/graph-only.md) or, where a rule or a clause keeps it out, add an ALLOWLIST entry "
+                f"citing the rule or the clause of docs/rules/build/graph-only.md that keeps it out (tools/lint/graph_only.py)"
+            )
     seen = {site.key for site in sites}
     for key in allowlist:
         if key not in seen:
@@ -455,11 +504,21 @@ def judge(sites: list[Site], allowlist) -> list[str]:
 
 def self_test() -> int:
     failures = []
-    bad = {"bad.py": {("nvcc", "compile"), ("ptxas", "shell_form"), ("uv install", "install"), ("pytest", "child"),
-                      ("cuobjdump", "getter"), ("temporary directory", "scratch"), ("ninja", "via_bash"), ("cargo", "cargo_test"),
-                      ("cargo", "cargo_toolchain")},
-           "bad.sh": {("nvdisasm", "<script>"), ("make", "<script>"), ("mktemp -d", "<script>"), ("cargo", "<script>")},
-           "BUILD.fixture": {("nvcc", "<build>")}}
+    bad = {
+        "bad.py": {
+            ("nvcc", "compile"),
+            ("ptxas", "shell_form"),
+            ("uv install", "install"),
+            ("pytest", "child"),
+            ("cuobjdump", "getter"),
+            ("temporary directory", "scratch"),
+            ("ninja", "via_bash"),
+            ("cargo", "cargo_test"),
+            ("cargo", "cargo_toolchain"),
+        },
+        "bad.sh": {("nvdisasm", "<script>"), ("make", "<script>"), ("mktemp -d", "<script>"), ("cargo", "<script>")},
+        "BUILD.fixture": {("nvcc", "<build>")},
+    }
     for name, expected in bad.items():
         found = {(s.tool, s.where) for s in scan_file(FIXTURES / name, name)}
         if found != expected:

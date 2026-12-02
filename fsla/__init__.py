@@ -10,15 +10,17 @@ and everything else is linear attention's own contract.
 
     y, state = fsla.prefill(routes, values, masks, density, state=state, decay=decay)
 
-``routes`` is the ``(q, k)`` pair after the map -- a ``RouteFactors`` bundle, a scaled block a level-side, its rows tile-major -- ``values``
-is the value stream RAW, ``v_proj``'s bf16 ``[B, T, H_w, d_v]`` output as it is
--- ``masks`` is the DATA beside the rows (a bit per (head, level), digit and token; a bit of 0 is the caller's guarantee that the row is zero; a (head, level)'s mask may be absent, ``None``, which means dense),
-``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, 255 for every digit live, built by ``fsla.masks_and_density`` or ``fsla.density_of_masks``; it chooses how the work is laid out and changes no result),
-the ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial. The call carries only its inputs: it builds its own descriptor
-and workspace inside. The one-token decode step is ``fsla.decode_step(routes, values, state, decay=decay)``. The layer DECLARES its routing -- the
-topology once, a flat nonnegative activation a write level, and the read heads' tuples -- and computes the bundles itself, in one producer call; a
-caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and ``ScaledBlock.quantize``, and hands its
-bf16 values as they are:
+``routes`` is the ``(q, k)`` pair after the map -- a ``RouteFactors`` bundle, a scaled block a level-side, its rows tile-major
+-- ``values`` is the value stream RAW, ``v_proj``'s bf16 ``[B, T, H_w, d_v]`` output as it is -- ``masks`` is the DATA beside
+the rows (a bit per (head, level), digit and token; a bit of 0 is the caller's guarantee that the row is zero; a (head,
+level)'s mask may be absent, ``None``, which means dense), ``density`` is how full each level is for each head (a uint8 ``[1 +
+G, D]``, 255 for every digit live, built by ``fsla.masks_and_density`` or ``fsla.density_of_masks``; it chooses how the work is
+laid out and changes no result), the ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial. The call
+carries only its inputs: it builds its own descriptor and workspace inside. The one-token decode step is
+``fsla.decode_step(routes, values, state, decay=decay)``. The layer DECLARES its routing -- the topology once, a flat
+nonnegative activation a write level, and the read heads' tuples -- and computes the bundles itself, in one producer call; a
+caller of the op with its own levels builds the bundles with the same format utilities, ``RouteFactors.from_levels`` and
+``ScaledBlock.quantize``, and hands its bf16 values as they are:
 
     routing = Routing(topology=(64, 64), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
     layer = FSLA(routing, hidden_size=1024, num_heads=8, d_v=64,
@@ -39,7 +41,8 @@ and the op decides how it runs, inside the call.
 | recurrence dials | `ConstantDecay`, `LearnedDecay`, `DecaySource`, `LeafMassDecay` | STABLE |
 | layer | `FSLA`, `LayerContinuation` | STABLE |
 | state | `dense_state(...)`, `FSLAState` | STABLE |
-| segmentation | `SegmentPolicy(max_tokens, max_heads)`, `max_tokens(n)`, `max_memory(bytes)`, `segment_plan(length, policy, *, batch, heads)` | STABLE |
+| segmentation | `SegmentPolicy(max_tokens, max_heads)`, `max_tokens(n)`, `max_memory(bytes)`, `segment_plan(length, policy, *,
+batch, heads)` | STABLE |
 | the L2 fetch grain | `set_l2_fetch_grain(bytes)`, `l2_fetch_grain(device=None)`: the caller's process-wide opt-in | STABLE |
 | configuration | `Topology`, `softmax()`, `entmax(alpha)`, `tied()` | STABLE |
 | oracle | `naive_fsla` | STABLE signature, EXACT semantics — it is the definition |

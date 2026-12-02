@@ -1,15 +1,15 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """A LIBRARY KERNEL'S PERF-CELL RUNS THROUGH WARPLINE (docs/guides/floors.md#the-runs): one arm's launch on a central
-cell, run by `warpline run` profiled (the shipped build) and stamped (its stamped variant, timed beside the shipped build in the
-same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s `runs`)
-judges.
+cell, run by `warpline run` profiled (the shipped build) and stamped (its stamped variant, timed beside the shipped build in
+the same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s
+`runs`) judges.
 
     bazel build //measure/floors:<name>.perf_run.store                      # the row: a device action, its sample stored
-    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --standard] [--reps N]
-    python tools/perf_run.py launch decode_step <cell>                       # the profiled task
-    python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
-    python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
+    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --standard]
+    [--reps N] python tools/perf_run.py launch decode_step <cell>                       # the profiled task python
+    tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times python tools/perf_run.py stamped
+    decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
 A ROW MAY NAME BUILD VARIANTS (`perf_run`'s `variants`; `run --variant NAME=PLAIN_DIR,STAMPED_DIR`, `--rounds N`): a
 measurement-only switch's build (`decode_eight_warps`: `--//:decode_eight_warps`), its plain and stamped libraries, run in the
@@ -19,44 +19,47 @@ of its rounds' medians), then the stamped runs; every task of a variant passes t
 which refuses any other binary. `sample` then writes a directory of samples: `shipped/` at the row's label and `<variant>/` at
 `<label>.<variant>`, the variant named in its semantics and its `runs.json`, each with the static manifests of its own builds.
 
-A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `sample`, the device action routed by
-its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
-the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the runs as a SAMPLE DIRECTORY
-(fsla-devtools' `store_step`), which the store step stores: its parts the runs' files and THE STATIC MANIFESTS of both builds
-(`--static VARIANT=FILE`, the shipped build's and the stamped variant's, each its SASS gate's: `static/<variant>/<file>`), so a stored
-record holds the kernel's static manifest beside its run manifests.
+A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `sample`, the device action routed
+by its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools'
+`instrument.lay_out`: the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the
+runs as a SAMPLE DIRECTORY (fsla-devtools' `store_step`), which the store step stores: its parts the runs' files and THE STATIC
+MANIFESTS of both builds (`--static VARIANT=FILE`, the shipped build's and the stamped variant's, each its SASS gate's:
+`static/<variant>/<file>`), so a stored record holds the kernel's static manifest beside its run manifests.
 
 `run`, in one session on the machine's device, in this order:
-1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the shipped
+1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the
+shipped
    build, the metrics those the kernel's floor on the cell expects (`warpline.floor.metrics` of its work function,
    `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several,
    on the cell's facts at the card's rates; a cell the work function does not price is refused in
-   its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a kernel no work function
-   prices on its cell); then each launch the region captured is written as its run manifest,
+   its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a kernel no work
+   function prices on its cell); then each launch the region captured is written as its run manifest,
    `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by
    warpline's run-manifest code as its kernel's only launch, named by the kernel as the profiler printed it and its ordinal
    among that kernel's launches).
 2. THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`: `time` on the shipped build.
-3. THE STAMPED RUN, `DIR/stamped`: `warpline run --stamps -o DIR/stamped -- <this file> stamped ARM CELL ...` on the stamped variant
-   (`//:library_stamped`, handed in as `FSLA_STAMPED_LIBRARY`): each stamped launch's record, `DIR/stamped/records/launch<i>.record.json`
-   (`fsla_trace_write`: the launch's warps' edges, its `twin` the plain and the stamped kernel's times), and its run manifest,
-   `DIR/stamped/launch<i>.run.manifest.json` (`warpline run-manifest --record R --place K`), placed at the profiled launch of the same
-   function and ordinal, so the floor gate judges the two as one kernel. warpline judges the twin; this file compares nothing.
+3. THE STAMPED RUN, `DIR/stamped`: `warpline run --stamps -o DIR/stamped -- <this file> stamped ARM CELL ...` on the stamped
+variant
+   (`//:library_stamped`, handed in as `FSLA_STAMPED_LIBRARY`): each stamped launch's record,
+   `DIR/stamped/records/launch<i>.record.json` (`fsla_trace_write`: the launch's warps' edges, its `twin` the plain and the
+   stamped kernel's times), and its run manifest, `DIR/stamped/launch<i>.run.manifest.json` (`warpline run-manifest --record R
+   --place K`), placed at the profiled launch of the same function and ordinal, so the floor gate judges the two as one kernel.
+   warpline judges the twin; this file compares nothing.
 
-`launch`, THE PROFILED TASK: the arm built on the cell as a timing entry builds it (`measure.provider.timed`), reset, launched once
-outside the region (its first launch: the extension's load, the allocator's first blocks), reset, and launched once inside it --
-`cudaProfilerStart` and `cudaProfilerStop` through torch, the device synchronized at both ends: warpline's region, whose launches a
-profiled run captures and no other (docs/run-layer.md of the pinned warpline).
+`launch`, THE PROFILED TASK: the arm built on the cell as a timing entry builds it (`measure.provider.timed`), reset, launched
+once outside the region (its first launch: the extension's load, the allocator's first blocks), reset, and launched once inside
+it -- `cudaProfilerStart` and `cudaProfilerStop` through torch, the device synchronized at both ends: warpline's region, whose
+launches a profiled run captures and no other (docs/run-layer.md of the pinned warpline).
 
-`time`, THE TWIN'S TIMES (`times`): the arm on the cell, launched once, then `--reps` times under torch's profiler, reset before each;
-each kernel's device time by its function's name and its ordinal among that function's launches in a call (`tools/kernels.py`'s
-`function_name`), the median over the calls, in nanoseconds.
+`time`, THE TWIN'S TIMES (`times`): the arm on the cell, launched once, then `--reps` times under torch's profiler, reset
+before each; each kernel's device time by its function's name and its ordinal among that function's launches in a call
+(`tools/kernels.py`'s `function_name`), the median over the calls, in nanoseconds.
 
-`stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows zeroed and
-bound, each stamped launch's record written into the run with its twin: the plain kernel's median (`--plain`) and the stamped
-kernel's, one unit, measured in this session; the launches it recorded are written to `--launches`, and the call's launches on
-the device's one timer beside them (`call_spans`, `stamped.call.json`: a call of several launches, how each fell against the
-others)."""
+`stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows
+zeroed and bound, each stamped launch's record written into the run with its twin: the plain kernel's median (`--plain`) and
+the stamped kernel's, one unit, measured in this session; the launches it recorded are written to `--launches`, and the call's
+launches on the device's one timer beside them (`call_spans`, `stamped.call.json`: a call of several launches, how each fell
+against the others)."""
 from __future__ import annotations
 
 import argparse
@@ -92,8 +95,8 @@ CALL_SPANS = "stamped.call.json"
 
 
 def entries_for(launches: list[list[str]]) -> int:
-    """THE ENTRIES a recorded call's launches need, from `fsla_trace_launches`'s `kernel first blocks warps cap` lines: each warp's row
-    is warpline's head and the `cap` entries its kernel declares, as `common/stamp_rows.cuh`'s `entries_for`."""
+    """THE ENTRIES a recorded call's launches need, from `fsla_trace_launches`'s `kernel first blocks warps cap` lines: each
+    warp's row is warpline's head and the `cap` entries its kernel declares, as `common/stamp_rows.cuh`'s `entries_for`."""
     return sum(int(blocks) * int(warps) * (ROW_HEAD + int(cap)) for _, _, blocks, warps, cap in launches)
 
 
@@ -154,10 +157,13 @@ def _ncu() -> str:
 
 
 def _warpline() -> str:
-    """The directory that holds warpline's package: the pinned module's, which a perf-cell row's action hands in (`dev_config.warpline_python`)."""
+    """The directory that holds warpline's package: the pinned module's, which a perf-cell row's action hands in
+    (`dev_config.warpline_python`)."""
     found = _dev_config().warpline_python()
     if not found:
-        raise SystemExit("perf_run: warpline's package is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")
+        raise SystemExit(
+            "perf_run: warpline's package is not here: build its row, `bazel build //measure/floors:<name>.perf_run`"
+        )
     return found
 
 
@@ -165,17 +171,21 @@ def _stamped_library() -> str:
     """The directory that holds the stamped variant as the plugin's package, which a perf-cell row's action hands in."""
     found = _dev_config().stamped_library()
     if not found:
-        raise SystemExit("perf_run: the stamped variant is not here: build its row, `bazel build //measure/floors:<name>.perf_run`")
+        raise SystemExit(
+            "perf_run: the stamped variant is not here: build its row, `bazel build //measure/floors:<name>.perf_run`"
+        )
     return found
 
 
-#: THE SM CLOCK THE FLOOR IS ASKED AT, GHz: `bazel/floor.bzl`'s `CLOCK_GHZ` (a test holds the two equal); the counters' bands are priced at it
+#: THE SM CLOCK THE FLOOR IS ASKED AT, GHz: `bazel/floor.bzl`'s `CLOCK_GHZ` (a test holds the two equal); the counters' bands
+#: are priced at it
 FLOOR_CLOCK_GHZ = 1.98
 
 
 def metrics(work: str, cell: str, rates: str) -> list[str]:
     """The metrics a profiled run on `cell` collects: those the floor of the work function `<work>_work:work` expects
-    (`warpline.floor.metrics`), called with the cell's facts (`fsla_devtools.cells.facts`, the object `kernel_floor` hands it)."""
+    (`warpline.floor.metrics`), called with the cell's facts (`fsla_devtools.cells.facts`, the object `kernel_floor` hands
+    it)."""
     sys.path[:0] = [_warpline(), str(WORKS)]
     from fsla_devtools.cells import facts
     from warpline import facts as hardware
@@ -185,9 +195,15 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
     if cell not in found:
         raise SystemExit(f"perf_run: no central cell {cell!r}")
     try:
-        return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell], FLOOR_CLOCK_GHZ))
+        return floor.metrics(
+            floor.floor(
+                floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell], FLOOR_CLOCK_GHZ
+            )
+        )
     except (ValueError, floor.FloorError) as e:
-        raise SystemExit(f"perf_run: {work}'s floor does not price {cell}: {e} (`--standard` takes warpline's standard counters)") from None
+        raise SystemExit(
+            f"perf_run: {work}'s floor does not price {cell}: {e} (`--standard` takes warpline's standard counters)"
+        ) from None
 
 
 def standard_metrics() -> list[str]:
@@ -200,9 +216,9 @@ def standard_metrics() -> list[str]:
 
 
 def _env(profiled: bool, stamped: bool, library: str | None = None) -> dict:
-    """A task's environment: warpline's package and this tree, and the stamped variant first where the task is stamped (its plugin
-    package precedes the shipped build's, and the task's provider refuses a binary whose record says otherwise); `library`, a
-    build variant's (`--variant`) plain or stamped build, in its place where the task is of a variant."""
+    """A task's environment: warpline's package and this tree, and the stamped variant first where the task is stamped (its
+    plugin package precedes the shipped build's, and the task's provider refuses a binary whose record says otherwise);
+    `library`, a build variant's (`--variant`) plain or stamped build, in its place where the task is of a variant."""
     path = ([library or _stamped_library()] if stamped or library else []) + [_warpline(), str(ROOT)]
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(path)}
     if profiled:
@@ -258,8 +274,8 @@ def write_manifests(profiled: Path, out: Path, env: dict) -> list[tuple[str, int
 
 
 def by_function(names: list[str]) -> list[tuple[str, int]]:
-    """Each launch's function (`tools/kernels.py`'s `function_name` of its name) and its ordinal among that function's launches, in
-    order: how a profiled launch, a timed one and a stamped one of one call are told to be the same launch."""
+    """Each launch's function (`tools/kernels.py`'s `function_name` of its name) and its ordinal among that function's
+    launches, in order: how a profiled launch, a timed one and a stamped one of one call are told to be the same launch."""
     sys.path.insert(0, str(ROOT / "tools"))
     import kernels
 
@@ -273,30 +289,34 @@ def by_function(names: list[str]) -> list[tuple[str, int]]:
 
 
 def placed(stamped: list[tuple[str, int]], profiled: list[str]) -> list[str]:
-    """The profiled launch's kernel name each stamped launch is placed at: the one of the same function and ordinal. A stamped launch
-    the profiled run has no such launch of is refused: the two runs are not one call's."""
+    """The profiled launch's kernel name each stamped launch is placed at: the one of the same function and ordinal. A stamped
+    launch the profiled run has no such launch of is refused: the two runs are not one call's."""
     at = dict(zip(by_function(profiled), profiled))
     missing = [key for key in stamped if key not in at]
     if missing:
-        raise SystemExit(f"perf_run: the stamped run's launches {missing} are not the profiled run's ({sorted(at)}): not one call's")
+        raise SystemExit(
+            f"perf_run: the stamped run's launches {missing} are not the profiled run's ({sorted(at)}): not one call's"
+        )
     return [at[key] for key in stamped]
 
 
 def twins(plain: dict, stamped: dict, launched: list[tuple[str, int]]) -> list[tuple[float, float]]:
-    """Each stamped launch's twin, `(plain, recorded)` nanoseconds: the medians the two binaries' times gave the launch's function and
-    ordinal. A launch either binary did not time is refused."""
+    """Each stamped launch's twin, `(plain, recorded)` nanoseconds: the medians the two binaries' times gave the launch's
+    function and ordinal. A launch either binary did not time is refused."""
     out = []
     for function, ordinal in launched:
         name = f"{function}#{ordinal}"
         if name not in plain or name not in stamped:
-            raise SystemExit(f"perf_run: {name} is not timed by {'the shipped build' if name not in plain else 'the stamped variant'}")
+            raise SystemExit(
+                f"perf_run: {name} is not timed by {'the shipped build' if name not in plain else 'the stamped variant'}"
+            )
         out.append((plain[name], stamped[name]))
     return out
 
 
 def medians(spans: list[tuple[str, float]], reps: int) -> dict[str, float]:
-    """`{<function>#<ordinal>: median ns}` over `reps` calls' kernels in the order they ran (`(name, ns)`): a function that did not
-    run the same number of times in each call is refused."""
+    """`{<function>#<ordinal>: median ns}` over `reps` calls' kernels in the order they ran (`(name, ns)`): a function that did
+    not run the same number of times in each call is refused."""
     found: dict[str, list[float]] = defaultdict(list)
     for (function, _), (_, ns) in zip(by_function([name for name, _ in spans]), spans):
         found[function].append(ns)
@@ -368,15 +388,52 @@ def _stamped(me: str, arm: str, cell: str, out: Path, reps: int, found: list[tup
     its function."""
     plain, stamped, recorded = out / "plain.times.json", out / "stamped", out / "stamped.launches.json"
     env = _env(profiled=False, stamped=True, library=library)
-    if subprocess.run([sys.executable, "-m", "warpline", "run", "--stamps", "-o", str(stamped), "--", sys.executable, me, "stamped",
-                       arm, cell, "--plain", str(plain), "--reps", str(reps), "--launches", str(recorded),
-                       *(["--variant", variant] if variant else [])], env=env).returncode:
+
+    if subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "warpline",
+            "run",
+            "--stamps",
+            "-o",
+            str(stamped),
+            "--",
+            sys.executable,
+            me,
+            "stamped",
+            arm,
+            cell,
+            "--plain",
+            str(plain),
+            "--reps",
+            str(reps),
+            "--launches",
+            str(recorded),
+            *(["--variant", variant] if variant else []),
+        ],
+        env=env,
+    ).returncode:
         return 1
+
     launched = [(function, ordinal) for function, ordinal in json.loads(recorded.read_text())]
     for i, kernel in enumerate(placed(launched, [k for k, _ in found])):
         path = stamped / f"launch{i}.run.manifest.json"
-        done = subprocess.run([sys.executable, "-m", "warpline", "run-manifest", "--record",
-                               str(stamped / "records" / f"launch{i}.record.json"), "--place", kernel, "-o", str(path)], env=env)
+        done = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "warpline",
+                "run-manifest",
+                "--record",
+                str(stamped / "records" / f"launch{i}.record.json"),
+                "--place",
+                kernel,
+                "-o",
+                str(path),
+            ],
+            env=env,
+        )
         if done.returncode:
             return done.returncode
         print(json.dumps({"manifest": str(path), "kernel": kernel, "stamped": True}))
@@ -645,14 +702,12 @@ def print_records(given: list[str]) -> int:
 
 
 def sample(arm: str, cell: str, out: Path, a) -> int:
-    """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
-    the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes no
-    lock) -- and the runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs' files.
-    A row that names build variants (`--variant`) runs each in the same session after the shipped build, and `out` is then a
-    directory
-    of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the static manifests of
-    its
-    own builds, its semantics naming the variant."""
+    """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there
+    under the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes
+    no lock) -- and the runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs'
+    files. A row that names build variants (`--variant`) runs each in the same session after the shipped build, and `out` is
+    then a directory of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the
+    static manifests of its own builds, its semantics naming the variant."""
     import shutil
     import tempfile
 
@@ -740,7 +795,9 @@ def main() -> int:
     w.add_argument("arm")
     w.add_argument("cell")
     w.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
-    w.add_argument("--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)")
+    w.add_argument(
+        "--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)"
+    )
     w.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
     w.add_argument("--floor-only", action="store_true",
                    help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")

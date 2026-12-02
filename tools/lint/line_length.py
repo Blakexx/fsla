@@ -1,16 +1,14 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PYTHON LINE-LENGTH CHECK (docs/rules/style/python.md): ruff's E501 at the `line-length` of `pyproject.toml`, as a
-ratchet.
+"""THE PYTHON LINE-LENGTH CHECK (docs/rules/style/python.md): ruff's E501 at the `line-length` of `pyproject.toml`, a hard
+lint (`//:line_length`): the tree is at zero, there is no baseline, and a finding exits 1.
 
-    python3 tools/lint/line_length.py                 # the findings, `path:line: message`, for the ratchet
+    python3 tools/lint/line_length.py                 # the findings, `path:line: message`; exit 1 on any
     python3 tools/lint/line_length.py --test-fixtures
 
-`//:ruff` runs the selected rules with E501 ignored (the tree carries lines past the length, so ruff itself would fail on
-them), and this check runs E501 alone: a line past the length that a change ADDS is refused by `//:ratchet_line_length`,
-and the lines the tree carried are its baseline (`tools/lint/baselines/line_length.json`), which only shrinks.
-Docs: docs/guides/tools/lint.md#line-length.
+`//:ruff` runs the selected rules with E501 ignored (so ruff's own gate does not double-report), and this check runs E501
+alone. Docs: docs/guides/tools/lint.md#line-length.
 """
 from __future__ import annotations
 
@@ -53,7 +51,7 @@ def main() -> int:
     for path, line, _ in found:
         print(f"  {path}:{line}: a Python line is longer than {limit} columns (docs/rules/style/python.md)")
     print(f"line_length: {len(found)} finding(s)")
-    return 0
+    return 1 if found else 0
 
 
 if __name__ == "__main__":

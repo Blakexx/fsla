@@ -1,7 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""EVERY OP `csrc/fsla/fsla_api.cpp` IMPLEMENTS IS DEFINED, AND EVERY ONE DEFINED IS IMPLEMENTED: a `m.impl` without its `m.def` is silently
-dropped by the dispatcher (the op then does not exist), a `m.def` without its `m.impl` is an op that cannot run. No GPU: the source is parsed."""
+"""EVERY OP `csrc/fsla/fsla_api.cpp` IMPLEMENTS IS DEFINED, AND EVERY ONE DEFINED IS IMPLEMENTED: a `m.impl` without its
+`m.def` is silently dropped by the dispatcher (the op then does not exist), a `m.def` without its `m.impl` is an op that cannot
+run. No GPU: the source is parsed."""
+
 import re
 from pathlib import Path
 
@@ -24,6 +26,14 @@ def test_every_implemented_op_has_a_definition_and_the_reverse():
 
 def test_the_segment_plan_and_a_steps_bytes_and_policy_register_with_their_schemas():
     text = re.sub(r'"\s*\n\s*"', "", API.read_text())
-    assert '"fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]");' in text
-    assert '"fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]");' in text
-    assert '"fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]");' in text
+    assert (
+        '"fsla_segment_plan(int length, int max_tokens, int max_heads, int batch, int heads, int device) -> int[]");' in text
+    )
+    assert (
+        '"fsla_step_bytes(int[] widths, int[] masked, int[] heads, int value_width, int tokens, int device) -> int[]");'
+        in text
+    )
+    assert (
+        '"fsla_step_policy(int[] widths, int[] masked, int[] heads, int value_width, int limit, int device) -> int[]");'
+        in text
+    )

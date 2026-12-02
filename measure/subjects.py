@@ -35,8 +35,9 @@ class Launch:
     """One thing to time: the zero-argument callable that issues it. `reset`, for a launch that changes what
     its next call reads (a carried state, a decode step), restores ONLY WHAT A CALL CHANGED back to what the first call
     saw -- never a fresh draw, build or allocation of the rest -- and is run untimed between two calls (fsla-devtools'
-    timing session, never before the first), so every call does the same work on the same data at the same addresses. `outside_allocator`, for a launch that holds
-    device memory torch's caching allocator does not see, returns those bytes now."""
+    timing session, never before the first), so every call does the same work on the same data at the same addresses.
+    `outside_allocator`, for a launch that holds device memory torch's caching allocator does not see, returns those bytes
+    now."""
 
     call: Callable[[], object]
     reset: Callable[[], None] | None = None
@@ -150,11 +151,12 @@ def carry(fx) -> Launch:
 
 
 def carry_plan(fx) -> Launch:
-    """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`, docs/specs/kernels/planning-launch.md):
-    the search over the cell's density and the writers' range words over its masks, one cooperative launch, as the carry's call
-    shape hands it -- the batch-heads of each side, the tokens, the state's storage-innermost level (its level order's last) and
-    the arm's channel share (the widest step of 64 to 8 dividing d_v: the host's `prefill_channel_share`, which has no Python
-    face). Each call is the op's, its workspace made zeroed by it; a shape outside the launch's contract is refused by name."""
+    """THE CARRY'S PLANNING LAUNCH on this cell's bundle (`fsla.ops.carry_plan.plan_carry`,
+    docs/specs/kernels/planning-launch.md): the search over the cell's density and the writers' range words over its masks, one
+    cooperative launch, as the carry's call shape hands it -- the batch-heads of each side, the tokens, the state's
+    storage-innermost level (its level order's last) and the arm's channel share (the widest step of 64 to 8 dividing d_v: the
+    host's `prefill_channel_share`, which has no Python face). Each call is the op's, its workspace made zeroed by it; a shape
+    outside the launch's contract is refused by name."""
     from fsla._state import level_order
     from fsla.ops.carry_plan import plan_carry
     from measure.cells import realize
@@ -330,7 +332,8 @@ def _intra_reads(widths, d_v) -> bool:
 
 def applicable(spec) -> list[str]:
     """Which subjects a cell can carry, by the cell's own FACTS: its kind, its backing, and each subject's own
-    condition (its decode steps, its widths). A limit of a kernel is the kernel's to refuse, by name, when it is called: none is restated here."""
+    condition (its decode steps, its widths). A limit of a kernel is the kernel's to refuse, by name, when it is called: none
+    is restated here."""
     out = []
     for name, subject in SUBJECTS.items():
         if subject.kind != spec.kind:

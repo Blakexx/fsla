@@ -38,7 +38,9 @@ def _draw(widths, H, H_w, decayed, seed):
 
 def _run(widths, read, write, v, g_write, state, dials):
     decay = None if dials is None else LeafMassDecay(dials=dials)
-    return naive_fsla(v, read, with_gain(write, g_write), _topology(widths), decay, initial_state=state, output_final_state=True)
+    return naive_fsla(
+        v, read, with_gain(write, g_write), _topology(widths), decay, initial_state=state, output_final_state=True
+    )
 
 
 def _spread(x, g, dim, consecutive=True):

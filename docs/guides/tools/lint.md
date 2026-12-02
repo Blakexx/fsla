@@ -21,7 +21,7 @@ tree carried when it began gating are a baseline that only shrinks.
 | `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (`docs/specs/kernels/carry-execution-tile.md`): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
 | `device_discipline.py` (hard: `//:inline_ptx`, `//:launch_bounds`; ratchets `//:ratchet_index_at_entry`, `_strong_types`, `_named_tiles`, `_warp_primitives`) | the device-code disciplines of [`docs/rules/style/cuda.md`](../../rules/style/cuda.md) and the shared-memory layout rules, over `csrc/fsla`: [below](#device-discipline) |
 | `stray_files.py` (hard: `//:stray_files`) | every tracked file is named by a Bazel target or listed as an exemption ([`docs/rules/structure/layout.md`](../../rules/structure/layout.md)): [below](#stray-files) |
-| `line_length.py` (ratchet `//:ratchet_line_length`) | ruff's E501 at `pyproject.toml`'s `line-length`, which `//:ruff` ignores: [below](#line-length) |
+| `line_length.py` (hard: `//:line_length`) | ruff's E501 at `pyproject.toml`'s `line-length`, which `//:ruff` ignores: [below](#line-length) |
 | `clang-format` (root `.clang-format`) | the formatting floor, including `MaxEmptyLinesToKeep: 1` and `SeparateDefinitionBlocks: Always` — the formatter's half of the readability rule above |
 
 <a id="primitives-census"></a>**`primitives_census.py`** is a graph test over one probe translation unit
@@ -109,7 +109,6 @@ tell a real finding from a false one, so a human decides each, and the decision 
 | `constant_parameters.py` | 134; 63 (2026-09-29) | a ruling per finding: inline the constant, or mark the parameter `reserved:` with its reason. The tests count as callers of the public surface (the names `fsla` exports), and a constructor's parameters are keyed by its class -- keyed `__init__`, they matched no call and every class shared one key, which filed 17 exercised options as dead. Callers outside the tree and positional calls are invisible, so it over-reports |
 | `run_vulture.sh` | 60 | a ruling per finding: delete the dead code, or whitelist a demonstrated dynamic use (name-dispatched methods, fixtures, a library's reads) |
 | `device_discipline.py` | `index_at_entry` 7, `strong_types` 1, `named_tiles` 11, `warp_primitives` 7 (2026-12-02: the carry's sites alone for the warp primitives and the stamp cursor's index reads); `inline_ptx` and `launch_bounds` are hard, at zero | each kernel's conversion to the rules: [the device-discipline lints](#device-discipline) |
-| `line_length.py` | 837 (2026-12-01) | wrapping a line when its commit touches it |
 | `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |
 | `facts_in_template.py` | 38 over 3 rules (2026-11-28) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
 | `r9_enforcement.py` | 0 (2026-11-28) | nothing: no `switch` on a runtime value stands in a device function |
@@ -154,8 +153,7 @@ file under it, so the rule's own Bad (a directory kept by a `.gitkeep`) would pa
 ## The line-length check
 
 `//:ruff` ignores E501 because the tree carries lines past `line-length` (127). `line_length.py` runs E501 alone, and
-`//:ratchet_line_length` refuses a line past the length that a change adds; the lines the tree carried are the baseline, which only
-shrinks (a commit that touches such a line wraps it). Its fixture is `tools/lint/fixtures/line_length_bad.py`
+`//:line_length` refuses any such line (hard: the tree is at zero since 2026-12-02, with no baseline). Its fixture is `tools/lint/fixtures/line_length_bad.py`
 (`//tools/lint:line_length_fixtures`).
 
 <a id="clang-tidy-naming"></a>

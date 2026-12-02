@@ -45,7 +45,10 @@ STAMPED_EDGES = ["CS2R R2, SR_CLOCKLO", "S2UR UR4, SR_GLOBALTIMERLO", "@P0 STG.E
 
 
 def test_the_shipped_build_reads_no_clock_but_the_clock_instruments():
-    assert judged({DECODE: ["IADD3 R1, R1, 0x1, RZ"], CLOCK: ["CS2R R2, SR_CLOCKLO", "S2R R4, SR_GLOBALTIMERLO"]}, stamped=False) == []
+    assert (
+        judged({DECODE: ["IADD3 R1, R1, 0x1, RZ"], CLOCK: ["CS2R R2, SR_CLOCKLO", "S2R R4, SR_GLOBALTIMERLO"]}, stamped=False)
+        == []
+    )
     refused = judged({DECODE: STAMPED_EDGES, CLOCK: ["CS2R R2, SR_CLOCKLO"]}, stamped=False)
     assert len(refused) == 1 and "decode_step_kernel" in refused[0] and "the shipped build" in refused[0]
     assert "SR_CLOCKLO" in refused[0] and "SR_GLOBALTIMERLO" in refused[0]

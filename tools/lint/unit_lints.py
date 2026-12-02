@@ -259,7 +259,9 @@ def database(commands: list[str], anchor: str) -> list[dict]:
             else:
                 out.append(word)
         out = toolchain_flags(absolute(c["toolchain"])) + out
-        entries.append({"directory": checkout, "file": absolute(c["file"]), "arguments": ["clang++", *out, absolute(c["file"])]})
+        entries.append(
+            {"directory": checkout, "file": absolute(c["file"]), "arguments": ["clang++", *out, absolute(c["file"])]}
+        )
     return sorted(entries, key=lambda e: e["file"])
 
 

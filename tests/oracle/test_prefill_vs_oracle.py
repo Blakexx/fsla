@@ -152,7 +152,9 @@ def test_the_intra_term_is_actually_present():
     (or the carry) could not pass. Runs no kernel."""
     routes, values, _masks, _density = operands(by_name("carry-alt-k4-256x256-T1024"))
     read, write = routes.dequantized()
-    num, den, _ = reference.inter_reference(tuple(x.double() for x in read), tuple(x.double() for x in write), values.double(), routes.topology.widths, window_of())
+    num, den, _ = reference.inter_reference(
+        tuple(x.double() for x in read), tuple(x.double() for x in write), values.double(), routes.topology.widths, window_of()
+    )
     want_y, _ = oracle(routes, values)
     with pytest.raises(AssertionError, match="off the oracle"):
         assert_slots_close(num / (den[..., None] + 1e-5), want_y, rule=PREFILL_READOUT, what="inter alone",
@@ -166,5 +168,12 @@ def test_a_prefill_with_a_decay_is_outside_the_contract():
 
     routes, values, _masks, _density = operands(by_name("carry-alt-k4-256x256-T1024"))
     with pytest.raises(RuntimeError, match="outside FSLA's prefill contract"):
-        prefill_descriptor(routes.topology, d_v=values.shape[-1], decay=True, tokens=routes.tokens, batch_heads=routes.batch * routes.heads,
-                           stateful=False, device=routes.device)
+        prefill_descriptor(
+            routes.topology,
+            d_v=values.shape[-1],
+            decay=True,
+            tokens=routes.tokens,
+            batch_heads=routes.batch * routes.heads,
+            stateful=False,
+            device=routes.device,
+        )

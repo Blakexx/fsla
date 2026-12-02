@@ -81,8 +81,13 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
         y, state = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
     assert state is None and tuple(y.shape) == (1, 2 * window_of(), 2, 64)
     _, write = routes.dequantized()
-    ref = naive_fsla(values.double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology,
-                      None)[0]
+    ref = naive_fsla(
+        values.double(),
+        tuple(r.double() for r in routes.dequantized()[0]),
+        tuple(w.double() for w in write),
+        routes.topology,
+        None,
+    )[0]
     assert_slots_close(y.double(), ref, rule=PREFILL_READOUT, what="prefill readout",
                        cell=prefill_readout_cell(routes, values, ref))
 
@@ -108,7 +113,9 @@ def test_segments_carried_through_a_state_are_the_whole_call(splits):
         for start, stop in zip(bounds, bounds[1:]):
             span = slice(start, stop)
             cut_routes, cut_values, cut_masks = _cut(routes, span), values[:, span], _cut_masks(masks, span)
-            y, state = fsla.prefill(cut_routes, cut_values, cut_masks, fsla.density_of_masks(cut_routes, cut_masks), state=state)
+            y, state = fsla.prefill(
+                cut_routes, cut_values, cut_masks, fsla.density_of_masks(cut_routes, cut_masks), state=state
+            )
             parts.append(y)
             stored.append(state.materialize())
     #: each later segment reads every store before it: the stores' roundings add, the state being a sum
@@ -130,8 +137,12 @@ def store_rounding(states) -> torch.Tensor:
 
 #: the policies a call of 2 sequences of 4 heads is cut by: token steps, whole sequences a block, a range of one sequence's
 #: heads a block, and both axes at once
-_POLICIES = [lambda w: fsla.max_tokens(2 * w), lambda w: fsla.SegmentPolicy(max_heads=4), lambda w: fsla.SegmentPolicy(max_heads=3),
-             lambda w: fsla.SegmentPolicy(max_tokens=w, max_heads=1)]
+_POLICIES = [
+    lambda w: fsla.max_tokens(2 * w),
+    lambda w: fsla.SegmentPolicy(max_heads=4),
+    lambda w: fsla.SegmentPolicy(max_heads=3),
+    lambda w: fsla.SegmentPolicy(max_tokens=w, max_heads=1),
+]
 
 
 @pytest.mark.parametrize("policy", _POLICIES)

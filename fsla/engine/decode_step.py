@@ -3,8 +3,8 @@
 """The decode step's one plain function and its fast-fail.
 
 :func:`decode_step` runs the steps below in order: :func:`validate_context`, :func:`prepare` (:func:`descriptor_of`,
-:func:`scratch`, :func:`backing`), :func:`build_launch`, :func:`step`. It has no host participation after a sequence's first step, which is
-what makes it capturable in a CUDA graph (docs/specs/interface/engine.md).
+:func:`scratch`, :func:`backing`), :func:`build_launch`, :func:`step`. It has no host participation after a sequence's first
+step, which is what makes it capturable in a CUDA graph (docs/specs/interface/engine.md).
 """
 from __future__ import annotations
 

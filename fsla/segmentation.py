@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """SEGMENTATION: how a layer cuts a long prefill into steps, each one call of the op, over head blocks and token ranges.
 
-The op runs one segment and knows nothing of segmentation (docs/specs/interface/segments.md). The layer is handed a SEGMENT POLICY,
-the most tokens and the most write heads a step may hold (``None`` on an axis: no limit there), or a SEGMENT HANDLE, a
+The op runs one segment and knows nothing of segmentation (docs/specs/interface/segments.md). The layer is handed a SEGMENT
+POLICY, the most tokens and the most write heads a step may hold (``None`` on an axis: no limit there), or a SEGMENT HANDLE, a
 function from the call's context to one, and the plan of a call is made once, by the planner
-(``csrc/fsla/src/common/plan/segments.h``), from the sequence's length, its batch and write heads, the policy and the
-card's window::
+(``csrc/fsla/src/common/plan/segments.h``), from the sequence's length, its batch and write heads, the policy and the card's
+window::
 
     layer = fsla.FSLA(routing, hidden_size=..., num_heads=..., segments=fsla.SegmentPolicy(max_tokens=8192, max_heads=16))
     layer = fsla.FSLA(routing, hidden_size=..., num_heads=..., segments=fsla.max_memory(1 << 30))
@@ -117,8 +117,11 @@ class SegmentPlan:
 
     def blocks(self) -> list[HeadBlock]:
         """Each head block, batch-major: the sequences first, then a sequence's write heads."""
-        return [HeadBlock(batch=(b, min(b + self.block_sequences, self.batch)), heads=(h, min(h + self.block_heads, self.heads)))
-                for b in range(0, self.batch, self.block_sequences) for h in range(0, self.heads, self.block_heads)]
+        return [
+            HeadBlock(batch=(b, min(b + self.block_sequences, self.batch)), heads=(h, min(h + self.block_heads, self.heads)))
+            for b in range(0, self.batch, self.block_sequences)
+            for h in range(0, self.heads, self.block_heads)
+        ]
 
 
 def segment_plan(length: int, policy: SegmentPolicy, *, batch: int, heads: int, device=None) -> SegmentPlan:
@@ -172,7 +175,9 @@ def step_bytes(context: SegmentContext, tokens: int) -> tuple[int, int]:
     side's rows and scales, the masks, the values)."""
     from fsla.ops._ext import device_index, extension
 
-    workspace, operands = extension().fsla_step_bytes(*_shape(context), _positive("tokens", tokens), device_index(context.device))
+    workspace, operands = extension().fsla_step_bytes(
+        *_shape(context), _positive("tokens", tokens), device_index(context.device)
+    )
     return int(workspace), int(operands)
 
 

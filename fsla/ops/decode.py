@@ -32,7 +32,8 @@ __all__ = ["DecodeScratch", "arms", "fold_levels", "guard_no_grad", "step"]
 
 def arms() -> tuple[tuple[int, int, int], ...]:
     """The decode arms THIS BINARY carries, as ``(d_v, D, group)`` rows: the whole declared matrix (``2 x 4 x 4`` = 32
-    rows) for a full build, the arms a narrowed contract reaches for an iteration build (``docs/guides/building.md#narrowed``)."""
+    rows) for a full build, the arms a narrowed contract reaches for an iteration build
+    (``docs/guides/building.md#narrowed``)."""
     return tuple((int(dv), int(d), int(g)) for dv, d, g in extension().fsla_decode_arms())
 
 
@@ -88,7 +89,9 @@ def guard_no_grad(operands) -> None:
             "class). Use eval mode / torch.no_grad.")
 
 
-def step(launch: DecodeLaunch, *, ctas: int | None = None, eps: float = READOUT_EPS) -> torch.Tensor:  #: reserved: ``ctas`` is a gate's forced CTA count (None is the launch function's own grid), ``eps`` the readout's constant
+def step(  #: reserved: ``ctas`` is a gate's forced CTA count (None: the launch's own grid), ``eps`` the readout's constant
+    launch: DecodeLaunch, *, ctas: int | None = None, eps: float = READOUT_EPS
+) -> torch.Tensor:
     """THE STEP, in ONE launch, in place on ``launch.operands.state_plane``: ``y`` bf16 ``[B, 1, H, d_v]`` over the query
     heads (docs/specs/kernels/decode.md)."""
     op = launch.operands

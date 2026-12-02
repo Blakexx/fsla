@@ -23,7 +23,8 @@ METHOD for `__global__` (heuristic, not a real C++ parser -- see LIMITS below):
      the next `void <name>(` or `<type> <name>(` token to get the function's UNQUALIFIED name, and check the ~15 lines
      above it for a `template <` line -- only templates are in scope (a non-template kernel is either always present or
      is a one-off entry point this check does not classify).
-  2. Read the census's entry functions, run the pinned toolchain's `c++filt` once over the whole batch (`kernels.demangle`), and check whether the demangled
+  2. Read the census's entry functions, run the pinned toolchain's `c++filt` once over the whole batch (`kernels.demangle`),
+  and check whether the demangled
      signature contains `<name>` as a whole identifier (namespace nesting is not reconstructed; a name collision across
      two `fsla::` sub-namespaces would under-report, which is why this is a LINT a reviewer rules on, not a silent
      deletion).

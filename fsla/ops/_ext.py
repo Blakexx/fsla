@@ -110,7 +110,8 @@ def is_available() -> bool:
 def device_index(device) -> int:
     """A CUDA device's index for an entry's device argument: an index as given, else the device's, the current one for
     ``None`` or an unindexed ``cuda``. A device that is not CUDA is refused by the envelope's own clause
-    (:func:`fsla.engine.rules.envelope.envelope`): THE ONE PLACE a non-CUDA call is refused, since every descriptor is made through it."""
+    (:func:`fsla.engine.rules.envelope.envelope`): THE ONE PLACE a non-CUDA call is refused, since every descriptor is made
+    through it."""
     import torch
 
     if isinstance(device, int):
@@ -150,8 +151,10 @@ def not_built(*kernels: str):
     names = " and ".join(kernels)
     raise KernelNotBuilt(
         f"the {names} {'kernel is' if len(kernels) == 1 else 'kernels are'} not built on this line: no hopper schedule of "
-        f"{'it is' if len(kernels) == 1 else 'them is'} written yet, and the ampere family's is the branch `ampere`'s. The op's fp64 definition is "
-        "fsla.ops.naive.naive_fsla.")
+        f"{'it is' if len(kernels) == 1 else 'them is'} written yet, and the ampere family's is the branch `ampere`'s. The "
+        f"op's fp64 definition is "
+        "fsla.ops.naive.naive_fsla."
+    )
 
 
 __all__ = ["KernelNotBuilt", "call_passes", "device_index", "extension", "is_available", "not_built"]

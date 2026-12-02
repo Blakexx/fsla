@@ -1,6 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The engine's value types: the MMA k-quantum and the refusal every no-backward clause raises (docs/specs/interface/engine.md)."""
+"""The engine's value types: the MMA k-quantum and the refusal every no-backward clause raises
+(docs/specs/interface/engine.md)."""
+
 from __future__ import annotations
 
 #: the MMA k-extent, and the page granule. The Python mirror of

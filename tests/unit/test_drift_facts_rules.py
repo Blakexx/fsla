@@ -1,5 +1,5 @@
-"""The three facts-in-the-template rules of tools/lint/facts_in_template.py (docs/rules/kernels/facts-in-template.md), run on their fixtures:
-each fires with its exact text and stays quiet on its exemptions. No GPU."""
+"""The three facts-in-the-template rules of tools/lint/facts_in_template.py (docs/rules/kernels/facts-in-template.md), run on
+their fixtures: each fires with its exact text and stays quiet on its exemptions. No GPU."""
 from __future__ import annotations
 
 import sys

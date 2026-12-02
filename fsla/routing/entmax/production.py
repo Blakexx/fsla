@@ -1,4 +1,5 @@
-"""Production routing factors: the exact sorted alpha=1.5/2.0 solve (the torch lowering) and the autograd scaffolding of its backward.
+"""Production routing factors: the exact sorted alpha=1.5/2.0 solve (the torch lowering) and the autograd scaffolding of its
+backward.
 
 This module is deliberately separate from ``routing.entmax.reference``. The reference is an fp64
 bisection oracle; this module owns the host and fp64 value path, and its analytic fixed-alpha VJP. Its
@@ -43,8 +44,8 @@ def _arena_shape(logits: torch.Tensor) -> tuple[int, int]:
 
 
 def _not_built(kernel: str):
-    """THE REFUSAL BY NAME, the op's own not-built style (:class:`fsla.ops._ext.KernelNotBuilt`): the standalone solve kernels are
-    deleted, the fused producer is the one forward, and a backward is a later design."""
+    """THE REFUSAL BY NAME, the op's own not-built style (:class:`fsla.ops._ext.KernelNotBuilt`): the standalone solve kernels
+    are deleted, the fused producer is the one forward, and a backward is a later design."""
     from fsla.ops._ext import not_built
 
     not_built(kernel)

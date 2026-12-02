@@ -1,7 +1,7 @@
-"""The census on the graph's build (tools/ratify.py's `--graph`): the census record's paths resolve against the runfiles and its
-tools and warpline become this process's; the census reads each architecture's static manifest (warpline's form, written here by
-warpline's own writer), names every kernel the library carries, and names the launch bounds the assembler discarded. No CUDA, no
-GPU."""
+"""The census on the graph's build (tools/ratify.py's `--graph`): the census record's paths resolve against the runfiles and
+its tools and warpline become this process's; the census reads each architecture's static manifest (warpline's form, written
+here by warpline's own writer), names every kernel the library carries, and names the launch bounds the assembler discarded. No
+CUDA, no GPU."""
 from __future__ import annotations
 
 import json
@@ -22,10 +22,23 @@ PARAMETERS = {"archs": "90a", "contract": "full"}
 def manifest(discarded: int = 0, spills: bool = True) -> str:
     """A static manifest of one kernel, as warpline writes one (`manifest.dumps`)."""
     formats = checked.checker().formats
-    kernel = {"instructions": 12, "registers": 40, "stack_bytes": 0, "shared_bytes": 0, "barriers": 0, "tensor_steps": 0,
-              "local_loads": 3, "local_stores": 2, "local_in_loops": 4, **({"spill_stores": 8, "spill_loads": 4} if spills else {})}
-    rules = {"launch_bound_discarded": formats.RuleFindings(discarded, (formats.Finding("k(int *)", discarded, "x"),) if discarded
-                                                            else (), "a bound discarded", "lower it")}
+    kernel = {
+        "instructions": 12,
+        "registers": 40,
+        "stack_bytes": 0,
+        "shared_bytes": 0,
+        "barriers": 0,
+        "tensor_steps": 0,
+        "local_loads": 3,
+        "local_stores": 2,
+        "local_in_loops": 4,
+        **({"spill_stores": 8, "spill_loads": 4} if spills else {}),
+    }
+    rules = {
+        "launch_bound_discarded": formats.RuleFindings(
+            discarded, (formats.Finding("k(int *)", discarded, "x"),) if discarded else (), "a bound discarded", "lower it"
+        )
+    }
     place = formats.Place("k(int *)", True, rules, "_Z1kPi", {"kernel": kernel, "loops_keyed_by": "nesting path", "loops": {}})
     return formats.dumps(formats.Manifest((place,), (), 4))
 

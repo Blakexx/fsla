@@ -7,13 +7,16 @@ handed in), and in it the kernel's launch of the stamped run and of the profiled
 them. No device: the gate reads the record the store holds and never reruns the GPU.
 
 A sample is read by the results store's own reader (`fsla_devtools.results.Store`, newest first): its parts are the row's runs
-(tools/perf_run.py's `sample`), `profiled/launch<i>.run.manifest.json` and `stamped/launch<i>.run.manifest.json`, a launch each,
-in the order the launches ran. A launch is the kernel's where its manifest's kernel place (`places[...]`, `"kernel": true`) is the
-kernel's function (`tools/kernels.py`'s `function_name`); the gate's is its `--ordinal`th among them, in the newest `ok` sample.
+(tools/perf_run.py's `sample`), `profiled/launch<i>.run.manifest.json` and `stamped/launch<i>.run.manifest.json`, a launch
+each, in the order the launches ran. A launch is the kernel's where its manifest's kernel place (`places[...]`, `"kernel":
+true`) is the kernel's function (`tools/kernels.py`'s `function_name`); the gate's is its `--ordinal`th among them, in the
+newest `ok` sample.
 
-    stored_runs.py --record @fsla//measure/floors:<row>.perf_run --kernel <name> [--ordinal N] --files F --stamped OUT --profiled OUT
+    stored_runs.py --record @fsla//measure/floors:<row>.perf_run --kernel <name> [--ordinal N] --files F --stamped OUT
+    --profiled OUT
 
-A record with no sample, a sample with no such launch in either run, or a launch the two runs do not both hold is refused by name.
+A record with no sample, a sample with no such launch in either run, or a launch the two runs do not both hold is refused by
+name.
 """
 from __future__ import annotations
 
@@ -54,17 +57,25 @@ def launch_of(run: Path, kernel: str, ordinal: int) -> Path:
     found = sorted((int(m.group(1)), p) for p in (run.iterdir() if run.is_dir() else []) if (m := _LAUNCH.match(p.name)))
     mine = [p for _, p in found if kernel_of(p) == kernel]
     if len(mine) <= ordinal:
-        raise SystemExit(f"stored runs: {run} holds {len(mine)} launch(es) of {kernel}, not a launch {ordinal}: the row's arm does "
-                         "not launch the kernel (its `perf_run` names another arm), or the run stopped short")
+        raise SystemExit(
+            f"stored runs: {run} holds {len(mine)} launch(es) of {kernel}, not a launch {ordinal}: the row's arm does "
+            "not launch the kernel (its `perf_run` names another arm), or the run stopped short"
+        )
     return mine[ordinal]
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--record", required=True, help="the record's label: the perf-cell row's own, `@fsla//measure/floors:<row>.perf_run`")
+    ap.add_argument(
+        "--record", required=True, help="the record's label: the perf-cell row's own, `@fsla//measure/floors:<row>.perf_run`"
+    )
     ap.add_argument("--kernel", required=True, help="the kernel's function (`tools/kernels.py`'s name)")
-    ap.add_argument("--ordinal", type=int, default=0, help="the kernel's launch among its launches in a call (default the first)")
-    ap.add_argument("--files", required=True, type=Path, help="a file listing the record's files in the pinned data, one a line")
+    ap.add_argument(
+        "--ordinal", type=int, default=0, help="the kernel's launch among its launches in a call (default the first)"
+    )
+    ap.add_argument(
+        "--files", required=True, type=Path, help="a file listing the record's files in the pinned data, one a line"
+    )
     for run in RUNS:
         ap.add_argument(f"--{run}", required=True, type=Path, help=f"where the {run} run's manifest of the launch is written")
     a = ap.parse_args()
@@ -74,9 +85,11 @@ def main() -> int:
     store = Store(a.record, root) if root is not None else None
     held = [s for s in store.samples() if s["ok"]] if store is not None else []
     if not held:
-        raise SystemExit(f"stored runs: the pinned data holds no sample of {a.record} -- its row has not run and been stored "
-                         f"(`bazel build {a.record.removeprefix('@fsla')}.store` on a card, then the data pin moves to the commit "
-                         "that holds it)")
+        raise SystemExit(
+            f"stored runs: the pinned data holds no sample of {a.record} -- its row has not run and been stored "
+            f"(`bazel build {a.record.removeprefix('@fsla')}.store` on a card, then the data pin moves to the commit "
+            "that holds it)"
+        )
     newest = held[0]
     for run in RUNS:
         shutil.copyfile(launch_of(store.parts(newest) / run, a.kernel, a.ordinal), getattr(a, run))
