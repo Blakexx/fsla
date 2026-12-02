@@ -119,7 +119,7 @@ tell a real finding from a false one, so a human decides each, and the decision 
 <a id="device-discipline"></a>
 ## The device-discipline lints
 
-`device_discipline.py <lint>` is six source lints over `csrc/fsla`, each its own ratchet (baseline
+`device_discipline.py <lint>` is six source lints over the device files of `csrc/fsla` (every `.cu` and `.cuh`, and every `.h`, `.hpp` or `.cpp` that uses a host/device macro such as `FSLA_CARRY_FN`: `device_files`, [`structure/layout`](../../rules/structure/layout.md#shared-headers); a host-only `.h` is not read; the fixtures `shared_header.h` and `host_only_header.h` plant one of each), each its own ratchet (baseline
 `tools/lint/baselines/<lint>.json`, target `//:ratchet_<lint>`), with one fixtures target,
 `//tools/lint:device_discipline_fixtures`, whose planted files are `tools/lint/fixtures/device_discipline/<lint>.cuh` (the must-fire case,
 each planted line asserted) and `<lint>_ok.cuh` (the must-not-fire case). Comments and string literals are text. A kernel's
@@ -242,7 +242,7 @@ memory are tiles of `SmemLayout`); 0 of the second (those tiles' counts are expr
 
 Checks of the parts of a rule that its first check did not see, gated by `//:ratchet_gate_gaps` (fixtures `//tools/lint:gate_gaps_fixtures`,
 baseline `tools/lint/baselines/gate_gaps.json`). Each rule has its failing case, planted in the script's self-test, which it must catch and stay
-quiet beside its good case. Each is a heuristic over text and says so in its docstring.
+quiet beside its good case. The rules that read device code (`tile_carved_at_run_time`, `literal_in_comparison`, `table_by_card`) read the same device files (`device_scope`: `device_files` and the planner's headers), and their self-test plants each bad case as a macro-marked `.h` (found) and an unmarked one (not). Each is a heuristic over text and says so in its docstring.
 
 | rule | the rule it enforces | what it refuses | baseline owner |
 |---|---|---|---|

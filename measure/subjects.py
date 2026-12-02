@@ -112,18 +112,41 @@ def bundle_of(spec, drawn, tokens: slice = slice(None)):
 
 def carry(fx) -> Launch:
     """THE CARRY on this cell's bundle (`fsla.ops.carry.carry`, docs/specs/kernels/carry.md): the planning launch and the carry
-    launched dependent on it, from a zero state, its outputs and workspace made zeroed by the op each call; a form the op does not
-    build is refused by name."""
+    launched dependent on it, from the state the cell binds, its outputs and workspace made zeroed by the op each call; a form
+    the op does not build is refused by name.
+
+    A cell that binds a state (`fresh`: empty; `carried`: its drawn entry, `measure.cells.decode.seed`) runs the stateful form
+    on a dense state's plane, read at entry and stored at exit in place, so the launch's reset restores ONLY that plane to the
+    bytes the cell put there; a cell that binds none (`none`) runs the stateless form. The carry's work function prices the
+    same (measure/floors/carry_work.py)."""
+    import fsla
     from fsla.ops.carry import carry as carry_op
     from measure.cells import realize
+    from measure.cells.decode import seed
 
-    routes, values, masks, density = bundle_of(fx["cell"], realize(fx["cell"]))
+    spec = fx["cell"]
+    drawn = realize(spec)
+    routes, values, masks, density = bundle_of(spec, drawn)
+    if spec.state == "none":
 
-    def run():
-        return carry_op(routes, values, masks, density)
+        def run():
+            return carry_op(routes, values, masks, density)
 
-    run()
-    return Launch(call=run)
+        run()
+        return Launch(call=run)
+    state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.shape[-1],
+                             device=values.device)
+    if drawn.entry is not None:
+        seed(state, drawn.entry.to(values.device))
+    plane = state._plane
+    entry = plane.clone()
+
+    def run_stateful():
+        return carry_op(routes, values, masks, density, state_in=plane, state_out=plane)
+
+    run_stateful()
+    plane.copy_(entry)
+    return Launch(call=run_stateful, reset=lambda: plane.copy_(entry))
 
 
 def carry_plan(fx) -> Launch:
@@ -277,7 +300,7 @@ def layer_decode(fx) -> Launch:
 SUBJECTS = {
     #: the stateless prefill as `prefill` runs it: carry, intra, glue and readout
     "prefill": Subject("prefill", "carry", prefill_op, level="op", stamp="csrc_build_stamp"),
-    #: the carry from a zero state: its planning launch and the carry dependent on it
+    #: the carry from the state its cell binds: its planning launch and the carry dependent on it
     "carry": Subject("carry", "carry", carry, level="kernel", stamp="csrc_build_stamp"),
     #: the carry's planning launch: the search and the writers' range words, one cooperative launch
     "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),

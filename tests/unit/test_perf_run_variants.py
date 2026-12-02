@@ -261,7 +261,7 @@ def test_the_inputs_test_names_every_data_file_a_work_function_reads_and_every_r
         text = work.read_text()
         read |= set(re.findall(r'with_name\("([^"]+\.json)"\)', text))
         read |= set(re.findall(r'"budgets" / "([^"]+\.json)"', text))
-    assert read == {"produce.passes.json", "carry_plan.json"}, read
+    assert read == {"produce.passes.json", "carry_plan.json", "decode.json"}, read
     build = (floors / "BUILD.bazel").read_text()
     block = build[build.index("perf_run_inputs_test("):]
     assert all(name in block for name in read | {"_pricing.so"})

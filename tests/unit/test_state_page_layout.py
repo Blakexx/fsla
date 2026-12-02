@@ -51,7 +51,8 @@ def test_the_codecs_layout_is_the_accessors(accessor, dv):
 
 @pytest.mark.parametrize("dv", WIDTHS)
 def test_the_work_functions_byte_map_is_the_accessors(accessor, dv):
-    """The floor prices the bytes the kernel copies and stores: a leaf's window (and lo line), its four stores."""
+    """The floor prices the bytes the kernel copies and stores: a leaf's window (and lo line), its four stores, and the
+    leaves a read atom's chunk touches."""
     want, page = accessor["widths"][str(dv)], work.Page(dv)
     assert (accessor["tail"], accessor["mass_at"], accessor["exp_at"]) == (work.TAIL, work.MASS_AT, work.EXP_AT)
     assert (page.record, page.lo, page.bytes) == (want["record"], want["records"], want["atom"])
@@ -63,6 +64,8 @@ def test_the_work_functions_byte_map_is_the_accessors(accessor, dv):
         assert page.stored(r) == [(leaf["hi"], leaf["hi"] + 2 * dv), (leaf["lo"], leaf["lo"] + dv),
                                   (tail + accessor["exp_at"], tail + accessor["exp_at"] + dv // 32),
                                   (tail + accessor["mass_at"], tail + accessor["mass_at"] + 4)]
+    for c, bits in enumerate(want["chunk_leaves"]):
+        assert sum(1 << r for r in page.chunk_leaves(c)) == bits
 
 
 @pytest.mark.parametrize("dv", WIDTHS)
