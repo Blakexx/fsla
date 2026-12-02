@@ -76,8 +76,9 @@ A STALL CENSUS row names profiler SECTIONS (`perf_run(..., sections = ["SourceCo
 --section NAME`) its profiled run collects beside the floor's metrics: the source page a launch (`profiled/source.<i>.csv`,
 each SASS line's instructions and stall samples by reason) and the warp-state statistics, which say per line what a warp
 waits on. The floor step's metrics are unchanged, and no other row collects a section, so a stored floor sample stays the
-floor's counters alone. The decode step's census rows are `decode_step_stalls` and `decode_step_g4_stalls`, built
-(`bazel build //measure/floors:decode_step_stalls.perf_run`), not stored.
+floor's counters alone. The decode step's census rows are `decode_step_stalls` and `decode_step_g4_stalls`, each stored at its
+own label (`bazel build //measure/floors:decode_step_stalls.perf_run.store`), which no floor gate reads: its stamped run is the
+stamped variant's, each warp's waits and items beside its phases.
 
 EACH TASK IMPORTS ITS OWN LIBRARY: the tree holds the shipped build's `fsla_cu13`, so a task's own library (the stamped variant's,
 a build variant's) is placed first on its import path and `fsla_cu13/__init__.py` orders the package's directories by that path.

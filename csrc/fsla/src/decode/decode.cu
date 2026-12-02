@@ -23,21 +23,40 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the visits a warp's row records, each the visit's three stamps (its prologue, walk and finish
-//: beginning, one entry each); a CTA's later visits (the queue's) are counted past the row and not stored
-inline constexpr std::uint32_t kStampVisits = 16;
-//: and the entries a warp's row holds beyond warpline's head: the launch's two marks (two entries each) and the visits' stamps
-//: (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + 3 * kStampVisits;
+//: FIXED by the stamps, no card's fact: a warp's row records a visit's 25 entries (its three parts' begins, its nine CTA barriers'
+//: waits and its two fences' spans) for `kStampVisits` visits, and `kStampItems` walk items at 6 entries each (the copy's issue,
+//: the ring wait's two edges, the item computed and a take's read); a CTA's later entries are counted past the row, not stored
+inline constexpr std::uint32_t kStampVisits = 4, kStampVisit = 25, kStampItems = 64;
+//: and the entries a warp's row holds beyond warpline's head: the launch's two marks (two entries each), the geometry's span,
+//: the exit's fence and wait, then the visits' and the items' (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + 2 + 4 + kStampVisits * kStampVisit + 6 * kStampItems;
 
 static_assert(static_cast<int>(decode::sites::kPrologue) == kPhaseStage
                   && static_cast<int>(decode::sites::kWalk) == kPhaseWalk
-                  && static_cast<int>(decode::sites::kFinish) == kPhaseFold,
+                  && static_cast<int>(decode::sites::kFinish) == kPhaseFold
+                  && static_cast<int>(decode::sites::kStaged) == kSiteStaged
+                  && static_cast<int>(decode::sites::kListed) == kSiteListed
+                  && static_cast<int>(decode::sites::kTermed) == kSiteTermed
+                  && static_cast<int>(decode::sites::kWalked) == kSiteWalked
+                  && static_cast<int>(decode::sites::kFolded) == kSiteFolded
+                  && static_cast<int>(decode::sites::kJoined) == kSiteJoined
+                  && static_cast<int>(decode::sites::kCounted) == kSiteCounted
+                  && static_cast<int>(decode::sites::kWritten) == kSiteWritten
+                  && static_cast<int>(decode::sites::kTicket) == kSiteTicket
+                  && static_cast<int>(decode::sites::kExit) == kSiteExit
+                  && static_cast<int>(decode::sites::kCopy) == kSiteCopy
+                  && static_cast<int>(decode::sites::kRing) == kSiteRing
+                  && static_cast<int>(decode::sites::kTake) == kSiteTake
+                  && static_cast<int>(decode::sites::kTaken) == kSiteTaken
+                  && static_cast<int>(decode::sites::kConsumed) == kSiteConsumed
+                  && static_cast<int>(decode::sites::kGeometry) == kSiteGeometry
+                  && static_cast<int>(decode::sites::kFence) == kSiteFence,
               "a record names the sites the step's tracer stamps (decode_stamps.cuh)");
 
 #if FSLA_STAMPED
-//: THE VISIT'S STAMPS: the step's tracer in the stamped variant, a stamp where the prologue, the walk and the finish begin (a
-//: region's `kPhaseBegin`, its site the part's `Phase`); the prologue's lists and terms and the finish's join and outputs stamp nothing
+//: THE VISIT'S STAMPS: the step's tracer in the stamped variant -- a part's begin (a region's `kPhaseBegin`, its site the part's
+//: `Phase`: the prologue, the walk and the finish; the prologue's lists and terms and the finish's join and outputs stamp nothing),
+//: a wait's two edges (a CTA barrier's end after warpline's `after_wait`), an issue, a point and a span's edges at their `Site`
 template <std::uint32_t Cap>
 struct VisitStamps {
   warpline::Cursor<Cap>& stamps;
@@ -46,6 +65,27 @@ struct VisitStamps {
     if (part == kPhaseStage || part == kPhaseWalk || part == kPhaseFold)
       stamps.stamp(warpline::id(warpline::kPhaseBegin, static_cast<std::uint32_t>(part)));
   }
+
+  __device__ __forceinline__ void at(std::uint32_t kind, int site) const {
+    stamps.stamp(warpline::id(kind, static_cast<std::uint32_t>(site)));
+  }
+
+  __device__ __forceinline__ void wait(int site) const { at(warpline::kWaitBegin, site); }
+
+  __device__ __forceinline__ void met(int site) const {
+    warpline::after_wait();
+    at(warpline::kWaitEnd, site);
+  }
+
+  __device__ __forceinline__ void waited(int site) const { at(warpline::kWaitEnd, site); }
+
+  __device__ __forceinline__ void issued(int site) const { at(warpline::kIssue, site); }
+
+  __device__ __forceinline__ void mark(int site) const { at(decode::sites::kMark, site); }
+
+  __device__ __forceinline__ void open(int site) const { at(decode::sites::kOpen, site); }
+
+  __device__ __forceinline__ void close(int site) const { at(decode::sites::kClose, site); }
 };
 #endif
 

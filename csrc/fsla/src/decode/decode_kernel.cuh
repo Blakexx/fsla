@@ -39,9 +39,47 @@ enum Phase {
   kPhaseOutputs = 6
 };
 
-//: THE KERNEL'S TRACER: it marks nothing
+//: WHAT A TRACER STAMPS INSIDE A VISIT'S PARTS, a site each past the parts' three: the CTA's barriers (every warp waits);
+//: the walk's ring wait and the copies that release it; the take's read and an item computed; the geometry and the head's
+//: fences, each a span (named in decode_stamps.cuh)
+enum Site {
+  kSiteStaged = 3,
+  kSiteListed = 4,
+  kSiteTermed = 5,
+  kSiteWalked = 6,
+  kSiteFolded = 7,
+  kSiteJoined = 8,
+  kSiteCounted = 9,
+  kSiteWritten = 10,
+  kSiteTicket = 11,
+  kSiteExit = 12,
+  kSiteCopy = 13,
+  kSiteRing = 14,
+  kSiteTake = 15,
+  kSiteTaken = 16,
+  kSiteConsumed = 17,
+  kSiteGeometry = 18,
+  kSiteFence = 19
+};
+
+//: THE KERNEL'S TRACER: it marks nothing (a part's begin `phase`; a wait's begin `wait`, its end after a CTA barrier
+//: `met`, after any other `waited`; an issue `issued`; a point `mark`; a span's two edges `open` and `close`)
 struct NoPhases {
   __device__ __forceinline__ void phase(int) const {}
+
+  __device__ __forceinline__ void wait(int) const {}
+
+  __device__ __forceinline__ void met(int) const {}
+
+  __device__ __forceinline__ void waited(int) const {}
+
+  __device__ __forceinline__ void issued(int) const {}
+
+  __device__ __forceinline__ void mark(int) const {}
+
+  __device__ __forceinline__ void open(int) const {}
+
+  __device__ __forceinline__ void close(int) const {}
 };
 
 //: a slot's kind word: a unit present, written, whole
@@ -794,7 +832,17 @@ struct Step {
   //: ring kRingDepth - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
   //: sync -- no CTA barrier inside it -- see docs/specs/kernels/decode.md
   //: @barrier-free
-  __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
+#if FSLA_STAMPED
+  template <class Tracer>
+  __device__ __forceinline__ void walk(int head, int taken, Sums& acc, const Tracer& tracer) const
+#else
+  __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const
+#endif
+  {
+#if !FSLA_STAMPED
+    //: the shipped walk takes no tracer (a parameter moves its SASS): its stamps are the kernel's no-ops
+    constexpr NoPhases tracer{};
+#endif
     const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * kRingDepth) * kSlot;
 
     //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
@@ -810,7 +858,9 @@ struct Step {
       if (ops::lane_any(next)) {
         if (ops::lane_any(left == 0)) {
           const int block = ctl->block, blocks = ctl->blocks, end = ctl->end[kTerms - 1];
+          tracer.mark(kSiteTake);
           const int t = ops::lane_broadcast(taken, 0);
+          tracer.mark(kSiteTaken);
           const bool whole_block = t < blocks;
           pos = whole_block ? t * block : blocks * (block - 1) + t;
           left = whole_block ? block : 1;
@@ -824,6 +874,7 @@ struct Step {
       }
       if (ops::lane_any(c.valid)) {
         issue(c, slot);
+        tracer.issued(kSiteCopy);
         //: the next item: this position's next leaves, or the next position
         next = !ops::lane_any(!c.whole && c.live != 0u);
       } else {
@@ -834,10 +885,13 @@ struct Step {
       }
       ops::stage_commit();
       if (ops::lane_any(n >= kRingDepth - 1)) {
+        tracer.wait(kSiteRing);
         ops::stage_wait<kRingDepth - 1>();
         __syncwarp();
+        tracer.waited(kSiteRing);
         consume(ring + ci * kSlot, acc);
         __syncwarp();
+        tracer.mark(kSiteConsumed);
       }
       si = si == kRingDepth - 1 ? 0 : si + 1;
       ++n;
@@ -864,7 +918,9 @@ struct Step {
     }
 
     //: every warp's walk is done: the ring tile passes from its slots to the fold rows (the handoff barrier)
+    tracer.wait(kSiteWalked);
     __syncthreads();
+    tracer.met(kSiteWalked);
     //: the fold row: every lane of a channel's lanes stores its sums (the same words), a mass its holder
     const uint32_t fold = fold_tenant();
 #pragma unroll
@@ -878,7 +934,9 @@ struct Step {
       const int g = m * kLanes + j;
       ops::store_shared_f32_if(fold + 4 * ((warp * GROUP + g) * kCols + DV), acc.m[m], g < GROUP);
     }
+    tracer.wait(kSiteFolded);
     __syncthreads();
+    tracer.met(kSiteFolded);
 
     //: the head's first query head, `b H + hw G` (`H = H_w G`)
     const int q0 = head * GROUP;
@@ -923,14 +981,23 @@ struct Step {
 
     //: THE HEAD'S JOIN: every thread's adds fenced, the CTA met, then thread 0 counts the visit done
     tracer.phase(kPhaseJoin);
+    tracer.open(kSiteFence);
     ops::device_fence();
+    tracer.close(kSiteFence);
+    tracer.wait(kSiteJoined);
     __syncthreads();
+    tracer.met(kSiteJoined);
     //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
     int done = 0;
     if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
-    if (!__syncthreads_or(thread == 0 && done == p.visits - 1)) return;
+    tracer.wait(kSiteCounted);
+    const bool last = __syncthreads_or(thread == 0 && done == p.visits - 1);
+    tracer.met(kSiteCounted);
+    if (!last) return;
     tracer.phase(kPhaseOutputs);
+    tracer.open(kSiteFence);
     ops::device_fence();
+    tracer.close(kSiteFence);
     //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
 #pragma unroll 1
     for (int base = 32 * warp; base < kSums; base += kThreads) {
@@ -942,7 +1009,9 @@ struct Step {
       ops::store_global_u16_if(p.y + ((q0 + g) * p.d_v + col),
                                __bfloat16_as_ushort(__float2bfloat16(y)), i < kSums && col < p.d_v);
     }
+    tracer.wait(kSiteWritten);
     __syncthreads();
+    tracer.met(kSiteWritten);
 #pragma unroll
     for (int r = 0; r < kSumTrips; ++r) {
       const int i = thread + r * kThreads;
@@ -963,7 +1032,9 @@ struct Step {
     //: a CTA's first visit is its own index; past one wave of visits the later ones are the cursor's (#queue)
     const int visits = p.bh_w * p.visits;
     const bool queued = p.ctas < visits;
+    tracer.open(kSiteGeometry);
     geometry();
+    tracer.close(kSiteGeometry);
     if (cta >= visits) return;
     int ticket = cta;
 #pragma unroll 1
@@ -976,13 +1047,19 @@ struct Step {
 
       tracer.phase(kPhaseStage);
       stage(b, hw);
+      tracer.wait(kSiteStaged);
       __syncthreads();
+      tracer.met(kSiteStaged);
       tracer.phase(kPhaseLists);
       make_lists();
+      tracer.wait(kSiteListed);
       __syncthreads();
+      tracer.met(kSiteListed);
       tracer.phase(kPhaseTerms);
       make_terms();
+      tracer.wait(kSiteTermed);
       __syncthreads();
+      tracer.met(kSiteTermed);
 
       tracer.phase(kPhaseWalk);
       Sums acc;
@@ -993,7 +1070,11 @@ struct Step {
       }
 #pragma unroll
       for (int m = 0; m < kMasses; ++m) acc.m[m] = 0.0f;
+#if FSLA_STAMPED
+      walk(w, taken, acc, tracer);
+#else
       walk(w, taken, acc);
+#endif
       tracer.phase(kPhaseFold);
       finish(w, acc, tracer);
       if (!queued) break;
@@ -1002,7 +1083,9 @@ struct Step {
             ops::smem_addr(&ctl->ticket),
             static_cast<uint32_t>(p.ctas + ops::atom_global_add_lead(cursor, 1, lane == 0)),
             lane == 0);
+      tracer.wait(kSiteTicket);
       __syncthreads();
+      tracer.met(kSiteTicket);
       //: every thread reads the one ticket: the exit is a vote, so the visit loop's branch is the warp's
       ticket = ctl->ticket;
       if (ops::lane_all(ticket >= visits)) break;
@@ -1010,8 +1093,12 @@ struct Step {
     if (!queued) return;
 
     //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count
+    tracer.open(kSiteFence);
     ops::device_fence();
+    tracer.close(kSiteFence);
+    tracer.wait(kSiteExit);
     __syncthreads();
+    tracer.met(kSiteExit);
     if (thread == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
       cursor[0] = 0;
       cursor[1] = 0;
