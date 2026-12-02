@@ -1,0 +1,6 @@
+{"python": "3.11"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/intra/intra.cu"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/two-contracts.md"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "69b9fda1af73d249", "target": "docs/specs/kernels/intra.md#free-axes"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "f7a033b63ad97911", "target": "fsla/ops/intra.py::intra"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "97b9bef004234e2d", "target": "fsla/ops/prefill.py::readout"}

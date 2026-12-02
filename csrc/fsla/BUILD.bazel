@@ -9,6 +9,7 @@ load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_te
 load(":src/carry/arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
 load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
+load(":src/intra/arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
 
 package(default_visibility = ["//visibility:public"])
@@ -290,6 +291,25 @@ arm_family(
     kernel = DECODE_KERNEL,
     key = DECODE_KEY,
     stamped_declarations = DECODE_STAMPED_DECLARATIONS,
+)
+
+#: THE INTRA'S ARMS, each its own unit (csrc/fsla/src/intra/arms.bzl): the arm header defines the kernel and its launch at the arm's form
+arm_family(
+    name = "intra",
+    arms = INTRA_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = INTRA_DECLARATIONS,
+    domains = INTRA_DOMAINS,
+    includer = "csrc/fsla/src/intra/intra.cu",
+    kernel = INTRA_KERNEL,
+    key = INTRA_KEY,
+    stamped_declarations = INTRA_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "intra/intra_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_INTRA_ARM_DEFINE",
+        "deps": _DEPS,
+    },
 )
 
 cc_library(
