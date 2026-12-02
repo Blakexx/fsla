@@ -10,8 +10,8 @@ struct ArmKey {
 
 template <int INDEX, int... VALUES>
 struct Arm {
-  static constexpr int index = INDEX;
-  static constexpr int size = sizeof...(VALUES);
+  static constexpr int kIndex = INDEX;
+  static constexpr int kSize = sizeof...(VALUES);
   static constexpr int values[sizeof...(VALUES)] = {VALUES...};
 };
 

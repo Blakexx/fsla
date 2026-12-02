@@ -228,15 +228,15 @@ struct Step {
   //: tables (ruling 2026-12-02, "Ring depth is not fixed": the depth scales by card from the descriptor and the args)
   static constexpr int64_t kRingBytes = Smem::template count<Ring> * kSlot;
   static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
-  static constexpr int K = kFit;
-  static_assert(K >= 2, "a ring holds two slots at least");
+  static constexpr int kRingDepth = kFit;
+  static_assert(kRingDepth >= 2, "a ring holds two slots at least");
   //: THE RING TILE'S TWO TENANTS, in turn over its one allocation (`Ring`: what the descriptor's budget leaves after the tables,
   //: fixed at compile time; ruling 2026-12-02, docs/rules/kernels/memory-layout.md#allocation-not-use). The walk's ring slots, a
-  //: warp's `K`, hold it from the visit's first copy to every warp's walk done; the finish's fold rows, `kWarps G kCols` floats,
+  //: warp's `kRingDepth`, hold it from the visit's first copy to every warp's walk done; the finish's fold rows, `kWarps G kCols` floats,
   //: hold it from there until the visit's last read of them. Their handoffs: the slots to the rows, the finish's first
   //: `__syncthreads` (every warp's walk done); the rows written to read, its second; the rows to the next visit's slots, the
   //: CTA's next barrier (the join's, or the ticket's) before any next-visit copy
-  static constexpr int64_t kWalkBytes = static_cast<int64_t>(kWarps) * K * kSlot;
+  static constexpr int64_t kWalkBytes = static_cast<int64_t>(kWarps) * kRingDepth * kSlot;
   static constexpr int64_t kFoldBytes = static_cast<int64_t>(kWarps) * GROUP * kCols * 4;
   static_assert(kWalkBytes <= kRingBytes, "the walk's slots fit the ring tile");
   static_assert(kFoldBytes <= kRingBytes, "the fold's rows fit the ring tile");
@@ -791,11 +791,11 @@ struct Step {
   }
 
   //: THE WALK, a warp's own pipeline: take blocks of positions a block ahead, issue each item's copies into the warp's
-  //: ring K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
+  //: ring kRingDepth - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
   //: sync -- no CTA barrier inside it -- see docs/specs/kernels/decode.md
   //: @barrier-free
   __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
-    const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * K) * kSlot;
+    const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * kRingDepth) * kSlot;
 
     //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
     //: may hold a position, so every take is read before the walk ends (the head's reset follows them all)
@@ -805,7 +805,7 @@ struct Step {
     int si = 0, n = 0, idle = 0;
 #pragma unroll 1
     for (;;) {
-      const int ci = si == K - 1 ? 0 : si + 1;
+      const int ci = si == kRingDepth - 1 ? 0 : si + 1;
       const uint32_t slot = ring + si * kSlot;
       if (ops::lane_any(next)) {
         if (ops::lane_any(left == 0)) {
@@ -833,15 +833,15 @@ struct Step {
         ++idle;
       }
       ops::stage_commit();
-      if (ops::lane_any(n >= K - 1)) {
-        ops::stage_wait<K - 1>();
+      if (ops::lane_any(n >= kRingDepth - 1)) {
+        ops::stage_wait<kRingDepth - 1>();
         __syncwarp();
         consume(ring + ci * kSlot, acc);
         __syncwarp();
       }
-      si = si == K - 1 ? 0 : si + 1;
+      si = si == kRingDepth - 1 ? 0 : si + 1;
       ++n;
-      if (ops::lane_all(idle >= K - 1)) break;
+      if (ops::lane_all(idle >= kRingDepth - 1)) break;
     }
   }
 

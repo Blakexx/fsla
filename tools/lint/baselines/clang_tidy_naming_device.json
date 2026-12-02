@@ -2,57 +2,9 @@
  "lint": "clang_tidy_naming_device",
  "findings": [
   {
-   "path": "csrc/fsla/src/common/arm.cuh",
-   "message": "invalid case style for class constant 'index'",
-   "line_sha256": "90efc168c24387b6",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/arm.cuh",
-   "message": "invalid case style for class constant 'size'",
-   "line_sha256": "147989d1ea8585e5",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/planner.h",
-   "message": "invalid case style for enum constant 'Device'",
-   "line_sha256": "f3176597c5feef21",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/planner.h",
-   "message": "invalid case style for enum constant 'Whole'",
-   "line_sha256": "f3176597c5feef21",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/rules.h",
-   "message": "invalid case style for enum constant 'Maybe'",
-   "line_sha256": "6a47efba2ea5e21b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/rules.h",
-   "message": "invalid case style for enum constant 'No'",
-   "line_sha256": "6a47efba2ea5e21b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/rules.h",
-   "message": "invalid case style for enum constant 'Yes'",
-   "line_sha256": "6a47efba2ea5e21b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'align'",
-   "line_sha256": "f0d2ead88a34f026",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/smem_layout.cuh",
    "message": "invalid case style for class constant 'bytes'",
-   "line_sha256": "9a6406e8871dd044",
+   "line_sha256": "82d398929ffd8b5a",
    "count": 1
   },
   {
@@ -60,155 +12,13 @@
    "message": "invalid case style for class constant 'count'",
    "line_sha256": "f6e24df20d37561c",
    "count": 1
-  },
+  }
+ ],
+ "follows": [
   {
    "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'element'",
-   "line_sha256": "b61c8e81249a96d4",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'extra_bytes'",
-   "line_sha256": "2d7673121cb788f9",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'kept'",
-   "line_sha256": "425c6e86d3909760",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least'",
-   "line_sha256": "435ffd819c28a04f",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least'",
-   "line_sha256": "5fd573da401ad827",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least'",
-   "line_sha256": "62465ca270c000ee",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least'",
-   "line_sha256": "b1f5a439556ceb80",
-   "count": 2
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least'",
-   "line_sha256": "c7cef8d2d007cde4",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'least_bytes'",
-   "line_sha256": "1d406bdc2bf14d54",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'own_bytes'",
-   "line_sha256": "c40aa638d198f4d9",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'reserved_bytes'",
-   "line_sha256": "251183f0e4c484fb",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'reserved_least'",
-   "line_sha256": "2394389c09b63bd7",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'slack'",
-   "line_sha256": "9246f5e08424ea0b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'tile_bytes'",
-   "line_sha256": "3c13f7fb6a39ee35",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'tile_count'",
-   "line_sha256": "a7f24ac1d7780ad6",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'value'",
-   "line_sha256": "a603c4aa8e357bc4",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'value'",
-   "line_sha256": "e58cbf72aceb1f3b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'weight'",
-   "line_sha256": "43a8a5520a6e4119",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'weight'",
-   "line_sha256": "af8024843c7ef12c",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'weight'",
-   "line_sha256": "e1b727055424a905",
-   "count": 3
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'weights'",
-   "line_sha256": "571957a63ac65df8",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for type alias 'tag'",
-   "line_sha256": "fb5257ce98214ad3",
-   "count": 5
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for type alias 'type'",
-   "line_sha256": "dbaeffa4fddb177b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for type alias 'type'",
-   "line_sha256": "e897165c563a7e9a",
-   "count": 5
-  },
-  {
-   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
-   "message": "invalid case style for class constant 'K'",
-   "line_sha256": "02593e3978b9ba57",
+   "from_sha256": "9a6406e8871dd044",
+   "to_sha256": "82d398929ffd8b5a",
    "count": 1
   }
  ]

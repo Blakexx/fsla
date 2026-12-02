@@ -6,7 +6,7 @@ namespace fixture {
 
 void launch(int D, int dv, int warps_per_cta) {
   fsla::arm_switch<FixtureArmSet>(D, dv, warps_per_cta, [&](auto arm) {
-    (void)decltype(arm)::index;
+    (void)decltype(arm)::kIndex;
   });
   if (dv < 1 || D > 4) return;  // an admission range, not a dispatch
 }

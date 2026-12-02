@@ -51,8 +51,23 @@
   },
   {
    "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "weight is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "e1b727055424a905",
+   "message": "kWeight is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
+   "line_sha256": "8c2fba4c45a813a9",
+   "count": 1
+  }
+ ],
+ "rekeys": [
+  {
+   "from": "weight is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
+   "to": "kWeight is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
+   "count": 1
+  }
+ ],
+ "follows": [
+  {
+   "path": "csrc/fsla/src/common/smem_layout.cuh",
+   "from_sha256": "e1b727055424a905",
+   "to_sha256": "8c2fba4c45a813a9",
    "count": 1
   }
  ]
