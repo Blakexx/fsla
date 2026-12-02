@@ -61,7 +61,8 @@ def test_importing_fsla_loads_no_extension_until_a_kernel_is_called():
     from pathlib import Path
 
     probe = ("import sys, fsla; assert not [m for m in sys.modules if m.startswith('fsla_cu13')], 'loaded at import'; "
-             "from fsla.ops import _ext; _ext.is_available(); assert 'fsla_cu13._build_config' in sys.modules")
+             "from fsla.ops import _ext; assert _ext._loaded.cache_info().currsize == 0; _ext.is_available(); "
+             "assert _ext._loaded.cache_info().currsize == 1")
     root = Path(__file__).resolve().parents[2]
     done = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr

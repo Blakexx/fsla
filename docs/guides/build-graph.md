@@ -271,8 +271,7 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   installation and sysroot), never the machine's. `bazel build //:compile_commands` makes the editor's
   compile database (`.bazel/bin/compile_commands.json`, which `.clangd` names) from the same commands, for the first built architecture.
 - THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all four; `bazel/defs.bzl`'s
-  `pytest_tier`; `//tests:cpu` is in the gate, its checker the `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
-  built library copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
+  `pytest_tier`; `//tests:cpu` is in the gate, its checker the `@warpline` module's): each tier a suite of one target a test file (`tests/tier.bzl`), as pytest runs it ([`testing.md`](testing.md#running-it)), over the files the test reads (and the built library where it calls a kernel) copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
   on a card's, each under linux-sandbox in the one image's container: fsla-devtools' README.md#the-one-worker). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
   device tier takes the server's GPU (`resources:gpu:1`), its worker holding the card's GPU lock; it declares its needs (`sm_90a`),

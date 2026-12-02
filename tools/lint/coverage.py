@@ -142,12 +142,12 @@ def findings() -> list[str]:
 
 
 def tier_exists(label: str) -> bool:
-    """`//tests:<name>` names a `pytest_tier(name = "<name>"` of the tests' BUILD.bazel: a tier is a Bazel test, so it has a
-    kill timeout."""
+    """`//tests:<name>` names a tier of the tests' BUILD.bazel: a `test_suite(name = "<name>"` of the per-file tests
+    (`//tests/unit`, `//tests/oracle`, `//tests/integration`: each a Bazel test with a kill timeout) or a `pytest_tier`."""
     found = re.fullmatch(r"//tests:([\w.-]+)", label)
     build = ROOT / "tests" / "BUILD.bazel"
-    return bool(found) and build.is_file() and \
-        re.search(rf'pytest_tier\(\s*name = "{re.escape(found.group(1))}"', build.read_text()) is not None
+    return bool(found) and build.is_file() and bool(
+        re.search(rf'(?:pytest_tier|test_suite)\(\s*name = "{re.escape(found.group(1))}"', build.read_text()))
 
 
 #: THE TEST OBLIGATIONS' KINDS (docs/rules/kernels/testing.md, memory-layout.md, docs/rules/testing/first-run.md): the
@@ -194,8 +194,8 @@ def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -
     if obligation == "first_run":
         if isinstance(value, str) and tier_exists(value):
             return []
-        return [f"{at}: `{name}`'s first run points at {value!r}, which is no test tier (`//tests:<tier>`, a `pytest_tier` of "
-                f"tests/BUILD.bazel, "
+        return [f"{at}: `{name}`'s first run points at {value!r}, which is no test tier (`//tests:<tier>`, a suite of the "
+                f"per-file tests in tests/BUILD.bazel, "
                 f"whose Bazel timeout kills a hang: docs/rules/testing/first-run.md)"]
     if obligation in TEST_KINDS:
         home, carries = TEST_KINDS[obligation]
