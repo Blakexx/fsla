@@ -1,0 +1,11 @@
+"""THE INTERFACE SPECS: the documents the unit tests that hold a design to its text read (the rest are read by the docs checks, `//:docrefs`)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+exports_files(
+    ["op.md"],
+    visibility = ["//tests/unit:__pkg__"],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

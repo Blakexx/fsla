@@ -1,0 +1,50 @@
+"""THE INTEGRATION TESTS, one target a file (tests/tier.bzl): device tests, on the first platform that serves the build's architecture; `//tests:integration` is the suite of them."""
+
+load("//bazel:defs.bzl", "tree_part")
+load("//tests:tier.bzl", "dir_device_test")
+
+package(default_visibility = ["//tests:__pkg__"])
+
+#: every file of the directory: the tests and the modules they share, read by the tests that name them (`tests/unit/test_coverage_gate.py`)
+filegroup(
+    name = "files",
+    srcs = glob(["*.py"]),
+    visibility = ["//tests/unit:__pkg__"],
+)
+
+exports_files(
+    glob(["*.py"]),
+    visibility = ["//visibility:public"],
+)
+
+[dir_device_test(
+    name = name,
+    dir = "integration",
+    timeout = "moderate",
+) for name in [
+    "test_l2_grain_device",
+    "test_layer",
+    "test_layer_segments",
+    "test_poison_guard_vacuity_probe",
+    "test_producer_sweep",
+    "test_production_levels",
+    "test_state_facade",
+    "test_stream_discipline_fixture",
+]]
+
+test_suite(
+    name = "tests",
+    tests = [
+        ":test_l2_grain_device",
+        ":test_layer",
+        ":test_layer_segments",
+        ":test_poison_guard_vacuity_probe",
+        ":test_producer_sweep",
+        ":test_production_levels",
+        ":test_state_facade",
+        ":test_stream_discipline_fixture",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()
