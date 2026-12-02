@@ -11,7 +11,7 @@
 #include "carry_plan/carry_plan.cuh"
 #include "common/arch_runtime.cuh"
 #include "common/select.cuh"
-#include "common/trace.cuh"
+#include "common/stamp_rows.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 #include "plan/levels.h"
@@ -24,14 +24,24 @@ namespace detail {
 //: FIXED by the kernel's compiled forms (carry_read.cuh's `read_role`): the readout's inner and outer level, depth 2's
 constexpr int kDepth = 2;
 
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
+//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4;
+
 //: THE CARRY: the launch's edges (the stamped variant's) around the CTA at depth 2 -- see
 //: docs/specs/kernels/carry.md
 template <class Bt>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
-  trace::edge<warpline::kLaunchBegin>();
+#if FSLA_STAMPED
+  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#endif
   carry_cta<Bt, kDepth>(a);
-  trace::edge<warpline::kLaunchEnd>();
+#if FSLA_STAMPED
+  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
+  stamps.close();
+#endif
 }
 
 }  // namespace detail
@@ -80,7 +90,7 @@ void launch(const entry::CarryArgs& a, dim3 grid, cudaStream_t stream) {
     return true;
   }();
   (void)kReserved;
-  trace::bind(stream, "carry_cta_kernel", grid, entry::kThreads);
+  stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap);
   FSLA_CUDA_CHECK(entry::launch_dependent(kernel, grid, kSmem, stream, true, a));
 }
 

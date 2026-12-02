@@ -316,14 +316,21 @@ _cuda_unit = rule(
           "action whose unread headers leave its cache key.",
 )
 
-def cuda_unit(name, declarations = [], **kwargs):
+def cuda_unit(name, declarations = [], stamped_declarations = None, **kwargs):
     """CUDA units; `declarations` (`declaration`) the
-    findings their kernels keep, which the library's SASS gate holds them to. The output group `sass` is the SASS of each of its units as text, by the
+    findings their kernels keep, which the library's SASS gate holds them to; `stamped_declarations`, where given, the whole list the
+    stamped variant (`--//:stamped`) is held to instead (its stamps change the compiler's code, docs/specs/measurement/stamps.md). The output group `sass` is the SASS of each of its units as text, by the
     graph's own disassembler (`_objs/<name>/<unit>.sass`, every architecture the build carries), which `unit_sass` (bazel/defs.bzl) names by unit.
 
     Each compile declares its size (`compile_size`): its architectures and its torch class, which is whether its deps' include roots
     hold torch's headers."""
-    _cuda_unit(name = name, declarations = [json.encode(d) for d in declarations], exec_properties = _EXEC_PROPERTIES, **kwargs)
+    shipped = [json.encode(d) for d in declarations]
+    if stamped_declarations != None:
+        shipped = select({
+            Label("//:stamped_build"): [json.encode(d) for d in stamped_declarations],
+            "//conditions:default": shipped,
+        })
+    _cuda_unit(name = name, declarations = shipped, exec_properties = _EXEC_PROPERTIES, **kwargs)
 
 
 def _cuda_unit_links_test_impl(ctx):

@@ -14,7 +14,7 @@
 
 #include "common/arch_runtime.cuh"
 #include "common/select.cuh"
-#include "common/trace.cuh"
+#include "common/stamp_rows.cuh"
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
 
@@ -22,13 +22,23 @@ namespace fsla {
 namespace produce {
 namespace detail {
 
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
+//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4;
+
 //: ONE CTA A CALL'S ITEM: the library's CTA at one CTA an SM, its launch's edges stamped behind the compile switch
 template <class Bt, bool LO>
 __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_constant__ Plan p) {
-  trace::edge<warpline::kLaunchBegin>();
+#if FSLA_STAMPED
+  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#endif
   NoTrace tr;
   produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(threadIdx.x), tr);
-  trace::edge<warpline::kLaunchEnd>();
+#if FSLA_STAMPED
+  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
+  stamps.close();
+#endif
 }
 
 //: THE LAUNCH: a CTA an item, one CTA an SM, the ring's stages and their slack reserved
@@ -271,7 +281,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     if constexpr (in_image(kB)) {
       using Bt = ::denseref::arch::BuildTag<kB>;
       auto stream = current_stream();
-      trace::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads);
+      stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads,
+                       detail::kStampCap);
       const cudaError_t launched = with_lo ? launch<Bt, true>(p, static_cast<int>(grid), stream)
                                            : launch<Bt, false>(p, static_cast<int>(grid), stream);
       FSLA_CUDA_CHECK(launched);

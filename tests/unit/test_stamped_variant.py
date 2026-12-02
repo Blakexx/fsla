@@ -65,24 +65,45 @@ def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_e
 
 def test_each_stamped_kernel_is_a_kernel_of_the_source_that_stamps_its_edges():
     """The gate's list is the source's: each name is a kernel `tools/kernels.py` finds, defined in a unit that stamps its launch's
-    edges (`trace::edge<warpline::kLaunchBegin>` and `kLaunchEnd`) and binds its rows before its launch (`trace::bind`)."""
+    edges with warpline's cursor (`mark` of `kLaunchBegin` and `kLaunchEnd`, behind `FSLA_STAMPED`), declares its row's
+    capacity (`kStampCap`) and binds its rows before its launch (`stamp_rows::bind`)."""
     source = {k.name: k for k in kernels.kernels()}
     for name in clock_gate.STAMPED_KERNELS + clock_gate.CLOCK_KERNELS:
         assert name in source, name
     for name in clock_gate.STAMPED_KERNELS:
         text = (ROOT / source[name].path).read_text()
-        assert "trace::edge<warpline::kLaunchBegin>()" in text and "trace::edge<warpline::kLaunchEnd>()" in text, name
+        assert "warpline::id(warpline::kLaunchBegin, 0)" in text and "warpline::id(warpline::kLaunchEnd, 0)" in text, name
+        assert "stamp_rows::warp_cursor<kStampCap>()" in text and "constexpr std::uint32_t kStampCap" in text, name
     units = "".join(p.read_text() for p in (ROOT / "csrc" / "fsla" / "src").rglob("*.cu"))
-    bound = set(re.findall(r'trace::bind\(stream, "(\w+)"', units))
+    bound = set(re.findall(r'stamp_rows::bind\(stream, "(\w+)"', units))
     assert bound == set(clock_gate.STAMPED_KERNELS)
+
+
+def source_path(name: str) -> str:
+    return {k.name: k for k in kernels.kernels()}[name].path
+
+
+def test_a_stamped_launch_sizes_its_rows_from_its_kernels_declared_capacity():
+    """A warp's row is warpline's head and the entries its kernel declares: the recorded call binds exactly its launches' rows, the head
+    the one `common/stamp_rows.cuh` takes (`warpline::kHead`, 16 entries), and each launch line carries the cap its kernel declared."""
+    assert perf_run.ROW_HEAD == 16
+    #: `kernel first blocks warps cap`: 132 CTAs of 8 warps at cap 4, then one CTA of 4 warps at cap 36 (a kernel with regions)
+    listed = [["carry_cta_kernel", "0", "132", "8", "4"], ["decode_step_kernel", str(132 * 8 * 20), "1", "4", "36"]]
+    assert perf_run.entries_for(listed) == 132 * 8 * 20 + 4 * 52
+    assert perf_run.entries_for([]) == 0
+    header = (ROOT / "csrc" / "fsla" / "src" / "common" / "stamp_rows.cuh").read_text()
+    assert "warpline::kHead + cap" in header and "blocks * warps * stride(cap)" in header
 
 
 def test_the_switch_is_the_builds_flag_and_every_unit_compiles_with_it():
     build = (ROOT / "csrc" / "fsla" / "BUILD.bazel").read_text()
     assert '"//:stamped_build": ["FSLA_STAMPED=1"]' in build and '"//conditions:default": ["FSLA_STAMPED=0"]' in build
-    header = (ROOT / "csrc" / "fsla" / "src" / "common" / "trace.cuh").read_text()
-    #: the device half compiles to nothing in the shipped build: every stamp sits under the build's define, no run-time branch
-    assert header.count("#if FSLA_STAMPED") == 3
+    header = (ROOT / "csrc" / "fsla" / "src" / "common" / "stamp_rows.cuh").read_text()
+    #: the device half compiles to nothing in the shipped build: the row base and its binding sit under the build's define, and each
+    #: kernel's stamps under its own, no run-time branch
+    assert header.count("#if FSLA_STAMPED") == 2
+    for name in clock_gate.STAMPED_KERNELS:
+        assert "#if FSLA_STAMPED" in (ROOT / source_path(name)).read_text(), name
 
 
 def test_a_stamped_launch_is_placed_at_the_profiled_launch_of_its_function_and_ordinal():

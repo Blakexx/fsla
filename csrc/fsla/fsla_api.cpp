@@ -19,7 +19,7 @@
 #include "common/l2_grain.cuh"
 #include "common/select.cuh"
 #include "common/torch_seam.cuh"
-#include "common/trace.h"
+#include "common/stamp_rows.cuh"
 #include "plan/prefill_launch.h"
 #include "src/carry/carry.cuh"
 #include "src/carry_plan/carry_plan.cuh"
@@ -43,27 +43,29 @@ std::tuple<int64_t, std::string, int64_t> device_card_op(int64_t device) {
 }
 
 #if FSLA_STAMPED
-//: THE STAMPED VARIANT'S OPS (`common/trace.h`): its rows bound, its launches listed, a launch's record written into the run
-//: -- see docs/specs/measurement/stamps.md
+//: THE STAMPED VARIANT'S OPS (`common/stamp_rows.cuh`): its entries bound, its launches listed, a launch's record written into
+//: the run -- see docs/specs/measurement/stamps.md
 void trace_bind_op(Tensor& rows) {
   STD_TORCH_CHECK(rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
-                      && rows.dim() == 2 && rows.size(1) == 2 * fsla::trace::kCap,
-                  "the stamp rows are a contiguous CUDA int32 [rows, ", 2 * fsla::trace::kCap,
-                  "] tensor, got ", fsla::shape(rows.sizes()));
-  fsla::trace::bind_rows(reinterpret_cast<warpline::Entry*>(rows.mutable_data_ptr()), rows.size(0));
+                      && rows.dim() == 2 && rows.size(1) == 2,
+                  "the stamp entries are a contiguous CUDA int32 [entries, 2] tensor, got ",
+                  fsla::shape(rows.sizes()));
+  fsla::stamp_rows::bind_rows(reinterpret_cast<warpline::Entry*>(rows.mutable_data_ptr()),
+                              rows.size(0));
 }
 
-std::string trace_launches_op() { return fsla::trace::launches(); }
+std::string trace_launches_op() { return fsla::stamp_rows::launches(); }
 
 bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double plain,
                     double recorded) {
   STD_TORCH_CHECK(!rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
-                      && rows.dim() == 2 && rows.size(0) == fsla::trace::bound().capacity
-                      && rows.size(1) == 2 * fsla::trace::kCap,
-                  "the rows are the bound buffer's host copy, int32 [",
-                  fsla::trace::bound().capacity, ", ", 2 * fsla::trace::kCap, "]");
-  return fsla::trace::write_record(reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()),
-                                   launch, name, plain, recorded);
+                      && rows.dim() == 2 && rows.size(0) == fsla::stamp_rows::bound().capacity
+                      && rows.size(1) == 2,
+                  "the entries are the bound buffer's host copy, int32 [",
+                  fsla::stamp_rows::bound().capacity, ", 2]");
+  return fsla::stamp_rows::write_record(
+      reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
+      recorded, [](warpline::host::Record&, const std::string&) {});
 }
 #endif
 
