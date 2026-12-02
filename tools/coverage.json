@@ -9,7 +9,11 @@
   "stamps": "the kernel's coarse marks behind the compile-time switch (docs/specs/measurement/stamps.md): its launch edges (warpline's cursor `mark`, `kLaunchBegin`/`kLaunchEnd`), its declared row (`kStampCap`) and its rows' bind (`stamp_rows::bind`) under `FSLA_STAMPED`, compiled in by the stamped variant alone (`--//:stamped`, `//:library_stamped`, whose clock gate requires both clocks in it: bazel/clock_gate.py's `STAMPED_KERNELS`), none in the shipped build (its clock gate refuses any clock read but the instrument's). A pointer is `//:library_stamped`. Never owed: a kernel lands with it (or exempt with its reason)",
   "runs": "the kernel's PERF-CELL ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): on a central cell, its stamped run (`warpline run --stamps`, the stamped variant, timed beside its plain twin in the same session) and its profiled run (`warpline run --profile`), a run manifest a launch, the static manifests of both variants beside them, its stamped records read by warpline's readers (`path`, `window`, `rates`). A pointer is the row, `//measure/floors:<row>.perf_run`",
   "stored": "the perf-cell row's sample STORED in fsla-results at its producing target's label and held by the pinned data (MODULE.bazel's `environment.data`), the newest of which the kernel's floor gate reads without a device (bazel/floor.bzl's `stored_runs`). A pointer is the record's label, `@fsla//measure/floors:<row>.perf_run`",
-  "floor": "the kernel's floor gate on its perf cell (docs/guides/floors.md, docs/specs/performance/targets.md): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`"
+  "floor": "the kernel's floor gate on its perf cell (docs/guides/floors.md, docs/specs/performance/targets.md): bazel/floor.bzl's `kernel_floor`, its work function priced by warpline's floor at the card's rates, the bound written by the build action (the grid's span at most 1.15x the launch floor and at least it, the kernel present, no phase idling the binding stream, each profiled counter within its band) and judged by warpline over the stamped and profiled run manifests of the newest stored sample of the kernel's perf-cell row (`stored`); a pointer is the gate's test, `//measure/floors:<name>_floor`",
+  "unit": "a unit test of the kernel's components or its planner under tests/unit (docs/rules/kernels/testing.md); a pointer is the test file, or file::test",
+  "integration": "a test of the kernel inside its layer under tests/integration (docs/rules/kernels/testing.md)",
+  "first_run": "the test tier whose Bazel kill timeout bounds the kernel's first device run (docs/rules/testing/first-run.md): `//tests:<tier>`, a `pytest_tier` of tests/BUILD.bazel; owed until the kernel has run on a device",
+  "layout": "the swizzle's round-trip test (docs/rules/kernels/memory-layout.md): its shared-memory tiles written through the writers' layout and read back through the readers', a test whose name says round_trip; exempt for a kernel with no shared-memory tile"
  },
  "kernels": {
   "carry_cta_kernel": {
@@ -25,7 +29,15 @@
    },
    "floor": {
     "owed": "work function written (measure/floors/carry_work.py, the carve's C++ through plan_tool), its gate `//measure/floors:carry_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
-   }
+   },
+   "unit": "tests/unit/test_carry_components_device.py",
+   "integration": {
+    "owed": "no integration test runs the carry beside the intra: the carry and the intra compose in the prefill, whose integration test is T250's"
+   },
+   "first_run": {
+    "owed": "the carry's first pass has not run on a device: `bazel test //tests:oracle --test_filter=test_carry_vs_oracle` is its first run, under the tier's timeout"
+   },
+   "layout": "tests/unit/test_carry_components_device.py::test_the_images_place_is_a_bijection_on_the_boxs_leaves_and_round_trips_both_tilings"
   },
   "carry_plan_kernel": {
    "oracle": "tests/unit/test_carry_plan.py",
@@ -40,6 +52,14 @@
    },
    "floor": {
     "owed": "work function written (measure/floors/carry_plan_work.py: its bytes the carve's and the workspace's C++ through plan_tool, its instructions its budget's lines, tools/budgets/carry_plan.json), its gate `//measure/floors:carry_plan_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry_plan.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+   },
+   "unit": "tests/unit/test_carry_plan.py",
+   "integration": {
+    "owed": "no integration test runs the planning launch in the prefill: T250's composition"
+   },
+   "first_run": "//tests:unit_cuda",
+   "layout": {
+    "owed": "the search table's carve (carry_plan_kernel.cuh `layout_of`) has no round-trip test"
    }
   },
   "csrc_stamp_kernel": {
@@ -65,6 +85,16 @@
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "unit": "tests/unit/test_build_stamp.py",
+   "integration": {
+    "exempt": "a freshness stamp, not a layer op"
+   },
+   "first_run": {
+    "exempt": "one thread writes one constant; its test runs under the unit tier"
+   },
+   "layout": {
+    "exempt": "no shared-memory tile"
    }
   },
   "decode_stamp_kernel": {
@@ -92,6 +122,18 @@
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "unit": {
+    "owed": "no test reads the stamp on a device: the step's tests launch the step"
+   },
+   "integration": {
+    "exempt": "a stamp, read by the step's stamped run"
+   },
+   "first_run": {
+    "exempt": "launched only beside the step"
+   },
+   "layout": {
+    "exempt": "no shared-memory tile"
    }
   },
   "decode_step_kernel": {
@@ -111,6 +153,12 @@
    },
    "floor": {
     "owed": "work function written (measure/floors/decode_step_work.py: the step's HBM bytes from the page's geometry at the cell's L2 fetch grain, in expectation over the cell's draw; its L2 sectors, shared wavefronts and instructions owed with its budget), its gate `//measure/floors:decode_step_floor` manual on its perf cell decode-alt-k4-256x256-carried-h4, reading the newest stored sample of its row `//measure/floors:decode_step.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+   },
+   "unit": "tests/unit/test_decode_seam.py",
+   "integration": "tests/integration/test_state_facade.py",
+   "first_run": "//tests:oracle",
+   "layout": {
+    "owed": "the ring tile's tenants (the walk's slots, the finish's fold rows) have no round-trip test"
    }
   },
   "intra_kernel": {
@@ -128,15 +176,23 @@
    },
    "floor": {
     "owed": "work function written (measure/floors/intra_work.py: its integer and value steps, its HBM and L2 bytes and its adds from the design over the cell), its gate owed: warpline's H100 card holds no row of the integer step (m64n64k32 s32.u8) nor of the value step at N 24, 40, 48 and 56, so the floor cannot price it; the rows are warpline's probe's, then `kernel_floor(intra)` on carry-alt-k4-256x256-T65536 (manual until its row's sample is stored)"
+   },
+   "unit": "tests/unit/test_intra_work.py",
+   "integration": {
+    "owed": "no integration test runs the intra beside the carry: the carry and the intra compose in the prefill, whose integration test is T250's"
+   },
+   "first_run": {
+    "owed": "the intra has not run on a device: `bazel test //tests:oracle --test_filter=test_intra_vs_oracle` is its first run, under the tier's timeout"
+   },
+   "layout": {
+    "owed": "the intra's ring and ones tiles have no round-trip test"
    }
   },
   "produce_kernel": {
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
    "phases": "tests/unit/test_produce_stamps.py::test_the_stamped_kernel_stamps_each_phase_behind_the_switch",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of the producer's launch owed to an H100"
-   },
+   "sanitizer": "produce",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
    "runs": "//measure/floors:produce.perf_run",
@@ -145,6 +201,12 @@
    },
    "floor": {
     "owed": "work function written (measure/floors/produce_work.py: bytes, MMAs, shared loads and the solve's issue from its host model's passes, measure/floors/produce_solve.py), its gate `//measure/floors:produce_floor` manual on its perf cell layer-alt-entmax1.5-256x256-T65536-h4, reading the newest stored sample of its row `//measure/floors:produce.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+   },
+   "unit": "tests/unit/test_produce_solve_device.py",
+   "integration": "tests/integration/test_producer_sweep.py",
+   "first_run": "//tests:oracle",
+   "layout": {
+    "owed": "the producer's ring has no round-trip test"
    }
   },
   "sm_clock_kernel": {
@@ -172,6 +234,18 @@
    },
    "floor": {
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
+   },
+   "unit": {
+    "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"
+   },
+   "integration": {
+    "exempt": "an instrument's clock read, not a layer op"
+   },
+   "first_run": {
+    "exempt": "read by every session's provider before any run"
+   },
+   "layout": {
+    "exempt": "no shared-memory tile"
    }
   }
  }

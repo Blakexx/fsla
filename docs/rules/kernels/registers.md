@@ -3,7 +3,7 @@ id: kernels/registers
 rule: Register-resident state is fragments indexed at compile time, and registers are budgeted per phase.
 applies-to:
   - "csrc/fsla/src/**"
-enforced-by: the library's SASS gate (local memory, a stack frame); review: a nest's body count
+enforced-by: the library's SASS gate (local memory, a stack frame), //:ratchet_gate_gaps (shipped_arm_keeps_local_memory: a declaration of either in a shipped arm); review: a nest's body count
 guide: docs/guides/registers.md
 ---
 ## Good

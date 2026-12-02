@@ -3,6 +3,7 @@ id: measurement/stamps
 spec: A library kernel carries warpline's stamps only in the stamped variant, a build switch; the shipped build has none.
 applies-to:
   - "csrc/fsla/src/common/stamp_rows.cuh"
+  - "csrc/fsla/src/*/*_stamps.cuh"
   - "bazel/clock_gate.py"
 ---
 ## What

@@ -3,6 +3,7 @@ id: kernels/intra
 spec: The intra is the within-window term, its own kernel beside the carry on two streams, in FlashAttention-3's form, adding into the carry's fp32 output plane.
 applies-to:
   - "fsla/ops/intra.py"
+  - "csrc/fsla/src/intra/**"
 ---
 ## What
 

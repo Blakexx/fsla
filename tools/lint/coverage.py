@@ -11,6 +11,12 @@ the gaps nobody declared:
 - a kernel the declaration does not name: a kernel lands declared, never silently uncovered;
 - a pointer to nothing (a deleted test, a renamed sanitizer row, a `file::test` whose test is gone);
 - an obligation left blank, a declared kernel the source no longer defines;
+- an `owed` entry whose artifact exists (a sanitizer row, a budget file, a unit or integration test file of the kernel's
+  family): a stale backlog line, which stands forever unless the gate refuses it;
+- a pointer of the test obligations of docs/rules/kernels/testing.md and memory-layout.md that is not of its kind: a `unit`
+  test outside `tests/unit`, an `integration` test outside `tests/integration`, a `layout` test whose name is no round trip, a
+  `first_run` that is not a test tier of `tests/BUILD.bazel` (whose Bazel timeout is the kill timeout of
+  docs/rules/testing/first-run.md);
 - an `owed` entry of an obligation that admits none (`NEVER_OWED`: the static manifest and the stamps, which a kernel lands
   with), a `stamps` pointer to a kernel the stamped variant's clock gate does not stamp (`STAMPED_KERNELS`), and one it stamps
   that the declaration does not point at.
@@ -126,7 +132,7 @@ def findings() -> list[str]:
             out.append(f"{at}: `{name}` is declared but no source defines it -- stale")
             continue
         for obligation in sorted(obligations):
-            out += _check(name, obligation, entry.get(obligation), at, rows)
+            out += _check(name, obligation, entry.get(obligation), at, rows, source[name].family)
         out += [f"{at}: `{name}` declares `{extra}`, which is not an obligation"
                 for extra in sorted(set(entry) - set(obligations))]
     pointed = {name for name, entry in declared.items() if entry.get("stamps") == STAMPED_VARIANT}
@@ -135,16 +141,69 @@ def findings() -> list[str]:
     return out
 
 
-def _check(name: str, obligation: str, value, at: str, rows) -> list[str]:
-    """The findings of one kernel's one obligation: none when it is owed, exempt, or a pointer that resolves."""
+def tier_exists(label: str) -> bool:
+    """`//tests:<name>` names a `pytest_tier(name = "<name>"` of the tests' BUILD.bazel: a tier is a Bazel test, so it has a
+    kill timeout."""
+    found = re.fullmatch(r"//tests:([\w.-]+)", label)
+    build = ROOT / "tests" / "BUILD.bazel"
+    return bool(found) and build.is_file() and \
+        re.search(rf'pytest_tier\(\s*name = "{re.escape(found.group(1))}"', build.read_text()) is not None
+
+
+#: THE TEST OBLIGATIONS' KINDS (docs/rules/kernels/testing.md, memory-layout.md, docs/rules/testing/first-run.md): the
+#: directory a pointer's
+#: test file lives in (and a name it must carry), so a pointer is a test of the kind it claims
+TEST_KINDS = {"unit": ("tests/unit/", ""), "integration": ("tests/integration/", ""), "layout": ("tests/", "round_trip")}
+
+
+def stale_owed(name: str, obligation: str, family: str, rows=None) -> str | None:
+    """Why an `owed` obligation is stale -- its artifact exists -- or None: a sanitizer row of the kernel's family that
+    launches a real test, its budget file, a unit or integration test file named for its family (a family `common` holds the
+    shared kernels and has none)."""
+    if family == "common":
+        return None
+    if obligation == "sanitizer":
+        for row, (test, present) in (rows or {"sanitizer": sanitizer_rows()})["sanitizer"].items():
+            if row in (family, f"{family}_call") and present and test_node_exists(test):
+                return f"the sanitizer row `{row}` exists and launches {test.split('::')[0]}"
+    if obligation == "budget" and (ROOT / "tools" / "budgets" / f"{family}.json").is_file():
+        return f"tools/budgets/{family}.json exists"
+    #: a family's own kernel (`<family>_kernel`): a family's stamp kernel is not covered by the tests named for the family
+    if obligation in ("unit", "integration") and name == f"{family}_kernel":
+        held = sorted((ROOT / "tests" / obligation).glob(f"test_{family}*.py"))
+        if held:
+            return f"{held[0].relative_to(ROOT)} exists"
+    return None
+
+
+def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -> list[str]:  #: reserved: tests
+    """The findings of one kernel's one obligation: none when it is owed (and not stale), exempt, or a pointer that
+    resolves."""
     if value is None:
         return [f"{at}: `{name}` declares nothing for `{obligation}`"]
+    if isinstance(value, dict) and "owed" in value:
+        why = stale_owed(name, obligation, family, rows)
+        if why:
+            return [f"{at}: `{name}` owes `{obligation}`, but {why}: point at it, or say what it lacks"]
     if isinstance(value, dict) and "owed" in value and obligation in NEVER_OWED:
         return [f"{at}: `{name}` owes `{obligation}`, which a kernel lands with: a pointer, or an exemption with its reason"]
     if isinstance(value, dict) and ("owed" in value or value.get("exempt")):
         return []
     if obligation in SETUP:
         return _setup(name, obligation, value, at, rows)
+    if obligation == "first_run":
+        if isinstance(value, str) and tier_exists(value):
+            return []
+        return [f"{at}: `{name}`'s first run points at {value!r}, which is no test tier (`//tests:<tier>`, a `pytest_tier` of "
+                f"tests/BUILD.bazel, "
+                f"whose Bazel timeout kills a hang: docs/rules/testing/first-run.md)"]
+    if obligation in TEST_KINDS:
+        home, carries = TEST_KINDS[obligation]
+        node = value if isinstance(value, str) else ""
+        if node.startswith(home) and carries in node.partition("::")[2] and test_node_exists(node):
+            return []
+        return [f"{at}: `{name}`'s `{obligation}` points at {value!r}, which is no test of that kind (a `{home}` test"
+                f"{f' named for a {carries}' if carries else ''}, an existing `file::test`)"]
 
     if obligation == "floor":
         #: THE FLOOR OBLIGATION'S POINTER IS THE GATE'S TEST (docs/guides/pipelining.md): `//measure/floors:<name>_floor`, the test
