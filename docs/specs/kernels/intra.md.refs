@@ -10,7 +10,7 @@
 {"pinned_at": "07629f523c26", "reviewed": true, "sha256": "d5d1a697616401eb", "target": "fsla/ops/intra.py::intra"}
 {"pinned_at": "07629f523c26", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "", "target": "fsla/ops/readout.py"}
-{"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "26248c8f78c848b6", "target": "fsla/ops/readout.py::model"}
+{"pinned_at": "d271ee3470a0", "reviewed": true, "sha256": "3a53cef4f894692c", "target": "fsla/ops/readout.py::model"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "d04fa09547d716d7", "target": "measure/floors/prefill_work.py::launches"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "", "target": "measure/floors/readout_work.py"}
 {"pinned_at": "be0957ae151e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_prefill_vs_oracle.py"}
