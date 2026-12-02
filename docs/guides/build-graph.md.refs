@@ -20,7 +20,7 @@
 {"pinned_at": "38cdfee91a25", "reviewed": true, "sha256": "9f4775eaafc4f663", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9e232e881a51d81c", "target": "docs/guides/build-graph.md#declarations"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3db6238cce2f6f69", "target": "docs/guides/build-graph.md#front-door"}
-{"pinned_at": "d1e803ee7a96", "reviewed": true, "sha256": "41d7596619857032", "target": "docs/guides/build-graph.md#gates"}
+{"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}
 {"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "49d115c4ffd1a540", "target": "docs/guides/building.md#compile-ledger"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "bbfe99280ae7a9d8", "target": "docs/guides/building.md#narrowed"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "8a9e8bdc345e366c", "target": "docs/guides/building.md#wheels"}
