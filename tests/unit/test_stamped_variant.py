@@ -164,3 +164,8 @@ def test_a_twin_is_the_two_binaries_medians_of_one_launch():
     assert perf_run.twins(plain, stamped, [("decode_step_kernel", 0)]) == [(20.0, 21.0)]
     with pytest.raises(SystemExit, match="not timed by the shipped build"):
         perf_run.twins({}, stamped, [("decode_step_kernel", 0)])
+
+
+def test_the_resets_copies_and_fills_are_not_timed_launches():
+    assert perf_run.is_kernel(DECODE) and not perf_run.is_kernel("Memcpy DtoD (Device -> Device)")
+    assert not perf_run.is_kernel("Memset (Device)")

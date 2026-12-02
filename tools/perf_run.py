@@ -52,7 +52,7 @@ it -- `cudaProfilerStart` and `cudaProfilerStop` through torch, the device synch
 launches a profiled run captures and no other (docs/run-layer.md of the pinned warpline).
 
 `time`, THE TWIN'S TIMES (`times`): the arm on the cell, launched once, then `--reps` times under torch's profiler, reset
-before each; each kernel's device time by its function's name and its ordinal among that function's launches in a call
+before each (the reset's copies and fills are not kernels and are not timed: `is_kernel`); each kernel's device time by its function's name and its ordinal among that function's launches in a call
 (`tools/kernels.py`'s `function_name`), the median over the calls, in nanoseconds.
 
 `stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows
@@ -314,6 +314,14 @@ def twins(plain: dict, stamped: dict, launched: list[tuple[str, int]]) -> list[t
     return out
 
 
+def is_kernel(name: str) -> bool:
+    """Whether a device event is a KERNEL launch, as a profiled run captures it. The profiler also lists the copies and fills
+    the subject's reset makes before each timed call (`Memcpy DtoD ...`, `Memset ...`: the decode step's `plane.copy_(entry)`
+    restoring the 52 MB plane, ~35 us): they are harness, not the arm's launches, and the stamped and profiled runs never see
+    them, so the twin's times leave them out."""
+    return not name.startswith(("Memcpy", "Memset"))
+
+
 def medians(spans: list[tuple[str, float]], reps: int) -> dict[str, float]:
     """`{<function>#<ordinal>: median ns}` over `reps` calls' kernels in the order they ran (`(name, ns)`): a function that did
     not run the same number of times in each call is refused."""
@@ -551,7 +559,8 @@ def times(built, reps: int, rows=None) -> dict[str, float]:
     with profile(activities=[ProfilerActivity.CUDA]) as prof:
         for _ in range(reps):
             _call(built, rows)
-    ran = sorted((e for e in prof.events() if e.device_type == DeviceType.CUDA), key=lambda e: e.time_range.start)
+    ran = sorted((e for e in prof.events() if e.device_type == DeviceType.CUDA and is_kernel(e.name)),
+                 key=lambda e: e.time_range.start)
     return medians([(e.name, 1000.0 * (e.time_range.end - e.time_range.start)) for e in ran], reps)
 
 
