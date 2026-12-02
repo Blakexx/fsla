@@ -1,4 +1,4 @@
-// THE CARRY -- hand CUDA: a CTA a (box, write head, batch), launched dependent on the planning launch, from a zero state. Design of record:
+// THE CARRY -- hand CUDA: a CTA a (box, write head, batch), launched dependent on the planning launch, its box from the state's plane or a zero state. Design of record:
 // docs/specs/kernels/carry.md. Gate: `tests/oracle/test_carry_vs_oracle.py` (`num` and `den` against the fp64 inter term, the device tier).
 //
 // The op's host half: every operand checked and every form the kernel does not build refused by name before any launch, then the planning launch, the
@@ -22,7 +22,7 @@
 namespace fsla {
 namespace carry {
 
-//: THE CARRY'S ARM SET over the generated selection header: the key `(levels, share, window)` -- see docs/rules/kernels/uniform-switch.md
+//: THE CARRY'S ARM SET over the generated selection header: the key `(levels, share, window, state)` -- see docs/rules/kernels/uniform-switch.md
 FSLA_DEFINE_ARM_SET(CarryArmSet, CARRY);
 
 std::vector<std::vector<int64_t>> fsla_carry_arms() { return CarryArmSet::rows(); }
@@ -60,13 +60,55 @@ void check_scales(const Tensor& scales, std::int64_t B, std::int64_t H, std::int
                   name, " is a contiguous fp32 [B, H, T], its side's heads");
 }
 
+//: THE STATE'S PLANES, each where the call has one: uint8 `[B H_w, N / 16, page bytes]` contiguous at the stored width (d_v to the 32-channel group,
+//: docs/specs/state/format.md), the leaves in the order `order` (the declared levels, outermost first); each declared level's stride in it
+void check_state(entry::CarryArgs& a, const std::vector<int64_t>& widths,
+                 const std::vector<int64_t>& order, const std::optional<Tensor>& state_in,
+                 const std::optional<Tensor>& state_out, std::int64_t heads, std::int64_t d_v,
+                 int device) {
+  const int levels = static_cast<int>(widths.size());
+  STD_TORCH_CHECK(static_cast<int>(order.size()) == levels,
+                  "the carry takes the state's level order, a declared level a place");
+  std::int64_t stride = 1;
+  bool seen[plan::kCarryMaxLevels] = {};
+  for (int k = levels - 1; k >= 0; --k) {
+    const std::int64_t l = order[static_cast<std::size_t>(k)];
+    STD_TORCH_CHECK(l >= 0 && l < levels && !seen[l], "the state's level order is a permutation of the levels");
+    seen[l] = true;
+    a.leaf_stride[l] = static_cast<int>(stride);
+    stride *= widths[static_cast<std::size_t>(l)];
+  }
+  STD_TORCH_CHECK(stride < kRows, "the state's leaves a write head are under 2^32");
+  const std::int64_t dv = (d_v + 31) / 32 * 32, pages = stride / 16;
+  //: the page's bytes: the hi, lo and exponent planes, the mass on a 16-byte boundary (state_page.cuh's `Blocks`)
+  const std::int64_t bytes = ((16 * dv * 3 + 16 * (dv / 32) + 15) / 16 * 16) + 16 * 4;
+  STD_TORCH_CHECK(pages * bytes < kRows, "a write head's pages are under 2^32 bytes");
+  a.state_dv = static_cast<int>(dv);
+  a.state_pages = pages;
+  for (const auto* plane : {&state_in, &state_out}) {
+    if (!plane->has_value()) continue;
+    const Tensor& t = plane->value();
+    check_on(t, Dtype::Byte, device, "the carry's state plane");
+    STD_TORCH_CHECK(t.dim() == 3 && t.size(0) == heads && t.size(1) == pages && t.size(2) == bytes
+                        && t.is_contiguous(),
+                    "the carry's state plane is a contiguous uint8 [B H_w, N / 16, page bytes], got its pages ",
+                    t.dim() == 3 ? t.size(1) : -1, " of ", pages);
+  }
+  STD_TORCH_CHECK(state_in.has_value() == state_out.has_value(),
+                  "the carry's state is read at entry and stored at exit: hand both planes (the same one for an update in place) or neither");
+  a.state_in = state_in.has_value() ? static_cast<const std::uint8_t*>(state_in->data_ptr()) : nullptr;
+  a.state_out = state_out.has_value() ? static_cast<std::uint8_t*>(state_out->data_ptr()) : nullptr;
+}
+
 }  // namespace host
 
 void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
            const std::vector<Tensor>& read_rows, const std::vector<Tensor>& read_scales,
            const std::vector<Tensor>& write_rows, const std::vector<Tensor>& write_scales,
            const std::vector<int64_t>& widths, const Tensor& values, const Tensor& density,
-           int64_t inner, Tensor& workspace, Tensor& num, Tensor& den) {
+           int64_t inner, const std::vector<int64_t>& order,
+           const std::optional<Tensor>& state_in, const std::optional<Tensor>& state_out,
+           Tensor& workspace, Tensor& num, Tensor& den) {
   check_arch_table();
   using namespace host;
   const int levels = static_cast<int>(read_rows.size());
@@ -146,14 +188,16 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   a.slices = launch_of.slices;
   a.levels = levels;
   a.cta_leaves = launch_of.cta_leaves;
+  check_state(a, widths, order, state_in, state_out, B * H_w, d_v, device);
   const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head), static_cast<unsigned>(H_w),
                   static_cast<unsigned>(B));
   //: the call's arm, refused by name where the build carries none
-  arm_switch<CarryArmSet>({{levels, share, window}}, [&](auto built) {
+  const int stateful = a.state_in != nullptr ? 1 : 0;
+  arm_switch<CarryArmSet>({{levels, share, window, stateful}}, [&](auto built) {
     constexpr int kLevels = decltype(built)::values[0], kShare = decltype(built)::values[1],
-                  kWindow = decltype(built)::values[2];
+                  kWindow = decltype(built)::values[2], kState = decltype(built)::values[3];
     const cudaError_t launched =
-        host::launch_arm<kLevels, kShare, kWindow>(card, a, grid, current_stream());
+        host::launch_arm<kLevels, kShare, kWindow, kState>(card, a, grid, current_stream());
     FSLA_CUDA_CHECK(launched);
   });
 }

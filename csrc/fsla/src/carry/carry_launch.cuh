@@ -11,9 +11,9 @@ namespace fsla {
 namespace carry {
 namespace host {
 
-//: THE DEPENDENT LAUNCH of the carry's arm `(LEVELS, SHARE, WINDOW)` on `card` after the planning launch on `stream`: its kernel's shared bytes
+//: THE DEPENDENT LAUNCH of the carry's arm `(LEVELS, SHARE, WINDOW, STATE)` on `card` after the planning launch on `stream`: its kernel's shared bytes
 //: reserved once, the stamped variant's rows bound -- see docs/specs/kernels/carry.md
-template <int LEVELS, int SHARE, int WINDOW>
+template <int LEVELS, int SHARE, int WINDOW, int STATE>
 cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid, cudaStream_t stream);
 
 }  // namespace host

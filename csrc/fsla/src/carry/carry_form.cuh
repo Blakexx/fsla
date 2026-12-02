@@ -83,11 +83,13 @@ constexpr int kLevelCopyBytes = 80;
 //: the log2 of a power of two
 constexpr int log2_of(int x) { return x <= 1 ? 0 : 1 + log2_of(x / 2); }
 
-//: A COMPILED FORM OF THE CARRY: its depth (its levels addressed at compile time), its channel share and its window, the arm's key -- each a form
-//: parameter (docs/specs/kernels/carry.md, docs/specs/kernels/window.md)
-template <int DEPTH, int CHANNELS, int WINDOW>
+//: A COMPILED FORM OF THE CARRY: its depth (its levels addressed at compile time), its channel share, its window and whether it carries a state
+//: (its box loaded at entry and stored at exit; a stateless call runs a form with no state I/O), the arm's key -- each a form parameter
+//: (docs/specs/kernels/carry.md, docs/specs/kernels/window.md, docs/specs/state/format.md)
+template <int DEPTH, int CHANNELS, int WINDOW, int STATE>
 struct Form {
   static constexpr int kDepth = DEPTH, kChannels = CHANNELS, kWindow = WINDOW;
+  static constexpr bool kState = STATE != 0;
   static_assert(kDepth >= 1 && kDepth <= kLevels, "a form's depth is 1 to 4");
   //: a value line and an image row: the share's channels, 2 bytes each
   static constexpr int kLineBytes = 2 * kChannels;
@@ -140,12 +142,15 @@ struct Image {
 };
 
 //: A FOLD'S FACTS, written once before its first publish: a block's place in the image (its first thread's), a lane's (a warp's first 16 lanes'), a
-//: tile's narrow levels' shift at its first block -- see docs/specs/kernels/carry-readout.md
+//: tile's narrow levels' shift at its first block; a block's first row's leaf in the state's order and a row's within a block -- see
+//: docs/specs/kernels/carry-readout.md
 template <class F>
 struct FoldFacts {
   std::uint32_t block_place[F::kFoldBlocks];
   std::uint32_t tile_shift[F::kFoldBlocks];
   std::uint16_t lane_place[4 * kWarpRows];
+  std::uint32_t block_leaf[F::kFoldBlocks];
+  std::uint32_t row_leaf[kStepM];
 };
 
 //: THE SUPPLY'S TABLES and THE FOLDS' FACTS: a word block and a level table a ring, a fold's facts each, in whole 1,024 bytes so the ring

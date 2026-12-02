@@ -77,7 +77,7 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who&
 
 namespace carry_proof {
 //: the design's form, depth 2 at a 64-channel share and a window of 1,024
-using Design = Form<2, 64, 1024>;
+using Design = Form<2, 64, 1024, 0>;
 static_assert(Design::kBoxLeaves == 512 && Design::kFoldBlocks == 4,
               "at 64 channels the box is 512 leaves, four blocks a fold");
 static_assert(kStagedBytes == 288 && kStagedRow == 288,

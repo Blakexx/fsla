@@ -25,8 +25,13 @@ struct CarryArgs {
   const __nv_bfloat16* values;
   const std::uint8_t* rows[plan::kPlanSides][plan::kCarryMaxLevels];
   const float* scales[plan::kPlanSides][plan::kCarryMaxLevels];
-  const __nv_bfloat16* state_in;
-  __nv_bfloat16* state_out;
+  //: the state's planes, `[B H_w, N / 16, page bytes]` (none where the call has none), its stored width and pages a write head, and each declared
+  //: level's stride in its leaf order
+  const std::uint8_t* state_in;
+  std::uint8_t* state_out;
+  int state_dv;
+  std::int64_t state_pages;
+  int leaf_stride[plan::kCarryMaxLevels];
   float* num;
   float* den;
   std::int64_t tokens;

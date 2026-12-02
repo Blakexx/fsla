@@ -9,6 +9,7 @@
 
 #include "carry/carry_entry.cuh"
 #include "carry/carry_form.cuh"
+#include "carry/carry_state.cuh"
 #include "common/structure_switch.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/math.cuh"
@@ -98,16 +99,30 @@ __device__ __forceinline__ FoldLanes<F, kMB> fold_lanes(const Place& p, const Fo
 //: THE FOLD'S FACTS, written once before its first publish: a lane addresses row `lane % 16` of its warp's 16 in a publish, and a place is a
 //: permutation of the leaf's bits, so its block's part (the fold's tile `b / kMB` and its share's block `b % kMB`, the first thread's) and its lane's
 //: (a warp's first 16 lanes') are ORed; a tile's narrow levels' shift (its block's word) -- see docs/specs/kernels/carry-readout.md
+//: a leaf's index in the state's order from its digit `digit(l)` a level: each declared level's digit times its stride
+template <class Digit>
+__device__ __forceinline__ std::uint32_t state_index(const ce::CarryArgs& a, const Digit& digit) {
+  std::uint32_t leaf = 0;
+#pragma unroll
+  for (int l = 0; l < kLevels; ++l) {
+    leaf += l < a.levels ? static_cast<std::uint32_t>(digit(l) * a.leaf_stride[l]) : 0u;
+  }
+  return leaf;
+}
+
 template <class F, int kMB>
-__device__ __forceinline__ void fold_facts(const Place& p, const FoldShare& share,
-                                           ops::SmemAddr facts, int thread) {
+__device__ __forceinline__ void fold_facts(const ce::CarryArgs& a, const Place& p,
+                                           const FoldShare& share, ops::SmemAddr facts, int thread) {
   const int in_group = thread & (kGroup - 1), lane = in_group & 31;
   const int w = in_group / ops::kBallotLanes;
   if (lane < kWarpRows) {
-    ops::store_shared_u16(facts
-                              + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, lane_place)
-                                                           + 2 * (kWarpRows * w + lane)),
-                          static_cast<std::uint16_t>(image_place(p, 0, kWarpRows * w + lane)));
+    const int m = kWarpRows * w + lane;
+    ops::store_shared_u16(
+        facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, lane_place) + 2 * m),
+        static_cast<std::uint16_t>(image_place(p, 0, m)));
+    ops::store_shared_u32(
+        facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, row_leaf) + 4 * m),
+        state_index(a, [&](int l) { return tile_digit(p.fold, m, l); }));
   }
   if (in_group != 0) return;
 #pragma unroll 1
@@ -124,6 +139,12 @@ __device__ __forceinline__ void fold_facts(const Place& p, const FoldShare& shar
         image_place(p, tile, (share.first_block + b % kMB) * kStepM));
     ops::store_shared_u32(
         facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, tile_shift) + 4 * b), shift);
+    const int first = (share.first_block + b % kMB) * kStepM;
+    ops::store_shared_u32(
+        facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, block_leaf) + 4 * b),
+        state_index(a, [&](int l) {
+          return p.first[l] + tile_origin(p.fold, tile, l) + tile_digit(p.fold, first, l);
+        }));
   }
 }
 
@@ -328,9 +349,11 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
   //: the lanes' facts and the fold's from the place first, the state after: the place's registers are free before the accumulators are set
   FoldLanes<F, kMB> f = fold_lanes<F, kMB>(p, share, thread);
   const ops::SmemAddr facts = facts_of<F>(t, fold);
-  fold_facts<F, kMB>(p, share, facts, thread);
+  fold_facts<F, kMB>(a, p, share, facts, thread);
   ops::rendezvous_group(kFoldPlacesId + fold, kGroup);
+  //: THE STATE AT ENTRY: the box's blocks from the state's plane in a form that carries one, else zero (hopper-carry.md#entry-and-exit)
   FoldState<F> s{};
+  if constexpr (F::kState) load_from<F, 0>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, thread);
   hold(s);
 
   int fill = 0;
@@ -366,7 +389,8 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
     }
     hold(s);
   }
-  //: NOT BUILT: the box's state stored at exit (hopper-carry.md#entry-and-exit)
+  //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one
+  if constexpr (F::kState) store_from<F, 0>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB, thread);
 }
 
 //: FIXED by the fold's compiled forms, no card's fact: the share's blocks a tile, one (two folds alternating tiles of one block) or two (a tile of four

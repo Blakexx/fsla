@@ -22,9 +22,9 @@ namespace detail {
 //: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
 inline constexpr std::uint32_t kStampCap = 4;
 
-//: THE CARRY at form `(LEVELS, SHARE, WINDOW)`: its indices read here, the launch's edges (the stamped variant's) around the CTA -- see
+//: THE CARRY at form `(LEVELS, SHARE, WINDOW, STATE)`: its indices read here, the launch's edges (the stamped variant's) around the CTA -- see
 //: docs/specs/kernels/carry.md
-template <class Bt, int LEVELS, int SHARE, int WINDOW>
+template <class Bt, int LEVELS, int SHARE, int WINDOW, int STATE>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
   const ce::Who who{static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
@@ -33,7 +33,7 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
 #endif
-  carry_cta<Bt, Form<LEVELS, SHARE, WINDOW>>(a, who);
+  carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>>(a, who);
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
   stamps.close();
@@ -44,15 +44,16 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
 
 namespace host {
 
-template <int LEVELS, int SHARE, int WINDOW>
+template <int LEVELS, int SHARE, int WINDOW, int STATE>
 cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid, cudaStream_t stream) {
   cudaError_t done = cudaErrorInvalidDeviceFunction;
   build_switch(card, [&](auto b) {
     constexpr ::denseref::arch::Build kB = decltype(b)::build;
     if constexpr (in_image(kB)) {
       using Bt = ::denseref::arch::BuildTag<kB>;
-      const auto kernel = detail::carry_cta_kernel<Bt, LEVELS, SHARE, WINDOW>;
-      constexpr auto kSmem = detail::Layout<Bt, detail::Form<LEVELS, SHARE, WINDOW>>::Smem::bytes;
+      const auto kernel = detail::carry_cta_kernel<Bt, LEVELS, SHARE, WINDOW, STATE>;
+      constexpr auto kSmem =
+          detail::Layout<Bt, detail::Form<LEVELS, SHARE, WINDOW, STATE>>::Smem::bytes;
       static const cudaError_t kReserved = cudaFuncSetAttribute(
           kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, static_cast<int>(kSmem));
       done = kReserved;
@@ -68,6 +69,6 @@ cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid, c
 }  // namespace carry
 }  // namespace fsla
 
-#define FSLA_CARRY_ARM_DEFINE(I, LEVELS, SHARE, WINDOW)                                       \
-  template cudaError_t fsla::carry::host::launch_arm<LEVELS, SHARE, WINDOW>(                  \
+#define FSLA_CARRY_ARM_DEFINE(I, LEVELS, SHARE, WINDOW, STATE)                                \
+  template cudaError_t fsla::carry::host::launch_arm<LEVELS, SHARE, WINDOW, STATE>(           \
       const ::fsla::Card&, const ::fsla::carry::entry::CarryArgs&, dim3, cudaStream_t);
