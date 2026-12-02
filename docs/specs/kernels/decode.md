@@ -23,9 +23,22 @@ so template, launch shape and layout agree): sixteen warps of up to 128 register
 warps, so eight warps hold at least twice the slots a warp sixteen do. A measurement-only switch, `--//:decode_eight_warps` (the gate refuses
 it, a binary's build record names it), builds every arm at eight warps: the 8-against-16-warps comparison at `G` 1 and 4.
 
+### <a id="its-cells"></a>Its cells
+
+The step is measured and priced on DECODE CELLS, a cell kind of their own in fsla-devtools' registry (`decode.json`):
+one step's input -- the token's routing at a stated density on each level-side (`dense`, or `k<n>` live digits), its
+depth, its write heads and the `G` read heads a write head, its value width -- and the state it steps from (`fresh`, the
+empty state, or `carried`, a drawn one). Its work function prices a decode cell (`measure/floors/decode_step_work.py`), its
+timing entries run on every decode cell (`measure/subjects.py`'s `decode_step`, the cell's operands and state built by
+`measure/cells/decode.py`), and its perf-cell row and floor gate are on `decode-alt-k4-256x256-carried-h4`
+(`measure/floors/BUILD.bazel`). A layer cell's decoded token is the layer's (`layer_decode`), not the step's.
+
 ## Why
 
 Blake (2026-11-24): "decode doesn't need it, once again it has its own design"; (2026-11-27) decode takes no mask, its step
-ballots the digits it loads. (2026-12-02) The `G = 8` arm runs 8 warps of 255 registers: the registers a thread are a
-function of the arm, shared by the compiled plan and the matcher's launch arguments so template, launch shape and layout
-agree; 8 against 16 warps, measured at `G` 1 and 4, decides whether every arm moves to 8.
+ballots the digits it loads.
+Blake (2026-12-02): decode gets brand-new cells, a decode cell kind in the shared registry (`G`, depth, `d_v`, the routing
+and density, the state it steps from), so its work function prices it and the bench can time it. (2026-12-02) The `G = 8`
+arm runs 8 warps of 255 registers: the registers a thread are a function of the arm, shared by the compiled plan and the
+matcher's launch arguments so template, launch shape and layout agree; 8 against 16 warps, measured at `G` 1 and 4,
+decides whether every arm moves to 8.

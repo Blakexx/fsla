@@ -15,7 +15,7 @@ CARRY_PLAN_DOMAINS = {"levels": [1, 2, 3, 4]}
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template argument the key's field (`@levels@`) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
 #: (every arm carried once) and every declaration below is stated over
-CARRY_PLAN_KERNEL = "fsla::carry_plan::detail::carry_plan_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)@cc@}>, (int)@levels@>"
+CARRY_PLAN_KERNEL = "fsla::carry_plan::detail::carry_plan_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)@cc@}>, (int)@levels@>"
 
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why): the work function's 64-bit counts (`carry_product`'s
 #: leaves, the binomial's trials), the one text the host's search shares, two at two levels and up to eight at three and four (none at one level); and

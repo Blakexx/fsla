@@ -26,7 +26,7 @@ struct PhaseClock {
     if (lead) {
 #pragma unroll
       for (int ph = 0; ph < kCount; ++ph) acc[ph] = 0;
-      acc[kCount] = denseref::ops::cycles();
+      acc[kCount] = fsla::ops::cycles();
     }
   }
 
@@ -44,7 +44,7 @@ struct PhaseClock {
 
   //: an activity begins on this warp: a stamp when the trace is bound.
   __device__ __forceinline__ void stamp(int ev) {
-    if (lead) record(denseref::ops::cycles(), ev);
+    if (lead) record(fsla::ops::cycles(), ev);
   }
 
   //: the cycles since the last mark go to phase `ph`.
@@ -52,7 +52,7 @@ struct PhaseClock {
   //: `__syncthreads` books the release, not the arrival -- see docs/specs/measurement/stamps.md
   __device__ __forceinline__ void lap(int ph) {
     if constexpr (Gated) {
-      for (int k = denseref::ops::once(on); k > 0; --k) lap_lead(ph);
+      for (int k = fsla::ops::once(on); k > 0; --k) lap_lead(ph);
     } else {
       lap_lead(ph);
     }
@@ -61,7 +61,7 @@ struct PhaseClock {
   __device__ __forceinline__ void lap_lead(int ph) {
     if (lead) {
       const long long mark = acc[Phases];
-      const long long now = denseref::ops::cycles_after(mark);
+      const long long now = fsla::ops::cycles_after(mark);
       acc[ph] += now - mark;
       acc[Phases] = now;
       record(now, ph);

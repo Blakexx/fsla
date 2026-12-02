@@ -7,7 +7,7 @@
 
 #include "common/hardware.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace arch {
 
 // THE COMPILING TARGET; inert in the host pass, which is the hopper's.
@@ -28,4 +28,4 @@ static_assert(traits_of(Build{kArch}).family == Family::kHopper,
 constexpr Caps kCaps = caps_of(kArch);
 
 }  // namespace arch
-}  // namespace denseref
+}  // namespace fsla

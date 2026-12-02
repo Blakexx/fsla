@@ -12,15 +12,15 @@ tree carried when it began gating are a baseline that only shrinks.
 | lint | rule |
 |---|---|
 | `ast_grep_gate.py` + `rules/*.yml` | the standards' shapes an AST can see (§12 fences and collectives, a torch header in a per-arm translation unit, an anonymous-namespace kernel, a width-shaped `if`) |
-| `lint_standards.py` | unroll discipline (§6), the arm-TU torch include, the barrier-free regions (no CTA barrier between a file's `//: @barrier-free` and `//: @barrier-free-end`), the docs a kernel source cites (each exists; a hazard stub's slug is named by the rule it cites) and the docs' layout (docs/ holds README.md, guides/, rules/ and specs/), the flock spelling, the supported matrix, the vendored pin, the comment-density mandate, repository portability |
+| `lint_standards.py` | unroll discipline (§6), the arm-TU torch include, the barrier-free regions (no CTA barrier between a file's `//: @barrier-free` and `//: @barrier-free-end`), the docs a kernel source cites (each exists; a hazard stub's slug is named by the rule it cites) and the docs' layout (docs/ holds README.md, guides/, rules/ and specs/), the flock spelling, the supported matrix, the vendored pin, the C++ standard (`.clang-format`'s `Standard` is the `-std` of `bazel/flags.bzl`), the comment-density mandate, repository portability |
 | `unit_lints.py` + `.clang-tidy`, `clang-tidy-device.yaml` | the pinned clang-tidy (fsla-devtools' `pins/clang_tidy_pin.json`) on every unit the library links, for each built architecture: `.clang-tidy` on the host units (every finding fails), `clang-tidy-device.yaml` on the device units through clang's CUDA front end (dead stores, unused parameters, redundant expressions); and the host units' `-Wall -Wextra -Wunused` front-end compile. A finding in the unit's own package fails, and so does any compiler error -- a unit the compiler cannot parse is a unit no lint read ([below](#unit-lints)) |
 | `unused_instantiations.py` | every `__global__` function template must demangle-match a kernel the library's static manifests name (the census's, `bazel test //csrc/fsla:unused_instantiations`). `__device__` templates are found, counted and explicitly NOT checked: the manifests hold entry functions only, and a wrapped-once helper has no standalone symbol |
 | `run_ruff_e3.sh` | pycodestyle's blank-line family. It keeps its own invocation because ruff preview-gates that family, and turning preview on in `pyproject.toml` would gate every other family's preview rules too |
 | `readability_spacing.py` | a function or kernel body of forty lines or more with ZERO blank lines in it, and a run of blank lines in `csrc` (Python's own two-line convention is ruff's `E303` territory). The rule asks for segmentation and does not say where |
 | `python -m fsla_devtools.mirror --check` | every tracked path is under a `ships` entry of `.github/declarations.json`, so a new file is never left undeclared (the tool is fsla-devtools', linked into the venvs; its README describes the declarations and the tripwire) |
 | `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (`docs/specs/kernels/carry-execution-tile.md`): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
-| `device_discipline.py` (ratchets `//:ratchet_inline_ptx`, `_index_at_entry`, `_launch_bounds`, `_strong_types`, `_named_tiles`, `_warp_primitives`) | the device-code disciplines of [`docs/rules/style/cuda.md`](../../rules/style/cuda.md) and the shared-memory layout rules, over `csrc/fsla`: [below](#device-discipline) |
-| `stray_files.py` (ratchet `//:ratchet_stray_files`) | every tracked file is named by a Bazel target or listed as an exemption ([`docs/rules/structure/layout.md`](../../rules/structure/layout.md)): [below](#stray-files) |
+| `device_discipline.py` (hard: `//:inline_ptx`, `//:launch_bounds`; ratchets `//:ratchet_index_at_entry`, `_strong_types`, `_named_tiles`, `_warp_primitives`) | the device-code disciplines of [`docs/rules/style/cuda.md`](../../rules/style/cuda.md) and the shared-memory layout rules, over `csrc/fsla`: [below](#device-discipline) |
+| `stray_files.py` (hard: `//:stray_files`) | every tracked file is named by a Bazel target or listed as an exemption ([`docs/rules/structure/layout.md`](../../rules/structure/layout.md)): [below](#stray-files) |
 | `line_length.py` (ratchet `//:ratchet_line_length`) | ruff's E501 at `pyproject.toml`'s `line-length`, which `//:ruff` ignores: [below](#line-length) |
 | `clang-format` (root `.clang-format`) | the formatting floor, including `MaxEmptyLinesToKeep: 1` and `SeparateDefinitionBlocks: Always` — the formatter's half of the readability rule above |
 
@@ -108,8 +108,7 @@ tell a real finding from a false one, so a human decides each, and the decision 
 | `work_codes.py` | 558; 75 (2026-11-28) | prose: the test and tool docstrings |
 | `constant_parameters.py` | 134; 63 (2026-09-29) | a ruling per finding: inline the constant, or mark the parameter `reserved:` with its reason. The tests count as callers of the public surface (the names `fsla` exports), and a constructor's parameters are keyed by its class -- keyed `__init__`, they matched no call and every class shared one key, which filed 17 exercised options as dead. Callers outside the tree and positional calls are invisible, so it over-reports |
 | `run_vulture.sh` | 60 | a ruling per finding: delete the dead code, or whitelist a demonstrated dynamic use (name-dispatched methods, fixtures, a library's reads) |
-| `device_discipline.py` | `inline_ptx` 2, `index_at_entry` 47, `launch_bounds` 3, `strong_types` 8, `named_tiles` 24, `warp_primitives` 94 (2026-12-01) | each kernel's conversion to the rules: [the device-discipline lints](#device-discipline) |
-| `stray_files.py` | 1 (2026-12-01) | wiring `tools/budgets/produce.json` into a target that reads it, or listing it as an exemption |
+| `device_discipline.py` | `index_at_entry` 47, `strong_types` 1, `named_tiles` 24, `warp_primitives` 94 (2026-12-01); `inline_ptx` and `launch_bounds` are hard, at zero | each kernel's conversion to the rules: [the device-discipline lints](#device-discipline) |
 | `line_length.py` | 837 (2026-12-01) | wrapping a line when its commit touches it |
 | `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |
 | `facts_in_template.py` | 38 over 3 rules (2026-11-28) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
@@ -136,15 +135,13 @@ conversion to a rule removes its baseline entries in the same commit (`bazel run
 | `named_tiles` | a tile's pointer reinterpreted where `get<Tag>()` takes it; a pointer to a byte tile (`char`, `unsigned char`, `uint8_t`) that is later reinterpreted per role; a byte offset constant `k<Name>At` declared in a kernel's directory (a tile carved at hand offsets) | [`kernels/memory-layout`](../../rules/kernels/memory-layout.md), [`kernels/facts-in-template`](../../rules/kernels/facts-in-template.md) |
 
 The baselines are the 2026-12-01 conformance read's findings, per kernel (the carry's blob and its `k<Name>At` constants, the
-planner's `Part` and the decode ring reinterpreted at `get<Ring>()`, entmax's slot pointer, the inline PTX of produce/solve.cuh and
-plan/carry_work.h, the index reads in the carry's components, the planner's and decode's, the three stamp kernels with
-no `__launch_bounds__`, the atoms' `SmemAddr` alias and byte-count parameters); the kernel tasks that convert them remove them.
+planner's `Part` and the decode ring reinterpreted at `get<Ring>()`, entmax's slot pointer, the index reads in the carry's components, the planner's and decode's, the atoms' `SmemAddr` alias); the kernel tasks that convert them remove them.
 What a text lint cannot see stays review: whether an index is passed in the right form, and whether a tile's one element type is its role's.
 
 <a id="stray-files"></a>
 ## The stray-file check
 
-`stray_files.py` fails (as a ratchet) on a tracked file that no Bazel target names and no exemption lists. A file belongs to a
+`stray_files.py` fails (hard: no baseline, the tree at zero; `tools/budgets/produce.json`, its last finding, is named by `tools/BUILD.bazel`'s `budgets/*.json` glob) on a tracked file that no Bazel target names and no exemption lists. A file belongs to a
 target when the build files' string literals (the package's `BUILD.bazel` and every `.bzl`) hold its path, its label, a directory above it (a
 test tier's `tests/oracle`), or a `glob` pattern that matches it. The exemptions are the script's own `EXEMPT` table, each with its reason
 (the root's configuration, the licenses, the READMEs, `docs/`, the lint fixtures, baselines and ast-grep rules, the git hooks); an

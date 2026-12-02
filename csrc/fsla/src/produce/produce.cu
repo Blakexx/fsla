@@ -308,9 +308,9 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   STD_TORCH_CHECK(grid < (int64_t{1} << 31), "the producer's grid is fewer than 2^31 CTAs");
   const DeviceGuard guard(device);
   build_switch(card_of(device), [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
+    constexpr ::fsla::arch::Build kB = decltype(b)::build;
     if constexpr (in_image(kB)) {
-      using Bt = ::denseref::arch::BuildTag<kB>;
+      using Bt = ::fsla::arch::BuildTag<kB>;
       auto stream = current_stream();
       stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads,
                        detail::kStampCap);

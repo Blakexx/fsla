@@ -103,12 +103,13 @@ def named(calls: list[dict], name: str) -> dict:
 
 #: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are stored by and
 #: the kernel its launches are read of; their runs are owed, so each is manual
-GATES = {"produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
+GATES = {"decode_step": ("decode-alt-k4-256x256-carried-h4", "decode_step", "decode_step_kernel"),
+         "produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
          "carry": ("carry-alt-k4-256x256-T65536", "carry", "carry_cta_kernel"),
          "carry_plan": ("carry-alt-k4-256x256-T65536", "carry_plan", "carry_plan_kernel")}
 #: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (None: the arm's own;
 #: `standard`: warpline's standard counters, a kernel no work function prices yet)
-ROWS = {"decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
+ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
@@ -138,7 +139,7 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
     and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; G 8 is priced; a
     routing of no fixed live digits, a group no arm is built at and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
-    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    g4 = _cell("decode-alt-k4-256x256-q4-carried-h4")
     work = floor.load_work(decode_step_work.work(g4))
     assert [p.key for p in work.phases] == ["visit/phase.prologue", "visit/phase.walk", "visit/phase.finish"]
     walks = {grain: decode_step_work.walk({**g4, "l2_fetch_grain": grain}) for grain in decode_step_work.GRAINS}
@@ -154,12 +155,24 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
         decode_step_work.work({**g4, "l2_fetch_grain": 256})
 
 
+def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(warpline):
+    """The work function prices every decode cell of the registry; a carried state's step moves the bytes a fresh one's
+    does."""
+    _checkers, _declare, floor, _manifest = warpline
+    decodes = [name for name, cell in facts().items() if cell["kind"] == "decode"]
+    assert decodes
+    for name in decodes:
+        floor.load_work(decode_step_work.work(_cell(name)))
+    carried = _cell("decode-alt-k4-256x256-carried-h4")
+    assert decode_step_work.work(carried) == decode_step_work.work({**carried, "state": "fresh"})
+
+
 def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
     """With no digit dropped, one dense level read and written by every party touches every page whole: at the 32-byte
     grain it reads and writes the sectors its pages cover, at either value width."""
     monkeypatch.setattr(decode_step_work, "DROP", 0.0)
     for dv in (32, 64):
-        cell = _cell("carry-alt-k4-256x256-T1024", dv=dv, l2_fetch_grain=32,
+        cell = _cell("decode-dense-16x16", dv=dv, l2_fetch_grain=32,
                      routing={"topology": [256], "write": ["dense"], "read": [["dense"]]})
         page = decode_step_work.Page(dv)
         covered = sum(len(decode_step_work.blocks({0: [(0, page.bytes)]}, base, 32)) for base in page.bases())
@@ -170,7 +183,7 @@ def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
 
 def test_independent_read_heads_read_more_pages_than_a_cohorts():
     """Four read heads drawing their digits on their own read the union of four supports; a cohort's share one."""
-    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    g4 = _cell("decode-alt-k4-256x256-q4-carried-h4")
     assert decode_step_work.walk(g4)[0] > 1.5 * decode_step_work.walk({**g4, "draw": "cohort"})[0]
 
 

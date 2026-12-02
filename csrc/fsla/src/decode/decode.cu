@@ -67,7 +67,7 @@ __global__ __launch_bounds__(DecodePlan<Bt::build, GROUP>::kThreads, 1) void dec
 //: THE STEP'S OWN FOOTPRINT, recompiled with this translation unit, so a test that reads it proves the binary is the
 //: source: its parameters' bytes and its warps at G 1 and at the wide group -- see docs/specs/kernels/decode.md
 template <class Bt>
-__global__ void decode_stamp_kernel(int64_t* out) {
+__global__ __launch_bounds__(1) void decode_stamp_kernel(int64_t* out) {
   *out = static_cast<int64_t>(sizeof(DecodeParams)) * 1000003
          + DecodePlan<Bt::build, 1>::kWarps * 64
          + DecodePlan<Bt::build, plan::kDecodeWideGroup>::kWarps;
@@ -143,9 +143,9 @@ std::vector<std::vector<int64_t>> fsla_decode_arms() { return DecodeArmSet::rows
 int64_t fsla_decode_build_stamp() {
   auto out = empty_cuda({1}, Dtype::Long);
   build_switch(current_card(), [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
+    constexpr ::fsla::arch::Build kB = decltype(b)::build;
     if constexpr (in_image(kB))
-      detail::decode_stamp_kernel<::denseref::arch::BuildTag<kB>>
+      detail::decode_stamp_kernel<::fsla::arch::BuildTag<kB>>
           <<<1, 1, 0, current_stream()>>>(out.mutable_data_ptr<int64_t>());
   });
   FSLA_CUDA_LAUNCH_CHECK();
@@ -160,12 +160,12 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
     constexpr int kDv = decltype(built)::values[0], kLevels = decltype(built)::values[1];
     constexpr int kGroup = decltype(built)::values[2];
     build_switch(card, [&](auto b) {
-      constexpr ::denseref::arch::Build kB = decltype(b)::build;
+      constexpr ::fsla::arch::Build kB = decltype(b)::build;
       if constexpr (in_image(kB)) {
         constexpr int kThreads = DecodePlan<kB, kGroup>::kThreads;
         STD_TORCH_CHECK(launch.args.threads == kThreads, "the descriptor's CTA is ",
                         launch.args.threads, " threads, the step's compiled plan ", kThreads);
-        using Bt = ::denseref::arch::BuildTag<kB>;
+        using Bt = ::fsla::arch::BuildTag<kB>;
         const auto kernel = detail::decode_step_kernel<Bt, kDv, kLevels, kGroup>;
         constexpr auto kSmem = detail::Step<Bt, kDv, kLevels, kGroup>::Smem::bytes;
         //: the rings' bytes past the 48 KB a launch reserves by default: set once an arm

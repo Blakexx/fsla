@@ -2,8 +2,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE DEVICE-CODE DISCIPLINE LINTS (docs/rules/style/cuda.md, docs/rules/kernels/memory-layout.md,
-docs/rules/kernels/facts-in-template.md): five source lints over `csrc/fsla`, each a ratchet (`tools/lint/ratchet.py`,
-docs/rules/linting/ratchets.md) with its own baseline of today's findings, which only shrinks.
+docs/rules/kernels/facts-in-template.md): source lints over `csrc/fsla`. `inline_ptx` and `launch_bounds` are hard (zero
+findings, no baseline, a finding exits 1); the rest are ratchets (`tools/lint/ratchet.py`, docs/rules/linting/ratchets.md)
+with their own baselines of today's findings, which only shrink.
 
     python3 tools/lint/device_discipline.py LINT       # LINT's findings, `path:line: message`, for the ratchet
     python3 tools/lint/device_discipline.py --test-fixtures
@@ -213,6 +214,9 @@ def named_tiles(rel: str, code: str) -> list[tuple[int, str]]:
     return sorted(out)
 
 
+#: the lints at zero on the tree that gate outright, with no baseline: a finding exits 1
+HARD = {"inline_ptx", "launch_bounds"}
+
 LINTS: dict[str, Callable[[str, str], list[tuple[int, str]]]] = {
     "inline_ptx": inline_ptx,
     "index_at_entry": index_at_entry,
@@ -289,7 +293,7 @@ def main() -> int:
     for line in found:
         print(f"  {line}")
     print(f"{sys.argv[1]}: {len(found)} finding(s)")
-    return 0
+    return 1 if found and sys.argv[1] in HARD else 0
 
 
 if __name__ == "__main__":

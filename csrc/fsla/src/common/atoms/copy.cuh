@@ -12,7 +12,7 @@
 
 #include "common/atoms/address.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: Bytes moved by one `stage_tile`.  A FACT OF THE OPERATION, not of the -- see docs/guides/atoms.md
@@ -30,8 +30,9 @@ __device__ __forceinline__ void stage_tile_if(SmemAddr dst, const void* src, boo
 }
 
 //: THE SAME COPY OF A RUN'S FIRST `bytes` (0 to 16), the rest zero-filled. -- see docs/guides/atoms.md
-__device__ __forceinline__ void stage_tile_n(SmemAddr dst, const void* src, uint32_t bytes) {
-  asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(dst), "l"(src), "r"(bytes));
+__device__ __forceinline__ void stage_tile_n(SmemAddr dst, const void* src, ByteCount bytes) {
+  asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;\n" ::"r"(dst), "l"(src),
+               "r"(bytes.value));
 }
 
 //: THE SAME COPY AT A NARROWER QUANTUM. -- see docs/guides/atoms.md
@@ -118,8 +119,8 @@ __device__ __forceinline__ void copy_shared_to_global_16b(void* dst, const void*
 
 //: A RUN OF GLOBAL MEMORY PREFETCHED INTO L2 by one bulk instruction (`cp.async.bulk.prefetch.L2`, sm_90+): `bytes` a multiple of 16 from a 16-byte boundary,
 //: nothing waited for -- see docs/guides/atoms.md
-__device__ __forceinline__ void prefetch_l2(const void* p, uint32_t bytes) {
-  asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes) : "memory");
+__device__ __forceinline__ void prefetch_l2(const void* p, ByteCount bytes) {
+  asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes.value) : "memory");
 }
 
 //: THE TENSOR COPY IN (`cp.async.bulk.tensor`, sm_90): the box at the coordinates of the 2-d (or 3-d) tensor `map`
@@ -144,4 +145,4 @@ __device__ __forceinline__ void stage_box_3d(SmemAddr dst, const void* map, int 
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

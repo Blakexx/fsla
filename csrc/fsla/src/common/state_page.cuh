@@ -54,7 +54,7 @@ __device__ __forceinline__ int mantissa8(const uint4& hi, const uint2& lo, int c
   const uint32_t hb = 4u + 2u * static_cast<uint32_t>(c & 1);
   const uint32_t sel =
       static_cast<uint32_t>(c & 3) | (hb << 4) | ((hb + 1u) << 8) | ((8u | (hb + 1u)) << 12);
-  return static_cast<int>(denseref::ops::prmt(word(lo, c >> 2), word(hi, c >> 1), sel));
+  return static_cast<int>(fsla::ops::prmt(word(lo, c >> 2), word(hi, c >> 1), sel));
 }
 
 //: Channel `c`'s s16 from the hi plane alone.
@@ -65,14 +65,14 @@ __device__ __forceinline__ int hi8(const uint4& hi, int c) {
 
 //: Eight mantissas as their stored hi words: bytes 1-2 of each, two a word.
 __device__ __forceinline__ uint4 pack_hi8(const int (&m)[8]) {
-  using denseref::ops::prmt;
+  using fsla::ops::prmt;
   return make_uint4(prmt(m[0], m[1], 0x6521u), prmt(m[2], m[3], 0x6521u), prmt(m[4], m[5], 0x6521u),
                     prmt(m[6], m[7], 0x6521u));
 }
 
 //: Eight mantissas as their stored lo bytes: byte 0 of each, four a word.
 __device__ __forceinline__ uint2 pack_lo8(const int (&m)[8]) {
-  using denseref::ops::pack_byte4;
+  using fsla::ops::pack_byte4;
   return make_uint2(pack_byte4(m[0], m[1], m[2], m[3], 0x0040u),
                     pack_byte4(m[4], m[5], m[6], m[7], 0x0040u));
 }

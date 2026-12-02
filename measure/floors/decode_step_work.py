@@ -4,10 +4,11 @@
 facts to the step's HBM bytes, from the state page's geometry (csrc/fsla/src/common/state_page.cuh) and the L2 fetch
 grain, at every value width and depth, in expectation over the cell's draw of the token's routing.
 
-THE CELL is a central cell whose routing states each level-side's live digits as a count (`dense` or `k<N>`): ``B``
-sequences, ``H`` write heads of ``G`` read heads each (``group``, 1, 2, 4 or 8), ``dv`` channels, an `iid`
-draw (each party its own digits) or a `cohort` draw (a level's read heads share one digit set), at full support. A STREAM
-is one write head of one sequence.
+THE CELL is a central decode cell (fsla-devtools' `decode.json`, docs/specs/kernels/decode.md#its-cells), or any central
+cell whose routing states each level-side's live digits as a count (`dense` or `k<N>`): ``B`` sequences, ``H`` write heads
+of ``G`` read heads each (``group``, 1, 2, 4 or 8), ``dv`` channels, an `iid` draw (each party its own
+digits) or a `cohort` draw (a level's read heads share one digit set), at full support. A STREAM is one write head of one
+sequence. The state a step steps from moves no byte: a fresh state's pages are read and written as a carried one's.
 
 THE TOUCHED SET is what the step's terms walk (decode_kernel.cuh `kind_of`): the write side's leaves and every leaf a read
 head reads that the write side does not. A leaf's PAGE is its atom of 16 leaves along the state's innermost level

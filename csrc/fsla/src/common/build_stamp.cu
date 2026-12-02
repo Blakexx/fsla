@@ -11,7 +11,9 @@ namespace fsla {
 
 namespace stampdet {
 
-__global__ void csrc_stamp_kernel(int64_t* out) { *out = (int64_t)FSLA_CSRC_STAMP; }
+__global__ __launch_bounds__(1) void csrc_stamp_kernel(int64_t* out) {
+  *out = (int64_t)FSLA_CSRC_STAMP;
+}
 
 }  // namespace stampdet
 

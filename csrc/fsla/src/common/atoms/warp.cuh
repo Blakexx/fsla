@@ -9,7 +9,7 @@
 
 #include "common/arch_caps.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: THE n-TH SET BIT of a word (n from 0), branch free -- see docs/guides/atoms.md
@@ -102,4 +102,4 @@ __device__ __forceinline__ int lane_broadcast(int x, int src) {
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

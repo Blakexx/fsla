@@ -3,8 +3,9 @@
 """FSLA'S RUNNER: this tree's bench subjects as timed arms, built on central cells for the timing system, and the
 executors its timing entries name (`timed`, `read_clock`; `measure/BUILD.bazel`).
 
-`arms(cell)` takes a central carry cell (a routing, a draw and the state it binds) or a central layer cell (an input,
-and the routing and gain its layer is built with) and returns a builder for every arm this checkout runs on it, or
+`arms(cell)` takes a central carry cell (a routing, a draw and the state it binds), a central layer cell (an input, and
+the routing and gain its layer is built with) or a central decode cell (one step's routing at a stated density, its
+values and the state it steps from) and returns a builder for every arm this checkout runs on it, or
 refuses the cell by raising, always by a FACT of the cell or the binary and never by the cell's name:
 - any cell, when the binary is an iteration build (its build record's `iteration` mark: a narrowed `--//:contract`, or architectures
   other than the built set), or lacks an arm its tree declares (`arms.bzl`, as the graph generated its table): a narrowed binary
@@ -64,8 +65,8 @@ def arms(data, stamped: bool = False, decode_eight_warps: bool = False) -> dict:
 
     _refuse_an_iteration_binary(stamped, decode_eight_warps)
     _refuse_a_partial_binary()
-    if data.kind not in ("carry", "layer"):
-        raise TypeError(f"fsla's runner takes a central carry cell or layer cell, got a {data.kind} cell")
+    if data.kind not in ("carry", "layer", "decode"):
+        raise TypeError(f"fsla's runner takes a central carry, layer or decode cell, got a {data.kind} cell")
     out = {}
     for subject in SUBJECTS.values():
         if subject.name in applicable(data) and _kernel_carried(subject.name, data):
@@ -178,7 +179,7 @@ def _build(name: str, spec):
     stamp = getattr(extension(), subject.stamp, None)
     if stamp is None:
         raise RuntimeError(f"this binary carries no {subject.stamp} entry, so it cannot state that it has {name}'s family")
-    fx = {"cell": spec} if spec.kind == "carry" else _layer_fixture(spec)
+    fx = _layer_fixture(spec) if spec.kind == "layer" else {"cell": spec}
     launch = subject.build(fx)
     BUILD_CONFIG = _build_config()
     props = torch.cuda.get_device_properties(0)
