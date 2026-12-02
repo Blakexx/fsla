@@ -30,6 +30,15 @@ __device__ __forceinline__ SmemAddr smem_addr(const void* p) {
   return static_cast<SmemAddr>(__cvta_generic_to_shared(p));
 }
 
+//: A SHARED ADDRESS ORDERED AFTER A HELD VALUE, `at` formed from `held` (a data dependency) -- see docs/guides/atoms.md
+__device__ __forceinline__ SmemAddr after(SmemAddr at, float held) {
+  SmemAddr out;
+  asm("{ .reg .f32 d; .reg .s32 z; sub.f32 d, %2, %2; cvt.rzi.s32.f32 z, d; add.u32 %0, %1, z; }"
+      : "=r"(out)
+      : "r"(at), "f"(held));
+  return out;
+}
+
 //: A GATHERED ROW'S ADDRESS: a base formed once, displaced by a 32-bit BYTE -- see docs/guides/atoms.md
 __device__ __forceinline__ const void* gather_ptr(const void* base, uint32_t off) {
   const void* p;

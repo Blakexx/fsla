@@ -56,8 +56,10 @@ __device__ __forceinline__ std::uint32_t state_leaf(ops::SmemAddr facts, int b, 
 template <class F, int kB, bool kDen, class State>
 __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, const void* plane,
                                           ops::SmemAddr facts, int blocks, int slice, int thread) {
+  //: a share's channel groups, and a group's 8-channel columns (`j`, a thread's pair of each)
+  constexpr int kGroups = F::kChannels / static_cast<int>(kChannelGroup), kGroupColumns = 4;
   if constexpr (kB < F::kFoldBlocks) {
-    constexpr int kColumnGroups = F::kChannels / 8, kAccumulators = F::kBlockAccumulators;
+    constexpr int kAccumulators = F::kBlockAccumulators;
     const bool live = kB < blocks;
     const state_page::Geometry g = page_planes(a.state_dv);
     const auto t = static_cast<std::uint32_t>(thread & 3),
@@ -68,22 +70,31 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
       const std::uint8_t* const page = page_in(plane, leaf, g);
+      //: the row's three bases, the thread's first pair's: a column group's hi word, lo pair and channel group's exponent are compile-time
+      //: offsets from them, so a row's loads take three addresses, not one a load
+      const std::uint8_t* const hi_at = page + (g.hi(row) + 2 * (first + 2 * t));
+      const std::uint8_t* const lo_at = page + (g.lo(row) + first + 2 * t);
+      const std::uint8_t* const exp_at =
+          page + (g.tail(row) + state_page::kExpAt + first / kChannelGroup);
 #pragma unroll
-      for (int j = 0; j < kColumnGroups; ++j) {
-        const std::uint32_t c = first + static_cast<std::uint32_t>(8 * j) + 2 * t;
-        const bool in = live && (kDen || first + static_cast<std::uint32_t>(8 * j) < dv);
-        const std::uint32_t hi =
-            in ? *reinterpret_cast<const std::uint32_t*>(page + g.hi(row) + 2 * c) : 0u;
-        const std::uint32_t lo =
-            in ? *reinterpret_cast<const std::uint16_t*>(page + g.lo(row) + c) : 0u;
-        const int e = in ? static_cast<std::int8_t>(
-                               page[g.tail(row) + state_page::kExpAt + c / kChannelGroup])
-                         : 0;
+      for (int group = 0; group < kGroups; ++group) {
+        const bool in_group =
+            live && (kDen || first + kChannelGroup * static_cast<std::uint32_t>(group) < dv);
+        const int e = in_group ? static_cast<std::int8_t>(exp_at[group]) : 0;
+        const float scale = state_page::pow2(e);
 #pragma unroll
-        for (int k = 0; k < 2; ++k) {
-          const int mantissa = static_cast<std::int16_t>(hi >> (16 * k)) * 256
-                               + static_cast<int>((lo >> (8 * k)) & 0xFFu);
-          s.d[kB][4 * j + 2 * r + k] = static_cast<float>(mantissa) * state_page::pow2(e);
+        for (int i = 0; i < kGroupColumns; ++i) {
+          const int j = kGroupColumns * group + i;
+          const std::uint32_t hi =
+              in_group ? *reinterpret_cast<const std::uint32_t*>(hi_at + 16 * j) : 0u;
+          const std::uint32_t lo =
+              in_group ? *reinterpret_cast<const std::uint16_t*>(lo_at + 8 * j) : 0u;
+#pragma unroll
+          for (int k = 0; k < 2; ++k) {
+            const int mantissa = static_cast<std::int16_t>(hi >> (16 * k)) * 256
+                                 + static_cast<int>((lo >> (8 * k)) & 0xFFu);
+            s.d[kB][4 * j + 2 * r + k] = static_cast<float>(mantissa) * scale;
+          }
         }
       }
 
@@ -94,10 +105,16 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
         s.den[kB][r] = mass;
       }
     }
-    //: the block's values held before the next block's loads issue, so a block's loads are in flight at once and no more
+    //: the block's values held before the next block's loads issue, so a block's loads are in flight at once and no more: the hold orders
+    //: nothing below the compiler, so the next block's facts are read at an address formed from every value of the block (their
+    //: largest, `ops::after`: a data dependency); ptxas otherwise issues every block's loads first, every block's values and addresses held at once past the
+    //: fold's registers
 #pragma unroll
     for (int i = 0; i < kAccumulators; ++i) ops::step_hold(s.d[kB][i]);
-    load_from<F, kB + 1, kDen>(s, a, plane, facts, blocks, slice, thread);
+    float held = s.d[kB][0];
+#pragma unroll
+    for (int i = 1; i < kAccumulators; ++i) held = fmaxf(held, s.d[kB][i]);
+    load_from<F, kB + 1, kDen>(s, a, plane, ops::after(facts, held), blocks, slice, thread);
   }
 }
 
@@ -114,6 +131,9 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
   constexpr int kGroups = F::kChannels / static_cast<int>(kChannelGroup), kGroupColumns = 4;
   if constexpr (kB < F::kFoldBlocks) {
     if (kB >= blocks) return;
+    //: the block's largest magnitude, which the next block's facts are read after (`ops::after`), so a block's stores are formed and issued
+    //: in its turn, not every block's at once past the fold's registers
+    float held = 0.0f;
     const state_page::Geometry g = page_planes(a.state_dv);
     const auto t = static_cast<std::uint32_t>(thread & 3),
                dv = static_cast<std::uint32_t>(a.state_dv),
@@ -122,6 +142,11 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
       std::uint8_t* const page = page_in(plane, leaf, g);
+      //: the row's three bases, as the load's
+      std::uint8_t* const hi_at = page + (g.hi(row) + 2 * (first + 2 * t));
+      std::uint8_t* const lo_at = page + (g.lo(row) + first + 2 * t);
+      std::uint8_t* const exp_at =
+          page + (g.tail(row) + state_page::kExpAt + first / kChannelGroup);
 #pragma unroll
       for (int group = 0; group < kGroups; ++group) {
         if (!kDen && first + kChannelGroup * static_cast<std::uint32_t>(group) >= dv) break;
@@ -134,23 +159,20 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
         }
         most = fmaxf(most, ops::lane_xor(most, 1));
         most = fmaxf(most, ops::lane_xor(most, 2));
+        held = fmaxf(held, most);
         const int e = state_page::group_exponent(most);
 #pragma unroll
         for (int i = 0; i < kGroupColumns; ++i) {
           const int j = kGroupColumns * group + i;
-          const std::uint32_t c = first + static_cast<std::uint32_t>(8 * j) + 2 * t;
           const int m0 = state_page::mantissa(s.d[kB][4 * j + 2 * r], e),
                     m1 = state_page::mantissa(s.d[kB][4 * j + 2 * r + 1], e);
-          *reinterpret_cast<std::uint32_t*>(page + g.hi(row) + 2 * c) =
+          *reinterpret_cast<std::uint32_t*>(hi_at + 16 * j) =
               (static_cast<std::uint32_t>(m0 >> 8) & 0xFFFFu)
               | (static_cast<std::uint32_t>(m1 >> 8) << 16);
-          *reinterpret_cast<std::uint16_t*>(page + g.lo(row) + c) =
+          *reinterpret_cast<std::uint16_t*>(lo_at + 8 * j) =
               static_cast<std::uint16_t>((m0 & 0xFF) | ((m1 & 0xFF) << 8));
         }
-        if (t == 0) {
-          page[g.tail(row) + state_page::kExpAt + first / kChannelGroup
-               + static_cast<std::uint32_t>(group)] = static_cast<std::uint8_t>(e);
-        }
+        if (t == 0) exp_at[group] = static_cast<std::uint8_t>(e);
       }
 
       if constexpr (kDen) {
@@ -163,7 +185,7 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
         }
       }
     }
-    store_from<F, kB + 1, kDen>(s, a, plane, facts, blocks, slice, thread);
+    store_from<F, kB + 1, kDen>(s, a, plane, ops::after(facts, held), blocks, slice, thread);
   }
 }
 

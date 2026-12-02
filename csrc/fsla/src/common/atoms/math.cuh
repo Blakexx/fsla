@@ -205,7 +205,7 @@ __device__ __forceinline__ float join_hi_lo(uint32_t hi, uint32_t lo, int k) {
   return __uint_as_float(k ? ((hi & 0xFFFF0000u) | (lo >> 16)) : ((hi << 16) | (lo & 0xFFFFu)));
 }
 
-//: The magnitude bits of a packed bf16 pair.  A run of bf16 is entirely zero -- see docs/guides/atoms.md
+//: FIXED by the bf16 encoding (a half's top bit its sign): the magnitude bits of a packed bf16 pair.  A run of bf16 is entirely zero -- see docs/guides/atoms.md
 constexpr uint32_t kBf16MagnitudeMask = 0x7FFF7FFFu;
 
 //: THE OR OF A CONTIGUOUS RUN, AT THE WIDEST ACCESS THAT COVERS IT. -- see docs/guides/atoms.md

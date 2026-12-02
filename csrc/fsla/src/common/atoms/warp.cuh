@@ -40,7 +40,7 @@ __device__ __forceinline__ int opaque(int v) {
   return out;
 }
 
-//: THE LOCKSTEP UNIT'S WIDTH, deliberately not the MMA unit's -- see docs/guides/atoms.md
+//: FIXED by the ISA (a vote's word holds a warp's 32 lanes): THE LOCKSTEP UNIT'S WIDTH, deliberately not the MMA unit's -- see docs/guides/atoms.md
 constexpr int kBallotLanes = 32;
 
 //: ONE BIT PER LANE, IN LANE ORDER. -- see docs/guides/atoms.md

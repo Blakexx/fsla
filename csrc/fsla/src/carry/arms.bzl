@@ -21,7 +21,7 @@ CARRY_DOMAINS = {"levels": [1, 2, 3, 4], "share": [32, 64], "window": [1024], "s
 #: (every arm carried once) and every declaration below is stated over
 CARRY_KERNEL = "fsla::carry::detail::carry_cta_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)@cc@}>, (int)@levels@, (int)@share@, (int)@window@, (int)@state@>"
 
-#: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over the arms it covers
+#: the arms' declarations (`arm_declaration`: a rule, the count an arm's kernel may keep, why), an arm at a time where the arms differ
 #: (docs/specs/kernels/carry.md). THE CTA IS COMPILED IN TWO FORMS, the head's first slice's with the den and every other slice's without (a uniform
 #: switch on the slice at the kernel's entry, docs/specs/kernels/carry-carve.md#channel-share): a count over the kernel is the two forms' sum
 _FORMS = "; the CTA's two forms, the den's slice and the others (docs/specs/kernels/carry-carve.md#channel-share), each carrying them"
@@ -29,44 +29,80 @@ _STEPS = ("the folds' issue loops: a slot's count exits and the uniform switch t
           "a slot's word (its tile, its tile's last, the window's end) (docs/specs/kernels/carry-readout.md)" + _FORMS)
 _LOOPS = ("the supply's listing and copy loops, the slots' waits and its held hand-over, the folds' and the readout's slot loops to the window's end " +
           "(docs/specs/kernels/carry.md)" + _FORMS)
-_SPILL = ("the generic expansion's per-level offsets and a role's call facts pass the fold's 184 registers (a few values across the fold's setup and its " +
-          "tiles' shifts) and, at depth 3 and 4, the readout's 80 (its tile's facts): local reloads beside the steps, owed to the climb's register " +
-          "budget a phase (docs/specs/kernels/carry.md)" + _FORMS)
-_STATE = ("a stateful form's load of its box at entry and store at exit (a block's 34 values a thread, its page addresses, its slice's channels): " +
-          "spilled around the fold's setup and exit, once a call, beside the fold's state (docs/specs/kernels/carry.md)" + _FORMS)
+_SPILL = ("the den's form of the fold (the head's first slice: a block's den 2 registers more, 8 at the 64-channel share, 16 at 32) at depth 3 " +
+          "and 4: the slot loop's control and the expansion's lanes' offsets past the fold's line (184 at the 64-channel share, 192 at 32), a few " +
+          "values reloaded a slot or a window; and a share-32 readout's tile facts past its 64 at depth 4 -- the phases that pass their line, " +
+          "docs/specs/kernels/carry.md#register-budget" + _FORMS)
 _STATE_WIDE = ("the state's pages' addresses (`gather_wide`, a 32-by-32 multiply onto a 64-bit base), a row's page a block at entry and exit " +
                "(docs/specs/state/page.md)" + _FORMS)
 _VALUES_WIDE = ("the value lines' rows at the head's stride (`gather_wide`, the call's 2 d_v bytes, a 32-by-32 multiply onto a 64-bit base), a " +
                 "token's line a copy (docs/specs/kernels/carry-supply.md)" + _FORMS)
 _TABLE_WIDE = ("the supply's level table, once a call: a masked level's range words' address (`gather_wide`, a 32-by-32 multiply onto the " +
                "workspace's 64-bit base), its add scheduled apart from the multiply at depth 3 and 4 (docs/specs/kernels/carry-supply.md)")
-_MARKS = "; the stamped variant's marks change the compiler's code (docs/specs/measurement/stamps.md)"
+_WIDE = (_STATE_WIDE + "; " + _VALUES_WIDE + "; " + _TABLE_WIDE, _VALUES_WIDE + "; " + _TABLE_WIDE)
 
 
-def _by_depth(rule, counts, reason, state):
-    """A declaration a depth (1 to 4) of the forms of `state`, both shares, `counts` by depth (the larger share's count); a depth of count 0
-    declares none."""
+#: THE COUNTS, read from the built kernels' static manifests
+#: (`fsla_cu13/sass_gate.sm_90a.units/carry_arm_<i>.pic.manifest.json`). NO ARM OF DEPTH 1 OR 2 KEEPS A STACK FRAME OR A SPILL but the stateful
+#: share-32 depth 2 (8 bytes); depth 3 and 4 keep 16 to 32 bytes, the den's form of the fold (_SPILL)
+#: the arms that keep a stack frame (the declarations below)
+_SPILLED = [(2, 32, 1), (3, 32, 0), (3, 32, 1), (3, 64, 0), (3, 64, 1), (4, 32, 0), (4, 32, 1), (4, 64, 0), (4, 64, 1)]
+_WIDE_COUNTS = {(1, 32, 1): 24, (1, 64, 0): 3, (1, 64, 1): 6, (2, 32, 0): 2, (2, 32, 1): 27, (2, 64, 0): 3, (2, 64, 1): 10, (3, 32, 0): 4,
+                (3, 32, 1): 12, (3, 64, 0): 5, (3, 64, 1): 30, (4, 32, 0): 6, (4, 32, 1): 34, (4, 64, 0): 3, (4, 64, 1): 23}
+
+
+def _by_arm(rule, counts, reason):
+    """A declaration an arm of `counts` (`{(levels, share, state): count}`), each its kernel's count as the build reads it (its unit's static
+    manifest); an arm of count 0, or absent, declares none (the gate refuses a declaration no place it names has). `reason` a string, or a pair
+    (the stateful arms', the stateless')."""
     return [
-        arm_declaration(rule, n, reason, where = {"levels": [levels], "state": [state]}, arch = "sm_90a")
-        for levels, n in zip((1, 2, 3, 4), counts)
+        arm_declaration(
+            rule,
+            n,
+            reason if type(reason) == "string" else reason[0 if state else 1],
+            where = {"levels": [levels], "share": [share], "state": [state]},
+            arch = "sm_90a",
+        )
+        for (levels, share, state), n in sorted(counts.items())
         if n > 0
     ]
 
 
-#: the arms' declarations (`arm_declaration`: a rule, the count an arm's kernel may keep, why), read from the built kernels' static manifests, a
-#: depth's the larger of its two shares' counts
+#: the arms' declarations (`arm_declaration`: a rule, the count an arm's kernel may keep, why), read from the built kernels' static manifests,
+#: an arm's own where the arms differ (above: the counts)
 CARRY_DECLARATIONS = [
-    arm_declaration("loop_convergence", 384, _LOOPS, arch = "sm_90a"),
-    arm_declaration("step_branches", 268, _STEPS, where = {"levels": [1, 2]}, arch = "sm_90a"),
-    arm_declaration("step_branches", 276, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
-    arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
-] + _by_depth("stack_memory", (16, 16, 48, 112), _SPILL, 0) + _by_depth("stack_memory", (280, 288, 296, 304), _STATE + "; " + _SPILL, 1) + \
-    _by_depth("expansion_wide_integer", (8, 6, 6, 6), _VALUES_WIDE + "; " + _TABLE_WIDE, 0) + _by_depth("expansion_wide_integer", (30, 17, 22, 92), _STATE_WIDE + "; " + _VALUES_WIDE, 1)
+    arm_declaration("loop_convergence", 372, _LOOPS, arch = "sm_90a"),
+] + _by_arm("step_branches", {(l, s, st): (268 if s == 32 else 172) + 8 * (l // 3) for l, s, _w, st in CARRY_ARMS}, _STEPS) + \
+    _by_arm("expansion_wide_integer", _WIDE_COUNTS, _WIDE) + \
+    _by_arm("register_spill", {(levels, share, state): 1 for levels, share, state in _SPILLED}, _SPILL) + \
+    _by_arm("stack_memory", {(2, 32, 1): 8, (3, 32, 0): 16, (3, 32, 1): 24, (3, 64, 0): 16}, _SPILL) + _by_arm("stack_memory", {(3, 64, 1): 24,
+        (4, 32, 0): 32, (4, 32, 1): 32, (4, 64, 0): 32, (4, 64, 1): 32}, _SPILL)
 
-#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks and
+#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arm (docs/specs/measurement/stamps.md): the launch's two marks and
 #: each role's phase stamp (the cursor parked across the role's body) change the compiler's code -- the stack frames and the 64-bit multiplies differ
-#: (measured)
-CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (264, 272, 304, 296), _STATE + _MARKS, 1) + \
-    _by_depth("stack_memory", (16, 16, 48, 136), _SPILL + _MARKS, 0) + \
-    _by_depth("expansion_wide_integer", (22, 53, 64, 34), _STATE_WIDE + "; " + _VALUES_WIDE + _MARKS, 1) + \
-    _by_depth("expansion_wide_integer", (6, 6, 9, 7), _VALUES_WIDE + "; " + _TABLE_WIDE + _MARKS, 0)
+#: (its units' static manifests); an arm whose count differs from the shipped one's is declared again, 0 where the variant has none
+_MARKS = "; the stamped variant's marks change the compiler's code (docs/specs/measurement/stamps.md)"
+#: the shipped arms' stack frames, as declared above
+_SHIPPED_STACK = {(2, 32, 1): 8, (3, 32, 0): 16, (3, 32, 1): 24, (3, 64, 0): 16, (3, 64, 1): 24, (4, 32, 0): 32, (4, 32, 1): 32, (4, 64, 0): 32,
+                  (4, 64, 1): 32}
+_STAMPED_STACK = {(3, 32, 0): 16, (3, 32, 1): 16, (3, 64, 0): 16, (3, 64, 1): 24, (4, 32, 0): 32, (4, 32, 1): 40, (4, 64, 0): 40, (4, 64, 1): 40}
+_STAMPED_WIDE = {(1, 32, 0): 1, (1, 32, 1): 17, (1, 64, 1): 4, (2, 32, 0): 13, (2, 32, 1): 12, (2, 64, 1): 14, (3, 32, 0): 1, (3, 32, 1): 7,
+                 (3, 64, 0): 1, (3, 64, 1): 22, (4, 32, 0): 3, (4, 32, 1): 57, (4, 64, 0): 1, (4, 64, 1): 35}
+
+def _in_place(rule, shipped, stamped, reason):
+    """The stamped variant's declarations of `rule`: an arm whose count in `stamped` differs from `shipped`'s, at the stamped count (0: none)."""
+    return [
+        arm_declaration(
+            rule,
+            stamped.get(arm, 0),
+            (reason if type(reason) == "string" else reason[0 if arm[2] else 1]) + _MARKS,
+            where = {"levels": [arm[0]], "share": [arm[1]], "state": [arm[2]]},
+            arch = "sm_90a",
+        )
+        for arm in sorted({a: True for a in list(shipped) + list(stamped)})
+        if stamped.get(arm, 0) != shipped.get(arm, 0)
+    ]
+
+CARRY_STAMPED_DECLARATIONS = _in_place("stack_memory", _SHIPPED_STACK, _STAMPED_STACK, _SPILL) + \
+    _in_place("register_spill", {k: 1 for k in _SPILLED}, {k: 1 for k in _STAMPED_STACK}, _SPILL) + \
+    _in_place("expansion_wide_integer", _WIDE_COUNTS, _STAMPED_WIDE, _WIDE)

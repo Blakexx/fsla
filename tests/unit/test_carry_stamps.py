@@ -22,7 +22,7 @@ ROLES = (("fold", "kFold"), ("read", "kRead"), ("supply", "kSupply"))
 
 def test_every_role_stamps_its_phase_then_parks_the_cursor_across_its_body_and_resumes_it():
     kernel = (SRC / "carry_kernel.cuh").read_text()
-    body = kernel[kernel.index("auto body = [&]"):kernel.index("ce::roles(a, who, body);")]
+    body = kernel[kernel.index("auto body = [&]"):kernel.index("ce::roles<Split>(a, who, body);")]
     assert "phase(stamps, role < kFolds ? sites::kFold : role == kReadRole ? sites::kRead : sites::kSupply);" in body
     order = [body.index(x) for x in ("phase(stamps", "stamps.park(slot)", "fold_role<", "stamps.resume(slot)")]
     assert order == sorted(order)

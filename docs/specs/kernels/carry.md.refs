@@ -1,4 +1,5 @@
 {"python": "3.11"}
+{"pinned_at": "f80cdfa11829", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_entry.cuh::Split"}
 {"pinned_at": "52a703f0f220", "reviewed": true, "sha256": "9656e7b6fbdcae7f", "target": "docs/rules/kernels/pipelines.md#depth"}
 {"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "", "target": "docs/specs/interface/operands.md"}
 {"pinned_at": "97284622213c", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}

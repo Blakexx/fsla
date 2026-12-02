@@ -52,20 +52,25 @@ __device__ __forceinline__ void hold(ReadSums<F>& s) {
 }
 
 //: A READ TILE AS A READOUT THREAD HOLDS IT: its first reader's staged row in a slot and that row's turn; a level's byte of the lane's first leaf
-//: (`2 t`) of the tile's first k-step (its stage, the tile's narrow shift folded in), two levels a word; a level's digit's place in a leaf's index,
-//: its digits' mask and whether it holds a leaf's bit 0, a byte each of its word; the k-steps; the two steps' descriptors at the tile's first k-step
-//: -- see docs/specs/kernels/carry-readout.md
+//: (`2 t`) of the tile's first k-step (its stage, the tile's narrow shift folded in), two levels a word; a level's digit's place in a leaf's index
+//: (4 bits), its digits' mask (8 bits, from bit 4) and whether it holds a leaf's bit 0 (bit 12), two levels a word as the bytes are, so the
+//: readout's 80 registers hold a word a pair of levels; the k-steps; the two steps' descriptors at the tile's first k-step -- see
+//: docs/specs/kernels/carry-readout.md
 template <class F>
 struct ReadTile {
   static constexpr int kPairs = (F::kDepth + 1) / 2;
   std::uint32_t row, turn;
   std::uint32_t base[kPairs];
-  std::uint32_t shape[F::kDepth];
+  std::uint32_t shape[kPairs];
   int steps;
   std::uint64_t image, den;
 
   __device__ __forceinline__ std::uint32_t base_of(int l) const {
     return (l & 1) != 0 ? base[l / 2] >> 16 : base[l / 2] & 0xFFFFu;
+  }
+
+  __device__ __forceinline__ std::uint32_t shape_of(int l) const {
+    return (l & 1) != 0 ? shape[l / 2] >> 16 : shape[l / 2] & 0xFFFFu;
   }
 };
 
@@ -117,8 +122,9 @@ __device__ __forceinline__ ReadTile<F> read_tile_of(const ReadPlan<F>& plan, int
     const int staged = stage + (bits < 2 ? (low + origin) & 3 : 0);
     f.base[l / 2] |= static_cast<std::uint32_t>(staged + ((two_t >> below) & mask))
                      << (16 * (l & 1));
-    f.shape[l] =
-        static_cast<std::uint32_t>(below | mask << 8 | (below == 0 && mask != 0 ? 1 << 16 : 0));
+    f.shape[l / 2] |=
+        static_cast<std::uint32_t>(below | mask << 4 | (below == 0 && mask != 0 ? 1 << 12 : 0))
+        << (16 * (l & 1));
   }
   f.steps = 1 << (plan.leaf_bits - 4);
   const int first = tile << plan.leaf_bits;
@@ -170,17 +176,17 @@ __device__ __forceinline__ void read_expand(const ReadTile<F>& f, const ReadFact
     constexpr int kDepth = F::kDepth;
 #pragma unroll
     for (int l = 0; l < kDepth; ++l) {
-      const std::uint32_t d = f.shape[l];
+      const std::uint32_t d = f.shape_of(l);
       const std::uint32_t o =
           f.base_of(l)
-          + ((static_cast<std::uint32_t>(k16 | (8 * h)) >> (d & 0xFFu)) & ((d >> 8) & 0xFFu));
+          + ((static_cast<std::uint32_t>(k16 | (8 * h)) >> (d & 0xFu)) & ((d >> 4) & 0xFFu));
       const ops::SmemAddr at = slot + f.row + ((o & ~1u) ^ f.turn);
 #pragma unroll
       for (int k = 0; k < 2; ++k) {
         const std::uint32_t w =
             ops::load_shared_u16(at + static_cast<ops::SmemAddr>(k * kSecondReader));
         const std::uint32_t first = (o & 1u) != 0 ? w >> 8 : w & 0xFFu;
-        const std::uint32_t byte[2] = {first, (d >> 16) != 0 ? w >> 8 : first};
+        const std::uint32_t byte[2] = {first, (d >> 12) != 0 ? w >> 8 : first};
 #pragma unroll
         for (int i = 0; i < 2; ++i) {
           pair[k][i][l / 2] = (l & 1) != 0 ? pair[k][i][l / 2] * byte[i] : byte[i];

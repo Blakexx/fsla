@@ -11,7 +11,7 @@ SASS; a new toolkit or architecture re-reads it from its own build (`bazel build
    the instructions it placed between producer and first consumer (Huerta et al. 2025, section 4), so a dependence is
    hidden only by what sits between its ends in the SASS, never by anything in the source.
 2. ORDER BY DEPENDENCY. There is no scheduling knob (nvcc's guide) and no supported ordering; the one
-   sanctioned device is a data dependency, one primitive in a common header. No fence for ordering (it orders memory
+   sanctioned device is a data dependency, one primitive in a common header (`ops::after`, [atoms](atoms.md)). No fence for ordering (it orders memory
    operations and costs run time), no clock trick; `asm volatile` orders nothing below ptxas.
 3. LOADS FIRST, ALL OF THEM, THEN THE ARITHMETIC ON THEM. The canonical hand schedule spaces the loads and pushes the
    stores down (Gray's SGEMM); a good attention kernel keeps about eight instructions between an `ldmatrix` and its

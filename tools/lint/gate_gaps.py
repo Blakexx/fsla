@@ -285,9 +285,8 @@ def rule_shipped_arm_keeps_local_memory(files=None) -> list[str]:  #: reserved: 
     only way one ships, and it is the place to refuse it.
 
     Heuristic: in each family's `arms.bzl`, a call naming `stack_memory`, `register_spill` or `local_memory_used`
-    (`arm_declaration(...)`,
-    `_by_depth(...)`) in a declaration list that is not a measurement-only variant's (a name holding `STAMPED` or
-    `EIGHT_WARPS`),
+    (`arm_declaration(...)`, `_by_depth(...)`, `_by_arm(...)` with its counts a literal dict) in a declaration list that is
+    not a measurement-only variant's (a name holding `STAMPED` or `EIGHT_WARPS`),
     unless every count it states is 0 (a tightening). It reads the rule's name in the call, so a rule named through a variable
     is missed.
     """
@@ -301,7 +300,9 @@ def rule_shipped_arm_keeps_local_memory(files=None) -> list[str]:  #: reserved: 
             if any(v in owner for v in ("STAMPED", "EIGHT_WARPS")):
                 continue
             for rule in LOCAL_MEMORY_RULES:
-                for m in re.finditer(rf"\(\s*[\"']{rule}[\"']\s*,\s*(\([^)]*\)|\d+)", line):
+                #: the counts: a tuple, a literal dict (its first line), or a number
+                counts = r"(\([^)]*\)|\{[^}]*\}?|\d+)"
+                for m in re.finditer(rf"\(\s*[\"']{rule}[\"']\s*,\s*" + counts, line):
                     if all(int(c) == 0 for c in re.findall(r"\d+", m.group(1))):
                         continue
                     findings.append(f"{_rel(path)}:{i + 1}: a shipped arm declares `{rule}`: a stack frame or a "
@@ -422,8 +423,9 @@ inline bool wide(const Card& card) { return card.cc >= 90; }
         "arms.bzl",
         """CARRY_DECLARATIONS = [
     arm_declaration("register_spill", 1, _SPILL, arch = "sm_90a"),
-] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0)
-""", 2, """CARRY_DECLARATIONS = [
+] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_arm("stack_memory", {(3, 64, 1): 24,
+    (4, 64, 1): 32}, _SPILL)
+""", 3, """CARRY_DECLARATIONS = [
     arm_declaration("loop_convergence", 188, _LOOPS, arch = "sm_90a"),
     arm_declaration("stack_memory", 0, "tightened", arch = "sm_90a"),
 ]

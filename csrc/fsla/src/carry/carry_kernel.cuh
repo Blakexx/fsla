@@ -102,6 +102,9 @@ __device__ __forceinline__ typename S::Parked* stamp_slot([[maybe_unused]] const
 //: docs/specs/kernels/carry.md
 template <class Bt, class F, bool kDen, class S>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who& who, S& stamps) {
+  using Split = ce::Split<F::kChannels>;
+  static_assert(Split::kCta <= Bt::kTraits.caps.regs_per_sm,
+                "the roles' registers fit the multiprocessor's file, the card's");
   constexpr int kSlots = Layout<Bt, F>::kSlots;
   const Tiles t = tiles_of<Bt, F>();
   zero_values<F, kSlots>(t, who.thread);
@@ -121,7 +124,7 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who&
     }
     stamps.resume(slot);
   };
-  ce::roles(a, who, body);
+  ce::roles<Split>(a, who, body);
 }
 
 static_assert(ce::kGroup / 32 == sites::kGroupWarps

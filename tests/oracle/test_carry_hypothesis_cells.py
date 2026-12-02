@@ -53,6 +53,9 @@ def drawn_cells(draw) -> Cell:
                 cohort=cohort, tier="oracle")
 
 
+#: its wall: 25 drawn cells at the fixed cells' slowest, 1.3 s on the H100 (2026-12-02), about three times over;
+#: unmeasured itself
+@pytest.mark.timeout(100)
 @settings(deadline=None, max_examples=25, suppress_health_check=[HealthCheck.function_scoped_fixture])
 @given(spec=drawn_cells())
 def test_the_inter_numerator_is_the_fp64_reference_on_a_drawn_cell(spec):

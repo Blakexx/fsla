@@ -16,6 +16,7 @@ struct Fixed {
   using Tag = Name;
   using Type = T;
   static constexpr std::int64_t kLeast = COUNT;
+  //: FIXED by the tile's kind: no part of what the budget leaves
   static constexpr std::int64_t kWeight = 0;
 };
 

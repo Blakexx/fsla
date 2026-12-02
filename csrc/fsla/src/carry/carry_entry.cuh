@@ -48,14 +48,19 @@ struct CarryArgs {
   int cta_leaves;
 };
 
-//: FIXED by the CTA's layout (docs/specs/kernels/carry.md): two fold warpgroups, the readout warpgroup, the supply's four warps; each role's
-//: registers a thread, set once at its head (the split the spec states)
+//: FIXED by the CTA's layout (docs/specs/kernels/carry.md): two fold warpgroups, the readout warpgroup, the supply's four warps
 constexpr int kGroup = 128;
 constexpr int kThreads = 4 * kGroup;
-constexpr int kFoldRegisters = 184, kReadRegisters = 80, kSupplyRegisters = 64;
-static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * kSupplyRegisters
-                  <= 65536,
-              "the roles' registers fit the multiprocessor's file");
+
+//: THE ROLES' REGISTERS a thread at a share's channels, set once at each role's head (docs/specs/kernels/carry.md#register-split)
+template <int kChannels>
+struct Split {
+  static constexpr int kFold = kChannels == 32 ? 192 : 184, kRead = kChannels == 32 ? 64 : 80,
+                       kSupply = 64;
+  //: a CTA's, which the card's register file holds (carry_kernel.cuh's check)
+  static constexpr int kCta = 2 * kGroup * kFold + kGroup * kRead + kGroup * kSupply;
+};
+
 //: FIXED by the slots' barriers: a full one counts its supply warp's lanes twice (each lane's copies landed, and its stores into the slot released),
 //: an empty one its consumer warpgroup's threads
 constexpr int kFullArrivals = 2 * 32;
@@ -92,21 +97,21 @@ __device__ __forceinline__ Read read_plan(const std::uint8_t* workspace) {
   return r;
 }
 
-//: A ROLE'S HEAD: its registers, the wait for the plan's grid (every thread: what it reads next the plan wrote), the plan read; `Body` is the
+//: A ROLE'S HEAD: its registers (`S`, the share's `Split`), the wait for the plan's grid (every thread: what it reads next the plan wrote), the plan read; `Body` is the
 //: carry's CTA (`carry_cta`), taking the read plan and the role
-template <class Body>
+template <class S, class Body>
 __device__ __forceinline__ void roles(const CarryArgs& a, const Who& who, Body& body) {
   const int role = who.thread / kGroup;
   if (role < 2) {
-    ops::registers_up<kFoldRegisters>();
+    ops::registers_up<S::kFold>();
     ops::dependency_wait();
     body(read_plan(a.workspace), role);
   } else if (role == 2) {
-    ops::registers_down<kReadRegisters>();
+    ops::registers_down<S::kRead>();
     ops::dependency_wait();
     body(read_plan(a.workspace), role);
   } else {
-    ops::registers_down<kSupplyRegisters>();
+    ops::registers_down<S::kSupply>();
     ops::dependency_wait();
     body(read_plan(a.workspace), role);
   }
