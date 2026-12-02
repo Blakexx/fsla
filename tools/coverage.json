@@ -209,6 +209,31 @@
     "owed": "the producer's ring has no round-trip test"
    }
   },
+  "readout_kernel": {
+   "oracle": "tests/oracle/test_prefill_vs_oracle.py",
+   "sanitizer": "readout",
+   "budget": {
+    "owed": "no tools/budgets/readout.json: its stream's instruction lines (a trip's loads, the token's weight, the eight products and their packing, the store) are read from the shipped build's SASS (`bazel build //csrc/fsla:readout_sass` of an arm unit)"
+   },
+   "phases": "tests/unit/test_readout.py::test_a_record_names_its_role_and_phase_as_the_work_function_does",
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:prefill.perf_run",
+   "stored": {
+    "owed": "no sample of the prefill's perf-cell row, which launches the readout, is stored at the pinned data: one H100 hold (`bazel build //measure/floors:prefill.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
+   "floor": {
+    "owed": "work function written (measure/floors/readout_work.py, the prefill's launch after its classed one: prefill_work.py's `launches`), its gate owed: `kernel_floor(readout)` on carry-alt-k4-256x256-T65536 reading the readout's launch of the prefill row's newest stored sample (`stored`), manual until that sample is stored"
+   },
+   "unit": "tests/unit/test_readout.py",
+   "integration": "tests/integration/test_layer_segments.py",
+   "first_run": {
+    "owed": "the readout has not run on a device: `bazel test //tests:oracle --test_filter=test_readout_vs_model` is its first run, under the tier's timeout"
+   },
+   "layout": {
+    "exempt": "the readout holds no shared-memory tile: each thread's operands go from its loads to its store in registers"
+   }
+  },
   "sm_clock_kernel": {
    "oracle": {
     "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"

@@ -39,8 +39,8 @@ def _bundle(d_v: int):
 
 class _Kernels:
     """The launch's stand-in: records the bundle each call hands its kernels and the descriptor's value width, and hands
-    back planes ``num`` ``[B, T, H, DV]`` and ``den`` ``[B, T, H]``, every padded channel of ``num`` a value no readout of
-    the caller's channels may show."""
+    back the readout (`fsla.ops.readout.model`) of planes ``num`` ``[B, T, H, DV]`` and ``den`` ``[B, T, H]``, every padded
+    channel of ``num`` a value no readout of the caller's channels may show."""
 
     def __init__(self, monkeypatch, d_v: int):
         self.d_v, self.handed, self.widths = d_v, [], []
@@ -54,8 +54,10 @@ class _Kernels:
         return ("descriptor", d_v)
 
     def launch(self, bundle):
+        from fsla.ops.readout import model
+
         self.handed.append(bundle)
-        return self.planes(bundle)
+        return model(*self.planes(bundle), bundle.operands.routes)
 
     def planes(self, bundle):
         heads, DV = bundle.operands.routes.heads, bundle.operands.values.shape[-1]
@@ -82,7 +84,7 @@ def test_the_values_are_padded_on_the_way_in_and_the_readout_sliced_on_the_way_o
     """THE PADDING: the kernels are handed the caller's values and `DV - d_v` zero channels after them, contiguous, at the
     state's own stored width where a state rides the call; the caller gets `[B, T, H, d_v]`, the readout of the planes'
     first `d_v` channels, none of the padded channels' sums."""
-    from fsla.ops.prefill import readout
+    from fsla.ops.readout import model
 
     kernels = _Kernels(monkeypatch, d_v)
     routes, values, masks, density = _bundle(d_v)
@@ -100,4 +102,4 @@ def test_the_values_are_padded_on_the_way_in_and_the_readout_sliced_on_the_way_o
         assert state.format.DV == DV and bundle.operands.state_in is bundle.operands.state_out is state._entry(routes, d_v=d_v)
     num, den = kernels.planes(bundle)
     assert tuple(y.shape) == (B, T, routes.heads, d_v)
-    assert torch.equal(y, readout(num, den, routes)[..., :d_v]) and float(y.abs().max()) < 1e30
+    assert torch.equal(y, model(num, den, routes)[..., :d_v]) and float(y.abs().max()) < 1e30

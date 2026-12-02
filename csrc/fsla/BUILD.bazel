@@ -11,6 +11,7 @@ load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
 load(":src/produce/arms.bzl", "PRODUCE_ARMS", "PRODUCE_DECLARATIONS", "PRODUCE_DOMAINS", "PRODUCE_KERNEL", "PRODUCE_KEY", "PRODUCE_STAMPED_DECLARATIONS")
 load(":src/intra/arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
+load(":src/readout/arms.bzl", "READOUT_ARMS", "READOUT_DECLARATIONS", "READOUT_DOMAINS", "READOUT_KERNEL", "READOUT_KEY", "READOUT_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
 
 package(default_visibility = ["//visibility:public"])
@@ -301,6 +302,25 @@ arm_family(
         "arm_header": "intra/intra_arm.cuh",
         "copts": NVCC_FLAGS,
         "define": "FSLA_INTRA_ARM_DEFINE",
+        "deps": _DEPS,
+    },
+)
+
+#: THE PREFILL'S READOUT'S ARMS, each its own unit (csrc/fsla/src/readout/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
+arm_family(
+    name = "readout",
+    arms = READOUT_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = READOUT_DECLARATIONS,
+    domains = READOUT_DOMAINS,
+    includer = "csrc/fsla/src/readout/readout.cu",
+    kernel = READOUT_KERNEL,
+    key = READOUT_KEY,
+    stamped_declarations = READOUT_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "readout/readout_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_READOUT_ARM_DEFINE",
         "deps": _DEPS,
     },
 )

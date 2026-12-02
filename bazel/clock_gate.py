@@ -42,6 +42,7 @@ STAMPED_KERNELS = (
     "carry_cta_kernel",
     "produce_kernel",
     "intra_kernel",
+    "readout_kernel",
 )
 
 _ARCH = re.compile(r"^\s*arch\s*=\s*(sm_\w+)")

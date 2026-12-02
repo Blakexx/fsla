@@ -53,6 +53,13 @@ __device__ __forceinline__ float rcp_approx(float x) {
   return d;
 }
 
+//: THE RECIPROCAL ROUNDED TO NEAREST of an `x` whose reciprocal is normal (`2^-126 < |x| < 2^126`): the approximation and one Newton step
+//: in fused multiply-adds, the IEEE reciprocal's fast path without its range check and slow path -- see docs/guides/atoms.md
+__device__ __forceinline__ float rcp_rn_normal(float x) {
+  const float w = rcp_approx(x);
+  return __fmaf_rn(w, __fmaf_rn(-x, w, 1.0f), w);
+}
+
 //: THE SUMS PAST A BOUND WITH THE LEAST MEMBER: where `x > bound`, one more to `n`, `x` to `sum`, `x^2` to `squares`
 //: (`SQ`) and `x` into the minimum `least`, every add predicated in the instruction under one compare -- see
 //: docs/guides/atoms.md

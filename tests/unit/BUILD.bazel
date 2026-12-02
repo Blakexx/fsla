@@ -454,6 +454,7 @@ cpu_test(
         "//measure/floors:decode_step_work.py",
         "//measure/floors:intra_work.py",
         "//measure/floors:prefill_work.py",
+        "//measure/floors:readout_work.py",
         "//measure/floors:wiring.over.run.manifest.json",
         "//measure/floors:wiring.profiled.run.manifest.json",
         "//measure/floors:wiring.rates.json",
@@ -942,6 +943,18 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_readout",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:readout_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
     name = "test_region_ledger",
     data = [
         "@warpline//:checker",
@@ -1380,6 +1393,7 @@ test_suite(
         ":test_produce_work",
         ":test_ratify_argv",
         ":test_ratify_graph",
+        ":test_readout",
         ":test_region_ledger",
         ":test_requires_kernel",
         ":test_routing_types",

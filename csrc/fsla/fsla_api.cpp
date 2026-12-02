@@ -31,6 +31,8 @@
 #include "src/intra/intra_stamps.cuh"
 #include "src/produce/produce_api.cuh"
 #include "src/produce/produce_stamps.cuh"
+#include "src/readout/readout.cuh"
+#include "src/readout/readout_stamps.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -90,12 +92,14 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
         if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
         if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);
         if (kernel == "intra_kernel") fsla::intra::sites::declare(rec);
+        if (kernel == "readout_kernel") fsla::readout::sites::declare(rec);
       },
       [](const std::string& kernel, int64_t cta, int64_t warp) {
         if (kernel == "produce_kernel") return fsla::produce::sites::role_of(warp);
         if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
         if (kernel == "carry_cta_kernel") return fsla::carry::sites::role_of(warp);
         if (kernel == "intra_kernel") return fsla::intra::sites::role_of(warp);
+        if (kernel == "readout_kernel") return fsla::readout::sites::role_of(warp);
         return std::string("warp");
       });
 }
@@ -138,6 +142,10 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "intra(Tensor[] read_rows, Tensor[] write_rows, Tensor[] write_scales, int[] widths, Tensor values, Tensor(a!) num, "
       "Tensor(b!) den, bool dependent) -> ()");
   m.def("fsla_intra_arms() -> int[][]");
+
+  // ---- the prefill's readout: y from the planes, after the intra ------------------
+  m.def("readout(Tensor num, Tensor den, Tensor[] read_scales, float eps, Tensor(a!) y) -> ()");
+  m.def("fsla_readout_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
@@ -194,6 +202,8 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_carry_arms", TORCH_BOX(&fsla::carry::fsla_carry_arms));
   m.impl("intra", TORCH_BOX(&fsla::intra::intra));
   m.impl("fsla_intra_arms", TORCH_BOX(&fsla::intra::fsla_intra_arms));
+  m.impl("readout", TORCH_BOX(&fsla::readout::readout));
+  m.impl("fsla_readout_arms", TORCH_BOX(&fsla::readout::fsla_readout_arms));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));

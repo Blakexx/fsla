@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """The prefill call's one plain function, its fast-fail, and the context it runs over.
 
-ONE SEGMENT in, its readout out: the planning launch, the carry and the intra over the segment's masks, then the post
-pass ``y = num / (den + eps / r)``. The stateless and stateful calls are one function. Segmentation is the LAYER's
-(docs/specs/interface/engine.md): this call runs whatever segment it is handed, against whatever state it is handed. The
-call carries only its inputs: :func:`descriptor_of` builds its descriptor from them and :func:`run_prefill` builds the
-workspace that passes between its steps.
+ONE SEGMENT in, its readout out: the planning launch, the carry and the intra over the segment's masks, then the readout
+``y = num / (den + eps / r)`` in bf16 (`fsla.ops.readout`). The stateless and stateful calls are one function.
+Segmentation is the LAYER's (docs/specs/interface/engine.md): this call runs whatever segment it is handed, against
+whatever state it is handed. The call carries only its inputs: :func:`descriptor_of` builds its descriptor from them and
+:func:`run_prefill` builds the workspace that passes between its steps.
 
 THE VALUE WIDTH'S SEAM (docs/specs/interface/two-contracts.md): the call takes any ``d_v``; its kernels see only the stored
 width ``DV``, ``d_v`` rounded up to the state format's 32-channel group (:func:`fsla._state.stored_width`). The descriptor is
@@ -50,10 +50,9 @@ def backing(state, routes, d_v):
 
 
 def launch(descriptor, workspace, routes, values, masks, density, decay, state_in, state_out):
-    """The planning launch, the carry dependent on it and the intra dependent on the carry, into the same planes: ``num
-    [B, T, H, d_v]`` and ``den [B, T, H]``, fp32, each over the reader factor (`fsla.ops.prefill.prefill`), over the
-    launch's three named parts -- the descriptor, the operands and the workspace
-    (:class:`fsla.engine.plan.PrefillLaunch`)."""
+    """The planning launch, the carry dependent on it and the intra dependent on the carry, into the same planes, then the
+    readout: ``y [B, T, H, d_v]`` bf16 (`fsla.ops.prefill.prefill`), over the launch's three named parts -- the
+    descriptor, the operands and the workspace (:class:`fsla.engine.plan.PrefillLaunch`)."""
     from fsla.ops import prefill as prefill_ops
 
     with span("launch"):
@@ -63,14 +62,6 @@ def launch(descriptor, workspace, routes, values, masks, density, decay, state_i
                                      state_in=state_in, state_out=state_out),
             workspace=PrefillWorkspace(buffer=workspace))
         return prefill_ops.prefill(bundle)
-
-
-def post(num, den, routes):
-    """THE POST PASS: ``y = num / (den + eps)``, ``[B, T, H, d_v]`` fp32 (`fsla.ops.prefill.readout`)."""
-    from fsla.ops import prefill as prefill_ops
-
-    with span("post"):
-        return prefill_ops.readout(num, den, routes)
 
 
 def descriptor_of(ctx: PrefillContext):
@@ -188,5 +179,5 @@ def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Te
     plane = backing(ctx.state, ctx.routes, d_v)
     values = stored_values(ctx.values)
     workspace = prefill_ops._build_workspace(descriptor, ctx.routes, ctx.masks)
-    num, den = launch(descriptor, workspace, ctx.routes, values, ctx.masks, ctx.density, ctx.decay, plane, plane)
-    return slice_y(post(num, den, ctx.routes), d_v), plane
+    y = launch(descriptor, workspace, ctx.routes, values, ctx.masks, ctx.density, ctx.decay, plane, plane)
+    return slice_y(y, d_v), plane

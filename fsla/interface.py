@@ -74,7 +74,7 @@ def prefill(
     reference path does not use it: as a fact of the contract, the density changes no defined result. ``state``:
     ``None`` for a stateless call, or a :class:`~fsla.FSLAState` constructed for this call's routing and shape
     (:func:`fsla.dense_state`), which the call continues in place; ``decay``: the recurrence dial, or ``None``. Returns
-    ``y: [B, T, H, d_v]`` fp32 and the SAME state object, mutated in place (``None`` when the call was stateless).
+    ``y: [B, T, H, d_v]`` bf16 and the SAME state object, mutated in place (``None`` when the call was stateless).
 
     ``d_v`` is any width: the call pads the values with zero channels to the stored width (``d_v`` rounded up to 32
     channels, the state format's) and hands back ``y``'s first ``d_v`` channels. A call outside the built envelope -- a

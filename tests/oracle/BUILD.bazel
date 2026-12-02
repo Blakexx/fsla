@@ -35,6 +35,7 @@ exports_files(
     "test_prefill_vs_oracle",
     "test_produce_vs_composition",
     "test_producer",
+    "test_readout_vs_model",
 ]]
 
 test_suite(
@@ -53,6 +54,7 @@ test_suite(
         ":test_prefill_vs_oracle",
         ":test_produce_vs_composition",
         ":test_producer",
+        ":test_readout_vs_model",
     ],
 )
 

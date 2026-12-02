@@ -26,9 +26,10 @@ from fsla.engine.plan import PrefillLaunch, PrefillOperands, PrefillWorkspace
 
 PROBE = pathlib.Path(__file__).resolve().parents[2] / "tests" / "stamp_passes_probe"
 #: the composed call's launch sites, each `(kernel, CTAs, unit)`: the planning launch's and the carry's in the carry's one
-#: extension call, the intra's in its own
+#: extension call, the intra's and the readout's each in its own
 CARRY = (("carry_plan_kernel", 9, 0), ("carry_cta_kernel", 128, 1))
 INTRA = (("intra_kernel", 64, 2),)
+READOUT = (("readout_kernel", 4, 3),)
 
 
 class Probe:
@@ -76,6 +77,9 @@ class Stamped:
     def intra(self, *_operands) -> None:
         self.sites(INTRA)
 
+    def readout(self, *_operands) -> None:
+        self.sites(READOUT)
+
 
 class Operations(TorchDispatchMode):
     """Every torch operation the call dispatches, in `stream` beside the launch sites' answers."""
@@ -113,7 +117,7 @@ def _stamped(monkeypatch, probe) -> list:
     """The call's stream, empty, and the stamped extension reached by the call's ops."""
     stream: list = []
     ext = Stamped(probe, stream)
-    for where in ("fsla.ops._ext", "fsla.ops.carry", "fsla.ops.intra"):
+    for where in ("fsla.ops._ext", "fsla.ops.carry", "fsla.ops.intra", "fsla.ops.readout"):
         monkeypatch.setattr(f"{where}.extension", lambda: ext)
     return stream
 
@@ -125,8 +129,9 @@ def between_launches(stream: list) -> list:
 
 
 def test_the_composed_call_binds_every_launchs_rows_before_its_first_launch(monkeypatch, probe):
-    """THE STAMPED PREFILL: the planning launch's, the carry's and the intra's rows copied first, then the three launches in
-    order with no stream operation -- no copy and no torch operation -- between them, each on the rows its copy bound."""
+    """THE STAMPED PREFILL: the planning launch's, the carry's, the intra's and the readout's rows copied first, then the four
+    launches in order with no stream operation -- no copy and no torch operation -- between them, each on the rows its copy
+    bound."""
     from fsla.ops.prefill import prefill
 
     launch = _launch()
@@ -135,7 +140,7 @@ def test_the_composed_call_binds_every_launchs_rows_before_its_first_launch(monk
         prefill(launch)
     launches = [entry for entry in stream if entry[0] == "launch"]
     copies = [entry for entry in stream if entry[0] == "copy"]
-    assert [kernel for _, kernel, _ in launches] == ["carry_plan_kernel", "carry_cta_kernel", "intra_kernel"]
+    assert [kernel for _, kernel, _ in launches] == ["carry_plan_kernel", "carry_cta_kernel", "intra_kernel", "readout_kernel"]
     assert [(kernel, first) for _, kernel, first in copies] == [(kernel, first) for _, kernel, first in launches]
     assert stream.index(copies[-1]) < stream.index(launches[0])
     assert between_launches(stream) == []
