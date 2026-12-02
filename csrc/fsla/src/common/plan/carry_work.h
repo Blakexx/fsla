@@ -1417,23 +1417,26 @@ FSLA_CARRY_FN inline double carry_state_page_bytes(int head_dv) {
   const state_page::Geometry g{static_cast<std::uint32_t>((head_dv + 31) / 32 * 32)};
   constexpr std::uint32_t kMost = (48u * 128u + 128u) / kCarryStateSector;
   bool covered[kMost] = {};
-  const auto cover = [&](std::uint32_t lo, std::uint32_t bytes) {
-    for (std::uint32_t s = lo / kCarryStateSector; s <= (lo + bytes - 1) / kCarryStateSector; ++s) covered[s] = true;
+  //: the sectors of the page's offsets `[first, end)` marked covered
+  const auto cover = [&](std::uint32_t first, std::uint32_t end) {
+    for (std::uint32_t s = first / kCarryStateSector; s <= (end - 1) / kCarryStateSector; ++s)
+      covered[s] = true;
   };
   for (std::uint32_t r = 0; r < state_page::kLeaves; ++r) {
-    cover(g.hi(r), 2 * g.dv);
-    cover(g.lo(r), g.dv);
-    cover(g.tail(r) + state_page::kExpAt, g.dv / state_page::kChannelGroup);
-    cover(g.tail(r) + state_page::kMassAt, 4);
+    cover(g.hi(r), g.hi(r) + 2 * g.dv);
+    cover(g.lo(r), g.lo(r) + g.dv);
+    cover(g.tail(r) + state_page::kExpAt,
+          g.tail(r) + state_page::kExpAt + g.dv / state_page::kChannelGroup);
+    cover(g.tail(r) + state_page::kMassAt, g.tail(r) + state_page::kMassAt + 4);
   }
   double bytes = 0;
   for (std::uint32_t s = 0; s < kMost; ++s) bytes += covered[s] ? kCarryStateSector : 0;
   return bytes;
 }
 
-//: the 32-byte sectors the bytes `[at, at + bytes)` of a page span
-FSLA_CARRY_FN inline double carry_state_sectors(std::uint32_t at, std::uint32_t bytes) {
-  return static_cast<double>((at + bytes - 1) / kCarryStateSector - at / kCarryStateSector + 1);
+//: the 32-byte sectors a page's offsets `[first, end)` span
+FSLA_CARRY_FN inline double carry_state_sectors(std::uint32_t first, std::uint32_t end) {
+  return static_cast<double>((end - 1) / kCarryStateSector - first / kCarryStateSector + 1);
 }
 
 //: A LEAF'S STORES' SECTORS at exit, at the share `share` of the stored width (`store_from`): a warp's store instruction holds a row's four threads' two
@@ -1444,30 +1447,36 @@ FSLA_CARRY_FN inline double carry_state_store_sectors(int share, int head_dv) {
   double sectors = 0;
   for (std::uint32_t r = 0; r < state_page::kLeaves; ++r) {
     for (std::uint32_t c = 0; c < static_cast<std::uint32_t>(share); c += 8) {
-      sectors += carry_state_sectors(g.hi(r) + 2 * c, 16) + carry_state_sectors(g.lo(r) + c, 8);
+      sectors += carry_state_sectors(g.hi(r) + 2 * c, g.hi(r) + 2 * c + 16)
+                 + carry_state_sectors(g.lo(r) + c, g.lo(r) + c + 8);
     }
     for (std::uint32_t c = 0; c < static_cast<std::uint32_t>(share); c += state_page::kChannelGroup)
-      sectors += carry_state_sectors(g.tail(r) + state_page::kExpAt + c / state_page::kChannelGroup, 1);
-    sectors += carry_state_sectors(g.tail(r) + state_page::kMassAt, 4);
+      sectors +=
+          carry_state_sectors(g.tail(r) + state_page::kExpAt + c / state_page::kChannelGroup,
+                              g.tail(r) + state_page::kExpAt + c / state_page::kChannelGroup + 1);
+    sectors +=
+        carry_state_sectors(g.tail(r) + state_page::kMassAt, g.tail(r) + state_page::kMassAt + 4);
   }
   return sectors / state_page::kLeaves;
 }
 
 //: THE CALL'S STATE BYTES each way: a stateful call's write heads' pages read at entry and written at exit (`carry_state_page_bytes` a page, a page
 //: 16 leaves), none where the call carries no state (a stateless form compiles no state I/O, docs/specs/state/format.md)
-FSLA_CARRY_FN inline double carry_state_bytes(const CarryCell& c, int head_dv, std::int64_t write_heads,
-                                              bool state) {
-  const double pages = static_cast<double>((carry_leaves(c) + state_page::kLeaves - 1) / state_page::kLeaves);
-  return state ? static_cast<double>(write_heads) * pages * carry_state_page_bytes(head_dv) : 0.0;
+FSLA_CARRY_FN inline double carry_state_bytes(const CarryCell& c, int head_dv,
+                                              std::int64_t write_heads, bool state) {
+  const double pages =
+      static_cast<double>((carry_leaves(c) + state_page::kLeaves - 1) / state_page::kLeaves);
+  return static_cast<double>(state) * static_cast<double>(write_heads) * pages
+         * carry_state_page_bytes(head_dv);
 }
 
 //: THE BYTES THE STATE'S STORES HAND THE L2 a stateful call: every leaf's stores' sectors at exit (`carry_state_store_sectors`), each channel slice its own
-FSLA_CARRY_FN inline double carry_state_store_bytes(const CarryCell& c, int head_dv, std::int64_t write_heads,
-                                                    bool state) {
+FSLA_CARRY_FN inline double carry_state_store_bytes(const CarryCell& c, int head_dv,
+                                                    std::int64_t write_heads, bool state) {
   const std::int64_t slices = (head_dv + c.dv - 1) / c.dv;
-  return state ? static_cast<double>(write_heads * slices) * static_cast<double>(carry_leaves(c))
-                     * carry_state_store_sectors(c.dv, head_dv) * kCarryStateSector
-               : 0.0;
+  return static_cast<double>(state) * static_cast<double>(write_heads * slices)
+         * static_cast<double>(carry_leaves(c)) * carry_state_store_sectors(c.dv, head_dv)
+         * kCarryStateSector;
 }
 
 //: THE CALL'S FLOOR in microseconds, on the host: the SMs' side, a CTA's cycles on each of its SM's own streams over the call's windows and waves (the wave
@@ -1493,7 +1502,7 @@ FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const Carry
        carry_hbm_read_bytes(c, head_dv, write_heads) + state_bytes},
       {pricing::kUseHbmWrite, nullptr, nullptr, nullptr, 0, pricing::any_situation(), state_bytes}};
   out.rows[kCarryStreams] =
-      pricing::price(card::facts.view(), hbm, state ? 2 : 1, r.sms, r.sms, r.clock_ghz).ns / 1e3;
+      pricing::price(card::facts.view(), hbm, 2, r.sms, r.sms, r.clock_ghz).ns / 1e3;
   out.row = 0;
   for (int i = 1; i < kCarryStreams + 1; ++i)
     out.row = out.rows[i] > out.rows[out.row] ? i : out.row;

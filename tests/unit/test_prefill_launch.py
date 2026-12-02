@@ -52,7 +52,8 @@ def _searches(widths: list[int], inner: int, dv: int, calls: list[tuple[list[int
     out = []
     for at in range(0, len(calls), 100):
         chunk = calls[at:at + 100]
-        spec = ";".join(f"{join(digits)}/{join(w)}/{join(r)}/1,65536,{dv},{budget},{dv},1,{inner},0/0,{budget // 2}" for w, r in chunk)
+        spec = ";".join(f"{join(digits)}/{join(w)}/{join(r)}/1,65536,{dv},{budget},{dv},1,{inner},0/0,{budget // 2}"
+                        for w, r in chunk)
         run = subprocess.run([str(TOOL), "--carry-carve", spec], capture_output=True, text=True, timeout=600)
         assert run.returncode == 0, run.stderr
         out += [json.loads(line) for line in run.stdout.splitlines()]

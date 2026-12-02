@@ -159,7 +159,8 @@ def work(descriptor: dict, cell: dict) -> dict:
 
     shared_l2 = (fold["l2_bytes"] + read["l2_bytes"]) * units - launch["hbm_read_bytes"]
     if shared_l2 < 0:
-        raise ValueError(f"carry_work: the call reads {launch['hbm_read_bytes']} bytes from HBM, more than its CTAs read from the L2")
+        raise ValueError(f"carry_work: the call reads {launch['hbm_read_bytes']} bytes from HBM, more than its CTAs read "
+                         "from the L2")
     return {"format": "warpline-work/1", "kernel": r"carry_cta_kernel<",
             "about": f"the carry on {call['widths']}, {call['tokens']} tokens, {call['write_heads']} write head(s) of "
                      f"{call['heads']} read head(s), d_v {call['head_dv']} at a share of {call['share']}: box {found['box']}, "

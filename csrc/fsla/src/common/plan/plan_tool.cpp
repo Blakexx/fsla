@@ -324,7 +324,8 @@ void print_carry_carve(const std::string& text) {
     refuse("--carry-carve: the call carries a state (1) or none (0)");
   const bool state = part[3][7] == 1;
   if (state && (part[3][4] + 31) / 32 * 32 > 128)
-    refuse("--carry-carve: a state's stored width is at most 128 (a record's tail holds four exponents)");
+    refuse(
+        "--carry-carve: a state's stored width is at most 128 (a record's tail holds four exponents)");
   if (part[4][0] != 0 && part[4][0] != 1)
     refuse("--carry-carve: the fold's mapping is 0 (square) or 1 (along the inner level)");
   const CarryForm f{static_cast<CarryMapping>(part[4][0]), static_cast<int>(part[4][1])};
@@ -441,11 +442,11 @@ void print_carry_carve(const std::string& text) {
       carry_hbm_read_bytes(c, static_cast<int>(part[3][4]), part[3][5]),
       carry_state_bytes(c, static_cast<int>(part[3][4]), part[3][5], state),
       carry_state_store_bytes(c, static_cast<int>(part[3][4]), part[3][5], state),
-      carry_l2_footprint(c),
-      carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz, r.window, boxes, codes,
-      static_cast<long long>(entries), static_cast<long long>(keys), static_cast<long long>(sums),
-      static_cast<long long>(chunks), static_cast<long long>(most_chunks),
-      static_cast<long long>(grows), most_grows, most_nodes, agree ? "true" : "false");
+      carry_l2_footprint(c), carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz,
+      r.window, boxes, codes, static_cast<long long>(entries), static_cast<long long>(keys),
+      static_cast<long long>(sums), static_cast<long long>(chunks),
+      static_cast<long long>(most_chunks), static_cast<long long>(grows), most_grows, most_nodes,
+      agree ? "true" : "false");
 }
 
 }  // namespace
@@ -454,7 +455,8 @@ void print_carry_carve(const std::string& text) {
 //: (measure/floors/decode_step_work.py: decode's visits, `plan::decode_grid`)
 void print_card() {
   const fsla::plan::CarryCard r = fsla::plan::carry_card();
-  std::printf("{\"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}\n", r.sms, r.clock_ghz, r.window);
+  std::printf("{\"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}\n", r.sms, r.clock_ghz,
+              r.window);
 }
 
 int main(int argc, char** argv) {

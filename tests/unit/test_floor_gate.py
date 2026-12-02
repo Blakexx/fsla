@@ -178,12 +178,13 @@ def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(w
 
 def test_the_decode_steps_instructions_and_shared_bytes_are_its_budgets_lines_times_their_trips():
     """Each phase's instructions are its budget's lines' classes (tools/budgets/decode.json, the arm's SASS) times their trips,
-    its shared bytes the lines' wavefronts times their trips; the grid is `decode_grid`'s on the planner's card (the wave's CTAs
-    over the write heads); the walk's trips are its positions, items and leaf trips by mode; the budget holds every arm the
+    its shared bytes the lines' wavefronts times their trips; the grid is `decode_grid`'s on the planner's card (the wave's
+    CTAs over the write heads); the walk's trips are its positions, items and leaf trips by mode; the budget holds every arm the
     family builds and every line the work reads."""
     cell = _cell("decode-alt-k4-256x256-carried-h4")
     budget = json.loads(decode_step_work.BUDGET.read_text())
-    assert sorted(budget["arms"]) == sorted(f"{dv}/{levels}/{g}" for dv in (32, 64) for levels in range(1, 5) for g in (1, 2, 4, 8))
+    arms = [f"{dv}/{levels}/{g}" for dv in (32, 64) for levels in range(1, 5) for g in (1, 2, 4, 8)]
+    assert sorted(budget["arms"]) == sorted(arms)
     assert set(budget["arms"]) == set(budget["wavefronts"])
     used = set(decode_step_work.PROLOGUE + decode_step_work.WALK + decode_step_work.FINISH)
     assert used <= set(budget["trips"]) and set(budget["trips"]) - used == {"issue", "issue_none"}
@@ -476,7 +477,8 @@ def test_the_prefills_work_is_the_carry_then_the_intra_as_two_classes_of_their_o
     assert (carry["name"], intra["name"], work["ctas_per_sm"]) == ("carry", "intra", 1) and "kernel" not in work
     assert carry["count"] == 256 * 256 // 512 and intra["count"] == 1024 // 64 // 2 * CARRY_WINDOWS
     assert prefill_work.ctas(cell) == (carry["count"], intra["count"])
-    for klass, launch in ((carry, carry_work.work({}, cell)), (intra, intra_work.work({}, cell))):
+    #: the call is stateless (`fsla.prefill` as the op runs it): its carry is the stateless form's
+    for klass, launch in ((carry, carry_work.work({}, {**cell, "state": "none"})), (intra, intra_work.work({}, cell))):
         assert [(p["role"], p["phase"]) for p in klass["phases"]] == [(p["role"], p["phase"]) for p in launch["phases"]]
         assert klass.get("overlap") == launch["overlap"] and klass.get("serial", {}) == launch["serial"]
         for mine, theirs in zip(klass["phases"], launch["phases"]):

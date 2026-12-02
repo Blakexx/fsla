@@ -35,9 +35,7 @@ struct Geometry {
   FSLA_PAGE_FN constexpr uint32_t atom() const { return records() + kLeaves * dv; }
 
   //: leaf `r`'s hi line, its tail and its lo line, from the atom's first byte
-  FSLA_PAGE_FN constexpr uint32_t hi(uint32_t r) const {
-    return r * record() + 8u * (r & 1u);
-  }
+  FSLA_PAGE_FN constexpr uint32_t hi(uint32_t r) const { return r * record() + 8u * (r & 1u); }
 
   FSLA_PAGE_FN constexpr uint32_t tail(uint32_t r) const {
     return r * record() + ((r & 1u) ? 0u : 2u * dv);
@@ -46,15 +44,11 @@ struct Geometry {
   FSLA_PAGE_FN constexpr uint32_t lo(uint32_t r) const { return records() + r * dv; }
 
   //: leaf `r`'s read window: its first byte, its bytes, and its hi and tail inside it
-  FSLA_PAGE_FN constexpr uint32_t window(uint32_t r) const {
-    return r * record() - 8u * (r & 1u);
-  }
+  FSLA_PAGE_FN constexpr uint32_t window(uint32_t r) const { return r * record() - 8u * (r & 1u); }
 
   FSLA_PAGE_FN constexpr uint32_t window_bytes() const { return 2u * dv + 2u * kTail; }
 
-  FSLA_PAGE_FN constexpr uint32_t window_hi(uint32_t r) const {
-    return 2u * kTail * (r & 1u);
-  }
+  FSLA_PAGE_FN constexpr uint32_t window_hi(uint32_t r) const { return 2u * kTail * (r & 1u); }
 
   FSLA_PAGE_FN constexpr uint32_t window_tail(uint32_t r) const {
     return (r & 1u) ? kTail : 2u * dv;
@@ -89,17 +83,11 @@ struct Layout {
   static_assert(kRecord % kChunk == 8 && kRecords % kChunk == 0 && kAtom % 64 == 0,
                 "records are 8 past a chunk, an atom whole 64-byte blocks");
 
-  FSLA_PAGE_FN static constexpr uint32_t hi(int r) {
-    return at().hi(static_cast<uint32_t>(r));
-  }
+  FSLA_PAGE_FN static constexpr uint32_t hi(int r) { return at().hi(static_cast<uint32_t>(r)); }
 
-  FSLA_PAGE_FN static constexpr uint32_t tail(int r) {
-    return at().tail(static_cast<uint32_t>(r));
-  }
+  FSLA_PAGE_FN static constexpr uint32_t tail(int r) { return at().tail(static_cast<uint32_t>(r)); }
 
-  FSLA_PAGE_FN static constexpr uint32_t lo(int r) {
-    return at().lo(static_cast<uint32_t>(r));
-  }
+  FSLA_PAGE_FN static constexpr uint32_t lo(int r) { return at().lo(static_cast<uint32_t>(r)); }
 
   FSLA_PAGE_FN static constexpr uint32_t window(int r) {
     return at().window(static_cast<uint32_t>(r));
