@@ -173,7 +173,7 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
                         launch.args.threads, " threads, the step's compiled plan ", kThreads);
         using Bt = ::fsla::arch::BuildTag<kB>;
         const auto kernel = detail::decode_step_kernel<Bt, kDv, kLevels, kGroup>;
-        constexpr auto kSmem = detail::Step<Bt, kDv, kLevels, kGroup>::Smem::bytes;
+        constexpr auto kSmem = detail::Step<Bt, kDv, kLevels, kGroup>::Smem::kBytes;
         //: the rings' bytes past the 48 KB a launch reserves by default: set once an arm
         static const bool kReserved = [&] {
           FSLA_CUDA_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize,

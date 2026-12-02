@@ -218,7 +218,7 @@ struct Layout {
       static_cast<std::int64_t>(sizeof(Image<F>) + sizeof(Tables<F>));
   //: THE RINGS' DEPTH: the stages the budget leaves past the image, the tables and the slack (docs/rules/kernels/pipelines.md#depth)
   static constexpr int kSlots =
-      static_cast<int>((Smem::template count<Ring> - kAlign - kHeld) / sizeof(Stage<F>));
+      static_cast<int>((Smem::template kCount<Ring> - kAlign - kHeld) / sizeof(Stage<F>));
   static_assert(kSlots >= 2, "a ring holds two stages at least: the form does not fit this card");
   static_assert(sizeof(Image<F>) % kAlign == 0 && sizeof(Tables<F>) % kAlign == 0
                     && sizeof(Stage<F>) % kAlign == 0,

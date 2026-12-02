@@ -286,7 +286,6 @@ def main() -> int:
                            "and record the rename in the baseline")
     a = ap.parse_args()
     if a.grown:
-        #: every baseline file, the unit lints' (`clang_tidy_naming_<profile>.json`, unit_lints.py) among them
         return baselines_grown(sorted({*LINTS, *(p.stem for p in BASELINES.glob("*.json"))}) if a.lint is None else [a.lint])
     if a.lint is None:
         ap.error("name a lint, or pass --grown")

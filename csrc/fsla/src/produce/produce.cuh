@@ -137,7 +137,7 @@ using Smem =
 
 //: the ring's stages on the build: what its bytes hold past the swizzle atom's slack
 template <class Bt, int CTAS>
-constexpr int kFitStages = static_cast<int>((Smem<Bt, CTAS>::template count<Ring> - kSwizzleAtom)
+constexpr int kFitStages = static_cast<int>((Smem<Bt, CTAS>::template kCount<Ring> - kSwizzleAtom)
                                             / static_cast<long long>(sizeof(Stage)));
 template <class Bt, int CTAS>
 constexpr int kStages = kFitStages<Bt, CTAS> < kMaxStages ? kFitStages<Bt, CTAS> : kMaxStages;

@@ -161,11 +161,7 @@ file under it, so the rule's own Bad (a directory kept by a `.gitkeep`) would pa
 
 `readability-identifier-naming` runs in both clang-tidy profiles with CUTLASS's form: PascalCase types and template type parameters,
 snake_case functions and namespaces, `k`-prefixed constants (globals, statics, class constants, enum constants). Locals and parameters are
-not checked (dimension names such as `B`, `T`, `H` are the math's). The tree carried findings when it began gating, so
-`unit_lints.py`'s `BASELINED_CHECKS` compares them with `tools/lint/baselines/clang_tidy_naming_device.json` and
-`clang_tidy_naming_host.json` (`unit_lint_test`'s `baseline`): a finding the baseline lacks fails, and so does an entry no longer found
-(delete it with the fix, never add one); `ratchet.py --grown` holds both files to HEAD's. A finding is known by its path, message and
-a digest of its source line. Its fixture is the device fixture unit (`//tools/lint:clang_tidy_device_fixtures`).
+not checked (dimension names such as `B`, `T`, `H` are the math's). The check is hard: the tree is at zero since 2026-12-02, and any finding fails the unit lint, with no baseline. Its fixture is the device fixture unit (`//tools/lint:clang_tidy_device_fixtures`).
 
 <a id="drift-guards"></a>
 ## The drift guards, and the inventory they exist to size

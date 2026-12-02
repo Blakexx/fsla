@@ -13,8 +13,6 @@ exports_files(glob([
     "*.py",
     "*.sh",
     "*.yaml",
-    #: the unit lints' baselines, which `unit_lint_test` reads (tools/lint/unit_lints.py's BASELINED_CHECKS)
-    "baselines/clang_tidy_naming_*.json",
 ]))
 
 #: the lints' Python, which the gates import

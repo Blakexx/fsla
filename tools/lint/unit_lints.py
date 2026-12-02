@@ -17,13 +17,11 @@ Docs: docs/guides/tools/lint.md#unit-lints.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import os
 import re
 import subprocess
 import sys
-from collections import Counter
 from pathlib import Path
 
 #: the compile's arguments clang reads as nvcc and gcc do -- the include roots, the macros, the forced includes, the
@@ -127,29 +125,7 @@ def tidy(command: dict, clang_tidy: str, config: str, package: str) -> dict:
     run = subprocess.run([clang_tidy, command["file"], f"--config-file={config}", *arguments, "--",
                           *toolchain_flags(command["toolchain"]), *command["flags"], "-ferror-limit=0"],
                          capture_output=True, text=True)
-    verdict = _verdict(f"clang-tidy {profile}", command, package, run.stdout + run.stderr, run.returncode)
-    verdict["baselined"] = [key for line in verdict["findings"] if (key := baselined_key(line)) is not None]
-    return verdict
-
-
-#: THE BASELINED CHECKS: a check whose findings the tree carried when it began gating is a ratchet, as the source lints are
-#: (tools/lint/ratchet.py): its findings are known by path, message and a digest of the line they name, held in the unit
-#: lint's own baseline (`tools/lint/baselines/clang_tidy_naming_<profile>.json`), and only a finding the baseline lacks, or
-#: a baseline entry no longer found, is red
-BASELINED_CHECKS = ("readability-identifier-naming",)
-_BASELINED = re.compile(r"^(?P<path>[^:\s][^:]*):(?P<line>\d+):\d+: (?:warning|error): (?P<message>.*) "
-                        r"\[(?:" + "|".join(BASELINED_CHECKS) + r")(?:,-warnings-as-errors)?\]$")
-
-
-def baselined_key(finding: str) -> list | None:
-    """`[path, message, digest of the named source line]` of a baselined check's finding, None for any other."""
-    m = _BASELINED.match(finding)
-    if m is None:
-        return None
-    source = Path(m["path"])
-    lines = source.read_text(errors="replace").splitlines() if source.is_file() else []
-    line = lines[int(m["line"]) - 1].strip() if 0 < int(m["line"]) <= len(lines) else ""
-    return [m["path"], m["message"], hashlib.sha256(line.encode()).hexdigest()[:16]]
+    return _verdict(f"clang-tidy {profile}", command, package, run.stdout + run.stderr, run.returncode)
 
 
 def warnings(argv: list[str], arch: str, package: str) -> dict:
@@ -180,41 +156,13 @@ def _exactly(findings: list[str], expect: list[str]) -> bool:
     return not left
 
 
-def _baseline(path: str) -> Counter:
-    rows = json.loads(Path(path).read_text())["findings"]
-    return Counter({(e["path"], e["message"], e["line_sha256"]): e["count"] for e in rows})
-
-
-def _against_baseline(found: Counter, baseline: Counter) -> int:
-    """A baselined check's findings against its baseline: red on a finding the baseline lacks, and on an entry no longer
-    found (the baseline only shrinks: delete the entry in the commit that fixed it, never add one)."""
-    new, fixed = found - baseline, baseline - found
-    for title, entries in (("NEW finding(s) -- fix each, a baseline entry is never added", new),
-                           ("baseline entr(ies) no longer found -- delete each from the baseline", fixed)):
-        if entries:
-            print(f"baselined check: {sum(entries.values())} {title}:")
-            for (path, message, digest), n in sorted(entries.items()):
-                print(f"  {path}: {message}  (line sha256 {digest}" + (f", x{n}" if n > 1 else "") + ")")
-    print(f"baselined check: {'FAIL' if new or fixed else 'OK'} ({sum(baseline.values())} in the backlog)")
-    return 1 if new or fixed else 0
-
-
-def verdicts(paths: list[str], expect: list[str], baseline: str | None = None) -> int:
+def verdicts(paths: list[str], expect: list[str]) -> int:
     """A unit's verdicts are red on any finding. A fixture's (`expect`) are red unless each holds exactly the expected
-    findings: a lint fires on its must-fire case and on nothing else. With a `baseline`, the findings of the baselined
-    checks (`BASELINED_CHECKS`) are compared with it, over every verdict together (a header's findings are each unit's
-    that includes it, and count once), instead of failing each verdict."""
+    findings: a lint fires on its must-fire case and on nothing else."""
     red = 0
-    found: Counter = Counter()
     for path in sorted(paths):
         v = json.loads(Path(path).read_text())
-        mine = Counter(tuple(k) for k in v.get("baselined", [])) if baseline else Counter()
-        #: the baselined findings are the baseline's to judge: left out of the verdict's own
         findings = list(v["findings"])
-        for line in v["findings"]:
-            if baseline and _BASELINED.match(line):
-                findings.remove(line)
-        found |= mine
         held = _exactly(findings, expect) if expect else not findings
         print(f"== {v['lint']}: {v['file']} (sm_{v['arch']}), {len(findings)} finding(s)"
               + ("" if held or not expect else ", NOT the fixture's expected findings") + " ==")
@@ -225,8 +173,6 @@ def verdicts(paths: list[str], expect: list[str], baseline: str | None = None) -
         print("unit lints: no verdict -- a lint with no unit does not pass")
         return 1
     print(f"unit lints: {red} of {len(paths)} verdict(s) red" + (" (a fixture's)" if expect else ""))
-    if baseline:
-        red += _against_baseline(found, _baseline(baseline))
     return 1 if red else 0
 
 
@@ -286,7 +232,6 @@ def main() -> int:
     w.add_argument("--out", type=Path, required=True)
     v = sub.add_parser("verdicts")
     v.add_argument("--expect", action="append", default=[], help="a fixture's expected finding (a pattern)")
-    v.add_argument("--baseline", help="the baseline of the baselined checks' findings (BASELINED_CHECKS)")
     v.add_argument("paths", nargs="*")
     d = sub.add_parser("database")
     d.add_argument("--anchor", required=True, help="the tree's MODULE.bazel, as the action sees it")
@@ -302,7 +247,7 @@ def main() -> int:
     elif a.mode == "warnings":
         a.out.write_text(json.dumps(warnings(json.loads(a.argv.read_text()), a.arch, a.package), indent=1) + "\n")
     elif a.mode == "verdicts":
-        return verdicts(a.paths, a.expect, a.baseline)
+        return verdicts(a.paths, a.expect)
     else:
         entries = database(a.commands, a.anchor)
         a.out.write_text(json.dumps(entries, indent=1) + "\n")

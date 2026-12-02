@@ -144,7 +144,7 @@ unit_lints = aspect(
 _UNIT_LINT_TEST = """\
 #!/bin/bash
 # the unit lints' verdicts, each unit's for each built architecture (bazel/defs.bzl's unit_lint_test)
-exec {python} {tool} verdicts {expect} {baseline} {verdicts}
+exec {python} {tool} verdicts {expect} {verdicts}
 """
 
 def _unit_lint_test_impl(ctx):
@@ -152,10 +152,9 @@ def _unit_lint_test_impl(ctx):
     script = ctx.actions.declare_file(ctx.label.name + ".sh")
     words = [shell.quote(v.short_path) for v in verdicts]
     expect = " ".join(["--expect " + shell.quote(pattern) for pattern in ctx.attr.expect])
-    baseline = "--baseline " + shell.quote(ctx.file.baseline.short_path) if ctx.file.baseline else ""
-    ctx.actions.write(script, _UNIT_LINT_TEST.format(python = shell.quote(ctx.file._python.short_path), tool = shell.quote(ctx.file._tool.short_path), expect = expect, baseline = baseline, verdicts = " ".join(words)), is_executable = True)
+    ctx.actions.write(script, _UNIT_LINT_TEST.format(python = shell.quote(ctx.file._python.short_path), tool = shell.quote(ctx.file._tool.short_path), expect = expect, verdicts = " ".join(words)), is_executable = True)
     #: the interpreter's files beside its binary (`interpreter`'s), so the test has them wherever it runs
-    runfiles = ctx.runfiles(files = verdicts + [ctx.file._python, ctx.file._tool] + ctx.files.baseline, transitive_files = ctx.attr._python[PythonStdlibInfo].files)
+    runfiles = ctx.runfiles(files = verdicts + [ctx.file._python, ctx.file._tool], transitive_files = ctx.attr._python[PythonStdlibInfo].files)
     return [DefaultInfo(executable = script, runfiles = runfiles)]
 
 unit_lint_test = rule(
@@ -165,7 +164,6 @@ unit_lint_test = rule(
         "units": attr.label_list(mandatory = True, cfg = _each_built_arch, aspects = [unit_lints], doc = "the library, or a fixture's unit"),
         "lint": attr.string(mandatory = True, values = ["device", "host", "warnings"], doc = "which verdicts it reads"),
         "expect": attr.string_list(doc = "a fixture's: the findings (patterns) each of its verdicts holds exactly"),
-        "baseline": attr.label(allow_single_file = True, doc = "the baseline of the baselined checks' findings (tools/lint/unit_lints.py's BASELINED_CHECKS), which only shrinks"),
         "_python": attr.label(default = "@fsla_env//:python", allow_single_file = True, providers = [PythonStdlibInfo]),
         "_tool": attr.label(default = "//tools/lint:unit_lints.py", allow_single_file = True),
     },

@@ -18,14 +18,14 @@ namespace detail {
 //: THE SHARED BYTES the search's table holds on the build `Bt` (the card's budget less the kernel's own tiles): the launch's facts lay the search out over them
 template <class Bt>
 constexpr int part_bytes() {
-  return static_cast<int>(SearchSmem<Bt>::template count<Table>);
+  return static_cast<int>(SearchSmem<Bt>::template kCount<Table>);
 }
 
 //: THE BYTES THE LAUNCH RESERVES on the build `Bt`: the larger role's part (both start at the same byte)
 template <class Bt>
 constexpr int reserved_bytes() {
-  return static_cast<int>(SearchSmem<Bt>::bytes > WriterSmem<Bt>::bytes ? SearchSmem<Bt>::bytes
-                                                                        : WriterSmem<Bt>::bytes);
+  return static_cast<int>(SearchSmem<Bt>::kBytes > WriterSmem<Bt>::kBytes ? SearchSmem<Bt>::kBytes
+                                                                          : WriterSmem<Bt>::kBytes);
 }
 
 }  // namespace detail
