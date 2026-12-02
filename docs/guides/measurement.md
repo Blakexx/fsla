@@ -416,7 +416,6 @@ and a timing only compares within the session that interleaved it.
 | `@fsla//measure:memory`, `@fsla_bench//measure:memory_<group>` | the session program's memory pass | every entry's label, executor, parameters, cells, bundle digest and environment, the calls, the machine's devices | each entry's peak memory on each cell |
 | `@fsla//measure:store_oracle_tier` | `bazel build //measure:store_oracle_tier` (the store step) | the instrument, its arguments and the content digests of its tool, the library, the tree and the environment | the counts, the failed cases, the margins; or the refusal, as a failed sample |
 | `@fsla_bench//measure:store_diff_<surface>` | fsla-bench's `store_diff_<surface>` over a `diff_verdict` | the content digests of both sides' bundles, the rule and its environment | the verdict per cell and quantity, never a tensor |
-| `@fsla//measure/lab:<experiment>.run` | an experiment's run (the records the docs cite) | the experiment, the architecture, the kind, the grid (`blocks`), a variant | the run's record, kept as evidence the docs cite |
 
 Reading across runs is a join, never a parser: `instrument_metrics` is every number every instrument recorded in
 long form (run, cell, dotted metric, value), `diff_cells` every stored diff's verdict per cell and quantity, and
