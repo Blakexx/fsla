@@ -1,0 +1,45 @@
+"""THE `fsla/routing/entmax` MODULES, a target each (a cycle of them through the package's `__init__` is `core`): a target holds the module's file and its direct imports' targets (its own package's `__init__` counted: python runs it first; docs/guides/build-graph.md#python)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "init",
+    srcs = [
+        "__init__.py",
+        "//fsla/routing:core",
+    ],
+)
+
+filegroup(
+    name = "pin",
+    srcs = [
+        "pin.py",
+        "PIN.json",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "production",
+    srcs = [
+        "production.py",
+        "//fsla/ops:_ext",
+        "//fsla/routing:core",
+        "//fsla/routing:projection",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "reference",
+    srcs = [
+        "reference.py",
+        ":init",
+        ":pin",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

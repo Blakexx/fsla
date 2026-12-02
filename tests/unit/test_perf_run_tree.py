@@ -6,7 +6,14 @@ own -- sources at their paths, built files under `bazel-out/` -- and `sample` la
 (the work function through warpline's pricing library) before any device work. This test makes that directory from
 each row's manifest of inputs (the build's own, one per row), and runs `sample` in it with the row's own arguments and
 `--floor-only`: the same staging code, the same arguments, no GPU. A row whose floor cannot be priced in its tree
-fails here, not on the card (T293: the library was an input but not at the path warpline's import looks for)."""
+fails here, not on the card (T293: the library was an input but not at the path warpline's import looks for).
+
+EVERY TASK OF A ROW RUNS ITS OWN LIBRARY (T343): the shipped build's plain tasks, its stamped task, and each build variant's
+plain and stamped tasks start in the environment `run` gives them and import `fsla_cu13`; the build record they load is the
+one the provider checks (`measure/provider.py`'s `_refuse_an_iteration_binary`), read here from the built records on a CPU.
+In session 8 every stamped and variant task loaded the shipped record: the tree's `fsla_cu13/__init__.py` (a regular package
+that extends its `__path__`) and the shipped `_C.abi3.so` beside it outrank a variant directory that is only a namespace
+portion, whatever the `PYTHONPATH` order."""
 
 import json
 import os
@@ -89,3 +96,37 @@ def test_a_tree_without_the_pricing_library_at_the_named_path_is_refused_in_its_
     done = start(execroot(tmp_path, blob), blob, tmp_path / "out", pricing="warpline_lib/absent.so")
     assert done.returncode != 0
     assert "pricing primitive's library" in done.stdout + done.stderr and "is not built" in done.stdout + done.stderr
+
+
+def records(blob: dict, tmp: Path) -> list[dict]:
+    """Each task's build record in the row's tree (`sample --records-only`: the tree laid out, each task's environment)."""
+    root = execroot(tmp, blob)
+    held = ("TEST_", "RUNFILES", "WARPLINE_", "FSLA_WARPLINE", "FSLA_STAMPED")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(held)}
+    env["FSLA_WARPLINE_PYTHON"] = blob["warpline_python"]
+    argv = [sys.executable, "tools/perf_run.py", "sample", *blob["argv"], "--out", str(tmp / "out"), "--records-only"]
+    done = subprocess.run(argv, cwd=root, env=env, capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    return json.loads(done.stdout.strip().splitlines()[-1])
+
+
+@pytest.mark.parametrize("row", sorted(rows()))
+def test_each_task_of_a_row_runs_the_library_its_task_needs(row, tmp_path):
+    blob = manifests()[row]
+    variants = [a.partition("=")[0] for flag, a in zip(blob["argv"], blob["argv"][1:]) if flag == "--variant"]
+    got = records(blob, tmp_path)
+    builds = ["shipped", *variants]
+    assert [(r["build"], r["task"]) for r in got] == [(b, t) for b in builds for t in ("plain", "stamped")]
+    for r in got:
+        #: the record's `stamped` is the task's (a stamped run times the stamped variant, a plain task the shipped build), its
+        #: `decode_eight_warps` the row's variant's (the eight-warps build in its tasks only), and no task an iteration build
+        eight = r["build"] == "decode_eight_warps"
+        want = {"stamped": r["task"] == "stamped", "decode_eight_warps": eight, "iteration": False}
+        task = f"{row}'s {r['build']} {r['task']} task"
+        assert r["record"] == want, f"{task} loads a binary whose build record says {r['record']}, not {want}"
+
+
+def test_the_decode_variant_rows_name_their_variant():
+    for row in ("decode_step_g1", "decode_step_g4"):
+        argv = manifests()[row]["argv"]
+        assert [a.partition("=")[0] for flag, a in zip(argv, argv[1:]) if flag == "--variant"] == ["decode_eight_warps"]

@@ -1,0 +1,89 @@
+"""THE `fsla/routing` MODULES, a target each (a cycle of them through the package's `__init__` is `core`): a target holds the module's file and its direct imports' targets (its own package's `__init__` counted: python runs it first; docs/guides/build-graph.md#python)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "core",
+    srcs = [
+        "__init__.py",
+        "activations.py",
+        "topology.py",
+        "types.py",
+        "//fsla:init",
+    ],
+)
+
+filegroup(
+    name = "decay",
+    srcs = [
+        "decay.py",
+        ":core",
+    ],
+)
+
+filegroup(
+    name = "factors",
+    srcs = [
+        "factors.py",
+        ":core",
+        ":quant",
+    ],
+)
+
+filegroup(
+    name = "masks",
+    srcs = [
+        "masks.py",
+        ":core",
+        ":factors",
+    ],
+)
+
+filegroup(
+    name = "producer",
+    srcs = [
+        "producer.py",
+        ":core",
+        ":projection",
+        ":side_gain",
+    ],
+)
+
+filegroup(
+    name = "projection",
+    srcs = [
+        "projection.py",
+        ":core",
+    ],
+)
+
+filegroup(
+    name = "quant",
+    srcs = [
+        "quant.py",
+        ":core",
+    ],
+)
+
+filegroup(
+    name = "reference",
+    srcs = [
+        "reference.py",
+        "//fsla/routing/entmax:reference",
+        ":core",
+        ":projection",
+    ],
+)
+
+filegroup(
+    name = "side_gain",
+    srcs = [
+        "side_gain.py",
+        ":core",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

@@ -38,6 +38,11 @@ class _Whitelist:
     pytest_pyfunc_call = None
     pytest_terminal_summary = None
 
+    #: PEP 562: the interpreter calls a module's `__getattr__` and `__dir__` for a name it does not hold and for
+    #: `dir(module)`; `fsla/__init__.py` gives each public name from them when it is first asked for
+    __getattr__ = None
+    __dir__ = None
+
     # THE TIMING ENTRIES' EXECUTORS: an entry's worker calls them from their `module:function` strings in
     # `measure/BUILD.bazel` and `measure/entries.bzl` (`measure/provider.py`'s `timed`, `read_clock`).
     timed = None
@@ -95,5 +100,5 @@ _referenced = (_.pytestmark, _.pytest_addoption, _.pytest_configure,
                _.forward, _.poison_torch_memory,
                _.union_table, _.v_row_bytes, _.y_dtype, _.token_bit, _.Activation, _.state_size, _.sequence_length,
                _.external_attr, _.compress_type, _.whitespace_split, _.commenters, _.assert_fresh_binary,
-               _.d_output_second, _.support_words,
+               _.d_output_second, _.support_words, _.__getattr__, _.__dir__,
                _.build_wheel, _.build_sdist, _.build_editable, _.dont_write_bytecode)

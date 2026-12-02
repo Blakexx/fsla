@@ -184,7 +184,7 @@
   {
    "path": "csrc/fsla/src/decode/decode_kernel.cuh",
    "message": "the number 0xffffu stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "275b4d0bf5d5af19",
+   "line_sha256": "eac9c3f884154666",
    "count": 1
   },
   {
@@ -230,6 +230,12 @@
    "from_sha256": "f0a4ece7c87e9489",
    "to_sha256": "20e0341353719733",
    "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "from_sha256": "275b4d0bf5d5af19",
+   "to_sha256": "eac9c3f884154666",
+   "count": 1
   }
  ]
 }

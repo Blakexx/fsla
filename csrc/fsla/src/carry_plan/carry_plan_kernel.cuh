@@ -9,6 +9,7 @@
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
 #include "common/atoms/memory.cuh"
+#include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
 #include "common/stamp_rows.cuh"
 #include "carry_plan/carry_plan_stamps.cuh"
@@ -185,7 +186,7 @@ __device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, int tid) {
   Claim x = v;
 #pragma unroll
   for (int d = 1; d < 32; d *= 2) {
-    const Claim y = __shfl_up_sync(kFull, x, d);
+    const Claim y = ops::lane_up(x, d);
     x += lane >= d ? y : 0ull;
   }
   store_if(&sums[warp], x, lane == 31);
@@ -194,10 +195,10 @@ __device__ inline Claim scan_cta(Claim v, Claim* sums, Claim* total, int tid) {
   Claim w = mine;
 #pragma unroll
   for (int d = 1; d < kWarps; d *= 2) {
-    const Claim y = __shfl_up_sync(kFull, w, d);
+    const Claim y = ops::lane_up(w, d);
     w += lane >= d ? y : 0ull;
   }
-  const Claim base = __shfl_sync(kFull, w - mine, warp), all = __shfl_sync(kFull, w, kWarps - 1);
+  const Claim base = ops::lane_broadcast(w - mine, warp), all = ops::lane_broadcast(w, kWarps - 1);
   __syncthreads();
   *total = all;
   return base + x - v;
@@ -222,7 +223,7 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
     //: a warp with no item skips the item's work (a vote: the warp's branch, no join)
     CarryKeySum k{0, 0, 0.0, 0};
     bool sum = false, boxed = false;
-    if (__any_sync(kFull, in)) {
+    if (ops::lane_any(in)) {
       const CarryItem it =
           carry_item(cell, form, codes, s.factors + side * kFactorSide, side, code);
       const std::int64_t n = carry_side_n(cell, hw, side);
@@ -269,13 +270,13 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryCard& hw, cons
                                 const Layout& s, int keyed, int top_step, int k0, int k1, int c0,
                                 int c1, int tid) {
 #pragma unroll 1
-  for (int base = c0; __any_sync(kFull, base < c1); base += kThreads) {
+  for (int base = c0; ops::lane_any(base < c1); base += kThreads) {
     const int c = base + tid;
     const bool in = c < c1;
-    if (!__any_sync(kFull, in)) continue;
+    if (!ops::lane_any(in)) continue;
     int slot = 0;
 #pragma unroll 1
-    for (int step = top_step; __any_sync(kFull, step >= 0); --step) {
+    for (int step = top_step; ops::lane_any(step >= 0); --step) {
       const int probe = slot + (1 << step);
       const bool past = probe >= keyed;
       slot = !past & (s.slot_first[past ? 0 : probe] <= c) ? probe : slot;
@@ -293,15 +294,15 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryCard& hw, cons
   __syncthreads();
 
 #pragma unroll 1
-  for (int base = k0; __any_sync(kFull, base < k1); base += kThreads) {
+  for (int base = k0; ops::lane_any(base < k1); base += kThreads) {
     const int j = base + tid;
     const bool in = j < k1;
-    if (!__any_sync(kFull, in)) continue;
+    if (!ops::lane_any(in)) continue;
     const int q = s.key_item[in ? j : 0], m = s.key_chunks[q] & -static_cast<int>(in);
     const int top = s.key_first[q] + m - 1 - c0;
     CarryJoin join{0.0, 0.0};
 #pragma unroll 1
-    for (int i = 0; __any_sync(kFull, i < m); i += 4) {
+    for (int i = 0; ops::lane_any(i < m); i += 4) {
       double w[4], r[4], v[4];
 #pragma unroll
       for (int u = 0; u < 4; ++u) {
@@ -329,7 +330,7 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     const int at = pass * kThreads + tid;
     const bool in = at < z.codes;
     const int code = in ? at : 0;
-    if (!__any_sync(kFull, in)) continue;
+    if (!ops::lane_any(in)) continue;
     const CarryItem it = carry_item(cell, form, codes, s.factors + SIDE * kFactorSide, SIDE, code);
     const double P = it.p;
     //: a key with a sum has its binomial at its slot, a whole key its side's one value
@@ -357,7 +358,7 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
 #pragma unroll
   for (int k = 0; k < kSlots; ++k) {
     const int i = k * 32 + lane;
-    if (__any_sync(kFull, k * 32 < g.nodes))
+    if (ops::lane_any(k * 32 < g.nodes))
       b[i] = carry_node_binding(g, codes, table, SIDE, i < g.nodes ? i : 0, sv->other);
   }
   __syncwarp();
@@ -365,7 +366,7 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
   for (int k = 0; k < kSlots; ++k) {
     const int i = k * 32 + lane;
     mine[k] = i;
-    if (__any_sync(kFull, k * 32 < g.nodes)) {
+    if (ops::lane_any(k * 32 < g.nodes)) {
       const int n = carry_node_next(g, codes, cell.levels, i < g.nodes ? i : 0, b);
       mine[k] = i < g.nodes ? n : i;
       next[i] = mine[k];
@@ -376,12 +377,12 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
   for (int j = 0; j < kCarryJumps; ++j) {
 #pragma unroll
     for (int k = 0; k < kSlots; ++k) {
-      if (__any_sync(kFull, k * 32 < g.nodes)) mine[k] = next[mine[k]];
+      if (ops::lane_any(k * 32 < g.nodes)) mine[k] = next[mine[k]];
     }
     __syncwarp();
 #pragma unroll
     for (int k = 0; k < kSlots; ++k) {
-      if (__any_sync(kFull, k * 32 < g.nodes)) next[k * 32 + lane] = mine[k];
+      if (ops::lane_any(k * 32 < g.nodes)) next[k * 32 + lane] = mine[k];
     }
     __syncwarp();
   }
@@ -492,7 +493,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
                                          a.tokens, a.dv, a.budget);
 
   //: THE FACTORS: a thread a side's extent, its levels' live shares
-  if (__any_sync(kFull, tid < 2 * kCarryFactors)) {
+  if (ops::lane_any(tid < 2 * kCarryFactors)) {
     const bool in = tid < 2 * kCarryFactors;
     const int side = tid / kCarryFactors & 1, b = tid % kCarryFactors;
 #pragma unroll
@@ -516,11 +517,11 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const int top_step = 31 - __clz(keyed | 1);
   int k0 = 0;
 #pragma unroll 1
-  while (__any_sync(kFull, k0 < keyed)) {
+  while (ops::lane_any(k0 < keyed)) {
     const int c0 = slot_chunk(s, k0, keyed, chunks);
     int k1 = k0 + 1;
 #pragma unroll 1
-    for (int step = top_step; __any_sync(kFull, step >= 0); --step) {
+    for (int step = top_step; ops::lane_any(step >= 0); --step) {
       const int probe = k1 + (1 << step);
       k1 = (probe <= keyed) & (slot_chunk(s, probe, keyed, chunks) - c0 <= z.room) ? probe : k1;
     }
@@ -540,10 +541,10 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   double* b = s.node_b + warp * kSlots * 32;
   int* next = s.node_next + warp * kSlots * 32;
 #pragma unroll 1
-  for (int base = 0; __any_sync(kFull, base + warp < boxes); base += kWarps) {
+  for (int base = 0; ops::lane_any(base + warp < boxes); base += kWarps) {
     const int x = base + warp;
     const bool in = x < boxes;
-    if (!__any_sync(kFull, in)) continue;
+    if (!ops::lane_any(in)) continue;
     int box[kCarryMaxLevels], extent[kCarryMaxLevels], rank[kCarryMaxLevels], bb[kCarryMaxLevels];
     int fold_free[kCarryMaxLevels], read_free[kCarryMaxLevels];
     carry_shape_of(codes, s.box_code[in ? x : 0], box);
@@ -553,7 +554,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     carry_free_tile(cell, kCarryFold, bb, rank, most, 0u, fold_free);
     most = carry_side_box(cell, form, kCarryRead, box, extent, rank, bb);
     const unsigned tests =
-        __ballot_sync(kFull, carry_read_free_at(cell, hw, codes, table, bb, rank, lane));
+        ops::lane_ballot(carry_read_free_at(cell, hw, codes, table, bb, rank, lane));
     carry_free_tile(cell, kCarryRead, bb, rank, most, tests, read_free);
     CarrySolver sv;
     carry_solver_start(&sv, cell, form, codes, box, fold_free, read_free);
@@ -563,10 +564,8 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     //: state stays in registers)
 #pragma unroll
     for (int pair = 0; pair < kPairs; ++pair) {
-      if (__any_sync(kFull, !sv.done))
-        warp_grow<kCarryRead>(&sv, cell, codes, table, b, next, lane);
-      if (__any_sync(kFull, !sv.done))
-        warp_grow<kCarryFold>(&sv, cell, codes, table, b, next, lane);
+      if (ops::lane_any(!sv.done)) warp_grow<kCarryRead>(&sv, cell, codes, table, b, next, lane);
+      if (ops::lane_any(!sv.done)) warp_grow<kCarryFold>(&sv, cell, codes, table, b, next, lane);
     }
     const CarrySolve got = carry_solver_end(sv, cell, codes, table);
     const bool first = in & (lane == 0);
@@ -582,11 +581,11 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
 
   //: THE LEAST: one warp over the boxes, the least cycles and on a tie the lower code
   phase(stamps, sites::kLeast);
-  if (__any_sync(kFull, tid < 32)) {
+  if (ops::lane_any(tid < 32)) {
     double best = 0.0;
     int best_code = -1, best_slot = -1;
 #pragma unroll 1
-    for (int i = tid; __any_sync(kFull, i < boxes); i += 32) {
+    for (int i = tid; ops::lane_any(i < boxes); i += 32) {
       const bool in = i < boxes;
       const double v = s.box_cycles[in ? i : 0];
       const int code = s.box_code[in ? i : 0];
@@ -596,9 +595,9 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
       best_slot = better ? i : best_slot;
     }
     for (int lane_bit = 16; lane_bit > 0; lane_bit /= 2) {
-      const double v = __shfl_xor_sync(kFull, best, lane_bit);
-      const int code = __shfl_xor_sync(kFull, best_code, lane_bit),
-                slot = __shfl_xor_sync(kFull, best_slot, lane_bit);
+      const double v = ops::lane_xor(best, lane_bit);
+      const int code = ops::lane_xor(best_code, lane_bit),
+                slot = ops::lane_xor(best_slot, lane_bit);
       const bool better =
           (slot >= 0) & ((best_slot < 0) | (v < best) | ((v == best) & (code < best_code)));
       best = better ? v : best;
@@ -751,7 +750,7 @@ __device__ inline std::uint32_t or_run(const std::uint32_t* row, int d, int run,
                                        int mask) {
   std::uint32_t w = 0;
 #pragma unroll 1
-  for (int j = 0; __any_sync(kFull, j < run); j += 4) {
+  for (int j = 0; ops::lane_any(j < run); j += 4) {
     const ops::SmemAddr at = ops::smem_addr(row + ((d + j + rot) & mask));
 #pragma unroll
     for (int u = 0; u < 4; ++u) w |= ops::load_shared_u32_if(at + 4 * u, j + u < run);
@@ -823,7 +822,7 @@ __device__ inline void or_item(const Args& a, const Walk& k, const Ranges& g,
   //: a direct run is a range, the next run the next range: its words `at` on
   std::uint32_t* out = g.out + (g.from >> g.extent_bits) * g.at;
 #pragma unroll 1
-  for (int d = 0; __any_sync(kFull, g.busy & (d < (1 << g.share_bits))); d += g.run) {
+  for (int d = 0; ops::lane_any(g.busy & (d < (1 << g.share_bits))); d += g.run) {
     const std::uint32_t w = or_run(row, g.from + d, g.run, rot, mask);
     if (g.direct) {
       *out = w;
@@ -844,7 +843,7 @@ __device__ inline void combine_item(const Ranges& g, const std::uint32_t* partia
       partial + ((combines ? warp : 0) << (combines ? parts_bits : 0)) * 32 + (tid & 31);
   std::uint32_t o = 0;
 #pragma unroll 1
-  for (int p = 0; __any_sync(kFull, p < parts); p += 4) {
+  for (int p = 0; ops::lane_any(p < parts); p += 4) {
 #pragma unroll
     for (int u = 0; u < 4; ++u)
       o |= ops::load_shared_u32_if(ops::smem_addr(mine + (p + u) * 32), p + u < parts);
@@ -932,7 +931,7 @@ __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_co
                                                                  std::uint8_t* workspace) {
   static_assert(WriterSmem<Bt>::template count<Stage> >= 1, "a writer's stage fits its part");
 #if FSLA_STAMPED
-  Stamps stamps = stamp_rows::warp_cursor<kStampCap>();
+  Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
 #else
   Stamps stamps;
