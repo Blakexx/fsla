@@ -65,6 +65,31 @@ __host__ __device__ constexpr int staged_turn(int m) { return (m & 4) << 2; }
 static_assert(staged_turn(3) == 0 && staged_turn(4) == 16 && staged_turn(13) == 16
                   && kStagedRow % 32 == 0,
               "a turn exchanges a row's pieces within it");
+
+//: THE ROUND TRIPS, at compile time over every place: `staged_row` takes a slot's 64 places onto its 64 rows one to one, and a row's turn, applied
+//: twice, is no turn and keeps every byte in its row (the copies write a byte where the steps' loads read it)
+constexpr bool staged_rows_round_trip() {
+  bool hit[64] = {};
+  for (int k = 0; k < 64; ++k) {
+    const int r = staged_row(k);
+    if (r < 0 || r >= 64 || hit[r]) return false;
+    hit[r] = true;
+  }
+  return true;
+}
+
+constexpr bool staged_turns_round_trip() {
+  for (int m = 0; m < 64; ++m) {
+    for (int at = 0; at < kStagedRow; ++at) {
+      const int turned = at ^ staged_turn(m);
+      if (turned < 0 || turned >= kStagedRow || (turned ^ staged_turn(m)) != at) return false;
+    }
+  }
+  return true;
+}
+
+static_assert(staged_rows_round_trip() && staged_turns_round_trip(),
+              "a slot's staged places and turns round-trip");
 //: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tile
 constexpr int kAlign = 1024;
 
@@ -290,19 +315,28 @@ __device__ __forceinline__ std::uint32_t parity_of(int fill, int slots) {
   return static_cast<std::uint32_t>(fill / slots) & 1u;
 }
 
-//: A SLOT'S WORD, what its supply tells its consumer beside the copies: the slot's listed count and whether it is its tile-window's last
+//: A SLOT'S WORD, what its supply tells its consumer beside the copies (docs/specs/kernels/carry-execution-tile.md: a tile with no live token in a
+//: window is not visited): the slot's listed count, whether it is its tile's last of the window and the window's last of the ring, and its tile's
+//: place in the ring's tiles (`kNoTile` on a window's lone end, where no tile of the window has a live token)
 struct SlotWord {
   int count;
-  bool last;
+  bool last, end;
+  int tile;
 };
 
-__device__ __forceinline__ std::uint32_t slot_word(int count, bool last) {
-  return static_cast<std::uint32_t>(count) | (last ? 0x10000u : 0u);
+//: FIXED by the word's bits: the count in 16, the two flags, the tile's place in the 14 above them
+constexpr std::uint32_t kLastBit = 1u << 16, kEndBit = 1u << 17;
+constexpr int kTileShift = 18, kNoTile = (1 << 14) - 1;
+
+__device__ __forceinline__ std::uint32_t slot_word(int count, bool last, int tile) {
+  return static_cast<std::uint32_t>(count) | (last ? kLastBit : 0u)
+         | static_cast<std::uint32_t>(tile) << kTileShift;
 }
 
 __device__ __forceinline__ SlotWord read_slot_word(ops::SmemAddr at) {
   const std::uint32_t w = ops::load_shared_u32(at);
-  return {static_cast<int>(w & 0xFFFFu), (w & 0x10000u) != 0u};
+  return {static_cast<int>(w & 0xFFFFu), (w & kLastBit) != 0u, (w & kEndBit) != 0u,
+          static_cast<int>(w >> kTileShift)};
 }
 
 //: FIXED by the instruction: barrier 0 the CTA's, the image's two edges the next, a fold's own the two after -- see docs/specs/kernels/carry.md

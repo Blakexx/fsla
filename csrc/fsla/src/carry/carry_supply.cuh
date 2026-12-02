@@ -274,14 +274,14 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
   }
 }
 
-//: A SLOT CLOSED: its list padded with place 0 to the next 32, a lane's two tokens' rows, its copies issued, its word stored, every lane's
-//: arrival as its copies land and behind its stores
+//: A SLOT CLOSED: its list padded with place 0 to the next 32, a lane's two tokens' rows, its copies issued, every lane's arrival as its copies
+//: land; its word and the arrival behind its stores are its hand-over (`hand_over`)
 template <class F, bool kFold>
 __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, const ce::Who& who,
                                            ops::SmemAddr table, int window, ops::SmemAddr slot,
-                                           ops::SmemAddr full, int ring, int count, bool last) {
+                                           ops::SmemAddr full, int ring, int count) {
   const int lane = who.thread & (ops::kBallotLanes - 1);
-  const ops::SmemAddr list_at = list_in<F>(ring), word_at = word_in<F>(ring);
+  const ops::SmemAddr list_at = list_in<F>(ring);
   //: the window's first token of the batch, its row
   const std::uint32_t row0 =
       static_cast<std::uint32_t>(who.batch) * static_cast<std::uint32_t>(a.tokens)
@@ -330,11 +330,15 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, const ce::Who
       copy_staged<kFold, false>(a, table, staged, place, scale, count, lane);
     }
   }
-  ops::store_shared_u32_if(slot + word_at, slot_word(count, last), lane == 0);
-  //: the slot's stores (its list, word and pads' scales) ordered before the arrival that hands them over, as every shared store before a step's
-  //: hand-off is (the steps read the slot's rows through the asynchronous proxy)
-  ops::async_fence();
   ops::mbar_arrive_landed(full);
+}
+
+//: A SLOT HANDED OVER: its word stored and every lane's arrival behind its stores -- the slot's stores (its list, word and pads' scales) ordered
+//: before the arrival, as every shared store before a step's hand-off is (the steps read the slot's rows through the asynchronous proxy)
+__device__ __forceinline__ void hand_over(ops::SmemAddr word_at, ops::SmemAddr full, std::uint32_t word,
+                                          int lane) {
+  ops::store_shared_u32_if(word_at, word, lane == 0);
+  ops::async_fence();
   ops::mbar_arrive(full);
 }
 
@@ -372,14 +376,28 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
   issue_words<kFold>(words_table, 0, 0,
                      a.windows > 0 ? static_cast<std::uint32_t>(4 * lane) : kNoWords, words, lane);
 
+  //: A TILE'S LAST SLOT IS HELD until the ring's next slot closes or the window ends, so its word can say whether it ends the window: a tile with
+  //: no live token in the window closes no slot (docs/specs/kernels/carry-execution-tile.md)
+  bool held = false;
+  ops::SmemAddr held_word = 0, held_full = 0;
+  std::uint32_t held_bits = 0;
+  const auto release = [&](std::uint32_t end) {
+    if (held) hand_over(held_word, held_full, held_bits | end, lane);
+    held = false;
+  };
+
 #pragma unroll 1
   //: a window a trip, the lane's word's byte of the window in a range's words the loop's one count (a window's words are 128 bytes)
   for (std::uint32_t at = static_cast<std::uint32_t>(4 * lane);
        at < static_cast<std::uint32_t>(4 * ops::kBallotLanes * a.windows);
        at += 4 * ops::kBallotLanes) {
     const int w = static_cast<int>(at / (4 * ops::kBallotLanes));
+    bool listed = false;
+    //: the tile's place in the ring's tiles, the word's
+    int place = -1;
 #pragma unroll 1
     for (int tile = first_tile; tile < tiles; tile += tile_step) {
+      ++place;
       //: the next (tile, head) after this tile's last head: the next tile of the window, or the first of the next window
       level_tile(table, words_table, tile, tile + tile_step < tiles ? tile + tile_step : first_tile,
                  lane);
@@ -395,6 +413,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
         issue_words<kFold>(words_table, same ? 0 : 8, same ? g_now + 1 : 0, next_at, words, lane);
       };
       int g = 0, filled = 0, done = 0;
+      bool closed = false;
       Listing k = listing_of<ops::kBallotLanes>(tile_word(words, lane_tail(a, at), lane));
       next_words(g);
       std::uint32_t rest = k.word;
@@ -402,7 +421,8 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
       ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
       ops::mbar_wait(empty_of<F>(t, other, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
 
-      //: a trip lays what fits of the head's tokens; a full slot or the last head's end closes it, and a head's end lists the next head
+      //: a trip lays what fits of the head's tokens; a full slot or the last head's end closes it (none where the tile listed nothing), and a
+      //: head's end lists the next head
 #pragma unroll 1
       while (true) {
         const ops::SmemAddr slot = slot_at<F>(t, ring, slot_of(fill, kSlots));
@@ -412,9 +432,20 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
         done += take;
         filled += take;
         const bool head_end = done == k.total, last = head_end && g + 1 == group_of<kFold>(a);
-        if (filled == kSlotTokens || last) {
-          close_slot<F, kFold>(a, who, table, w, slot, full_of<F>(t, ring, slot_of(fill, kSlots)),
-                               ring, filled, last);
+        if (filled == kSlotTokens || (last && (filled > 0 || closed))) {
+          const ops::SmemAddr full = full_of<F>(t, ring, slot_of(fill, kSlots));
+          close_slot<F, kFold>(a, who, table, w, slot, full, ring, filled);
+          release(0u);
+          const std::uint32_t bits = slot_word(filled, last, place);
+          if (last) {
+            held = true;
+            held_word = slot + word_in<F>(ring);
+            held_full = full;
+            held_bits = bits;
+          } else {
+            hand_over(slot + word_in<F>(ring), full, bits, lane);
+          }
+          closed = listed = true;
           ++fill;
           if (last) break;
           filled = 0;
@@ -422,6 +453,8 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
                          parity_of(fill, kSlots) ^ 1u);
           ops::mbar_wait(empty_of<F>(t, other, slot_of(fill, kSlots)),
                          parity_of(fill, kSlots) ^ 1u);
+        } else if (last) {
+          break;
         }
         if (head_end) {
           ++g;
@@ -432,6 +465,18 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
           done = 0;
         }
       }
+    }
+    //: the window's end: its last tile's held slot says so, or, where no tile of the window listed a token, a lone empty slot does
+    if (listed) {
+      release(kEndBit);
+    } else {
+      const ops::SmemAddr slot = slot_at<F>(t, ring, slot_of(fill, kSlots)),
+                          full = full_of<F>(t, ring, slot_of(fill, kSlots));
+      ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
+      ops::mbar_wait(empty_of<F>(t, other, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
+      close_slot<F, kFold>(a, who, table, w, slot, full, ring, 0);
+      hand_over(slot + word_in<F>(ring), full, slot_word(0, false, kNoTile) | kEndBit, lane);
+      ++fill;
     }
   }
 }

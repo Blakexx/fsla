@@ -22,43 +22,41 @@ CARRY_KERNEL = "fsla::carry::detail::carry_cta_kernel<denseref::arch::BuildTag<d
 
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over the arms it covers
 #: (docs/specs/kernels/carry.md)
-_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/specs/kernels/carry-readout.md)"
-_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/specs/kernels/carry.md)"
+_STEPS = ("the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators, and the consumers' branches on " +
+          "a slot's word (its tile, its tile's last, the window's end) (docs/specs/kernels/carry-readout.md)")
+_LOOPS = ("the supply's listing and copy loops, the slots' waits and its held hand-over, the folds' and the readout's slot loops to the window's end " +
+          "(docs/specs/kernels/carry.md)")
 _SPILL = ("the generic expansion's per-level offsets and a role's call facts pass the fold's 184 registers (a few values across the fold's setup and its " +
           "tiles' shifts) and, at depth 3 and 4, the readout's 80 (its tile's facts): local reloads beside the steps, owed to the climb's register " +
           "budget a phase (docs/specs/kernels/carry.md)")
-_WIDE = ("a tile's range words' addresses (level_tile's `gather_wide`, a 32-by-32 multiply onto a 64-bit base), once a tile a level: at depth 3 and 4 " +
-         "the compiler splits the add from the multiply (docs/specs/kernels/carry-supply.md)")
-
 _STATE = ("a stateful form's load of its box at entry and store at exit (a block's 34 values a thread, its page addresses): spilled around the " +
           "fold's setup and exit, once a call, beside the fold's state (docs/specs/kernels/carry.md)")
-_STATE_WIDE = "the state's pages' addresses (`gather_wide`, a 32-by-32 multiply onto a 64-bit base), a row's page a block at entry and exit (docs/specs/state/page.md)"
-
-
-def _stateful(rule, counts, reason):
-    """A declaration a depth of the stateful forms, `counts` by depth (1 to 4)."""
-    return [arm_declaration(rule, n, reason, where = {"levels": [levels], "state": [1]}, arch = "sm_90a") for levels, n in zip((1, 2, 3, 4), counts)]
-
-
-CARRY_DECLARATIONS = [
-    arm_declaration("step_branches", 62, _STEPS, arch = "sm_90a"),
-    arm_declaration("loop_convergence", 164, _LOOPS, arch = "sm_90a"),
-    arm_declaration("expansion_wide_integer", 2, _WIDE, where = {"levels": [3], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("expansion_wide_integer", 3, _WIDE, where = {"levels": [4], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("stack_memory", 16, _SPILL, where = {"levels": [2], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("stack_memory", 56, _SPILL, where = {"levels": [3], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("stack_memory", 80, _SPILL, where = {"levels": [4], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("register_spill", 1, _SPILL, where = {"levels": [2, 3, 4], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("register_spill", 1, _STATE, where = {"state": [1]}, arch = "sm_90a"),
-] + _stateful("expansion_wide_integer", (6, 9, 5, 12), _STATE_WIDE + "; " + _WIDE) + _stateful("stack_memory", (208, 216, 200, 216), _STATE + "; " + _SPILL)
-
-#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks change
-#: the compiler's code: at depth 3 and 4 the stamped kernel keeps two more loop convergence regions, at depth 4 more of its stack, and at depth 3
-#: no 64-bit multiply (measured)
+_STATE_WIDE = ("the state's pages' addresses (`gather_wide`, a 32-by-32 multiply onto a 64-bit base), a row's page a block at entry and exit " +
+               "(docs/specs/state/page.md)")
 _MARKS = "; the stamped variant's marks change the compiler's code (docs/specs/measurement/stamps.md)"
 
-CARRY_STAMPED_DECLARATIONS = [
-    arm_declaration("expansion_wide_integer", 0, "the stamped variant's: see CARRY_DECLARATIONS", where = {"levels": [3], "state": [0]}, arch = "sm_90a"),
-    arm_declaration("loop_convergence", 166, _LOOPS + _MARKS, where = {"levels": [3, 4]}, arch = "sm_90a"),
-    arm_declaration("stack_memory", 248, _SPILL + _MARKS, where = {"levels": [4], "state": [0]}, arch = "sm_90a"),
-] + _stateful("expansion_wide_integer", (2, 5, 6, 13), _STATE_WIDE + _MARKS) + _stateful("stack_memory", (232, 224, 224, 328), _STATE + _MARKS)
+
+def _by_depth(rule, counts, reason, state):
+    """A declaration a depth (1 to 4) of the forms of `state`, `counts` by depth; a depth of count 0 declares none."""
+    return [
+        arm_declaration(rule, n, reason, where = {"levels": [levels], "state": [state]}, arch = "sm_90a")
+        for levels, n in zip((1, 2, 3, 4), counts)
+        if n > 0
+    ]
+
+
+#: the arms' declarations (`arm_declaration`: a rule, the count an arm's kernel may keep, why), read from the built kernels' static manifests
+CARRY_DECLARATIONS = [
+    arm_declaration("loop_convergence", 188, _LOOPS, arch = "sm_90a"),
+    arm_declaration("step_branches", 86, _STEPS, where = {"levels": [1, 2]}, arch = "sm_90a"),
+    arm_declaration("step_branches", 90, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
+    arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
+] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (232, 248, 200, 232), _STATE + "; " + _SPILL, 1) + \
+    _by_depth("expansion_wide_integer", (7, 6, 4, 11), _STATE_WIDE, 1)
+
+#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks change
+#: the compiler's code -- the stateful forms' stack and 64-bit multiplies differ (measured)
+CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (224, 240, 232, 208), _STATE + _MARKS, 1) + [
+    arm_declaration("expansion_wide_integer", 0, "the stamped variant's: see CARRY_DECLARATIONS", where = {"levels": [levels], "state": [1]}, arch = "sm_90a")
+    for levels in (1, 2)
+] + _by_depth("expansion_wide_integer", (0, 0, 9, 10), _STATE_WIDE + _MARKS, 1)

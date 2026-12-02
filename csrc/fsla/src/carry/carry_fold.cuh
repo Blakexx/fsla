@@ -366,27 +366,34 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
     ops::async_fence();
     ops::rendezvous_arrive(kImageReadyId, kImageThreads);
 
-    //: a fold's tiles a window are its share's of the plan's box, as its supply closes them: `kMB` blocks each
-#pragma unroll 1
-    for (int block = 0; block < share.tiles * kMB; block += kMB) {
-      //: the tile's narrow levels' shift onto the offsets and, after its last slot, off them (none where every level is 4 digits or more)
-      const std::uint32_t moved = ops::load_shared_u32(
-          facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, tile_shift) + 4 * block));
-      if (moved != 0) shift_by(f, moved, 1);
-      SlotWord word{};
-      do {
-        const int slot = slot_of(fill, kSlots);
-        const ops::SmemAddr at = slot_at<F>(t, share.ring, slot);
-        ops::mbar_wait(full_of<F>(t, share.ring, slot), parity_of(fill, kSlots));
-        //: the value rows the copies landed, read by the steps' asynchronous proxy
-        ops::async_fence();
-        word = read_slot_word(at + word_in<F>(share.ring));
+    //: a fold's slots a window, as its supply closes them: the tiles of its share with a live token, `kMB` blocks each, the slot's word naming
+    //: its tile, the window's last saying so; a tile's narrow levels' shift onto the offsets at its first slot and off them after its last (none
+    //: where every level is 4 digits or more)
+    SlotWord word{};
+    bool fresh = true;
+    int block = 0;
+    std::uint32_t moved = 0;
+    do {
+      const int slot = slot_of(fill, kSlots);
+      const ops::SmemAddr at = slot_at<F>(t, share.ring, slot);
+      ops::mbar_wait(full_of<F>(t, share.ring, slot), parity_of(fill, kSlots));
+      //: the value rows the copies landed, read by the steps' asynchronous proxy
+      ops::async_fence();
+      word = read_slot_word(at + word_in<F>(share.ring));
+      if (word.tile != kNoTile) {
+        if (fresh) {
+          block = word.tile * kMB;
+          moved = ops::load_shared_u32(
+              facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, tile_shift) + 4 * block));
+          if (moved != 0) shift_by(f, moved, 1);
+        }
         fold_slot(s, f, block, at, word);
-        ops::mbar_arrive(empty_of<F>(t, fold, slot));
-        ++fill;
-      } while (!word.last);
-      if (moved != 0) shift_by(f, moved, -1);
-    }
+        if (word.last && moved != 0) shift_by(f, moved, -1);
+        fresh = word.last;
+      }
+      ops::mbar_arrive(empty_of<F>(t, fold, slot));
+      ++fill;
+    } while (!word.end);
     hold(s);
   }
   //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one

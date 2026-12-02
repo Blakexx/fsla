@@ -69,11 +69,11 @@ struct ReadTile {
 
 //: THE READ SIDE'S TILING AS THE READOUT HOLDS IT FOR THE CALL, a word a level: its stage in a staged row (9 bits), its tile's bits (4), its
 //: digit's place in a tile's leaf (4), its tiles' bits in the box (4) and their place in a tile's index (4), and its box's first digit's low two
-//: bits (2); the tile's leaf bits and the box's tiles -- what a tile's facts are formed from, the place's rest released
+//: bits (2); the tile's leaf bits -- what a tile's facts are formed from, the place's rest released
 template <class F>
 struct ReadPlan {
   std::uint32_t level[F::kDepth];
-  int leaf_bits, tiles;
+  int leaf_bits;
 };
 
 template <class F>
@@ -88,7 +88,6 @@ __device__ __forceinline__ ReadPlan<F> read_plan_of(const Place& p) {
                                             | p.read.grid[l] << 17 | grid_below << 21 | (p.first[l] & 3) << 25);
   }
   r.leaf_bits = p.read.leaf_bits;
-  r.tiles = p.read.tiles;
   return r;
 }
 
@@ -267,7 +266,7 @@ __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a
   read_adds(s, a, who, slot, window, word.count);
 }
 
-//: THE READOUT'S WARPGROUP: a window at a time, behind the folds' image, its read tiles' slots in order; the image released after its last, but
+//: THE READOUT'S WARPGROUP: a window at a time, behind the folds' image, its slots in order; the image released after its last, but
 //: the call's last (no fold publishes after it: every arrival meets the folds' sync), its line fp32 (ruled 2026-11-30) -- see
 //: docs/specs/kernels/carry-readout.md
 template <class F, int kSlots>
@@ -280,20 +279,24 @@ __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who&
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
     ops::rendezvous_group(kImageReadyId, kImageThreads);
-#pragma unroll 1
-    for (int tile = 0; tile < plan.tiles; ++tile) {
-      const ReadTile<F> f = read_tile_of<F>(plan, tile, t, who.thread);
-      SlotWord word{};
-      do {
-        const int slot = slot_of(fill, kSlots);
-        const ops::SmemAddr at = slot_at<F>(t, kReadRole, slot);
-        ops::mbar_wait(full_of<F>(t, kReadRole, slot), parity_of(fill, kSlots));
-        word = read_slot_word(at + word_in<F>(kReadRole));
+    //: the window's slots as the supply closes them: the read tiles with a live reader, the slot's word naming its tile, the window's last
+    //: saying so; a tile's facts formed at its first slot
+    SlotWord word{};
+    ReadTile<F> f{};
+    bool fresh = true;
+    do {
+      const int slot = slot_of(fill, kSlots);
+      const ops::SmemAddr at = slot_at<F>(t, kReadRole, slot);
+      ops::mbar_wait(full_of<F>(t, kReadRole, slot), parity_of(fill, kSlots));
+      word = read_slot_word(at + word_in<F>(kReadRole));
+      if (word.tile != kNoTile) {
+        if (fresh) f = read_tile_of<F>(plan, word.tile, t, who.thread);
         read_slot(s, a, who, f, w, at, word);
-        ops::mbar_arrive(empty_of<F>(t, kReadRole, slot));
-        ++fill;
-      } while (!word.last);
-    }
+        fresh = word.last;
+      }
+      ops::mbar_arrive(empty_of<F>(t, kReadRole, slot));
+      ++fill;
+    } while (!word.end);
     if (w + 1 < a.windows) ops::rendezvous_arrive(kImageReadId, kImageThreads);
   }
 }
