@@ -2,10 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE CARRY'S COMPONENTS ON A DEVICE, each at its real signature and alone (docs/specs/kernels/carry.md, carry-supply.md,
 carry-readout.md): the supply's listing against a host model of the window's tokens, the fold's expansion against the
-fp64 product of its bytes and scales, and the image's place round-trip over a box's leaves. The probe
-(`tests/unit/fixtures/carry_components_probe.cu`) launches the carry's own header functions on a case a mode reads from
-stdin; the host models are here. Compiled by the graph (`tests/BUILD.bazel`'s `carry_components_probe`), run on the
-device the build names; no GPU is needed to collect."""
+fp64 product of its levels in their operands' units (a byte over 255 times its scale), and the image's place round-trip
+over a box's leaves. The probe (`tests/unit/fixtures/carry_components_probe.cu`) launches the carry's own header
+functions on a case a mode reads from stdin; the host models are here. Compiled by the graph (`tests/BUILD.bazel`'s
+`carry_components_probe`), run on the device the build names; no GPU is needed to collect."""
 from __future__ import annotations
 
 import pathlib
@@ -16,6 +16,8 @@ import subprocess
 import pytest
 import torch
 
+from fsla.routing.quant import AMP_LEVELS
+
 pytestmark = pytest.mark.cuda
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
@@ -25,6 +27,8 @@ PROBE = REPO / "tests" / "carry_components_probe"
 #: slot's tokens, a window's mask words, the bit of a read slot's place the read head sits above (a window of 1,024 tokens)
 LEVELS, STEP, SLOT, WORDS, HEAD_SHIFT = 4, 16, 64, 32, 10
 SCALES_AT = 272
+#: a row's top digit, the format's (`fsla.routing.quant.AMP_LEVELS`, levels.h's `kRowTop`): a byte's value is it over this
+TOP = AMP_LEVELS
 
 
 @pytest.fixture(scope="module")
@@ -141,7 +145,8 @@ def _digit(bits: list[int], m: int, level: int) -> int:
 
 def _expected(case: dict, thread: int, step: int, j: int) -> list[float]:
     """A fold thread's A fragment at (step, share block j): its rows `g` and `g + 8` of the tile, its tokens `2 t`, `2 t +
-    1`, `2 t + 8`, `2 t + 9`, each the product of its bytes at the row's digits and its scales in fp64."""
+    1`, `2 t + 8`, `2 t + 9`, each the product of its levels in fp64: its bytes at the row's digits over 255 times its
+    scales."""
     bits, depth = case["bits"], case["depth"]
     w, lane = thread // 32, thread % 32
     g, t = lane // 4, lane % 4
@@ -158,16 +163,18 @@ def _expected(case: dict, thread: int, step: int, j: int) -> list[float]:
             data, scales = case["tokens"][token]
             v = 1.0
             for l in range(depth):
-                v *= data[l][_digit(bits, m, l)] * scales[l]
+                v *= data[l][_digit(bits, m, l)] / TOP * scales[l]
             out.append(v)
     return out
 
 
-def test_the_expansion_is_the_fp64_product_of_the_staged_bytes_and_scales(probe):
+def test_the_expansion_is_the_fp64_product_of_the_staged_levels(probe):
     cases = _expand_cases()
     parts = [str(len(cases))]
     for c in cases:
-        parts.append(f"{c['depth']} {c['fold']} " + " ".join(map(str, c["bits"])))
+        #: the digits' unit as the host forms it (`csrc/fsla/src/carry/carry.cu`): `255^-depth`, rounded to fp32 once
+        unit = struct.unpack("<I", struct.pack("<f", TOP ** -c["depth"]))[0]
+        parts.append(f"{c['depth']} {c['fold']} " + " ".join(map(str, c["bits"])) + f" {unit:x}")
         for data, scales in c["tokens"]:
             parts.append(" ".join(str(b) for level in data for b in level))
             parts.append(" ".join(f"{struct.unpack('<I', struct.pack('<f', s))[0]:x}" for s in scales))

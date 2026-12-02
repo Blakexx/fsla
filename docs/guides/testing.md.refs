@@ -7,14 +7,14 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c29405c7e6960cae", "target": "docs/guides/build-graph.md#committed-files"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/guides/census.md#the-readers-fail-where-they-must"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/measurement.md"}
-{"pinned_at": "ddadd91ed5dc", "reviewed": true, "sha256": "f993b93958cc407d", "target": "docs/guides/measurement.md#the-data"}
+{"pinned_at": "8f5f62c0f5dd", "reviewed": true, "sha256": "ee234229456fbd12", "target": "docs/guides/measurement.md#the-data"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "b6143a25edc331d9", "target": "docs/guides/measurement.md#the-diffs"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/lint.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/testing/sanitizer.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/bundle.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/engine.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
-{"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "57b6a1012cf24454", "target": "docs/specs/kernels/carry.md#oracle-rule"}
+{"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "19faf245494e9699", "target": "docs/specs/kernels/carry.md#oracle-rule"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/decode.md"}
 {"pinned_at": "36fe30de95b2", "reviewed": true, "sha256": "5498035204e447ef", "target": "docs/specs/kernels/intra.md#tolerances"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}

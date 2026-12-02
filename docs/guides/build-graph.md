@@ -146,12 +146,13 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   collision (`bazel/defs.bzl`'s `include_root`).
 - THE GENERATED HEADERS are actions over their generators: the arm families' selection headers and Python tables
   (`bazel/arms.bzl`, [below](#arms)), the carried builds (`fsla_headers`, `bazel/headers.py`, from the settings) and the
-  device stamp (`tools/csrc_stamp.py` over every file under `csrc/fsla/src` but its markdown). Only `build_stamp.cu`'s unit reads the stamp
+  device stamp (`tools/csrc_stamp.py` over every file under `csrc/fsla/src` but its markdown and its directories' BUILD files). Only `build_stamp.cu`'s unit reads the stamp
   and depends on it (`stamp_unit`): a digest of every source, as any unit's input it would recompile every unit on
   any edit.
-- THE UNIT LIST: every `.cu` under `csrc/fsla/src` is a hand unit (`//csrc/fsla:units`), the runtime's among them
-  (`csrc/fsla/units.bzl`'s `RUNTIME_UNITS`, `//csrc/fsla:runtime`, held to `tools/kernels.py`'s `runtime_units` by
-  `tests/unit/test_units_list.py`); a family's arm units are the next section's.
+- THE UNIT LIST: every `.cu` under `csrc/fsla/src` is a hand unit, each directory's own target (`//csrc/fsla/src/carry:units`, the dispatch unit of its
+  family), the runtime's among them (`csrc/fsla/units.bzl`'s `RUNTIME_UNITS`, `//csrc/fsla/src/common:runtime` and `//csrc/fsla/src/common/plan:runtime`, held to
+  `tools/kernels.py`'s `runtime_units` by `tests/unit/test_units_list.py`, as `HAND_UNITS`, which names each unit's SASS target, is held to the sources); a family's arm
+  units are the next section's.
 - <a id="arms"></a>A KERNEL'S ARMS are Bazel targets declared in Starlark: `csrc/fsla/src/<kernel>/arms.bzl` holds the arm
   key (`<FAMILY>_KEY`), the kernel's name and its declarations; the arms are literal rows with each field's domain (a family with per-arm
   units, the fixture's, or a family whose arms no contract reaches, the planning launch's levels 1 to 4), or a rows file a host tool writes (a family of
@@ -313,7 +314,11 @@ since the kernels serve the op alone and those tests grade the two as one. A BUI
 its lints among it, and `bazel/` holds only the graph's own machinery:
 - the root package: the build's parameters, the extension, the
   repo-wide checks and the gate;
-- `csrc/fsla`: the kernel tree, its units and its own lints; `csrc/third_party`: the vendored trees;
+- `csrc/fsla`: the kernel tree's units and its own lints, the include roots and the arm families; each directory of `csrc/fsla/src`
+  (`carry`, `carry_plan`, `common`, `common/atoms`, `common/plan`, `decode`, `intra`, `produce`) has a BUILD file of its own
+  (`csrc/fsla/src.bzl`): its files as targets (`:sources`, `:headers`), its hand units (`:units`, `:runtime`, `:stamp_unit`) and a self-check
+  unit for each of its headers, so a test names the directory it reads (`//csrc/fsla/src/carry:sources`) and an edit reruns only the tests that read it;
+  the device stamp digests the directories' sources, never their BUILD files; `csrc/third_party`: the vendored trees;
 - `tools`: the pins and records the graph reads, the generators it runs, and each tool's run target; `tools/lint`: the
   linters, the modes a person runs by hand and each linter's self-test;
 - `tests`: the tiers.
@@ -385,8 +390,11 @@ names one).
    and every worktree runs its own server.
 6. NO VOLATILE STAMP IN A COMPILE: the commit and other status reach only the final records (the build record, the
    wheels' metadata), never an action whose output is reused.
-7. TESTS ARE ONE TARGET A TIER OR AREA, SHARDED: a test process imports torch (seconds), so one target a file costs
-   minutes; the runner honours `$TEST_SHARD_STATUS_FILE`, and each target states its timeout.
+7. A TEST IS ONE TARGET A FILE, DEPENDING ON WHAT IT READS: a test process imports torch (seconds), so a target a file costs
+   that once a file and an edit reruns only the files that read it; a file's `data` is the trace of what it opened,
+   listed or imported (`tests/tier.bzl`), never the whole tree or the whole of the kernel sources unless the check walks
+   them (the docrefs, the lints, a test that reads every source). The tiers and areas are suites of those targets; each
+   target states its timeout.
 8. A RUN TARGET READS `$BUILD_WORKSPACE_DIRECTORY`: `bazel run` starts in the runfiles tree, not the checkout.
 9. WORKSPACES AND OUTPUT BASES LIVE ON THE LINUX DISK, never under `/mnt` (WSL's Windows mounts: slow, and file
    watching is undefined there).

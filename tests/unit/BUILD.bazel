@@ -135,7 +135,7 @@ cpu_test(
     data = [
         "//:pyproject.toml",
         "//csrc/fsla:plan_tool",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry_plan:sources",
         "//measure/floors:carry_plan_work.py",
         "//measure/floors:carry_work.py",
         "//tests:conftest.py",
@@ -154,7 +154,8 @@ cpu_test(
     name = "test_carry_protocol",
     data = [
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry:sources",
+        "//csrc/fsla/src/common/plan:sources",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
     ],
@@ -165,7 +166,7 @@ cpu_test(
     data = [
         "//:pyproject.toml",
         "//csrc/fsla:plan_tool",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry:sources",
         "//measure/floors:carry_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
@@ -175,6 +176,18 @@ cpu_test(
         "@warpline//:recorder",
         "@warpline//:shared",
         "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_carry_units",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:tolerances.py",
     ],
 )
 
@@ -564,7 +577,7 @@ cpu_test(
     name = "test_intra_stamps",
     data = [
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/intra:sources",
         "//measure/floors:intra_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
@@ -967,7 +980,7 @@ cpu_test(
     data = [
         "//:package",
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/readout:sources",
         "//measure/floors:readout_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
@@ -984,7 +997,7 @@ cpu_test(
         "@warpline//:shared",
         "@warpline//:warpline/_pricing.so",
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/common/atoms:sources",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
         "//tools:checked.py",
@@ -1359,6 +1372,7 @@ test_suite(
         ":test_carry_plan_stamps",
         ":test_carry_protocol",
         ":test_carry_stamps",
+        ":test_carry_units",
         ":test_central_cells",
         ":test_closed_world_arch_gate",
         ":test_committed_file",

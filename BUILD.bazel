@@ -42,7 +42,7 @@ string_flag(
     visibility = ["//visibility:public"],
 )
 
-#: THE STAMPED VARIANT (a compile-time switch, never a run-time branch: data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json): `--//:stamped` compiles each
+#: THE STAMPED VARIANT (a compile-time switch, never a run-time branch): `--//:stamped` compiles each
 #: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (`tools/perf_run.py`); the
 #: default, the shipped build, carries none, and its clock gate refuses any clock read but the clock kernel's
 #: (docs/specs/measurement/stamps.md)
@@ -79,12 +79,15 @@ fsla_extension(
     torch = TORCH,
     torch_cuda = TORCH_CUDA,
     shared_libraries = ["//bazel:torch_libraries"],
-    #: the unit lints read the units it links; the test tiers import it; a timing entry's bundle carries it
+    #: the unit lints read the units it links; the test tiers import it (a target a test file, in its tier's package); a timing entry's bundle carries it
     visibility = [
         "//csrc/fsla:__pkg__",
         "//measure:__pkg__",
         "//measure/floors:__pkg__",
         "//tests:__pkg__",
+        "//tests/integration:__pkg__",
+        "//tests/oracle:__pkg__",
+        "//tests/unit:__pkg__",
     ],
     deps = [
         "//csrc/fsla:%s_declarations" % family
@@ -96,9 +99,16 @@ fsla_extension(
         "//csrc/fsla:produce_arm_set",
         "//csrc/fsla:readout_arm_set",
         "//csrc/fsla:registration",
-        "//csrc/fsla:runtime",
-        "//csrc/fsla:stamp_unit",
-        "//csrc/fsla:units",
+        "//csrc/fsla/src/carry:units",
+        "//csrc/fsla/src/carry_plan:units",
+        "//csrc/fsla/src/common:runtime",
+        "//csrc/fsla/src/common:stamp_unit",
+        "//csrc/fsla/src/common:units",
+        "//csrc/fsla/src/common/plan:runtime",
+        "//csrc/fsla/src/decode:units",
+        "//csrc/fsla/src/intra:units",
+        "//csrc/fsla/src/produce:units",
+        "//csrc/fsla/src/readout:units",
     ],
 )
 
@@ -391,7 +401,7 @@ tree_test(
     data = [
         "//tools/lint:tracked",
         ":tree_python",
-        "//csrc/fsla:tracked",
+        "//csrc/fsla:tracked_tree",
     ],
 )
 
@@ -402,7 +412,7 @@ tree_test(
     cmd = ["python3", "tools/lint/wgmma_width.py"],
     data = [
         "//tools/lint:tracked",
-        "//csrc/fsla:tracked",
+        "//csrc/fsla:tracked_tree",
     ],
 )
 

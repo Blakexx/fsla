@@ -169,19 +169,20 @@ __device__ __forceinline__ void shift_by(FoldLanes<F, kMB>& f, std::uint32_t shi
   }
 }
 
-//: A TOKEN'S SCALES' PRODUCT, its levels' fp32 scales in its staged row multiplied
+//: A TOKEN'S FACTOR, its levels' fp32 scales in its staged row multiplied and the digits' `unit` (`CarryArgs::unit`) once, so a coefficient is in its
+//: operands' units (docs/specs/kernels/carry.md#expansion-form)
 template <int kDepth>
-__device__ __forceinline__ float scales_product(ops::SmemAddr at) {
+__device__ __forceinline__ float scales_product(ops::SmemAddr at, float unit) {
   if constexpr (kDepth == 1) {
-    return ops::load_shared_f32(at);
+    return ops::load_shared_f32(at) * unit;
   } else if constexpr (kDepth == 2) {
     const uint2 s = ops::load_shared_u64(at);
-    return __uint_as_float(s.x) * __uint_as_float(s.y);
+    return (__uint_as_float(s.x) * __uint_as_float(s.y)) * unit;
   } else {
     const uint4 s = ops::load_shared_u128(at);
     const float hi =
         kDepth == 4 ? __uint_as_float(s.z) * __uint_as_float(s.w) : __uint_as_float(s.z);
-    return (__uint_as_float(s.x) * __uint_as_float(s.y)) * hi;
+    return ((__uint_as_float(s.x) * __uint_as_float(s.y)) * hi) * unit;
   }
 }
 
@@ -209,14 +210,14 @@ __device__ __forceinline__ float coefficient(const Byte& byte, float s, float bi
 //: docs/specs/kernels/carry-readout.md
 template <class F, int kMB>
 __device__ __forceinline__ void expand(const FoldLanes<F, kMB>& f, ops::SmemAddr slot, int step,
-                                       int j, std::uint32_t (&a)[4]) {
+                                       int j, float unit, std::uint32_t (&a)[4]) {
   float v[2][4];
 #pragma unroll
   for (int q = 0; q < 4; ++q) {
     //: token `2 t + q % 2 + 8 (q / 2)` of the step: `staged_row`'s row `16 step + 4 q + t`, the lane's `t` in its offsets
     const ops::SmemAddr row =
         slot + static_cast<ops::SmemAddr>((kStepK * step + 4 * q) * kStagedRow);
-    const float s = scales_product<F::kDepth>(row + f.scales);
+    const float s = scales_product<F::kDepth>(row + f.scales, unit);
     const float bias = -kMagic * s;
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
@@ -262,14 +263,14 @@ __device__ __forceinline__ void issue_on(FoldState<F>& s, int block, const std::
 //: docs/specs/kernels/carry-readout.md
 template <class F, int kMB>
 __device__ __forceinline__ void fold_slot(FoldState<F>& s, const FoldLanes<F, kMB>& f, int block,
-                                          ops::SmemAddr slot, const SlotWord& word) {
+                                          ops::SmemAddr slot, const SlotWord& word, float unit) {
   const int issues = ((word.count + kStepK - 1) / kStepK) * kMB;
   if (issues == 0) return;
   std::uint32_t a[2][4];
   //: a step's value rows `kStepRowsBytes` on, its descriptor's address field that many 16-byte lines on (the field holds the slot's lines, under 2^14)
   const std::uint64_t values =
       ops::step_operand_rows(slot + static_cast<ops::SmemAddr>(offsetof(FoldSlot<F>, values)));
-  expand(f, slot, 0, 0, a[0]);
+  expand(f, slot, 0, 0, unit, a[0]);
   constexpr int kMostIssues = (kSlotTokens / kStepK) * kMB;
 #pragma unroll
   for (int i = 0; i < kMostIssues; ++i) {
@@ -277,7 +278,7 @@ __device__ __forceinline__ void fold_slot(FoldState<F>& s, const FoldLanes<F, kM
     issue_on(s, block + i % kMB, a[i & 1],
              values + static_cast<std::uint64_t>((i / kMB) * (F::kStepRowsBytes / 16)));
     ops::steps_wait<1>();
-    if (i + 1 < issues) expand(f, slot, (i + 1) / kMB, (i + 1) % kMB, a[(i + 1) & 1]);
+    if (i + 1 < issues) expand(f, slot, (i + 1) / kMB, (i + 1) % kMB, unit, a[(i + 1) & 1]);
   }
   ops::steps_wait<0>();
 }
@@ -396,7 +397,7 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
               facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, tile_shift) + 4 * block));
           if (moved != 0) shift_by(f, moved, 1);
         }
-        fold_slot(s, f, block, at, word);
+        fold_slot(s, f, block, at, word, a.unit);
         if (word.last && moved != 0) shift_by(f, moved, -1);
         fresh = word.last;
       }
