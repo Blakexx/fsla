@@ -1,9 +1,13 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A PERF-CELL ROW'S BUILD VARIANTS (bazel/perf_run.bzl's `variants`, tools/perf_run.py's `--variant`): a row names a measurement-only
-build variant (`decode_eight_warps`), and its timed and stamped tasks run that build beside the shipped one in one session -- the
-twins' times interleaved in rounds -- its records stored as their own samples beside the shipped ones, the variant named in the record.
+"""A PERF-CELL ROW'S BUILD VARIANTS (bazel/perf_run.bzl's `variants`, tools/perf_run.py's `--variant`): a row names a
+measurement-only
+build variant (`decode_eight_warps`), and its timed and stamped tasks run that build beside the shipped one in one session --
+the
+twins' times interleaved in rounds -- its records stored as their own samples beside the shipped ones, the variant named in
+the record.
 No device: the pieces are called on fixtures, and `run`/`sample` on a stand-in for the subprocesses they start."""
+
 import json
 import re
 import sys
@@ -51,8 +55,13 @@ def test_twin_times_alternate_the_builds_in_rounds_and_combine_by_the_median_of_
     calls = []
 
     def fake(command, env=None, **_):
-        calls.append((command[command.index("--variant") + 1] if "--variant" in command else None, int(command[command.index("--reps") + 1]),
-                      env["PYTHONPATH"].split(":")[0]))
+        calls.append(
+            (
+                command[command.index("--variant") + 1] if "--variant" in command else None,
+                int(command[command.index("--reps") + 1]),
+                env["PYTHONPATH"].split(":")[0],
+            )
+        )
         out = Path(command[command.index("--out") + 1])
         round_ = len(calls) // 2
         out.write_text(json.dumps({"k#0": 100.0 * round_ + (0 if "--variant" not in command else 1)}))
@@ -64,12 +73,25 @@ def test_twin_times_alternate_the_builds_in_rounds_and_combine_by_the_median_of_
     for o in outs.values():
         o.mkdir()
     assert perf_run._timed("me", "decode_step", "cell", outs, 10, 4, {None: (None, None), "v": ("/lib", "/slib")}) == 0
-    #: four rounds of 3, 3, 2, 2 calls, the shipped build then the variant in each: interleaved, never one build's calls then the other's
-    assert [(c[0], c[1]) for c in calls] == [(None, 3), ("v", 3), (None, 3), ("v", 3), (None, 2), ("v", 2), (None, 2), ("v", 2)]
+    #: four rounds of 3, 3, 2, 2 calls, the shipped build then the variant in each: interleaved, never one build's calls then
+    #: the other's
+    assert [(c[0], c[1]) for c in calls] == [
+        (None, 3),
+        ("v", 3),
+        (None, 3),
+        ("v", 3),
+        (None, 2),
+        ("v", 2),
+        (None, 2),
+        ("v", 2),
+    ]
     assert all(c[2] == "/lib" for c in calls if c[0] == "v") and all(c[2] != "/lib" for c in calls if c[0] is None)
     for name, out in outs.items():
         assert (out / "plain.times.json").is_file() and len(list(out.glob("plain.times.round*.json"))) == 4
-    assert json.loads((outs["v"] / "plain.times.json").read_text())["k#0"] != json.loads((outs[None] / "plain.times.json").read_text())["k#0"]
+    assert (
+        json.loads((outs["v"] / "plain.times.json").read_text())["k#0"]
+        != json.loads((outs[None] / "plain.times.json").read_text())["k#0"]
+    )
 
 
 def test_one_build_one_round_is_the_plain_runs_times(tmp_path, monkeypatch):
@@ -109,18 +131,25 @@ def test_a_variants_tasks_ask_the_provider_for_the_variants_binary(monkeypatch):
     monkeypatch.setattr(cells, "central", lambda: type("C", (), {"cell": staticmethod(lambda n: n)})())
     assert perf_run._built("decode_step", "c", stamped=False) == "built"
     assert perf_run._built("decode_step", "c", stamped=True, variant="decode_eight_warps") == "built"
-    assert asked == [{"arm": "decode_step", "stamped": False},
-                     {"arm": "decode_step", "stamped": True, "decode_eight_warps": True}]
+    assert asked == [
+        {"arm": "decode_step", "stamped": False},
+        {"arm": "decode_step", "stamped": True, "decode_eight_warps": True},
+    ]
 
 
 def fake_run(tmp_path, monkeypatch, with_variant: bool):
-    """`sample` on a stand-in for the `run` it starts: that writes each build's run (`shipped/` and `<variant>/`, or one) as files."""
+    """`sample` on a stand-in for the `run` it starts: that writes each build's run (`shipped/` and `<variant>/`, or one) as
+    files."""
     files = tmp_path / "files"
     stamp = tmp_path / "stamp.json"
     stamp.write_text(json.dumps({"commit": "abc"}))
     sources = []
-    for name in ["tools/perf_run.py", "library_stamped/fsla_cu13/_C.abi3.so", "library_v/fsla_cu13/_C.abi3.so",
-                 "library_stamped_v/fsla_cu13/_C.abi3.so"]:
+    for name in [
+        "tools/perf_run.py",
+        "library_stamped/fsla_cu13/_C.abi3.so",
+        "library_v/fsla_cu13/_C.abi3.so",
+        "library_stamped_v/fsla_cu13/_C.abi3.so",
+    ]:
         src = tmp_path / "src" / name
         src.parent.mkdir(parents=True, exist_ok=True)
         src.write_text("x")
@@ -137,7 +166,7 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
     def fake(command, env=None, cwd=None, **_):
         started.append(command)
         out = Path(command[command.index("-o") + 1])
-        for name in (["shipped", "v"] if "--variant" in command else [None]):
+        for name in ["shipped", "v"] if "--variant" in command else [None]:
             for part in ("profiled/launch0.run.manifest.json", "stamped/launch0.run.manifest.json", "plain.times.json"):
                 f = (out / name if name else out) / part
                 f.parent.mkdir(parents=True, exist_ok=True)
@@ -145,10 +174,23 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
         return type("P", (), {"returncode": 0})()
 
     monkeypatch.setattr(perf_run.subprocess, "run", fake)
-    args = type("A", (), {"files": files, "stamped": "library_stamped", "label": LABEL, "stamp": stamp, "ncu": "ncu", "work": None,
-                          "rates": perf_run.RATES, "standard": False, "reps": 20,
-                          "variant": ["v=library_v,library_stamped_v"] if with_variant else [],
-                          "static": [f"{b}={f}" for b, f in statics.items()]})()
+    args = type(
+        "A",
+        (),
+        {
+            "files": files,
+            "stamped": "library_stamped",
+            "label": LABEL,
+            "stamp": stamp,
+            "ncu": "ncu",
+            "work": None,
+            "rates": perf_run.RATES,
+            "standard": False,
+            "reps": 20,
+            "variant": ["v=library_v,library_stamped_v"] if with_variant else [],
+            "static": [f"{b}={f}" for b, f in statics.items()],
+        },
+    )()
     return args, started
 
 
@@ -160,7 +202,9 @@ def test_a_row_without_variants_is_one_sample_as_before(tmp_path, monkeypatch):
     assert blob["label"] == LABEL and "variant" not in blob["semantics"]
     assert "--variant" not in started[0] and "--rounds" not in started[0]
     assert sorted(p for p in blob["parts"] if p.startswith("static/")) == [
-        "static/shipped/sass_gate.sm_90a.manifest.json", "static/stamped/sass_gate.sm_90a.manifest.json"]
+        "static/shipped/sass_gate.sm_90a.manifest.json",
+        "static/stamped/sass_gate.sm_90a.manifest.json",
+    ]
 
 
 def test_a_row_with_a_variant_is_a_directory_of_samples_one_run_one_session(tmp_path, monkeypatch):
@@ -176,9 +220,13 @@ def test_a_row_with_a_variant_is_a_directory_of_samples_one_run_one_session(tmp_
     assert shipped["run"] == variant["run"]
     assert {k: v for k, v in variant["semantics"].items() if k != "variant"} == shipped["semantics"]
     assert sorted(p for p in shipped["parts"] if p.startswith("static/")) == [
-        "static/shipped/sass_gate.sm_90a.manifest.json", "static/stamped/sass_gate.sm_90a.manifest.json"]
+        "static/shipped/sass_gate.sm_90a.manifest.json",
+        "static/stamped/sass_gate.sm_90a.manifest.json",
+    ]
     assert sorted(p for p in variant["parts"] if p.startswith("static/")) == [
-        "static/stamped_v/sass_gate.sm_90a.manifest.json", "static/v/sass_gate.sm_90a.manifest.json"]
+        "static/stamped_v/sass_gate.sm_90a.manifest.json",
+        "static/v/sass_gate.sm_90a.manifest.json",
+    ]
     for blob in (shipped, variant):
         assert "profiled/launch0.run.manifest.json" in blob["parts"] and "stamped/launch0.run.manifest.json" in blob["parts"]
     #: the store step takes the directory as the set of its two samples
@@ -191,7 +239,10 @@ def test_a_row_with_a_variant_is_a_directory_of_samples_one_run_one_session(tmp_
 
 def test_the_decode_comparison_rows_name_the_eight_warps_variant_on_g1_and_g4_cells():
     text = (ROOT / "measure" / "floors" / "BUILD.bazel").read_text()
-    block = text[text.index("THE 8-AGAINST-16-WARPS COMPARISON"):]
+    block = text[text.index("THE 8-AGAINST-16-WARPS COMPARISON") :]
     rows = re.findall(r'\("(decode_step_g\d)", "([^"]+)"\)', block)
-    assert rows == [("decode_step_g1", "decode-alt-k4-256x256-carried-h4"), ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4")]
+    assert rows == [
+        ("decode_step_g1", "decode-alt-k4-256x256-carried-h4"),
+        ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
+    ]
     assert 'variants = ["decode_eight_warps"]' in block

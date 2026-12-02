@@ -11,13 +11,13 @@ judges.
     python tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times
     python tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
-A ROW MAY NAME BUILD VARIANTS (`perf_run`'s `variants`; `run --variant NAME=PLAIN_DIR,STAMPED_DIR`, `--rounds N`): a measurement-only
-switch's build (`decode_eight_warps`: `--//:decode_eight_warps`), its plain and stamped libraries, run in the SAME session beside the
-shipped build -- `DIR/shipped` and `DIR/<variant>` -- the profiled runs in turn, the twins' times interleaved in `--rounds` rounds
-(`_timed`: each round every build times its share of `--reps` calls, a build's time the median of its rounds' medians), then the
-stamped runs; every task of a variant passes the provider its name (`params[<variant>]`), which refuses any other binary. `sample` then
-writes a directory of samples: `shipped/` at the row's label and `<variant>/` at `<label>.<variant>`, the variant named in its
-semantics and its `runs.json`, each with the static manifests of its own builds.
+A ROW MAY NAME BUILD VARIANTS (`perf_run`'s `variants`; `run --variant NAME=PLAIN_DIR,STAMPED_DIR`, `--rounds N`): a
+measurement-only switch's build (`decode_eight_warps`: `--//:decode_eight_warps`), its plain and stamped libraries, run in the
+SAME session beside the shipped build -- `DIR/shipped` and `DIR/<variant>` -- the profiled runs in turn, the twins' times
+interleaved in `--rounds` rounds (`_timed`: each round every build times its share of `--reps` calls, a build's time the median
+of its rounds' medians), then the stamped runs; every task of a variant passes the provider its name (`params[<variant>]`),
+which refuses any other binary. `sample` then writes a directory of samples: `shipped/` at the row's label and `<variant>/` at
+`<label>.<variant>`, the variant named in its semantics and its `runs.json`, each with the static manifests of its own builds.
 
 A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `sample`, the device action routed by
 its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`:
@@ -74,7 +74,8 @@ WORKS = ROOT / "measure" / "floors"
 RATES = "h100-80gb-hbm3"
 #: the calls the twin's times are the median of, in each binary
 REPS = 20
-#: the rounds a variant row's twin times alternate its builds in (`_timed`): each build's calls in `ROUNDS` runs, the builds in turn
+#: the rounds a variant row's twin times alternate its builds in (`_timed`): each build's calls in `ROUNDS` runs, the builds in
+#: turn
 ROUNDS = 4
 #: the entries a stamped call binds before it knows its launches (a warp a row of warpline's head and its kernel's declared
 #: `kStampCap`, `common/stamp_rows.cuh`): its own launches then size the entries its recorded call binds
@@ -157,8 +158,8 @@ def standard_metrics() -> list[str]:
 
 def _env(profiled: bool, stamped: bool, library: str | None = None) -> dict:
     """A task's environment: warpline's package and this tree, and the stamped variant first where the task is stamped (its plugin
-    package precedes the shipped build's, and the task's provider refuses a binary whose record says otherwise); `library`, a build
-    variant's (`--variant`) plain or stamped build, in its place where the task is of a variant."""
+    package precedes the shipped build's, and the task's provider refuses a binary whose record says otherwise); `library`, a
+    build variant's (`--variant`) plain or stamped build, in its place where the task is of a variant."""
     path = ([library or _stamped_library()] if stamped or library else []) + [_warpline(), str(ROOT)]
     env = {**os.environ, "PYTHONPATH": os.pathsep.join(path)}
     if profiled:
@@ -266,13 +267,16 @@ def medians(spans: list[tuple[str, float]], reps: int) -> dict[str, float]:
     return out
 
 
-def _profiled(me: str, arm: str, cell: str, out: Path, chosen: list[str], variant: str | None, library: str | None) -> list[tuple[str, int]] | int:
-    """THE PROFILED RUN into `out/profiled`, a run manifest a launch: `[(kernel, ordinal)]` in the order they ran, or the failing status."""
+def _profiled(me: str, arm: str, cell: str, out: Path, chosen: list[str], variant: str | None,
+              library: str | None) -> list[tuple[str, int]] | int:
+    """THE PROFILED RUN into `out/profiled`, a run manifest a launch: `[(kernel, ordinal)]` in the order they ran, or the
+    failing status."""
     env = _env(profiled=True, stamped=False, library=library)
     profiled = out / "profiled"
     #: the row's action needs `gpu_clock_lock`: its worker holds the clock, and the profiler leaves it as it is
     command = [sys.executable, "-m", "warpline", "run", "--profile", ",".join([*chosen, "clock-control=none"]),
-               "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell, *(["--variant", variant] if variant else [])]
+               "-o", str(profiled), "--", sys.executable, me, "launch", arm, cell,
+               *(["--variant", variant] if variant else [])]
     if subprocess.run(command, env=env).returncode:
         return 1
     try:
@@ -285,25 +289,28 @@ def _profiled(me: str, arm: str, cell: str, out: Path, chosen: list[str], varian
 
 
 def combined(rounds: list[dict[str, float]]) -> dict[str, float]:
-    """THE TIMES OF A BUILD'S ROUNDS as one: each kernel's median over the rounds' medians (one round is its own). A kernel a round did
-    not time is refused: the rounds are not one call's."""
+    """THE TIMES OF A BUILD'S ROUNDS as one: each kernel's median over the rounds' medians (one round is its own). A kernel a
+    round did not time is refused: the rounds are not one call's."""
     if any(set(r) != set(rounds[0]) for r in rounds):
         raise SystemExit(f"perf_run: the rounds time different launches ({[sorted(r) for r in rounds]})")
     return {name: statistics.median(r[name] for r in rounds) for name in rounds[0]}
 
 
 def _timed(me: str, arm: str, cell: str, outs: dict, reps: int, rounds: int, libraries: dict) -> int:
-    """THE PLAIN TWINS' TIMES of every build, `out/plain.times.json` each, INTERLEAVED where there are several: in each of `rounds` rounds
-    every build in turn times `reps // rounds` calls (the last round the remainder), so a clock or thermal drift of the session falls on
-    all of them alike; each build's times are the median of its rounds' medians (`combined`; one round, one build: `reps` calls)."""
+    """THE PLAIN TWINS' TIMES of every build, `out/plain.times.json` each, INTERLEAVED where there are several: in each of
+    `rounds` rounds every build in turn times `reps // rounds` calls (the last round the remainder), so a clock or
+    thermal drift of the session falls on all of them alike; each build's times are the median of its rounds' medians
+    (`combined`; one round, one build: `reps` calls)."""
     if rounds < 1 or rounds > reps:
         raise SystemExit(f"perf_run: {rounds} rounds of {reps} calls: a round times at least one call")
     each = [reps // rounds + (1 if r < reps % rounds else 0) for r in range(rounds)]
     for r, n in enumerate(each):
         for name, out in outs.items():
             part = out / (f"plain.times.round{r}.json" if rounds > 1 else "plain.times.json")
-            if subprocess.run([sys.executable, me, "time", arm, cell, "--reps", str(n), "--out", str(part), *(["--variant", name] if name else [])],
-                              env=_env(profiled=False, stamped=False, library=libraries.get(name, (None, None))[0])).returncode:
+            named = ["--variant", name] if name else []
+            if subprocess.run([sys.executable, me, "time", arm, cell, "--reps", str(n), "--out", str(part), *named],
+                              env=_env(profiled=False, stamped=False, library=libraries.get(name, (None,
+                              None))[0])).returncode:
                 return 1
     if rounds > 1:
         for out in outs.values():
@@ -314,7 +321,8 @@ def _timed(me: str, arm: str, cell: str, outs: dict, reps: int, rounds: int, lib
 
 def _stamped(me: str, arm: str, cell: str, out: Path, reps: int, found: list[tuple[str, int]], variant: str | None,
              library: str | None) -> int:
-    """THE STAMPED RUN into `out/stamped`: each stamped launch's record and its run manifest, placed at the profiled launch of its function."""
+    """THE STAMPED RUN into `out/stamped`: each stamped launch's record and its run manifest, placed at the profiled launch of
+    its function."""
     plain, stamped, recorded = out / "plain.times.json", out / "stamped", out / "stamped.launches.json"
     env = _env(profiled=False, stamped=True, library=library)
     if subprocess.run([sys.executable, "-m", "warpline", "run", "--stamps", "-o", str(stamped), "--", sys.executable, me, "stamped",
@@ -332,11 +340,12 @@ def _stamped(me: str, arm: str, cell: str, out: Path, reps: int, found: list[tup
     return 0
 
 
-def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict | None = None, rounds: int = 1) -> int:
-    """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of each run.
-    `variants` (`--variant NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped libraries) runs each
-    beside the shipped build in the same session -- `out/shipped` and `out/<name>` each -- the profiled runs one after another and the
-    twins' times INTERLEAVED in `rounds` rounds (`_timed`), then the stamped runs; with none, `out` itself is the one run."""
+def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict, rounds: int) -> int:
+    """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of
+    each run. `variants` (`--variant NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped
+    libraries) runs each beside the shipped build in the same session -- `out/shipped` and `out/<name>` each -- the
+    profiled runs one after another and the twins' times INTERLEAVED in `rounds` rounds (`_timed`), then the stamped
+    runs; with none, `out` itself is the one run."""
     out.mkdir(parents=True, exist_ok=False)
     me = str(Path(__file__).absolute())
     libraries: dict = {None: (None, None), **(variants or {})}
@@ -358,7 +367,8 @@ def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int,
 
 
 def _built(arm: str, cell: str, stamped: bool, variant: str | None = None):
-    """The arm on the cell as the provider builds it (`measure.provider.timed`); `variant` names the build variant the binary must be
+    """The arm on the cell as the provider builds it (`measure.provider.timed`); `variant` names the build variant the binary
+    must be
     (its switch's `params` key, true), which the provider refuses any other binary for."""
     sys.path.insert(0, str(ROOT))
     from fsla_devtools.cells import build, central
@@ -425,7 +435,8 @@ def time_task(arm: str, cell: str, reps: int, out: Path, variant: str | None = N
 
 
 def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path, variant: str | None = None) -> int:
-    """THE STAMPED TASK: the stamped variant's times (the build variant's stamped build, where one is named), then one call recorded,
+    """THE STAMPED TASK: the stamped variant's times (the build variant's stamped build, where one is named), then one call
+    recorded,
     a record a stamped launch with its twin."""
     import torch
 
@@ -449,7 +460,8 @@ RUNS = "runs.json"
 STANDARD = "standard"
 #: the sample's directory of the static manifests, a build each (`--static NAME=FILE`)
 STATIC = "static"
-#: the builds a row stores the static manifests of: the shipped build and the stamped variant, and each build variant (`--variant`)
+#: the builds a row stores the static manifests of: the shipped build and the stamped variant, and each build variant
+#: (`--variant`)
 #: as its own name and its stamped build as `stamped_<name>`
 VARIANTS = ("shipped", "stamped")
 #: the part of a variant's name its stamped build's static manifests are stored under
@@ -457,42 +469,51 @@ STAMPED_PREFIX = "stamped_"
 
 
 def builds(variants: list[str]) -> list[str]:
-    """The builds a sample's static manifests come from: the shipped build and the stamped variant, then each named build variant and
+    """The builds a sample's static manifests come from: the shipped build and the stamped variant, then each named build
+    variant and
     its stamped build."""
     return [*VARIANTS, *(name for v in variants for name in (v, STAMPED_PREFIX + v))]
 
 
 def static_parts(given: list[str], wanted: tuple[str, ...] = VARIANTS) -> list[tuple[str, Path]]:
-    """`[(part name, file)]` of the handed static manifests (`NAME=FILE` each, a built architecture a file), refused where a name is not
-    one of `wanted` or a build's manifests are missing: a sample holds the manifests of every build it names or none is written."""
+    """`[(part name, file)]` of the handed static manifests (`NAME=FILE` each, a built architecture a file), refused where a
+    name is not
+    one of `wanted` or a build's manifests are missing: a sample holds the manifests of every build it names or none is
+    written."""
     out = []
     for item in given:
         variant, _, path = item.partition("=")
         if variant not in wanted or not path:
-            raise SystemExit(f"perf_run: a static manifest is VARIANT=FILE (a build's name), VARIANT one of {wanted}; got {item!r}")
+            raise SystemExit(f"perf_run: a static manifest is VARIANT=FILE (a build's name), VARIANT one of {wanted}; "
+                             f"got {item!r}")
         out.append((f"{STATIC}/{variant}/{Path(path).name}", Path(path)))
     missing = [v for v in wanted if not any(name.startswith(f"{STATIC}/{v}/") for name, _ in out)]
     if missing:
-        raise SystemExit(f"perf_run: no static manifest of the {', '.join(missing)} build handed in: a sample keeps every build's")
+        raise SystemExit(f"perf_run: no static manifest of the {', '.join(missing)} build handed in: "
+                         "a sample keeps every build's")
     return out
 
 
 def variant_builds(given: list[str]) -> dict[str, tuple[str, str]]:
-    """`{variant: (its plain library's directory, its stamped library's)}` of the handed `--variant NAME=PLAIN,STAMPED`, refused where
+    """`{variant: (its plain library's directory, its stamped library's)}` of the handed `--variant NAME=PLAIN,STAMPED`,
+    refused where
     one is malformed or named twice."""
     out: dict[str, tuple[str, str]] = {}
     for item in given:
         name, _, dirs = item.partition("=")
         plain, _, stamped = dirs.partition(",")
         if not (name and plain and stamped) or name in VARIANTS or name in out:
-            raise SystemExit(f"perf_run: a build variant is NAME=PLAIN_DIR,STAMPED_DIR, named once and not {VARIANTS}; got {item!r}")
+            raise SystemExit(f"perf_run: a build variant is NAME=PLAIN_DIR,STAMPED_DIR, named once and not {VARIANTS}; "
+                             f"got {item!r}")
         out[name] = (plain, stamped)
     return out
 
 
 def labelled(label: str, variant: str | None) -> str:
-    """The label a build's sample is stored at: the row's own for the shipped build, `<label>.<variant>` for a build variant (a record
-    of the shipped build is never a variant's, so the floor gate's newest sample at the row's label stays the shipped build's)."""
+    """The label a build's sample is stored at: the row's own for the shipped build, `<label>.<variant>` for a build variant (a
+    record
+    of the shipped build is never a variant's, so the floor gate's newest sample at the row's label stays the shipped
+    build's)."""
     return label if variant is None else f"{label}.{variant}"
 
 
@@ -500,8 +521,10 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
     """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
     the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes no
     lock) -- and the runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs' files.
-    A row that names build variants (`--variant`) runs each in the same session after the shipped build, and `out` is then a directory
-    of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the static manifests of its
+    A row that names build variants (`--variant`) runs each in the same session after the shipped build, and `out` is then a
+    directory
+    of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the static manifests of
+    its
     own builds, its semantics naming the variant."""
     import shutil
     import tempfile
@@ -519,11 +542,13 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
                 "FSLA_WARPLINE_PYTHON": str(Path(os.environ.get("FSLA_WARPLINE_PYTHON", "")).absolute())}
         every = static_parts(a.static, tuple(builds(list(variants))))
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        #: one `run`, one session and one card: the shipped build and each variant (`run`'s order), their libraries' absolute paths
+        #: one `run`, one session and one card: the shipped build and each variant (`run`'s order), their libraries' absolute
+        #: paths
         command = [sys.executable, str(tree / "tools" / "perf_run.py"), "run", arm, cell, "-o", str(runs),
                    "--rates", a.rates, "--reps", str(a.reps), "--ncu", str(Path(a.ncu).absolute())] + \
                   (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else []) + \
-                  [x for name, (plain, stamped) in variants.items() for x in ("--variant", f"{name}={tree / plain},{tree / stamped}")] + \
+                  [x for name, (plain, stamped) in variants.items()
+                   for x in ("--variant", f"{name}={tree / plain},{tree / stamped}")] + \
                   (["--rounds", str(ROUNDS)] if variants else [])
         done = subprocess.run(command, env=base, cwd=tree)
         if done.returncode:
@@ -545,9 +570,11 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
                     (where / part).parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(f, where / part)
                     parts.append(part)
-            (where / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": work, "rates": a.rates, "reps": a.reps, "date": date,
+            (where / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": work, "rates": a.rates,
+                                                  "reps": a.reps, "date": date,
                                                   "variant": name or "shipped", "files": parts}, indent=1) + "\n")
-            #: a record of the shipped build names no variant (its key is what it was before variants), a variant's names its own
+            #: a record of the shipped build names no variant (its key is what it was before variants), a variant's names its
+            #: own
             semantics = {"kind": "perf_run", "arm": arm, "cell": cell, "work": work, "rates": a.rates, "reps": a.reps,
                          **({"variant": name} if name else {})}
             write_sample(where, label=labelled(a.label, name), run=run, output=RUNS, parts=parts, semantics=semantics,
@@ -569,9 +596,12 @@ def main() -> int:
                    help="warpline's standard counters in place of the floor's (a kernel no work function prices on its cell)")
     r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
     r.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
-    r.add_argument("--variant", action="append", default=[], help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant (a measurement-only "
-                   "switch's name: `decode_eight_warps`) run beside the shipped build in the same session, its libraries' directories")
-    r.add_argument("--rounds", type=int, default=1, help="the rounds the builds' twin times alternate in (default 1: no interleave)")
+    r.add_argument("--variant", action="append", default=[],
+                   help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant (a measurement-only "
+                        "switch's name: `decode_eight_warps`) run beside the shipped build in the same session, "
+                        "its libraries' directories")
+    r.add_argument("--rounds", type=int, default=1,
+                   help="the rounds the builds' twin times alternate in (default 1: no interleave)")
 
     w = sub.add_parser("sample", help="a perf-cell row's device action: `run` in the handed tree, its runs a sample directory")
     w.add_argument("arm")
@@ -586,7 +616,8 @@ def main() -> int:
     w.add_argument("--rates", default=RATES)
     w.add_argument("--standard", action="store_true")
     w.add_argument("--static", action="append", default=[], help="NAME=FILE: a build's static manifest, stored as a part")
-    w.add_argument("--variant", action="append", default=[], help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant run beside the shipped build, "
+    w.add_argument("--variant", action="append", default=[],
+                   help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant run beside the shipped build, "
                    "its libraries' directories in the tree")
     w.add_argument("--reps", type=int, default=REPS)
 
@@ -612,7 +643,8 @@ def main() -> int:
         return sample(a.arm, a.cell, a.out, a)
     if a.cmd == "run":
         NCU.append(a.ncu)
-        return run(a.arm, a.cell, a.out, a.rates, STANDARD if a.standard else a.work, a.reps, variant_builds(a.variant), a.rounds)
+        return run(a.arm, a.cell, a.out, a.rates, STANDARD if a.standard else a.work, a.reps, variant_builds(a.variant),
+                   a.rounds)
     if a.cmd == "launch":
         return launch(a.arm, a.cell, a.variant)
     if a.cmd == "time":

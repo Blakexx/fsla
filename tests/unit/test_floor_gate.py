@@ -72,7 +72,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
           "tree_part": lambda **_: None,
           "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "workspace_stamp": lambda **_: None,
           "genrule": lambda **_: None, "VENV": "@fsla_env//:venv",
-          "perf_run": lambda **kw: rows.append(kw),
+          "perf_run": lambda **kw: rows.append(kw), "perf_run_inputs_test": lambda **_: None,
           "glob": lambda _, **__: []})
     namespace["RUNS"], namespace["ROWS"] = runs, rows
     return namespace, bounds, tests, cells
