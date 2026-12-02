@@ -692,13 +692,13 @@
    "count": 1
   },
   {
-   "path": "fsla/ops/paging.py",
+   "path": "fsla/ops/state_format.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "052fd6d52ff861a6",
    "count": 1
   },
   {
-   "path": "fsla/ops/paging.py",
+   "path": "fsla/ops/state_format.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "db218262e6e2231f",
    "count": 1
