@@ -64,7 +64,9 @@ std::string trace_launches_op() { return fsla::stamp_rows::launches(); }
 //: A CALL OF SEVERAL LAUNCHES HELD (docs/specs/measurement/stamps.md#bound-before-the-first-launch): its first pass binds every
 //: launch's rows and launches none, its second launches each on them, so no copy sits between two of its launches
 bool trace_hold_op() { return fsla::stamp_rows::hold(); }
+
 void trace_play_op() { fsla::stamp_rows::play(); }
+
 void trace_done_op() { fsla::stamp_rows::done(); }
 
 bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double plain,

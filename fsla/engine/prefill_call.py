@@ -75,14 +75,13 @@ def post(num, den, routes):
 
 def descriptor_of(ctx: PrefillContext):
     """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, the stored value
-    width ``DV`` its kernels run at, whether a decay is handed, whether a state is handed, and the operands' device. Memoized by the call and the device
-    (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is `fsla.ops._ext.device_index`'s and the
-    unbuilt-kernel refusal the owed descriptor's, both when the descriptor is made."""
-    from fsla._state import level_order
+    width ``DV`` its kernels run at, whether a decay is handed, whether a state is handed, and the operands' device.
+    Memoized by the call and the device (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is
+    `fsla.ops._ext.device_index`'s and the unbuilt-kernel refusal the owed descriptor's, both when the descriptor is
+    made."""
+    from fsla._state import level_order, stored_width
     from fsla.ops._ext import device_index
     from fsla.ops.produce import _prefill_descriptor
-
-    from fsla._state import stored_width
 
     routes = ctx.routes
     order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology)

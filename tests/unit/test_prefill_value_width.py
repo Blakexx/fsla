@@ -86,7 +86,8 @@ def test_the_values_are_padded_on_the_way_in_and_the_readout_sliced_on_the_way_o
 
     kernels = _Kernels(monkeypatch, d_v)
     routes, values, masks, density = _bundle(d_v)
-    state = fsla.dense_state(routes.topology, batch=B, write_heads=routes.write_heads, d_v=d_v, device="cpu") if stateful else None
+    state = (fsla.dense_state(routes.topology, batch=B, write_heads=routes.write_heads, d_v=d_v, device="cpu")
+             if stateful else None)
     with torch.no_grad():
         y, back = fsla.prefill(routes, values, masks, density, state=state)
     assert back is state and kernels.widths == [stored_width(d_v)]

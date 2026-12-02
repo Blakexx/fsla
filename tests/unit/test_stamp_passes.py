@@ -105,7 +105,8 @@ def _launch() -> PrefillLaunch:
     routes, values, masks, density = layer._produce(torch.randn(1, 64, 32))
     operands = PrefillOperands(routes=routes, values=values, masks=masks, density=density, decay=None, state_in=None,
                                state_out=None)
-    return PrefillLaunch(descriptor=None, operands=operands, workspace=PrefillWorkspace(buffer=torch.zeros(1, dtype=torch.uint8)))
+    workspace = PrefillWorkspace(buffer=torch.zeros(1, dtype=torch.uint8))
+    return PrefillLaunch(descriptor=None, operands=operands, workspace=workspace)
 
 
 def _stamped(monkeypatch, probe) -> list:

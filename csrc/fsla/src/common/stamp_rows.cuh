@@ -96,24 +96,28 @@ struct Site {
 //: before it; in a held call's first pass, taken and copied and the launch not made (a unit twice in one held call refused: its
 //: row base is one constant, so its second copy would move the first launch's rows); in its second pass, launched on the rows
 //: its first pass took, nothing copied, refused where it is not the launch the first pass reached at its place
-inline Site reach(const char* kernel, int64_t blocks, int64_t warps, uint32_t cap, const void* unit) {
+inline Site reach(const char* kernel, int64_t blocks, int64_t warps, uint32_t cap,
+                  const void* unit) {
   Bound& b = bound();
   if (b.pass == Pass::kPlaying) {
     if (b.held + b.played >= b.launches.size())
-      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel + " past the "
-                               + std::to_string(b.launches.size() - b.held)
+      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel
+                               + " past the " + std::to_string(b.launches.size() - b.held)
                                + " launches its first pass bound");
     const Launch& l = b.launches[b.held + b.played];
-    if (l.kernel != kernel || l.blocks != blocks || l.warps != warps || l.cap != cap || l.unit != unit)
-      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel + " where its first pass bound "
-                               + l.kernel + ": the two passes are not one call's");
+    if (l.kernel != kernel || l.blocks != blocks || l.warps != warps || l.cap != cap
+        || l.unit != unit)
+      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel
+                               + " where its first pass bound " + l.kernel
+                               + ": the two passes are not one call's");
     ++b.played;
     return Site{b.entries + l.first, false, true};
   }
   if (b.pass == Pass::kHolding)
     for (std::size_t i = b.held; i < b.launches.size(); ++i)
       if (b.launches[i].unit == unit)
-        throw std::runtime_error(std::string("a held call launches ") + kernel + "'s unit twice: its row base is one constant");
+        throw std::runtime_error(std::string("a held call launches ") + kernel
+                                 + "'s unit twice: its row base is one constant");
   return Site{take(kernel, blocks, warps, cap, unit), true, b.pass == Pass::kLive};
 }
 
@@ -130,7 +134,8 @@ inline bool hold() {
 //: THE HELD CALL'S SECOND PASS BEGUN, after its first
 inline void play() {
   Bound& b = bound();
-  if (b.pass != Pass::kHolding) throw std::runtime_error("a held call's second pass follows its first");
+  if (b.pass != Pass::kHolding)
+    throw std::runtime_error("a held call's second pass follows its first");
   b.pass = Pass::kPlaying;
 }
 
@@ -140,7 +145,8 @@ inline void done() {
   if (b.pass != Pass::kPlaying || b.held + b.played != b.launches.size())
     throw std::runtime_error("a held call is done when its second pass has launched the "
                              + std::to_string(b.launches.size() - b.held)
-                             + " launches its first bound, " + std::to_string(b.played) + " launched");
+                             + " launches its first bound, " + std::to_string(b.played)
+                             + " launched");
   b.pass = Pass::kLive;
 }
 
@@ -212,10 +218,11 @@ __device__ __forceinline__ warpline::Cursor<Cap> warp_cursor() {
 
 //: THE LAUNCH'S ROWS, bound on its stream before it or before its held call's first launch (`reach`): whether its site launches
 //: it now, always in the shipped build
-[[nodiscard]] inline bool bind(cudaStream_t stream, const char* kernel, dim3 grid, int threads, uint32_t cap) {
+[[nodiscard]] inline bool bind(cudaStream_t stream, const char* kernel, dim3 grid, int threads,
+                               uint32_t cap) {
 #if FSLA_STAMPED
-  const Site site = reach(kernel, static_cast<int64_t>(grid.x) * grid.y * grid.z, (threads + 31) / 32, cap,
-                          static_cast<const void*>(&unit_rows));
+  const Site site = reach(kernel, static_cast<int64_t>(grid.x) * grid.y * grid.z,
+                          (threads + 31) / 32, cap, static_cast<const void*>(&unit_rows));
   if (site.copy) {
     const cudaError_t e = cudaMemcpyToSymbolAsync(unit_rows, &site.base, sizeof site.base, 0,
                                                   cudaMemcpyHostToDevice, stream);

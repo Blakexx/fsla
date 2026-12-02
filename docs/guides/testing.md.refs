@@ -15,6 +15,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/engine.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/decode.md"}
+{"pinned_at": "be0957ae151e", "reviewed": true, "sha256": "fd7da61934f47d21", "target": "docs/specs/kernels/intra.md#tolerances"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "a3f9e8ae3c5dfd41", "target": "fsla/ops/_ext.py::extension"}
