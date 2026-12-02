@@ -580,12 +580,6 @@
   {
    "path": "fsla/ops/carry_plan.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "d2a1e4f219b7cbf1",
-   "count": 1
-  },
-  {
-   "path": "fsla/ops/carry_plan.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "dab6b41867466290",
    "count": 1
   },
@@ -2716,19 +2710,7 @@
   {
    "path": "tests/unit/test_prefill_launch.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "507dc4d98f495104",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_prefill_launch.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "9e175c5728a67018",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_prefill_launch.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "ade53150b5ab15a8",
    "count": 1
   },
   {

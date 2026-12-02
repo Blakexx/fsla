@@ -272,6 +272,13 @@ def test_the_carrys_call_is_its_cells_shape_at_the_built_share_and_the_state_ord
     assert call == {"widths": [256, 256], "write": [4, 256], "read": [256, 4], "heads": 1, "tokens": 65536, "share": 64,
                     "budget": 512, "head_dv": 64, "write_heads": 1, "inner": 1}
     assert carry_work.call_of(_cell("carry-alt-k4-256x256-T1024-dv32"))["budget"] == 1024
+    #: the matcher's share (ruled 2026-12-02): the head padded to its 32-channel group matched 1:1 up to 64, a wider head
+    #: in slices of 64
+    for dv, share in ((8, 32), (32, 32), (40, 64), (64, 64), (96, 64), (128, 64)):
+        call = carry_work.call_of(_cell(CARRY_CELL, dv=dv))
+        assert (call["share"], call["budget"], call["head_dv"]) == (share, 2 * 128 * 128 // share, dv)
+    with pytest.raises(ValueError, match="no channel share"):
+        carry_work.call_of(_cell(CARRY_CELL, dv=12))
     with pytest.raises(ValueError, match="no whole 256th"):
         carry_work.call_of(_cell(CARRY_CELL, group=2, routing={"topology": [256, 256], "write": ["k4", "dense"],
                                                                "read": [["dense", "k3"], ["dense", "k4"]]}))

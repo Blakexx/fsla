@@ -21,8 +21,10 @@ CLOSES NO SLOT ([execution tile](carry-execution-tile.md)): a tile's last slot i
 or the window ends, so its word can say it ends the window, and a window in which no tile has a live token ends in one
 empty slot.
 
-ITS VALUE LINES: a tile's live tokens' value lines, fetched by token index straight into a ring slot by asynchronous copies,
-8 lanes a line, in list order; a line lands whole, a row of the slot in the order the step's 128-byte swizzle reads.
+ITS VALUE LINES: a tile's live tokens' value lines of the CTA's slice, fetched by token index straight into a ring slot by
+asynchronous copies, a lane a 16-byte piece (8 lanes a line at a 64-channel share, 4 at 32), in list order; a line lands
+whole, a row of the slot in the order the step's swizzle reads (128-byte at 64 channels, 64-byte at 32); a piece past the
+stored width is never copied, its zeros the slot's from the CTA's start.
 
 THE TOKEN LIST'S STORES are the one store whose places the data picks: each lane stores a token of its mask word at the
 token's rank, a trip a token of the fullest word, so at worst 16 lanes meet on a bank. Blake accepts this conflict; its

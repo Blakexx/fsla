@@ -10,7 +10,7 @@
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
    "message": "a shipped arm declares `stack_memory`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
-   "line_sha256": "8d6ea414f45effba",
+   "line_sha256": "f0a4ece7c87e9489",
    "count": 2
   },
   {
@@ -30,12 +30,6 @@
    "message": "the number 65536 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "b27af0da5cc098ce",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry/carry_fold.cuh",
-   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "f17cfd3d59ba3f10",
-   "count": 2
   },
   {
    "path": "csrc/fsla/src/carry/carry_form.cuh",
@@ -71,12 +65,6 @@
    "path": "csrc/fsla/src/carry/carry_kernel.cuh",
    "message": "the number 72 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "a68134a5f94ee8e5",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry/carry_read.cuh",
-   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "f17cfd3d59ba3f10",
    "count": 1
   },
   {
@@ -158,12 +146,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/common/plan/prefill_launch.h",
-   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "ed8975d864d7e97d",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/plan/segments.h",
    "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "1fd3833576f807a1",
@@ -240,6 +222,14 @@
    "message": "the byte tile `Ring`'s address is offset by arithmetic: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
    "line_sha256": "fa9f489f0fe20d55",
    "count": 1
+  }
+ ],
+ "follows": [
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "from_sha256": "8d6ea414f45effba",
+   "to_sha256": "f0a4ece7c87e9489",
+   "count": 2
   }
  ]
 }

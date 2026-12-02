@@ -322,11 +322,19 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, const ce::Who
     }
 
     const ops::SmemAddr staged = slot + staged_in<F>(ring);
+    //: the value lines of the CTA's slice (the fold side's): its first channel's, a token's row the head's `d_v` channels, its channels past the
+    //: head's not copied
+    const int first_channel = who.slice * F::kChannels;
+    [[maybe_unused]] const int live = a.d_v - first_channel;
+    [[maybe_unused]] const void* const values =
+        ops::gather_ptr(a.values, static_cast<std::uint32_t>(2 * first_channel));
+    [[maybe_unused]] const auto row_bytes = static_cast<std::uint32_t>(2 * a.d_v);
     if (two) {
-      if constexpr (kFold) copy_lines<true>(slot, row, a.values, lane);
+      if constexpr (kFold) copy_lines<F::kChannels, true>(slot, row, values, row_bytes, live, lane);
       copy_staged<kFold, true>(a, table, staged, place, scale, count, lane);
     } else {
-      if constexpr (kFold) copy_lines<false>(slot, row, a.values, lane);
+      if constexpr (kFold)
+        copy_lines<F::kChannels, false>(slot, row, values, row_bytes, live, lane);
       copy_staged<kFold, false>(a, table, staged, place, scale, count, lane);
     }
   }

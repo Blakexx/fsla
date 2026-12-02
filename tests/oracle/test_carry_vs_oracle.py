@@ -8,9 +8,11 @@ has nowhere to hide. ``num`` and ``den`` are compared in the recurrence's units 
 token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against the
 reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, owed).
 
-THE CARRY IS BUILT at depth 1 to 4 and a value width of 64 (`fsla.ops.carry`): the oracle's cells of that form run against the
-reference here, the device tier (written, run in a GPU session); a cell of another value width asserts the op's refusal by name
-(its channel shares are not built). A cell with an entry state hands the kernel its drawn entry as the dense state's
+THE CARRY IS BUILT at depth 1 to 4 and every value width up to 128 (`fsla.ops.carry`): the op pads ``d_v`` to its
+32-channel group, matched 1:1 by a share of 32 or 64, a wider head in slices of 64
+(docs/specs/kernels/carry-carve.md#channel-share); every oracle cell runs against the reference here, the device tier
+(written, run in a GPU session), and the kernel refuses an unpadded value width by name. A
+cell with an entry state hands the kernel its drawn entry as the dense state's
 planes (the
 page format, the state's leaf order): the reference starts from what the planes hold (their `materialize()`), and the state the
 kernel stores at exit is held to the reference's. The decomposition test runs no kernel.
@@ -26,6 +28,9 @@ import torch
 
 import fsla
 from fsla.ops import carry as carry_ops
+from fsla.ops._ext import extension
+from fsla.ops.carry_plan import plan_workspace, present_masks
+from fsla.ops.padding import pad_v
 from fsla.ops.paging import encode_pages
 from fsla.ops.prefill import reader_factor
 from fsla.ops.window import window_of
@@ -38,19 +43,18 @@ from tests.oracle.tolerances import CARRY_DEN, CARRY_NUM, CARRY_STATE
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
 ORACLE_CELLS = carry_cells(tier="oracle")
-#: the cells the carry builds: every depth, 64 value channels, fresh or entering with a drawn state
-BUILT = [c for c in ORACLE_CELLS if c.dv == 64]
-#: the cells of a form the op refuses by name: another value width
-REFUSED = [c for c in ORACLE_CELLS if c not in BUILT]
+#: the cells the carry builds: every depth and value width (32, 40, 64, 96, 128 among them), fresh or entering with a
+#: drawn state
+BUILT = list(ORACLE_CELLS)
 IDS = [cell.name for cell in BUILT]
 #: the cells entering with a drawn state, whose exit state is held to the reference's
 CARRIED = [c for c in BUILT if c.state == "carried"]
 
 
 def _state(spec, routes, values):
-    """The cell's drawn entry (``[B H_w, N, DV + 1]`` fp32, the declared leaf order) as a dense state: its pages
-    encoded in the state's leaf
-    order, or ``None`` for a fresh cell."""
+    """The cell's drawn entry (``[B H_w, N, d_v + 1]`` fp32, the declared leaf order) as a dense state: its channels
+    padded with zeros to the stored width ``DV``, its pages encoded in the state's leaf order, or ``None`` for a fresh
+    cell."""
     entry = realize(spec).entry
     if entry is None:
         return None
@@ -58,6 +62,8 @@ def _state(spec, routes, values):
     state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.shape[-1],
                              device=values.device)
     fmt, widths = state.format, tuple(routes.topology.widths)
+    d_v = entry.shape[-1] - 1
+    entry = torch.cat((pad_v(entry[..., :d_v], fmt.DV), entry[..., d_v:]), dim=-1)
     D, cols = len(widths), entry.shape[-1]
     stored = entry.float().reshape(-1, *widths, cols).permute(0, *(1 + level for level in fmt.order), D + 1)
     state._plane.copy_(encode_pages(stored.reshape(entry.shape[0], -1, 16, cols)))
@@ -137,13 +143,24 @@ def test_the_exit_state_is_the_fp64_reference(spec):
                        what=f"{spec.name} state")
 
 
-@pytest.mark.parametrize("spec", REFUSED, ids=[c.name for c in REFUSED])
-def test_a_form_the_carry_does_not_build_is_refused_by_name(spec):
-    """A value width other than 64 is refused by the op's entry, before any launch, naming the form: a slice of a wider head
-    is not built, and the arm switch refuses a share the build carries no arm of."""
+def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():
+    """The kernel takes only the stored width (docs/specs/interface/two-contracts.md): values of 40 channels handed past the
+    op's seam, unpadded, are refused by the extension's entry, before any launch, naming the form."""
+    from fsla._state import level_order
+
+    spec = next(c for c in BUILT if c.dv % 32)
     routes, values, masks, density = bundle_of(spec, realize(spec))
-    with pytest.raises(RuntimeError, match="not built|carries no"):
-        carry_ops.carry(routes, values, masks, density)
+    B, T, H, H_w = routes.batch, routes.tokens, routes.heads, routes.write_heads
+    widths = [int(w) for w in routes.topology.widths]
+    num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
+    den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)
+    tensors, slots, masked = present_masks(masks)
+    workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
+    order = list(level_order(routes.topology))
+    with pytest.raises(RuntimeError, match="stored value width"):
+        extension().carry(tensors, slots, [b.data for b in routes.read], [b.scale for b in routes.read],
+                          [b.data for b in routes.write], [b.scale for b in routes.write], widths, values, density,
+                          order[-1], order, None, None, workspace, num, den)
 
 
 def test_the_decomposition_is_exact():

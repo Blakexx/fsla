@@ -9,7 +9,7 @@ whichever fixed point someone named. Opt-in (the `hypothesis_cells` marker, dese
 
 The strategy draws only over shapes the registry declares (widths, tokens and value width together) and over
 properties of the DRAW the kernel is never told (``k_tok``, ``seed``, ``cohort``), over the form the carry builds (depth 1
-to 4, 64 value channels, a fresh state: `test_carry_vs_oracle.py`'s `BUILT`).
+to 4, every value width the registry declares, a fresh state: `test_carry_vs_oracle.py`'s `BUILT`).
 """
 from __future__ import annotations
 
@@ -29,8 +29,7 @@ pytestmark = [
 ]
 
 #: THE SHAPES THE REGISTRY DECLARES, read off it: a topology or a value width added there is picked up here
-_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")
-                  if cell.dv == 64})
+_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")})
 #: the shapes a sparse declaration is drawn on: those where one of the registry's cells declares a sparse side
 _SPARSE_SHAPES = sorted({(cell.routing.topology, cell.tokens, cell.dv) for cell in registry_cells(tier="oracle")
                          if (cell.routing.topology, cell.tokens, cell.dv) in _SHAPES
