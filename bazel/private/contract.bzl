@@ -1,6 +1,7 @@
 """THE FULL CONTRACT AND THE STAMPED VARIANT: a test that needs the full contract build (`full_contract_test`), one that needs a
 measurement-only switch off (`measurement_switch_test`), a target built under a narrowed contract (`with_contract`), and the
-library built as its stamped variant beside the shipped build (`stamped_library`)."""
+library built as its stamped variant beside the shipped build (`stamped_library`), and as a measurement-only build variant, stamped or
+not (`variant_library`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 
@@ -96,4 +97,45 @@ stamped_library = rule(
           "them, laid out as the plugin's package (`<name>/fsla_cu13/`) so a process can import it in place of the shipped one: " +
           "a stamped run's binary (`tools/perf_run.py`, docs/specs/measurement/stamps.md); its output group `manifest` " +
           "the stamped build's static manifests.",
+)
+
+#: THE BUILD VARIANTS a perf-cell row may name (`bazel/perf_run.bzl`'s `perf_run`), each a measurement-only switch no shipped build
+#: carries: the name a row and a record call it by, and the switch's flag
+VARIANT_SWITCHES = {"decode_eight_warps": "//:decode_eight_warps"}
+
+def _variant_transition_impl(_settings, attr):
+    if attr.variant not in VARIANT_SWITCHES:
+        fail("variant %r is none of %s" % (attr.variant, sorted(VARIANT_SWITCHES)))
+    out = {str(Label("//:stamped")): attr.stamped}
+    for name, flag in VARIANT_SWITCHES.items():
+        out[str(Label(flag))] = name == attr.variant
+    return out
+
+_variant_transition = transition(
+    implementation = _variant_transition_impl,
+    inputs = [],
+    outputs = [str(Label("//:stamped"))] + [str(Label(flag)) for flag in VARIANT_SWITCHES.values()],
+)
+
+def _variant_library_impl(ctx):
+    outs = []
+    for f in ctx.attr.library[0][DefaultInfo].files.to_list():
+        out = ctx.actions.declare_file("%s/fsla_cu13/%s" % (ctx.label.name, f.basename))
+        ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaVariant")
+        outs.append(out)
+    return [
+        DefaultInfo(files = depset(outs), runfiles = ctx.runfiles(files = outs)),
+        OutputGroupInfo(manifest = ctx.attr.library[0][OutputGroupInfo].manifest),
+    ]
+
+variant_library = rule(
+    implementation = _variant_library_impl,
+    attrs = {
+        "library": attr.label(mandatory = True, cfg = _variant_transition, doc = "the library (`//:library`), built under the variant's switch"),
+        "variant": attr.string(mandatory = True, doc = "the build variant (`VARIANT_SWITCHES`): its switch on, every other off"),
+        "stamped": attr.bool(default = False, doc = "the variant built as the stamped variant too (`--//:stamped`)"),
+    },
+    doc = "A MEASUREMENT-ONLY BUILD VARIANT beside the shipped build, laid out as the plugin's package (`<name>/fsla_cu13/`) as " +
+          "`stamped_library` is: the library as the variant's switch (and `--//:stamped`, where asked) builds it, the binary of a " +
+          "perf-cell row's variant runs; its output group `manifest` the variant build's static manifests.",
 )

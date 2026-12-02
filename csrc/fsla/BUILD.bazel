@@ -8,7 +8,7 @@ load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
 load(":src/carry/arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
 load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
-load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
+load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
 load(":src/intra/arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
 
@@ -267,6 +267,7 @@ arm_family(
     },
 )
 
+#: THE PLANNING LAUNCH'S ARMS, each its own unit (csrc/fsla/src/carry_plan/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
 arm_family(
     name = "carry_plan",
     arms = CARRY_PLAN_ARMS,
@@ -277,6 +278,12 @@ arm_family(
     kernel = CARRY_PLAN_KERNEL,
     key = CARRY_PLAN_KEY,
     stamped_declarations = CARRY_PLAN_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "carry_plan/carry_plan_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_CARRY_PLAN_ARM_DEFINE",
+        "deps": _DEPS,
+    },
 )
 
 arm_family(
@@ -287,6 +294,7 @@ arm_family(
     includer = "csrc/fsla/src/decode/decode.cu",
     kernel = DECODE_KERNEL,
     key = DECODE_KEY,
+    eight_warps_declarations = DECODE_EIGHT_WARPS_DECLARATIONS,
     stamped_declarations = DECODE_STAMPED_DECLARATIONS,
 )
 

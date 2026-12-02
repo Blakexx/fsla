@@ -47,7 +47,7 @@ constexpr int64_t kLeastWidth = 16, kMostWidth = 256, kChannelGranule = 8, kMost
 
 void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& write_rows,
            const std::vector<Tensor>& write_scales, const std::vector<int64_t>& widths,
-           const Tensor& values, Tensor& num, Tensor& den) {
+           const Tensor& values, Tensor& num, Tensor& den, bool dependent) {
   check_arch_table();
   using namespace host;
   STD_TORCH_CHECK(values.is_cuda() && values.dim() == 4,
@@ -130,7 +130,7 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
   arm_switch<IntraArmSet>({{static_cast<int>(d_v), window}}, [&](auto built) {
     constexpr int kChannels = decltype(built)::values[0], kWindow = decltype(built)::values[1];
     const cudaError_t launched =
-        host::launch_arm<kChannels, kWindow>(card, a, grid, current_stream());
+        host::launch_arm<kChannels, kWindow>(card, a, grid, current_stream(), dependent);
     FSLA_CUDA_CHECK(launched);
   });
 }

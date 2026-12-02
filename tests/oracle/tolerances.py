@@ -128,8 +128,6 @@ class Owed:
 CARRY_NUM = Owed("carry num", kernel="carry")
 CARRY_DEN = Owed("carry den", kernel="carry")
 CARRY_STATE = Owed("carry state", kernel="carry")
-PREFILL_READOUT = Owed("prefill readout", kernel="prefill")
-PREFILL_STATE = Owed("prefill state", kernel="prefill")
 
 
 def _derive_projection(reference, cell):
@@ -149,12 +147,13 @@ def _derive_projection(reference, cell):
 #: beside the clauses; the envelope is gone (2026-12-02), so a slot it alone bound is held by the clauses alone until
 #: a device run re-reads the frontier.
 DECODE_Y = Rule("decode y", clauses=(Clause(atol=3.52e-3), Clause(atol=1.25e-3, rtol=1.0), Clause(atol=3.35e-4, rtol=1e2)))
-#: The gates grade the state against the mirrored store (`fixtures.stored_step`), whose derived allowance the cell carries
-#: (``upstream_atol``) and charges the int8 store's rounding, and these clauses are measured under it (Blake, 2026-11-29): the oracle tier on an H100 (sm_90a),
-#: `//measure:store_oracle_tier` sample 20261129T183121Z-846385-d33fb2b3 at 42bd040e
-#: (data:records/fsla/measure/store_oracle_tier/20261129T183121Z-846385-d33fb2b3/output.json), 38 passing comparisons over
-#: 129,049,600 slots (the planted ones excluded, every planted slot failed): the frontier 1.431e-6 past rel 0, 2.384e-7
-#: past 1e-2, 0 past 1e-1, so twice each; worst 0.436 of the allowance.
+#: The gates grade the state against the mirrored store (`fixtures.stored_step`), whose derived allowance the cell
+#: carries (``upstream_atol``) and charges the int8 store's rounding, and these clauses are measured under it (Blake,
+#: 2026-11-29): the oracle tier on an H100 (sm_90a), `//measure:store_oracle_tier` sample
+#: 20261129T183121Z-846385-d33fb2b3 at 42bd040e
+#: (data:records/fsla/measure/store_oracle_tier/20261129T183121Z-846385-d33fb2b3/output.json), 38 passing comparisons
+#: over 129,049,600 slots (the planted ones excluded, every planted slot failed): the frontier 1.431e-6 past rel 0,
+#: 2.384e-7 past 1e-2, 0 past 1e-1, so twice each; worst 0.436 of the allowance.
 DECODE_STATE = Rule("decode state", clauses=(Clause(atol=2.862e-6), Clause(atol=4.768e-7, rtol=1e-2), Clause(rtol=1e-1)))
 #: The logits' measured clauses (2026-09-14: worst 0.42 of the allowance) and the projection class's own per-slot clause.
 PROJECTION_LOGITS = Rule("projection logits", clauses=(Clause(atol=1.32e-1), Clause(atol=6.42e-2, rtol=1.0), Clause(rtol=1e1)),
@@ -162,30 +161,33 @@ PROJECTION_LOGITS = Rule("projection logits", clauses=(Clause(atol=1.32e-1), Cla
 ENTMAX_VALUES = Rule("entmax values", clauses=(Clause(atol=8.34e-2), Clause(atol=ENTMAX_ATOL, rtol=ENTMAX_RTOL)))
 ENTMAX_GRADIENTS = Rule("entmax gradients", clauses=(Clause(atol=5.96e-5), Clause(atol=ENTMAX_GRAD_ATOL, rtol=ENTMAX_GRAD_RTOL)))
 STORED_LEVELS = Rule("stored bf16 levels", clauses=(Clause(atol=1.52e-1), Clause(atol=BF16_RTOL, rtol=BF16_RTOL)))
-#: THE SOLVE'S OWN bf16 STORED FORM against the reference's value rounded to bf16 (the CUDA solve writes bf16 and nothing else): one bf16 unit in
-#: the last place, `2^-7` of the value (a round to nearest moves a value by at most `2^-8` of itself, and the reference's own rounding may land on
-#: the neighbouring side of the cut), over the absolute floor the fp32 form was held to (`ENTMAX_ATOL`). Derived, not measured.
+#: THE SOLVE'S OWN bf16 STORED FORM against the reference's value rounded to bf16 (the CUDA solve writes bf16 and
+#: nothing else): one bf16 unit in the last place, `2^-7` of the value (a round to nearest moves a value by at most
+#: `2^-8` of itself, and the reference's own rounding may land on the neighbouring side of the cut), over the absolute
+#: floor the fp32 form was held to (`ENTMAX_ATOL`). Derived, not measured.
 ENTMAX_STORED_VALUES = Rule("entmax stored values", clauses=(Clause(atol=ENTMAX_ATOL, rtol=2.0 ** -7),))
-#: THE ENTMAX AND SOFTMAX BACKWARDS' GRADIENTS INTO THE LOGITS, against the reference's gradient evaluated in fp64 at the SAME stored
-#: bf16 values the backward reads (`tests/oracle/stored_vjp.py`), so both sides evaluate one nonlinear function at one point. What is
-#: left is the kernel's fp32 arithmetic and the rounding of its bf16 result (`U_BF16` of the slot): the family budget `BF16_RTOL`
-#: on the result over the absolute floor this rule already carries (`ENTMAX_GRAD_ATOL`, the fp32 form's). Derived, not measured;
-#: the device run's margins (`--oracle-margins`) are to be recorded. The error against the oracle's gradient at the unrounded values is reported.
+#: THE ENTMAX AND SOFTMAX BACKWARDS' GRADIENTS INTO THE LOGITS, against the reference's gradient evaluated in fp64 at
+#: the SAME stored bf16 values the backward reads (`tests/oracle/stored_vjp.py`), so both sides evaluate one nonlinear
+#: function at one point. What is left is the kernel's fp32 arithmetic and the rounding of its bf16 result (`U_BF16` of
+#: the slot): the family budget `BF16_RTOL` on the result over the absolute floor this rule already carries
+#: (`ENTMAX_GRAD_ATOL`, the fp32 form's). Derived, not measured; the device run's margins (`--oracle-margins`) are to be
+#: recorded. The error against the oracle's gradient at the unrounded values is reported.
 ENTMAX_GRADIENTS_FROM_STORED = Rule("entmax gradients from stored values", clauses=(Clause(atol=ENTMAX_GRAD_ATOL, rtol=BF16_RTOL),))
 STORED_ROUTE = Rule("stored route", clauses=(Clause(atol=2 * STORED_ROUTE_ATOL), Clause(atol=STORED_ROUTE_ATOL, rtol=STORED_ROUTE_RTOL)))
 
-#: THE FUSED PRODUCER'S PLANES (tests/oracle/test_produce_vs_composition.py), each against the fp64 composition on the launch's own bf16
-#: inputs, SEEDED from the clauses that test held before it graded per slot (2026-12-02): STATED, not yet measured; the device run's
-#: margins (`--oracle-margins`, read with `fixtures.frontier_rtols`) are owed and tighten them.
-#: A stored fp32 scale within 1e-3 of the exact solve's row max (relative to the slot; the 1e-30 floor is the assert's own).
+#: THE FUSED PRODUCER'S PLANES (tests/oracle/test_produce_vs_composition.py), each against the fp64 composition on the
+#: launch's own bf16 inputs, SEEDED from the clauses that test held before it graded per slot (2026-12-02): STATED, not
+#: yet measured; the device run's margins (`--oracle-margins`, read with `fixtures.frontier_rtols`) are owed and tighten
+#: them. A stored fp32 scale within 1e-3 of the exact solve's row max (relative to the slot; the 1e-30 floor is the
+#: assert's own).
 PRODUCE_SCALE = Rule("produce scale", clauses=(Clause(atol=1e-30, rtol=1e-3),))
 #: A u8 digit within one of ``rint(255 level / max)`` (a digit is an integer, so one digit is an absolute clause).
 PRODUCE_DIGIT = Rule("produce digit", clauses=(Clause(atol=1.0),))
 #: The value plane within a bf16 step of the composition's: ``2^-7`` of the slot, over the plane's own ``2^-7`` of its largest.
 PRODUCE_VALUES = Rule("produce values", clauses=(),
                       derive=lambda reference, cell: (Clause(atol=2.0 ** -7 * float(reference.abs().max()), rtol=2.0 ** -7),))
-#: With the lo plane, each level rebuilt from its hi digit and lo byte within 1e-3 of ITS ROW's largest (the reference's last axis),
-#: an exact zero rebuilt to exactly zero (a slot whose level is zero has no allowance).
+#: With the lo plane, each level rebuilt from its hi digit and lo byte within 1e-3 of ITS ROW's largest (the reference's
+#: last axis), an exact zero rebuilt to exactly zero (a slot whose level is zero has no allowance).
 PRODUCE_LO_LEVELS = Rule(
     "produce lo-plane levels", clauses=(),
     derive=lambda reference, cell: (Clause(atol=torch.where(reference == 0, 0.0, 1e-3 * reference.abs().amax(-1, keepdim=True))),))
@@ -212,10 +214,44 @@ def _derive_intra(reference, cell):
 INTRA_NUM = Rule("intra num", clauses=(), derive=_derive_intra)
 INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
 
+#: THE COMPOSED PREFILL'S READOUT AND STATE (tests/oracle/test_prefill_vs_oracle.py), each against the fp64 recurrence
+#: on the bundle's own dequantized operands, DERIVED, not measured, and PROPOSED (the values are Blake's to set). Every
+#: pair's weight is a nonnegative product of its levels, so each sum is off by at most a share of its OPERAND MAGNITUDE,
+#: the same sum on the values' magnitudes. The carry's path rounds three times to bf16 (the write coefficient's
+#: expansion, the published image of the state, the read coefficient's expansion: `U_BF16` of a term or of a leaf's
+#: `|S|`, which is at most its terms' magnitude) and sums in fp32 (the fold over the windows, the readout over a box,
+#: the CTAs' reductions: under 2^-12 of the magnitude at 64K tokens); the intra's is under `INTRA_MAGNITUDE`. So `num`
+#: and `den` are each off by at most `PREFILL_MAGNITUDE` (`3 * 2^-8 + 2^-12 < 2^-6`) of their magnitudes, and the
+#: readout `y = num / (den + eps)` by at most `PREFILL_MAGNITUDE / (1 - PREFILL_MAGNITUDE)` of `(M + |y| den) / (den +
+#: eps)`, `M` the numerator's magnitude (the cell's ``magnitudes``, the test's `readout_magnitude`). The state the call
+#: hands back is the fold's sums alone, one bf16 rounding (the expansion) and fp32 sums: `PREFILL_STATE_MAGNITUDE`
+#: (`2^-8 + 2^-12 < 2^-7`) of its magnitude, the cell's ``upstream_atol`` charging the store's rounding (twice the s24
+#: quantum, `fixtures.state_quantum`, as the decode state's). The device run's margins (`--oracle-margins`, read with
+#: `fixtures.frontier_rtols`) are owed and tighten them.
+PREFILL_MAGNITUDE = 2.0 ** -6
+PREFILL_STATE_MAGNITUDE = 2.0 ** -7
+
+
+def _derive_prefill_readout(reference, cell):
+    """The readout's derived class: `PREFILL_MAGNITUDE / (1 - PREFILL_MAGNITUDE)` of each slot's `(M + |y| den) / (den +
+    eps)`, the cell's ``magnitudes``."""
+    assert cell.magnitudes is not None, "the prefill readout's rule reads the readout's magnitudes from its cell"
+    return (Clause(atol=PREFILL_MAGNITUDE / (1.0 - PREFILL_MAGNITUDE) * cell.magnitudes.double()),)
+
+
+def _derive_prefill_state(reference, cell):
+    """The handed-back state's derived class: `PREFILL_STATE_MAGNITUDE` of each slot's magnitude, the cell's ``magnitudes``."""
+    assert cell.magnitudes is not None, "the prefill state's rule reads the state's magnitudes from its cell"
+    return (Clause(atol=PREFILL_STATE_MAGNITUDE * cell.magnitudes.double()),)
+
+
+PREFILL_READOUT = Rule("prefill readout", clauses=(), derive=_derive_prefill_readout)
+PREFILL_STATE = Rule("prefill state", clauses=(), derive=_derive_prefill_state)
+
 #: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
 RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
          ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE, PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS,
-         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN)
+         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN, PREFILL_READOUT, PREFILL_STATE)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

@@ -61,6 +61,17 @@ manifests, so the row runs only on builds whose checkers passed. The run makes, 
   one call with the rows bound, each launch's record written by warpline's host writer and its run manifest placed at the
   profiled launch of the same function and ordinal, so the gate judges the two runs as one kernel.
 
+A row may name BUILD VARIANTS (`perf_run(..., variants = ["decode_eight_warps"])`), each a measurement-only switch
+(`VARIANT_SWITCHES`, `bazel/private/contract.bzl`; the gate and the wheels refuse every one). The row's tree then holds each
+variant's plain and stamped library (`variant_library`: `//:library_<variant>`, `//:library_stamped_<variant>`) beside the
+shipped build's and its static manifests among the row's inputs, and the action runs the shipped build and each variant in ONE
+session (`perf_run.py run --variant NAME=PLAIN,STAMPED`): the profiled runs one after another, the twins' times INTERLEAVED
+(`ROUNDS` rounds, each build's calls in turn, its time the median of its rounds' medians), then the stamped runs. Its output is
+a directory of samples, `shipped/` at the row's label as ever and `<variant>/` at `<label>.<variant>` -- its own runs and the
+static manifests of its own builds (`static/<variant>/`, `static/stamped_<variant>/`), its semantics naming the variant -- so
+the floor gate's newest sample at the row's label is still the shipped build's. The decode comparison's rows are
+`decode_step_g1` and `decode_step_g4` (`measure/floors/BUILD.bazel`).
+
 ## <a id="the-stored-record"></a>The stored record
 
 A gate judges what the store holds, so no gate reruns the GPU. The gate names its row: its runs are the kernel's launch in

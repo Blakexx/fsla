@@ -4,7 +4,7 @@
 
 A call builds its own descriptor through the library's cached builders (`fsla.ops.produce`); this is the tests' handle on the prefill's, with
 the device defaulted to the current one. A width or an extent outside the contract is refused when the descriptor is made, naming the fact; a
-prefill is refused as `KernelNotBuilt` while the intra is not built.
+prefill the contract owes (a value width the carry builds no share of) is refused as `KernelNotBuilt` naming the carry.
 """
 from __future__ import annotations
 

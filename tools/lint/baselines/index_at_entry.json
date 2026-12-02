@@ -14,13 +14,13 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_launch.cuh",
+   "path": "csrc/fsla/src/carry_plan/carry_plan_arm.cuh",
    "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
    "line_sha256": "e3b30b6bba913ef3",
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_launch.cuh",
+   "path": "csrc/fsla/src/carry_plan/carry_plan_arm.cuh",
    "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
    "line_sha256": "d42df93314dedf45",
    "count": 1

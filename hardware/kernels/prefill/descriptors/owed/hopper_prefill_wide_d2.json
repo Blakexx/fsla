@@ -1,12 +1,12 @@
 {
-  "name": "hopper_prefill_d1",
+  "name": "hopper_prefill_wide_d2",
   "owed": [
-    "prefill"
+    "carry"
   ],
   "gpus": "H100",
   "compose": [
     "device/hopper_sm90a",
-    "call",
-    "depth1"
+    "call_owed_wide",
+    "depth2"
   ]
 }

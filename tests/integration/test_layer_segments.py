@@ -1,12 +1,11 @@
 """THE OP ON ONE SEGMENT, AND THE LAYER'S SEGMENTS.
 
-`fsla.prefill` runs the prefill call over the segment it is handed, building its own descriptor and workspace, and continues
-the state it is handed; the layer cuts a call into the head blocks and token steps of its segment policy's plan, so its projections
-are bounded with the op. Graded here: the op against the fp64 oracle per slot, a segmented call against the whole call (the op's own
-readout to fp32 ULPs, the layer's through its bf16 output projection), over token steps, head blocks of whole sequences and of a range
-of one sequence's heads, stateless and on views of the caller's state, and the refusal of a plan no split can serve (docs/specs/interface/op.md
-section 4.2).
-"""
+`fsla.prefill` runs the prefill call over the segment it is handed, building its own descriptor and workspace, and
+continues the state it is handed; the layer cuts a call into the head blocks and token steps of its segment policy's
+plan, so its projections are bounded with the op. Graded here: the op against the fp64 oracle per slot, a segmented call
+against the whole call (the op's own readout to fp32 ULPs, the layer's through its bf16 output projection), over token
+steps, head blocks of whole sequences and of a range of one sequence's heads, stateless and on views of the caller's
+state, and the refusal of a plan no split can serve (docs/specs/interface/op.md section 4.2). """
 from __future__ import annotations
 
 import dataclasses
@@ -19,17 +18,13 @@ import fsla
 from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from fsla.routing.quant import ScaledBlock, tile_major
-from tests.oracle.fixtures import assert_slots_close
+from tests.oracle.fixtures import assert_slots_close, prefill_readout_cell
 from tests.oracle.tolerances import PREFILL_READOUT
 
 pytestmark = [pytest.mark.cuda,
               pytest.mark.skipif(not torch.cuda.is_available(), reason="the prefill kernels are CUDA")]
 
 WIDTHS = (256, 256)
-
-#: OWED (`requires_kernel`, `tests/conftest.py`): a call of the layer or the op needs the prefill, owed while its kernel is not
-#: built (the producer's launch is)
-_LAYER_PREFILL = _OP_PREFILL = pytest.mark.requires_kernel("prefill")
 
 
 def _routing() -> fsla.Routing:
@@ -51,7 +46,8 @@ def _bundles(tokens: int, heads: int = 2):
 
 
 def _cut_masks(masks, span: slice):
-    """One stretch of a call's masks: the token-packed words of the stretch, whole 32-token words (a window is); an absent (dense) entry stays absent."""
+    """One stretch of a call's masks: the token-packed words of the stretch, whole 32-token words (a window is); an
+    absent (dense) entry stays absent."""
     first, last = span.start // 32, -(-span.stop // 32)
     cut = lambda m: None if m is None else m[:, :, first:last].contiguous()  # noqa: E731
     return fsla.Masks(masks.consumer, tuple(tuple(cut(m) for m in head) for head in masks.read),
@@ -70,7 +66,6 @@ def _cut(routes, span: slice):
                                write=tuple(_cut_block(b, span) for b in routes.write))
 
 
-@_OP_PREFILL
 def test_the_op_matches_the_fp64_oracle_per_slot():
     routes, values, masks = _bundles(2 * window_of())
     with torch.no_grad():
@@ -79,10 +74,10 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
     _, write = routes.dequantized()
     ref = naive_fsla(values.double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology,
                       None)[0]
-    assert_slots_close(y.double(), ref, rule=PREFILL_READOUT, what="prefill readout")
+    assert_slots_close(y.double(), ref, rule=PREFILL_READOUT, what="prefill readout",
+                       cell=prefill_readout_cell(routes, values, ref))
 
 
-@_OP_PREFILL
 def test_segments_carried_through_a_state_are_the_whole_call():
     """The window grid is global, so a segment boundary on a window boundary moves no pair: two segments through
     one state are the whole call to fp32 ULPs."""
@@ -105,7 +100,6 @@ _POLICIES = [lambda w: fsla.max_tokens(2 * w), lambda w: fsla.SegmentPolicy(max_
              lambda w: fsla.SegmentPolicy(max_tokens=w, max_heads=1)]
 
 
-@_LAYER_PREFILL
 @pytest.mark.parametrize("policy", _POLICIES)
 def test_a_segmented_layer_matches_the_whole_call(policy):
     layer = _layer(heads=4, segments=None).cuda().eval()
@@ -121,7 +115,6 @@ def test_a_segmented_layer_matches_the_whole_call(policy):
     torch.testing.assert_close(segmented, whole, rtol=2 ** -7, atol=float(whole.abs().max()) * 2 ** -7)
 
 
-@_LAYER_PREFILL
 @pytest.mark.parametrize("policy", _POLICIES)
 def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
     """Head blocks run on views of the caller's state, bound to the whole call first, so the segmented call's state is the
@@ -140,7 +133,6 @@ def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
     torch.testing.assert_close(y_segmented, y_whole, rtol=2 ** -7, atol=float(y_whole.abs().max()) * 2 ** -7)
 
 
-@_LAYER_PREFILL
 def test_the_memory_handle_cuts_a_call_whose_one_window_of_every_head_does_not_fit_by_heads():
     from fsla.segmentation import step_bytes
 

@@ -1,8 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PLANNER ON ENVIRONMENTS THAT ARE NOT THIS MACHINE'S (`csrc/fsla/src/common/plan/planner.h`, `decode_launch.h`, docs/specs/interface/descriptors.md):
-`plan_tool` is the library's own planner on device facts and a call given by hand, with no GPU. A device in the contract's ranges plans; one
-outside it is refused naming the facts, as is a call outside it; the launch function maps a call's `d_v` into its arm's; the call's stored level order is the launch's."""
+"""THE PLANNER ON ENVIRONMENTS THAT ARE NOT THIS MACHINE'S (`csrc/fsla/src/common/plan/planner.h`, `decode_launch.h`,
+docs/specs/interface/descriptors.md): `plan_tool` is the library's own planner on device facts and a call given by hand,
+with no GPU. A device in the contract's ranges plans; one outside it is refused naming the facts, as is a call outside
+it; the launch function maps a call's `d_v` into its arm's; the call's stored level order is the launch's."""
 from __future__ import annotations
 
 import re
@@ -25,7 +26,9 @@ HOPPER = registry.device_point()
 
 def _full(call: str, kernel: str = "decode") -> str:
     """The call with the facts it does not name given a lawful value: a call over one batch-head, 16-wide levels
-    (`width_bits_k` 4) for the levels it has, stored in the declared order (`stored_level_k` k), one query head a write head (decode's `group`) at the device's own L2 fetch grain (decode's `l2_fetch_grain`); the prefill's call also has one token and a state."""
+    (`width_bits_k` 4) for the levels it has, stored in the declared order (`stored_level_k` k), one query head a write
+    head (decode's `group`) at the device's own L2 fetch grain (decode's `l2_fetch_grain`); the prefill's call also has
+    one token and a state."""
     named = dict(cell.split("=") for cell in call.split(",") if "=" in cell)
     levels = int(named.get("levels", 0))
     rest = {"batch_heads": 1,
@@ -161,8 +164,9 @@ def test_a_device_read_that_misstates_its_facts_is_refused_by_name():
 
 @pytest.mark.cuda  # reads the loaded extension, which links the driver
 def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on():
-    """Decode's depth is stated by `kDecodeMaxLevels` (the launch header, which sizes the per-level arrays of `DecodeArgs` and, through `decode.cuh`, the kernel's)
-    and by the call's `width_bits_k` facts (which `fsla.ops.produce._decode_descriptor` reads from the planner): adding a fact without raising the constant, or the
+    """Decode's depth is stated by `kDecodeMaxLevels` (the launch header, which sizes the per-level arrays of
+    `DecodeArgs` and, through `decode.cuh`, the kernel's) and by the call's `width_bits_k` facts (which
+    `fsla.ops.produce._decode_descriptor` reads from the planner): adding a fact without raising the constant, or the
     reverse, fails here; a call of the deepest level plans, one level deeper is outside the contract."""
     from fsla.ops._ext import extension
 
@@ -174,12 +178,14 @@ def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on(
     assert _plan(None, f"d_v=64,levels={constant + 1}").returncode == 1
 
 
-#: the supported B times H of a decode step (docs/specs/interface/op.md): within what its work queue of 3 B H + 2 int32 counters indexes
+#: the supported B times H of a decode step (docs/specs/interface/op.md): within what its work queue of 3 B H + 2 int32
+#: counters indexes
 BATCH_HEADS_MAX = 536870911
 
 
 def test_the_batch_heads_the_contract_states_plan_at_both_ends_and_one_beyond_either_is_refused():
-    """`batch_heads` is a range of the contract: its two ends plan, the point below and the point above are refused naming the fact and the range."""
+    """`batch_heads` is a range of the contract: its two ends plan, the point below and the point above are refused
+    naming the fact and the range."""
     for bh in (1, BATCH_HEADS_MAX):
         out = _lines(_plan(None, f"d_v=64,levels=2,batch_heads={bh}"))
         assert out["arm"] == "d_v=64 levels=2 group=1"
@@ -197,12 +203,21 @@ def test_the_documented_batch_heads_bound_is_the_contracts():
 PREFILL = "d_v=64,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0"
 
 
-def test_a_prefill_call_inside_an_owed_descriptor_is_refused_naming_each_owed_kernel():
-    """The prefill's descriptors are OWED (hardware/kernels/prefill/descriptors/owed): a call inside one is held by no context of its contract, and the planner says
-    which kernels it waits on rather than that it lies outside the contract."""
+def test_a_prefill_call_the_composition_builds_is_held_by_the_contract():
+    """The composed prefill (the planning launch, the carry and the intra) builds a head of 64 channels: a call of it is
+    held, its descriptor spelled."""
     run = _plan(None, PREFILL, kernel="prefill")
+    assert run.returncode == 0, run.stderr
+    assert run.stdout.startswith("descriptor: ") and "OWED" not in run.stderr
+
+
+def test_a_prefill_call_inside_an_owed_descriptor_is_refused_naming_each_owed_kernel():
+    """A value width the carry builds no share of is OWED (hardware/kernels/prefill/descriptors/owed): a call inside one
+    is held by no context of its contract, and the planner says which kernels it waits on rather than that it lies
+    outside the contract."""
+    run = _plan(None, PREFILL.replace("d_v=64", "d_v=32"), kernel="prefill")
     assert run.returncode == 1 and run.stdout == ""
-    assert "OWED descriptors ('hopper_prefill_d2" in run.stderr and "not built: prefill." in run.stderr
+    assert "OWED descriptors ('hopper_prefill_narrow_d2" in run.stderr and "not built: carry." in run.stderr
     assert "lies outside FSLA's prefill contract" not in run.stderr
 
 
@@ -216,8 +231,8 @@ def test_a_prefill_call_in_no_owed_descriptor_is_outside_the_contract_naming_the
 
 
 def _cell_prefill_calls():
-    """Every call a `requires_kernel("prefill")` or `requires_kernel("carry")` test builds: each central carry cell's prefill, as the planner's `--call` states it (the facts
-    are the call's extents, its levels' widths and its kind: no weight is a fact)."""
+    """Every call a prefill test builds: each central carry cell's prefill, as the planner's `--call` states it (the
+    facts are the call's extents, its levels' widths and its kind: no weight is a fact)."""
     from measure.cells import carry_cells
 
     for cell in carry_cells():
@@ -229,11 +244,15 @@ def _cell_prefill_calls():
 
 
 @pytest.mark.parametrize("call", _cell_prefill_calls())
-def test_every_cell_a_prefill_test_builds_is_refused_as_owed_naming_the_prefill_kernel_never_as_outside_the_contract(call):
-    """THE CLASS OF FAILURE THE CPU TIER MUST SEE: a prefill test marked `requires_kernel("prefill")` is a strict xfail only if the call's descriptor is
-    refused as `KernelNotBuilt`. A cell no owed descriptor covers would be refused as outside the contract instead (a RuntimeError), and the xfail
-    would fail on a device. Every central carry cell is planned here against the synthetic Hopper device."""
+def test_every_cell_a_prefill_test_builds_is_held_or_owed_naming_the_carry_never_outside_the_contract(call):
+    """THE CLASS OF FAILURE THE CPU TIER MUST SEE: a prefill test runs a cell the contract holds, or is marked
+    `requires_kernel("carry")` and is a strict xfail only if the call's descriptor is refused as `KernelNotBuilt` naming
+    the carry. A cell neither held nor owed would be refused as outside the contract instead (a RuntimeError), and the
+    test would fail on a device. Every central carry cell is planned here against the synthetic Hopper device."""
     run = _plan(None, call, kernel="prefill")
+    if call.startswith("d_v=64,"):
+        assert run.returncode == 0 and run.stdout.startswith("descriptor: "), run.stderr
+        return
     assert run.returncode == 1 and run.stdout == "", run.stdout
-    assert "OWED descriptors" in run.stderr and "not built: prefill." in run.stderr, run.stderr
+    assert "OWED descriptors" in run.stderr and "not built: carry." in run.stderr, run.stderr
     assert "lies outside FSLA's prefill contract" not in run.stderr

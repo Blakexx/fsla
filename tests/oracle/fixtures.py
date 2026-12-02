@@ -15,7 +15,7 @@ import torch
 
 from fsla.ops import carry as carry_ops
 from fsla.ops.paging import _EXP_MIN, _MANTISSA_MAX
-from tests.oracle import tolerances
+from tests.oracle import reference, tolerances
 
 
 def simplex(shape, k_tok, gen, device, live=None):
@@ -161,6 +161,63 @@ def stored_step(state, before, levels, allowance=None):
     step = torch.where(written, step, torch.zeros_like(step))
     step[..., -1] = 0.0
     return rounded, step if allowance is None else allowance + step
+
+
+def prefill_magnitudes(routes, values, entry=None):
+    """``(M, den)`` in fp64 on the bundle's own dequantized operands (`tests/oracle/reference.py`): the prefill's
+    numerator on the values' magnitudes ``[B, T, H, d_v]`` -- its OPERAND MAGNITUDE, every pair's nonnegative weight
+    times ``|v|``, the inter term's from ``|entry|`` where a state enters -- and its denominator ``[B, T, H]``, the
+    inter and the intra terms summed."""
+    from fsla.ops.window import window_of
+
+    read, write = routes.dequantized()
+    read, write = tuple(x.double() for x in read), tuple(x.double() for x in write)
+    widths, window, v = routes.topology.widths, window_of(), values.double().abs()
+    state_in = None if entry is None else entry.double().abs()
+    inter_num, inter_den, _ = reference.inter_reference(read, write, v, widths, window, state_in=state_in)
+    intra_num, intra_den = reference.intra_reference(read, write, v, widths, window)
+    return inter_num + intra_num, inter_den + intra_den
+
+
+def prefill_readout_cell(routes, values, y_ref, entry=None, upstream=0.0):
+    """THE READOUT'S CELL (`tolerances.PREFILL_READOUT`): its ``magnitudes`` ``(M + |y| den) / (den + eps)`` per slot,
+    from :func:`prefill_magnitudes` and the oracle's readout ``y_ref``; ``upstream`` a numerator error the call's entry
+    declares (the stored state's rounding read back), carried over the same denominator as its ``upstream_atol``."""
+    from fsla.ops.constants import READOUT_EPS
+
+    M, den = prefill_magnitudes(routes, values, entry)
+    den = den.unsqueeze(-1)
+    over = den + READOUT_EPS
+    return tolerances.Cell(magnitudes=(M + y_ref.double().abs() * den) / over, upstream_atol=upstream / over)
+
+
+def prefill_state_cell(routes, values, state_ref, entry=None):
+    """THE HANDED-BACK STATE'S CELL (`tolerances.PREFILL_STATE`): its ``magnitudes`` the fold's sums on the values'
+    magnitudes (from ``|entry|``), its ``upstream_atol`` the store's rounding, twice the s24 quantum of the oracle's
+    state (:func:`state_quantum`)."""
+    from fsla.ops.window import window_of
+
+    read, write = routes.dequantized()
+    read, write = tuple(x.double() for x in read), tuple(x.double() for x in write)
+    state_in = None if entry is None else entry.double().abs()
+    _num, _den, magnitude = reference.inter_reference(read, write, values.double().abs(), routes.topology.widths, window_of(),
+                                                      state_in=state_in)
+    return tolerances.Cell(magnitudes=magnitude, upstream_atol=2.0 * state_quantum(state_rounded(state_ref)))
+
+
+def entry_rounding(routes, state_ref):
+    """The numerator error ``[B, T, H, d_v]`` a call reads from its entry state's store: each leaf-channel off the
+    oracle's by at most twice its s24 quantum (:func:`state_quantum`), read through every reader's leaf weights (the
+    inter term on a state of those quanta, no deposit)."""
+    from fsla.ops.window import window_of
+
+    read, write = routes.dequantized()
+    read, write = tuple(x.double() for x in read), tuple(x.double() for x in write)
+    quanta = 2.0 * state_quantum(state_rounded(state_ref))
+    B, T, H_w = routes.batch, routes.tokens, routes.write_heads
+    zero = torch.zeros(B, T, H_w, quanta.shape[-1] - 1, dtype=torch.float64, device=quanta.device)
+    num, _den, _ = reference.inter_reference(read, write, zero, routes.topology.widths, window_of(), state_in=quanta)
+    return num
 
 
 def assert_planted_errors_fail(actual, reference, *, rule, what, cell=None):

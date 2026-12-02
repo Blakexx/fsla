@@ -384,7 +384,11 @@ PERF-CELL ROW is a build of device actions routed by their needs, whose output i
 ([`internals/tools/floor.md`](floors.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
 measures on a platform that serves them and the store step stores the sample into the store's checkout (at
 `<row>.perf_run`'s label), never this tree, and it becomes citable when a commit
-of the data repository holding it is pushed and the pin moves to it. A sample marked `backfilled` holds a file the data
+of the data repository holding it is pushed and the pin moves to it. A row that names a build variant (a measurement-only
+switch's build, `--//:decode_eight_warps`) runs it beside the shipped build in the same session, the twins' times interleaved,
+and stores it as its own sample at `<row>.perf_run.<variant>`, the variant named in its record
+([`floors.md`](floors.md#the-runs)): the 8-against-16-warps comparison is `bazel build
+//measure/floors:decode_step_g1.perf_run.store //measure/floors:decode_step_g4.perf_run.store`. A sample marked `backfilled` holds a file the data
 repository kept as written, its bytes the output unchanged, with the file's path in its mark.
 
 <a id="a-commit"></a>A STORED NUMBER NAMES A COMMIT ([the tree identity](#preconditions)): a tree with uncommitted tracked

@@ -1,11 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE FLOOR GATE (`bazel/floor.bzl`, docs/guides/floors.md): `kernel_floor`'s arguments to warpline's bound action and test,
-evaluated here as Bazel evaluates them (the macro file is Starlark that reads as Python once its `load` lines are dropped), over the
-central cells' facts; the work functions (`measure/floors/<name>_work.py`) on their cells; and the gate's verdicts on its own test's
-kernel, through warpline's floor and checkers with the floors' coverage (`measure/floors/coverage.json`): a stamped and a profiled
-run inside the line pass, and a run over it, a run under the floor, a run that dropped stamps and a run that counts work the function
-does not declare are refused. No GPU: nothing is built."""
+"""THE FLOOR GATE (`bazel/floor.bzl`, docs/guides/floors.md): `kernel_floor`'s arguments to warpline's bound action and
+test, evaluated here as Bazel evaluates them (the macro file is Starlark that reads as Python once its `load` lines are
+dropped), over the central cells' facts; the work functions (`measure/floors/<name>_work.py`) on their cells; and the
+gate's verdicts on its own test's kernel, through warpline's floor and checkers with the floors' coverage
+(`measure/floors/coverage.json`): a stamped and a profiled run inside the line pass, and a run over it, a run under the
+floor, a run that dropped stamps and a run that counts work the function does not declare are refused. No GPU: nothing
+is built."""
 from __future__ import annotations
 
 import json
@@ -26,6 +27,8 @@ sys.path.insert(0, str(ROOT / "measure" / "floors"))
 import carry_plan_work  # noqa: E402
 import carry_work  # noqa: E402
 import decode_step_work  # noqa: E402
+import intra_work  # noqa: E402
+import prefill_work  # noqa: E402
 import wiring_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
@@ -72,7 +75,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
           "tree_part": lambda **_: None,
           "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "workspace_stamp": lambda **_: None,
           "genrule": lambda **_: None, "VENV": "@fsla_env//:venv",
-          "perf_run": lambda **kw: rows.append(kw),
+          "perf_run": lambda **kw: rows.append(kw), "perf_run_inputs_test": lambda **_: None,
           "glob": lambda _, **__: []})
     namespace["RUNS"], namespace["ROWS"] = runs, rows
     return namespace, bounds, tests, cells
@@ -102,8 +105,8 @@ def named(calls: list[dict], name: str) -> dict:
     return call
 
 
-#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are stored by and
-#: the kernel its launches are read of; their runs are owed, so each is manual
+#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are
+#: stored by and the kernel its launches are read of; their runs are owed, so each is manual
 GATES = {"decode_step": ("decode-alt-k4-256x256-carried-h4", "decode_step", "decode_step_kernel"),
          "produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
          "carry": ("carry-alt-k4-256x256-T65536", "carry", "carry_cta_kernel"),
@@ -114,7 +117,11 @@ ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None)
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None),
-        "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard")}
+        "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard"),
+        "prefill": ("prefill", "carry-alt-k4-256x256-T65536", "standard"),
+        #: the 8-against-16-warps comparison's rows (each also names `variants`: tests/unit/test_perf_run_variants.py)
+        "decode_step_g1": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
+        "decode_step_g4": ("decode_step", "decode-alt-k4-256x256-q4-carried-h4", None)}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -255,8 +262,8 @@ def test_a_gate_takes_a_tests_files_or_a_rows_record_and_a_row_names_its_kernel(
     assert namespace["_label_path"]("@fsla//measure/floors:x.perf_run") == "fsla/measure/floors/x.perf_run"
 
 
-#: THE CARRY'S PERF CELL (carry-alt-k4-256x256-T65536): (256, 256), the write side 4 live digits of level 0, the read head 4 of level
-#: 1, one write head of one read head, d_v 64, 64K tokens -- 64 windows of 1,024
+#: THE CARRY'S PERF CELL (carry-alt-k4-256x256-T65536): (256, 256), the write side 4 live digits of level 0, the read
+#: head 4 of level 1, one write head of one read head, d_v 64, 64K tokens -- 64 windows of 1,024
 CARRY_CELL, CARRY_WINDOWS = "carry-alt-k4-256x256-T65536", 64
 
 
@@ -273,8 +280,9 @@ def test_the_carrys_call_is_its_cells_shape_at_the_built_share_and_the_state_ord
 
 
 def test_the_carrys_work_is_the_carves_quantities_over_its_ctas_and_windows(warpline, hardware):
-    """The work declares the carve's own quantities (plan_tool's, carry_work.h's `CarryCounts`) a (CTA, window) times the call's
-    CTAs and windows: the 128 boxes of 512 leaves of the (256, 256) state, 64 windows each; the three roles run at once."""
+    """The work declares the carve's own quantities (plan_tool's, carry_work.h's `CarryCounts`) a (CTA, window) times
+    the call's CTAs and windows: the 128 boxes of 512 leaves of the (256, 256) state, 64 windows each; the three roles
+    run at once."""
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell(CARRY_CELL)
     found = carry_work.carve(carry_work.call_of(cell))
@@ -382,6 +390,32 @@ def test_the_planning_launchs_work_is_a_searcher_and_its_writers_each_their_shar
     assert result.ns > 0 and result.schedule.ctas == 1 + count
 
 
+def test_the_prefills_work_is_the_carry_then_the_intra_as_two_classes_of_their_own_launches_work(warpline):
+    """The composed call's two launches that run together are one launch of two CTA classes in launch order, one CTA an
+    SM: the carry's 128 boxes, then the intra's pairs (a window's 16 row tiles two a CTA, over the call's 64 windows);
+    each class's CTA a share of its own work function's launch, so every amount over a class's CTAs is that launch's
+    total, and the classes keep each launch's phases, overlap sets and serial reasons. It loads as warpline's; its floor
+    is owed with the intra's (the card holds no row of its integer step)."""
+    _checkers, _declare, floor, _manifest = warpline
+    cell = _cell(CARRY_CELL)
+    work = prefill_work.work({}, cell)
+    carry, intra = work["classes"]
+    assert (carry["name"], intra["name"], work["ctas_per_sm"]) == ("carry", "intra", 1) and "kernel" not in work
+    assert carry["count"] == 256 * 256 // 512 and intra["count"] == 1024 // 64 // 2 * CARRY_WINDOWS
+    assert prefill_work.ctas(cell) == (carry["count"], intra["count"])
+    for klass, launch in ((carry, carry_work.work({}, cell)), (intra, intra_work.work({}, cell))):
+        assert [(p["role"], p["phase"]) for p in klass["phases"]] == [(p["role"], p["phase"]) for p in launch["phases"]]
+        assert klass.get("overlap") == launch["overlap"] and klass.get("serial", {}) == launch["serial"]
+        for mine, theirs in zip(klass["phases"], launch["phases"]):
+            for kind, value in theirs["work"].items():
+                if isinstance(value, dict):
+                    assert {k: v * klass["count"] for k, v in mine["work"][kind].items()} == pytest.approx(value)
+                else:
+                    assert [it.get("bytes", it.get("count")) * klass["count"] for it in mine["work"][kind]] == pytest.approx(
+                        [it.get("bytes", it.get("count")) for it in value])
+    floor.load_work(work)
+
+
 def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():
     """Each phase's instructions are its components' budget lines (tools/budgets/carry_plan.json, the arm of the cell's levels)
     times their trips: a writer's item 16 warps, its runs of four digits where a range is four digits of a 16-digit share."""
@@ -468,5 +502,6 @@ def test_a_perf_rows_sample_keeps_both_builds_static_manifests():
 
 
 def test_the_macros_clock_is_the_perf_runs_clock():
-    """The bound's counters are priced at `floor.bzl`'s `CLOCK_GHZ`, the run's collected metrics at `perf_run.FLOOR_CLOCK_GHZ`: one clock."""
+    """The bound's counters are priced at `floor.bzl`'s `CLOCK_GHZ`, the run's collected metrics at
+    `perf_run.FLOOR_CLOCK_GHZ`: one clock."""
     assert f'CLOCK_GHZ = "{CLOCK_GHZ}"' in MACROS.read_text()

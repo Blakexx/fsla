@@ -30,8 +30,9 @@ using Stamps = warpline::Cursor<kStampCap>;
 using Stamps = Unstamped;
 #endif
 
-//: THE CARRY at form `(LEVELS, SHARE, WINDOW, STATE)`: its indices read here, the launch's edges (the stamped variant's) around the CTA -- see
-//: docs/specs/kernels/carry.md
+//: THE CARRY at form `(LEVELS, SHARE, WINDOW, STATE)`: its indices read here, the launch's edges (the stamped variant's) around the CTA, and
+//: at its entry the edge that lets the call's next launch (the intra, dependent on it) take the SMs the carry leaves -- see
+//: docs/specs/kernels/carry.md and docs/specs/kernels/intra.md#own-kernel
 template <class Bt, int LEVELS, int SHARE, int WINDOW, int STATE>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
@@ -43,6 +44,7 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
 #else
   Stamps stamps;
 #endif
+  ops::dependents_launch();
   carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>>(a, who, stamps);
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));

@@ -136,12 +136,9 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
             args_of(levels, width_bits, static_cast<int>(inner), rows_masked, each, group, tokens,
                     static_cast<int>(dv), window, w, part_bytes<Bt>(), mask);
         STD_TORCH_CHECK(a.sizes.bytes > 0, "carry_plan's search fits the card's shared memory");
-        auto stream = current_stream();
-        stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
-                         kThreads, detail::kStampCap);
-        const cudaError_t launched =
-            launch_levels<Bt, kLevels>(a, static_cast<const std::uint8_t*>(density.data_ptr()),
-                                       static_cast<std::uint8_t*>(workspace.data_ptr()), stream);
+        const cudaError_t launched = host::launch_arm<kLevels>(
+            card, a, static_cast<const std::uint8_t*>(density.data_ptr()),
+            static_cast<std::uint8_t*>(workspace.data_ptr()), current_stream());
         FSLA_CUDA_CHECK(launched);
       }
     });

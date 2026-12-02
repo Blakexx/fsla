@@ -20,6 +20,12 @@ fails if it drifts): change the contract, not the table.
 | Compute capability | GPUs | d_v | levels | batch_heads | group | l2_fetch_grain | width_bits_1 | width_bits_2 | width_bits_3 | width_bits_4 | stored_level_1 | stored_level_2 | stored_level_3 | stored_level_4 | Toolchain | Assembler | Status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `sm_90a` | H100 | 2..64 | 1, 2, 3, 4 | 1..536870911 | 1, 2, 4, 8 | 32..128 | 4..8 | 0, 4..8 | 0, 4..8 | 0, 4..8 | 1, 1..2, 1..3, 1..4 | 0, 1..2, 1..3, 1..4 | 0, 1..3, 1..4 | 0, 1..4 | `cu13` | ptxas 13.5.37 | built |
+
+**`prefill`**
+
+| Compute capability | GPUs | d_v | levels | decay | tokens | batch_heads | stateful | width_bits_1 | width_bits_2 | width_bits_3 | width_bits_4 | stored_level_1 | stored_level_2 | stored_level_3 | stored_level_4 | Toolchain | Assembler | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `sm_90a` | H100 | 64 | 1, 2, 3, 4 | 0 | 1..2147483647 | 1..536870911 | 0..1 | 4..8 | 0, 4..8 | 0, 4..8 | 0, 4..8 | 1, 1..2, 1..3, 1..4 | 0, 1..2, 1..3, 1..4 | 0, 1..3, 1..4 | 0, 1..4 | `cu13` | ptxas 13.5.37 | built |
 <!-- END GENERATED: tools/supported.py --contract -->
 
 ## Why

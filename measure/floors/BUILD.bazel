@@ -11,7 +11,7 @@ floor, or counting work the function does not declare is refused."""
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
 load("//bazel:floor.bzl", "CARD", "kernel_floor")
-load("//bazel:perf_run.bzl", "perf_run")
+load("//bazel:perf_run.bzl", "perf_run", "perf_run_inputs_test")
 load("@fsla_env//:flags.bzl", "VENV")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
@@ -123,6 +123,20 @@ perf_run(
     cell = "decode-alt-k4-256x256-carried-h4",
 )
 
+#: - THE 8-AGAINST-16-WARPS COMPARISON (decode.md#the-launch): decode's step at `G` 1 and `G` 4 on the perf cell's geometry, each a row that
+#:   runs the shipped build (16 warps) and the measurement-only eight-warps build (`--//:decode_eight_warps`, plain and stamped) in
+#:   one session, the twins' times interleaved; the shipped sample is stored at the row's label, the eight-warps sample beside it at
+#:   `<label>.decode_eight_warps`. `bazel build //measure/floors:decode_step_g1.perf_run.store` and `...decode_step_g4...`
+[perf_run(
+    name = name,
+    arm = "decode_step",
+    cell = cell,
+    variants = ["decode_eight_warps"],
+) for name, cell in [
+    ("decode_step_g1", "decode-alt-k4-256x256-carried-h4"),
+    ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
+]]
+
 #: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
 #:   live digits a side, 64K tokens), its metrics those the carry's floor expects (its warpgroup steps among them)
 perf_run(
@@ -148,6 +162,16 @@ perf_run(
     standard = True,
 )
 
+#: - the composed prefill on the same cell (`fsla.prefill`, stateless: the planning launch, the carry and the intra dependent on it), each
+#:   launch's stamps recorded on its own rows, warpline's standard counters: its work (prefill_work.py, the carry and the intra as two CTA
+#:   classes) prices the intra's integer step, which the card holds no row of yet
+perf_run(
+    name = "prefill",
+    arm = "prefill",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
+)
+
 #: - the carry's planning launch on the same cell, its metrics those its floor expects
 perf_run(
     name = "carry_plan",
@@ -155,3 +179,12 @@ perf_run(
     cell = "carry-alt-k4-256x256-T65536",
     work = "carry_plan",
 )
+
+#: THE ROWS' ACTION CARRIES THE FLOOR STEP'S DATA (a platform runs the row with its inputs alone): warpline's pricing primitive, the producer's
+#: solve passes beside produce_work.py and the carry's planning budget -- each refused the first card session without them
+[perf_run_inputs_test(
+    name = row + "_inputs",
+    inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/perf_run.py"],
+    row = ":%s.perf_run" % row,
+    size = "small",
+) for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]]
