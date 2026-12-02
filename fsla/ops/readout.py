@@ -19,7 +19,7 @@ import torch
 from fsla.ops._ext import extension
 from fsla.ops.constants import READOUT_EPS
 
-__all__ = ["arms", "model", "readout"]
+__all__ = ["arms", "model", "reader_factor", "readout"]
 
 
 def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor) -> None:
@@ -33,11 +33,19 @@ def model(num: torch.Tensor, den: torch.Tensor, routes) -> torch.Tensor:
     """THE KERNEL'S ARITHMETIC ON THE HOST, bf16 ``[B, T, H, DV]``: the reader factor ``r`` the read scales multiplied in
     level order, the weight ``w = r * (1 / (den * r + eps))`` and ``y = num * w`` rounded to bf16, every operation fp32
     and rounded once, as the kernel's are."""
-    from fsla.ops.prefill import reader_factor
-
     r = reader_factor(routes).reshape(routes.batch, routes.heads, routes.tokens).transpose(1, 2)
     w = r * (den * r + READOUT_EPS).reciprocal()
     return (num * w.unsqueeze(-1)).to(torch.bfloat16)
+
+
+def reader_factor(routes) -> torch.Tensor:
+    """``[BH, L]``: each token's read scales multiplied -- the per-token factor the kernels leave out of ``num`` and
+    ``den``; the scales head-major ``[B, H, T]``, so a view of the product."""
+    scales = routes.scales("read")
+    r = scales[0]
+    for scale in scales[1:]:
+        r = r * scale
+    return r.reshape(routes.batch * routes.heads, routes.tokens)
 
 
 def arms() -> list[list[int]]:

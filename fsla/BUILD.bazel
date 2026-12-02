@@ -109,6 +109,7 @@ filegroup(
         "//fsla/ops:padding",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
+        "//fsla/ops:readout",
         "//fsla/ops:state_format",
         "//fsla/ops:window",
         "//fsla/routing/entmax:init",

@@ -118,9 +118,9 @@ filegroup(
         ":_ext",
         ":carry",
         ":carry_plan",
-        ":constants",
         ":init",
         ":intra",
+        ":readout",
     ],
 )
 
@@ -139,6 +139,16 @@ filegroup(
         "//fsla/routing:side_gain",
         ":_ext",
         ":descriptor",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "readout",
+    srcs = [
+        "readout.py",
+        ":_ext",
+        ":constants",
         ":init",
     ],
 )
