@@ -4,7 +4,7 @@
 """THE REGISTRY'S OUTPUTS, written for the graph's actions. For a KERNEL (`--kernel`): `plan/<kernel>/facts.h` (the kernel's `Facts` class and reader, from the shared
 device table and the kernel's schema), `plan/<kernel>/contract.h` (its contract, its owed contexts and its `Kernel` definition, as the run time holds them) and the
 contract as the matchers' tool reads it (`--contexts`). And `common/hardware.cuh`, the architectures the device parts state as the kernels read them (`--arch-header`),
-and `plan/card.h`, the card a model prices with at a clock (`--card-header`).
+and `plan/card.h`, warpline's facts header of the card a model prices with and the clock it asks at (`--card-header`).
 Docs: docs/specs/platform/contract.md.
 """
 from __future__ import annotations
@@ -26,7 +26,8 @@ def main() -> int:
     ap.add_argument("--contexts", type=Path)
     ap.add_argument("--contract-header", type=Path)
     ap.add_argument("--arch-header", type=Path)
-    ap.add_argument("--card-header", type=Path, help="`plan/card.h`: the card `--card` at the SM clock `--clock` (GHz)")
+    ap.add_argument("--card-header", type=Path,
+                    help="`plan/card.h`: warpline's facts header of the card `--card`, and the SM clock `--clock` (GHz)")
     ap.add_argument("--card", type=Path, help="warpline's card file the card header is read from")
     ap.add_argument("--clock", type=float, help="the SM clock (GHz) the card header reads the card's rows at")
     ap.add_argument("--contract", default=registry.FULL, help="the contract: `full`, or a narrowed contract of one kernel's descriptors/dev (the build's `--//:contract`)")

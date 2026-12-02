@@ -5,6 +5,7 @@ load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:arms.bzl", "CONTRACT_FAMILIES")
 load("//bazel:defs.bzl", "tree_part")
 load("//bazel:floor.bzl", "CARD", "CLOCK_GHZ")
+load("@warpline//:defs.bzl", "warpline_card_header")
 load(":contract.bzl", "contract_output")
 
 package(default_visibility = ["//visibility:public"])
@@ -84,13 +85,18 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     deps = [":%s_facts" % kernel],
 ) for kernel in KERNELS]
 
-#: THE CARD A MODEL PRICES WITH, `plan/card.h` (docs/specs/platform/hardware-facts.md): warpline's card the floors price with (bazel/floor.bzl's `CARD`)
-#: read by warpline's facts reader at the floors' SM clock (`CLOCK_GHZ`): its own facts, each rate row a cycle an SM there, each cost in cycles
+#: THE CARD A MODEL PRICES WITH (docs/specs/platform/hardware-facts.md): warpline's card the floors price with (bazel/floor.bzl's `CARD`), as warpline's
+#: generated facts header (`warpline/cards/<slug>.hpp`: its facts and its rows' points, the pricing primitive's input), and `plan/card.h`, which
+#: names it for the model and states the floors' SM clock (`CLOCK_GHZ`) the model asks warpline's pricing at
+warpline_card_header(
+    name = "warpline_card",
+    card = CARD,
+)
+
 genrule(
     name = "card_header",
     srcs = [
         ":registry",
-        "@warpline//:facts",
         CARD,
     ],
     outs = ["plan/card.h"],
@@ -106,4 +112,5 @@ cc_library(
     name = "card",
     hdrs = [":card_header"],
     includes = ["."],
+    deps = [":warpline_card"],
 )

@@ -32,7 +32,9 @@ CARRY_PLAN_DECLARATIONS = [
 #: the compiler's code, and at two levels the work function's counts keep no 64-bit expansion (the shipped declaration's arms none, the three- and
 #: four-level arms' kept)
 CARRY_PLAN_STAMPED_DECLARATIONS = [
-    arm_declaration("expansion_wide_integer", 0, "the stamped variant's: see CARRY_PLAN_DECLARATIONS", where = {"levels": [2, 3, 4]}, arch = "sm_90a"),
+    arm_declaration("expansion_wide_integer", 1, "the stamped variant's, one at two levels: the carve's usage counts priced by warpline's units " +
+                                                 "(carry_work.h) move the compiler's code, one 64-bit multiply of the work function's counts " +
+                                                 "stays (see CARRY_PLAN_DECLARATIONS)", where = {"levels": [2]}, arch = "sm_90a"),
     arm_declaration("expansion_wide_integer", 8, "the work function's 64-bit counts (carry_product's leaves, the binomial's trials), the stamped " +
                                                  "variant's at three and four levels (docs/specs/measurement/stamps.md)",
                     where = {"levels": [3, 4]}, arch = "sm_90a"),

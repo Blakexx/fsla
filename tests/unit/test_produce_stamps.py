@@ -47,7 +47,7 @@ def test_a_record_names_its_warps_and_phases_as_the_work_function_does():
     stamps = (SRC / "produce_stamps.cuh").read_text()
     for name in ("load", "window", "solve", "epilogue"):
         assert f'rec.name(k{name.capitalize()}, "{name}")' in stamps
-    work = produce_work.work(json_cell())
+    work = produce_work.work({}, json_cell())
     roles = {p["role"] for p in work["phases"]}
     assert roles == {"loader", "math 0", "math 1"}
     assert {p["phase"] for p in work["phases"]} == {"phase.load", "phase.window", "phase.solve", "phase.epilogue"}

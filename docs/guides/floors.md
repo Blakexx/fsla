@@ -25,8 +25,8 @@ line. The pricing and the judging are warpline's (`warpline.floor`, at the commi
     kernel_floor(name = "<kernel>", cell = "<a central cell>", rates = "<the card's facts>",
                  row = "<perf-cell row>", kernel = "<function>")
 
-A kernel's work is a FUNCTION of its cell: `measure/floors/<name>_work.py`'s `work(cell)`, from the central cell's facts
-(`@fsla_cells//:cells.bzl`'s `CELLS`) to the kernel's `warpline-work/1` object. A cell the function cannot price is refused
+A kernel's work is a FUNCTION of its cell: `measure/floors/<name>_work.py`'s `work(descriptor, cell)` (the kernel's descriptor, `{}` where none is given, and the central cell's facts,
+`@fsla_cells//:cells.bzl`'s `CELLS`) to the kernel's `warpline-work/1` object. A cell the function cannot price is refused
 in words, never priced at a guess. A kernel whose design is priced at run time by a C++ model (the carry's carve, compiled for
 the planning launch from `csrc/fsla/src/common/plan/carry_work.h`) declares its work from that same text: its work function
 runs the planner's host tool (`plan_tool --carry-carve`) on the cell and declares the quantities the model prices, so a
