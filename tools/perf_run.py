@@ -107,6 +107,10 @@ def _stamped_library() -> str:
     return found
 
 
+#: THE SM CLOCK THE FLOOR IS ASKED AT, GHz: `bazel/floor.bzl`'s `CLOCK_GHZ` (a test holds the two equal); the counters' bands are priced at it
+FLOOR_CLOCK_GHZ = 1.98
+
+
 def metrics(work: str, cell: str, rates: str) -> list[str]:
     """The metrics a profiled run on `cell` collects: those the floor of the work function `<work>_work:work` expects
     (`warpline.floor.metrics`), called with the cell's facts (`fsla_devtools.cells.facts`, the object `kernel_floor` hands it)."""
@@ -119,7 +123,7 @@ def metrics(work: str, cell: str, rates: str) -> list[str]:
     if cell not in found:
         raise SystemExit(f"perf_run: no central cell {cell!r}")
     try:
-        return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell]))
+        return floor.metrics(floor.floor(floor.work_of(f"{work}_work:work", found[cell]), hardware.rates_of(rates), found[cell], FLOOR_CLOCK_GHZ))
     except (ValueError, floor.FloorError) as e:
         raise SystemExit(f"perf_run: {work}'s floor does not price {cell}: {e} (`--standard` takes warpline's standard counters)") from None
 

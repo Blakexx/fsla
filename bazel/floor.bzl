@@ -18,6 +18,10 @@ load("@warpline//:defs.bzl", "warpline_floor_bound")
 #: THE LINE (docs/guides/pipelining.md): a kernel's time at most 1.15x the largest of its floors
 FACTOR = "1.15"
 
+#: THE SM CLOCK THE FLOOR IS ASKED AT, GHz (warpline's floor is a function of it): the H100's highest clock, the one its rates' table
+#: was a single row's at; the bound judges each run at the clock the run ran at, and this one prices the counters' bands
+CLOCK_GHZ = "1.98"
+
 #: the run manifest's figure the bound is on: the grid's span, every CTA's launch at once (the work declared is the launch's)
 FIGURE = "launch/grid_ns"
 
@@ -89,7 +93,7 @@ def cell_facts(cell):
         fail("kernel_floor: no central cell %r (@fsla_cells//:cells.bzl)" % cell)
     return CELLS[cell]
 
-def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordinal = 0, **kwargs):
+def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordinal = 0, clock_ghz = CLOCK_GHZ, **kwargs):
     """One kernel's floor gate on one perf cell.
 
     Args:
@@ -97,13 +101,14 @@ def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordi
         `<name>_cell` (the cell's facts as JSON), `<name>_bound` (the declarations, and the floor's text in its output group
         `floor`) and `<name>_floor` (the test).
       cell: the central cell's name (`@fsla_cells//:cells.bzl`'s `CELLS`): its facts are the work function's argument.
-      rates: a label of the card's rates table (`warpline-rates/1`: warpline's probes on the card, or a descriptor warpline
+      rates: a label of the card's rates table (`warpline-rates/2`: warpline's probes on the card, or a descriptor warpline
         ships, `@warpline//:warpline/facts/cards/h100-80gb-hbm3.json`).
       runs: labels of the kernel's run manifests on that cell (`warpline run`'s `run.manifest.json`: a stamped run's for the
         time and the phases, a profiled run's for the counters), judged as one: a test's own files (`wiring`).
       row: in place of `runs`, the kernel's perf-cell row in this package (`perf_run(name = row)`, on `cell`): its runs are the
         newest stored sample of the row's record (`@<module>//<package>:<row>.perf_run`), read from the pinned data
         (`stored_runs`, `<name>_runs`: `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json`).
+      clock_ghz: the SM clock (GHz) the counters' bands are priced at (`CLOCK_GHZ`); a run is judged at its own.
       kernel: with `row`, the kernel's function (`tools/kernels.py`'s name) whose launch is read; `ordinal` its launch in a call.
       **kwargs: passed to the test (`size`, `tags`).
     """
@@ -132,6 +137,7 @@ def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordi
         work_function = "%s_work:work" % name,
         deps = [WORKS],
         rates = rates,
+        clock_ghz = clock_ghz,
         parameters = ":" + name + "_cell",
         factor = FACTOR,
         figure = FIGURE,
