@@ -128,7 +128,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
 
   // ---- the carry, dependent on its planning launch ------------------------------
   m.def(
-      "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] read_scales, Tensor[] write_rows, "
+      "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] write_rows, "
       "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, int[] order, Tensor? state_in, "
       "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den) -> ()");
   m.def("fsla_carry_arms() -> int[][]");

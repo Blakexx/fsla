@@ -44,10 +44,10 @@ def carry(routes, values, masks, density, state_in=None, state_out=None, workspa
     if workspace is None:
         workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
     for _ in call_passes():
-        extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
-                          [block.data for block in routes.write], [block.scale for block in routes.write], widths,
-                          values, density, level_order(routes.topology)[-1], list(level_order(routes.topology)),
-                          state_in, state_out, workspace, num, den)
+        extension().carry(tensors, slots, [block.data for block in routes.read], [block.data for block in routes.write],
+                          [block.scale for block in routes.write], widths, values, density,
+                          level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in, state_out,
+                          workspace, num, den)
     return num, den
 
 

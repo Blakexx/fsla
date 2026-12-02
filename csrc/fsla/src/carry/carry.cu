@@ -111,17 +111,17 @@ void check_state(entry::CarryArgs& a, const std::vector<int64_t>& widths,
 }  // namespace host
 
 void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
-           const std::vector<Tensor>& read_rows, const std::vector<Tensor>& read_scales,
-           const std::vector<Tensor>& write_rows, const std::vector<Tensor>& write_scales,
-           const std::vector<int64_t>& widths, const Tensor& values, const Tensor& density,
-           int64_t inner, const std::vector<int64_t>& order, const std::optional<Tensor>& state_in,
+           const std::vector<Tensor>& read_rows, const std::vector<Tensor>& write_rows,
+           const std::vector<Tensor>& write_scales, const std::vector<int64_t>& widths,
+           const Tensor& values, const Tensor& density, int64_t inner,
+           const std::vector<int64_t>& order, const std::optional<Tensor>& state_in,
            const std::optional<Tensor>& state_out, Tensor& workspace, Tensor& num, Tensor& den) {
   check_arch_table();
   using namespace host;
   const int levels = static_cast<int>(read_rows.size());
-  STD_TORCH_CHECK(write_rows.size() == read_rows.size() && read_scales.size() == read_rows.size()
-                      && write_scales.size() == read_rows.size(),
-                  "the carry takes each side's rows and scales a level, the same levels");
+  STD_TORCH_CHECK(
+      write_rows.size() == read_rows.size() && write_scales.size() == read_rows.size(),
+      "the carry takes each side's rows and the write side's scales a level, the same levels");
   STD_TORCH_CHECK(levels >= 1 && levels <= plan::kCarryMaxLevels, "the carry takes 1 to ",
                   plan::kCarryMaxLevels, " levels, got ", levels);
   STD_TORCH_CHECK(values.is_cuda() && values.dim() == 4,
@@ -143,22 +143,24 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(static_cast<int>(widths.size()) == levels, "the carry takes each level's width");
   int width_bits[plan::kCarryMaxLevels] = {};
   entry::CarryArgs a{};
+  //: a side's digits' unit, `kRowTop^-1` a level, rounded to fp32 once
+  double unit = 1.0;
   for (int l = 0; l < levels; ++l) {
     const std::size_t i = static_cast<std::size_t>(l);
+    unit /= plan::kRowTop;
     width_bits[l] = plan::carry_width_bits(widths[i]);
     STD_TORCH_CHECK(width_bits[l] > 0, "a level's width is a power of two from 2 to 256");
     STD_TORCH_CHECK(B * H * ((T + 63) / 64) * 64 * ((widths[i] + 15) / 16) < kRows,
                     "the carry's places are 32-bit: a read level's 16-byte lines are under 2^32");
     check_rows(read_rows[i], B, H, T, widths[i], device, "a read level's rows");
     check_rows(write_rows[i], B, H_w, T, widths[i], device, "a write level's rows");
-    check_scales(read_scales[i], B, H, T, device, "a read level's scales");
     check_scales(write_scales[i], B, H_w, T, device, "a write level's scales");
     a.rows[0][l] = static_cast<const std::uint8_t*>(read_rows[i].data_ptr());
     a.rows[1][l] = static_cast<const std::uint8_t*>(write_rows[i].data_ptr());
-    a.scales[0][l] = static_cast<const float*>(read_scales[i].data_ptr());
-    a.scales[1][l] = static_cast<const float*>(write_scales[i].data_ptr());
+    a.scales[l] = static_cast<const float*>(write_scales[i].data_ptr());
     a.width_bits[l] = width_bits[l];
   }
+  a.unit = static_cast<float>(unit);
   check_on(num, Dtype::Float, device, "the carry's num");
   check_on(den, Dtype::Float, device, "the carry's den");
   STD_TORCH_CHECK(num.dim() == 4 && num.size(0) == B && num.size(1) == T && num.size(2) == H
