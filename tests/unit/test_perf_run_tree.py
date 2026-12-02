@@ -44,7 +44,7 @@ def manifests() -> dict[str, dict]:
 
 def rows() -> set[str]:
     text = (ROOT / "measure" / "floors" / "BUILD.bazel").read_text()
-    return set(re.findall(r'perf_run\(\n    name = "(\w+)"', text)) | set(re.findall(r'\("(decode_step_g\d)", "', text))
+    return set(re.findall(r'perf_run\(\n    name = "(\w+)"', text)) | set(re.findall(r'\("(decode_step_\w+)", "', text))
 
 
 def execroot(tmp: Path, blob: dict) -> Path:
@@ -71,7 +71,7 @@ def start(root: Path, blob: dict, out: Path, pricing: str | None = None) -> subp
 
 
 def test_every_row_has_its_tree():
-    assert set(manifests()) == rows() and len(rows()) == 8
+    assert set(manifests()) == rows() and len(rows()) == 10
 
 
 @pytest.mark.parametrize("row", sorted(rows()))
@@ -124,6 +124,15 @@ def test_each_task_of_a_row_runs_the_library_its_task_needs(row, tmp_path):
         want = {"stamped": r["task"] == "stamped", "decode_eight_warps": eight, "iteration": False}
         task = f"{row}'s {r['build']} {r['task']} task"
         assert r["record"] == want, f"{task} loads a binary whose build record says {r['record']}, not {want}"
+
+
+def test_the_decode_stall_census_rows_hand_their_sections_to_the_run_and_only_they_do():
+    """THE STALL CENSUS (T358): its rows' argv names the profiler sections (`--section`) the profiled run collects beside the
+    floor's metrics; every other row's names none, so its stored sample's profiled run is the floor's counters alone."""
+    for row, blob in manifests().items():
+        sections = [a for flag, a in zip(blob["argv"], blob["argv"][1:]) if flag == "--section"]
+        want = ["SourceCounters", "WarpStateStats"] if row.endswith("_stalls") else []
+        assert sections == want, f"{row} names the sections {sections}, not {want}"
 
 
 def test_the_decode_variant_rows_name_their_variant():

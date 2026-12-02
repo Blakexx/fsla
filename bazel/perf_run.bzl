@@ -76,6 +76,8 @@ def _perf_run_tree_impl(ctx):
         argv += ["--work", ctx.attr.work]
     if ctx.attr.standard:
         argv.append("--standard")
+    for section in ctx.attr.sections:
+        argv += ["--section", section]
 
     #: THE STATIC MANIFESTS, the shipped build's and the stamped variant's (each its SASS gate's, a built architecture each): inputs
     #: of the row, so it runs only on builds their checkers passed, and parts of its sample, kept beside its run manifests
@@ -117,6 +119,7 @@ _perf_run_tree = rule(
         "row": attr.string(mandatory = True, doc = "the row's name, whose label the sample is stored at"),
         "work": attr.string(),
         "standard": attr.bool(),
+        "sections": attr.string_list(doc = "a stall census row's profiler sections, collected beside the floor's metrics"),
         "variants": attr.string_list(),
         "variant_libs": attr.label_list(doc = "four targets a variant, in `variants`' order: its library, its stamped library, and the static manifests of each"),
         "reps": attr.int(default = 20),
@@ -182,12 +185,14 @@ _perf_run = rule(
           "and the stamped run in one session on the card its needs route it to, written as a sample directory.",
 )
 
-def perf_run(name, arm, cell, work = None, standard = False, variants = [], timeout_s = 1800):
+def perf_run(name, arm, cell, work = None, standard = False, variants = [], sections = [], timeout_s = 1800):
     """A PERF-CELL ROW (docs/guides/floors.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
     whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
     `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
     of the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function
-    prices on its cell. The calling package defines `:stamp` (`workspace_stamp`), the commit the sample names."""
+    prices on its cell. A STALL CENSUS row names profiler `sections` its profiled run collects beside them (`SourceCounters`: each
+    SASS line's stall samples by reason, a source page a launch; `WarpStateStats`). The calling package defines `:stamp`
+    (`workspace_stamp`), the commit the sample names."""
     if standard and work:
         fail("perf_run %s: the standard counters stand in place of a work function's" % name)
     for variant in variants:
@@ -201,6 +206,7 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], time
         row = name + ".perf_run",
         work = work,
         standard = standard,
+        sections = sections,
         variants = variants,
         variant_libs = ["//:%s%s" % (kind, variant) for variant in variants for kind in ("library_", "library_stamped_", "static_manifest_", "static_manifest_stamped_")],
         stamp = ":stamp",

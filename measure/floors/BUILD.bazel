@@ -160,6 +160,19 @@ perf_run(
     ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
 ]]
 
+#: - THE DECODE STALL CENSUS (T358): the step at `G` 1 and `G` 4 on the perf geometry, its profiled run collecting beside the floor's
+#:   metrics the profiler's source counters (each SASS line's stall samples by reason, `profiled/source.0.csv`) and warp-state
+#:   statistics: which instruction a warp waits on, and why. `bazel build //measure/floors:decode_step_stalls.perf_run` (not stored)
+[perf_run(
+    name = name,
+    arm = "decode_step",
+    cell = cell,
+    sections = ["SourceCounters", "WarpStateStats"],
+) for name, cell in [
+    ("decode_step_stalls", "decode-alt-k4-256x256-carried-h4"),
+    ("decode_step_g4_stalls", "decode-alt-k4-256x256-q4-carried-h4"),
+]]
+
 #: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
 #:   live digits a side, 64K tokens), its metrics those the carry's floor expects (its warpgroup steps among them)
 perf_run(
