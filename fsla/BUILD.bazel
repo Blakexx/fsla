@@ -1,0 +1,138 @@
+"""THE `fsla` MODULES, a target each (a cycle of them through the package's `__init__` is `core`): a target holds the module's file and its direct imports' targets (its own package's `__init__` counted: python runs it first; docs/guides/build-graph.md#python)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "init",
+    srcs = [
+        "__init__.py",
+    ],
+)
+
+filegroup(
+    name = "_inference_copy",
+    srcs = [
+        "_inference_copy.py",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "_state",
+    srcs = [
+        "_state.py",
+        "//fsla/engine/facts:planes",
+        "//fsla/engine:core",
+        "//fsla/ops:state_format",
+        "//fsla/routing:core",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "interface",
+    srcs = [
+        "interface.py",
+        "//fsla/engine/facts:operands",
+        "//fsla/engine:core",
+        "//fsla/engine:prefill_call",
+        "//fsla/routing:core",
+        "//fsla/routing:factors",
+        "//fsla/routing:masks",
+        ":_state",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "l2_grain",
+    srcs = [
+        "l2_grain.py",
+        "//fsla/ops:_ext",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "layer",
+    srcs = [
+        "layer.py",
+        "//fsla/engine/facts:call",
+        "//fsla/engine:decode_step",
+        "//fsla/ops:produce",
+        "//fsla/routing:core",
+        "//fsla/routing:decay",
+        "//fsla/routing:producer",
+        "//fsla/routing:side_gain",
+        ":_inference_copy",
+        ":_state",
+        ":init",
+        ":interface",
+        ":segmentation",
+    ],
+)
+
+filegroup(
+    name = "segmentation",
+    srcs = [
+        "segmentation.py",
+        "//fsla/ops:_ext",
+        ":init",
+    ],
+)
+
+#: EVERY MODULE of the package, for what carries or reads the whole of it (a timing entry's bundle, a check that walks the source)
+filegroup(
+    name = "package",
+    srcs = [
+        "//fsla/engine/facts:call",
+        "//fsla/engine/facts:init",
+        "//fsla/engine/facts:operands",
+        "//fsla/engine/facts:planes",
+        "//fsla/engine/rules:core",
+        "//fsla/engine:core",
+        "//fsla/engine:decode_step",
+        "//fsla/engine:prefill_call",
+        "//fsla/engine:trace",
+        "//fsla/ops:_ext",
+        "//fsla/ops:_oracle_contract",
+        "//fsla/ops:carry",
+        "//fsla/ops:carry_plan",
+        "//fsla/ops:constants",
+        "//fsla/ops:decode",
+        "//fsla/ops:descriptor",
+        "//fsla/ops:init",
+        "//fsla/ops:intra",
+        "//fsla/ops:naive",
+        "//fsla/ops:padding",
+        "//fsla/ops:prefill",
+        "//fsla/ops:produce",
+        "//fsla/ops:state_format",
+        "//fsla/ops:window",
+        "//fsla/routing/entmax:init",
+        "//fsla/routing/entmax:pin",
+        "//fsla/routing/entmax:production",
+        "//fsla/routing/entmax:reference",
+        "//fsla/routing:core",
+        "//fsla/routing:decay",
+        "//fsla/routing:factors",
+        "//fsla/routing:masks",
+        "//fsla/routing:producer",
+        "//fsla/routing:projection",
+        "//fsla/routing:quant",
+        "//fsla/routing:reference",
+        "//fsla/routing:side_gain",
+        "//fsla:_inference_copy",
+        "//fsla:_state",
+        "//fsla:init",
+        "//fsla:interface",
+        "//fsla:l2_grain",
+        "//fsla:layer",
+        "//fsla:segmentation",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

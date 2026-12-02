@@ -1,7 +1,7 @@
 """THE TREE'S TOOLS AS THE GRAPH'S INPUTS: the pins and records the graph's repositories read, and the generators its
 actions run."""
 
-load("//bazel:defs.bzl", "checker_run", "tool_run", "tree_part")
+load("//bazel:defs.bzl", "checker_run", "tool_run", "tree_part", "tree_test")
 
 package(default_visibility = ["//visibility:public"])
 
@@ -52,7 +52,25 @@ filegroup(
 ) for name in [
     "bank_model",
     "kernels",
+    "py_targets",
     "supported",
     "wheels",
 ]]
 
+
+#: THE PYTHON'S TARGETS FOLLOW ITS IMPORTS (docs/guides/build-graph.md#python): each `fsla/` BUILD file is what `tools/py_targets.py` writes from the modules' imports
+tree_test(
+    name = "py_targets_check",
+    size = "small",
+    cmd = ["python3", "tools/py_targets.py", "--check"],
+    data = [
+        "py_targets.py",
+        "//fsla:tracked",
+        "//fsla/engine:tracked",
+        "//fsla/engine/facts:tracked",
+        "//fsla/engine/rules:tracked",
+        "//fsla/ops:tracked",
+        "//fsla/routing:tracked",
+        "//fsla/routing/entmax:tracked",
+    ],
+)

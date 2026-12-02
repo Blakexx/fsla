@@ -15,7 +15,7 @@ package(default_visibility = [
     "//tests/unit:__pkg__",
 ])
 
-exports_files(["BUILD.bazel", "conftest.py", "descriptors.py"], visibility = ["//tests/unit:__pkg__"])
+exports_files(["BUILD.bazel", "conftest.py", "descriptors.py"], visibility = ["//tests/integration:__pkg__", "//tests/oracle:__pkg__", "//tests/unit:__pkg__"])
 
 #: THE ORACLE'S DIFF SIDES and what they import, which the sides' bundle carries (`//measure:side_bundle`)
 filegroup(

@@ -23,7 +23,6 @@ exports_files([
     "MODULE.bazel",
     "requirements.lock",
     "sgconfig.yml",
-    "fsla/__init__.py",
 ])
 
 #: THE BUILD'S PARAMETERS. The defaults are the shipped build: every built architecture, every arm, every part; any
@@ -153,14 +152,13 @@ stamped_library(
 #: a timing entry's bundle carries them (`//measure:bundle`)
 filegroup(
     name = "package",
-    srcs = glob(
-        ["fsla/**"],
-        exclude = ["**/.gitkeep"],
-    ) + ["fsla_cu13/__init__.py"],
+    srcs = [
+        "//fsla:package",
+        "fsla_cu13/__init__.py",
+    ],
     visibility = [
         "//measure:__pkg__",
         "//measure/floors:__pkg__",
-        "//tests/unit:__pkg__",
     ],
 )
 

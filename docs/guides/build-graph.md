@@ -325,6 +325,19 @@ its lints among it, and `bazel/` holds only the graph's own machinery:
 
 A C++ API of the kernels' own would make a split by language right.
 
+### <a id="python"></a>The Python's libraries
+
+Each directory of `fsla/` has its own BUILD file, and each module a target in it (`//fsla/ops:carry`: the module's file and
+the targets of the modules it imports, direct imports only), so a test names the modules it imports and an edit reruns the tests
+that import the module, itself or through another. A package's `__init__.py` is a target too (`:init`, its package's files
+run first): a module depends on its package's, and a cycle of modules through the `__init__` is one target, `:core`. `fsla/__init__.py`
+imports nothing when it loads and gives each public name when it is first asked for (PEP 562: asking for `prefill` imports `fsla/interface.py`), which
+keeps the package's root out of every module's imports; the table is its `_EXPORTS`, and the imports under `TYPE_CHECKING` are the type
+checkers' view and what a doc's citation of a public name follows to its definition. The BUILD files are written from the imports
+(`bazel run //tools:py_targets`) and `//tools:py_targets_check` fails when one differs. `//fsla:package` is every module, for what carries or
+reads the whole package (a timing entry's bundle, `//:package`; a test that walks the source). No target globs recursively and no test's `data` is
+the umbrella unless it reads the whole.
+
 ## <a id="rules"></a>The rules
 
 Each is a trap a setup like this falls into, and what avoids it (checked against Bazel 9.3.1's own options where it
@@ -392,9 +405,10 @@ names one).
    wheels' metadata), never an action whose output is reused.
 7. A TEST IS ONE TARGET A FILE, DEPENDING ON WHAT IT READS: a test process imports torch (seconds), so a target a file costs
    that once a file and an edit reruns only the files that read it; a file's `data` is the trace of what it opened,
-   listed or imported (`tests/tier.bzl`), never the whole tree or the whole of the kernel sources unless the check walks
-   them (the docrefs, the lints, a test that reads every source). The tiers and areas are suites of those targets; each
-   target states its timeout.
+   listed or imported (`tests/tier.bzl`), the libraries it imports among them ([the Python's](#python)), never the whole
+   tree or the whole of the kernel sources or of the package unless the check walks them (the docrefs, the lints, a test
+   that reads every source); a device test's data was traced on a device, and its library is `//:library` beside the
+   modules it imports. The tiers and areas are suites of those targets; each target states its timeout.
 8. A RUN TARGET READS `$BUILD_WORKSPACE_DIRECTORY`: `bazel run` starts in the runfiles tree, not the checkout.
 9. WORKSPACES AND OUTPUT BASES LIVE ON THE LINUX DISK, never under `/mnt` (WSL's Windows mounts: slow, and file
    watching is undefined there).
