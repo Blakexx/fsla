@@ -160,7 +160,7 @@
   {
    "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
    "message": "`__ballot_sync` is a warp primitive outside common/atoms: reach it through an atom (docs/rules/kernels/atoms.md#warp-primitives)",
-   "line_sha256": "3ba13cbc26015de3",
+   "line_sha256": "1ae16fe833ff6c45",
    "count": 1
   },
   {
@@ -515,6 +515,14 @@
    "path": "csrc/fsla/src/produce/solve.cuh",
    "message": "`__shfl_xor_sync` is a warp primitive outside common/atoms: reach it through an atom (docs/rules/kernels/atoms.md#warp-primitives)",
    "line_sha256": "ffdd67914589c595",
+   "count": 1
+  }
+ ],
+ "follows": [
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "from_sha256": "3ba13cbc26015de3",
+   "to_sha256": "1ae16fe833ff6c45",
    "count": 1
   }
  ]

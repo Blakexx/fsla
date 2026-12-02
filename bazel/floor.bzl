@@ -29,7 +29,7 @@ CARD = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
 #: the run manifest's figure the bound is on: the grid's span, every CTA's launch at once (the work declared is the launch's)
 FIGURE = "launch/grid_ns"
 
-#: THE WORK FUNCTIONS: every kernel's `<name>_work.py` in measure/floors, `work(cell)` its work on a cell's facts
+#: THE WORK FUNCTIONS: every kernel's `<name>_work.py` in measure/floors, `work(descriptor, cell)` its work on a descriptor and a cell's facts
 WORKS = "//measure/floors:works"
 
 #: THE COVERAGE: every field of a kernel's run manifests held by the bound or by these declarations, or waived with its reason
@@ -97,7 +97,7 @@ def cell_facts(cell):
         fail("kernel_floor: no central cell %r (@fsla_cells//:cells.bzl)" % cell)
     return CELLS[cell]
 
-def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordinal = 0, clock_ghz = CLOCK_GHZ, **kwargs):
+def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordinal = 0, clock_ghz = CLOCK_GHZ, descriptor = None, **kwargs):
     """One kernel's floor gate on one perf cell.
 
     Args:
@@ -113,6 +113,7 @@ def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordi
         newest stored sample of the row's record (`@<module>//<package>:<row>.perf_run`), read from the pinned data
         (`stored_runs`, `<name>_runs`: `<name>.stamped.run.manifest.json` and `<name>.profiled.run.manifest.json`).
       clock_ghz: the SM clock (GHz) the counters' bands are priced at (`CLOCK_GHZ`); a run is judged at its own.
+      descriptor: a JSON file, the kernel's descriptor, the work function's first argument beside the cell (none: `{}`).
       kernel: with `row`, the kernel's function (`tools/kernels.py`'s name) whose launch is read; `ordinal` its launch in a call.
       **kwargs: passed to the test (`size`, `tags`).
     """
@@ -143,6 +144,7 @@ def kernel_floor(name, cell, rates, runs = None, row = None, kernel = None, ordi
         rates = rates,
         clock_ghz = clock_ghz,
         parameters = ":" + name + "_cell",
+        descriptor = descriptor,
         factor = FACTOR,
         figure = FIGURE,
         reason = "the perf cell %s" % cell,

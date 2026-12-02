@@ -1120,12 +1120,6 @@
   {
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "209bbbbb62831fc5",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "21af1369717424d3",
    "count": 1
   },
@@ -1139,12 +1133,6 @@
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "241ceb7490224372",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "25e03a074e68875f",
    "count": 1
   },
   {
@@ -1234,12 +1222,6 @@
   {
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "48ff577a8a1aae63",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "4bb82cac277b343d",
    "count": 1
   },
@@ -1312,12 +1294,6 @@
   {
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "689f338c956d9d20",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "691f06d0820266df",
    "count": 1
   },
@@ -1349,12 +1325,6 @@
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "727dde63d22ee5ae",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "73205be4923a5ca5",
    "count": 1
   },
   {
@@ -1414,12 +1384,6 @@
   {
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "8cc8066319e96125",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "94e1892c9ca2b1aa",
    "count": 1
   },
@@ -1451,12 +1415,6 @@
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "a7aff48da3abf2bb",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "aa4460c1cc4d2f3b",
    "count": 1
   },
   {
@@ -1504,12 +1462,6 @@
   {
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "be085321bc173b8a",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "be3d024fb72be439",
    "count": 1
   },
@@ -1535,12 +1487,6 @@
    "path": "hardware/registry.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "c7ed111ad324b461",
-   "count": 1
-  },
-  {
-   "path": "hardware/registry.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "c939592bad6c62e4",
    "count": 1
   },
   {
@@ -1619,12 +1565,6 @@
    "path": "measure/data.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "6eff544dfa08b24a",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/carry_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "05085abd5782b257",
    "count": 1
   },
   {
@@ -2759,12 +2699,6 @@
    "path": "tests/unit/test_drift_facts_rules.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "3d8be0fd9b617c10",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_floor_gate.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "2e2b5e9ee93c6e9d",
    "count": 1
   },
   {

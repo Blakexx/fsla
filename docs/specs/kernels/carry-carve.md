@@ -26,9 +26,18 @@ sides' execution tiles by the carry's WORK FUNCTION on the card's facts, the lea
 The work function is one C++ text compiled for host and device (`csrc/fsla/src/common/plan/carry_work.h`); the search
 runs on the device once a call, in the planning launch ([planning launch](planning-launch.md)), into the workspace the
 kernels read with uniform branches; the floor gate prices the same function through warpline, so a measured miss
-corrects the carve and the floor together. The card's facts reach the work function from warpline's facts through fsla's
-hardware descriptor. <a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid
-(`prefill_launch.h`); the host reads no density.
+corrects the carve and the floor together. THE WORK FUNCTION COUNTS USAGE AND WARPLINE PRICES IT (Blake, 2026-12-02): a
+tile's work is its usage of the card's resources -- the steps' MMA warp instructions (in one warpgroup's dependent
+chain, the situation the tile rule sums steps in), the shared pipe's bytes read and written, the warp instructions, the
+output's adds at the L2 an SM reads alone, the L2 bytes its CTAs share at the table's footprint -- and warpline's
+pricing primitive (`include/warpline/pricing.hpp`, over the card's generated facts header) prices it: the carve's
+streams are the rows it prices. fsla keeps no rate and no cost. A price is linear in its usage, so the compiler prices
+one unit of each usage with warpline's own function (a `constexpr` evaluation) and the search, which prices thousands of
+tiles on the device, scales the units by the counts; the host's call floor calls `price` itself. The card's measured
+port and reduction costs have no usage kind in the primitive, so the carve does not price a copy's landing at the shared
+port, a range word's load or the reduction's drain: a landed byte is a `shared.write` byte, an add an `l2.own` byte.
+<a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid (`prefill_launch.h`); the host reads no
+density.
 
 <a id="full-budget"></a>THE BOX STAYS AT THE CARD'S FULL ACCUMULATOR BUDGET: fitting the kernel on a card spends everything else
 first -- the channel share against the leaf count at the same product, the rings' depths down to their least, the

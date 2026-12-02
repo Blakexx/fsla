@@ -51,7 +51,7 @@ TABLE = (1024 + 1 + 64) * 512
 
 
 def test_the_perf_cells_work_by_hand():
-    work = produce_work.work(_cell(PERF_CELL))
+    work = produce_work.work({}, _cell(PERF_CELL))
     phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
     load = phases["loader/phase.load"]
     assert load["hbm"] == {"read": X + 4 * TABLE}
@@ -78,7 +78,7 @@ def test_a_tied_and_a_grouped_routing_take_their_jobs_and_planes():
     tied = _cell(PERF_CELL, routing={"topology": [256, 256], "write": ["entmax1.5", "softmax"], "read": [["tied", "entmax1.5"]]})
     plan = produce_work.layout(tied)
     assert [job[0] for job in plan["jobs"]] == ["write", "write", "read", "value"]
-    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in produce_work.work(tied)["phases"]}
+    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in produce_work.work({}, tied)["phases"]}
     #: the tied head's copy reads back write level 0's rows; its mask is the write side's, not written twice
     assert phases["math 0/phase.epilogue"]["l2"] == [{"pattern": "own", "bytes": 4 * 1024 * 16 * 64 * 16 / 2}]
     grouped = _cell(PERF_CELL, group=2, routing={"topology": [16, 64], "write": ["entmax2", "softmax"],
@@ -87,7 +87,7 @@ def test_a_tied_and_a_grouped_routing_take_their_jobs_and_planes():
     assert [(kind, level, column, klass) for kind, level, column, klass in plan["jobs"]] == [
         ("write", 0, 0, 16), ("write", 1, 16, 64), ("read", 0, 80, 16), ("read", 0, 96, 16), ("read", 1, 112, 64),
         ("value", 0, 0, 64)]
-    window = {f"{p['role']}/{p['phase']}": p["work"] for p in produce_work.work(grouped)["phases"]}["math 0/phase.window"]
+    window = {f"{p['role']}/{p['phase']}": p["work"] for p in produce_work.work({}, grouped)["phases"]}["math 0/phase.window"]
     assert {t["shape"] for t in window["tensor"]} == {"m64n16k16", "m64n64k16"}
 
 
@@ -104,13 +104,13 @@ def test_the_solves_issue_follows_the_stated_passes_and_each_jobs_class():
 
 def test_a_cell_the_kernel_does_not_produce_is_refused_by_name():
     with pytest.raises(ValueError, match="bf16 layer cell"):
-        produce_work.work(_cell("carry-alt-k4-256x256-T65536"))
+        produce_work.work({}, _cell("carry-alt-k4-256x256-T65536"))
     with pytest.raises(ValueError, match="entmax 3.0"):
-        produce_work.work(_cell(PERF_CELL, routing={"topology": [256], "write": ["entmax3"], "read": [["softmax"]]}))
+        produce_work.work({}, _cell(PERF_CELL, routing={"topology": [256], "write": ["entmax3"], "read": [["softmax"]]}))
     with pytest.raises(ValueError, match="outside the producer's"):
-        produce_work.work(_cell(PERF_CELL, routing={"topology": [512], "write": ["softmax"], "read": [["softmax"]]}))
+        produce_work.work({}, _cell(PERF_CELL, routing={"topology": [512], "write": ["softmax"], "read": [["softmax"]]}))
     with pytest.raises(ValueError, match="ties a write level"):
-        produce_work.work(_cell(PERF_CELL, routing={"topology": [256], "write": ["tied"], "read": [["softmax"]]}))
+        produce_work.work({}, _cell(PERF_CELL, routing={"topology": [256], "write": ["tied"], "read": [["softmax"]]}))
 
 
 def test_its_floor_is_warplines_on_the_h100():
@@ -123,7 +123,7 @@ def test_its_floor_is_warplines_on_the_h100():
     from warpline import floor
 
     cell = _cell(PERF_CELL)
-    result = floor.floor(floor.load_work(produce_work.work(cell)), hardware.rates_of("h100-80gb-hbm3"), cell,
+    result = floor.floor(floor.load_work(produce_work.work({}, cell)), hardware.rates_of("h100-80gb-hbm3"), cell,
                          perf_run.FLOOR_CLOCK_GHZ)
     assert result.ns > 0
     assert floor.metrics(result)

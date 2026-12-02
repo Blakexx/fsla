@@ -210,7 +210,7 @@ constexpr Claim kCount = (1ull << kKeyShift) - 1;
 //: THE KEYS, and the boxes: a thread an item (a side's code, the fold's first), its key's share (from its side's factors) and span stored at the item,
 //: its chunks, its slot among the keys with a sum (the slot's item and first chunk written) and its box claimed in order by one scan a pass
 __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
-                               const CarryCodes& codes, const CarryRates& rates, const Sizes& z,
+                               const CarryCodes& codes, const CarryCard& hw, const Sizes& z,
                                const Layout& s, Claim* sums, int* claimed, int tid) {
   Claim chunks = 0, keys = 0, boxes = 0;
 #pragma unroll 1
@@ -225,7 +225,7 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
     if (__any_sync(kFull, in)) {
       const CarryItem it =
           carry_item(cell, form, codes, s.factors + side * kFactorSide, side, code);
-      const std::int64_t n = carry_side_n(cell, rates, side);
+      const std::int64_t n = carry_side_n(cell, hw, side);
       k = carry_key_sum(n, it.p);
       const bool key = in & it.priced & (it.key == code);
       sum = key & (k.chunks > 0);
@@ -268,7 +268,7 @@ __device__ inline int slot_chunk(const Layout& s, int slot, int keyed, int chunk
 //: THE CHUNKS AND THE JOINS OF ONE BATCH, the keys `k0 .. k1` whose chunks `c0 .. c1` fit the room: a thread a chunk (its key the last slot whose first chunk
 //: is at or below it: a search of the call's bits of slots, the same steps in every lane), stored at its place in the batch; then a thread a key with a sum,
 //: its chunks from the top, four a trip (read together, joined in order; the neutral chunk past a key's)
-__device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, const Sizes& z,
+__device__ inline void batch_of(const CarryCell& cell, const CarryCard& hw, const Sizes& z,
                                 const Layout& s, int keyed, int top_step, int k0, int k1, int c0,
                                 int c1, int tid) {
 #pragma unroll 1
@@ -284,8 +284,8 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, 
       slot = !past & (s.slot_first[past ? 0 : probe] <= c) ? probe : slot;
     }
     const int q = s.key_item[slot];
-    const std::int64_t n = q >= z.codes ? carry_side_n(cell, rates, kCarryRead)
-                                        : carry_side_n(cell, rates, kCarryFold);
+    const std::int64_t n =
+        q >= z.codes ? carry_side_n(cell, hw, kCarryRead) : carry_side_n(cell, hw, kCarryFold);
     const std::int64_t x0 = std::int64_t{kCarryChunk} * (s.key_base[q] + c - s.key_first[q]);
     const CarryChunkSum sum = carry_chunk(n, s.key_ratio[q], s.key_hi[q], x0);
     const int kbits = q >= z.codes ? carry_side_k_bits(kCarryRead) : carry_side_k_bits(kCarryFold);
@@ -325,7 +325,7 @@ __device__ inline void batch_of(const CarryCell& cell, const CarryRates& rates, 
 //: THE ENTRIES of a side: a thread a code, priced at its key's share and binomial
 template <int SIDE>
 __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
-                                  const CarryCodes& codes, const CarryRates& rates, const Sizes& z,
+                                  const CarryCodes& codes, const CarryCard& hw, const Sizes& z,
                                   const Layout& s, int tid) {
 #pragma unroll 1
   for (int pass = 0; pass < z.side_passes; ++pass) {
@@ -340,8 +340,8 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     const double joined = s.key_e[slot >= 0 ? slot : 0];
     const double whole = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
     const double E = slot >= 0 ? joined : whole;
-    const CarryWork w = SIDE == kCarryFold ? carry_fold_at(cell, rates, form, it.t, P, E)
-                                           : carry_read_at(cell, rates, it.t, P, E);
+    const CarryWork w = SIDE == kCarryFold ? carry_fold_at(cell, hw, form, it.t, P, E)
+                                           : carry_read_at(cell, hw, it.t, P, E);
     const bool priced = in & it.priced;
 #pragma unroll
     for (int k = 0; k < kCarryStreams; ++k) {
@@ -361,7 +361,7 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
   for (int k = 0; k < kSlots; ++k) {
     const int i = k * 32 + lane;
     if (__any_sync(kFull, k * 32 < g.nodes))
-      b[i] = carry_node_binding(g, codes, table, SIDE, i < g.nodes ? i : 0, sv->other, sv->scales);
+      b[i] = carry_node_binding(g, codes, table, SIDE, i < g.nodes ? i : 0, sv->other);
   }
   __syncwarp();
 #pragma unroll
@@ -478,7 +478,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
 
   //: THE CELL: its densities once a CTA (docs/rules/kernels/instruction-budget.md), warp 0's from the density's rows, every lane storing the same words
   //: and the CTA's barrier publishing them; then every thread's cell, the launch's shape (the widths, the order and the arm) and those densities
-  const CarryRates rates = carry_card_rates();
+  const CarryCard hw = carry_card();
   const Sizes& z = a.sizes;
   const CarryForm& form = a.form;
   const CarryCodes& codes = a.codes;
@@ -509,7 +509,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   //: THE KEYS, and the boxes
   phase(stamps, sites::kKeys);
   int claimed[3];
-  keys_of(cell, form, codes, rates, z, s, sums, claimed, tid);
+  keys_of(cell, form, codes, hw, z, s, sums, claimed, tid);
   __syncthreads();
   const int chunks = claimed[0], keyed = claimed[1], boxes = claimed[2];
 
@@ -527,14 +527,14 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
       const int probe = k1 + (1 << step);
       k1 = (probe <= keyed) & (slot_chunk(s, probe, keyed, chunks) - c0 <= z.room) ? probe : k1;
     }
-    batch_of(cell, rates, z, s, keyed, top_step, k0, k1, c0, slot_chunk(s, k1, keyed, chunks), tid);
+    batch_of(cell, hw, z, s, keyed, top_step, k0, k1, c0, slot_chunk(s, k1, keyed, chunks), tid);
     k0 = k1;
   }
 
   //: THE ENTRIES
   phase(stamps, sites::kEntries);
-  entries_of<kCarryFold>(cell, form, codes, rates, z, s, tid);
-  entries_of<kCarryRead>(cell, form, codes, rates, z, s, tid);
+  entries_of<kCarryFold>(cell, form, codes, hw, z, s, tid);
+  entries_of<kCarryRead>(cell, form, codes, hw, z, s, tid);
   __syncthreads();
 
   //: THE BOXES: a warp a box -- its free tiles (the readout's prefixes tested a lane each), then its grows over its lattices until its solve ends
@@ -556,10 +556,10 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     carry_free_tile(cell, kCarryFold, bb, rank, most, 0u, fold_free);
     most = carry_side_box(cell, form, kCarryRead, box, extent, rank, bb);
     const unsigned tests =
-        __ballot_sync(kFull, carry_read_free_at(cell, rates, codes, table, bb, rank, lane));
+        __ballot_sync(kFull, carry_read_free_at(cell, hw, codes, table, bb, rank, lane));
     carry_free_tile(cell, kCarryRead, bb, rank, most, tests, read_free);
     CarrySolver sv;
-    carry_solver_start(&sv, cell, rates, form, codes, box, fold_free, read_free);
+    carry_solver_start(&sv, cell, form, codes, box, fold_free, read_free);
     sv.done = !in;
 
     //: a readout's grow and a fold's a trip, three trips (six grows) at most, each grow skipped by a vote once the solve has ended (unrolled: the solve's
@@ -571,7 +571,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
       if (__any_sync(kFull, !sv.done))
         warp_grow<kCarryFold>(&sv, cell, codes, table, b, next, lane);
     }
-    const CarrySolve got = carry_solver_end(sv, cell, rates, codes, table);
+    const CarrySolve got = carry_solver_end(sv, cell, codes, table);
     const bool first = in & (lane == 0);
     store_if(&s.box_cycles[x], got.cycles, first);
     store_if(&s.box_stream[x], got.stream, first);
