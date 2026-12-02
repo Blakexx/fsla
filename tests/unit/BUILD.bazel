@@ -229,6 +229,7 @@ cpu_test(
         "//tests/unit:test_carry_plan.py",
         "//tests/unit:test_carry_plan_stamps.py",
         "//tests/unit:test_carry_stamps.py",
+        "//tests/unit:test_decode_stamps.py",
         "//tests/unit:test_intra_stamps.py",
         "//tests/unit:test_produce_stamps.py",
         "//tests:conftest.py",
@@ -308,6 +309,20 @@ cpu_test(
         "//:pyproject.toml",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_stamps",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:fsla_api.cpp",
+        "//csrc/fsla:plan_tool",
+        "//csrc/fsla:sources",
+        "//measure/floors:decode_step_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:budgets/decode.json",
     ],
 )
 
@@ -462,6 +477,7 @@ cpu_test(
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
         "//tools:budgets/carry_plan.json",
+        "//tools:budgets/decode.json",
         "//tools:dev_config.py",
         "//tools:perf_run.py",
         "@warpline//:checker",
@@ -1336,6 +1352,7 @@ test_suite(
         ":test_decode_rows",
         ":test_decode_scratch",
         ":test_decode_seam",
+        ":test_decode_stamps",
         ":test_decode_subjects",
         ":test_decode_terms",
         ":test_decode_work",

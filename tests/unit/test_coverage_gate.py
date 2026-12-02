@@ -94,7 +94,7 @@ def test_an_owed_obligation_whose_artifact_exists_is_stale_and_a_finding():
     assert stale != [] and "the sanitizer row `produce` exists" in stale[0]
     #: tools/budgets/produce.json exists
     assert coverage._check("produce_kernel", "budget", {"owed": "later"}, "at", {}, "produce") != []
-    assert coverage._check("decode_step_kernel", "budget", {"owed": "later"}, "at", {}, "decode") == []
+    assert coverage._check("intra_kernel", "budget", {"owed": "later"}, "at", {}, "intra") == []
     #: test_carry_plan.py exists
     assert coverage._check("carry_plan_kernel", "unit", {"owed": "later"}, "at", {}, "carry_plan") != []
     assert coverage._check("sm_clock_kernel", "unit", {"owed": "later"}, "at", {}, "common") == []
