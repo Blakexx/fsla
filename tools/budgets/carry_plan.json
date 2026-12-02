@@ -1,0 +1,924 @@
+{
+ "about": "THE PLANNING LAUNCH (csrc/fsla/src/carry_plan/carry_plan_kernel.cuh, docs/specs/kernels/planning-launch.md): each line a component's warp instructions a trip of one warp, by warpline's classes, at each arm (the call's levels), read from the shipped build's SASS (`bazel build //csrc/fsla:carry_plan_sass`): a loop's own instructions (its nested loops' taken out) and the straight code between loops, every instruction of both arms of a branch inside a trip counted (an upper bound where a trip takes one). measure/floors/carry_plan_work.py multiplies each line by its trips on a cell (`trips`) into the launch's issue. Docs: docs/guides/budgets.md",
+ "unit": "warp instructions a trip of one warp",
+ "components": {
+  "writer_head": "writer_cta",
+  "prefetch": "writer_cta",
+  "spin": "writer_cta",
+  "walk_held": "walk_held",
+  "item": "writer_cta",
+  "next_item": "writer_cta",
+  "or_item": "or_item",
+  "or_run": "or_run",
+  "or_narrow": "or_narrow",
+  "combine": "combine_item",
+  "search_head": "search_cta",
+  "densities": "carry_plan_densities",
+  "keys": "keys_of",
+  "between": "search_cta",
+  "batch": "search_cta",
+  "batch_step": "search_cta",
+  "chunks": "batch_of",
+  "chunk_step": "batch_of",
+  "joins": "batch_of",
+  "join_trip": "batch_of",
+  "entries_fold": "entries_of",
+  "entries_read": "entries_of",
+  "box": "search_cta",
+  "grow": "warp_grow",
+  "grow_slot": "warp_grow",
+  "least": "search_cta",
+  "tail": "search_cta"
+ },
+ "trips": {
+  "writer_head": "a writer's 16 warps once: its walk's start, its first item staged (load_item, store_item), the flag's hand-on and the plan's tiles, its exit",
+  "prefetch": "a writer's warp 0, an item of its walk (one thread's bulk prefetch)",
+  "spin": "a writer's warp 0, a trip of the flag's acquire (the search's time over the acquire's round trip and its sleep: NOT counted, a few hundred instructions a call)",
+  "walk_held": "a warp, a batch-head its walk crosses: NOT counted (a few a writer)",
+  "item": "a writer's 16 warps, an item: its walk on, its ranges, the barrier (both the narrow and the run form's setup counted)",
+  "next_item": "a writer's 16 warps, an item with a next in its walk: the next item's loads (load_item) and stores (store_item)",
+  "or_item": "a busy warp (its share's first digit inside the level), a run of its share (`2^share / run` a share where a range is within a share, else one)",
+  "or_run": "a busy warp, four digits of a run (`ceil(run / 4)` a run)",
+  "or_narrow": "every warp, four digits of its share (`2^share / 4`) where a range is one or two digits and a share four or more",
+  "combine": "a warp under the ranges, four partials of its range (`ceil(parts / 4)`) where a range is wider than a share",
+  "search_head": "the search's 16 warps once: the layout, the cell from the densities, the factors",
+  "densities": "the search's warp 0 once: the call's densities from the density's rows",
+  "keys": "a warp holding an item (a side's code), a pass of the keys (`ceil(2 codes / 512)` passes)",
+  "between": "the search's 16 warps once: the setups between the phases",
+  "batch": "the search's 16 warps, a batch of keys whose chunks fit the room (one at every central cell)",
+  "batch_step": "the search's 16 warps, a step of a batch's search of the keys (`floor(log2(keys with a sum)) + 1` a batch)",
+  "chunks": "a warp holding a chunk, a trip of 512 chunks",
+  "chunk_step": "a warp holding a chunk, a step of its chunk's key search (the same steps as `batch_step`) a trip",
+  "joins": "a warp holding a key with a sum, a trip of 512 keys",
+  "join_trip": "a warp holding a key with a sum, four chunks of its longest key (`ceil(most_chunks / 4)`)",
+  "entries_fold": "a warp holding a code, a pass of the fold's entries (`ceil(codes / 512)`)",
+  "entries_read": "a warp holding a code, a pass of the readout's entries",
+  "box": "a warp holding a box, its box: the free tiles, the solve's start and end, the box's stores (a trip of 16 boxes)",
+  "grow": "a warp holding a box, a grow its solve takes (the six unrolled grows' mean), its lattice's slots out",
+  "grow_slot": "a warp holding a box, a slot of 32 nodes of a grow's lattice (its bindings and its nexts; `ceil(nodes / 32)` a grow, at most three)",
+  "least": "the search's warp 0, 32 boxes",
+  "tail": "the search's warp 0 once: the least's shuffles and the record"
+ },
+ "arms": {
+  "1": {
+   "writer_head": {
+    "control": 16,
+    "global": 28,
+    "integer_address": 203,
+    "other": 39,
+    "select_compare": 128,
+    "shared_store": 16
+   },
+   "prefetch": {
+    "integer_address": 48,
+    "other": 4,
+    "select_compare": 16,
+    "pack": 1,
+    "control": 2
+   },
+   "spin": {
+    "other": 2,
+    "global": 1,
+    "select_compare": 1,
+    "control": 1
+   },
+   "walk_held": {
+    "integer_address": 18,
+    "other": 3,
+    "select_compare": 32,
+    "control": 2
+   },
+   "item": {
+    "integer_address": 114,
+    "select_compare": 38,
+    "control": 9,
+    "other": 4,
+    "global": 1
+   },
+   "next_item": {
+    "control": 4,
+    "global": 16,
+    "integer_address": 136,
+    "other": 6,
+    "select_compare": 106,
+    "shared_store": 16
+   },
+   "or_item": {
+    "select_compare": 5,
+    "integer_address": 9,
+    "control": 2,
+    "shared_store": 1,
+    "global": 1
+   },
+   "or_run": {
+    "other": 1,
+    "integer_address": 14,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "or_narrow": {
+    "other": 1,
+    "integer_address": 22,
+    "shared_load": 4,
+    "global": 4,
+    "select_compare": 1,
+    "control": 1
+   },
+   "combine": {
+    "integer_address": 20,
+    "other": 4,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "search_head": {
+    "integer_address": 50,
+    "control": 7,
+    "select_compare": 30,
+    "other": 12,
+    "shared_load": 2,
+    "shared_store": 4
+   },
+   "densities": {
+    "integer_address": 77,
+    "select_compare": 36,
+    "global": 9,
+    "other": 32,
+    "conversion_unit": 11,
+    "shared_store": 7
+   },
+   "keys": {
+    "integer_address": 167,
+    "pack": 4,
+    "select_compare": 89,
+    "control": 4,
+    "other": 46,
+    "shared_load": 2,
+    "conversion_unit": 6,
+    "shared_store": 12,
+    "shuffle": 22
+   },
+   "between": {
+    "control": 9,
+    "conversion_unit": 11,
+    "integer_address": 105,
+    "other": 19,
+    "select_compare": 44
+   },
+   "batch": {
+    "select_compare": 10,
+    "integer_address": 14,
+    "other": 1,
+    "shared_load": 2,
+    "control": 6
+   },
+   "batch_step": {
+    "integer_address": 7,
+    "other": 1,
+    "select_compare": 6,
+    "shared_load": 1,
+    "control": 1
+   },
+   "chunks": {
+    "integer_address": 56,
+    "select_compare": 59,
+    "control": 3,
+    "other": 113,
+    "shared_load": 5,
+    "conversion_unit": 3,
+    "shared_store": 3
+   },
+   "chunk_step": {
+    "integer_address": 3,
+    "other": 1,
+    "select_compare": 7,
+    "shared_load": 1,
+    "control": 1
+   },
+   "joins": {
+    "integer_address": 24,
+    "select_compare": 12,
+    "control": 3,
+    "other": 12,
+    "shared_load": 3,
+    "conversion_unit": 1,
+    "shared_store": 1
+   },
+   "join_trip": {
+    "integer_address": 17,
+    "other": 12,
+    "select_compare": 9,
+    "shared_load": 12,
+    "control": 1
+   },
+   "entries_fold": {
+    "integer_address": 110,
+    "other": 83,
+    "select_compare": 22,
+    "control": 3,
+    "conversion_unit": 11,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "entries_read": {
+    "integer_address": 112,
+    "other": 88,
+    "select_compare": 22,
+    "control": 3,
+    "conversion_unit": 11,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "box": {
+    "select_compare": 65,
+    "control": 11,
+    "other": 74,
+    "integer_address": 173,
+    "conversion_unit": 17,
+    "shared_load": 12,
+    "float": 4,
+    "pack": 2,
+    "shared_store": 10
+   },
+   "grow": {
+    "control": 6,
+    "integer_address": 43,
+    "other": 4,
+    "pack": 0,
+    "select_compare": 43,
+    "shared_load": 14,
+    "shared_store": 9
+   },
+   "grow_slot": {
+    "integer_address": 52,
+    "other": 12,
+    "select_compare": 16,
+    "shared_load": 7,
+    "shared_store": 2
+   },
+   "least": {
+    "select_compare": 12,
+    "integer_address": 5,
+    "shared_load": 2,
+    "other": 3,
+    "control": 1
+   },
+   "tail": {
+    "shuffle": 20,
+    "integer_address": 61,
+    "select_compare": 37,
+    "other": 17,
+    "shared_store": 1,
+    "control": 4,
+    "shared_load": 12,
+    "global": 20
+   }
+  },
+  "2": {
+   "writer_head": {
+    "control": 16,
+    "global": 28,
+    "integer_address": 208,
+    "other": 39,
+    "select_compare": 128,
+    "shared_store": 16
+   },
+   "prefetch": {
+    "integer_address": 48,
+    "other": 4,
+    "select_compare": 16,
+    "pack": 1,
+    "control": 2
+   },
+   "spin": {
+    "other": 2,
+    "global": 1,
+    "select_compare": 1,
+    "control": 1
+   },
+   "walk_held": {
+    "integer_address": 18,
+    "other": 3,
+    "select_compare": 32,
+    "control": 2
+   },
+   "item": {
+    "integer_address": 114,
+    "select_compare": 38,
+    "control": 9,
+    "other": 4,
+    "global": 1
+   },
+   "next_item": {
+    "control": 4,
+    "global": 16,
+    "integer_address": 135,
+    "other": 6,
+    "select_compare": 106,
+    "shared_store": 16
+   },
+   "or_item": {
+    "select_compare": 5,
+    "integer_address": 9,
+    "control": 2,
+    "shared_store": 1,
+    "global": 1
+   },
+   "or_run": {
+    "other": 1,
+    "integer_address": 13,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "or_narrow": {
+    "other": 1,
+    "integer_address": 22,
+    "shared_load": 4,
+    "global": 4,
+    "select_compare": 1,
+    "control": 1
+   },
+   "combine": {
+    "integer_address": 20,
+    "other": 4,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "search_head": {
+    "integer_address": 76,
+    "select_compare": 56,
+    "control": 7,
+    "shared_load": 2,
+    "other": 26,
+    "shared_store": 4
+   },
+   "densities": {
+    "integer_address": 119,
+    "select_compare": 54,
+    "global": 18,
+    "other": 58,
+    "conversion_unit": 20,
+    "shared_store": 7
+   },
+   "keys": {
+    "integer_address": 147,
+    "pack": 4,
+    "select_compare": 88,
+    "control": 4,
+    "other": 44,
+    "conversion_unit": 6,
+    "shared_load": 3,
+    "shared_store": 12,
+    "shuffle": 22
+   },
+   "between": {
+    "control": 9,
+    "conversion_unit": 11,
+    "integer_address": 116,
+    "other": 21,
+    "select_compare": 44
+   },
+   "batch": {
+    "select_compare": 10,
+    "integer_address": 10,
+    "other": 1,
+    "shared_load": 2,
+    "control": 6
+   },
+   "batch_step": {
+    "integer_address": 5,
+    "other": 1,
+    "select_compare": 6,
+    "shared_load": 1,
+    "control": 1
+   },
+   "chunks": {
+    "integer_address": 42,
+    "select_compare": 59,
+    "control": 3,
+    "shared_load": 5,
+    "conversion_unit": 3,
+    "other": 104,
+    "shared_store": 3
+   },
+   "chunk_step": {
+    "integer_address": 3,
+    "other": 1,
+    "select_compare": 7,
+    "shared_load": 1,
+    "control": 1
+   },
+   "joins": {
+    "integer_address": 12,
+    "select_compare": 12,
+    "control": 3,
+    "shared_load": 3,
+    "conversion_unit": 1,
+    "other": 8,
+    "shared_store": 1
+   },
+   "join_trip": {
+    "integer_address": 17,
+    "other": 12,
+    "select_compare": 9,
+    "shared_load": 12,
+    "control": 1
+   },
+   "entries_fold": {
+    "integer_address": 140,
+    "other": 105,
+    "select_compare": 60,
+    "control": 3,
+    "conversion_unit": 13,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "entries_read": {
+    "integer_address": 127,
+    "other": 102,
+    "select_compare": 31,
+    "control": 3,
+    "conversion_unit": 13,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "box": {
+    "select_compare": 91,
+    "control": 11,
+    "integer_address": 211,
+    "other": 86,
+    "conversion_unit": 23,
+    "shared_load": 12,
+    "float": 6,
+    "pack": 2,
+    "shared_store": 10
+   },
+   "grow": {
+    "control": 6,
+    "integer_address": 43,
+    "other": 4,
+    "pack": 0,
+    "select_compare": 44,
+    "shared_load": 14,
+    "shared_store": 9
+   },
+   "grow_slot": {
+    "integer_address": 57,
+    "other": 13,
+    "select_compare": 20,
+    "shared_load": 8,
+    "shared_store": 2
+   },
+   "least": {
+    "select_compare": 12,
+    "integer_address": 5,
+    "shared_load": 2,
+    "other": 3,
+    "control": 1
+   },
+   "tail": {
+    "shuffle": 20,
+    "integer_address": 67,
+    "other": 15,
+    "select_compare": 45,
+    "shared_store": 1,
+    "control": 4,
+    "shared_load": 12,
+    "global": 20
+   }
+  },
+  "3": {
+   "writer_head": {
+    "control": 16,
+    "global": 28,
+    "integer_address": 208,
+    "other": 39,
+    "select_compare": 128,
+    "shared_store": 16
+   },
+   "prefetch": {
+    "integer_address": 48,
+    "other": 4,
+    "select_compare": 16,
+    "pack": 1,
+    "control": 2
+   },
+   "spin": {
+    "other": 2,
+    "global": 1,
+    "select_compare": 1,
+    "control": 1
+   },
+   "walk_held": {
+    "integer_address": 18,
+    "other": 3,
+    "select_compare": 32,
+    "control": 2
+   },
+   "item": {
+    "integer_address": 114,
+    "select_compare": 38,
+    "control": 9,
+    "other": 4,
+    "global": 1
+   },
+   "next_item": {
+    "control": 4,
+    "global": 16,
+    "integer_address": 135,
+    "other": 6,
+    "select_compare": 106,
+    "shared_store": 16
+   },
+   "or_item": {
+    "select_compare": 5,
+    "integer_address": 9,
+    "control": 2,
+    "shared_store": 1,
+    "global": 1
+   },
+   "or_run": {
+    "other": 1,
+    "integer_address": 13,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "or_narrow": {
+    "other": 1,
+    "integer_address": 22,
+    "shared_load": 4,
+    "global": 4,
+    "select_compare": 1,
+    "control": 1
+   },
+   "combine": {
+    "integer_address": 20,
+    "other": 4,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "search_head": {
+    "integer_address": 80,
+    "select_compare": 76,
+    "control": 7,
+    "shared_load": 4,
+    "other": 36,
+    "shared_store": 4
+   },
+   "densities": {
+    "integer_address": 172,
+    "select_compare": 78,
+    "global": 27,
+    "other": 87,
+    "conversion_unit": 29,
+    "shared_store": 7
+   },
+   "keys": {
+    "integer_address": 160,
+    "pack": 4,
+    "select_compare": 97,
+    "control": 4,
+    "other": 48,
+    "conversion_unit": 6,
+    "shared_load": 4,
+    "shared_store": 12,
+    "shuffle": 22
+   },
+   "between": {
+    "control": 9,
+    "conversion_unit": 11,
+    "integer_address": 134,
+    "other": 21,
+    "select_compare": 44
+   },
+   "batch": {
+    "select_compare": 10,
+    "integer_address": 10,
+    "other": 1,
+    "shared_load": 2,
+    "control": 6
+   },
+   "batch_step": {
+    "integer_address": 5,
+    "other": 1,
+    "select_compare": 6,
+    "shared_load": 1,
+    "control": 1
+   },
+   "chunks": {
+    "integer_address": 42,
+    "select_compare": 59,
+    "control": 3,
+    "shared_load": 5,
+    "conversion_unit": 3,
+    "other": 104,
+    "shared_store": 3
+   },
+   "chunk_step": {
+    "integer_address": 3,
+    "other": 1,
+    "select_compare": 7,
+    "shared_load": 1,
+    "control": 1
+   },
+   "joins": {
+    "integer_address": 12,
+    "select_compare": 12,
+    "control": 3,
+    "shared_load": 3,
+    "conversion_unit": 1,
+    "other": 8,
+    "shared_store": 1
+   },
+   "join_trip": {
+    "integer_address": 17,
+    "other": 12,
+    "select_compare": 9,
+    "shared_load": 12,
+    "control": 1
+   },
+   "entries_fold": {
+    "integer_address": 185,
+    "other": 115,
+    "select_compare": 109,
+    "control": 3,
+    "conversion_unit": 15,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "entries_read": {
+    "integer_address": 150,
+    "other": 110,
+    "select_compare": 41,
+    "control": 3,
+    "conversion_unit": 15,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "box": {
+    "select_compare": 124,
+    "control": 11,
+    "integer_address": 265,
+    "other": 101,
+    "conversion_unit": 29,
+    "shared_load": 12,
+    "float": 8,
+    "pack": 2,
+    "shared_store": 10
+   },
+   "grow": {
+    "control": 6,
+    "integer_address": 45,
+    "other": 5,
+    "pack": 0,
+    "select_compare": 44,
+    "shared_load": 14,
+    "shared_store": 9
+   },
+   "grow_slot": {
+    "integer_address": 63,
+    "other": 15,
+    "select_compare": 25,
+    "shared_load": 9,
+    "shared_store": 2
+   },
+   "least": {
+    "select_compare": 12,
+    "integer_address": 5,
+    "shared_load": 2,
+    "other": 3,
+    "control": 1
+   },
+   "tail": {
+    "shuffle": 20,
+    "integer_address": 69,
+    "other": 16,
+    "select_compare": 50,
+    "shared_store": 1,
+    "control": 4,
+    "shared_load": 12,
+    "global": 20
+   }
+  },
+  "4": {
+   "writer_head": {
+    "control": 16,
+    "global": 28,
+    "integer_address": 210,
+    "other": 39,
+    "select_compare": 128,
+    "shared_store": 16
+   },
+   "prefetch": {
+    "integer_address": 48,
+    "other": 4,
+    "select_compare": 16,
+    "pack": 1,
+    "control": 2
+   },
+   "spin": {
+    "other": 2,
+    "global": 1,
+    "select_compare": 1,
+    "control": 1
+   },
+   "walk_held": {
+    "integer_address": 18,
+    "other": 3,
+    "select_compare": 32,
+    "control": 2
+   },
+   "item": {
+    "integer_address": 114,
+    "select_compare": 38,
+    "control": 9,
+    "other": 4,
+    "global": 1
+   },
+   "next_item": {
+    "control": 4,
+    "global": 16,
+    "integer_address": 135,
+    "other": 6,
+    "select_compare": 106,
+    "shared_store": 16
+   },
+   "or_item": {
+    "select_compare": 5,
+    "integer_address": 9,
+    "control": 2,
+    "shared_store": 1,
+    "global": 1
+   },
+   "or_run": {
+    "other": 1,
+    "integer_address": 13,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "or_narrow": {
+    "other": 1,
+    "integer_address": 22,
+    "shared_load": 4,
+    "global": 4,
+    "select_compare": 1,
+    "control": 1
+   },
+   "combine": {
+    "integer_address": 19,
+    "other": 4,
+    "select_compare": 6,
+    "shared_load": 4,
+    "control": 1
+   },
+   "search_head": {
+    "integer_address": 94,
+    "select_compare": 97,
+    "control": 7,
+    "shared_load": 4,
+    "other": 46,
+    "shared_store": 4
+   },
+   "densities": {
+    "integer_address": 219,
+    "select_compare": 100,
+    "global": 36,
+    "other": 116,
+    "conversion_unit": 38,
+    "shared_store": 7
+   },
+   "keys": {
+    "integer_address": 174,
+    "pack": 4,
+    "select_compare": 109,
+    "control": 4,
+    "other": 55,
+    "shared_load": 5,
+    "conversion_unit": 6,
+    "shared_store": 12,
+    "shuffle": 22
+   },
+   "between": {
+    "control": 9,
+    "conversion_unit": 11,
+    "integer_address": 153,
+    "other": 21,
+    "select_compare": 44
+   },
+   "batch": {
+    "select_compare": 10,
+    "integer_address": 10,
+    "other": 1,
+    "shared_load": 2,
+    "control": 6
+   },
+   "batch_step": {
+    "integer_address": 6,
+    "other": 1,
+    "select_compare": 6,
+    "shared_load": 1,
+    "control": 1
+   },
+   "chunks": {
+    "integer_address": 42,
+    "select_compare": 59,
+    "control": 3,
+    "shared_load": 5,
+    "conversion_unit": 3,
+    "other": 104,
+    "shared_store": 3
+   },
+   "chunk_step": {
+    "integer_address": 3,
+    "other": 1,
+    "select_compare": 7,
+    "shared_load": 1,
+    "control": 1
+   },
+   "joins": {
+    "integer_address": 12,
+    "select_compare": 12,
+    "control": 3,
+    "shared_load": 3,
+    "conversion_unit": 1,
+    "other": 8,
+    "shared_store": 1
+   },
+   "join_trip": {
+    "integer_address": 17,
+    "other": 12,
+    "select_compare": 9,
+    "shared_load": 12,
+    "control": 1
+   },
+   "entries_fold": {
+    "integer_address": 227,
+    "other": 126,
+    "select_compare": 147,
+    "control": 3,
+    "conversion_unit": 17,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "entries_read": {
+    "integer_address": 176,
+    "other": 119,
+    "select_compare": 54,
+    "control": 3,
+    "conversion_unit": 17,
+    "shared_load": 4,
+    "shared_store": 5
+   },
+   "box": {
+    "select_compare": 184,
+    "control": 11,
+    "integer_address": 338,
+    "other": 120,
+    "shared_load": 12,
+    "conversion_unit": 29,
+    "float": 8,
+    "pack": 2,
+    "shared_store": 10
+   },
+   "grow": {
+    "control": 6,
+    "integer_address": 44,
+    "other": 5,
+    "pack": 0,
+    "select_compare": 43,
+    "shared_load": 14,
+    "shared_store": 9
+   },
+   "grow_slot": {
+    "integer_address": 66,
+    "other": 17,
+    "select_compare": 30,
+    "shared_load": 10,
+    "shared_store": 2
+   },
+   "least": {
+    "select_compare": 12,
+    "integer_address": 5,
+    "shared_load": 2,
+    "other": 3,
+    "control": 1
+   },
+   "tail": {
+    "shuffle": 20,
+    "integer_address": 74,
+    "other": 17,
+    "select_compare": 55,
+    "shared_store": 1,
+    "control": 4,
+    "shared_load": 12,
+    "global": 20
+   }
+  }
+ }
+}

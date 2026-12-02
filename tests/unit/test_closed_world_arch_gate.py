@@ -60,6 +60,7 @@ DEVICE_TUS = tuple(sorted(SRC.glob("*/*.cu")))
 _LAUNCHLESS = {
     "intra_footprint": "a host derivation over the widths; no device work",
     "fsla_decode_arms": "reads the built arm set out of compile-time constants",
+    "fsla_carry_plan_arms": "reads the built arm set out of compile-time constants",
     "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace layout); it launches nothing",
     "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no device work",
     "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract (common/plan/environment.cu); no device work",

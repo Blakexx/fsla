@@ -122,12 +122,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
-   "message": "the tile `Part` is reinterpreted where it is taken: a tile has one element type for one role (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "6d2cda168c1a7505",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/decode/decode_kernel.cuh",
    "message": "`kEntriesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "6467fc2fcdd9c17d",

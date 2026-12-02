@@ -286,20 +286,41 @@ def test_a_carry_share_warpline_has_no_step_row_for_is_refused_by_the_floor(warp
 
 def test_the_planning_launchs_work_is_its_writers_items_after_the_search(warpline, hardware):
     """The writers read each masked level-side's mask rows (the read side's level 1, the write side's level 0: 2,048 token
-    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search runs
-    first."""
+    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search's phases
+    are the stamped ones, the writers' staging beside its first and their writing after its flag."""
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell(CARRY_CELL)
     found = carry_work.carve(carry_work.call_of(cell))
     work = carry_plan_work.work(cell)
-    search, writers = (p["work"] for p in work["phases"])
+    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
+    assert list(phases) == [f"search/phase.{n}" for n in ("cell", "keys", "chunks", "entries", "boxes", "least")] + [
+        f"writers/phase.{n}" for n in ("stage", "write", "wait")]
+    stage, write = phases["writers/phase.stage"], phases["writers/phase.write"]
     rows = 2 * 2048 * 256 * 4
     ranges = 256 // found["read_tile"][1] + 256 // found["fold_tile"][0]
-    assert writers["hbm"] == {"read": rows, "write": ranges * 2048 * 4}
-    assert writers["shared"] == {"write": rows, "read": rows}
-    assert search["shared"]["write"] == found["search"]["entries"] * 7 * 8
-    assert work["overlap"] == [] and set(work["serial"]) == {"search/phase.search", "writers/phase.write"}
+    assert stage["hbm"]["read"] + write["hbm"]["read"] == rows and write["hbm"]["write"] == ranges * 2048 * 4
+    assert stage["shared"]["write"] + write["shared"]["write"] == rows and write["shared"]["read"] == rows
+    assert phases["search/phase.entries"]["shared"]["write"] == found["search"]["entries"] * 7 * 8
+    assert work["overlap"] == [["search/phase.cell", "writers/phase.stage"]]
+    assert set(work["serial"]) == {"writers/phase.write", "writers/phase.wait"}
     assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
+
+
+def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():
+    """Each phase's instructions are its components' budget lines (tools/budgets/carry_plan.json, the arm of the cell's levels)
+    times their trips: a writer's item 16 warps, its runs of four digits where a range is four digits of a 16-digit share."""
+    cell = _cell(CARRY_CELL)
+    found = carry_work.carve(carry_work.call_of(cell))
+    lines = json.loads(carry_plan_work.BUDGET.read_text())["arms"]["2"]
+    trips = carry_plan_work.search_trips(found["search"])
+    assert trips["keys"] == -(-2 * found["search"]["codes"] // 32) and trips["grow"] == found["search"]["grows"]
+    assert carry_plan_work.or_trips(256, 4) == {"or_item": 16 * 4, "or_run": 16 * 4}
+    assert carry_plan_work.or_trips(256, 2) == {"or_narrow": 16 * 4}
+    assert carry_plan_work.or_trips(256, 64) == {"or_item": 16, "or_run": 16 * 4, "combine": 4}
+    work = carry_plan_work.work(cell)
+    boxes = next(p["work"]["issue"] for p in work["phases"] if p["phase"] == "phase.boxes")
+    assert trips["grow_slot"] == trips["grow"] * -(-found["search"]["most_nodes"] // 32)
+    assert sum(boxes.values()) == sum(sum(lines[n].values()) * trips[n] for n in ("box", "grow", "grow_slot"))
 
 
 def _manifest(kernel: str) -> dict:

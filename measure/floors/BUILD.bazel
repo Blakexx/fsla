@@ -17,11 +17,15 @@ load("//bazel:perf_run.bzl", "perf_run")
 tree_part()
 
 #: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
-#: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`)
+#: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`),
+#: and the planning launch's reads its budget's lines (tools/budgets/carry_plan.json)
 py_library(
     name = "works",
     srcs = glob(["*_work.py"]),
-    data = ["//csrc/fsla:plan_tool"],
+    data = [
+        "//csrc/fsla:plan_tool",
+        "//tools:budgets/carry_plan.json",
+    ],
     imports = ["."],
     visibility = ["//visibility:public"],
 )
@@ -61,8 +65,8 @@ kernel_floor(
 )
 
 #: the carry and its planning launch on the long alternating carry cell, each kernel's first launch of a call from its own row (the
-#: carry's row launches both): their work is the carve's C++ on the cell (carry_work.py, carry_plan_work.py); the planning
-#: launch's instructions are owed to its budget, so its gate refuses its profiled run's issue until they are declared
+#: carry's row launches both): their work is the carve's C++ on the cell (carry_work.py, carry_plan_work.py), the planning
+#: launch's instructions its budget's lines (tools/budgets/carry_plan.json)
 [kernel_floor(
     name = name,
     size = "small",
