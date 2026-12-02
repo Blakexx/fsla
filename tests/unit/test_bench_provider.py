@@ -1,7 +1,7 @@
 """fsla's runner (measure/provider.py): it reads central cells, offers
 the arms this binary carries at the cell's shape, and refuses a cell by a fact -- an iteration build of a declared arm
-family, a cell of another kind -- and offers the composed `prefill` where the intra reads the cell; a layer arm's fixture builds only
-the parts the arm reads. No GPU: nothing here builds an arm, and the binary's
+family, a cell of another kind -- and offers the composed `prefill` where the intra reads the cell; a layer arm's fixture
+builds only the parts the arm reads. No GPU: nothing here builds an arm, and the binary's
 arm tables are planted (the decode family's, and the declared tables the graph generates)."""
 from __future__ import annotations
 
