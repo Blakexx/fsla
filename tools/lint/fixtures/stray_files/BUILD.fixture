@@ -1,0 +1,3 @@
+# a fixture of tools/lint/stray_files.py: a package's build file (named BUILD.fixture so Bazel reads no package here)
+py_library(name = "app", srcs = glob(["app/*.py"]))
+filegroup(name = "data", srcs = ["app/table.json"])

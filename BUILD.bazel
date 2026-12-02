@@ -409,9 +409,25 @@ tree_test(
 )
 
 tree_test(
+    name = "ratchet_line_length",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "line_length"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
     name = "ratchet_r9_enforcement",
     size = "small",
     cmd = ["python3", "tools/lint/ratchet.py", "r9_enforcement"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_stray_files",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "stray_files"],
     data = [":tree"],
     git = True,
 )
@@ -538,9 +554,11 @@ test_suite(
         ":ratchet_inline_ptx",
         ":ratchet_index_at_entry",
         ":ratchet_launch_bounds",
+        ":ratchet_line_length",
         ":ratchet_strong_types",
         ":ratchet_named_tiles",
         ":ratchet_r9_enforcement",
+        ":ratchet_stray_files",
         ":ratchet_vulture",
         ":ratchet_work_codes",
         "//csrc/fsla:lints",

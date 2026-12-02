@@ -65,6 +65,8 @@ LINTS = {
     "launch_bounds": [sys.executable, "tools/lint/device_discipline.py", "launch_bounds"],
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
     "named_tiles": [sys.executable, "tools/lint/device_discipline.py", "named_tiles"],
+    "stray_files": [sys.executable, "tools/lint/stray_files.py"],
+    "line_length": [sys.executable, "tools/lint/line_length.py"],
 }
 FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")
 

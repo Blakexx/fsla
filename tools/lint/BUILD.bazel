@@ -102,6 +102,20 @@ tree_test(
 )
 
 tree_test(
+    name = "line_length_fixtures",
+    size = "small",
+    cmd = ["python3", "tools/lint/line_length.py", "--test-fixtures"],
+    data = [":tracked"],
+)
+
+tree_test(
+    name = "stray_files_fixtures",
+    size = "small",
+    cmd = ["python3", "tools/lint/stray_files.py", "--test-fixtures"],
+    data = [":tracked"],
+)
+
+tree_test(
     name = "unused_instantiations_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/unused_instantiations.py", "--test-fixtures"],
@@ -162,8 +176,10 @@ test_suite(
         ":facts_in_template_fixtures",
         ":graph_only_fixtures",
         ":host_warnings_fixtures",
+        ":line_length_fixtures",
         ":r9_enforcement_fixtures",
         ":readability_spacing_fixtures",
+        ":stray_files_fixtures",
         ":unused_instantiations_fixtures",
         ":vulture_fixtures",
         ":wgmma_width_fixtures",
@@ -216,11 +232,13 @@ tool_test(
     "drift_guards",
     "facts_in_template",
     "graph_only",
+    "line_length",
     "lint_standards",
     "portable_claude",
     "r9_enforcement",
     "ratchet",
     "readability_spacing",
+    "stray_files",
     "unused_instantiations",
     "wgmma_width",
     "work_codes",

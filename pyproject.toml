@@ -36,6 +36,8 @@ line-length     = 127
 select        = ["E", "F", "UP", "B", "SIM", "I", "C4", "TCH", "T"]
 extend-select = ["RUF022"]
 ignore = [
+  # E501 -- REASON: the tree carries lines past `line-length`, so ruff itself would fail on them; `//:ratchet_line_length`
+  # (tools/lint/line_length.py) runs E501 alone and refuses a line past the length that a change adds, its baseline only shrinking.
   "E501", "E741",
   "B023", "B006", "B007", "B008", "B028", "B904", "B905",
   "C408", "C416", "C417",
