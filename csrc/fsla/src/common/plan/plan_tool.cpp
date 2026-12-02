@@ -279,9 +279,9 @@ std::string work_json(const fsla::plan::CarryWork& w) {
 constexpr const char* kCarryStreamNames[] = {"tensor",    "shared_read", "shared_write", "issue",
                                              "l2_shared", "reduce",      "port",         "hbm"};
 
-//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]]`): the
+//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner,state/mapping,fold_cap[/box[/fold_tile/read_tile]]`): the
 //: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON; with
-//: the call's CTAs, windows, HBM bytes and the L2's table, and the card's SMs, clock and window, the work the floor gates declare (measure/floors/carry_work.py,
+//: the call's CTAs, windows, HBM bytes (the operands' read, the state's each way, and the bytes the state's stores hand the L2) and the L2's table, and the card's SMs, clock and window, the work the floor gates declare (measure/floors/carry_work.py,
 //: carry_plan_work.py)
 void print_carry_carve(const std::string& text) {
   using namespace fsla::plan;
@@ -295,12 +295,12 @@ void print_carry_carve(const std::string& text) {
   const std::size_t levels = part.empty() ? 0 : part[0].size();
   const bool sized = (part.size() == 5 || part.size() == 6 || part.size() == 8) && levels >= 1
                      && levels <= kCarryMaxLevels && part[1].size() == levels
-                     && part[2].size() == levels && part[3].size() == 7 && part[4].size() == 2
+                     && part[2].size() == levels && part[3].size() == 8 && part[4].size() == 2
                      && (part.size() < 6 || part[5].size() == levels)
                      && (part.size() < 8 || (part[6].size() == levels && part[7].size() == levels));
   if (!sized) {
     refuse(
-        "--carry-carve takes widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/"
+        "--carry-carve takes widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner,state/"
         "mapping,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
   }
   CarryCell c{};
@@ -320,6 +320,12 @@ void print_carry_carve(const std::string& text) {
     refuse("--carry-carve: a write head has 1 to 8 read heads (the interface's)");
   if (c.inner < 0 || c.inner >= c.levels)
     refuse("--carry-carve: the innermost level is one of the levels");
+  if (part[3][7] != 0 && part[3][7] != 1)
+    refuse("--carry-carve: the call carries a state (1) or none (0)");
+  const bool state = part[3][7] == 1;
+  if (state && (part[3][4] + 31) / 32 * 32 > 128)
+    refuse(
+        "--carry-carve: a state's stored width is at most 128 (a record's tail holds four exponents)");
   if (part[4][0] != 0 && part[4][0] != 1)
     refuse("--carry-carve: the fold's mapping is 0 (square) or 1 (along the inner level)");
   const CarryForm f{static_cast<CarryMapping>(part[4][0]), static_cast<int>(part[4][1])};
@@ -408,7 +414,8 @@ void print_carry_carve(const std::string& text) {
     }
     agree = same(s, t);
   }
-  const CarryFloor fl = carry_call_floor(c, r, s.total, static_cast<int>(part[3][4]), part[3][5]);
+  const CarryFloor fl =
+      carry_call_floor(c, r, s.total, static_cast<int>(part[3][4]), part[3][5], state);
   std::string rows;
   for (int i = 0; i < kCarryStreams + 1; ++i) {
     char one[64];
@@ -421,7 +428,7 @@ void print_carry_carve(const std::string& text) {
       "{\"box\": %s, \"fold_box\": %s, \"fold_tile\": %s, \"read_tile\": %s, \"binding\": \"%s\", "
       "\"cycles\": %.17g, \"fold\": %s, \"read\": %s, \"publish\": %s, \"total\": %s, "
       "\"call\": {\"us\": %.17g, \"binding\": \"%s\", \"rows\": {%s}, \"ctas\": %lld, \"waves\": %lld, "
-      "\"windows\": %lld, \"hbm_read_bytes\": %.17g, \"l2_footprint\": %.17g, \"reduce_rows\": \"%s\", \"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}, "
+      "\"windows\": %lld, \"hbm_read_bytes\": %.17g, \"state_bytes\": %.17g, \"state_store_bytes\": %.17g, \"l2_footprint\": %.17g, \"reduce_rows\": \"%s\", \"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}, "
       "\"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"keys\": %lld, "
       "\"sums\": %lld, \"chunks\": %lld, \"most_chunks\": %lld, \"grows\": %lld, \"most_grows\": %d, "
       "\"most_nodes\": %d, "
@@ -432,16 +439,31 @@ void print_carry_carve(const std::string& text) {
       work_json(s.publish).c_str(), work_json(s.total).c_str(), fl.us, kCarryStreamNames[fl.row],
       rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
       static_cast<long long>(fl.windows),
-      carry_hbm_read_bytes(c, static_cast<int>(part[3][4]), part[3][5]), carry_l2_footprint(c),
-      carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz, r.window, boxes, codes,
-      static_cast<long long>(entries), static_cast<long long>(keys), static_cast<long long>(sums),
-      static_cast<long long>(chunks), static_cast<long long>(most_chunks),
-      static_cast<long long>(grows), most_grows, most_nodes, agree ? "true" : "false");
+      carry_hbm_read_bytes(c, static_cast<int>(part[3][4]), part[3][5]),
+      carry_state_bytes(c, static_cast<int>(part[3][4]), part[3][5], state),
+      carry_state_store_bytes(c, static_cast<int>(part[3][4]), part[3][5], state),
+      carry_l2_footprint(c), carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz,
+      r.window, boxes, codes, static_cast<long long>(entries), static_cast<long long>(keys),
+      static_cast<long long>(sums), static_cast<long long>(chunks),
+      static_cast<long long>(most_chunks), static_cast<long long>(grows), most_grows, most_nodes,
+      agree ? "true" : "false");
 }
 
 }  // namespace
 
+//: THE CARD THE PLANNER IS COMPILED FOR (`carry_card`): its SMs, the floors' SM clock and its window, the facts a work function's grid reads
+//: (measure/floors/decode_step_work.py: decode's visits, `plan::decode_grid`)
+void print_card() {
+  const fsla::plan::CarryCard r = fsla::plan::carry_card();
+  std::printf("{\"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}\n", r.sms, r.clock_ghz,
+              r.window);
+}
+
 int main(int argc, char** argv) {
+  if (argc == 2 && std::string(argv[1]) == "--card") {
+    print_card();
+    return 0;
+  }
   std::string kernel, device_text, call_text, model, launch_text, segments_text, step_text,
       policy_text, carry_text, carry_plan_text;
   for (int i = 1; i + 1 < argc; i += 2) {
@@ -479,7 +501,8 @@ int main(int argc, char** argv) {
     refuse(
         "usage: plan_tool --kernel decode|prefill --device name=v,... --call name=v,... [--model text] "
         "[--launch json] (prefill: the descriptor, or the launch's host half) | "
-        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]];... "
+        "plan_tool --card (the card the planner is compiled for: its SMs, clock and window) | "
+        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner,state/mapping,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --carry-plan widths/masked/heads/tokens/window;... (the planning launch's workspace of a call, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "

@@ -139,12 +139,8 @@
   "decode_step_kernel": {
    "oracle": "tests/oracle/test_decode_vs_oracle.py",
    "sanitizer": "decode",
-   "budget": {
-    "owed": "no tools/budgets/decode.json: its components' instruction counts by class are read from the built kernel through the region ledger (tools/region_ledger.py on an ncu SourceCounters dump of one launch), owed to an H100; docs/specs/kernels/decode.md holds no budget lines"
-   },
-   "phases": {
-    "owed": "books no library phase ledger: each visit's prologue, walk and finish are stamped in its stamped variant (decode.cu's `VisitStamps`, the first 16 visits a warp), read by its perf-cell row's stamped run, owed to an H100"
-   },
+   "budget": "tools/budgets/decode.json",
+   "phases": "tests/unit/test_decode_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
    "runs": "//measure/floors:decode_step.perf_run",
@@ -152,7 +148,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:decode_step.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "work function written (measure/floors/decode_step_work.py: the step's HBM bytes from the page's geometry at the cell's L2 fetch grain, in expectation over the cell's draw; its L2 sectors, shared wavefronts and instructions owed with its budget), its gate `//measure/floors:decode_step_floor` manual on its perf cell decode-alt-k4-256x256-carried-h4, reading the newest stored sample of its row `//measure/floors:decode_step.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/decode_step_work.py: the step's HBM bytes from the page's geometry at the cell's L2 fetch grain, its L2 bytes past them, its shared wavefronts and copies and its instructions by class from its budget's lines (tools/budgets/decode.json) times their trips, in expectation over the cell's draw), its gate `//measure/floors:decode_step_floor` manual on its perf cell decode-alt-k4-256x256-carried-h4, reading the newest stored sample of its row `//measure/floors:decode_step.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    },
    "unit": "tests/unit/test_decode_seam.py",
    "integration": "tests/integration/test_state_facade.py",

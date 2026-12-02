@@ -13,7 +13,8 @@ first, then the intra's on the SMs the carry leaves and on each SM a carry CTA f
 The planning launch runs before both (the carry waits on its grid) and the readout after both (it reads their planes
 whole): each floor is its own (carry_plan_work.py, readout_work.py), and the call's is the three summed.
 
-A CLASS'S WORK is its launch's work function's (carry_work.py, intra_work.py), each amount over the class's CTAs: the
+A CLASS'S WORK is its launch's work function's (carry_work.py, intra_work.py; the carry's stateless form, the call being
+stateless), each amount over the class's CTAs: the
 busiest SM's streams are each class's CTA's at its placement, and HBM and the L2 stay launch-wide (each class's times
 its count, the launch's totals). A class's CTAs are its kernel's CTAs on the average: the carry's are even (every box
 runs every window), the intra's pairs run their windows' diagonals (the longest first), so its class prices the mean
@@ -71,7 +72,9 @@ def work(descriptor: dict, cell: dict) -> dict:
     from warpline.compose import work as composed
 
     carried, intra = ctas(cell)
-    carry_launch, intra_launch = carry_work.work(descriptor, cell), intra_work.work(descriptor, cell)
+    #: the prefill as the op runs it, stateless (measure/subjects.py's `prefill_op`): its carry the stateless form
+    carry_launch = carry_work.work(descriptor, {**cell, "state": "none"})
+    intra_launch = intra_work.work(descriptor, cell)
     return composed(_class(CARRY, carry_launch, carried), _class(INTRA, intra_launch, intra), ctas_per_sm=CTAS_PER_SM,
                     about=f"the prefill's carry ({carried} CTAs) and its intra ({intra} CTAs) dependent on it, one CTA an SM "
                           "(measure/floors/prefill_work.py)")

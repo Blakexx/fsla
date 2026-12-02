@@ -177,6 +177,50 @@ def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(w
     assert decode_step_work.work({}, carried) == decode_step_work.work({}, {**carried, "state": "fresh"})
 
 
+def test_the_decode_steps_instructions_and_shared_bytes_are_its_budgets_lines_times_their_trips():
+    """Each phase's instructions are its budget's lines' classes (tools/budgets/decode.json, the arm's SASS) times their trips,
+    its shared bytes the lines' wavefronts times their trips; the grid is `decode_grid`'s on the planner's card (the wave's
+    CTAs over the write heads); the walk's trips are its positions, items and leaf trips by mode; the budget holds every arm
+    the family builds and every line the work reads."""
+    cell = _cell("decode-alt-k4-256x256-carried-h4")
+    budget = json.loads(decode_step_work.BUDGET.read_text())
+    arms = [f"{dv}/{levels}/{g}" for dv in (32, 64) for levels in range(1, 5) for g in (1, 2, 4, 8)]
+    assert sorted(budget["arms"]) == sorted(arms)
+    assert set(budget["arms"]) == set(budget["wavefronts"])
+    used = set(decode_step_work.PROLOGUE + decode_step_work.WALK + decode_step_work.FINISH)
+    assert used <= set(budget["trips"]) and set(budget["trips"]) - used == {"issue", "issue_none"}
+    sms = decode_step_work.card()["sms"]
+    ctas, visits = decode_step_work.grid(cell, sms)
+    assert (ctas, visits) == (sms, sms // 4)
+    units = decode_step_work.walk_units(cell)
+    #: (256, 256) at the write side's k4 outer, dense inner: 4 x 16 written atoms, whole where its 256 inner digits stay live
+    assert units.written == pytest.approx(64, rel=0.01) and units.written_leaves == pytest.approx(1024, rel=0.01)
+    assert units.written_whole == pytest.approx((1 - decode_step_work.DROP) ** 255)
+    n = decode_step_work.trips(cell, units, visits, ctas)
+
+    assert n["stage"] == n["finish"] == 16 * 4 * visits and n["terms"] == 4 * visits and n["glue"] == 16 * ctas
+    assert n["write_leaf.whole"] == pytest.approx(4 * n["consume.whole_written"])
+    assert n["walk"] == pytest.approx(sum(n.get(f"consume.{m}", 0) for m in ("whole_written", "whole_read", "scattered")))
+    lines, waves = budget["arms"]["64/2/1"], budget["wavefronts"]["64/2/1"]
+    work = decode_step_work.work({}, cell)
+    phases = {p["phase"]: p["work"] for p in work["phases"]}
+    for phase, names in (("phase.prologue", decode_step_work.PROLOGUE), ("phase.walk", decode_step_work.WALK),
+                         ("phase.finish", decode_step_work.FINISH)):
+        want: dict = {}
+        for name in names:
+            for kind, count in lines.get(name, {}).items():
+                want[kind] = want.get(kind, 0) + count * n.get(name, 0)
+        assert phases[phase]["issue"] == pytest.approx({k: v for k, v in want.items() if v})
+        loads = sum(waves.get(name, {}).get("ld", 0) * n.get(name, 0) for name in names)
+        assert phases[phase]["shared"].get("read", 0) == pytest.approx(128 * loads)
+    #: the copies land a written whole atom's page, a scattered leaf's window (and lo line, written): 3,200, 144 and 208 bytes
+    port, _l2_read, _l2_write = decode_step_work.landed(cell, units)
+    ww, ws = units.written * units.written_whole, (1 - units.written_whole) * units.written_leaves
+    assert port == pytest.approx(ww * 3200 + ws * 208 + (units.read_leaves + units.read_on_written_leaves) * 144)
+    assert phases["phase.walk"]["shared_port"] == [{"op": "cp.async.cg", "bytes": pytest.approx(4 * port)}]
+    assert phases["phase.finish"]["reduce"] == [{"op": "red.global.add.f32", "rows": "spread", "bytes": 4 * visits * 65 * 4}]
+
+
 def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
     """With no digit dropped, one dense level read and written by every party touches every page whole: at the 32-byte
     grain it reads and writes the sectors its pages cover, at either value width."""
@@ -271,7 +315,10 @@ CARRY_CELL, CARRY_WINDOWS = "carry-alt-k4-256x256-T65536", 64
 def test_the_carrys_call_is_its_cells_shape_at_the_built_share_and_the_state_order():
     call = carry_work.call_of(_cell(CARRY_CELL))
     assert call == {"widths": [256, 256], "write": [4, 256], "read": [256, 4], "heads": 1, "tokens": 65536, "share": 64,
-                    "budget": 512, "head_dv": 64, "write_heads": 1, "inner": 1}
+                    "budget": 512, "head_dv": 64, "write_heads": 1, "inner": 1, "state": 1}
+    assert carry_work.call_of(_cell(CARRY_CELL, state="none"))["state"] == 0
+    with pytest.raises(ValueError, match="state is one of"):
+        carry_work.call_of(_cell(CARRY_CELL, state="drawn"))
     assert carry_work.call_of(_cell("carry-alt-k4-256x256-T1024-dv32"))["budget"] == 1024
     with pytest.raises(ValueError, match="no whole 256th"):
         carry_work.call_of(_cell(CARRY_CELL, group=2, routing={"topology": [256, 256], "write": ["k4", "dense"],
@@ -304,6 +351,34 @@ def test_the_carrys_work_is_the_carves_quantities_over_its_ctas_and_windows(warp
         {"op": "cp.async.ca", "bytes": (fold["ca_bytes"] + read["ca_bytes"]) * units}]
     assert supply["hbm"]["read"] + supply["l2"][0]["bytes"] == pytest.approx((fold["l2_bytes"] + read["l2_bytes"]) * units)
     assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
+
+
+def test_a_stateful_carrys_state_moves_its_pages_once_each_way_by_the_page_accessor():
+    """A cell that binds a state (`fresh` or `carried`) runs the stateful form: every page of every write head read at entry
+    and written at exit, the 32-byte sectors the sixteen leaves' reads and stores cover (state_page.cuh's `Geometry`, held here
+    through its mirror `decode_step_work.Page`: a leaf's hi line, lo line, exponents and mass cover every sector of the page),
+    declared in the fold's phase with the stores' sectors past the pages as the SMs' own L2 bytes; a `none` cell's stateless
+    form moves none, and the operands' bytes are the same either way."""
+    cell = _cell(CARRY_CELL)
+    page = decode_step_work.Page(64)
+    sectors = {s for r in range(16) for lo, hi in page.stored(r) for s in range(lo // 32, (hi - 1) // 32 + 1)}
+    assert len(sectors) * 32 == page.bytes == 3200
+    calls = {state: carry_work.carve(carry_work.call_of({**cell, "state": state}))["call"] for state in carry_work.STATES}
+    leaves = 256 * 256
+    assert calls["none"]["state_bytes"] == calls["none"]["state_store_bytes"] == 0
+    for state in ("fresh", "carried"):
+        assert calls[state]["state_bytes"] == leaves // 16 * page.bytes
+        #: a store a row's 16 hi bytes and 8 lo bytes an 8-channel column, an exponent a 32-channel group, the mass
+        assert calls[state]["state_store_bytes"] == leaves * (8 + 8 + 2 + 1) * 32
+        assert calls[state]["hbm_read_bytes"] == calls["none"]["hbm_read_bytes"]
+        assert calls[state]["rows"]["hbm"] > calls["none"]["rows"]["hbm"]
+    fold = {f"{p['role']}/{p['phase']}": p["work"] for p in carry_work.work({}, cell)["phases"]}[carry_work.FOLD]
+    assert fold["hbm"] == {"read": leaves // 16 * page.bytes, "write": leaves // 16 * page.bytes}
+    assert fold["l2"] == [{"pattern": "own", "bytes": leaves * 19 * 32 - leaves // 16 * page.bytes}]
+    stateless = {f"{p['role']}/{p['phase']}": p["work"] for p in carry_work.work({}, {**cell, "state": "none"})["phases"]}
+    assert "hbm" not in stateless[carry_work.FOLD] and "l2" not in stateless[carry_work.FOLD]
+    with pytest.raises(ValueError, match="stored width is at most 128"):
+        carry_work.carve({**carry_work.call_of(cell), "head_dv": 256})
 
 
 def test_the_carves_costs_are_warplines_price_of_its_usage(warpline, hardware):
@@ -404,7 +479,8 @@ def test_the_prefills_work_is_the_carry_then_the_intra_as_two_classes_of_their_o
     assert (carry["name"], intra["name"], work["ctas_per_sm"]) == ("carry", "intra", 1) and "kernel" not in work
     assert carry["count"] == 256 * 256 // 512 and intra["count"] == 1024 // 64 // 2 * CARRY_WINDOWS
     assert prefill_work.ctas(cell) == (carry["count"], intra["count"])
-    for klass, launch in ((carry, carry_work.work({}, cell)), (intra, intra_work.work({}, cell))):
+    #: the call is stateless (`fsla.prefill` as the op runs it): its carry is the stateless form's
+    for klass, launch in ((carry, carry_work.work({}, {**cell, "state": "none"})), (intra, intra_work.work({}, cell))):
         assert [(p["role"], p["phase"]) for p in klass["phases"]] == [(p["role"], p["phase"]) for p in launch["phases"]]
         assert klass.get("overlap") == launch["overlap"] and klass.get("serial", {}) == launch["serial"]
         for mine, theirs in zip(klass["phases"], launch["phases"]):

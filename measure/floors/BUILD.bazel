@@ -41,8 +41,8 @@ exports_files(
 
 #: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
 #: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`),
-#: the planning launch's reads its budget's lines (tools/budgets/carry_plan.json) and the producer's its solve's passes on its floor's
-#: cell (`produce_passes`)
+#: the planning launch's and decode's read their budgets' lines (tools/budgets/carry_plan.json, decode.json), decode's its grid's card
+#: from the planner's host tool, and the producer's its solve's passes on its floor's cell (`produce_passes`)
 py_library(
     name = "works",
     srcs = glob(["*_work.py"]),
@@ -50,6 +50,7 @@ py_library(
         ":produce_passes",
         "//csrc/fsla:plan_tool",
         "//tools:budgets/carry_plan.json",
+        "//tools:budgets/decode.json",
     ],
     imports = ["."],
     visibility = ["//visibility:public"],
@@ -206,7 +207,7 @@ perf_run(
 #: solve passes beside produce_work.py and the carry's planning budget -- each refused the first card session without them
 [perf_run_inputs_test(
     name = row + "_inputs",
-    inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/perf_run.py"],
+    inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/budgets/decode.json", "tools/perf_run.py"],
     row = ":%s.perf_run" % row,
     size = "small",
 ) for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]]

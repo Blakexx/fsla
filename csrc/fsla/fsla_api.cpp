@@ -27,6 +27,7 @@
 #include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
+#include "src/decode/decode_stamps.cuh"
 #include "src/intra/intra.cuh"
 #include "src/intra/intra_stamps.cuh"
 #include "src/produce/produce_api.cuh"
@@ -82,12 +83,7 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
       [](warpline::host::Record& rec, const std::string& kernel) {
-        //: decode's visit regions, the sites of `decode_kernel.cuh`'s `Phase` (kPhaseStage, kPhaseWalk, kPhaseFold)
-        if (kernel == "decode_step_kernel") {
-          rec.name(0, "prologue");
-          rec.name(1, "walk");
-          rec.name(2, "finish");
-        }
+        if (kernel == "decode_step_kernel") fsla::decode::sites::declare(rec);
         if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
         if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
         if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);
@@ -100,6 +96,7 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
         if (kernel == "carry_cta_kernel") return fsla::carry::sites::role_of(warp);
         if (kernel == "intra_kernel") return fsla::intra::sites::role_of(warp);
         if (kernel == "readout_kernel") return fsla::readout::sites::role_of(warp);
+        if (kernel == "decode_step_kernel") return fsla::decode::sites::role_of(warp);
         return std::string("warp");
       });
 }
