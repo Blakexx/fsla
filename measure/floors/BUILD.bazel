@@ -162,6 +162,16 @@ perf_run(
     standard = True,
 )
 
+#: - the composed prefill on the same cell (`fsla.prefill`, stateless: the planning launch, the carry and the intra dependent on it), each
+#:   launch's stamps recorded on its own rows, warpline's standard counters: its work (prefill_work.py, the carry and the intra as two CTA
+#:   classes) prices the intra's integer step, which the card holds no row of yet
+perf_run(
+    name = "prefill",
+    arm = "prefill",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
+)
+
 #: - the carry's planning launch on the same cell, its metrics those its floor expects
 perf_run(
     name = "carry_plan",
