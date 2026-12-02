@@ -131,7 +131,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:produce.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "work function written (measure/floors/produce_work.py: bytes, MMAs and shared loads, the solve's issue not yet priced), its gate `//measure/floors:produce_floor` manual on its perf cell layer-alt-entmax1.5-256x256-T65536-h4, reading the newest stored sample of its row `//measure/floors:produce.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/produce_work.py: bytes, MMAs, shared loads and the solve's issue from its host model's passes, measure/floors/produce_solve.py), its gate `//measure/floors:produce_floor` manual on its perf cell layer-alt-entmax1.5-256x256-T65536-h4, reading the newest stored sample of its row `//measure/floors:produce.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "sm_clock_kernel": {

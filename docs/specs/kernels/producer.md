@@ -24,11 +24,18 @@ measurement showing the producer binding the step.
 
 ## Owed
 
-- THE SOLVE'S REAL PASS COUNT. The producer's floor (`measure/floors/produce_work.py`) prices the solve's issue from a stated pass count,
-  the cap `kCap` of `solve.cuh` (16 passes an entmax job), not from the passes its data takes. Compute the count the launch
-  takes (the jump's passes a row, from the logits' distribution, or read from a stamped run's solve phase) and state it in the
-  work function in place of the cap; until then its issue stream is the most the solve can take, and the other width classes and
-  entmax 2 are priced from the 256-wide class's entmax 1.5 SASS.
+- THE SOLVE'S PASSES ON A CARD. The floor (`measure/floors/produce_work.py`) prices the solve's issue from the passes its host
+  model (`measure/floors/produce_solve.py`: the jump in numpy, each warp its slowest row's passes) gives on the floor cell's
+  logits as the host draws them; the device's check of each row's pass against the solve body on the device's draw
+  (`tests/unit/test_produce_solve_device.py`) is owed to an H100: `bazel test //tests:unit_cuda
+  --test_filter=test_produce_solve_device`.
+- THE SOLVE'S AND THE EPILOGUE'S OVERLAP, the owner's question. They run alone today (both math warpgroups solve, then store,
+  at once, the tensor pipe idle), and the floor declares them serial. An overlapped form fits the registers: the two math
+  warpgroups out of phase (FlashAttention 3's ping-pong), one's solve and epilogue under the other's steps, each holding one
+  job's accumulators (128 at the 256 class) and peaking at the solve's 232 as now. Its cost is the ring: each stage is read by
+  the two warpgroups a solve apart, so it lives a job's steps longer, and the H100's 4 stages of 51,200 bytes are one level
+  job's at hidden 256. The form a warpgroup's own next job's steps under its solve needs two jobs' accumulators (256 at the
+  256 class) and does not fit.
 
 ## Why
 
