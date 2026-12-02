@@ -121,7 +121,7 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                   "carry_plan's workspace holds the plan's layout");
   STD_TORCH_CHECK(layout.items < (std::int64_t{1} << 31), "carry_plan's items are fewer than 2^31");
   const Card& card = card_of(device);
-  const int w = writers < 0 ? default_writers(card.sms, static_cast<int>(layout.items))
+  const int w = writers < 0 ? static_cast<int>(carry_plan_writers(card.sms, layout.items))
                             : static_cast<int>(writers < layout.items ? writers : layout.items);
   STD_TORCH_CHECK(w <= card.sms - 1, "carry_plan's writers leave the card a CTA for the search");
   const DeviceGuard guard(device);
@@ -137,7 +137,7 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                                mask);
         STD_TORCH_CHECK(a.sizes.bytes > 0, "carry_plan's search fits the card's shared memory");
         auto stream = current_stream();
-        stamp_rows::bind(stream, plan::kCarryPlanKernel, dim3(static_cast<unsigned>(1 + a.writers)),
+        stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
                          kThreads, detail::kStampCap);
         const cudaError_t launched = launch_levels<Bt, kLevels>(
             a, static_cast<const std::uint8_t*>(density.data_ptr()),

@@ -1010,15 +1010,6 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   return a;
 }
 
-//: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
-//: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
-//: see docs/specs/kernels/planning-launch.md
-inline int default_writers(int sms, int items) {
-  if (items <= 0 || sms < 2) return 0;
-  const int most = (items + sms - 2) / (sms - 1);
-  return (items + most - 1) / most;
-}
-
 }  // namespace detail
 }  // namespace carry_plan
 }  // namespace fsla

@@ -67,13 +67,14 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
+      //: the planning launch's phases named and its CTAs' roles (plan/carry_plan.h); every other kernel stamps its edges alone
       [](warpline::host::Record& rec, const std::string& kernel) {
-        if (kernel != fsla::plan::kCarryPlanKernel) return;
+        if (kernel != "carry_plan_kernel") return;
         for (std::uint32_t site = fsla::plan::kSiteCell; site < fsla::plan::kCarryPlanSites; ++site)
           rec.name(site, fsla::plan::kCarryPlanSiteNames[site]);
       },
       [](const std::string& kernel, int64_t cta) -> std::string {
-        return kernel == fsla::plan::kCarryPlanKernel ? fsla::plan::carry_plan_role(cta) : "warp";
+        return kernel == "carry_plan_kernel" ? fsla::plan::carry_plan_role(cta) : "warp";
       });
 }
 #endif

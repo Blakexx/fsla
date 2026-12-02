@@ -47,6 +47,15 @@ static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 ==
               "the record is whole 16-byte words within its line");
 //: THE FLAG WORDS, the line after the record, zero between calls -- see docs/specs/kernels/planning-launch.md
 inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
+//: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
+//: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
+//: see docs/specs/kernels/planning-launch.md
+FSLA_CARRY_FN constexpr std::int64_t carry_plan_writers(int sms, std::int64_t items) {
+  if (items <= 0 || sms < 2) return 0;
+  const std::int64_t most = (items + sms - 2) / (sms - 1);
+  return (items + most - 1) / most;
+}
+
 //: THE LAUNCH'S STAMPED PHASES, a warpline site each (docs/specs/measurement/stamps.md): the search's in its order, then a writer's; a warp's phase begins
 //: at its site's stamp and ends at its next. The names are the record's (`phase.<name>`), and each CTA's role its own (`carry_plan_role`)
 enum CarryPlanSite : std::uint32_t {
@@ -63,8 +72,7 @@ enum CarryPlanSite : std::uint32_t {
 };
 inline constexpr const char* kCarryPlanSiteNames[kCarryPlanSites] = {
     "", "cell", "keys", "chunks", "entries", "boxes", "least", "stage", "wait", "write"};
-//: THE LAUNCH'S NAME in a stamped run's list, and a CTA's role in its record: CTA 0 the search, every other a writer
-inline constexpr const char* kCarryPlanKernel = "carry_plan_kernel";
+//: A CTA'S ROLE in the launch's record: CTA 0 the search, every other a writer
 inline const char* carry_plan_role(std::int64_t cta) { return cta == 0 ? "search" : "writers"; }
 
 //: FIXED by the range words' readers: a region starts on a 128-byte line
