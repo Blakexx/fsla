@@ -119,12 +119,12 @@ def test_the_weight_is_in_the_operands_units():
     from fsla.routing import quant
 
     levels_h = (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "levels.h").read_text()
-    top = int(re.search(r"constexpr int kRowTop = (\d+);", levels_h).group(1))
+    top = int(re.search(r"\bkRowTop = (\d+);", levels_h).group(1))
     assert top == quant.AMP_LEVELS, "the kernels' digit top is the format's"
-    assert "kLevelUnit = 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);" in KERNEL
     assert "w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;" in KERNEL, "the unit at the first level's conversion"
     host = (ROOT / "csrc" / "fsla" / "src" / "intra" / "intra.cu").read_text()
-    assert "a.unit = 1.0f;" in host and "a.unit *= detail::kLevelUnit;" in host, "the host forms the unit a level"
+    assert "a.unit = 1.0f;" in host, "the host forms the unit"
+    assert "a.unit *= 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);" in host, "a level's unit kRowTop^-2"
 
     torch.manual_seed(0)
     for widths in ((16,), (64, 16), (16, 32, 16), (16, 16, 16, 16)):

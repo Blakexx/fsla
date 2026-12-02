@@ -87,9 +87,6 @@ constexpr int kMostValuePieces = kMaxSlices * kHalves;
 //: a producer lane's writers a trip, a half's k16 value steps
 constexpr int kLaneWriters = kTripTokens / 32;
 constexpr int kHalfSteps = kHalfTokens / 16;
-//: FIXED by the format: a level's Gram over its two sides' digits is `kRowTop^2` times the dequantized rows' (each digit `1 / kRowTop` of its
-//: row's scale, docs/specs/interface/operands.md), so a level's product is in its operands' units times this
-constexpr float kLevelUnit = 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);
 //: FIXED by the format: a level's width classes, 16 to 256 digits by doublings
 constexpr int kWidthClasses = 5;
 static_assert(1 << (kWidthClasses - 1) == kMostBlocks, "the widest class is the widest level");
@@ -148,10 +145,8 @@ struct Args {
   int batch, tokens, write_heads, group, levels, d_v;
   //: the windows, the pairs a window (a CTA's two items), the row tiles of a stream
   int windows, pairs, tiles;
-  //: a level's blocks (its width over 16)
+  //: a level's blocks (its width over 16); the digits' unit, `kRowTop^-2` a level to the call's depth (docs/specs/kernels/intra.md#trip)
   int blocks[kMaxLevels];
-  //: THE DIGITS' UNIT of the levels' product, `kLevelUnit` to the call's depth, applied once at the first level's conversion: every nonzero
-  //: partial product then lies between it and 256^levels, far inside fp32's range at every depth
   float unit;
   //: a level-side's rows over its heads, tile-major; the write side's scales, head-major
   const uint8_t* read_rows[kMaxLevels];
