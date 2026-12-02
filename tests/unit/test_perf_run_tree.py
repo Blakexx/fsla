@@ -1,12 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""EVERY PERF-CELL ROW'S TREE, AS THE DEVICE ACTION LAYS IT OUT (bazel/perf_run.bzl's `_perf_run_tree`, tools/perf_run.py's `stage`):
-the row's action takes the files its tree is made of as inputs, in a directory of their own -- sources at their paths, built files
-under `bazel-out/` -- and `sample` lays them out and prices the row's floor (the work function through warpline's pricing library)
-before any device work. This test makes that directory from each row's manifest of inputs (the build's own, one per row), and
-runs `sample` in it with the row's own arguments and `--floor-only`: the same staging code, the same arguments, no GPU. A row
-whose floor cannot be priced in its tree fails here, not on the card (T293: the library was an input but not at the path warpline's
-import looks for)."""
+"""EVERY PERF-CELL ROW'S TREE, AS THE DEVICE ACTION LAYS IT OUT (bazel/perf_run.bzl's `_perf_run_tree`,
+tools/perf_run.py's `stage`): the row's action takes the files its tree is made of as inputs, in a directory of their
+own -- sources at their paths, built files under `bazel-out/` -- and `sample` lays them out and prices the row's floor
+(the work function through warpline's pricing library) before any device work. This test makes that directory from
+each row's manifest of inputs (the build's own, one per row), and runs `sample` in it with the row's own arguments and
+`--floor-only`: the same staging code, the same arguments, no GPU. A row whose floor cannot be priced in its tree
+fails here, not on the card (T293: the library was an input but not at the path warpline's import looks for)."""
 
 import json
 import os
@@ -19,9 +19,12 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import dev_config  # noqa: E402
 import perf_run  # noqa: E402
 
-RUNFILES = os.environ.get("TEST_SRCDIR")
+#: the test's runfiles: the directory that holds the `warpline+` repository (`dev_config.warpline_python`) in a tier
+_WARPLINE = dev_config.warpline_python()
+RUNFILES = str(Path(_WARPLINE).parent) if _WARPLINE and (Path(_WARPLINE) / "warpline").is_dir() else None
 pytestmark = pytest.mark.skipif(not RUNFILES, reason="the rows' trees are the build's: run under bazel test")
 
 
@@ -52,8 +55,9 @@ def start(root: Path, blob: dict, out: Path, pricing: str | None = None) -> subp
     argv = list(blob["argv"])
     if pricing:
         argv[argv.index("--pricing") + 1] = pricing
-    #: the action's environment holds no runfiles, and warpline is where its package is in the directory (`FSLA_WARPLINE_PYTHON`)
-    env = {k: v for k, v in os.environ.items() if not k.startswith(("TEST_", "RUNFILES", "WARPLINE_", "FSLA_WARPLINE", "FSLA_STAMPED"))}
+    #: the action's environment holds no runfiles; warpline is where its package is in the directory (`FSLA_WARPLINE_PYTHON`)
+    held = ("TEST_", "RUNFILES", "WARPLINE_", "FSLA_WARPLINE", "FSLA_STAMPED")
+    env = {k: v for k, v in os.environ.items() if not k.startswith(held)}
     env["FSLA_WARPLINE_PYTHON"] = blob["warpline_python"]
     return subprocess.run([sys.executable, "tools/perf_run.py", "sample", *argv, "--out", str(out), "--floor-only"],
                           cwd=root, env=env, capture_output=True, text=True)
@@ -67,7 +71,7 @@ def test_every_row_has_its_tree():
 def test_each_rows_floor_is_priced_in_its_tree_as_the_device_action_lays_it_out(row, tmp_path):
     blob = manifests()[row]
     root = execroot(tmp_path, blob)
-    #: the directory is the action's, not the runfiles': the pricing library is a built file, never beside the package's sources
+    #: the directory is the action's, not the runfiles': the pricing library is a built file, never beside the sources
     assert not (root / blob["warpline_python"] / "warpline" / "_pricing.so").exists()
     done = start(root, blob, tmp_path / "out")
     assert done.returncode == 0, done.stdout + done.stderr

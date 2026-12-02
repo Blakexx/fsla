@@ -385,8 +385,8 @@ def _stamped(me: str, arm: str, cell: str, out: Path, reps: int, found: list[tup
 
 
 def chosen_metrics(arm: str, cell: str, rates: str, work: str | None) -> list[str]:
-    """THE PROFILED RUN'S METRICS, the first step of a row's `run` (before any device work): the floor's of the work function (`work`
-    or the arm's) on `cell`, or warpline's standard counters (`STANDARD`)."""
+    """THE PROFILED RUN'S METRICS, the first step of a row's `run` (before any device work): the floor's of the work function
+    (`work` or the arm's) on `cell`, or warpline's standard counters (`STANDARD`)."""
     return standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
 
 
@@ -570,10 +570,11 @@ def labelled(label: str, variant: str | None) -> str:
 
 
 def stage(a, tree: Path) -> dict:
-    """THE ROW'S TREE laid out at `tree` (`a.files`, fsla-devtools' `instrument` list) and the environment its runs start in: the stamped
-    variant, warpline's package, and the pricing primitive's library at its path in the tree (`a.pricing`; warpline's import finds
-    it by `WARPLINE_PRICING_LIB`, a built file never being beside the package's sources). Paths the action hands in are relative to
-    its working directory, so they are made absolute: the runs start in the tree."""
+    """THE ROW'S TREE laid out at `tree` (`a.files`, fsla-devtools' `instrument` list) and the environment its runs start in:
+    the stamped variant, warpline's package, and the pricing primitive's library at its path in the tree (`a.pricing`;
+    warpline's import finds it by `WARPLINE_PRICING_LIB`, a built file never being beside the package's sources).
+    Paths the action hands in are relative to its working directory, so they are made absolute: the runs start in the
+    tree."""
     from fsla_devtools.instrument import lay_out, read_files
 
     lay_out(read_files(a.files), tree)
@@ -603,8 +604,9 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
         base = stage(a, tree)
         if a.floor_only:
             #: the floor step alone, the first of `run`, in the tree as the device action lays it out: no device, no run
-            done = subprocess.run([sys.executable, str(tree / "tools" / "perf_run.py"), "floor", arm, cell, "--rates", a.rates] +
-                                  (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else []), env=base, cwd=tree)
+            floor = [sys.executable, str(tree / "tools" / "perf_run.py"), "floor", arm, cell, "--rates", a.rates]
+            floor += (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else [])
+            done = subprocess.run(floor, env=base, cwd=tree)
             return done.returncode
         every = static_parts(a.static, tuple(builds(list(variants))))
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
@@ -675,7 +677,8 @@ def main() -> int:
     w.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
     w.add_argument("--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)")
     w.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
-    w.add_argument("--floor-only", action="store_true", help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")
+    w.add_argument("--floor-only", action="store_true",
+                   help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")
     w.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
     w.add_argument("--label", required=True, help="the label the sample is stored at")
     w.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
