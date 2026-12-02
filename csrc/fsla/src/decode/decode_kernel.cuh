@@ -5,6 +5,7 @@
 
 #include <cuda_bf16.h>
 
+#include <cstddef>
 #include <cstdint>
 
 #include "common/atoms/address.cuh"
@@ -45,8 +46,32 @@ struct NoPhases {
 //: a slot's kind word: a unit present, written, whole
 enum : uint32_t { kPresent = 1u, kWritten = 2u, kWhole = 4u };
 
-//: A UNIT'S ENTRY in a slot's header, words at a shared address: its page's number, its row, its weights
-enum : uint32_t { kEntryPage = 0, kEntryRow = 4, kEntryW = 8, kEntryR = 12 };
+//: A UNIT'S ENTRY in a slot's header: its page's number, its row (-1 for none), its write weight, its G read weights
+template <int GROUP>
+struct Entry {
+  uint32_t page;
+  int32_t row;
+  float w;
+  float r[GROUP];
+};
+
+//: A RING'S SLOT, one unit's: its data (a whole atom's page, or each lane group's piece at its stride), its kind word,
+//: and a lane group's entry each (a whole atom's the first) -- see docs/specs/kernels/decode.md
+template <uint32_t DATA, int GROUPS, int GROUP>
+struct Slot {
+  uint8_t data[DATA];
+  alignas(16) uint32_t kind;
+  alignas(16) Entry<GROUP> entries[GROUPS];
+};
+
+//: A SLOT ON THE RING'S STRIDE: `Body` and the bytes that end it on a 128-byte line, so every slot starts at one bank phase
+template <class Body, uint32_t PAD = (128 - sizeof(Body) % 128) % 128>
+struct Lined : Body {
+  uint8_t pad[PAD];
+};
+
+template <class Body>
+struct Lined<Body, 0> : Body {};
 
 //: A TERM of the touched set: on each storage level its list (offset into the lists), on each split level (`s > 0`,
 //: at `s - 1`; D 1 has none and keeps one slot) its length and the length's inverse `ceil(2^32 / n)` as a low word and
@@ -164,6 +189,19 @@ struct Step {
   static constexpr int kHiChunks = static_cast<int>(16 * kHiLine / 16);
   static constexpr int kTailChunks = static_cast<int>((Page::kBytes - Page::kExp) / 16);
   static constexpr uint32_t kData = Page::kBytes > kGroups* kPiece ? Page::kBytes : kGroups* kPiece;
+  //: A RING'S SLOT at this arm, and where its kind word, its entries and an entry's fields sit
+  using SlotBody = Slot<kData, kGroups, GROUP>;
+  using RingSlot = Lined<SlotBody>;
+  static constexpr uint32_t kKindAt = offsetof(SlotBody, kind),
+                            kEntriesAt = offsetof(SlotBody, entries);
+  static constexpr uint32_t kEntry = sizeof(Entry<GROUP>);
+  static constexpr uint32_t kEntryPage = offsetof(Entry<GROUP>, page),
+                            kEntryRow = offsetof(Entry<GROUP>, row),
+                            kEntryW = offsetof(Entry<GROUP>, w),
+                            kEntryR = offsetof(Entry<GROUP>, r);
+  static constexpr uint32_t kSlot = sizeof(RingSlot);
+  static_assert(kSlot % 128 == 0 && offsetof(SlotBody, data) == 0,
+                "a slot is whole lines, its data first");
   //: a lane's copies of a written atom and of a read atom, and the terms before the last
   static constexpr int kPageTrips = (kPageChunks + 31) / 32,
                        kReadTrips = (kHiChunks + kTailChunks + 31) / 32;
@@ -184,14 +222,11 @@ struct Step {
       SmemLayout<Bt, 1, Fixed<Amps, float, kSides * kRows>, Fixed<Masks, uint32_t, kSides * kWords>,
                  Fixed<Lists, uint8_t, kKinds * kRows>, Fixed<Value, float, DV>,
                  Fixed<Terms, Term<LEVELS>, kTerms>, One<Ctl, Control<LEVELS>>,
-                 Fixed<Cursors, float, kWarps * kGroups * kCursor>, Rest<Ring, uint4>>;
+                 Fixed<Cursors, float, kWarps * kGroups * kCursor>, Rest<Ring, RingSlot>>;
 
-  //: A RING a warp: a slot is a unit's bytes and its header; its depth is what the budget leaves, at most 8
-  static constexpr uint32_t kEntry = kEntryR + 4 * GROUP;
-  static constexpr uint32_t kHeader = (16 + kGroups * kEntry + 15) / 16 * 16;
-  static constexpr uint32_t kSlot = (kData + kHeader + 127) / 128 * 128;
-  static constexpr int64_t kRingBytes = Smem::template count<Ring> * 16;
-  static constexpr int kFit = static_cast<int>(kRingBytes / (kWarps * kSlot));
+  //: A RING a warp of the slots the budget leaves: its depth is their share, at most 8
+  static constexpr int64_t kRingBytes = Smem::template count<Ring> * kSlot;
+  static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
   //: FIXED by the walk's measured form: at most 8 slots a ring (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json)
   static constexpr int K = kFit < 8 ? kFit : 8;
   static_assert(K >= 2, "a ring holds two slots at least");
@@ -206,9 +241,11 @@ struct Step {
   Control<LEVELS>* ctl;
   float* cursors;
   uint8_t* rings;
+  //: the thread's index in its CTA and the CTA's in the grid, both read at the kernel's entry
+  int thread, cta;
   int warp, lane, k, j;
 
-  __device__ __forceinline__ explicit Step(const DecodeParams& params)
+  __device__ __forceinline__ Step(const DecodeParams& params, int thread_index, int cta_index)
       : p(params),
         amps(Smem::template get<Amps>()),
         masks(Smem::template get<Masks>()),
@@ -218,8 +255,10 @@ struct Step {
         ctl(Smem::template get<Ctl>()),
         cursors(Smem::template get<Cursors>()),
         rings(reinterpret_cast<uint8_t*>(Smem::template get<Ring>())),
+        thread(thread_index),
+        cta(cta_index),
         warp(ops::uniform_warp<kWarps>()),
-        lane(static_cast<int>(threadIdx.x) & 31),
+        lane(thread_index & 31),
         k(lane / kLanes),
         j(lane % kLanes) {}
 
@@ -283,7 +322,7 @@ struct Step {
         byte[r][l] = *row_at(rows, b, h, d < width ? d : width - 1);
       }
     }
-    const int ch = static_cast<int>(threadIdx.x) % DV;
+    const int ch = thread % DV;
     const float x = __bfloat162float(*at<__nv_bfloat16>(p.v, b, hw, ch < p.d_v ? ch : p.d_v - 1));
 
 #pragma unroll
@@ -309,8 +348,7 @@ struct Step {
       }
     }
     //: the value: the first DV threads store it, zero past `d_v`
-    ops::store_shared_f32_if(ops::smem_addr(value + ch), ch < p.d_v ? x : 0.0f,
-                             threadIdx.x < static_cast<unsigned>(DV));
+    ops::store_shared_f32_if(ops::smem_addr(value + ch), ch < p.d_v ? x : 0.0f, thread < DV);
   }
 
   //: A KIND AS TWO LOGIC OPERATIONS: its word is `(U | any_u) & ((W ^ flip_w) | any_w)` -- `W` ignores the union, `U`
@@ -554,7 +592,7 @@ struct Step {
           ops::stage_tile_if(at + 16 * ch, src, real);
         }
       }
-      const uint32_t entry = at + kData + 16;
+      const uint32_t entry = at + kEntriesAt;
       ops::store_shared_u32(entry + kEntryPage, reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
       ops::store_shared_u32(entry + kEntryRow, reinterpret_cast<const uint32_t*>(cw)[GROUP + 1]);
       ops::store_shared_f32(entry + kEntryW, cw[0]);
@@ -562,7 +600,7 @@ struct Step {
       for (int g = 0; g < GROUP; ++g) ops::store_shared_f32(entry + kEntryR + 4 * g, cw[1 + g]);
       //: a dead atom's slot holds no unit; a read atom's live leaves ride above the kind bits
       const bool present = GROUP == 1 || written || c.live != 0u;
-      ops::store_shared_u32(at + kData,
+      ops::store_shared_u32(at + kKindAt,
                             present ? kPresent | kWhole | (written ? kWritten : c.live << 16) : 0u);
       return;
     }
@@ -586,7 +624,7 @@ struct Step {
                                   : j == lo ? ex
                                             : ms;
     ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo + 1);
-    const uint32_t entry = at + kData + 16 + k * kEntry;
+    const uint32_t entry = at + kEntriesAt + k * kEntry;
     ops::store_shared_u32(entry + kEntryPage, number);
     ops::store_shared_u32(entry + kEntryRow, static_cast<uint32_t>(live ? row : -1));
     ops::store_shared_f32(entry + kEntryW, live && written ? cw[0] * amps[base + row] : 0.0f);
@@ -594,12 +632,12 @@ struct Step {
     for (int g = 0; g < GROUP; ++g)
       ops::store_shared_f32(entry + kEntryR + 4 * g,
                             live ? cw[1 + g] * amps[(1 + g) * kRows + base + row] : 0.0f);
-    ops::store_shared_u32(at + kData, kPresent | (written ? kWritten : 0u));
+    ops::store_shared_u32(at + kKindAt, kPresent | (written ? kWritten : 0u));
   }
 
   //: an empty slot: no unit, its header says so (every lane stores the word)
   __device__ __forceinline__ void issue_none(uint32_t at) const {
-    ops::store_shared_u32(at + kData, 0u);
+    ops::store_shared_u32(at + kKindAt, 0u);
   }
 
   //: A LEAF READ by every head: the hi plane at `2^(e + 8)`; head `g`'s weight `r(g)` formed at its use
@@ -670,11 +708,11 @@ struct Step {
   //: AN ITEM COMPUTED from its slot: a whole atom's sixteen leaves a lane group a trip, or each lane group's leaf --
   //: see docs/specs/kernels/decode.md
   __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
-    const uint32_t word = ops::load_shared_u32(at + kData);
+    const uint32_t word = ops::load_shared_u32(at + kKindAt);
     if (!__any_sync(0xffffffffu, (word & kPresent) != 0u)) return;
     const bool written = __any_sync(0xffffffffu, (word & kWritten) != 0u);
     //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
-    const uint32_t atom = at + kData + 16;
+    const uint32_t atom = at + kEntriesAt;
     if (__any_sync(0xffffffffu, (word & kWhole) != 0u && (word & kWritten) != 0u)) {
       uint8_t* const page = page_at(ops::load_shared_u32(atom + kEntryPage));
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
@@ -713,7 +751,7 @@ struct Step {
       return;
     }
 
-    const uint32_t e = at + kData + 16 + k * kEntry;
+    const uint32_t e = at + kEntriesAt + k * kEntry;
     const int held = static_cast<int>(ops::load_shared_u32(e + kEntryRow));
     const bool live = held >= 0;
     const int row = live ? held : 0;
@@ -837,7 +875,7 @@ struct Step {
       tracer.phase(kPhaseOutputs);
 #pragma unroll
       for (int r = 0; r < kOutTrips; ++r) {
-        const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+        const int i = thread + r * kThreads;
         const int at = i < kOuts ? i : 0, g = at / DV, col = at - g * DV;
         float sum = 0.0f, mass = 0.0f;
 #pragma unroll
@@ -850,7 +888,7 @@ struct Step {
                                  __bfloat16_as_ushort(__float2bfloat16(y)),
                                  i < kOuts && col < p.d_v);
       }
-      const bool first = threadIdx.x == 0;
+      const bool first = thread == 0;
       ops::store_global_u32_if(p.queue + head, 0u, first);
       ops::store_global_u32_if(p.queue + 2 * p.bh_w + head,
                                static_cast<uint32_t>(ctl->end[kTerms - 1]), first);
@@ -860,7 +898,7 @@ struct Step {
     //: the CTA's sums, a thread a (head, column), the trips unrolled and predicated past the sums
 #pragma unroll
     for (int r = 0; r < kSumTrips; ++r) {
-      const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+      const int i = thread + r * kThreads;
       const bool live = i < kSums;
       const int at = live ? i : kSums - 1, g = at / kCols, col = at - g * kCols;
       float sum = 0.0f;
@@ -877,7 +915,7 @@ struct Step {
     //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
     int done = 0;
     if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
-    if (!__syncthreads_or(threadIdx.x == 0 && done == p.visits - 1)) return;
+    if (!__syncthreads_or(thread == 0 && done == p.visits - 1)) return;
     tracer.phase(kPhaseOutputs);
     ops::device_fence();
     //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
@@ -894,10 +932,10 @@ struct Step {
     __syncthreads();
 #pragma unroll
     for (int r = 0; r < kSumTrips; ++r) {
-      const int i = static_cast<int>(threadIdx.x) + r * kThreads;
+      const int i = thread + r * kThreads;
       ops::store_global_u32_if(p.yacc + (q0 * kCols + (i < kSums ? i : 0)), 0u, i < kSums);
     }
-    const bool first = threadIdx.x == 0;
+    const bool first = thread == 0;
     ops::store_global_u32_if(p.queue + head, 0u, first);
     ops::store_global_u32_if(p.queue + p.bh_w + head, 0u, first);
     ops::store_global_u32_if(p.queue + 2 * p.bh_w + head,
@@ -913,8 +951,8 @@ struct Step {
     const int visits = p.bh_w * p.visits;
     const bool queued = p.ctas < visits;
     geometry();
-    if (static_cast<int>(blockIdx.x) >= visits) return;
-    int ticket = static_cast<int>(blockIdx.x);
+    if (cta >= visits) return;
+    int ticket = cta;
 #pragma unroll 1
     for (;;) {
       //: the ticket's write head, sequence and head by the host's divisors: no device division
@@ -962,7 +1000,7 @@ struct Step {
     //: THE EXIT: every thread fences its own writes, the CTA meets, then thread 0 takes the exit count
     ops::device_fence();
     __syncthreads();
-    if (threadIdx.x == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
+    if (thread == 0 && atomicAdd(cursor + 1, 1) == p.ctas - 1) {
       cursor[0] = 0;
       cursor[1] = 0;
     }

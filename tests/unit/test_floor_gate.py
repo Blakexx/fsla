@@ -128,37 +128,44 @@ def _cell(name: str, **changed) -> dict:
     return {**json.loads(json.dumps(facts()[name])), **changed}
 
 
-def test_the_decode_steps_work_is_its_routings_sides_by_grain(warpline):
+def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline):
+    """The step's work loads as warpline's (a visit's prologue, walk and finish); its walk reads more at a coarser grain
+    and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; a routing of no
+    fixed live digits, the walk at G 8 and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
-    #: docs/specs/kernels/decode.md's table at k_w = k_r = 16 on (256, 256)
-    assert decode_step_work.counts(_cell("carry-alt-k16-256x256-T1024")) == {
-        "atoms_written": 256, "leaves_written": 0, "atoms_read": 0, "leaves_read": 3840}
-    g8 = _cell("carry-alt-k16-256x256-T1024", group=8)
-    assert decode_step_work.counts(g8) == {"atoms_written": 0, "leaves_written": 4096, "atoms_read": 256, "leaves_read": 0}
-    work = floor.load_work(decode_step_work.work(g8))
-    assert [p.key for p in work.phases] == ["walker/phase.write_leaves", "walker/phase.read_atoms"]
-    with pytest.raises(ValueError, match="entmax routing"):
-        decode_step_work.counts(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
-    with pytest.raises(ValueError, match="d_v 128"):
-        decode_step_work.counts(_cell("carry-alt-k4-256x256-T1024-dv128"))
+    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    work = floor.load_work(decode_step_work.work(g4))
+    assert [p.key for p in work.phases] == ["visit/phase.prologue", "visit/phase.walk", "visit/phase.finish"]
+    walks = {grain: decode_step_work.walk({**g4, "l2_fetch_grain": grain}) for grain in decode_step_work.GRAINS}
+    assert walks[32][0] < walks[64][0] < walks[128][0]
+    assert walks[32][1] == walks[64][1] == walks[128][1]
+    assert decode_step_work.walk(g4) == walks[64]
+    with pytest.raises(ValueError, match="fixed live digits"):
+        decode_step_work.work(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
+    with pytest.raises(ValueError, match="G = 8"):
+        decode_step_work.work({**g4, "group": 8})
+    with pytest.raises(ValueError, match="grain 256"):
+        decode_step_work.work({**g4, "l2_fetch_grain": 256})
 
 
-def test_the_decode_steps_work_is_priced_at_the_cells_l2_fetch_grain():
-    """A cell that states no grain runs at the device's 64 bytes; at the caller's 32 a scattered leaf moves its sectors
-    alone and a whole atom what it moved; a grain no record measured is refused."""
-    def hbm(cell):
-        return {p["phase"]: p["work"]["hbm"] for p in decode_step_work.work(cell)["phases"]}
+def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
+    """With no digit dropped, one dense level read and written by every party touches every page whole: at the 32-byte
+    grain it reads and writes the sectors its pages cover, at either value width."""
+    monkeypatch.setattr(decode_step_work, "DROP", 0.0)
+    for dv in (32, 64):
+        cell = _cell("carry-alt-k4-256x256-T1024", dv=dv, l2_fetch_grain=32,
+                     routing={"topology": [256], "write": ["dense"], "read": [["dense"]]})
+        page = decode_step_work.Page(dv)
+        covered = sum(len(decode_step_work.blocks({0: [(0, page.bytes)]}, base, 32)) for base in page.bases())
+        sectors = 16 * 32 * covered / len(page.bases())
+        assert decode_step_work.walk(cell) == pytest.approx((sectors, sectors))
+        assert sectors >= 16 * page.bytes
 
-    g1 = _cell("carry-alt-k16-256x256-T1024")
-    streams = g1["B"] * g1["H"]
-    assert hbm(g1) == hbm({**g1, "l2_fetch_grain": 64})
-    at32 = hbm({**g1, "l2_fetch_grain": 32})
-    assert at32["phase.write_atoms"] == hbm(g1)["phase.write_atoms"]
-    assert at32["phase.read_leaves"] == {"read": streams * 3840 * 192}
-    g8 = _cell("carry-alt-k16-256x256-T1024", group=8, l2_fetch_grain=32)
-    assert hbm(g8)["phase.write_leaves"] == {"read": streams * 4096 * 316, "write": streams * 4096 * 249}
-    with pytest.raises(ValueError, match="grain 128"):
-        decode_step_work.work({**g1, "l2_fetch_grain": 128})
+
+def test_independent_read_heads_read_more_pages_than_a_cohorts():
+    """Four read heads drawing their digits on their own read the union of four supports; a cohort's share one."""
+    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    assert decode_step_work.walk(g4)[0] > 1.5 * decode_step_work.walk({**g4, "draw": "cohort"})[0]
 
 
 def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(warpline, hardware):

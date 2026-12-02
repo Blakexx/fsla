@@ -31,7 +31,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/guides/setup.md#the-devices"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c8f94f037281fe32", "target": "docs/guides/testing.md#running-it"}
-{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "54a321aa6692de7e", "target": "docs/guides/testing.md#the-sanitizer-lane"}
+{"pinned_at": "d589d1ec4c47", "reviewed": true, "sha256": "9a0c3e5438abe923", "target": "docs/guides/testing.md#the-sanitizer-lane"}
 {"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "91bfc2d37405fb8b", "target": "docs/guides/tools/lint.md#compile-commands"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "45713d1eeb8a8894", "target": "docs/guides/tools/lint.md#unit-lints"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/descriptors.md"}

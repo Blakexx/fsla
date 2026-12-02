@@ -369,7 +369,7 @@ publication read before its join, an inner join standing in for an outer one, a 
 (`@cuda_tools`, the release the library is built by; the script refuses any whose `--version` is not the toolchain
 record's `sanitizer`, and takes none from PATH) and the built library's extension (`//:library`'s `_C.abi3.so`, an
 input, whose toolchain the script holds to the pin's, and which it refuses to run without: never the checkout's
-`.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (the carry's), each pair in its own process;
+`.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (the carry's whole call, the decode step's), each pair in its own process;
 a family declared ABSENT (a kernel not built on this line) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is

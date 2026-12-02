@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The compute-sanitizer NAMED gate on the entmax oracle cell (the decode step's row returns with its integration test).
+"""The compute-sanitizer NAMED gate on one oracle cell a family (the carry's whole call, the decode step).
 
 `docs/guides/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
 over a named subset, never a PR gate -- the tools cost one to two orders of
@@ -14,7 +14,7 @@ This is that measurement, promoted from an ad-hoc invocation (recorded once, by
 hand, in FINDINGS `## PROBE-K35` under "memcheck on paging") to a script anyone
 can run and CI can schedule: `racecheck`/`synccheck`/`initcheck` (memcheck already
 ran, ad hoc, on paging -- K39 card) against ONE named oracle cell per family
-(entmax), each run as its own
+(the carry's whole call, the decode step), each run as its own
 `compute-sanitizer`-wrapped pytest process so a hang or an error in one tool
 cannot block another, its worker holding the card's GPU lock (shared).
 
@@ -86,6 +86,10 @@ _FAMILIES = {
         test="tests/oracle/test_carry_vs_oracle.py::"
              "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
         kernel="fsla::carry::detail::carry_cta_kernel", present=True),
+    #: THE DECODE STEP: one launch over four write heads' alternating (64, 64) routing, the walk's pieces and whole atoms.
+    "decode": Family(
+        test="tests/oracle/test_decode_vs_oracle.py::test_a_step_is_the_oracles_step[64-alternating at (64, 64)]",
+        kernel="fsla::decode::detail::decode_step_kernel", present=True),
 }
 
 _FAMILY_TESTS = {name: row.test for name, row in _FAMILIES.items()}

@@ -93,7 +93,8 @@ def step(launch: DecodeLaunch, *, ctas: int | None = None, eps: float = READOUT_
     heads (docs/specs/kernels/decode.md)."""
     op = launch.operands
     scratch = launch.workspace.scratch
-    B, _T, H, _w = op.read[0].shape
+    #: the read side's rows are tile-major ``[B, H, 1, ceil(width / 16), 64, 16]``: its sequences and query heads lead
+    B, H = op.read[0].shape[:2]
     d_v = op.v.shape[-1]
     y = extension().fsla_decode_forward(
         read=list(op.read), write=list(op.write), read_scale=list(op.read_scale), write_scale=list(op.write_scale),
