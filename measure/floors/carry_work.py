@@ -4,8 +4,10 @@
 work-function.md): a carry cell's facts to the launch's work, computed by the same C++ the planning launch's search prices
 the carve with (csrc/fsla/src/common/plan/carry_work.h, run on the host by `plan_tool --carry-carve`): the carve's box and
 each side's execution tile on the cell, each part's quantities a (CTA, window) (`CarryCounts`) times the call's CTAs and
-windows, and the call's HBM bytes. The carve prices those quantities on the card's costs (`carry_priced`); the floor
-prices them on warpline's rows, so a measured miss corrects the carve and the floor together.
+windows, and the call's HBM bytes. The carve counts those quantities as usage of the card's resources and warpline's pricing
+primitive prices them (`carry_priced`, `include/warpline/pricing.hpp`); the floor prices the same usage through the same
+primitive
+(`warpline/pricing.py`), so a measured miss corrects the carve and the floor together.
 
 THE ROLES run at once (one overlap set), as the carve's binding sums every part a stream:
 - `fold/phase.fold`, the two fold warpgroups: their steps (`m64n<share>k16`, four warp instructions a step), their B and the
@@ -17,12 +19,14 @@ THE ROLES run at once (one overlap set), as the carve's binding sums every part 
   the L2 bytes a head's CTAs share (the value lines, the routing sectors, the range words) less the HBM bytes the call reads
   once, which are its HBM reads.
 
-The instructions are counted by the work function as one total a part, not by class: they are declared as `other`. THE OPEN
-GAPS a profiled run reads (docs/guides/floors.md#the-counters): warpline's counters do not hold a Hopper warpgroup MMA's B
-reads from shared memory; warpline has no `tensor` row at N 8, 16 or 32 (a channel share under 64 is refused by the
-floor) and no row for fp32 reductions (the adds are priced at `l2.own`); the output's lines are not declared as HBM
-writes (the carve declares none); a call of fewer CTAs than the card's SMs spreads its work over every SM, the only count the
-card's rows are measured on (a lower floor)."""
+The instructions are counted by the work function as one total a part, not by class: they are declared as `other`. THE STEPS
+are declared in the situation the carve prices them in, one warpgroup's dependent chain (`warpgroups` 1, `chain` true): the
+card's rows at N 8, 16 and 32 hold that point alone, and the carve's tile rule sums every step of the CTA at the chain's cost.
+THE OPEN GAPS a profiled run reads (docs/guides/floors.md#the-counters): warpline's counters do not hold a Hopper warpgroup
+MMA's B reads from shared memory; warpline has no row for fp32 reductions (the adds are priced at `l2.own`) and none for the
+shared port a copy's landing or a range word's load takes (the landing is priced at `shared.write`, the range words in the
+L2's bytes); the output's lines are not declared as HBM writes (the carve declares none); a call of fewer CTAs than the card's
+SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor)."""
 from __future__ import annotations
 
 import json
@@ -105,8 +109,12 @@ def carve(call: dict) -> dict:
     return json.loads(run.stdout)
 
 
-def work(cell: dict) -> dict:
-    """The carry's work on `cell` (a central cell's facts): `warpline-work/1`, its three roles at once, the launch's amounts."""
+def work(descriptor: dict, cell: dict) -> dict:
+    """The carry's work on `cell` (a central cell's facts): `warpline-work/1`, its three roles at once, the launch's
+    amounts. The
+    descriptor (the kernel's, `{}` where none is given) names nothing the cell does not: the cell's widths, routing and
+    share."""
+    del descriptor
     call = call_of(cell)
     found = carve(call)
     launch = found["call"]
@@ -115,7 +123,8 @@ def work(cell: dict) -> dict:
     mma = f"m64n{call['share']}k16"
 
     def steps(part: dict) -> list[dict]:
-        return [{"shape": mma, "dtype": "bf16.f32", "count": WARPGROUP_WARPS * part["steps"] * units}]
+        return [{"shape": mma, "dtype": "bf16.f32", "count": WARPGROUP_WARPS * part["steps"] * units, "warpgroups": 1,
+                 "chain": True}]
 
     def reads(part: dict) -> float:
         return (part["b_bytes"] + part["staged_reads"] * WAVEFRONT) * units

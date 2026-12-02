@@ -19,8 +19,9 @@ not tabulated. A card's measured RATES and COSTS are not facts a kernel selects 
 `probes/common/` mapped by its per-architecture descriptor, `probes/sm90a.cu`) in their canonical units -- an SM's streams
 a cycle an SM, the device's a nanosecond -- and read by the floors through `warpline.facts`. A model the build compiles
 (the carry's carve) reads the card the floors price with (`bazel/floor.bzl`'s `CARD`) through the card header
-`plan/card.h`, generated from warpline's card file at the floors' SM clock (`//hardware:card`, `hardware/emit.py
---card-header`) and checked in nowhere. fsla keeps no rate table. <a id="a-descriptor-a-card"></a>Each card
+`plan/card.h`, which names warpline's generated facts header of that card (`warpline_card_header`) and states the floors' SM
+clock (`//hardware:card`, `hardware/emit.py --card-header`) and is checked in nowhere; the model counts usage and warpline's
+pricing primitive prices it at those facts and that clock. fsla keeps no rate table and reads no rate or cost. <a id="a-descriptor-a-card"></a>Each card
 supported (an SXM and a PCIe part are two) has its own facts, warpline's measurements of it; at run time the descriptor
 is built from the true device and the matchers take it from there.
 

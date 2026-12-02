@@ -197,9 +197,12 @@ def kernel_pattern() -> str:
     return re.escape("fsla::produce::detail::produce_kernel<") + ".*" + re.escape("(bool)0>")
 
 
-def work(cell: dict) -> dict:
+def work(descriptor: dict, cell: dict) -> dict:
     """The producer's work on `cell` (a central cell's facts): `warpline-work/1`, the loader's copies beside the math
-    warpgroups' windows, then their solves and their epilogues, every amount computed."""
+    warpgroups' windows, then their solves and their epilogues, every amount computed. The descriptor (the kernel's, `{}` where
+    none is given) names nothing the cell does not."""
+    del descriptor
+
     plan = layout(cell)
     B, T, H_w, hidden, d_v = plan["B"], plan["tokens"], plan["H_w"], plan["hidden"], plan["d_v"]
     steps, ctas = -(-hidden // K_STEP), B * -(-T // TILE_TOKENS) * H_w

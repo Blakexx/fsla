@@ -187,6 +187,8 @@ pytest_tier(
         "//:tree",
         "@warpline//:facts",
         "@warpline//:facts_files",
+        #: the pricing primitive the floor prices through (warpline's Python binds it: `warpline/pricing.py`)
+        "@warpline//:warpline/_pricing.so",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",
@@ -226,6 +228,8 @@ pytest_tier(
         "//:tree",
         "@warpline//:facts",
         "@warpline//:facts_files",
+        #: the pricing primitive the floor prices through (warpline's Python binds it: `warpline/pricing.py`)
+        "@warpline//:warpline/_pricing.so",
         "@warpline//:shared",
         "@warpline//:checker",
         "@warpline//:recorder",

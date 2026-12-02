@@ -270,9 +270,11 @@ def _grains(size: int, grain: int) -> int:
     return -(-size // grain) * grain
 
 
-def work(cell: dict) -> dict:
+def work(descriptor: dict, cell: dict) -> dict:
     """The step's work on `cell` (a central cell's facts): `warpline-work/1`, a visit's prologue (the operands), walk (the
-    state's pages) and finish (the outputs), their HBM bytes in expectation over the cell's draw."""
+    state's pages) and finish (the outputs), their HBM bytes in expectation over the cell's draw. The descriptor (the kernel's,
+    `{}` where none is given) names nothing the cell does not."""
+    del descriptor
     grain, widths, _write, _read = _check(cell)
     B, H_w, G, dv = cell["B"], cell["H"], cell["group"], cell["dv"]
     streams, queries = B * H_w, B * H_w * G
