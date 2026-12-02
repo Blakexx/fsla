@@ -36,6 +36,8 @@ def main() -> int:
     ap.add_argument("--contract", default="full", help="the build's contract: `full`, or the narrowed contract it names")
     ap.add_argument("--stamped", required=True, choices=("True", "False"),
                     help="the stamped variant (`--//:stamped`): the library kernels' launch edges compiled in, for measurement alone")
+    ap.add_argument("--decode-eight-warps", required=True, choices=("True", "False"),
+                    help="decode's measurement-only switch (`--//:decode_eight_warps`): every decode arm at eight warps")
     ap.add_argument("--torch", required=True, help="the environment's torch version")
     ap.add_argument("--torch-cuda", required=True, help="the CUDA release the environment's torch was built for")
     ap.add_argument("--cxx11-abi", required=True, choices=("True", "False"))
@@ -56,6 +58,7 @@ def main() -> int:
         version=build_record.version(ROOT / "fsla" / "__init__.py"), archs=archs,
         iteration=arms.is_iteration(a.contract, archs, built),
         stamped=a.stamped == "True",
+        decode_eight_warps=a.decode_eight_warps == "True",
         toolchain=toolchain.name,
         ptxas=ptxas, torch=a.torch, cxx11_abi=a.cxx11_abi == "True",
         cutlass_pin=cutlass)))

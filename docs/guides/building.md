@@ -28,7 +28,9 @@ bazel run //:wheels                                    # the two wheels of a cle
 ```
 
 A build's PARAMETERS are the graph's settings -- `--//:archs` and `--//:contract`
-([`build-graph.md`](build-graph.md#compile)) -- and everything about the MACHINE is the dev config.
+([`build-graph.md`](build-graph.md#compile)), and the measurement-only switches `--//:stamped`
+([`stamps.md`](../specs/measurement/stamps.md)) and `--//:decode_eight_warps`
+([`decode.md`](../specs/kernels/decode.md#the-launch)), which the gate and the wheels refuse -- and everything about the MACHINE is the dev config.
 `nvcc --threads` is each unit's number of `-gencode` targets, set by the compile rule (`bazel/cuda.bzl`), never by the
 machine: beyond the target count it buys nothing and multiplies the resident set, since the two parallelism axes multiply. Every compile
 declares its size, a cicc at the [ledger](#compile-ledger)'s peak and a CPU an architecture (`bazel/cuda.bzl`'s `compile_size`,

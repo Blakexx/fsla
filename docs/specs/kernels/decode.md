@@ -15,10 +15,17 @@ write heads from a work queue: a visit stages its write head's and its `G` read 
 (the union of the write and the read supports) over the state's level order as an exact mixed radix, and walks the touched
 pages update-then-read -- the deposit lands before the readout reads the row, which is the semantics -- and a head's
 finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls the hi plane alone.
-The step updates the state's plane in place. <a id="launch-shape"></a>Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
-registers a lane.
+The step updates the state's plane in place. <a id="launch-shape"></a><a id="the-launch"></a>Its launch shape is one CTA a multiprocessor
+of the warps the card's register file holds at the arm's registers a lane (`decode_threads(regs_per_sm, group)`,
+`csrc/fsla/src/common/plan/decode_launch.h`: the one function the compiled plan, the launch arguments and the grid read,
+so template, launch shape and layout agree): sixteen warps of up to 128 registers at `G` 1 to 4, eight of up to 255 at
+`G = 8`, whose eight heads' accumulators and walk pass 128. A warp's ring is the slots the budget leaves over the CTA's
+warps, so eight warps hold at least twice the slots a warp sixteen do. A measurement-only switch, `--//:decode_eight_warps` (the gate refuses
+it, a binary's build record names it), builds every arm at eight warps: the 8-against-16-warps comparison at `G` 1 and 4.
 
 ## Why
 
 Blake (2026-11-24): "decode doesn't need it, once again it has its own design"; (2026-11-27) decode takes no mask, its step
-ballots the digits it loads.
+ballots the digits it loads. (2026-12-02) The `G = 8` arm runs 8 warps of 255 registers: the registers a thread are a
+function of the arm, shared by the compiled plan and the matcher's launch arguments so template, launch shape and layout
+agree; 8 against 16 warps, measured at `G` 1 and 4, decides whether every arm moves to 8.

@@ -162,7 +162,7 @@ struct Ring;
 template <class Bt, int DV, int LEVELS, int GROUP>
 struct Step {
   using Page = sp::Blocks<DV>;
-  static constexpr int kThreads = DecodePlan<Bt::build>::kThreads, kWarps = kThreads / 32;
+  static constexpr int kThreads = DecodePlan<Bt::build, GROUP>::kThreads, kWarps = kThreads / 32;
   //: a leaf's lanes (eight channels a lane), and the leaves a warp holds at once, a lane group each
   static constexpr int kLanes = plan::decode_leaf_lanes(DV), kGroups = plan::decode_lane_groups(DV);
   //: the write side and the G read heads
@@ -214,7 +214,8 @@ struct Step {
   static constexpr int kOuts = GROUP * DV, kOutTrips = (kOuts + kThreads - 1) / kThreads;
   static_assert(Page::kBytes % 16 == 0 && Page::kExp % 16 == 0 && Page::kMass % 16 == 0,
                 "a page moves in 16-byte chunks");
-  static_assert(kKinds * LEVELS <= kWarps, "a list a warp");
+  //: the lists, a kind on a storage level each, and a warp's turns over them (two at 8 warps from D 3)
+  static constexpr int kLists = kKinds * LEVELS, kListTurns = (kLists + kWarps - 1) / kWarps;
   static_assert(kTerms <= 32, "a term a lane");
 
   //: THE SHARED MEMORY: the call's tables, then the rings in what the budget leaves -- see docs/specs/kernels/decode.md
@@ -315,7 +316,7 @@ struct Step {
                 "a side's chunks of a level fit the CTA's warps");
 
   //: THE STAGE: the S sides' digits as fp32 amplitudes, a ballot of 32 a mask word, the value as fp32; warp `w` a chunk
-  //: of each level of side `2 r + w / 8`, unrolled, its loads all first -- see docs/specs/kernels/decode.md
+  //: of each level of side `kRound r + w / 8`, unrolled, its loads all first -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void stage(int b, int hw) const {
     const int c = warp % kLevelChunks, d = 32 * c + lane;
     //: every load first, each inside its row (past it, the row's last): one round trip
@@ -385,12 +386,20 @@ struct Step {
     return (u | km.any_u) & ((w ^ km.flip_w) | km.any_w);
   }
 
-  //: THE LISTS: a warp a list, a kind on a storage level -- an outer level's digits of the kind in order; the
-  //: innermost level's 16-digit runs whose kind mask is not empty, a word each (the run's number above its 16-bit kind
-  //: mask), and whether every such run is full -- see docs/specs/kernels/decode.md
+  //: THE LISTS: a warp a list a turn, list `warp + turn kWarps` (a warp-uniform branch past the last list)
   __device__ __forceinline__ void make_lists() const {
-    if (warp >= kKinds * LEVELS) return;
-    const int kind = warp / LEVELS, s = warp - kind * LEVELS;
+#pragma unroll
+    for (int turn = 0; turn < kListTurns; ++turn) {
+      const int list = warp + turn * kWarps;
+      if (list < kLists) make_list(list);
+    }
+  }
+
+  //: A LIST, a kind on a storage level: an outer level's digits of the kind in order; the innermost level's 16-digit
+  //: runs whose kind mask is not empty, a word each (the run's number above its 16-bit kind mask), and whether every such
+  //: run is full -- see docs/specs/kernels/decode.md
+  __device__ __forceinline__ void make_list(int list) const {
+    const int kind = list / LEVELS, s = list - kind * LEVELS;
     const int l = p.stored[s], width = p.widths[l], first = ctl->word_off[l];
     const KindMask km = kind_mask(kind);
     const uint32_t out = ops::smem_addr(lists + (kind * LEVELS + s) * kWidth);
@@ -973,8 +982,8 @@ struct Step {
       //: the ticket's write head, sequence and head by the host's divisors: no device division
       const int w = ticket - static_cast<int>(divide(ticket, p.by_bh_w)) * p.bh_w;
       const int b = static_cast<int>(divide(w, p.by_write_heads)), hw = w - b * p.write_heads;
-      //: each warp's first take, its round trip under the prologue (at G 8 no walk, so no take)
-      const int taken = take(p.queue + w, 0, GROUP < 8);
+      //: each warp's first take, its round trip under the prologue
+      const int taken = take(p.queue + w, 0, true);
 
       tracer.phase(kPhaseStage);
       stage(b, hw);
@@ -995,8 +1004,7 @@ struct Step {
       }
 #pragma unroll
       for (int m = 0; m < kMasses; ++m) acc.m[m] = 0.0f;
-      //: the walk at G 8 a stub: its registers pass 128 (the host refuses it: decode.md#build-order)
-      if constexpr (GROUP < 8) walk(w, taken, acc);
+      walk(w, taken, acc);
       tracer.phase(kPhaseFold);
       finish(w, acc, tracer);
       if (!queued) break;

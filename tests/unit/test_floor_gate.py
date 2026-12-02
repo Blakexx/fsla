@@ -135,8 +135,8 @@ def _cell(name: str, **changed) -> dict:
 
 def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline):
     """The step's work loads as warpline's (a visit's prologue, walk and finish); its walk reads more at a coarser grain
-    and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; a routing of no
-    fixed live digits, the walk at G 8 and a grain the device does not fetch at are refused."""
+    and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; G 8 is priced; a
+    routing of no fixed live digits, a group no arm is built at and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
     g4 = _cell("carry-alt-k4-256x256-T1024-q4")
     work = floor.load_work(decode_step_work.work(g4))
@@ -147,8 +147,9 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
     assert decode_step_work.walk(g4) == walks[64]
     with pytest.raises(ValueError, match="fixed live digits"):
         decode_step_work.work(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
-    with pytest.raises(ValueError, match="G = 8"):
-        decode_step_work.work({**g4, "group": 8})
+    assert floor.load_work(decode_step_work.work({**g4, "group": 8})).phases
+    with pytest.raises(ValueError, match="G = 3"):
+        decode_step_work.work({**g4, "group": 3})
     with pytest.raises(ValueError, match="grain 256"):
         decode_step_work.work({**g4, "l2_fetch_grain": 256})
 

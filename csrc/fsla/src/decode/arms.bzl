@@ -16,18 +16,20 @@ DECODE_KERNEL = "fsla::decode::detail::decode_step_kernel<denseref::arch::BuildT
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over
 #: the 32 arms (docs/specs/kernels/decode.md)
 DECODE_DECLARATIONS = [
-    arm_declaration("loop_convergence", 14, "every site's cause read on the desk (docs/specs/kernels/decode.md): the two takes, the visit's first and the walk's (2 each: " +
+    arm_declaration("loop_convergence", 20, "every site's cause read on the desk (docs/specs/kernels/decode.md): the two takes, the visit's first and the walk's (2 each: " +
                                             "the assembler branches around a one-lane global atomic predicated in the instruction), the whole atom's two trip loops " +
-                                            "(2 each), and once a visit the lone visit's finish (2), the CTA's sums past its threads (2 a trip of 512) and the head's join (2); " +
-                                            "the arms of G 1, 2 and 4; 6 to 10 at G 8, whose walk is a stub"),
+                                            "(2 each), and once a visit the lone visit's finish (2), the CTA's sums past its threads (2 a trip: one trip at G 1 to 4's " +
+                                            "512 threads; at G 8's 256, 3 trips of G (d_v + 1) = 520 sums at d_v 64, 2 of 264 at d_v 32) and the head's join (2); and at G 8 " +
+                                            "and d_v 64, at 1, 3 and 4 levels, the join's outputs, a warp's trips over the 520 sums at 256 threads (2): 14 at G 1, 2 " +
+                                            "and 4, 16 at G 8 and d_v 32, 18 to 20 at G 8 and d_v 64"),
     arm_declaration("load_in_trip", 2, "once a head, its last visit: the finish reads its query heads' sums after the join, one round trip"),
 ]
 
 #: THE STAMPED VARIANT'S declarations, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the visit's three stamps (warpline's
 #: cursor, one lane's predicated store) and the launch's marks change the compiler's code, and the arms of G 4 at 2, 3 and 4 levels keep 2 to 4 more loop convergence regions
-#: than shipped (16, 18 and 16, measured; every other arm keeps its shipped count or fewer)
+#: than shipped (16, 18 and 16, measured; every other arm keeps its shipped count or fewer: the G 8 arms' 16 to 20)
 DECODE_STAMPED_DECLARATIONS = [
-    arm_declaration("loop_convergence", 18, "the shipped sites (above) and, in the arms of G 4 at 2 to 4 levels, 2 to 4 more the stamped variant's visit stamps make: " +
+    arm_declaration("loop_convergence", 20, "the shipped sites (above) and, in the arms of G 4 at 2 to 4 levels, 2 to 4 more the stamped variant's visit stamps make: " +
                                             "cause not read on the desk: the count is the build's, measured (docs/specs/measurement/stamps.md); " +
-                                            "the largest count over the 32 arms, 18 at G 4 and 3 levels"),
+                                            "the largest count over the 32 arms, 20 at G 8 and d_v 64 (its shipped count), 18 at G 4 and 3 levels"),
 ]

@@ -82,6 +82,17 @@ def test_a_timing_entry_times_the_shipped_build_and_a_stamped_task_the_stamped_v
         provider.arms(by_name(DECODE_CELL), stamped=True)
 
 
+def test_decodes_eight_warps_build_is_timed_only_by_an_entry_that_asks_for_it(binary, monkeypatch):
+    #: the measurement-only switch (`--//:decode_eight_warps`): a timing entry refuses its binary, the comparison asks for it
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": False, "decode_eight_warps": True})
+    with pytest.raises(RuntimeError, match="is decode's eight-warps build.*build without --//:decode_eight_warps"):
+        provider.arms(by_name(DECODE_CELL))
+    assert "decode_step" in provider.arms(by_name(DECODE_CELL), decode_eight_warps=True)
+    monkeypatch.setattr(provider, "_build_config", lambda: {"iteration": False, "stamped": False})
+    with pytest.raises(RuntimeError, match="is not decode's eight-warps build.*build with --//:decode_eight_warps"):
+        provider.arms(by_name(DECODE_CELL), decode_eight_warps=True)
+
+
 def test_a_subject_applies_by_the_cells_facts_never_its_name():
     import dataclasses
 
