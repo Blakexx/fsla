@@ -82,8 +82,8 @@ def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
     if _fused(x, weights):
         made = launch(x, routing, weights)
         return made.routes, made.values, made.masks, made.density
-    routes, v, read_levels, write_levels, support = _composition(x, routing, layout, weights)
-    masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
+    routes, v, _read, _write, support = _composition(x, routing, layout, weights)
+    masks = _masks(layout, routes, support, B=x.shape[0], H_w=routes.write_heads)
     return routes, v, masks, density_of_masks(routes, masks)
 
 
@@ -275,23 +275,25 @@ def _public(levels: tuple[torch.Tensor, ...], *, B: int, H: int) -> tuple[torch.
     return tuple(level.reshape(B, H, -1, level.shape[-1]).permute(0, 2, 1, 3) for level in levels)
 
 
-def _masks(layout: RouterLayout, read_levels, write_levels, support, *, B: int, H_w: int) -> Masks:
-    """THE PREFILL'S MASKS the producer emits, one a (head, level), token-packed: a bit where the producer's own level is
-    nonzero (the producer knows what it gives). A (head, level) the CUDA solve wrote support words for takes them as the
-    kernel wrote them (:func:`_solve_words`); the host composition packs the floating level. A (head, level) whose
-    declared activation cannot make exact zeros gets no mask (``None``: dense), and a tied read head takes the write
-    side's own tensor."""
+def _masks(layout: RouterLayout, routes: RouteFactors, support, *, B: int, H_w: int) -> Masks:
+    """THE PREFILL'S MASKS the producer emits, one a (head, level), token-packed: a bit where the STORED u8 digit is nonzero
+    (a mask bit says the digit is nonzero; a tiny level that rounds to digit 0 has no bit). A (head, level) the CUDA solve
+    wrote support words for takes them as the kernel wrote them (:func:`_solve_words`); the host composition packs the
+    bundle's digits. A (head, level) whose declared activation cannot make exact zeros gets no mask (``None``: dense), and a
+    tied read head takes the write side's own tensor."""
+    read_levels = tuple(block.rows() for block in routes.read)
+    write_levels = tuple(block.rows() for block in routes.write)
     rows, G = mask_rows(layout.topology), layout.group
 
-    def made(row: int, level: int, floating: torch.Tensor) -> torch.Tensor | None:
+    def made(row: int, level: int, digits: torch.Tensor) -> torch.Tensor | None:
         if not rows[row][level]:
             return None
         words = None if support is None else _solve_words(layout, level, row, support, B=B, H_w=H_w)
-        return pack_tokens(floating != 0) if words is None else words
+        return pack_tokens(digits != 0) if words is None else words
 
-    write = tuple(made(G, level, floating) for level, floating in enumerate(write_levels))
+    write = tuple(made(G, level, digits) for level, digits in enumerate(write_levels))
     read = tuple(tuple(write[level] if type(layout.heads[head][level]) is Tied
-                       else made(head, level, floating[:, :, head::G]) for level, floating in enumerate(read_levels))
+                       else made(head, level, digits[:, :, head::G]) for level, digits in enumerate(read_levels))
                  for head in range(G))
     return Masks(PREFILL, read, write)
 
