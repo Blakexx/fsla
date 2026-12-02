@@ -29,6 +29,11 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   `stamps.mark(warpline::id(warpline::kLaunchBegin, 0))`, its regions' `stamps.stamp(warpline::id(kind, site))`, and at its exit
   `stamps.mark(kLaunchEnd)` then `stamps.close()` (the count and capacity at the row's head). A warp that never closes its row
   stamped nothing;
+- a kernel at its register budget PARKS the cursor (`stamps.park(&slot[warp])`, `stamps.resume(&slot[warp])`, the whole warp converged): the 16-byte
+  `Cursor<kStampCap>::Parked` is the caller's, a named tile of the kernel's shared-memory layout under `FSLA_STAMPED` only (the shipped layout
+  has none). The producer's math warps hold the cursor in their slot between their stamps (each stamp is the cursor back, the stamp, the
+  cursor to its slot again), so the solve holds none of it in registers: the stamped LO kernel has no spill and no stack frame, as the
+  shipped one;
 - at the launch's host site, before it on its stream: `stamp_rows::bind(stream, "kernel_name", grid, threads, kStampCap)` takes the
   launch's rows from the bound buffer (refused with no buffer, or a full one) and points the unit's row base at them;
 - a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with

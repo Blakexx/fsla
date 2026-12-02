@@ -33,7 +33,7 @@ def test_the_stamped_kernel_stamps_each_phase_behind_the_switch():
     for site, phase in (("kSiteLoad", "kLoad"), ("kSiteWindow", "kWindow"), ("kSiteSolve", "kSolve"), ("kSiteEpilogue", "kEpilogue")):
         assert f"site == {site}" in stamped and f"sites::{phase}" in stamped, site
     assert "cursor.stamp(warpline::id(warpline::kPhaseBegin, named))" in stamped
-    assert "StampTrace<decltype(stamps)> tr{stamps}" in stamped and "NoTrace tr;" in stamped
+    assert "StampTrace<decltype(stamps)> tr{stamps, " in stamped and "NoTrace tr;" in stamped
     #: the shipped build keeps the library's tracer: the stamp tracer and the cursor are under the switch alone
     assert unit.index("struct StampTrace") > unit.index("#if FSLA_STAMPED") and unit.index("struct StampTrace") < unit.index("#endif")
     assert unit.index("#else\n  NoTrace tr;") > unit.index("StampTrace<decltype(stamps)>")
