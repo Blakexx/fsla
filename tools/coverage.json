@@ -99,7 +99,7 @@
   },
   "decode_stamp_kernel": {
    "oracle": {
-    "owed": "no test reads the stamp on a device: the step's oracle test (tests/oracle/test_decode_vs_oracle.py) launches the step, not the stamp"
+    "exempt": "a footprint stamp no reference states: one thread writes a constant of the step's compile (its parameters' bytes and its warps), and its one reader, measure/provider.py's `_build`, asks only that the binary carries the entry (`Subject.stamp`); the binary's freshness against its sources is the csrc stamp's, graded by tests/unit/test_build_stamp.py"
    },
    "sanitizer": {
     "exempt": "one thread writes one constant"
@@ -124,7 +124,7 @@
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "unit": {
-    "owed": "no test reads the stamp on a device: the step's tests launch the step"
+    "exempt": "a footprint stamp no reference states: one thread writes a constant of the step's compile (its parameters' bytes and its warps), and its one reader, measure/provider.py's `_build`, asks only that the binary carries the entry (`Subject.stamp`); the binary's freshness against its sources is the csrc stamp's, graded by tests/unit/test_build_stamp.py"
    },
    "integration": {
     "exempt": "a stamp, read by the step's stamped run"
@@ -230,7 +230,7 @@
   },
   "sm_clock_kernel": {
    "oracle": {
-    "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"
+    "exempt": "the clock instrument: its reading is the quantity measured, the SM clock under load, which no reference holds (the driver's reported clock is not it on a locked host); measure/provider.py's read_clock is the `clock` timing entry (measure/BUILD.bazel), which proves a locked host's clock before and after a session"
    },
    "sanitizer": {
     "exempt": "a dependent spin on each SM and one timer read; no shared memory, no data between threads"
@@ -255,7 +255,7 @@
     "exempt": "a constant-size stamp or clock read: one tiny launch, no stream to bound"
    },
    "unit": {
-    "owed": "no test reads it; measure/provider.py's read_clock proves every session's clock with it"
+    "exempt": "the clock instrument: its reading is the quantity measured, the SM clock under load, which no reference holds (the driver's reported clock is not it on a locked host); measure/provider.py's read_clock is the `clock` timing entry (measure/BUILD.bazel), which proves a locked host's clock before and after a session"
    },
    "integration": {
     "exempt": "an instrument's clock read, not a layer op"

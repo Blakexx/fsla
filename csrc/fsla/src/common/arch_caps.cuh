@@ -10,10 +10,10 @@
 namespace fsla {
 namespace arch {
 
-// THE COMPILING TARGET; inert in the host pass, which is the hopper's.
 #ifdef __CUDA_ARCH__
 constexpr int kArch = __CUDA_ARCH__;
 #else
+//: THE COMPILING TARGET. FIXED in the host pass, which compiles no kernel: the one family built (below), at its capability
 constexpr int kArch = 900;
 #endif
 

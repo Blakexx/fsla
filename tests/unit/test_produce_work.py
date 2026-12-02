@@ -70,6 +70,8 @@ CTAS, JOBS, STAGES, X = 2048, 5, 4, 65536 * 256 * 2
 TABLE = (1024 + 1 + 64) * 512
 
 
+#: its wall: about three times its run, 19.6 s on the CPU tier (2026-12-02)
+@pytest.mark.timeout(60)
 def test_the_perf_cells_work_by_hand():
     work = composed(_cell(PERF_CELL))
     phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}

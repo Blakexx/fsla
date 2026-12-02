@@ -4,13 +4,13 @@
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
    "message": "a shipped arm declares `register_spill`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
-   "line_sha256": "e9fb79e3114ac6ae",
+   "line_sha256": "bdf579d8276590b6",
    "count": 1
   },
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
    "message": "a shipped arm declares `stack_memory`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
-   "line_sha256": "20e0341353719733",
+   "line_sha256": "5f5286747b29352b",
    "count": 2
   },
   {
@@ -23,12 +23,6 @@
    "path": "csrc/fsla/src/carry/carry.cu",
    "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
    "line_sha256": "16ddda2c56aebd8d",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry/carry_entry.cuh",
-   "message": "the number 65536 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "b27af0da5cc098ce",
    "count": 1
   },
   {
@@ -226,16 +220,22 @@
  ],
  "follows": [
   {
-   "path": "csrc/fsla/src/carry/arms.bzl",
-   "from_sha256": "f0a4ece7c87e9489",
-   "to_sha256": "20e0341353719733",
-   "count": 2
-  },
-  {
    "path": "csrc/fsla/src/decode/decode_kernel.cuh",
    "from_sha256": "275b4d0bf5d5af19",
    "to_sha256": "eac9c3f884154666",
    "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "from_sha256": "e9fb79e3114ac6ae",
+   "to_sha256": "bdf579d8276590b6",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "from_sha256": "20e0341353719733",
+   "to_sha256": "5f5286747b29352b",
+   "count": 2
   }
  ]
 }

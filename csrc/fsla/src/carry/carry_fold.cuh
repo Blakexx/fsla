@@ -181,11 +181,16 @@ __device__ __forceinline__ float scales_product(ops::SmemAddr at, float unit) {
   } else if constexpr (kDepth == 2) {
     const uint2 s = ops::load_shared_u64(at);
     return (__uint_as_float(s.x) * __uint_as_float(s.y)) * unit;
+  } else if constexpr (kDepth == 3) {
+    //: three scales, two loads: no fourth register held for a word no level fills
+    const uint2 s = ops::load_shared_u64(at);
+    const float hi = ops::load_shared_f32(at + 8);
+    return ((__uint_as_float(s.x) * __uint_as_float(s.y)) * hi) * unit;
   } else {
     const uint4 s = ops::load_shared_u128(at);
-    const float hi =
-        kDepth == 4 ? __uint_as_float(s.z) * __uint_as_float(s.w) : __uint_as_float(s.z);
-    return ((__uint_as_float(s.x) * __uint_as_float(s.y)) * hi) * unit;
+    return ((__uint_as_float(s.x) * __uint_as_float(s.y))
+            * (__uint_as_float(s.z) * __uint_as_float(s.w)))
+           * unit;
   }
 }
 

@@ -7,7 +7,7 @@
 
 namespace fsla::plan {
 
-//: the compute capability of the hopper device (`sm_90a`), the one both launch functions' matchers name
+//: FIXED by the hardware: the compute capability of the hopper device (`sm_90a`), the one both launch functions' matchers name
 inline constexpr int kHopperCc = 900;
 
 inline constexpr int kHopperWindow = 1024;

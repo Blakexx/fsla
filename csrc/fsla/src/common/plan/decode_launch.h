@@ -32,7 +32,8 @@ struct DecodeArm {
   }
 };
 
-inline constexpr int kDecodeMaxLevels = 4;
+inline constexpr int kDecodeLevelsUpto[] = {1, 2, 3, 4};
+inline constexpr int kDecodeMaxLevels = kDecodeLevelsUpto[std::size(kDecodeLevelsUpto) - 1];
 
 //: what the launch takes besides the arm: the compute capability of the build to launch, the CTA's threads, the zero
 //: columns the call's value width is padded by, the device's SMs, each declared level's width (0 beyond the call's
@@ -61,8 +62,6 @@ struct DecodeLaunch {
   DecodeArgs args;
   DecodeLayout layout;
 };
-
-inline constexpr std::size_t kMaxDecodeArms = 64;
 
 //: THE MEASUREMENT-ONLY SWITCH (`--//:decode_eight_warps`, refused by the gate): every arm at 8 warps (decode.md#the-launch)
 #ifndef FSLA_DECODE_EIGHT_WARPS
@@ -98,10 +97,11 @@ constexpr int decode_threads(std::int64_t regs_per_sm, int group) {
 //: `d_v` is served by the narrowest arm that holds it
 inline constexpr int kDecodeArmWidths[] = {32, 64};
 
-inline constexpr int kDecodeLevelsUpto[] = {1, 2, 3, 4};
-
 //: the read heads a write head the arms are compiled at: the carry's set (Blake, 2026-11-27) -- see docs/specs/kernels/decode.md
 inline constexpr int kDecodeGroups[] = {1, 2, 4, 8};
+
+inline constexpr std::size_t kMaxDecodeArms =
+    std::size(kDecodeArmWidths) * std::size(kDecodeLevelsUpto) * std::size(kDecodeGroups);
 
 using DecodeReach = Reach<DecodeArm, kMaxDecodeArms>;
 

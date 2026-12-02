@@ -105,14 +105,16 @@ addopts = "-p no:cacheprovider -m 'not bench and not hypothesis_cells'"
 #: K39: a per-test wall so a hung kernel (a divergent `__syncwarp`, an
 #: unreleased `flock`) becomes a NAMED failure instead of a stuck CI runner or
 #: a live GPU held forever behind the GPU lock (the host agent's) for every other agent
-#: ("a hang here blocks the whole lock queue"). 120s is
-#: a conservative floor above every gated test's observed wall (the slowest
-#: class on record, `test_oracle_gradcheck.py`'s double-precision backward
-#: sweeps, runs in low tens of seconds) -- re-derive downward once per-test
-#: timings are collected, never loosen it to chase a single slow test without
-#: re-deriving. `timeout_method = "thread"`: the signal-based default cannot
-#: interrupt a blocked CUDA call (the driver call is outside the interpreter's
-#: signal-check points), so a real device hang would ignore SIGALRM and never
-#: fire the timeout at all.
-timeout = 120
+#: ("a hang here blocks the whole lock queue"). THE WALL FOLLOWS THE RUNS, about three
+#: times the slowest test it bounds (docs/rules/testing/first-run.md): 20 s over the CPU
+#: tier's slowest unmarked test, 6.3 s (`bazel test //tests:cpu --test_arg=--durations=0`,
+#: 2026-12-02), and the device tiers' slowest oracle cell, 1.7 s (the H100's test.xml,
+#: 2026-12-02: the carry's 91 cells at most 1.3 s, the composed prefill's 63 at most 1.7 s,
+#: the producer's 1.7 s, the planning launch's device rows 2.1 s). A test past it states
+#: its own wall beside its measured run (`@pytest.mark.timeout`); tightened again as runs
+#: come in, never loosened to chase one slow test. `timeout_method = "thread"`: the
+#: signal-based default cannot interrupt a blocked CUDA call (the driver call is outside
+#: the interpreter's signal-check points), so a real device hang would ignore SIGALRM and
+#: never fire the timeout at all.
+timeout = 20
 timeout_method = "thread"

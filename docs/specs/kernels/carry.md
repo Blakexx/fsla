@@ -17,9 +17,20 @@ fold's by the write side's, the readout's by the read side's, and the image a fo
 <a id="launch-shape"></a>THE LAUNCH SHAPE: one CTA a multiprocessor, a CTA a (box, slice of the head's channels, batch-head: [channel share](carry-carve.md#channel-share)), its registers the multiprocessor's whole file:
 two FOLD warpgroups each holding half the box's fp32 state in its accumulators for the call; one READOUT warpgroup over
 both halves' images; a light SUPPLY of four warps ([supply](carry-supply.md)). A warpgroup's registers are set once, at
-its role's head: <a id="register-split"></a>184 a thread for each fold, 80 for the readout and 64 for the supply, adjustable
-if needed, the folds' accumulators set aside before anything else of a fold is written, so that every other component is
-built against what is left. Where a call has more CTAs than the card has multiprocessors they run in waves, the carve pricing the
+its role's head: <a id="register-split"></a>184 a thread for each fold, 80 for the readout and 64 for the supply at the
+64-channel share; at the 32-channel share 192, 64 and 64 (the readout's sums half as many, a fold's den twice: its blocks;
+`carry_entry.cuh`'s `Split`), adjustable if needed, the folds' accumulators set aside before anything else of a fold is
+written, so that every other component is built against what is left. <a id="register-budget"></a>THE REGISTER BUDGET A
+PHASE, a thread's peak live against its role's line, the line being the split: a FOLD holds the box's state for the call
+(128 accumulators, and the den's 2 a block where the slice computes it: 8 at the 64-channel share, 16 at 32), two A
+fragments (8), its lanes' offsets (4 at depth 1-2, 7 at 3-4), the slot's descriptor and control (about 12) and the
+expansion's temporaries; its ENTRY loads a block's values at a time (the next block's facts read after the block before's
+values, `ops::after`), its EXIT stores a block a trip of a rolled loop. The READOUT holds a block's sums (16 or 32, the den
+step's 4), a tile's facts (its levels' bytes and shapes two levels a word), two A fragments and the expansion's pairs. The
+SUPPLY holds its ring's counts and words, its form's step a constant (a uniform switch on the folds' share) and the
+batch's products formed at a slot's close. No shipped arm keeps a spill or a stack frame
+(`//:ratchet_gate_gaps`' `shipped_arm_keeps_local_memory`); an arm that cannot yet is declared beside the kernel with the
+phase that passes its line (csrc/fsla/src/carry/arms.bzl). Where a call has more CTAs than the card has multiprocessors they run in waves, the carve pricing the
 tail; carry CTAs meet only at the output's adds. A CTA loads its box from the state's plane at entry and stores what it
 wrote at exit. The window is the card's, global to every CTA.
 
@@ -40,7 +51,9 @@ no register at the folds' 184.
 
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
 groups (a wait_group of N above 0) so the next work overlaps the steps in flight; L2 cache policies on the copies (a
-read-once stream evict-first, a reused table kept); programmatic dependent launch across a call's chain of kernels.
+read-once stream evict-first, a reused table kept: a window's value lines, routing bytes and scales are its stream, read
+by the window's CTAs as they take it and dead after it, evict-first; the planning launch's range words are its table,
+every tile's of every window, evict-last); programmatic dependent launch across a call's chain of kernels.
 
 <a id="target"></a>THE TARGET is this design's hardware floor with every unit perfectly overlapped -- the shared-memory pipe, the issue
 slots, the output's adds, the tensor pipe -- read from the floor at the run's clock; the climb removes what keeps the

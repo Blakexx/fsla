@@ -40,6 +40,14 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   on a pinned base lowers to an address-space probe and a returning atomic; the address is converted to the global window
   first. `red.global.add.v2.f32` fills a 32-byte sector from four lanes' pairs, unpredicated (a predicate on it compiles to
   a branch). No order across contributors is defined.
+- AN ADDRESS ORDERED AFTER A HELD VALUE (`after(at, held)`, `address.cuh`) is the one ordering below the compiler
+  ([ilp](ilp.md)): `at` plus `held` less itself truncated to an integer (+0 or NaN, 0 either way),
+  so what is read from it issues only once `held` is. ptxas moves loads across an empty `asm volatile` and across a warp's
+  barrier (`bar.warp.sync`), and issues every block's loads of a once-a-call phase at once: the carry's state load orders a
+  block's facts after the largest of the block before's values, a block's loads in flight and no more.
+- AN L2 POLICY (`l2_evict_first`, `l2_evict_last`, `memory.cuh`; `createpolicy`) rides a copy as its cache hint
+  (`stage_run_lanes` with a policy: `cp.async ... .L2::cache_hint`); the SASS carries it in the copy's memory descriptor,
+  a uniform register pair. Formed at its copy (volatile), so no vector register holds it across a loop.
 - A CLOCK READ is ordered only by a dependency: ptxas deletes a clock read whose value is unused, so `cycles_after(after)`
   takes `after` as an input it does not use.
 - `sqrt.approx.f32` is one special-function instruction; the IEEE `sqrtf` compiles to a range check and a slow-path

@@ -4,7 +4,7 @@
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "4db8ad8a3f3ca460", "target": "docs/specs/interface/op.md#bf16-output"}
 {"pinned_at": "3a65c98d3f0c", "reviewed": true, "sha256": "", "target": "docs/specs/interface/operands.md"}
 {"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/two-contracts.md"}
-{"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "f62c2afa2f502e21", "target": "docs/specs/kernels/carry.md#platform-features"}
+{"pinned_at": "f80cdfa11829", "reviewed": true, "sha256": "c9581613690cf2a6", "target": "docs/specs/kernels/carry.md#platform-features"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "4648a18a0d3727b1", "target": "docs/specs/kernels/intra.md#free-axes"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "006acdbd62de629f", "target": "docs/specs/kernels/intra.md#readout"}
 {"pinned_at": "07629f523c26", "reviewed": true, "sha256": "d5d1a697616401eb", "target": "fsla/ops/intra.py::intra"}

@@ -118,6 +118,8 @@ def test_each_rows_pass_is_the_host_models(probe_binary, device_rows, tmp_path):
                 f"entmax job {index}: the kernel's warps run {got} passes, the model's {want}"
 
 
+#: its wall: about three times its run with its fixture's host model, 33.2 s on the H100 (2026-12-02)
+@pytest.mark.timeout(100)
 def test_the_device_draws_passes_are_the_host_draws(device_rows):
     tiles = device_rows["tiles"]
     host = {job["job"]: job for job in produce_solve.job_passes(device_rows["facts"])}
