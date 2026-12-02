@@ -21,6 +21,8 @@ READOUT_KERNEL = "fsla::readout::detail::readout_kernel<fsla::arch::BuildTag<fsl
 #: from the built kernels' static manifests (docs/specs/kernels/intra.md#readout)
 _ENTRY = ("a CTA's tile and read head by one division of its index by the heads, and a thread's first token and step by one division of its " +
           "index by a token's steps, once at the entry (docs/specs/kernels/intra.md#readout)")
+_WIDE = ("a tile's first token-head of the planes and its first token of the read head's scales addressed in 64 bits, once at the entry: the " +
+         "planes the contract admits pass 2^31 values (docs/specs/kernels/intra.md#readout)")
 _STREAM = ("a streaming pass: a trip's loads (its `num` lines, its token's `den` and read scales) are its own, their latency hidden by the SM's " +
            "other warps at full occupancy; a tile is one to four trips at a value width up to 128, too few for a stage-ahead ring " +
            "(docs/specs/kernels/intra.md#readout)")
@@ -32,5 +34,8 @@ READOUT_DECLARATIONS = [
     for levels in [1, 2, 3, 4]
 ]
 
-#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md)
-READOUT_STAMPED_DECLARATIONS = []
+#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): its stamps change
+#: the compiler's code, the tile's 64-bit addresses kept as wide multiplies
+READOUT_STAMPED_DECLARATIONS = [
+    arm_declaration("expansion_wide_integer", 4, _WIDE + "; the stamped variant's", arch = "sm_90a"),
+]
