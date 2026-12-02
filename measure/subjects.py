@@ -10,12 +10,14 @@ carry. A subject that is absent from the roster while its kernel exists is the d
 mirroring exists to catch; a subject whose kernel is unbuilt refuses by name, which is an
 honest report rather than a number for something that did not run.
 
-**TWO CELL KINDS, ONE FORM** (fsla-devtools' central cells, `fsla_devtools.cells.form.Cell`). A subject declares which
+**THREE CELL KINDS, ONE FORM** (fsla-devtools' central cells, `fsla_devtools.cells.form.Cell`). A subject declares which
 kind it takes. ``kind="carry"`` is a drawn cell (`fsla_devtools.cells.carry`): amplitudes put directly on the simplex,
 with the state the sequence enters with, which is what the carry family's oracle and probe run -- read through
 `measure.cells`. ``kind="layer"`` is a layer cell (`fsla_devtools.cells.layer`): an input and the routing and logit gain
 its layer is built with (`measure.cells.layer`), from which the amplitudes are PRODUCED -- the only way to price the
-producer's own solve or a decode step through the layer.
+producer's own solve or the layer's decoded token. ``kind="decode"`` is a decode cell (`fsla_devtools.cells.decode`): one
+step's routing drawn at a stated density on its write heads and read heads, its values and the state it steps from
+(`measure.cells.decode`), which is what the decode step's work function prices.
 
 **EVERYTHING OUTSIDE THE LAUNCH IS BUILT ONCE, HERE.** The bundle and its descriptor:
 all of it happens before the callable is returned, so a timed span wraps the launch and nothing else.
@@ -203,43 +205,35 @@ def _decode_seed(routes, values, state):
 
 
 def decode_step(fx) -> Launch:
-    """ONE carried single-token step, on a state the seeding call populated.
+    """ONE single-token step on a decode cell, from the state the cell states.
 
-    The state's plane is MUTATED by the call, which is what a decode step is, so the launch's
-    reset restores ONLY WHAT A CALL CHANGED -- the plane, zeroed again as it was seeded -- and
-    nothing else: each timed call is the same step, at the same context position, over the
-    same plane at the same addresses. What the step is HANDED is built once, here: the token's
-    operands produced by the layer's producer (the subject prices the op, `op`, and the producer
-    is the layer's), the state, and its per-sequence scratch, which its first step would
-    otherwise allocate and zero inside the timed call and every later step of a sequence reuses.
+    The state's plane is MUTATED by the call, which is what a decode step is, so the launch's reset restores ONLY WHAT A
+    CALL CHANGED -- the plane, back to the bytes the cell's state put there (zeroed for a fresh cell) -- and nothing else:
+    each timed call is the same step over the same plane at the same addresses. What the step is HANDED is built once,
+    here (`measure.cells.decode.step`): the cell's operands, its state, and the sequence's scratch, which its first step
+    would otherwise allocate and zero inside the timed call and every later step of a sequence reuses.
     """
     import fsla
-    from fsla.ops.produce import produce_decode
+    from measure.cells.decode import step
 
-    spec = fx["cell"]
-    #: The seed is a constructed state, its plane zeroed -- a decode step's cost is a function of the routing, not of
-    #: the numbers stored, so nothing has to have computed them.
-    layer = fx["layer"]
-    token = fx["x"][:, spec.tokens:spec.tokens + 1]
-    with torch.no_grad():
-        step_routes, _v = produce_decode(token, layer.routing, layer._weights(token))
-        values = fx["v"][:, spec.tokens:spec.tokens + 1].to(torch.bfloat16).contiguous()
-    state = layer.new_state(spec.B, token.device)
-    plane = _decode_seed(step_routes, values, state)
+    routes, values, state = step(fx["cell"], device=fx.get("device", "cuda"))
+    plane = _decode_seed(routes, values, state)
+    entry = plane.clone()
 
     def run():
         with torch.no_grad():
-            y, _state = fsla.decode_step(step_routes, values, state)
+            y, _state = fsla.decode_step(routes, values, state)
         return y
 
-    return Launch(call=run, reset=plane.zero_)
+    return Launch(call=run, reset=lambda: plane.copy_(entry))
 
 
 def layer_decode(fx) -> Launch:
     """THE LAYER'S DECODED TOKEN, one step on a state made once: the token's hidden state to the op's output as
     the layer decodes it (`FSLA._decode`: the producer's launch, its envelope, the decode step); the output projection
     is the same GEMM as attention's and is outside both entries. The state's plane is mutated by the call, so the reset
-    restores only it, zeroed as it was seeded; the state and its per-sequence scratch are made once (`decode_step`'s)."""
+    restores only it, zeroed as it was seeded; the state and its per-sequence scratch are made once, by the step's own
+    preparation."""
     from fsla.ops.produce import produce_decode
 
     spec, layer = fx["cell"], fx["layer"]
@@ -272,9 +266,8 @@ SUBJECTS = {
     "layer_prefill": Subject("layer_prefill", "layer", layer_prefill, level="layer", stamp="csrc_build_stamp"),
     #: the op alone on the layer's own bundle: den, carry, intra, glue and readout
     "layer_op": Subject("layer_op", "layer", layer_op, level="op", stamp="csrc_build_stamp"),
-    #: one carried single-token step through the engine over the dense plane, as the op runs it
-    "decode_step": Subject("decode_step", "layer", decode_step, level="op", stamp="fsla_decode_build_stamp",
-                           decodes=True),
+    #: one single-token step on a decode cell through the engine over the dense plane, as the op runs it
+    "decode_step": Subject("decode_step", "decode", decode_step, level="op", stamp="fsla_decode_build_stamp"),
     #: the layer's decoded token, the output projection outside it as it is outside attention's: the producer and the
     #: decode step, the layer level a comparison with attention's decode is made at
     "layer_decode": Subject("layer_decode", "layer", layer_decode, level="layer", stamp="fsla_decode_build_stamp",

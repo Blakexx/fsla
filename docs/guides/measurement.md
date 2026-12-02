@@ -27,7 +27,8 @@ A TIMING ENTRY is a Bazel target (`timing_entry`, this tree's wrapper in `bazel/
 `measure/provider.py` (`timed`, one of fsla's arms by name; `read_clock`, the clock reader) on central cells named as
 targets (`@fsla_cells//:<cell>`, each the cell's description -- its record and the digest of the code that draws it,
 never its tensors). `measure/entries.bzl` declares one entry an arm and a cell, `<arm>_<cell>`: every subject of
-`measure/subjects.py` on every central cell of its kind, a decode step on the cells that take steps, selected by the
+`measure/subjects.py` on every central cell of its kind, a layer's decoded token on the layer cells that take steps (the
+decode step's own on the decode cells), selected by the
 cells' own fields (`@fsla_cells//:cells.bzl`), never by a name's spelling; an arm this line does not build records its
 refusal when a session sets it up. The entries share ONE BUNDLE (`//measure:bundle`, `timing_bundle`): everything a
 worker imports and reads, as runfiles -- the `fsla` and `measure` packages, the contract registry, the library with its
@@ -128,7 +129,7 @@ own layer against attention's, because FSLA's number includes the state its capa
 
 What this line declares (`measure/subjects.py`): the KERNEL level (`carry_plan`, the carry's planning launch on a carry cell's bundle;
 `produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](floors.md#the-runs)), the OP level (`prefill`, `layer_op`,
-and `decode_step` through the engine's decode step) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
+and `decode_step`, the engine's decode step on a decode cell) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
 comparison pairs with FlashAttention's decode of one token over its cache). A prefill call is refused by name until its kernels are built,
 so every subject that reaches the prefill refuses by name and is recorded as that entry's failure; a layer arm's fixture builds only what the arm reads

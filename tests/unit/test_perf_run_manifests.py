@@ -45,7 +45,7 @@ def test_each_launch_is_written_as_its_run_manifest_a_kernel_counted_in_the_orde
 
 
 def test_a_perf_cells_run_collects_the_metrics_its_floor_expects():
-    found = perf_run.metrics("decode_step", "carry-alt-k16-256x256-T1024", perf_run.RATES)
+    found = perf_run.metrics("decode_step", "decode-alt-k4-256x256-carried-h4", perf_run.RATES)
     assert "dram__bytes_read.sum" in found and found == sorted(found)
     #: a cell the work function does not price (an entmax routing's live digits are its data's): refused in its words
     with pytest.raises(SystemExit, match="does not price layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32: .*entmax.*--standard"):

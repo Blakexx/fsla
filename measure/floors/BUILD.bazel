@@ -53,6 +53,18 @@ kernel_floor(
 #: (tools/coverage.json's `stored` and `floor` rows). Its bound builds now: `bazel build //measure/floors:<name>_bound`.
 H100 = CARD
 
+#: the decode step on its perf cell (the decode cell of (256, 256), four write heads, the alternation at k4, from a carried
+#: state), its one launch a call from the step's row: its work is the state's pages and the operands' bytes (decode_step_work.py)
+kernel_floor(
+    name = "decode_step",
+    size = "small",
+    cell = "decode-alt-k4-256x256-carried-h4",
+    kernel = "decode_step_kernel",
+    rates = H100,
+    row = "decode_step",
+    tags = ["manual"],
+)
+
 #: the producer on its design cell, its one launch a call from the producer's row
 kernel_floor(
     name = "produce",
@@ -86,14 +98,12 @@ workspace_stamp(name = "stamp")
 #: THE PERF-CELL ROWS: `bazel build //measure/floors:<row>.perf_run.store` runs a row on a platform its needs route it to and stores
 #: its sample at the row's label (docs/guides/floors.md#the-runs): its runs, a run manifest a launch, and the static
 #: manifests of both builds beside them, which the gates above read once the data pin holds it.
-#: - decode's step at its measured geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
-#:   function prices a routing of fixed live digits and the cell's is entmax's, so its metrics are warpline's standard counters
-#:   and no gate judges it until a cell both hold exists (docs/guides/floors.md#the-obligation)
+#: - decode's step on its perf cell (a decode cell of (256, 256), four write heads, the alternation at k4, from a carried state),
+#:   its metrics those its floor expects (decode_step_work.py)
 perf_run(
     name = "decode_step",
     arm = "decode_step",
-    cell = "layer-alt-entmax1.5-256x256-T65536-h4-dec1",
-    standard = True,
+    cell = "decode-alt-k4-256x256-carried-h4",
 )
 
 #: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
