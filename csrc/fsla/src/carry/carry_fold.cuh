@@ -83,7 +83,7 @@ __device__ __forceinline__ FoldLanes<F, kMB> fold_lanes(const Place& p, const Fo
   const int w = (thread / ops::kBallotLanes) & 3, g = lane >> 2, t = lane & 3;
   FoldLanes<F, kMB> f{};
   const int row = static_cast<int>(offsetof(FoldSlot<F>, staged)) + t * kStagedRow;
-  f.scales = static_cast<std::uint32_t>(row + kStagedScalesAt);
+  f.scales = static_cast<std::uint32_t>(row + kStagedScalesField);
   const int m0 = share.first_block * kStepM + kWarpRows * w + g;
   constexpr int kDepth = F::kDepth;
 #pragma unroll

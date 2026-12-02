@@ -47,7 +47,15 @@ constexpr int kStagedScales = 4 * kLevels;
 constexpr int kStagedBytes = (kWidestLevel + 4 * (kLevels - 1) + kStagedScales + 15) / 16 * 16;
 //: the pitch its bytes: no pitch turns a copy's wavefronts -- see docs/specs/kernels/carry.md
 constexpr int kStagedRow = kStagedBytes;
-constexpr int kStagedScalesAt = kStagedRow - kStagedScales;
+
+//: a staged row as its fields: the digits' bytes, then the levels' scales (the row's last `kStagedScales` bytes)
+struct StagedRow {
+  std::uint8_t bytes[kStagedRow - kStagedScales];
+  std::uint8_t scales[kStagedScales];
+};
+
+static_assert(sizeof(StagedRow) == kStagedRow, "a staged row is its bytes and its scales");
+constexpr int kStagedScalesField = offsetof(StagedRow, scales);
 
 //: A FOLD SLOT'S STAGED ROW OF ITS PLACE `k`: a step's place `8 a + 2 t + b` at row `8 a + 4 b + t` -- see docs/specs/kernels/carry.md
 __host__ __device__ constexpr int staged_row(int k) {
@@ -98,13 +106,43 @@ constexpr int kDenStep = kStepK * kDenColumns * 2, kDenCore = kDenStep / 2;
 
 //: A SUPPLY WARP'S WORD BLOCK: two heads' prefetched range words, then its WORDS TABLE, 32 bytes a masked level, and their count -- see
 //: docs/specs/kernels/carry-supply.md
-constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32, kWordsTableAt = 2 * kWordHead;
-constexpr int kWordBlock = kWordsTableAt + kLevels * kWordEntry + 16;
-//: A SUPPLY WARP'S LEVEL TABLE, a level's 80 bytes at these offsets -- see docs/specs/kernels/carry-supply.md
-constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48, kPlaceAt = 56,
-              kRankAt = 72;
-//: FIXED by the table's fields above, no card's fact: a level's entry the last field's end
-constexpr int kLevelCopyBytes = 80;
+constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32;
+
+struct WordBlock {
+  std::uint8_t head[2][kWordHead];
+  std::uint8_t table[kLevels][kWordEntry];
+  //: the table's count of masked levels, in its own 16 bytes
+  std::uint32_t count;
+  std::uint32_t spare[3];
+};
+
+constexpr int kWordBlock = sizeof(WordBlock), kWordsTableField = offsetof(WordBlock, table);
+
+//: A SUPPLY WARP'S LEVEL TABLE: a level's entry, its fields where the supply and the copies read them -- see docs/specs/kernels/carry-supply.md
+struct LevelEntry {
+  //: the tile's first byte the copies read in the rows plane, rewritten each tile
+  std::uint64_t tile;
+  std::uint64_t scales;
+  //: the tile's skip and its stage (a word each), then the kind word
+  std::uint64_t facts;
+  std::uint32_t kind;
+  std::uint32_t unused_a[3];
+  std::uint64_t rows_base;
+  //: the first side head's range words' base, then the place word and the words' bytes (read as one 16-byte load with the base)
+  std::uint64_t words_base;
+  std::uint64_t place;
+  std::uint64_t unused_b;
+  std::uint32_t rank;
+  std::uint32_t unused_c;
+};
+
+//: a level's entry the last field's end, no card's fact
+constexpr int kLevelCopyBytes = sizeof(LevelEntry);
+constexpr int kTileField = offsetof(LevelEntry, tile), kScalesField = offsetof(LevelEntry, scales),
+              kFactsField = offsetof(LevelEntry, facts), kKindField = offsetof(LevelEntry, kind),
+              kRowsBaseField = offsetof(LevelEntry, rows_base),
+              kWordsBaseField = offsetof(LevelEntry, words_base),
+              kPlaceField = offsetof(LevelEntry, place), kRankField = offsetof(LevelEntry, rank);
 
 //: the log2 of a power of two
 constexpr int log2_of(int x) { return x <= 1 ? 0 : 1 + log2_of(x / 2); }
@@ -191,8 +229,8 @@ constexpr int kCtaWarps = ce::kThreads / 32;
 //: after them keeps its boundary
 template <class F>
 struct Tables {
-  alignas(kAlign) std::uint8_t words[kRings][kWordBlock];
-  alignas(16) std::uint8_t levels[kRings][kLevels][kLevelCopyBytes];
+  alignas(kAlign) WordBlock words[kRings];
+  alignas(16) LevelEntry levels[kRings][kLevels];
   alignas(16) FoldFacts<F> facts[kFolds];
 #if FSLA_STAMPED
   //: the stamped variant's: a slot a warp for its parked cursor, in the tile's slack

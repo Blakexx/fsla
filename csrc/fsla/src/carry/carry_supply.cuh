@@ -106,27 +106,27 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const ce::Wh
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
 
     if constexpr (kFold)
-      store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[l]));
-    ops::store_shared_u64(at + kFactsAt, static_cast<std::uint32_t>(tile_skip(width)),
+      store_address(at + kScalesField, reinterpret_cast<std::uintptr_t>(a.scales[l]));
+    ops::store_shared_u64(at + kFactsField, static_cast<std::uint32_t>(tile_skip(width)),
                           static_cast<std::uint32_t>(in ? level_pick(t.stage, l) : 0));
-    ops::store_shared_u32(at + kFactsAt + 8, bits >= 4   ? 1u << (bits - 4)
-                                             : bits == 3 ? kKindEight
-                                                         : 0u);
-    store_address(at + kRowsBaseAt, reinterpret_cast<std::uintptr_t>(a.rows[kFold ? 1 : 0][l]));
+    ops::store_shared_u32(at + kKindField, bits >= 4   ? 1u << (bits - 4)
+                                           : bits == 3 ? kKindEight
+                                                       : 0u);
+    store_address(at + kRowsBaseField, reinterpret_cast<std::uintptr_t>(a.rows[kFold ? 1 : 0][l]));
     //: the CTA's first side head's range words (`plan::carry_range_word`'s place of its first range): its ranges' index by a range's bytes, one
     //: widening multiply-add
-    store_address(at + kWordsBaseAt,
+    store_address(at + kWordsBaseField,
                   reinterpret_cast<std::uintptr_t>(ops::gather_wide(
                       a.workspace + (masked ? region : 0),
                       static_cast<std::uint32_t>(write_head(a, who) * group_of<kFold>(a) * ranges),
                       static_cast<std::uint32_t>(4 * a.layout.words))));
     ops::store_shared_u64(
-        at + kPlaceAt,
+        at + kPlaceField,
         static_cast<std::uint32_t>(shift | grid << 8 | bits << 16 | level_pick(p.first, l) << 24),
         static_cast<std::uint32_t>(4 * a.layout.words));
     const auto entry =
         static_cast<std::uint32_t>(kWordEntry * __popc(masked_levels & ((1u << l) - 1u)));
-    ops::store_shared_u32(at + kRankAt, masked ? entry : kNoWords);
+    ops::store_shared_u32(at + kRankField, masked ? entry : kNoWords);
     ops::store_shared_u64_if(words_table + entry + 16,
                              static_cast<std::uint32_t>(4 * ranges * a.layout.words),
                              static_cast<std::uint32_t>(4 * l * ops::kBallotLanes), masked);
@@ -142,8 +142,8 @@ __device__ __forceinline__ void level_tile(ops::SmemAddr table, ops::SmemAddr wo
   __syncwarp();
   if (l < kLevels) {
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
-    const uint2 rows = ops::load_shared_u64(at + kRowsBaseAt);
-    const uint4 words = ops::load_shared_u128(at + kWordsBaseAt);
+    const uint2 rows = ops::load_shared_u64(at + kRowsBaseField);
+    const uint4 words = ops::load_shared_u128(at + kWordsBaseField);
     const std::uint32_t shift = words.z & 0xFFu, grid = (words.z >> 8) & 0xFFu,
                         bits = (words.z >> 16) & 0xFFu, along = (1u << grid) - 1u;
     const std::uint32_t digit =
@@ -151,10 +151,11 @@ __device__ __forceinline__ void level_tile(ops::SmemAddr table, ops::SmemAddr wo
     const std::uint32_t then =
         (words.z >> 24) + (((static_cast<std::uint32_t>(next) >> shift) & along) << bits);
     const void* const base = address_of(words.x, words.y);
-    store_address(at, reinterpret_cast<std::uintptr_t>(ops::gather_ptr(
-                          address_of(rows.x, rows.y), digit_byte(bits < 2 ? digit & ~3u : digit))));
+    store_address(at + kTileField,
+                  reinterpret_cast<std::uintptr_t>(ops::gather_ptr(
+                      address_of(rows.x, rows.y), digit_byte(bits < 2 ? digit & ~3u : digit))));
     //: a masked level's this tile's and next tile's range words, at its entry of the words table
-    const std::uint32_t entry = ops::load_shared_u32(at + kRankAt);
+    const std::uint32_t entry = ops::load_shared_u32(at + kRankField);
     const auto now =
         reinterpret_cast<std::uintptr_t>(ops::gather_wide(base, digit >> bits, words.w));
     const auto later =
@@ -258,7 +259,7 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
 #pragma unroll 1
   for (int l = 0; l < a.levels; ++l) {
     const ops::SmemAddr d = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
-    const uint4 planes = ops::load_shared_u128(d), fact = ops::load_shared_u128(d + 16);
+    const uint4 planes = ops::load_shared_u128(d), fact = ops::load_shared_u128(d + kFactsField);
     const void* const bytes = address_of(planes.x, planes.y);
     const ops::SmemAddr into = to + (fact.y ^ turn);
     //: the tokens' lines of block 0 by their tile places and the level's skip
@@ -276,8 +277,8 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
       }
     }
     if constexpr (kFold) {
-      scale_copies<kTwo>(to + kStagedScalesAt + 4 * l, address_of(planes.z, planes.w), scale, lane,
-                         count);
+      scale_copies<kTwo>(to + kStagedScalesField + 4 * l, address_of(planes.z, planes.w), scale,
+                         lane, count);
     }
   }
 }
@@ -394,7 +395,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
 
   //: each warp preloads its next operands: a (tile, head)'s range words issued a head ahead, as the head before is listed and copied; `words` the
   //: half of the warp's word buffer the head being listed reads, the other the next head's
-  const ops::SmemAddr words_table = buffer + kWordsTableAt;
+  const ops::SmemAddr words_table = buffer + kWordsTableField;
   level_tile(table, words_table, first_tile(), first_tile(), lane);
   ops::SmemAddr words = buffer;
   issue_words<kFold>(words_table, 0, 0,
@@ -514,11 +515,11 @@ __device__ __forceinline__ void supply_role(const ce::CarryArgs& a, const ce::Wh
     const FoldShare share = fold_share(p.fold, warp);
     if (share.ring != warp) return;
     level_facts<true>(a, who, p, p.fold, levels_of<F>(t, warp),
-                      words_of<F>(t, warp) + kWordsTableAt);
+                      words_of<F>(t, warp) + kWordsTableField);
     supply_ring<F, kSlots, true>(a, who, p.fold.tiles, warp, share.shared, t);
   } else if (warp == kReadRole) {
     level_facts<false>(a, who, p, p.read, levels_of<F>(t, kReadRole),
-                       words_of<F>(t, kReadRole) + kWordsTableAt);
+                       words_of<F>(t, kReadRole) + kWordsTableField);
     supply_ring<F, kSlots, false>(a, who, p.read.tiles, kReadRole, false, t);
   }
 }
