@@ -68,6 +68,12 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
       [](warpline::host::Record& rec, const std::string& kernel) {
+        //: decode's visit regions, the sites of `decode_kernel.cuh`'s `Phase` (kPhaseStage, kPhaseWalk, kPhaseFold)
+        if (kernel == "decode_step_kernel") {
+          rec.name(0, "prologue");
+          rec.name(1, "walk");
+          rec.name(2, "finish");
+        }
         if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
       },
       [](const std::string& kernel, int64_t warp) {

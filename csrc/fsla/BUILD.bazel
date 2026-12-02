@@ -6,7 +6,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
-load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY")
+load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
 
 package(default_visibility = ["//visibility:public"])
@@ -260,6 +260,7 @@ arm_family(
     includer = "csrc/fsla/src/decode/decode.cu",
     kernel = DECODE_KERNEL,
     key = DECODE_KEY,
+    stamped_declarations = DECODE_STAMPED_DECLARATIONS,
 )
 
 cc_library(

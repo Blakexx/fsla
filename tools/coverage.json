@@ -108,10 +108,10 @@
    "oracle": "tests/oracle/test_decode_vs_oracle.py",
    "sanitizer": "decode",
    "budget": {
-    "owed": "no tools/budgets/decode.json: the step's budget lines by class are docs/specs/kernels/decode.md, read against its SASS there (#sass-read), not a gated file"
+    "owed": "no tools/budgets/decode.json: its components' instruction counts by class are read from the built kernel through the region ledger (tools/region_ledger.py on an ncu SourceCounters dump of one launch), owed to an H100; docs/specs/kernels/decode.md holds no budget lines"
    },
    "phases": {
-    "owed": "books no library phase ledger: each visit's prologue, walk and finish are owed as stamps of its stamped variant, read by its perf-cell row's stamped run"
+    "owed": "books no library phase ledger: each visit's prologue, walk and finish are stamped in its stamped variant (decode.cu's `VisitStamps`, the first 16 visits a warp), read by its perf-cell row's stamped run, owed to an H100"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
