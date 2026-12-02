@@ -60,6 +60,7 @@ def test_the_row_grains_are_levels_h_s():
     assert _constant("common/plan/levels.h", "kRowTileTokens") == quant.TILE_TOKENS
     assert _constant("common/plan/levels.h", "kRowBlockDigits") == quant.BLOCK_DIGITS
     assert _constant("common/plan/levels.h", "kRowBlockBytes") == quant.TILE_TOKENS * quant.BLOCK_DIGITS
+    assert _constant("common/plan/levels.h", "kRowTop") == quant.AMP_LEVELS
 
 
 def test_the_call_refuses_an_activation_the_kernel_does_not_solve_by_name():
