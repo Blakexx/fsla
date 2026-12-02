@@ -141,7 +141,7 @@ def test_a_variants_tasks_ask_the_provider_for_the_variants_binary(monkeypatch):
 
 def make_pieces(tmp_path, variants: list[str], host: str = "box-a", marker: str = "1", card: str = "NVIDIA H100 80GB HBM3"):
     """The pieces of a row as their device actions write them: each build's profiled piece (`profiled/` and `piece.json`), and
-    the timed piece (`plain.times.json`, `stamped/`, a directory a build where there are variants), and the static manifests."""
+    the timed piece (`plain.times.json`, `stamped/`, a directory a build with variants), and the static manifests."""
     pieces = {}
     devices = [{"name": card, "driver": "580", "sm_clock_mhz": 1980}]
     box = {"host": host, "devices": devices, "date": "2026-12-02T10:00:00+00:00"}
@@ -298,7 +298,11 @@ def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_s
     assert json.loads((shipped / perf_run.LAUNCHES).read_text()) == [["kern", 0], ["kern", 1]]
     timed = []
     monkeypatch.setattr(perf_run, "_timed", lambda me, arm, cell, outs, reps, rounds, libraries: ran_timed(outs, reps, rounds))
-    monkeypatch.setattr(perf_run, "_stamped", lambda me, arm, cell, out, reps, found, build, lib: ran_stamped(out, found, build, lib))
+    monkeypatch.setattr(
+        perf_run,
+        "_stamped",
+        lambda me, arm, cell, out, reps, found, build, lib: ran_stamped(out, found, build, lib),
+    )
 
     def ran_timed(outs, reps, rounds):
         timed.append((sorted(map(str, outs)), reps, rounds))
