@@ -164,6 +164,87 @@ class AssertedRaces:
 #: the arrival count: the decode visit folds its warps behind a barrier.
 ASSERTED: dict[tuple[str, str], AssertedRaces] = {}
 
+#: THE REPORT, READ WHOLE. compute-sanitizer prints one RECORD a finding -- a header line after `========= `, then its indented
+#: detail and host backtrace -- and ends `ERROR SUMMARY: N errors`. A record is one of two CLASSES, never merged:
+#:   - an API-CALL error: the program (torch's startup probes, a runtime's feature queries, an entry-point lookup) hit an
+#:     error return from a CUDA runtime or driver call, named by its error and its call: `Program hit cudaErrorX (error N) due
+#:     to "..." on CUDA API call to cudaFoo.` (or `CUDA Driver API call`), or a `CUDA API Error:` diagnostic that rides
+#:     with one. It touches no memory a kernel reads or writes.
+#:   - everything else: a KERNEL error (an invalid or misaligned access, a barrier misuse, an uninitialized read, a race): the
+#:     lane's finding, REFUSED whatever else the report holds.
+_API_ERROR = re.compile(r'^Program hit (\S+) \(error (\d+)\) due to "(.*)" on CUDA (?:Driver )?API call to (\w+)\.?$')
+_API_DIAGNOSTIC = re.compile(r"^CUDA API Error: (.*)$")
+_RECORD_HEAD = re.compile(r"^=========\s(\S.*)$")
+#: the report's own framing lines, never findings
+_FRAMING = re.compile(
+    r"^(COMPUTE-SANITIZER|ERROR SUMMARY|RACECHECK SUMMARY|LEAK SUMMARY|Target application returned an error)")
+_ERROR_SUMMARY = re.compile(r"ERROR SUMMARY: (\d+) errors?")
+
+
+@dataclass(frozen=True)
+class Record:
+    """One finding of the report: its header line, its class (`api` or `kernel`), and an API error's error name and call."""
+
+    header: str
+    kind: str
+    error: str = ""
+    call: str = ""
+
+
+#: THE ALLOWED API-CALL ERRORS: (error name, call) -> the reason it is not a finding
+#: (docs/guides/testing.md#the-sanitizer-lane).
+#: An API error is DECIDED BY THIS RULE, never silently: one named here passes and is printed with its reason; one not named
+#: FAILS the pair, printed by name, until a reason is written here. Empty until a measured run names the probes: the lane's
+#: first GPU run lists them (the producer's and the decode step's memcheck report three each), and each is admitted by an entry
+#: whose reason says which probe returns it and why its result is handled (a feature query that falls back), or is fixed.
+ALLOWED_API_ERRORS: dict[tuple[str, str], str] = {}
+
+
+def parse_report(out: str) -> list[Record]:
+    """The report's records, in order: a header line (`========= <text>`, the text not indented), the framing apart."""
+    records = []
+    for line in out.splitlines():
+        m = _RECORD_HEAD.match(line)
+        if not m or _FRAMING.match(m.group(1)):
+            continue
+        text = m.group(1).rstrip()
+        api = _API_ERROR.match(text)
+        if api:
+            records.append(Record(text, "api", error=api.group(1), call=api.group(4)))
+        elif _API_DIAGNOSTIC.match(text):
+            records.append(Record(text, "api", error="CUDA API Error", call=_API_DIAGNOSTIC.match(text).group(1)))
+        else:
+            records.append(Record(text, "kernel"))
+    return records
+
+
+def judge(out: str) -> tuple[bool, str]:
+    """Pass or fail a wrapped run's report, and say why in the lane's output: the whole report on a failure.
+
+    Refuses a kernel error; names each API-call error and decides it by `ALLOWED_API_ERRORS`; refuses a report whose
+    `ERROR SUMMARY` counts findings this parse did not read (a format it does not know is never a pass)."""
+    records = parse_report(out)
+    counted = _ERROR_SUMMARY.search(out)
+    kernel = [r for r in records if r.kind == "kernel"]
+    api = [r for r in records if r.kind == "api"]
+    refused = [r for r in api if (r.error, r.call) not in ALLOWED_API_ERRORS]
+    lines = []
+    if counted and int(counted.group(1)) != len(records):
+        lines.append(f"UNPARSED: ERROR SUMMARY counts {counted.group(1)} errors, {len(records)} records read -- the "
+                     "report has a form this lane does not know")
+    if kernel:
+        lines.append(f"{len(kernel)} KERNEL error(s), refused:")
+        lines += [f"  kernel: {r.header}" for r in kernel]
+    if refused:
+        lines.append(f"{len(refused)} API-call error(s) not in ALLOWED_API_ERRORS (tools/sanitize_oracle.py), refused:")
+        lines += [f"  api: {r.error} on {r.call}: {r.header}" for r in refused]
+    if lines:
+        return False, "\n".join(lines) + "\n--- the whole report ---\n" + out
+    if api:
+        return True, "\n".join(f"  api allowed: {r.error} on {r.call} -- {ALLOWED_API_ERRORS[(r.error, r.call)]}" for r in api)
+    return True, ""
+
+
 #: the kernel's demangled name contains spaces, so the name group is GREEDY and the
 #: file:line is anchored on the LAST " in <path>:<line>" of the record line.
 _RACE_WRITE = re.compile(r"Race reported between (\w+) access at (.+) in (\S+):(\d+)")
@@ -252,8 +333,10 @@ def run_one(sanitizer: str, python: str, family: str, tool: str, timeout: int) -
         return passed, ("DECLARED EXCEPTION -- " + note + "\n  proof: " + decl.proof
                         + "\n  exit:  " + decl.exit_condition) if passed else (
                         "DECLARED EXCEPTION DOES NOT COVER THIS RUN -- " + note)
-    tail = "\n".join(stdout.splitlines()[-30:] + stderr.splitlines()[-30:])
-    return ok, tail
+    #: THE WHOLE REPORT, read and classified (`judge`), never its tail: a failing wrapped test fails the pair first
+    if re.search(r"\b[1-9]\d* (failed|error)", out) or not ok and not _ERROR_SUMMARY.search(out):
+        return False, "the wrapped test did not pass:\n" + "\n".join(out.splitlines()[-40:])
+    return judge(out)
 
 
 def run_absent(python: str, family: str, tool: str, timeout: int) -> tuple[bool, str]:
@@ -332,7 +415,7 @@ def main() -> int:
             declared = (family, tool) in ASSERTED
             status = ("DECLARED" if declared else "CLEAN") if ok else "FAIL"
             print(f"{status} {family}/{tool}")
-            if not ok or declared:
+            if tail:
                 print(tail)
             if not ok:
                 failures.append((family, tool))

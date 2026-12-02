@@ -183,8 +183,10 @@ def test_this_device_is_tabulated_and_the_gate_admits_it():
     registry.device_arch(*torch.cuda.get_device_capability())
     L, width = 32, 16
     routing = Routing(topology=(width,), write=(softmax(),), read=((softmax(),),), gain=False)
+    #: `route_W`'s columns a write head are the routing's own (every level's write and read slots, then the gain's)
     weights = ProducerWeights(
-        route_W=torch.randn(1, width, 16, device="cuda", dtype=torch.bfloat16), route_bias=None,
+        route_W=torch.randn(1, routing.columns(), 16, device="cuda", dtype=torch.bfloat16),
+        route_bias=None,
         gain_bias=torch.zeros(1, 0, device="cuda"), v_W=torch.zeros(64, 16, device="cuda", dtype=torch.bfloat16))
     routes, _values, _masks, _density = produce_prefill(torch.randn(1, L, 16, device="cuda", dtype=torch.bfloat16), routing, weights)
     torch.cuda.synchronize()

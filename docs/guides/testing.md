@@ -382,6 +382,19 @@ gets disabled — with `--error-exitcode=1`, an explicit skip-list whose entries
 reason, and an `ASSERTED` table for an adjudicated idiom that still runs and passes only if every record is that idiom.
 Both are empty, which is the standard.
 
+**It reads the whole report and classifies each record.** compute-sanitizer prints one record a finding and an
+`ERROR SUMMARY: N errors`; a passing test can still carry errors, and the lane keeps the whole report, never its tail.
+A record is one of two classes. A **kernel error** (an invalid or misaligned access, a barrier misuse, an uninitialized
+read, a race) is refused, whatever else the report holds. A **CUDA API-call error** (`Program hit <error> (error N) due
+to "..." on CUDA [Driver] API call to <call>`, and the `CUDA API Error:` diagnostics that ride with one: a probe's error
+return from torch's startup, a runtime's feature query, an entry-point lookup) touches no memory a kernel reads or writes,
+and is **decided by rule, never silently**: `ALLOWED_API_ERRORS` in `tools/sanitize_oracle.py` is the allow-list, each
+entry one (error name, call) pair with the reason it is not a finding (which probe returns it, and why its result is
+handled). An allowed error passes and is printed with its reason; one not on the list fails its pair, printed by name with
+the whole report, until a reason is written or the call is fixed. A report whose `ERROR SUMMARY` counts records the lane
+did not parse is refused as unparsed. The list is empty until a measured run names the producer's and the decode step's
+three errors each (T288).
+
 **RACECHECK IS DEFERRED for every kernel** (Blake, 2026-10-01). The lane runs synccheck and initcheck by default;
 racecheck runs only by an explicit `--tool racecheck`, and nothing waits on it: it does not finish on the mbarrier
 pipelines (polls tracked inside one barrier interval), it reports false hazards on a fence standing in for a barrier,
