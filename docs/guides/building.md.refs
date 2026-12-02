@@ -23,7 +23,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/wheels.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/build/stable-abi.md"}
-{"pinned_at": "bb82865871ef", "reviewed": true, "sha256": "fc547857674fdccf", "target": "docs/specs/kernels/decode.md#the-launch"}
+{"pinned_at": "ddadd91ed5dc", "reviewed": true, "sha256": "1c05f21ce6985f36", "target": "docs/specs/kernels/decode.md#the-launch"}
 {"pinned_at": "bb82865871ef", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/contract.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}

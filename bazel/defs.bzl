@@ -9,7 +9,7 @@ families (`arms.bzl`), the floor (`floor.bzl`) and the perf-cell row (`perf_run.
 
 load("//bazel/private:committed.bzl", _committed_file = "committed_file", _lock_update = "lock_update")
 load("//bazel/private:common.bzl", _warpline_root = "warpline_root")
-load("//bazel/private:contract.bzl", _full_contract_test = "full_contract_test", _measurement_switch_test = "measurement_switch_test", _stamped_library = "stamped_library", _with_contract = "with_contract")
+load("//bazel/private:contract.bzl", _full_contract_test = "full_contract_test", _measurement_switch_test = "measurement_switch_test", _stamped_library = "stamped_library", _variant_library = "variant_library", _VARIANT_SWITCHES = "VARIANT_SWITCHES", _with_contract = "with_contract")
 load("//bazel/private:dev.bzl", _checker_run = "checker_run", _dev_run = "dev_run")
 load("//bazel/private:extension.bzl", _fsla_extension = "fsla_extension")
 load(
@@ -83,6 +83,8 @@ full_contract_test = _full_contract_test
 measurement_switch_test = _measurement_switch_test
 with_contract = _with_contract
 stamped_library = _stamped_library
+variant_library = _variant_library
+VARIANT_SWITCHES = _VARIANT_SWITCHES
 
 checkout_test = _checkout_test
 device_lane = _device_lane
