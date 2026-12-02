@@ -57,27 +57,6 @@ FSLA_CARRY_FN constexpr std::int64_t carry_plan_writers(int sms, std::int64_t it
   return (items + most - 1) / most;
 }
 
-//: THE LAUNCH'S STAMPED PHASES, a warpline site each (docs/specs/measurement/stamps.md): the search's in its order, then a writer's; a warp's phase begins
-//: at its site's stamp and ends at its next. The names are the record's (`phase.<name>`), and each CTA's role its own (`carry_plan_role`)
-enum CarryPlanSite : std::uint32_t {
-  kSiteCell = 1,
-  kSiteKeys,
-  kSiteChunks,
-  kSiteEntries,
-  kSiteBoxes,
-  kSiteLeast,
-  kSiteStage,
-  kSiteWait,
-  kSiteWrite,
-  kCarryPlanSites
-};
-
-inline constexpr const char* kCarryPlanSiteNames[kCarryPlanSites] = {
-    "", "cell", "keys", "chunks", "entries", "boxes", "least", "stage", "wait", "write"};
-
-//: A CTA'S ROLE in the launch's record: CTA 0 the search, every other a writer
-inline const char* carry_plan_role(std::int64_t cta) { return cta == 0 ? "search" : "writers"; }
-
 //: FIXED by the range words' readers: a region starts on a 128-byte line
 inline constexpr int kPlanLine = 128;
 inline constexpr int kPlanHeadBytes = 2 * kPlanLine;

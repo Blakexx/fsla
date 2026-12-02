@@ -22,9 +22,26 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
-//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4;
+//: FIXED by the stamps, no card's fact: the visits a warp's row records, each the visit's three stamps (its prologue, walk and finish
+//: beginning, one entry each); a CTA's later visits (the queue's) are counted past the row and not stored
+inline constexpr std::uint32_t kStampVisits = 16;
+//: and the entries a warp's row holds beyond warpline's head: the launch's two marks (two entries each) and the visits' stamps
+//: (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + 3 * kStampVisits;
+
+#if FSLA_STAMPED
+//: THE VISIT'S STAMPS: the step's tracer in the stamped variant, a stamp where the prologue, the walk and the finish begin (a
+//: region's `kPhaseBegin`, its site the part's `Phase`); the prologue's lists and terms and the finish's join and outputs stamp nothing
+template <std::uint32_t Cap>
+struct VisitStamps {
+  warpline::Cursor<Cap>& stamps;
+
+  __device__ __forceinline__ void phase(int part) const {
+    if (part == kPhaseStage || part == kPhaseWalk || part == kPhaseFold)
+      stamps.stamp(warpline::id(warpline::kPhaseBegin, static_cast<std::uint32_t>(part)));
+  }
+};
+#endif
 
 //: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/specs/kernels/decode.md
 template <class Bt, int D_V, int LEVELS, int GROUP>
@@ -36,7 +53,11 @@ __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_ste
 #endif
   const Step<Bt, D_V, LEVELS, GROUP> step(p, static_cast<int>(threadIdx.x),
                                           static_cast<int>(blockIdx.x));
+#if FSLA_STAMPED
+  step.run(VisitStamps<kStampCap>{stamps});
+#else
   step.run(NoPhases{});
+#endif
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
   stamps.close();

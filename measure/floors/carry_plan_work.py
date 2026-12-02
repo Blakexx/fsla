@@ -5,7 +5,7 @@ work-function.md): a carry cell's facts to the launch's bytes, computed by the s
 the cell (`plan_tool --carry-carve`, measure/floors/carry_work.py's call) for the plan's tiles and its lattice, and the
 workspace's layout (`plan_tool --carry-plan`, csrc/fsla/src/common/plan/carry_plan.h) for the writers' items.
 
-THE PHASES are the stamped ones (plan/carry_plan.h's `CarryPlanSite`, each CTA's role its record's):
+THE PHASES are the stamped ones (carry_plan_stamps.cuh's sites, each CTA's role its record's):
 - `search/phase.cell` .. `phase.least`, CTA 0: the cell (the density's rows read), the keys, the chunks and their joins, the
   entries (its table in shared memory, an entry a priced item of either side: `kCarryEntry` doubles, the five streams, the
   share, the binomial, written once), the boxes' solves, the least and the record written;

@@ -11,6 +11,7 @@
 #include "common/atoms/memory.cuh"
 #include "common/smem_layout.cuh"
 #include "common/stamp_rows.cuh"
+#include "carry_plan/carry_plan_stamps.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 
@@ -397,7 +398,7 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
 
 //: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries each) and a stamp a
 //: phase, at most the search's six (a writer stamps three); the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + (kSiteLeast - kSiteCell + 1);
+inline constexpr std::uint32_t kStampCap = 4 + sites::kSearchPhases;
 
 //: A WARP'S STAMPS: warpline's cursor over its row in the stamped variant; in the shipped build a cursor that stamps nothing, so a phase's
 //: `stamps.stamp(...)` is the one text in both
@@ -410,8 +411,8 @@ using Stamps = warpline::Cursor<kStampCap>;
 using Stamps = Unstamped;
 #endif
 
-//: A PHASE'S BEGINNING on the warp's row (`CarryPlanSite`)
-__device__ inline void phase(Stamps& stamps, CarryPlanSite site) {
+//: A PHASE'S BEGINNING on the warp's row (carry_plan_stamps.cuh's sites)
+__device__ inline void phase(Stamps& stamps, sites::Site site) {
   stamps.stamp(warpline::id(warpline::kPhaseBegin, site));
 }
 
@@ -482,7 +483,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const CarryForm& form = a.form;
   const CarryCodes& codes = a.codes;
   const Layout s = layout_of(Smem::template get<Table>(), z);
-  phase(stamps, kSiteCell);
+  phase(stamps, sites::kCell);
   if (warp == 0) {
     *densities = carry_plan_densities(LEVELS, a.rows_masked, density, a.read_heads);
     store_if(&s.chunk_w[z.room], 0.0, lane == 0);
@@ -506,7 +507,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   __syncthreads();
 
   //: THE KEYS, and the boxes
-  phase(stamps, kSiteKeys);
+  phase(stamps, sites::kKeys);
   int claimed[3];
   keys_of(cell, form, codes, rates, z, s, sums, claimed, tid);
   __syncthreads();
@@ -514,7 +515,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
 
   //: THE CHUNKS AND THE JOINS, a batch of keys at a time: from the first key not yet joined, the most keys whose chunks fit the room (one batch where they
   //: all do: the design's cells), found by the same search in every thread
-  phase(stamps, kSiteChunks);
+  phase(stamps, sites::kChunks);
   const int top_step = 31 - __clz(keyed | 1);
   int k0 = 0;
 #pragma unroll 1
@@ -531,13 +532,13 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 
   //: THE ENTRIES
-  phase(stamps, kSiteEntries);
+  phase(stamps, sites::kEntries);
   entries_of<kCarryFold>(cell, form, codes, rates, z, s, tid);
   entries_of<kCarryRead>(cell, form, codes, rates, z, s, tid);
   __syncthreads();
 
   //: THE BOXES: a warp a box -- its free tiles (the readout's prefixes tested a lane each), then its grows over its lattices until its solve ends
-  phase(stamps, kSiteBoxes);
+  phase(stamps, sites::kBoxes);
   const CarryTable table{s.rows, z.codes};
   double* b = s.node_b + warp * kSlots * 32;
   int* next = s.node_next + warp * kSlots * 32;
@@ -583,7 +584,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   __syncthreads();
 
   //: THE LEAST: one warp over the boxes, the least cycles and on a tie the lower code
-  phase(stamps, kSiteLeast);
+  phase(stamps, sites::kLeast);
   if (__any_sync(kFull, tid < 32)) {
     double best = 0.0;
     int best_code = -1, best_slot = -1;
@@ -865,7 +866,7 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
   auto* const ready = reinterpret_cast<std::uint32_t*>(workspace + kPlanReadyAt);
   auto* const done = reinterpret_cast<std::uint32_t*>(workspace + kPlanDoneAt);
   Walk k = walk_first(a, w);
-  phase(stamps, kSiteStage);
+  phase(stamps, sites::kStage);
   if (tid == 0) {
 #pragma unroll 1
     for (Walk p = k; p.live; p = walk_on(a, p)) {
@@ -889,12 +890,12 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
   }
 
   //: THE FLAG: one thread spins on the acquire, the CTA's barrier hands it on; then the plan's tiles, once
-  phase(stamps, kSiteWait);
+  phase(stamps, sites::kWait);
   if (tid == 0) {
     while (ops::flag_acquire(ready) == 0u) __nanosleep(64);
   }
   __syncthreads();
-  phase(stamps, kSiteWrite);
+  phase(stamps, sites::kWrite);
   const auto* const plan = reinterpret_cast<const CarryPlan*>(workspace);
   int tile[kPlanSides][kCarryMaxLevels];
 #pragma unroll

@@ -13,8 +13,8 @@ applies-to:
    fp32 scale. A side's shared scale is the product of its levels' scales, stored factored: each written by the job that
    quantizes its level and multiplied by the reader as it loads them. The factory refuses an entry its form does not hold
    (negative or non-finite) with one host read a call.
-2. THE VALUES ARE RAW BF16, `v_proj`'s output as it is: no scale a token and no normalization. The values are no block.
-3. The op is defined on the blocks' products alone, the same for every consumer and the oracle. FSLA IS NORMALIZED
+2. <a id="values"></a>THE VALUES ARE RAW BF16, `v_proj`'s output as it is: no scale a token and no normalization. The values are no block.
+3. The op is defined on the blocks' products alone, the same for every consumer and the oracle. <a id="simplex"></a>FSLA IS NORMALIZED
    ATTENTION ONLY: every activation declares, beside whether it makes exact zeros, whether it is a SIMPLEX, and the read
    side refuses one that is not, so a read row's true values sum to one and a readout is a weighted average of state
    entries. No write level need sum to 1, and the format says nothing about it.

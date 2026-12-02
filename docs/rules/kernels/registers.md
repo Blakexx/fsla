@@ -13,3 +13,11 @@ A static_for nest over m-tiles x n-tiles x k-steps, its body count stated as a f
 ## Bad
 
 A loop indexing a register array by a run-time level; a nest unrolled per leaf.
+
+## Under pressure
+
+A role over its register budget is fitted first by reordering its loops and by uniform switches, then by registers saved
+from its other phases, and only then by moving state to shared memory.
+
+Blake (2026-11-25): "If we hit register issues we should first try loop re ordering, uniform switches, etc and then try
+seeing if we can save registers from other phases, before going to smem".

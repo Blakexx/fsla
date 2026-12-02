@@ -14,10 +14,10 @@ past `T` are zero. The masks are validated for shape, dtype and device, never fo
 
 The prefill's published math is over the rows and the values. A mask bit of 0 is the caller's guarantee that the entry's
 row is zero (if it is not, the result may be wrong); a bit of 1 guarantees nothing. How the kernels use the bits is not
-exposed: the masks are a suggestion the kernels may take. Decode takes no mask: its step ballots the digits it loads.
+exposed: <a id="suggestion"></a>the masks are a suggestion the kernels may take. Decode takes no mask: its step ballots the digits it loads.
 
-The producer emits the prefill's masks, its bit saying the quantized u8 digit is nonzero (balloted in the epilogue that
-writes it). A (head, level) whose declared activation cannot make exact zeros has no mask (absent, dense) and the density
+<a id="mask-bit"></a>The producer emits the prefill's masks, its bit saying the quantized u8 digit is nonzero (balloted in the epilogue that
+writes it). <a id="no-mask-dense"></a>A (head, level) whose declared activation cannot make exact zeros has no mask (absent, dense) and the density
 byte 255, from the declaration and never from the data; one that can make zeros always gets its mask. The helpers
 `fsla.masks_and_density(routes)` and `fsla.density_of_masks(routes, masks)` build them on the operands' device with no
 host read.

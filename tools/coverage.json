@@ -35,9 +35,7 @@
    "oracle": "tests/unit/test_carry_plan.py",
    "sanitizer": "carry_plan",
    "budget": "tools/budgets/carry_plan.json",
-   "phases": {
-    "owed": "its phases are stamped in the stamped variant (the search's cell, keys, chunks, entries, boxes and least; a writer's stage, wait and write: plan/carry_plan.h's CarryPlanSite, a CTA's role its record's), and no test or tool reads them until its perf-cell row's sample is stored"
-   },
+   "phases": "tests/unit/test_carry_plan_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
    "runs": "//measure/floors:carry_plan.perf_run",
@@ -104,10 +102,10 @@
    "oracle": "tests/oracle/test_decode_vs_oracle.py",
    "sanitizer": "decode",
    "budget": {
-    "owed": "no tools/budgets/decode.json: the step's budget lines by class are docs/specs/kernels/decode.md, read against its SASS there (#sass-read), not a gated file"
+    "owed": "no tools/budgets/decode.json: its components' instruction counts by class are read from the built kernel through the region ledger (tools/region_ledger.py on an ncu SourceCounters dump of one launch), owed to an H100; docs/specs/kernels/decode.md holds no budget lines"
    },
    "phases": {
-    "owed": "books no library phase ledger: each visit's prologue, walk and finish are owed as stamps of its stamped variant, read by its perf-cell row's stamped run"
+    "owed": "books no library phase ledger: each visit's prologue, walk and finish are stamped in its stamped variant (decode.cu's `VisitStamps`, the first 16 visits a warp), read by its perf-cell row's stamped run, owed to an H100"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
@@ -122,9 +120,7 @@
   "produce_kernel": {
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
-   "phases": {
-    "owed": "the library kernel books no phase ledger: its phases (each warp's window and steps, solve and epilogue) are owed as stamps of its stamped variant, read by its perf-cell row's stamped run; the library's NoTrace keeps none"
-   },
+   "phases": "tests/unit/test_produce_stamps.py::test_the_stamped_kernel_stamps_each_phase_behind_the_switch",
    "sanitizer": {
     "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of the producer's launch owed to an H100"
    },

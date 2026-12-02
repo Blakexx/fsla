@@ -184,7 +184,8 @@ enum Site : int {
   kSiteSolve,
   kSiteEpilogue,
   kSiteTicket,
-  kSiteExit
+  kSiteExit,
+  kSiteLoad
 };
 
 //: a ring barrier's number, as its tracer names it: a stage's FULL `slot`, its EMPTY `kMaxStages + slot`
@@ -284,6 +285,8 @@ __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::Sm
                                           ops::SmemAddr full, ops::SmemAddr empty, int lane,
                                           Tr& tr) {
   if (lane != 0) return;
+  tr.phase(kSiteLoad);
+
   int i = 0;
 #pragma unroll 1
   for (int j = 0; j < p.jobs; ++j) {
@@ -703,7 +706,6 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
     float scale[2] = {0.0f, 0.0f}, gain[2] = {1.0f, 1.0f}, z = 0.0f;
     run_job<STAGES, LO>(p, job, s, i, ring, full, empty, group, mine,
                         bias_rows + (j & 1) * kGroupThreads, live, scale, z, tr);
-    tr.phase(kSiteEpilogue);
     //: after the solve, its working set holding the lane's one part (the job's kind read again, not held)
     if (!s.none && ops::lane_ballot(carries_gain(p, job)) != 0u) {
       form_gain(p, s, mine, z, gain);

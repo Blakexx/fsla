@@ -2,3 +2,4 @@
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/produce/produce.cu"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/precision/lo-plane.md"}
 {"pinned_at": "dd3ebbcb3668", "reviewed": true, "sha256": "b579b1f90bfccae7", "target": "fsla/ops/produce.py::produce_prefill"}
+{"pinned_at": "59c478b38ec6", "reviewed": true, "sha256": "", "target": "measure/floors/produce_work.py"}

@@ -13,10 +13,10 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/private"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc"}
-{"pinned_at": "215d9e1dfa23", "reviewed": true, "sha256": "ae33ac1c7614f639", "target": "docs/guides/build-graph.md#arms"}
+{"pinned_at": "0317c2668810", "reviewed": true, "sha256": "ae33ac1c7614f639", "target": "docs/guides/build-graph.md#arms"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "95b1b5a882b04edb", "target": "docs/guides/build-graph.md#census"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "0a017cc5d4609a5b", "target": "docs/guides/build-graph.md#checks"}
-{"pinned_at": "215d9e1dfa23", "reviewed": true, "sha256": "6fc66832885ce284", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "0317c2668810", "reviewed": true, "sha256": "6fc66832885ce284", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9e232e881a51d81c", "target": "docs/guides/build-graph.md#declarations"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3db6238cce2f6f69", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "e4d473b2d4014339", "target": "docs/guides/build-graph.md#gates"}
@@ -31,7 +31,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/guides/setup.md#the-devices"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c8f94f037281fe32", "target": "docs/guides/testing.md#running-it"}
-{"pinned_at": "215d9e1dfa23", "reviewed": true, "sha256": "8a4258be3f866a0d", "target": "docs/guides/testing.md#the-sanitizer-lane"}
+{"pinned_at": "0317c2668810", "reviewed": true, "sha256": "c15d3ec216c5392d", "target": "docs/guides/testing.md#the-sanitizer-lane"}
 {"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "91bfc2d37405fb8b", "target": "docs/guides/tools/lint.md#compile-commands"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "45713d1eeb8a8894", "target": "docs/guides/tools/lint.md#unit-lints"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/descriptors.md"}

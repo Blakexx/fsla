@@ -16,7 +16,24 @@ readers want (the rows tile-major, the scales head-major, the values token-major
 With a gradient on it also writes the lo plane ([lo plane](../precision/lo-plane.md)). The torch composition behind the
 same call (`fsla.ops.produce.produce_prefill`, `produce_decode`) is the fp64 reference.
 
+<a id="solve-method"></a>THE SOLVE'S METHOD is a free axis -- Newton, Halley, bisection, a sorted or bracketed hybrid, packed
+half precision -- chosen by measured speed and held to the producer's accuracy against the fp64 oracle; it has its own
+floor, its instruction count from the design over the issue rate. <a id="decode-grid"></a>At decode's small write-head counts
+the producer's grid underfills the card, and that is accepted; a split of its reduction is opened only by a decode
+measurement showing the producer binding the step.
+
+## Owed
+
+- THE SOLVE'S REAL PASS COUNT. The producer's floor (`measure/floors/produce_work.py`) prices the solve's issue from a stated pass count,
+  the cap `kCap` of `solve.cuh` (16 passes an entmax job), not from the passes its data takes. Compute the count the launch
+  takes (the jump's passes a row, from the logits' distribution, or read from a stamped run's solve phase) and state it in the
+  work function in place of the cap; until then its issue stream is the most the solve can take, and the other width classes and
+  entmax 2 are priced from the 256-wide class's entmax 1.5 SASS.
+
 ## Why
 
 Blake (2026-11-27): one fused forward for inference and training; (2026-11-13) the order of a plane's bytes follows its
 readers' measured access.
+
+Blake (2026-11-28): "i dont really care about the method as long as its fast and relatively precise"; (2026-11-27) the decode
+producer's underfilled grid, accepted.

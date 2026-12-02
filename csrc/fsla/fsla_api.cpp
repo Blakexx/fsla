@@ -20,13 +20,14 @@
 #include "common/select.cuh"
 #include "common/torch_seam.cuh"
 #include "common/stamp_rows.cuh"
-#include "plan/carry_plan.h"
 #include "plan/prefill_launch.h"
 #include "src/carry/carry.cuh"
 #include "src/carry_plan/carry_plan.cuh"
+#include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
 #include "src/produce/produce_api.cuh"
+#include "src/produce/produce_stamps.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -67,14 +68,20 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
-      //: the planning launch's phases named and its CTAs' roles (plan/carry_plan.h); every other kernel stamps its edges alone
       [](warpline::host::Record& rec, const std::string& kernel) {
-        if (kernel != "carry_plan_kernel") return;
-        for (std::uint32_t site = fsla::plan::kSiteCell; site < fsla::plan::kCarryPlanSites; ++site)
-          rec.name(site, fsla::plan::kCarryPlanSiteNames[site]);
+        //: decode's visit regions, the sites of `decode_kernel.cuh`'s `Phase` (kPhaseStage, kPhaseWalk, kPhaseFold)
+        if (kernel == "decode_step_kernel") {
+          rec.name(0, "prologue");
+          rec.name(1, "walk");
+          rec.name(2, "finish");
+        }
+        if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
+        if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
       },
-      [](const std::string& kernel, int64_t cta) -> std::string {
-        return kernel == "carry_plan_kernel" ? fsla::plan::carry_plan_role(cta) : "warp";
+      [](const std::string& kernel, int64_t cta, int64_t warp) {
+        if (kernel == "produce_kernel") return fsla::produce::sites::role_of(warp);
+        if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
+        return std::string("warp");
       });
 }
 #endif

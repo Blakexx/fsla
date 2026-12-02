@@ -7,7 +7,7 @@ applies-to:
 ---
 ## What
 
-A PRODUCT is a card (its file in warpline's hardware facts, found by its device name). It runs its architecture's BUILD
+<a id="products-and-families"></a>A PRODUCT is a card (its file in warpline's hardware facts, found by its device name). It runs its architecture's BUILD
 (`Build{cc}`), and a build belongs to a FAMILY declared on the architecture's device part, never derived from capability
 flags; `hopper` (sm_90) is the one built.
 
@@ -20,7 +20,7 @@ flags; `hopper` (sm_90) is the one built.
 
 The capability rows hold only what is read. Each kernel has ONE ENTRY: it finds the device's card from its tensors'
 device (admitted once a process), branches once to the card's build at compile time and launches the family's schedule;
-the caller passes no fact. Kernels that must agree on a fact share its code: the planning launch, the carry and the intra
+the caller passes no fact. <a id="shared-facts"></a>Kernels that must agree on a fact share its code: the planning launch, the carry and the intra
 read the window as one constant of the generated hardware header.
 
 ## Why

@@ -12,7 +12,7 @@ Beside each digit `hi = round(255 p / max)`, the u8 every reader takes, the prod
 privately, and the backward rebuilds `p = (hi + lo / 254) max / 255` with no offset: an exact zero (hi 0, lo 0) rebuilds to
 exactly 0, and the backward reads the support (`p != 0`) from the bytes alone. Writing it is a compile-time variant of the
 producer, on exactly when a gradient is needed; the op's operands are unchanged and nothing but the producer's backward
-reads it. One forward serves inference and training; the backward is several launches, each with its own partition.
+reads it. <a id="backward-launches"></a>One forward serves inference and training; the backward is several launches, each with its own partition.
 
 ## Why
 

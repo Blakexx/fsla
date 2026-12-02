@@ -17,8 +17,12 @@ the masks of each masked own row, a tied read head's copy of the write rows, and
   head reads its table: shared, the table's bytes its footprint), and a tied head's copy reading back the stored rows.
 - TENSOR: the warp-level MMA instructions (a warpgroup's step is four warps' instructions).
 - SHARED: the gain's part's loads (the tensor copies' writes and the steps' operand reads are not the LSU's wavefronts).
-- ISSUE: not declared. The solve's warp instructions follow the passes its data takes (`entmax`'s jump, up to `kCap`), which
-  no cell fact states, so the floor is the streams above alone and the profiled run's issue count stands outside its band.
+- ISSUE: the solve's warp instructions, from a STATED PASS COUNT (`SOLVE_PASSES`: the cap, `kCap` of solve.cuh, 16): an entmax
+  job's passes follow its data (the jump), which no cell fact states, so the floor prices every entmax job at the cap, the most the
+  solve takes (a floor from a stated count; the count the data takes is owed, docs/specs/kernels/producer.md). A job's price is
+  its width class's instructions a warp from the 256-wide class's SASS (tools/budgets/produce.json's `entmax` and `softmax` lines),
+  scaled by the class's width (`SOLVE_CLASS`): the other classes and entmax 2 are not read separately. The bias's add and a
+  narrower level's pad are not priced.
 
 THE CELL'S LAYER is `measure/cells/layer.py`'s: the write gain learned (its column after the routing's), no projection bias,
 the inference forward (no lo plane). A cell whose routing the kernel does not solve, or that is not a layer cell, is refused."""
@@ -52,6 +56,15 @@ SCALE = 4
 #: FIXED by produce.cuh's `gain_part`: a warp's loads a stage, each a 16-byte vector by 32 lanes (`kHalfChunks` pairs)
 GAIN_PART_LOADS = 2 * (LINE // 32)
 GAIN_PART_LOAD_BYTES = 32 * 16
+
+#: THE SOLVE'S ISSUE, a STATED count and the 256-wide class's SASS (tools/budgets/produce.json: entmax 1.5 575 instructions a warp
+#: outside its passes and 792 a pass, the levels over the max in place ~384 a warp, softmax 531): the passes an entmax job takes,
+#: the cap `kCap` of solve.cuh (held by tests/unit/test_produce_work.py), and the class the prices are read at
+SOLVE_PASSES = 16
+SOLVE_CLASS = 256
+ENTMAX_FIXED = 575 + 384
+ENTMAX_PASS = 792
+SOFTMAX_FIXED = 531
 
 _STEP = "bf16.f32"
 _ENTMAX = re.compile(r"^entmax(\d+(?:\.\d+)?)$")
@@ -124,6 +137,19 @@ def layout(cell: dict) -> dict:
     return {"B": int(cell["B"]), "tokens": int(cell["tokens"]), "H_w": int(cell["H"]), "G": group,
             "hidden": int(cell["hidden"]) or int(cell["H"]) * d_v, "d_v": d_v, "widths": widths, "write": write,
             "heads": heads, "columns": column, "jobs": jobs}
+
+
+def solve_issue(plan: dict) -> int:
+    """The warp instructions of one math warpgroup's solves over the launch: each level job's activation a warp at its class (an
+    entmax job's fixed instructions and `SOLVE_PASSES` passes, a softmax job's), scaled by the class's width over `SOLVE_CLASS`,
+    its warps of a warpgroup, a CTA's jobs, every CTA. A tied read entry has no job."""
+    ctas = plan["B"] * -(-plan["tokens"] // TILE_TOKENS) * plan["H_w"]
+    kinds = [a for a, _ in plan["write"]] + [a for head in plan["heads"] for a, _ in head if a != "tied"]
+    total = 0.0
+    for kind, (*_, klass) in zip(kinds, (job for job in plan["jobs"] if job[0] != "value")):
+        per_warp = ENTMAX_FIXED + SOLVE_PASSES * ENTMAX_PASS if kind == "entmax" else SOFTMAX_FIXED
+        total += per_warp * klass / SOLVE_CLASS
+    return round(total * GROUP_WARPS * ctas)
 
 
 def _fetched(job: tuple, plan: dict) -> int:
@@ -204,7 +230,7 @@ def work(cell: dict) -> dict:
                      f"(B {B}, T {T}, H_w {H_w}, hidden {hidden}, d_v {d_v}; measure/floors/produce_work.py)",
             "phases": [{"role": "loader", "phase": "phase.load", "work": load},
                        *({"role": role, "phase": "phase.window", "work": window} for role in math),
-                       *({"role": role, "phase": "phase.solve", "work": {}} for role in math),
+                       *({"role": role, "phase": "phase.solve", "work": {"issue": {"other": solve_issue(plan)}}} for role in math),
                        *({"role": role, "phase": "phase.epilogue", "work": epilogue} for role in math)],
             "overlap": [["loader/phase.load", "math 0/phase.window", "math 1/phase.window"],
                         ["math 0/phase.solve", "math 1/phase.solve"],
