@@ -45,7 +45,8 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
 namespace host {
 
 template <int LEVELS, int SHARE, int WINDOW, int STATE>
-cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid, cudaStream_t stream) {
+cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid,
+                       cudaStream_t stream) {
   cudaError_t done = cudaErrorInvalidDeviceFunction;
   build_switch(card, [&](auto b) {
     constexpr ::fsla::arch::Build kB = decltype(b)::build;

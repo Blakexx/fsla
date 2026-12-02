@@ -10,7 +10,8 @@ reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM
 
 THE CARRY IS BUILT at depth 1 to 4 and a value width of 64 (`fsla.ops.carry`): the oracle's cells of that form run against the
 reference here, the device tier (written, run in a GPU session); a cell of another value width asserts the op's refusal by name
-(its channel shares are not built). A cell with an entry state hands the kernel its drawn entry as the dense state's planes (the
+(its channel shares are not built). A cell with an entry state hands the kernel its drawn entry as the dense state's
+planes (the
 page format, the state's leaf order): the reference starts from what the planes hold (their `materialize()`), and the state the
 kernel stores at exit is held to the reference's. The decomposition test runs no kernel.
 
@@ -24,7 +25,6 @@ import pytest
 import torch
 
 import fsla
-
 from fsla.ops import carry as carry_ops
 from fsla.ops.paging import encode_pages
 from fsla.ops.prefill import reader_factor
@@ -48,7 +48,8 @@ CARRIED = [c for c in BUILT if c.state == "carried"]
 
 
 def _state(spec, routes, values):
-    """The cell's drawn entry (``[B H_w, N, DV + 1]`` fp32, the declared leaf order) as a dense state: its pages encoded in the state's leaf
+    """The cell's drawn entry (``[B H_w, N, DV + 1]`` fp32, the declared leaf order) as a dense state: its pages
+    encoded in the state's leaf
     order, or ``None`` for a fresh cell."""
     entry = realize(spec).entry
     if entry is None:
@@ -64,7 +65,8 @@ def _state(spec, routes, values):
 
 
 def run(spec):
-    """``(routes, values, num, den, entry, exit)``: one carry launch over the cell, from its bundle; a carried cell's state handed in, and the
+    """``(routes, values, num, den, entry, exit)``: one carry launch over the cell, from its bundle; a carried cell's
+    state handed in, and the
     state it stores at exit (a copy of the entry's planes the kernel stores into), else ``None`` for both."""
     routes, values, masks, density = bundle_of(spec, realize(spec))
     entry = _state(spec, routes, values)
@@ -84,7 +86,8 @@ def in_truth(x: torch.Tensor, routes) -> torch.Tensor:
 
 
 def ref(routes, values, entry):
-    """The inter term's ``(num, den, state at exit)`` in fp64 from the bundle's own operands and the state the call enters with (what its
+    """The inter term's ``(num, den, state at exit)`` in fp64 from the bundle's own operands and the state the call
+    enters with (what its
     planes hold), a zero state where it has none."""
     read, write = routes.dequantized()
     v = values.double()
@@ -126,7 +129,8 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
 
 @pytest.mark.parametrize("spec", CARRIED, ids=[c.name for c in CARRIED])
 def test_the_exit_state_is_the_fp64_reference(spec):
-    """A carried cell's state at exit, every leaf's channels and mass as its planes hold them, against the recurrence's state after the call's
+    """A carried cell's state at exit, every leaf's channels and mass as its planes hold them, against the recurrence's
+    state after the call's
     last window: the entry loaded, every window's writes folded, stored once at the page format's rounding."""
     routes, values, _num, _den, entry, exit_ = run(spec)
     assert_slots_close(exit_.materialize().double(), ref(routes, values, entry)[2], rule=CARRY_STATE,

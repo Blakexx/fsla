@@ -335,8 +335,8 @@ __device__ __forceinline__ void close_slot(const ce::CarryArgs& a, const ce::Who
 
 //: A SLOT HANDED OVER: its word stored and every lane's arrival behind its stores -- the slot's stores (its list, word and pads' scales) ordered
 //: before the arrival, as every shared store before a step's hand-off is (the steps read the slot's rows through the asynchronous proxy)
-__device__ __forceinline__ void hand_over(ops::SmemAddr word_at, ops::SmemAddr full, std::uint32_t word,
-                                          int lane) {
+__device__ __forceinline__ void hand_over(ops::SmemAddr word_at, ops::SmemAddr full,
+                                          std::uint32_t word, int lane) {
   ops::store_shared_u32_if(word_at, word, lane == 0);
   ops::async_fence();
   ops::mbar_arrive(full);
@@ -449,8 +449,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
           ++fill;
           if (last) break;
           filled = 0;
-          ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)),
-                         parity_of(fill, kSlots) ^ 1u);
+          ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
           ops::mbar_wait(empty_of<F>(t, other, slot_of(fill, kSlots)),
                          parity_of(fill, kSlots) ^ 1u);
         } else if (last) {
@@ -490,7 +489,8 @@ __device__ __forceinline__ void supply_role(const ce::CarryArgs& a, const ce::Wh
   if (warp < kFolds) {
     const FoldShare share = fold_share(p.fold, warp);
     if (share.ring != warp) return;
-    level_facts<true>(a, who, p, p.fold, levels_of<F>(t, warp), words_of<F>(t, warp) + kWordsTableAt);
+    level_facts<true>(a, who, p, p.fold, levels_of<F>(t, warp),
+                      words_of<F>(t, warp) + kWordsTableAt);
     supply_ring<F, kSlots, true>(a, who, p.fold.tiles, warp, share.shared, t);
   } else if (warp == kReadRole) {
     level_facts<false>(a, who, p, p.read, levels_of<F>(t, kReadRole),

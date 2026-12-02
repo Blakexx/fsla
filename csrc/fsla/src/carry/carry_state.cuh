@@ -8,6 +8,7 @@
 
 #include "carry/carry_entry.cuh"
 #include "carry/carry_form.cuh"
+#include "common/atoms/warp.cuh"
 #include "common/state_page.cuh"
 
 namespace fsla {
@@ -39,7 +40,8 @@ __device__ __forceinline__ const std::uint8_t* page_in(const void* plane, std::u
   return static_cast<const std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.bytes));
 }
 
-__device__ __forceinline__ std::uint8_t* page_in(void* plane, std::uint32_t leaf, const PagePlanes& g) {
+__device__ __forceinline__ std::uint8_t* page_in(void* plane, std::uint32_t leaf,
+                                                 const PagePlanes& g) {
   return static_cast<std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.bytes));
 }
 
@@ -49,8 +51,10 @@ template <class F>
 __device__ __forceinline__ std::uint32_t state_leaf(ops::SmemAddr facts, int b, int r, int thread) {
   const int in_group = thread & (kGroup - 1), lane = in_group & 31;
   const int m = kWarpRows * (in_group / 32) + (lane >> 2) + kHalfRows * r;
-  return ops::load_shared_u32(facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, block_leaf) + 4 * b))
-         + ops::load_shared_u32(facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, row_leaf) + 4 * m));
+  return ops::load_shared_u32(
+             facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, block_leaf) + 4 * b))
+         + ops::load_shared_u32(
+             facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, row_leaf) + 4 * m));
 }
 
 //: THE BLOCKS FROM `kB` ON LOADED into a fold's state `s` (`FoldState`): a thread's two rows' channel pairs `8 j + 2 t` from the hi and lo planes at
@@ -61,19 +65,25 @@ template <class F, int kB, class State>
 __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, const void* plane,
                                           ops::SmemAddr facts, int blocks, int thread) {
   if constexpr (kB < F::kFoldBlocks) {
+    constexpr int kColumnGroups = F::kChannels / 8, kAccumulators = F::kBlockAccumulators;
     const bool live = kB < blocks;
     const PagePlanes g = page_planes(a.state_dv);
-    const auto t = static_cast<std::uint32_t>(thread & 3), dv = static_cast<std::uint32_t>(a.state_dv);
+    const auto t = static_cast<std::uint32_t>(thread & 3),
+               dv = static_cast<std::uint32_t>(a.state_dv);
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
       const std::uint8_t* const page = page_in(plane, leaf, g);
 #pragma unroll
-      for (int j = 0; j < F::kChannels / 8; ++j) {
+      for (int j = 0; j < kColumnGroups; ++j) {
         const std::uint32_t c = static_cast<std::uint32_t>(8 * j) + 2 * t;
-        const std::uint32_t hi = live ? *reinterpret_cast<const std::uint32_t*>(page + 2 * (row * dv + c)) : 0u;
-        const std::uint32_t lo = live ? *reinterpret_cast<const std::uint16_t*>(page + g.lo + row * dv + c) : 0u;
-        const int e = live ? static_cast<std::int8_t>(page[g.exp + row * (dv / kChannelGroup) + c / kChannelGroup]) : 0;
+        const std::uint32_t hi =
+            live ? *reinterpret_cast<const std::uint32_t*>(page + 2 * (row * dv + c)) : 0u;
+        const std::uint32_t lo =
+            live ? *reinterpret_cast<const std::uint16_t*>(page + g.lo + row * dv + c) : 0u;
+        const int e = live ? static_cast<std::int8_t>(
+                                 page[g.exp + row * (dv / kChannelGroup) + c / kChannelGroup])
+                           : 0;
 #pragma unroll
         for (int k = 0; k < 2; ++k) {
           const int mantissa = static_cast<std::int16_t>(hi >> (16 * k)) * 256
@@ -81,12 +91,15 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
           s.d[kB][4 * j + 2 * r + k] = static_cast<float>(mantissa) * state_page::pow2(e);
         }
       }
-      const float mass = live && t == 0 ? *reinterpret_cast<const float*>(page + g.mass + 4 * row) : 0.0f;
+      const float mass =
+          live && t == 0
+              ? __uint_as_float(*reinterpret_cast<const std::uint32_t*>(page + g.mass + 4 * row))
+              : 0.0f;
       s.den[kB][r] = mass;
     }
     //: the block's values held before the next block's loads issue, so a block's loads are in flight at once and no more
 #pragma unroll
-    for (int i = 0; i < F::kBlockAccumulators; ++i) ops::step_hold(s.d[kB][i]);
+    for (int i = 0; i < kAccumulators; ++i) ops::step_hold(s.d[kB][i]);
     load_from<F, kB + 1>(s, a, plane, facts, blocks, thread);
   }
 }
@@ -96,32 +109,40 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
 template <class F, int kB, class State>
 __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& a, void* plane,
                                            ops::SmemAddr facts, int blocks, int thread) {
-  static_assert(F::kChannels % kChannelGroup == 0, "a share holds whole 32-channel groups of the state's page");
+  static_assert(F::kChannels % kChannelGroup == 0,
+                "a share holds whole 32-channel groups of the state's page");
+  //: a share's channel groups, and a group's 8-channel columns (`j`, a thread's pair of each)
+  constexpr int kGroups = F::kChannels / static_cast<int>(kChannelGroup), kGroupColumns = 4;
   if constexpr (kB < F::kFoldBlocks) {
     if (kB >= blocks) return;
     const PagePlanes g = page_planes(a.state_dv);
-    const auto t = static_cast<std::uint32_t>(thread & 3), dv = static_cast<std::uint32_t>(a.state_dv);
+    const auto t = static_cast<std::uint32_t>(thread & 3),
+               dv = static_cast<std::uint32_t>(a.state_dv);
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
       std::uint8_t* const page = page_in(plane, leaf, g);
 #pragma unroll
-      for (int group = 0; group < F::kChannels / static_cast<int>(kChannelGroup); ++group) {
+      for (int group = 0; group < kGroups; ++group) {
         float most = 0.0f;
 #pragma unroll
-        for (int j = 4 * group; j < 4 * group + 4; ++j) {
-          most = fmaxf(most, fmaxf(fabsf(s.d[kB][4 * j + 2 * r]), fabsf(s.d[kB][4 * j + 2 * r + 1])));
+        for (int i = 0; i < kGroupColumns; ++i) {
+          const int j = kGroupColumns * group + i;
+          most =
+              fmaxf(most, fmaxf(fabsf(s.d[kB][4 * j + 2 * r]), fabsf(s.d[kB][4 * j + 2 * r + 1])));
         }
-        most = fmaxf(most, __shfl_xor_sync(0xFFFFFFFFu, most, 1));
-        most = fmaxf(most, __shfl_xor_sync(0xFFFFFFFFu, most, 2));
+        most = fmaxf(most, ops::lane_xor(most, 1));
+        most = fmaxf(most, ops::lane_xor(most, 2));
         const int e = state_page::group_exponent(most);
 #pragma unroll
-        for (int j = 4 * group; j < 4 * group + 4; ++j) {
+        for (int i = 0; i < kGroupColumns; ++i) {
+          const int j = kGroupColumns * group + i;
           const std::uint32_t c = static_cast<std::uint32_t>(8 * j) + 2 * t;
           const int m0 = state_page::mantissa(s.d[kB][4 * j + 2 * r], e),
                     m1 = state_page::mantissa(s.d[kB][4 * j + 2 * r + 1], e);
           *reinterpret_cast<std::uint32_t*>(page + 2 * (row * dv + c)) =
-              (static_cast<std::uint32_t>(m0 >> 8) & 0xFFFFu) | (static_cast<std::uint32_t>(m1 >> 8) << 16);
+              (static_cast<std::uint32_t>(m0 >> 8) & 0xFFFFu)
+              | (static_cast<std::uint32_t>(m1 >> 8) << 16);
           *reinterpret_cast<std::uint16_t*>(page + g.lo + row * dv + c) =
               static_cast<std::uint16_t>((m0 & 0xFF) | ((m1 & 0xFF) << 8));
         }
@@ -130,10 +151,11 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
               static_cast<std::uint8_t>(e);
         }
       }
+
       float den = s.den[kB][r];
-      den += __shfl_xor_sync(0xFFFFFFFFu, den, 1);
-      den += __shfl_xor_sync(0xFFFFFFFFu, den, 2);
-      if (t == 0) *reinterpret_cast<float*>(page + g.mass + 4 * row) = den;
+      den += ops::lane_xor(den, 1);
+      den += ops::lane_xor(den, 2);
+      if (t == 0) *reinterpret_cast<std::uint32_t*>(page + g.mass + 4 * row) = __float_as_uint(den);
     }
     store_from<F, kB + 1>(s, a, plane, facts, blocks, thread);
   }
@@ -144,7 +166,7 @@ template <class T>
 __device__ __forceinline__ T* head_planes(T* state, const ce::CarryArgs& a, int head) {
   const PagePlanes g = page_planes(a.state_dv);
   return static_cast<T*>(ops::gather_wide(state, static_cast<std::uint32_t>(head),
-                                           static_cast<std::uint32_t>(a.state_pages) * g.bytes));
+                                          static_cast<std::uint32_t>(a.state_pages) * g.bytes));
 }
 
 }  // namespace detail

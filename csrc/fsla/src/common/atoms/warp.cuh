@@ -101,5 +101,10 @@ __device__ __forceinline__ int lane_broadcast(int x, int src) {
   return __shfl_sync(0xFFFFFFFFu, x, src);
 }
 
+//: the value of the lane `mask` apart (the lane's index XOR `mask`), every lane exchanging at once.
+__device__ __forceinline__ float lane_xor(float x, int mask) {
+  return __shfl_xor_sync(0xFFFFFFFFu, x, mask);
+}
+
 }  // namespace ops
 }  // namespace fsla

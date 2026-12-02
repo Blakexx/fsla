@@ -61,30 +61,6 @@ struct Aligned {
   static constexpr std::int64_t align = ALIGN;
 };
 
-//: A TILE OF EXACTLY `COUNT` elements of `T` IN WHAT THE LAUNCH RESERVES, named by `Tag`: a fixed allocation too large for a
-//: kernel's static shared objects, placed before the shares -- see docs/rules/kernels/memory-layout.md#allocation-not-use
-template <class Tag, class T, int COUNT>
-struct Held {
-  using tag = Tag;
-  using type = T;
-  static constexpr std::int64_t least = COUNT;
-  //: FIXED by the tile's kind: no part of what the budget leaves
-  static constexpr std::int64_t weight = 0;
-  //: FIXED by the tile's kind: in what the launch reserves
-  static constexpr bool held = true;
-};
-
-//: whether a tile lies in what the launch reserves: a share, or a held tile
-template <class Tile, class = void>
-struct TileHeld {
-  static constexpr bool value = Tile::weight != 0;
-};
-
-template <class Tile>
-struct TileHeld<Tile, std::void_t<decltype(Tile::held)>> {
-  static constexpr bool value = true;
-};
-
 //: the boundary a tile asks for past the layout's own, 0 where its kind asks for none
 template <class Tile, class = void>
 struct TileAlign {
@@ -121,7 +97,7 @@ struct SmemLayout {
       (Tile::least * element<Tile> + slack<Tile> + kAlign - 1) & ~(kAlign - 1);
 
   template <class Tile>
-  static constexpr std::int64_t reserved_least = TileHeld<Tile>::value ? least_bytes<Tile> : 0;
+  static constexpr std::int64_t reserved_least = Tile::weight == 0 ? 0 : least_bytes<Tile>;
 
   static constexpr std::int64_t least = (std::int64_t{0} + ... + least_bytes<Tiles>);
   static constexpr std::int64_t weights = (std::int64_t{0} + ... + Tiles::weight);
@@ -141,10 +117,9 @@ struct SmemLayout {
   template <class Tile>
   static constexpr std::int64_t tile_count = Tile::least + extra_bytes<Tile> / element<Tile>;
 
-  //: A TILE WITH NO SHARE IS ITS OWN SHARED OBJECT, so the compiler knows no two overlap; a tile with a share, or a held tile, is in what the
-  //: launch reserves -- see docs/rules/kernels/facts-in-template.md
+  //: A TILE WITH NO SHARE IS ITS OWN SHARED OBJECT, so the compiler knows no two overlap; a tile with a share is in what the launch reserves -- see docs/rules/kernels/facts-in-template.md
   template <class Tile>
-  static constexpr std::int64_t reserved_bytes = TileHeld<Tile>::value ? tile_bytes<Tile> : 0;
+  static constexpr std::int64_t reserved_bytes = Tile::weight == 0 ? 0 : tile_bytes<Tile>;
 
   static constexpr std::int64_t own_bytes = least - (std::int64_t{0} + ... + reserved_least<Tiles>);
 
@@ -227,7 +202,7 @@ struct SmemLayout {
   template <class Tag, class Tile>
   __device__ __forceinline__ static void find(type<Tag>*& at) {
     if constexpr (std::is_same_v<Tag, typename Tile::tag>) {
-      if constexpr (!TileHeld<Tile>::value) {
+      if constexpr (Tile::weight == 0) {
         at = own<Tile>();
       } else {
         at = reinterpret_cast<type<Tag>*>(base() + offset<Tag>());
@@ -281,10 +256,6 @@ static_assert(S::offset<Panel>() == S::tile_bytes<RingTile>, "shares follow shar
 static_assert(S::reserved_to<Panel>(9) == S::offset<Panel>() + 32, "a call reserves what it uses");
 static_assert(SmemLayout<Small, 1, Aligned<Table, char, 100, 1024>>::own_bytes == 1136,
               "a tile on its own boundary holds the boundary's bytes more");
-using HeldProof = SmemLayout<Small, 1, Held<Table, std::int32_t, 100>, Rest<Ring, std::int64_t>>;
-static_assert(HeldProof::own_bytes == 0 && HeldProof::offset<Table>() == 0
-                  && HeldProof::offset<Ring>() == 400 && HeldProof::bytes == HeldProof::budget,
-              "a held tile is in what the launch reserves, before the share that takes the rest");
 
 }  // namespace smem_proof
 

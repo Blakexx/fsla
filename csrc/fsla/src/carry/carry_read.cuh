@@ -43,8 +43,9 @@ struct ReadSums {
 
 template <class F>
 __device__ __forceinline__ void hold(ReadSums<F>& s) {
+  constexpr int kSums = ReadStep<F>::kSums;
 #pragma unroll
-  for (int i = 0; i < ReadStep<F>::kSums; ++i) ops::step_hold(s.d[i]);
+  for (int i = 0; i < kSums; ++i) ops::step_hold(s.d[i]);
 #pragma unroll
   for (int i = 0; i < kDenAccumulators; ++i) ops::step_hold(s.den[i]);
 }
@@ -79,13 +80,15 @@ struct ReadPlan {
 template <class F>
 __device__ __forceinline__ ReadPlan<F> read_plan_of(const Place& p) {
   ReadPlan<F> r{};
+  constexpr int kDepth = F::kDepth;
 #pragma unroll
-  for (int l = 0; l < F::kDepth; ++l) {
+  for (int l = 0; l < kDepth; ++l) {
     int grid_below = 0;
 #pragma unroll
     for (int k = 0; k < kLevels; ++k) grid_below += k > l ? p.read.grid[k] : 0;
-    r.level[l] = static_cast<std::uint32_t>(p.read.stage[l] | p.read.bits[l] << 9 | below_of(p.read, l) << 13
-                                            | p.read.grid[l] << 17 | grid_below << 21 | (p.first[l] & 3) << 25);
+    r.level[l] = static_cast<std::uint32_t>(p.read.stage[l] | p.read.bits[l] << 9
+                                            | below_of(p.read, l) << 13 | p.read.grid[l] << 17
+                                            | grid_below << 21 | (p.first[l] & 3) << 25);
   }
   r.leaf_bits = p.read.leaf_bits;
   return r;
@@ -95,27 +98,31 @@ __device__ __forceinline__ ReadPlan<F> read_plan_of(const Place& p) {
 //: a leaf is the sum of its digits of the three parts; a level of under 4 digits is staged from the word that holds its tile's, its first digit's
 //: byte in it
 template <class F>
-__device__ __forceinline__ ReadTile<F> read_tile_of(const ReadPlan<F>& plan, int tile, const Tiles& t,
-                                                    int thread) {
+__device__ __forceinline__ ReadTile<F> read_tile_of(const ReadPlan<F>& plan, int tile,
+                                                    const Tiles& t, int thread) {
   const int in_group = thread & (kGroup - 1), lane = in_group & 31;
   const int m = kWarpRows * (in_group / 32) + (lane >> 2), two_t = 2 * (lane & 3);
   ReadTile<F> f{};
   f.row = static_cast<std::uint32_t>(m * kStagedRow);
   f.turn = static_cast<std::uint32_t>(staged_turn(m));
+  constexpr int kDepth = F::kDepth;
 #pragma unroll
-  for (int l = 0; l < F::kDepth; ++l) {
+  for (int l = 0; l < kDepth; ++l) {
     const int w = static_cast<int>(plan.level[l]);
     const int stage = w & 511, bits = (w >> 9) & 15, below = (w >> 13) & 15, grid = (w >> 17) & 15,
               grid_below = (w >> 21) & 15, low = (w >> 25) & 3;
     const int mask = (1 << bits) - 1;
     const int origin = ((tile >> grid_below) & ((1 << grid) - 1)) << bits;
     const int staged = stage + (bits < 2 ? (low + origin) & 3 : 0);
-    f.base[l / 2] |= static_cast<std::uint32_t>(staged + ((two_t >> below) & mask)) << (16 * (l & 1));
-    f.shape[l] = static_cast<std::uint32_t>(below | mask << 8 | (below == 0 && mask != 0 ? 1 << 16 : 0));
+    f.base[l / 2] |= static_cast<std::uint32_t>(staged + ((two_t >> below) & mask))
+                     << (16 * (l & 1));
+    f.shape[l] =
+        static_cast<std::uint32_t>(below | mask << 8 | (below == 0 && mask != 0 ? 1 << 16 : 0));
   }
   f.steps = 1 << (plan.leaf_bits - 4);
   const int first = tile << plan.leaf_bits;
-  f.image = ops::step_operand_rows(image_of<F>(t) + static_cast<ops::SmemAddr>(first * F::kLineBytes));
+  f.image =
+      ops::step_operand_rows(image_of<F>(t) + static_cast<ops::SmemAddr>(first * F::kLineBytes));
   //: the den plane K-major: a k-step's 8-leaf cores 128 bytes (8 lines) apart, the one core along N
   f.den = ops::step_operand(den_of<F>(t) + static_cast<ops::SmemAddr>((first / kStepK) * kDenStep),
                             ops::StepLines{kDenCore / 16}, ops::StepLines{kDenStep / 16});
@@ -136,7 +143,8 @@ __device__ __forceinline__ ReadFacts read_facts(const ReadTile<F>& f, ops::SmemA
   ReadFacts r{};
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
-    r.s[k] = scales_product<F::kDepth>(slot + f.row + (kStagedScalesAt ^ f.turn) + k * kSecondReader);
+    r.s[k] =
+        scales_product<F::kDepth>(slot + f.row + (kStagedScalesAt ^ f.turn) + k * kSecondReader);
     r.bias[k] = -kMagic * r.s[k];
   }
   return r;
@@ -155,8 +163,9 @@ __device__ __forceinline__ void read_expand(const ReadTile<F>& f, const ReadFact
   for (int h = 0; h < 2; ++h) {
     //: reader `k`'s pairs of bytes of the half's leaf `8 h + i`, a level multiplied in as it is read
     std::uint32_t pair[2][2][kPairs];
+    constexpr int kDepth = F::kDepth;
 #pragma unroll
-    for (int l = 0; l < F::kDepth; ++l) {
+    for (int l = 0; l < kDepth; ++l) {
       const std::uint32_t d = f.shape[l];
       const std::uint32_t o =
           f.base_of(l)
@@ -213,15 +222,16 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
       static_cast<std::uint32_t>(who.batch) * static_cast<std::uint32_t>(a.tokens)
       + static_cast<std::uint32_t>(window) * F::kWindow;
   const std::uint32_t heads = static_cast<std::uint32_t>(a.read_heads),
-                      head0 = static_cast<std::uint32_t>(who.head) * static_cast<std::uint32_t>(a.group);
+                      head0 = static_cast<std::uint32_t>(who.head)
+                              * static_cast<std::uint32_t>(a.group);
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
     const int first = kWarpRows * (in_group / 32) + kHalfRows * k, m = first + (lane >> 2);
     if (__any_sync(0xFFFFFFFFu, first < count)) {
       const std::uint32_t place = ops::load_shared_u16(
           slot + static_cast<ops::SmemAddr>(offsetof(ReadSlot, places) + 2 * m));
-      const std::uint32_t reader = (row0 + (place & (F::kWindow - 1))) * heads + head0
-                                   + (place >> F::kPlaceHeadShift);
+      const std::uint32_t reader =
+          (row0 + (place & (F::kWindow - 1))) * heads + head0 + (place >> F::kPlaceHeadShift);
       float* const line = static_cast<float*>(ops::gather_wide(
                               a.num, reader, 4 * static_cast<std::uint32_t>(a.d_v)))
                           + 2 * t;

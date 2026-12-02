@@ -170,7 +170,8 @@ inline constexpr int kCarryFoldTileMost = 256;
 
 //: THE BUILT FORM: the square mapping, a fold tile within the fold's compiled forms' largest and the box's leaves `budget`
 FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
-  return CarryForm{CarryMapping::kSquare, budget < kCarryFoldTileMost ? budget : kCarryFoldTileMost};
+  return CarryForm{CarryMapping::kSquare,
+                   budget < kCarryFoldTileMost ? budget : kCarryFoldTileMost};
 }
 
 enum CarryStream : int {

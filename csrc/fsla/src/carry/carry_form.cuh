@@ -103,6 +103,7 @@ constexpr int kWordBlock = kWordsTableAt + kLevels * kWordEntry + 16;
 //: A SUPPLY WARP'S LEVEL TABLE, a level's 80 bytes at these offsets -- see docs/specs/kernels/carry-supply.md
 constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48, kPlaceAt = 56,
               kRankAt = 72;
+//: FIXED by the table's fields above, no card's fact: a level's entry the last field's end
 constexpr int kLevelCopyBytes = 80;
 
 //: the log2 of a power of two
@@ -125,8 +126,9 @@ struct Form {
   static constexpr int kBoxLeaves = kFolds * kFoldBlocks * kStepM;
   //: the readout's sums a thread: a block of 64 readers by the share's channels
   static constexpr int kReadAccumulators = kStepM * kChannels / kGroup;
-  static_assert(kWindow / kWordTokens == ops::kBallotLanes,
-                "the supply's word geometry holds a window of a warp's lanes' words (W = 1,024): another W is another supply form");
+  static_assert(
+      kWindow / kWordTokens == ops::kBallotLanes,
+      "the supply's word geometry holds a window of a warp's lanes' words (W = 1,024): another W is another supply form");
   //: a read slot's place: its token in the window and its read head (one of the plan's 8) above it, 2 bytes
   static constexpr int kPlaceHeadShift = log2_of(kWindow);
   static_assert((1 << kPlaceHeadShift) == kWindow && kPlaceHeadShift + 3 <= 16,
@@ -187,31 +189,23 @@ struct Tables {
   alignas(16) FoldFacts<F> facts[kFolds];
 };
 
-struct ImageTile;
-struct TablesTile;
 struct Ring;
 
-//: THE CTA'S SHARED MEMORY at form `F` on the build `Bt`, every allocation fixed at compile time: the image and the tables held, the ring stages in
-//: what the budget leaves -- see docs/rules/kernels/memory-layout.md#allocation-not-use
+//: THE CTA'S SHARED MEMORY at form `F` on the build `Bt`, every allocation fixed at compile time: one tile of what the budget leaves, holding the
+//: image, then the tables, then the ring stages, each a whole number of 1,024-byte boundaries, past the slack that puts the first on one -- see
+//: docs/rules/kernels/memory-layout.md#allocation-not-use
 template <class Bt, class F>
 struct Layout {
-  using Smem = SmemLayout<Bt, 1, Held<ImageTile, Image<F>, 1>, Held<TablesTile, Tables<F>, 1>,
-                          Rest<Ring, std::uint8_t>>;
-  //: THE RINGS' DEPTH: the stages the budget leaves past the slack that puts the tiles on their boundary (docs/rules/kernels/pipelines.md#depth)
+  using Smem = SmemLayout<Bt, 1, Rest<Ring, std::uint8_t>>;
+  static constexpr std::int64_t kHeld =
+      static_cast<std::int64_t>(sizeof(Image<F>) + sizeof(Tables<F>));
+  //: THE RINGS' DEPTH: the stages the budget leaves past the image, the tables and the slack (docs/rules/kernels/pipelines.md#depth)
   static constexpr int kSlots =
-      static_cast<int>((Smem::template count<Ring> - kAlign) / sizeof(Stage<F>));
+      static_cast<int>((Smem::template count<Ring> - kAlign - kHeld) / sizeof(Stage<F>));
   static_assert(kSlots >= 2, "a ring holds two stages at least: the form does not fit this card");
-  static_assert(sizeof(Image<F>) % kAlign == 0 && sizeof(Stage<F>) % kAlign == 0,
-                "the image and every stage keep the rows form's boundary");
-  static_assert(Smem::template offset<ImageTile>() == 0
-                    && Smem::template offset<TablesTile>() == static_cast<std::int64_t>(sizeof(Image<F>))
-                    && Smem::template offset<Ring>()
-                           == static_cast<std::int64_t>(sizeof(Image<F>) + sizeof(Tables<F>)),
-                "the tiles lie where `Tiles` addresses them");
-  static_assert(static_cast<std::int64_t>(sizeof(Image<F>) + sizeof(Tables<F>))
-                        + kSlots * static_cast<std::int64_t>(sizeof(Stage<F>)) + kAlign
-                    <= Smem::bytes,
-                "the stages and the slack fit what the launch reserves");
+  static_assert(sizeof(Image<F>) % kAlign == 0 && sizeof(Tables<F>) % kAlign == 0
+                    && sizeof(Stage<F>) % kAlign == 0,
+                "the image, the tables and every stage keep the rows form's boundary");
 };
 
 //: THE CTA'S TILES AS A THREAD ADDRESSES THEM: the reserved bytes' first 1,024-byte boundary, each tile a constant on from it (the image, the
@@ -268,10 +262,10 @@ __device__ __forceinline__ ops::SmemAddr facts_of(const Tiles& t, int fold) {
 template <class F>
 __device__ __forceinline__ ops::SmemAddr slot_at(const Tiles& t, int r, int slot) {
   const ops::SmemAddr stage = ring_of<F>(t) + static_cast<ops::SmemAddr>(slot * sizeof(Stage<F>));
-  return r < kFolds ? stage
-                          + static_cast<ops::SmemAddr>(offsetof(Stage<F>, fold)
-                                                       + r * sizeof(FoldSlot<F>))
-                    : stage + static_cast<ops::SmemAddr>(offsetof(Stage<F>, read));
+  return r < kFolds
+             ? stage
+                   + static_cast<ops::SmemAddr>(offsetof(Stage<F>, fold) + r * sizeof(FoldSlot<F>))
+             : stage + static_cast<ops::SmemAddr>(offsetof(Stage<F>, read));
 }
 
 //: A SLOT'S FIELDS, a fold slot's or a read slot's by its ring

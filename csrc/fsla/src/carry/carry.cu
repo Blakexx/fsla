@@ -73,7 +73,8 @@ void check_state(entry::CarryArgs& a, const std::vector<int64_t>& widths,
   bool seen[plan::kCarryMaxLevels] = {};
   for (int k = levels - 1; k >= 0; --k) {
     const std::int64_t l = order[static_cast<std::size_t>(k)];
-    STD_TORCH_CHECK(l >= 0 && l < levels && !seen[l], "the state's level order is a permutation of the levels");
+    STD_TORCH_CHECK(l >= 0 && l < levels && !seen[l],
+                    "the state's level order is a permutation of the levels");
     seen[l] = true;
     a.leaf_stride[l] = static_cast<int>(stride);
     stride *= widths[static_cast<std::size_t>(l)];
@@ -89,14 +90,17 @@ void check_state(entry::CarryArgs& a, const std::vector<int64_t>& widths,
     if (!plane->has_value()) continue;
     const Tensor& t = plane->value();
     check_on(t, Dtype::Byte, device, "the carry's state plane");
-    STD_TORCH_CHECK(t.dim() == 3 && t.size(0) == heads && t.size(1) == pages && t.size(2) == bytes
-                        && t.is_contiguous(),
-                    "the carry's state plane is a contiguous uint8 [B H_w, N / 16, page bytes], got its pages ",
-                    t.dim() == 3 ? t.size(1) : -1, " of ", pages);
+    STD_TORCH_CHECK(
+        t.dim() == 3 && t.size(0) == heads && t.size(1) == pages && t.size(2) == bytes
+            && t.is_contiguous(),
+        "the carry's state plane is a contiguous uint8 [B H_w, N / 16, page bytes], got its pages ",
+        t.dim() == 3 ? t.size(1) : -1, " of ", pages);
   }
-  STD_TORCH_CHECK(state_in.has_value() == state_out.has_value(),
-                  "the carry's state is read at entry and stored at exit: hand both planes (the same one for an update in place) or neither");
-  a.state_in = state_in.has_value() ? static_cast<const std::uint8_t*>(state_in->data_ptr()) : nullptr;
+  STD_TORCH_CHECK(
+      state_in.has_value() == state_out.has_value(),
+      "the carry's state is read at entry and stored at exit: hand both planes (the same one for an update in place) or neither");
+  a.state_in =
+      state_in.has_value() ? static_cast<const std::uint8_t*>(state_in->data_ptr()) : nullptr;
   a.state_out = state_out.has_value() ? static_cast<std::uint8_t*>(state_out->data_ptr()) : nullptr;
 }
 
@@ -106,9 +110,8 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
            const std::vector<Tensor>& read_rows, const std::vector<Tensor>& read_scales,
            const std::vector<Tensor>& write_rows, const std::vector<Tensor>& write_scales,
            const std::vector<int64_t>& widths, const Tensor& values, const Tensor& density,
-           int64_t inner, const std::vector<int64_t>& order,
-           const std::optional<Tensor>& state_in, const std::optional<Tensor>& state_out,
-           Tensor& workspace, Tensor& num, Tensor& den) {
+           int64_t inner, const std::vector<int64_t>& order, const std::optional<Tensor>& state_in,
+           const std::optional<Tensor>& state_out, Tensor& workspace, Tensor& num, Tensor& den) {
   check_arch_table();
   using namespace host;
   const int levels = static_cast<int>(read_rows.size());

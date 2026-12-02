@@ -31,10 +31,11 @@ struct FoldState {
 //: every accumulator held live where the steps' asynchronous writes would land: what reads them stands behind it
 template <class F>
 __device__ __forceinline__ void hold(FoldState<F>& s) {
+  constexpr int kBlocks = F::kFoldBlocks, kAccumulators = F::kBlockAccumulators;
 #pragma unroll
-  for (int b = 0; b < F::kFoldBlocks; ++b) {
+  for (int b = 0; b < kBlocks; ++b) {
 #pragma unroll
-    for (int i = 0; i < F::kBlockAccumulators; ++i) ops::step_hold(s.d[b][i]);
+    for (int i = 0; i < kAccumulators; ++i) ops::step_hold(s.d[b][i]);
     ops::step_hold(s.den[b][0]);
     ops::step_hold(s.den[b][1]);
   }
@@ -80,13 +81,14 @@ __device__ __forceinline__ FoldLanes<F, kMB> fold_lanes(const Place& p, const Fo
   const int row = static_cast<int>(offsetof(FoldSlot<F>, staged)) + t * kStagedRow;
   f.scales = static_cast<std::uint32_t>(row + kStagedScalesAt);
   const int m0 = share.first_block * kStepM + kWarpRows * w + g;
+  constexpr int kDepth = F::kDepth;
 #pragma unroll
-  for (int l = 0; l < F::kDepth; ++l) {
+  for (int l = 0; l < kDepth; ++l) {
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
-      f.at[r][l / 2] |=
-          static_cast<std::uint32_t>(row + p.fold.stage[l] + tile_digit(p.fold, m0 + kHalfRows * r, l))
-          << (16 * (l & 1));
+      f.at[r][l / 2] |= static_cast<std::uint32_t>(row + p.fold.stage[l]
+                                                   + tile_digit(p.fold, m0 + kHalfRows * r, l))
+                        << (16 * (l & 1));
     }
     //: the first block's rows hold bit 6 clear (its first block is even), so the second's digit is the first's plus that bit's
     f.alt[l / 2] |=
@@ -112,7 +114,8 @@ __device__ __forceinline__ std::uint32_t state_index(const ce::CarryArgs& a, con
 
 template <class F, int kMB>
 __device__ __forceinline__ void fold_facts(const ce::CarryArgs& a, const Place& p,
-                                           const FoldShare& share, ops::SmemAddr facts, int thread) {
+                                           const FoldShare& share, ops::SmemAddr facts,
+                                           int thread) {
   const int in_group = thread & (kGroup - 1), lane = in_group & 31;
   const int w = in_group / ops::kBallotLanes;
   if (lane < kWarpRows) {
@@ -157,8 +160,9 @@ __device__ __forceinline__ void shift_by(FoldLanes<F, kMB>& f, std::uint32_t shi
   for (int q = 0; q < kPairs; ++q) {
     std::uint32_t by = 0;
 #pragma unroll
-    for (int l = 2 * q; l < 2 * q + 2 && l < F::kDepth; ++l) {
-      by |= ((shift >> (8 * l)) & 3u) << (16 * (l & 1));
+    for (int i = 0; i < 2; ++i) {
+      const int l = 2 * q + i;
+      by |= l < F::kDepth ? ((shift >> (8 * l)) & 3u) << (16 * i) : 0u;
     }
 #pragma unroll
     for (int r = 0; r < 2; ++r) f.at[r][q] = sign > 0 ? f.at[r][q] + by : f.at[r][q] - by;
@@ -175,7 +179,8 @@ __device__ __forceinline__ float scales_product(ops::SmemAddr at) {
     return __uint_as_float(s.x) * __uint_as_float(s.y);
   } else {
     const uint4 s = ops::load_shared_u128(at);
-    const float hi = kDepth == 4 ? __uint_as_float(s.z) * __uint_as_float(s.w) : __uint_as_float(s.z);
+    const float hi =
+        kDepth == 4 ? __uint_as_float(s.z) * __uint_as_float(s.w) : __uint_as_float(s.z);
     return (__uint_as_float(s.x) * __uint_as_float(s.y)) * hi;
   }
 }
@@ -184,8 +189,8 @@ __device__ __forceinline__ float scales_product(ops::SmemAddr at) {
 //: 2^16; a lone last byte a pair of its own), the first pair's float times the scales' product `s` in one rounding (`bias` is `-2^23 s`), the
 //: second pair's float multiplied in -- one form at every depth
 template <int kDepth>
-__device__ __forceinline__ float coefficient_of(const std::uint32_t (&pair)[(kDepth + 1) / 2], float s,
-                                                float bias) {
+__device__ __forceinline__ float coefficient_of(const std::uint32_t (&pair)[(kDepth + 1) / 2],
+                                                float s, float bias) {
   float v = fmaf(__uint_as_float(pair[0] + kMagicBits), s, bias);
   if constexpr (kDepth >= 3) v *= __uint_as_float(pair[1] + kMagicBits) - kMagic;
   return v;
@@ -236,7 +241,8 @@ __device__ __forceinline__ void den_add(float (&den)[2], const std::uint32_t (&a
 template <class F, int kB>
 __device__ __forceinline__ void issue_at(FoldState<F>& s, const std::uint32_t (&a)[4],
                                          std::uint64_t b) {
-  static_assert(F::kChannels == 64, "the fold's step at a 64-channel share: other shares NOT BUILT");
+  static_assert(F::kChannels == 64,
+                "the fold's step at a 64-channel share: other shares NOT BUILT");
   ops::steps_fence();
   ops::step_ra_rows(s.d[kB], a, b, true);
   ops::steps_commit();
@@ -282,7 +288,8 @@ __device__ __forceinline__ void fold_slot(FoldState<F>& s, const FoldLanes<F, kM
 template <class F, int kB>
 __device__ __forceinline__ void publish_block(const FoldState<F>& s, std::uint32_t place,
                                               ops::SmemAddr image, ops::SmemAddr den, int lane) {
-  static_assert(F::kChannels == 64, "the image's rows form at a 64-channel share: other shares NOT BUILT");
+  static_assert(F::kChannels == 64,
+                "the image's rows form at a 64-channel share: other shares NOT BUILT");
   //: the lane's row and its piece of a store's two: matrix `lane / 8`, pieces `2 q` and `2 q + 1` by the lane's fifth bit
   const ops::SmemAddr row =
       image
@@ -330,13 +337,14 @@ __device__ __forceinline__ void publish_from(const FoldState<F>& s, ops::SmemAdd
 //: THE IMAGE: a fold warpgroup's `blocks` held blocks of the state as of the window's start, bf16, into the image's rows and den plane in the readout's
 //: order, a block's rows its places' part ORed with the lane's
 template <class F>
-__device__ __forceinline__ void publish(const FoldState<F>& s, ops::SmemAddr facts,
-                                        const Tiles& t, int blocks, int thread) {
+__device__ __forceinline__ void publish(const FoldState<F>& s, ops::SmemAddr facts, const Tiles& t,
+                                        int blocks, int thread) {
   const int in_group = thread & (kGroup - 1);
   const std::uint32_t lane_place = ops::load_shared_u16(
       facts
-      + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, lane_place)
-                                   + 2 * (kWarpRows * (in_group / ops::kBallotLanes) + (in_group & 15))));
+      + static_cast<ops::SmemAddr>(
+          offsetof(FoldFacts<F>, lane_place)
+          + 2 * (kWarpRows * (in_group / ops::kBallotLanes) + (in_group & 15))));
   publish_from<F, 0>(s, facts, lane_place, image_of<F>(t), den_of<F>(t), blocks, thread & 31);
 }
 
@@ -353,7 +361,8 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
   ops::rendezvous_group(kFoldPlacesId + fold, kGroup);
   //: THE STATE AT ENTRY: the box's blocks from the state's plane in a form that carries one, else zero (hopper-carry.md#entry-and-exit)
   FoldState<F> s{};
-  if constexpr (F::kState) load_from<F, 0>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, thread);
+  if constexpr (F::kState)
+    load_from<F, 0>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, thread);
   hold(s);
 
   int fill = 0;
@@ -397,7 +406,8 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
     hold(s);
   }
   //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one
-  if constexpr (F::kState) store_from<F, 0>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB, thread);
+  if constexpr (F::kState)
+    store_from<F, 0>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB, thread);
 }
 
 //: FIXED by the fold's compiled forms, no card's fact: the share's blocks a tile, one (two folds alternating tiles of one block) or two (a tile of four

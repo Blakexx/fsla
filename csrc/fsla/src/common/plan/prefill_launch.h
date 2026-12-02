@@ -18,7 +18,7 @@ using PrefillDescriptor = prefill::Facts;
 //: THE WINDOW the device of a descriptor runs, in tokens (`window_of_cc`, docs/specs/kernels/carry-carve.md); a card with none aborts
 constexpr int prefill_window(const PrefillDescriptor& d) {
   const int window = prefill::Reader::cc(d).point() ? window_of_cc(prefill::Reader::cc(d).lo) : 0;
-  if (window == 0) std::abort();
+  if (window < 1) std::abort();
   return window;
 }
 
