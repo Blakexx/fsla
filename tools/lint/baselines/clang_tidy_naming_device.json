@@ -210,12 +210,6 @@
    "message": "invalid case style for class constant 'K'",
    "line_sha256": "02593e3978b9ba57",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/produce/produce.cu",
-   "message": "invalid case style for static constant 'encode'",
-   "line_sha256": "5126c22fe7ca4f7a",
-   "count": 1
   }
  ]
 }
