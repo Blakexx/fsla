@@ -42,6 +42,15 @@ __device__ __forceinline__ void red_global_add_v2_f32(float* p, float x, float y
                : "memory");
 }
 
+//: THE SAME PAIR PREDICATED on `live`: one `@p RED`, never a branch around it -- see docs/guides/atoms.md
+__device__ __forceinline__ void red_global_add_v2_f32_if(float* p, float x, float y, bool live) {
+  asm volatile(
+      "{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n@p red.global.add.v2.f32 [%0], {%1, %2};\n}\n" ::
+          "l"(__cvta_generic_to_global(p)),
+      "f"(x), "f"(y), "r"(static_cast<int>(live))
+      : "memory");
+}
+
 //: A COUNTER'S TAKE BY A WARP'S LEAD, every lane adding -- see docs/guides/atoms.md
 __device__ __forceinline__ int atom_global_add_lead(int* p, int v, bool lead) {
   int old;
