@@ -426,6 +426,11 @@ def _built(arm: str, cell: str, stamped: bool, variant: str | None = None):
 
     from measure.provider import timed
 
+    if stamped:
+        #: a subject's build calls its launch once (the first call raises a refusing clause; it warms the op), and the stamped
+        #: variant refuses any launch with no rows bound: scratch rows are bound for the build, each timed call binds its own
+        _BUILD_ROWS[:] = [_rows(ROWS)]
+        _bind(_BUILD_ROWS[0])
     return timed(build(central().cell(cell)), {"arm": arm, "stamped": stamped, **({variant: True} if variant else {})})
 
 
@@ -454,6 +459,20 @@ def _rows(n: int):
     return torch.zeros((n, 2), dtype=torch.int32, device="cuda")
 
 
+#: the scratch rows a stamped task's build is bound to, held so the device buffer outlives the binding (`_built`)
+_BUILD_ROWS: list = []
+
+
+def _bind(rows) -> None:
+    """Bind the stamped variant's rows: every launch since takes its warps' rows from them (`fsla_trace_bind`)."""
+    import torch
+
+    from fsla.ops._ext import extension
+
+    extension()  # loading the extension registers `torch.ops.fsla`: a task's build binds before it builds
+    torch.ops.fsla.fsla_trace_bind(rows)
+
+
 def _call(built, rows=None) -> None:
     """One call of the arm, reset first; the stamped variant's rows bound before it, where given."""
     import torch
@@ -461,7 +480,7 @@ def _call(built, rows=None) -> None:
     if built.reset is not None:
         built.reset()
     if rows is not None:
-        torch.ops.fsla.fsla_trace_bind(rows)
+        _bind(rows)
     built.call()
     torch.cuda.synchronize()
 

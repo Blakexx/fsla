@@ -129,6 +129,8 @@ def test_a_variants_tasks_ask_the_provider_for_the_variants_binary(monkeypatch):
     monkeypatch.setattr(provider, "timed", lambda cell, params: asked.append(params) or "built")
     monkeypatch.setattr(cells, "build", lambda c: c)
     monkeypatch.setattr(cells, "central", lambda: type("C", (), {"cell": staticmethod(lambda n: n)})())
+    monkeypatch.setattr(perf_run, "_rows", lambda n: n)
+    monkeypatch.setattr(perf_run, "_bind", lambda rows: None)
     assert perf_run._built("decode_step", "c", stamped=False) == "built"
     assert perf_run._built("decode_step", "c", stamped=True, variant="decode_eight_warps") == "built"
     assert asked == [
@@ -268,3 +270,41 @@ def test_the_inputs_test_names_every_data_file_a_work_function_reads_and_every_r
     assert all(name in block for name in read | {"_pricing.so"})
     assert 'for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]' in block
     assert "default_runfiles.files" in (ROOT / "bazel" / "perf_run.bzl").read_text()
+
+
+def test_a_stamped_tasks_build_runs_its_launches_with_rows_bound(monkeypatch):
+    """THE STAMPED TASK'S BUILD (T351): a subject's build calls its launch once (the planning launch's, the carry's, the
+    prefill's), and the stamped variant refuses a launch with no rows bound: the build is reached with scratch rows bound (the
+    shipped build's task binds none, shown first: the probe starts unbound).
+    The library's own host half (`tests/stamp_passes_probe`) answers each site."""
+    import subprocess
+    import types
+
+    probe = subprocess.Popen(
+        [str(ROOT / "tests" / "stamp_passes_probe")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1
+    )
+
+    def ask(line):
+        probe.stdin.write(line + "\n")
+        reply = probe.stdout.readline().strip()
+        if reply.startswith("refused "):
+            raise RuntimeError(reply.removeprefix("refused "))
+        return reply
+
+    def timed(_build, params):
+        #: the subject's build: its warm-up launch (`measure/subjects.py`'s `carry_plan`, `carry`: `run()` before it returns)
+        ask("site carry_plan_kernel 9 4 8 0")
+        return params
+
+    monkeypatch.setattr(perf_run, "_rows", lambda n: n)
+    monkeypatch.setattr(perf_run, "_bind", lambda rows: ask(f"bind {rows}"), raising=False)
+    monkeypatch.setitem(sys.modules, "fsla_devtools.cells", types.SimpleNamespace(
+        build=lambda cell: cell, central=lambda: types.SimpleNamespace(cell=lambda name: name)))
+    monkeypatch.setitem(sys.modules, "measure.provider", types.SimpleNamespace(timed=timed))
+    try:
+        with pytest.raises(RuntimeError, match="with no stamp rows bound"):
+            perf_run._built("carry_plan", "cell", stamped=False)
+        assert perf_run._built("carry_plan", "cell", stamped=True)["stamped"] is True
+    finally:
+        probe.stdin.close()
+        probe.wait(timeout=60)
