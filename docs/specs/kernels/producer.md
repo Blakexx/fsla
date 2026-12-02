@@ -22,6 +22,8 @@ floor, its instruction count from the design over the issue rate. <a id="decode-
 the producer's grid underfills the card, and that is accepted; a split of its reduction is opened only by a decode
 measurement showing the producer binding the step.
 
+<a id="the-solve"></a>THE SOLVE'S PASS CAP IS ITS PRECISION DIAL (16 today): a row the cap ends keeps its last bound, a valid bound near tau but not exact, with no refusal.
+
 ## Owed
 
 - THE SOLVE'S PASSES ON A CARD. The floor (`measure/floors/produce_work.py`) prices the solve's issue from the passes its host
@@ -43,4 +45,4 @@ Blake (2026-11-27): one fused forward for inference and training; (2026-11-13) t
 readers' measured access.
 
 Blake (2026-11-28): "i dont really care about the method as long as its fast and relatively precise"; (2026-11-27) the decode
-producer's underfilled grid, accepted.
+producer's underfilled grid, accepted; (2026-12-02) "valid bound near τ, but not exact" is fine, "that can be our precision dial, and today its just 16".
