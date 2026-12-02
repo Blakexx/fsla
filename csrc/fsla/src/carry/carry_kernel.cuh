@@ -59,8 +59,11 @@ __device__ __forceinline__ void prologue(const Tiles& t, int thread) {
 //: text in both builds (the stamped variant's is warpline's cursor, `Stamps` of carry_arm.cuh)
 struct Unstamped {
   using Parked = StampSlot;
+
   __device__ void stamp(std::uint32_t) const {}
+
   __device__ void park(Parked*) const {}
+
   __device__ void resume(const Parked*) const {}
 };
 
@@ -73,10 +76,12 @@ __device__ __forceinline__ void phase(S& stamps, sites::Site site) {
 //: A WARP'S SLOT for its parked cursor: a slot of the tables' slack (carry_form.cuh's `Tables`) in the stamped variant; the shipped build's cursor parks
 //: nothing, so its tables hold none and its slot is no address
 template <class F, class S>
-__device__ __forceinline__ typename S::Parked* stamp_slot(const Tiles& t, int thread) {
+__device__ __forceinline__ typename S::Parked* stamp_slot([[maybe_unused]] const Tiles& t,
+                                                          [[maybe_unused]] int thread) {
 #if FSLA_STAMPED
   static_assert(kStampSlotsFit<F>, "the stamp slots fit the tables' slack");
-  static_assert(sizeof(typename S::Parked) == sizeof(StampSlot) && alignof(typename S::Parked) == alignof(StampSlot),
+  static_assert(sizeof(typename S::Parked) == sizeof(StampSlot)
+                    && alignof(typename S::Parked) == alignof(StampSlot),
                 "warpline's parked cursor is the slot's 16 bytes");
   const auto at = tables_of<F>(t)
                   + static_cast<ops::SmemAddr>(offsetof(Tables<F>, stamp_slots)
@@ -113,7 +118,8 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who&
   ce::roles(a, who, body);
 }
 
-static_assert(ce::kGroup / 32 == sites::kGroupWarps && ce::kThreads / ce::kGroup == sites::kFoldGroups + 2,
+static_assert(ce::kGroup / 32 == sites::kGroupWarps
+                  && ce::kThreads / ce::kGroup == sites::kFoldGroups + 2,
               "the stamps' roles: two fold warpgroups, the readout's, the supply's");
 
 namespace carry_proof {

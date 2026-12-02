@@ -24,7 +24,8 @@ using Design = Form<2, 64, 1024, 0>;
 
 //: THE LISTING of a window, laid as the supply lays it: a slot's 64 places at a time (`take` the room left or the tokens left), the tokens of each
 //: span copied out where they were laid, in order
-__global__ void listing_probe(const std::uint32_t* words, const int* heads, std::uint16_t* out, int* totals) {
+__global__ void listing_probe(const std::uint32_t* words, const int* heads, std::uint16_t* out,
+                              int* totals) {
   __shared__ std::uint16_t list[kSlotTokens];
   const int lane = static_cast<int>(threadIdx.x), c = static_cast<int>(blockIdx.x);
   const Listing k = listing_of<ops::kBallotLanes>(words[c * kLanes + lane]);
@@ -76,7 +77,8 @@ __global__ void expand_probe(const ExpandCase* cases, std::uint32_t* out) {
       }
     }
     if (thread < kDepth) {
-      std::memcpy(&slot.staged[row * kStagedRow + kStagedScalesAt + 4 * thread], &c.scales[place][thread], 4);
+      std::memcpy(&slot.staged[row * kStagedRow + kStagedScalesAt + 4 * thread],
+                  &c.scales[place][thread], 4);
     }
   }
   __syncthreads();
@@ -87,7 +89,9 @@ __global__ void expand_probe(const ExpandCase* cases, std::uint32_t* out) {
       std::uint32_t a[4];
       expand(f, ops::smem_addr(&slot), step, j, a);
       for (int i = 0; i < 4; ++i) {
-        out[((static_cast<int>(blockIdx.x) * 128 + thread) * kStepsOfSlot * kMB + step * kMB + j) * 4 + i] = a[i];
+        out[((static_cast<int>(blockIdx.x) * 128 + thread) * kStepsOfSlot * kMB + step * kMB + j)
+                * 4
+            + i] = a[i];
       }
     }
   }
@@ -141,7 +145,8 @@ int run_listing() {
   if (!synced("listing")) return 2;
   for (int c = 0; c < n; ++c) {
     std::printf("%d", totals[c]);
-    for (int i = 0; i < totals[c]; ++i) std::printf(" %u", static_cast<unsigned>(out[c * kMaxTokens + i]));
+    for (int i = 0; i < totals[c]; ++i)
+      std::printf(" %u", static_cast<unsigned>(out[c * kMaxTokens + i]));
     std::printf("\n");
   }
   return 0;
@@ -177,14 +182,22 @@ int run_expand() {
     for (int l = 0; l < kLevels; ++l) leaf_bits += one->bits[l];
     const bool two = leaf_bits >= 8;
     //: the kernel indexes its own case by the grid's x: launched on the case's pointer, so its block 0
-    if (d == 1 && !two) expand_probe<1, 1><<<1, 128>>>(one, to);
-    else if (d == 1) expand_probe<1, 2><<<1, 128>>>(one, to);
-    else if (d == 2 && !two) expand_probe<2, 1><<<1, 128>>>(one, to);
-    else if (d == 2) expand_probe<2, 2><<<1, 128>>>(one, to);
-    else if (d == 3 && !two) expand_probe<3, 1><<<1, 128>>>(one, to);
-    else if (d == 3) expand_probe<3, 2><<<1, 128>>>(one, to);
-    else if (!two) expand_probe<4, 1><<<1, 128>>>(one, to);
-    else expand_probe<4, 2><<<1, 128>>>(one, to);
+    if (d == 1 && !two)
+      expand_probe<1, 1><<<1, 128>>>(one, to);
+    else if (d == 1)
+      expand_probe<1, 2><<<1, 128>>>(one, to);
+    else if (d == 2 && !two)
+      expand_probe<2, 1><<<1, 128>>>(one, to);
+    else if (d == 2)
+      expand_probe<2, 2><<<1, 128>>>(one, to);
+    else if (d == 3 && !two)
+      expand_probe<3, 1><<<1, 128>>>(one, to);
+    else if (d == 3)
+      expand_probe<3, 2><<<1, 128>>>(one, to);
+    else if (!two)
+      expand_probe<4, 1><<<1, 128>>>(one, to);
+    else
+      expand_probe<4, 2><<<1, 128>>>(one, to);
     if (!synced("expand")) return 2;
   }
   for (int i = 0; i < n; ++i) {
@@ -193,7 +206,10 @@ int run_expand() {
     const int mb = leaf_bits >= 8 ? 2 : 1;
     for (int thread = 0; thread < 128; ++thread) {
       for (int s = 0; s < kStepsOfSlot * mb; ++s) {
-        const std::uint32_t* a = out + (static_cast<std::size_t>(i) * 128 * kStepsOfSlot * 2 + static_cast<std::size_t>(thread) * kStepsOfSlot * mb + s) * 4;
+        const std::uint32_t* a = out
+                                 + (static_cast<std::size_t>(i) * 128 * kStepsOfSlot * 2
+                                    + static_cast<std::size_t>(thread) * kStepsOfSlot * mb + s)
+                                       * 4;
         std::printf("%d %d %d %08x %08x %08x %08x\n", i, thread, s, a[0], a[1], a[2], a[3]);
       }
     }
@@ -218,7 +234,8 @@ int run_place() {
   for (int i = 0; i < n; ++i) {
     int bits = 0;
     for (int l = 0; l < kLevels; ++l) bits += cases[i * 13 + 1 + l];
-    for (int k = 0; k < (1 << bits); ++k) std::printf("%u ", out[static_cast<std::size_t>(i) * stride + k]);
+    for (int k = 0; k < (1 << bits); ++k)
+      std::printf("%u ", out[static_cast<std::size_t>(i) * stride + k]);
     std::printf("\n");
   }
   return 0;

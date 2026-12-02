@@ -1,9 +1,10 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PHASE STAMPS (csrc/fsla/src/carry/carry_kernel.cuh, carry_arm.cuh, carry_stamps.cuh; docs/specs/measurement/stamps.md): every warp stamps its
-role's phase by warpline's cursor after the plan is read, parks the cursor in the tables' slack across its role's body (the shipped build's
-cursor stamps and parks nothing), its declared row holds the launch's edges and the one stamp, and a record names its warps' roles and phases as
-the work function (measure/floors/carry_work.py) does. No GPU: the source is read."""
+"""THE CARRY'S PHASE STAMPS (csrc/fsla/src/carry/carry_kernel.cuh, carry_arm.cuh, carry_stamps.cuh;
+docs/specs/measurement/stamps.md): every warp stamps its role's phase by warpline's cursor after the plan is read, parks
+the cursor in the tables' slack across its role's body (the shipped build's cursor stamps and parks nothing), its
+declared row holds the launch's edges and the one stamp, and a record names its warps' roles and phases as the work
+function (measure/floors/carry_work.py) does. No GPU: the source is read."""
 from __future__ import annotations
 
 import re
@@ -23,14 +24,16 @@ def test_every_role_stamps_its_phase_then_parks_the_cursor_across_its_body_and_r
     kernel = (SRC / "carry_kernel.cuh").read_text()
     body = kernel[kernel.index("auto body = [&]"):kernel.index("ce::roles(a, who, body);")]
     assert "phase(stamps, role < kFolds ? sites::kFold : role == kReadRole ? sites::kRead : sites::kSupply);" in body
-    assert body.index("phase(stamps") < body.index("stamps.park(slot)") < body.index("fold_role<") < body.index("stamps.resume(slot)")
+    order = [body.index(x) for x in ("phase(stamps", "stamps.park(slot)", "fold_role<", "stamps.resume(slot)")]
+    assert order == sorted(order)
     assert "stamps.stamp(warpline::id(warpline::kPhaseBegin, site));" in kernel
 
 
 def test_the_shipped_cursor_stamps_and_parks_nothing_and_the_slots_are_the_stamped_tables_alone():
     arm = (SRC / "carry_arm.cuh").read_text()
     switch = arm[arm.index("#if FSLA_STAMPED\nusing Stamps"):]
-    assert switch.index("using Stamps = warpline::Cursor<kStampCap>;") < switch.index("#else") < switch.index("using Stamps = Unstamped;")
+    order = [switch.index(x) for x in ("using Stamps = warpline::Cursor<kStampCap>;", "#else", "using Stamps = Unstamped;")]
+    assert order == sorted(order)
     kernel = (SRC / "carry_kernel.cuh").read_text()
     unstamped = kernel[kernel.index("struct Unstamped"):kernel.index("//: A PHASE'S BEGINNING")]
     for member in ("void stamp(std::uint32_t) const {}", "void park(Parked*) const {}", "void resume(const Parked*) const {}"):
@@ -61,11 +64,13 @@ def test_a_record_names_its_roles_and_phases_as_the_work_function_does():
     for role in ("fold", "readout", "supply"):
         assert f'"{role}"' in stamps, role
     work = carry_work.work({}, _cell())
-    assert [(p["role"], p["phase"]) for p in work["phases"]] == [("fold", "phase.fold"), ("readout", "phase.read"), ("supply", "phase.supply")]
+    phases = [(p["role"], p["phase"]) for p in work["phases"]]
+    assert phases == [("fold", "phase.fold"), ("readout", "phase.read"), ("supply", "phase.supply")]
     #: the roles of a CTA's 16 warps: two fold warpgroups of 4, the readout's, the supply's
     entry = (SRC / "carry_entry.cuh").read_text()
     assert int(re.search(r"kGroup = (\d+);", entry).group(1)) // 32 == int(re.search(r"kGroupWarps = (\d+)", stamps).group(1))
-    assert int(re.search(r"kThreads = (\d) \* kGroup;", entry).group(1)) == int(re.search(r"kFoldGroups = (\d+)", stamps).group(1)) + 2
+    groups = int(re.search(r"kThreads = (\d) \* kGroup;", entry).group(1))
+    assert groups == int(re.search(r"kFoldGroups = (\d+)", stamps).group(1)) + 2
 
 
 def _cell() -> dict:
