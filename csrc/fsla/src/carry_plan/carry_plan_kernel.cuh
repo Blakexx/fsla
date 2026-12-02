@@ -395,6 +395,26 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
   __syncwarp();
 }
 
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries each) and a stamp a
+//: phase, at most the search's six (a writer stamps three); the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + (kSiteLeast - kSiteCell + 1);
+
+//: A WARP'S STAMPS: warpline's cursor over its row in the stamped variant; in the shipped build a cursor that stamps nothing, so a phase's
+//: `stamps.stamp(...)` is the one text in both
+struct Unstamped {
+  __device__ void stamp(std::uint32_t) const {}
+};
+#if FSLA_STAMPED
+using Stamps = warpline::Cursor<kStampCap>;
+#else
+using Stamps = Unstamped;
+#endif
+
+//: A PHASE'S BEGINNING on the warp's row (`CarryPlanSite`)
+__device__ inline void phase(Stamps& stamps, CarryPlanSite site) {
+  stamps.stamp(warpline::id(warpline::kPhaseBegin, site));
+}
+
 //: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`); then a warp's partial ORs, a word a lane
 constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
 constexpr int kPartialWords = kWarps * 32;
@@ -448,7 +468,7 @@ struct Args {
 //: LEVELS the call's levels, a compile-time count, so a loop over levels holds the call's alone -- see docs/specs/kernels/planning-launch.md
 template <class Bt, int LEVELS>
 __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
-                                  std::uint8_t* workspace, int tid) {
+                                  std::uint8_t* workspace, int tid, Stamps& stamps) {
   using Smem = SearchSmem<Bt>;
   Claim* const sums = Smem::template get<Sums>();
   int& winner = *Smem::template get<Winner>();
@@ -462,6 +482,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const CarryForm& form = a.form;
   const CarryCodes& codes = a.codes;
   const Layout s = layout_of(Smem::template get<Table>(), z);
+  phase(stamps, kSiteCell);
   if (warp == 0) {
     *densities = carry_plan_densities(LEVELS, a.rows_masked, density, a.read_heads);
     store_if(&s.chunk_w[z.room], 0.0, lane == 0);
@@ -485,6 +506,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   __syncthreads();
 
   //: THE KEYS, and the boxes
+  phase(stamps, kSiteKeys);
   int claimed[3];
   keys_of(cell, form, codes, rates, z, s, sums, claimed, tid);
   __syncthreads();
@@ -492,6 +514,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
 
   //: THE CHUNKS AND THE JOINS, a batch of keys at a time: from the first key not yet joined, the most keys whose chunks fit the room (one batch where they
   //: all do: the design's cells), found by the same search in every thread
+  phase(stamps, kSiteChunks);
   const int top_step = 31 - __clz(keyed | 1);
   int k0 = 0;
 #pragma unroll 1
@@ -508,11 +531,13 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 
   //: THE ENTRIES
+  phase(stamps, kSiteEntries);
   entries_of<kCarryFold>(cell, form, codes, rates, z, s, tid);
   entries_of<kCarryRead>(cell, form, codes, rates, z, s, tid);
   __syncthreads();
 
   //: THE BOXES: a warp a box -- its free tiles (the readout's prefixes tested a lane each), then its grows over its lattices until its solve ends
+  phase(stamps, kSiteBoxes);
   const CarryTable table{s.rows, z.codes};
   double* b = s.node_b + warp * kSlots * 32;
   int* next = s.node_next + warp * kSlots * 32;
@@ -558,6 +583,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   __syncthreads();
 
   //: THE LEAST: one warp over the boxes, the least cycles and on a tie the lower code
+  phase(stamps, kSiteLeast);
   if (__any_sync(kFull, tid < 32)) {
     double best = 0.0;
     int best_code = -1, best_slot = -1;
@@ -832,12 +858,14 @@ __device__ inline void combine_item(const Ranges& g, const std::uint32_t* partia
 //: the flag and the plan's tiles, then its items in turn -- the next item's loads issued, this item's range words at the plan's tile, the next item's stores --
 //: the last writer to end clears the flag words -- see docs/specs/kernels/planning-launch.md
 template <class Bt>
-__device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w, int tid) {
+__device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w, int tid,
+                                  Stamps& stamps) {
   Staged& stage = *WriterSmem<Bt>::template get<Stage>();
   std::uint32_t* const rows = stage.rows;
   auto* const ready = reinterpret_cast<std::uint32_t*>(workspace + kPlanReadyAt);
   auto* const done = reinterpret_cast<std::uint32_t*>(workspace + kPlanDoneAt);
   Walk k = walk_first(a, w);
+  phase(stamps, kSiteStage);
   if (tid == 0) {
 #pragma unroll 1
     for (Walk p = k; p.live; p = walk_on(a, p)) {
@@ -861,10 +889,12 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
   }
 
   //: THE FLAG: one thread spins on the acquire, the CTA's barrier hands it on; then the plan's tiles, once
+  phase(stamps, kSiteWait);
   if (tid == 0) {
     while (ops::flag_acquire(ready) == 0u) __nanosleep(64);
   }
   __syncthreads();
+  phase(stamps, kSiteWrite);
   const auto* const plan = reinterpret_cast<const CarryPlan*>(workspace);
   int tile[kPlanSides][kCarryMaxLevels];
 #pragma unroll
@@ -896,10 +926,6 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
   }
 }
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
-//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4;
-
 //: ONE GRID A CALL: CTA 0 the search, CTAs 1 .. writers the range words; every CTA lets the carry launch first
 template <class Bt, int LEVELS>
 __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_constant__ Args a,
@@ -907,15 +933,17 @@ __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_co
                                                                  std::uint8_t* workspace) {
   static_assert(WriterSmem<Bt>::template count<Stage> >= 1, "a writer's stage fits its part");
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  Stamps stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#else
+  Stamps stamps;
 #endif
   ops::dependents_launch();
   const int tid = static_cast<int>(threadIdx.x), cta = static_cast<int>(blockIdx.x);
   if (cta == 0) {
-    search_cta<Bt, LEVELS>(a, density, workspace, tid);
+    search_cta<Bt, LEVELS>(a, density, workspace, tid, stamps);
   } else {
-    writer_cta<Bt>(a, workspace, cta - 1, tid);
+    writer_cta<Bt>(a, workspace, cta - 1, tid, stamps);
   }
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));

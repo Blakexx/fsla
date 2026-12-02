@@ -6,7 +6,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
-load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY")
+load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY")
 load(":units.bzl", "RUNTIME_UNITS")
 
@@ -250,6 +250,7 @@ arm_family(
     includer = "csrc/fsla/src/carry_plan/carry_plan.cu",
     kernel = CARRY_PLAN_KERNEL,
     key = CARRY_PLAN_KEY,
+    stamped_declarations = CARRY_PLAN_STAMPED_DECLARATIONS,
 )
 
 arm_family(

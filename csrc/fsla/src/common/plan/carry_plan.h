@@ -47,6 +47,26 @@ static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 ==
               "the record is whole 16-byte words within its line");
 //: THE FLAG WORDS, the line after the record, zero between calls -- see docs/specs/kernels/planning-launch.md
 inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
+//: THE LAUNCH'S STAMPED PHASES, a warpline site each (docs/specs/measurement/stamps.md): the search's in its order, then a writer's; a warp's phase begins
+//: at its site's stamp and ends at its next. The names are the record's (`phase.<name>`), and each CTA's role its own (`carry_plan_role`)
+enum CarryPlanSite : std::uint32_t {
+  kSiteCell = 1,
+  kSiteKeys,
+  kSiteChunks,
+  kSiteEntries,
+  kSiteBoxes,
+  kSiteLeast,
+  kSiteStage,
+  kSiteWait,
+  kSiteWrite,
+  kCarryPlanSites
+};
+inline constexpr const char* kCarryPlanSiteNames[kCarryPlanSites] = {
+    "", "cell", "keys", "chunks", "entries", "boxes", "least", "stage", "wait", "write"};
+//: THE LAUNCH'S NAME in a stamped run's list, and a CTA's role in its record: CTA 0 the search, every other a writer
+inline constexpr const char* kCarryPlanKernel = "carry_plan_kernel";
+inline const char* carry_plan_role(std::int64_t cta) { return cta == 0 ? "search" : "writers"; }
+
 //: FIXED by the range words' readers: a region starts on a 128-byte line
 inline constexpr int kPlanLine = 128;
 inline constexpr int kPlanHeadBytes = 2 * kPlanLine;

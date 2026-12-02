@@ -36,6 +36,9 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
   `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A kernel's regions are named for the record by the `declare` hook of
   `stamp_rows::write_record` (warpline's `rec.name`, `barrier`, `operation`): a kernel that stamps its edges alone declares none.
+  Its `role` hook names each CTA's role, the record's `roles/<role>` its warps' phases are under, so a kernel of several roles
+  meets its work function's `role/phase` keys (the planning launch's `search` and `writers`, its phases a site each,
+  `plan/carry_plan.h`'s `CarryPlanSite`); a kernel of one role is `warp`.
 
 ## Why
 

@@ -33,14 +33,12 @@
   },
   "carry_plan_kernel": {
    "oracle": "tests/unit/test_carry_plan.py",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it: memcheck and synccheck of the planning launch owed to an H100"
-   },
+   "sanitizer": "carry_plan",
    "budget": {
     "owed": "no budget line under tools/budgets/: its lines are docs/specs/kernels/planning-launch.md, the search's resting on measured medians whose SASS-priced prediction missed"
    },
    "phases": {
-    "owed": "books no phase ledger"
+    "owed": "its phases are stamped in the stamped variant (the search's cell, keys, chunks, entries, boxes and least; a writer's stage, wait and write: plan/carry_plan.h's CarryPlanSite, a CTA's role its record's), and no test or tool reads them until its perf-cell row's sample is stored"
    },
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",

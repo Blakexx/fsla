@@ -20,6 +20,7 @@
 #include "common/select.cuh"
 #include "common/torch_seam.cuh"
 #include "common/stamp_rows.cuh"
+#include "plan/carry_plan.h"
 #include "plan/prefill_launch.h"
 #include "src/carry/carry.cuh"
 #include "src/carry_plan/carry_plan.cuh"
@@ -65,7 +66,15 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
                   fsla::stamp_rows::bound().capacity, ", 2]");
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
-      recorded, [](warpline::host::Record&, const std::string&) {});
+      recorded,
+      [](warpline::host::Record& rec, const std::string& kernel) {
+        if (kernel != fsla::plan::kCarryPlanKernel) return;
+        for (std::uint32_t site = fsla::plan::kSiteCell; site < fsla::plan::kCarryPlanSites; ++site)
+          rec.name(site, fsla::plan::kCarryPlanSiteNames[site]);
+      },
+      [](const std::string& kernel, int64_t cta) -> std::string {
+        return kernel == fsla::plan::kCarryPlanKernel ? fsla::plan::carry_plan_role(cta) : "warp";
+      });
 }
 #endif
 
