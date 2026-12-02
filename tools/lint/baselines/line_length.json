@@ -3832,12 +3832,6 @@
   {
    "path": "tools/perf_run.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "73d70da566192fb9",
-   "count": 1
-  },
-  {
-   "path": "tools/perf_run.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "8e3e3ae8520377df",
    "count": 1
   },
