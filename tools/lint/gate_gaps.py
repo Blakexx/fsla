@@ -461,13 +461,14 @@ def _plant(root: Path, files: dict[str, str]) -> Path:
     return root
 
 
-#: the rules that read device code, by their `CASES` (the arm-switch rule reads every file, the declarations' rule reads `arms.bzl`)
+#: the rules that read device code, by their `CASES` (the arm-switch rule reads every file,
+#: the declarations' rule reads `arms.bzl`)
 _DEVICE_RULES = ("tile_carved_at_run_time", "literal_in_comparison", "table_by_card")
 
 
 def _shared_header_test() -> list[str]:
-    """Each rule's bad case planted as a `.h` marked with the host/device macro (`shared.h`) is found, and planted as a `.h` with
-    no mark (`host_only.h`) is not (the 2026-12-02 ruling, docs/rules/structure/layout.md#shared-headers)."""
+    """Each rule's bad case planted as a `.h` marked with the host/device macro (`shared.h`) is found, and planted as
+    a `.h` with no mark (`host_only.h`) is not (the 2026-12-02 ruling, docs/rules/structure/layout.md#shared-headers)."""
     bad = []
     for rule in _DEVICE_RULES:
         _, bad_text, want, _ = CASES[rule]

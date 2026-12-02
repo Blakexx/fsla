@@ -239,10 +239,11 @@ _QUALIFIER_MACRO = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\b[^\n]*\b__(?:ho
 
 
 def device_files(src: Path = SOURCES) -> list[Path]:
-    """THE FILE SET OF EVERY DEVICE LINT (docs/rules/structure/layout.md#shared-headers): each `.cu` and `.cuh` under `src`, and
-    each `.h`, `.hpp` or `.cpp` that uses a host/device qualifier, directly or through a macro some file defines as one
-    (`FSLA_CARRY_FN`). A header the host and the device both compile stays a `.h` and marks its functions with the macro, so
-    the lints read it; a file with no such mark is host text and no device lint reads it."""
+    """THE FILE SET OF EVERY DEVICE LINT (docs/rules/structure/layout.md#shared-headers): each `.cu` and
+    `.cuh` under `src`, and each `.h`, `.hpp` or `.cpp` that uses a host/device qualifier, directly or through a macro
+    some file defines as one (`FSLA_CARRY_FN`).
+    A header the host and the device both compile stays a `.h` and marks its functions with the macro, so the lints
+    read it; a file with no such mark is host text and no device lint reads it."""
     every = sorted(p for s in SUFFIXES for p in src.rglob(f"*{s}") if "third_party" not in p.parts)
     texts = {p: code_of(p.read_text()) for p in every}
     macros = {m.group(1) for code in texts.values() for m in _QUALIFIER_MACRO.finditer(code)}
