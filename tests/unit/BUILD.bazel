@@ -1,0 +1,1397 @@
+"""THE UNIT TESTS, one target a file (tests/tier.bzl): each depends on what the file reads -- its trace, the files the file opened, listed or imported
+in the tier's tree -- and the file's CPU rows are `<file>`, its rows marked `cuda` `<file>_device`. `:cpu` and `:unit_cuda` are the suites of them (`//tests:cpu`, `//tests:unit_cuda`)."""
+
+load("//measure/floors:rows.bzl", "PERF_RUN_ROWS")
+load("//tests:tier.bzl", "DEVTOOLS_PINS", "HOST_TOOLCHAIN", "cpu_test", "device_test")
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//tests:__pkg__"])
+
+exports_files(glob(["test_*.py"]), visibility = ["//visibility:public"])
+
+#: every test file of the directory, for the two checks that hold a document's named tests to the files that exist (the coverage gate, the sanitizer lane's cells)
+filegroup(
+    name = "test_files",
+    srcs = glob(["test_*.py"]),
+)
+
+cpu_test(
+    name = "test_activation_registry",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_api_contract",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_api_registration",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:fsla_api.cpp",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_arm_family",
+    data = [
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+        "//:pyproject.toml",
+        "//bazel:arms.py",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests:fixture_arm_set",
+        "//tests:fixture_selection",
+        "//tests:fixture_table",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+        "//tools:sass_bodies.py",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_arm_switch",
+    data = [
+        "//:pyproject.toml",
+        "//tests:arm_switch_probe_built",
+        "//tests:arm_switch_probe_empty",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_arm_units_generated",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools/lint:lint_standards.py",
+        "//tools:tracked",
+    ],
+)
+
+cpu_test(
+    name = "test_bank_model",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:bank_model.py",
+    ],
+)
+
+cpu_test(
+    name = "test_bench_provider",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//measure:__init__.py",
+        "//measure:cells/__init__.py",
+        "//measure:cells/layer.py",
+        "//measure:provider.py",
+        "//measure:subjects.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:arm_families.py",
+    ],
+)
+
+cpu_test(
+    name = "test_carry_plan",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_carry_plan_stamps",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//csrc/fsla:sources",
+        "//measure/floors:carry_plan_work.py",
+        "//measure/floors:carry_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:budgets/carry_plan.json",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_carry_protocol",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_carry_stamps",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//csrc/fsla:sources",
+        "//measure/floors:carry_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_central_cells",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//measure:__init__.py",
+        "//measure:cells/__init__.py",
+        "//measure:cells/layer.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_closed_world_arch_gate",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:fsla_api.cpp",
+        "//csrc/fsla:sources",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_committed_file",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:committed_file.py",
+    ],
+)
+
+cpu_test(
+    name = "test_coverage_gate",
+    data = [
+        "//tests:BUILD.bazel",
+        "//tests/unit:test_files",
+        "//tests/integration:files",
+        "//tests/oracle:files",
+        "//:BUILD.bazel",
+        "//:pyproject.toml",
+        "//bazel:clock_gate.py",
+        "//csrc/fsla:sources",
+        "//measure/floors:BUILD.bazel",
+        "//tests/unit:test_carry_plan.py",
+        "//tests/unit:test_carry_plan_stamps.py",
+        "//tests/unit:test_carry_stamps.py",
+        "//tests/unit:test_intra_stamps.py",
+        "//tests/unit:test_produce_stamps.py",
+        "//tests:conftest.py",
+        "//tests/oracle:test_carry_vs_oracle.py",
+        "//tests/oracle:test_decode_vs_oracle.py",
+        "//tests/oracle:test_intra_vs_oracle.py",
+        "//tests/oracle:tolerances.py",
+        "//tools/lint:coverage.py",
+        "//tools:coverage.json",
+        "//tools:kernels.py",
+        "//tools:sanitize_oracle.py",
+        "//tools:tracked",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_cuda_compile",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:cuda_compile.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_cuda_toolkit_pin",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:toolchains.py",
+    ],
+    repos = DEVTOOLS_PINS,
+)
+
+cpu_test(
+    name = "test_decode_arms_gen",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:arms_gen",
+        "//csrc/fsla:decode_plan",
+        "//hardware:contract.bzl",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_rows",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_scratch",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_seam",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_subjects",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//measure:__init__.py",
+        "//measure:cells/__init__.py",
+        "//measure:cells/decode.py",
+        "//measure:subjects.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_terms",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_decode_work",
+    data = [
+        "//:pyproject.toml",
+        "//measure/floors:decode_step_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_definition_constants",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_density",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_dev_config_scratch",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_devbox_base",
+    data = [
+        "//:MODULE.bazel",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+    repos = DEVTOOLS_PINS,
+)
+
+cpu_test(
+    name = "test_drift_facts_rules",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools/lint:facts_in_template.py",
+        "//tools/lint:fixtures/drift_facts_bad.cuh",
+        "//tools/lint:fixtures/drift_facts_ok.cuh",
+        "//tools:tracked",
+    ],
+)
+
+cpu_test(
+    name = "test_entmax_pin",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_entmax_production",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_ext_plugin",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_facts_rules",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_floor_gate",
+    data = [
+        "//tools:kernels.py",
+        "//:pyproject.toml",
+        "//bazel:floor.bzl",
+        "//bazel:stored_runs.py",
+        "//csrc/fsla:plan_tool",
+        "//measure/floors:BUILD.bazel",
+        "//measure/floors:carry_plan_work.py",
+        "//measure/floors:carry_work.py",
+        "//measure/floors:coverage.json",
+        "//measure/floors:decode_step_work.py",
+        "//measure/floors:intra_work.py",
+        "//measure/floors:prefill_work.py",
+        "//measure/floors:wiring.over.run.manifest.json",
+        "//measure/floors:wiring.profiled.run.manifest.json",
+        "//measure/floors:wiring.rates.json",
+        "//measure/floors:wiring.run.manifest.json",
+        "//measure/floors:wiring_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:budgets/carry_plan.json",
+        "//tools:dev_config.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_gain_surface",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_graph_only",
+    data = [
+        "//.claude/hooks:graph_only.py",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_guidance_hook",
+    data = [
+        "//.claude/hooks:guidance.py",
+        "//:pyproject.toml",
+        "//bazel:checker_guidance.json",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_hardware_registry",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//hardware:contract.bzl",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_inference_copy",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_interface",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_intra_stamps",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:intra_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_intra_work",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:intra_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_kernel_list",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:kernels.py",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_l2_grain",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_leaf_mass_decay_properties",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_life_ranges",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests:life_ranges_probe",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:dev_config.py",
+        "//tools:life_ranges.py",
+        "//tools:region_ledger.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_lint_ratchet",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools/lint:ratchet.py",
+        "//tools:tracked",
+    ],
+)
+
+cpu_test(
+    name = "test_measure_entries",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//measure:__init__.py",
+        "//measure:entries.bzl",
+        "//measure:subjects.py",
+        "//tests:conftest.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:sides.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_narrowed_contract",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:decode_plan",
+        "//csrc/fsla:decode_plan_narrowed",
+        "//csrc/fsla:plan_tool_narrowed",
+        "//hardware:contract.bzl",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_oracle_contract",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_oracle_rule",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_packed_projection",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_perf_run_manifests",
+    data = [
+        "//:pyproject.toml",
+        "//measure/floors:decode_step_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_perf_run_tree",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:perf_run.bzl",
+        "//measure/floors:BUILD.bazel",
+        "//measure/floors:carry_plan_work.py",
+        "//measure/floors:carry_work.py",
+        "//measure/floors:decode_step_work.py",
+        "//measure/floors:intra_work.py",
+        "//measure/floors:prefill_work.py",
+        "//measure/floors:produce_work.py",
+        "//measure/floors:wiring_work.py",
+        "//measure:__init__.py",
+        "//measure:provider.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",    ] + ["//measure/floors:%s.perf_run_tree" % row for row in PERF_RUN_ROWS],
+)
+
+cpu_test(
+    name = "test_perf_run_variants",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:perf_run.bzl",
+        "//measure/floors:BUILD.bazel",
+        "//measure/floors:carry_plan_work.py",
+        "//measure/floors:carry_work.py",
+        "//measure/floors:decode_step_work.py",
+        "//measure/floors:intra_work.py",
+        "//measure/floors:prefill_work.py",
+        "//measure/floors:produce_work.py",
+        "//measure/floors:wiring_work.py",
+        "//measure:__init__.py",
+        "//measure:provider.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_planner",
+    data = [
+        "//docs/specs/interface:op.md",
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//hardware:registry",
+        "//measure:__init__.py",
+        "//measure:cells/__init__.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_prefill_launch",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
+    name = "test_produce_oracle_compare",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:test_produce_vs_composition.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_produce_plan_facts",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_produce_solve",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:produce_solve.py",
+        "//measure/floors:produce_work.py",
+        "//measure:__init__.py",
+        "//measure:cells/__init__.py",
+        "//measure:cells/layer.py",
+        "//tests/unit:test_produce_plan_facts.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_produce_stamps",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:produce_solve.py",
+        "//measure/floors:produce_work.py",
+        "//tests/unit:test_produce_plan_facts.py",
+        "//tests/unit:test_produce_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_produce_work",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//measure/floors:produce_solve.py",
+        "//measure/floors:produce_work.py",
+        "//tests/unit:test_produce_plan_facts.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+        "//tools:perf_run.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+)
+
+cpu_test(
+    name = "test_ratify_argv",
+    data = [
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:csrc_stamp.py",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+        "//tools:ratify.py",
+        "//tools:toolchains.py",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_ratify_graph",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:csrc_stamp.py",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+        "//tools:ratify.py",
+        "//tools:toolchains.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_region_ledger",
+    data = [
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:region_ledger.py",
+    ],
+)
+
+cpu_test(
+    name = "test_requires_kernel",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_routing_types",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_sanitize_oracle",
+    data = [
+        "//tests/unit:test_files",
+        "//tests/integration:files",
+        "//tests/oracle:files",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:sanitize_oracle.py",
+        "//tools:toolchains.py",
+    ],
+)
+
+cpu_test(
+    name = "test_sass_bodies",
+    data = [
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+        "//:pyproject.toml",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:checked.py",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+        "//tools:sass_bodies.py",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_sass_gate",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:checker_guidance.json",
+        "//bazel:gate_declarations.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tests:sass_gate_probe",
+        "//tools:checked.py",
+        "//tools:dev_config.py",
+        "//tools:kernels.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_segmentation",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_stamped_variant",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:clock_gate.py",
+        "//csrc/fsla:BUILD.bazel",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:kernels.py",
+        "//tools:perf_run.py",
+        "//tools:toolchains.py",
+        "@warpline//:checker",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:recorder",
+        "@warpline//:shared",
+        "@warpline//:warpline/_pricing.so",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_state_contract",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_state_interface",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_state_page_layout",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//measure/floors:decode_step_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tests:state_page_probe",
+    ],
+)
+
+cpu_test(
+    name = "test_state_view",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_stored_vjp",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/integration:test_production_levels.py",
+        "//tests/oracle:fixtures.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:stored_vjp.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_structure_switch",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_toolchains",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:toolchains.py",
+    ],
+)
+
+cpu_test(
+    name = "test_topology_padding",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_units_list",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//csrc/fsla:units.bzl",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:kernels.py",
+    ],
+    repos = HOST_TOOLCHAIN,
+)
+
+device_test(
+    name = "test_carry_plan_device",
+    file = "test_carry_plan",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_closed_world_arch_gate_device",
+    file = "test_closed_world_arch_gate",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_planner_device",
+    file = "test_planner",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_segmentation_device",
+    file = "test_segmentation",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_build_stamp_device",
+    file = "test_build_stamp",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_carry_components_device",
+    file = "test_carry_components_device",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+device_test(
+    name = "test_produce_solve_device",
+    file = "test_produce_solve_device",
+    data = [
+        "//:library",
+        "//:tree",
+        "@warpline//:facts",
+        "@warpline//:facts_files",
+        "@warpline//:warpline/_pricing.so",
+        "@warpline//:shared",
+        "@warpline//:checker",
+        "@warpline//:recorder",
+        "//tests:structure_switch_probe",
+        "//tests:carry_components_probe",
+        "//tests:solve_passes_probe",
+        "//csrc/fsla:plan_tool",
+    ],
+)
+
+test_suite(
+    name = "cpu",
+    tests = [
+        ":test_activation_registry",
+        ":test_api_contract",
+        ":test_api_registration",
+        ":test_arm_family",
+        ":test_arm_switch",
+        ":test_arm_units_generated",
+        ":test_bank_model",
+        ":test_bench_provider",
+        ":test_carry_plan",
+        ":test_carry_plan_stamps",
+        ":test_carry_protocol",
+        ":test_carry_stamps",
+        ":test_central_cells",
+        ":test_closed_world_arch_gate",
+        ":test_committed_file",
+        ":test_coverage_gate",
+        ":test_cuda_compile",
+        ":test_cuda_toolkit_pin",
+        ":test_decode_arms_gen",
+        ":test_decode_rows",
+        ":test_decode_scratch",
+        ":test_decode_seam",
+        ":test_decode_subjects",
+        ":test_decode_terms",
+        ":test_decode_work",
+        ":test_definition_constants",
+        ":test_density",
+        ":test_dev_config_scratch",
+        ":test_devbox_base",
+        ":test_drift_facts_rules",
+        ":test_entmax_pin",
+        ":test_entmax_production",
+        ":test_ext_plugin",
+        ":test_facts_rules",
+        ":test_floor_gate",
+        ":test_gain_surface",
+        ":test_graph_only",
+        ":test_guidance_hook",
+        ":test_hardware_registry",
+        ":test_inference_copy",
+        ":test_interface",
+        ":test_intra_stamps",
+        ":test_intra_work",
+        ":test_kernel_list",
+        ":test_l2_grain",
+        ":test_leaf_mass_decay_properties",
+        ":test_life_ranges",
+        ":test_lint_ratchet",
+        ":test_measure_entries",
+        ":test_narrowed_contract",
+        ":test_oracle_contract",
+        ":test_oracle_rule",
+        ":test_packed_projection",
+        ":test_perf_run_manifests",
+        ":test_perf_run_tree",
+        ":test_perf_run_variants",
+        ":test_planner",
+        ":test_prefill_launch",
+        ":test_produce_oracle_compare",
+        ":test_produce_plan_facts",
+        ":test_produce_solve",
+        ":test_produce_stamps",
+        ":test_produce_work",
+        ":test_ratify_argv",
+        ":test_ratify_graph",
+        ":test_region_ledger",
+        ":test_requires_kernel",
+        ":test_routing_types",
+        ":test_sanitize_oracle",
+        ":test_sass_bodies",
+        ":test_sass_gate",
+        ":test_segmentation",
+        ":test_stamped_variant",
+        ":test_state_contract",
+        ":test_state_interface",
+        ":test_state_page_layout",
+        ":test_state_view",
+        ":test_stored_vjp",
+        ":test_structure_switch",
+        ":test_toolchains",
+        ":test_topology_padding",
+        ":test_units_list",
+    ],
+    visibility = ["//tests:__pkg__"],
+)
+
+test_suite(
+    name = "unit_cuda",
+    tests = [
+        ":test_carry_plan_device",
+        ":test_closed_world_arch_gate_device",
+        ":test_planner_device",
+        ":test_segmentation_device",
+        ":test_build_stamp_device",
+        ":test_carry_components_device",
+        ":test_produce_solve_device",
+    ],
+    visibility = ["//tests:__pkg__"],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

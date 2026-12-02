@@ -27,6 +27,20 @@ load(":entries.bzl", "diff_sides", "entry_name", "timing_entries")
 #: the root package's hermetic check (`//:hermetic`) reads this package's targets whole
 package(default_visibility = ["//:__pkg__"])
 
+#: the modules the unit tests import (`measure/` is on their path, tests/conftest.py), each its own file
+exports_files(
+    [
+        "__init__.py",
+        "cells/__init__.py",
+        "cells/decode.py",
+        "cells/layer.py",
+        "entries.bzl",
+        "provider.py",
+        "subjects.py",
+    ],
+    visibility = ["//tests/unit:__pkg__"],
+)
+
 
 #: the Python a timing entry's executor imports, beside the library its bundle carries: this package, the `fsla` package,
 #: the contract registry `hardware` and the arm families' one reader with the registry it reads
