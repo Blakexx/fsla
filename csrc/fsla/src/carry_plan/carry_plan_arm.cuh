@@ -33,8 +33,9 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, const std::uint8
           cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, bytes);
       done = set;
       if (done != cudaSuccess) return;
-      stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
-                       detail::kThreads, detail::kStampCap);
+      if (!stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
+                            detail::kThreads, detail::kStampCap))
+        return;
       cudaLaunchAttribute attribute{};
       attribute.id = cudaLaunchAttributeCooperative;
       attribute.val.cooperative = 1;

@@ -2,10 +2,19 @@
 
 `fsla.prefill` runs the prefill call over the segment it is handed, building its own descriptor and workspace, and
 continues the state it is handed; the layer cuts a call into the head blocks and token steps of its segment policy's
-plan, so its projections are bounded with the op. Graded here: the op against the fp64 oracle per slot, a segmented call
-against the whole call (the op's own readout to fp32 ULPs, the layer's through its bf16 output projection), over token
-steps, head blocks of whole sequences and of a range of one sequence's heads, stateless and on views of the caller's
-state, and the refusal of a plan no split can serve (docs/specs/interface/op.md section 4.2). """
+plan, so its projections are bounded with the op. Graded here: the op against the fp64 oracle per slot, and a segmented
+call against the whole call, over token steps (short first segments among them), head blocks of whole sequences and of a
+range of one sequence's heads, stateless and on views of the caller's state, and the refusal of a plan no split can serve
+(docs/specs/interface/op.md section 4.2).
+
+A SEGMENTED CALL AGAINST THE WHOLE CALL IS A CONSISTENCY CHECK, not a measurement of the stored state's error: the two agree
+to `2^-20` of the largest output (fp32 ULPs of a different summation order) plus the store's rounding of each state the
+segmented call stores between its segments and the whole call does not, read through the readers' leaf weights where a
+readout is compared. That rounding is the declared store (`tests.oracle.fixtures.state_quantum`, twice an s24 quantum a
+store, `entry_rounding` read through the readers); its error against the fp64 recurrence is measured by the oracle tier
+(`tests/oracle/test_prefill_vs_oracle.py`: the handed-back state under PREFILL_STATE, the chained call's readout under
+PREFILL_READOUT, the worst error a rule allows recorded with `--oracle-margins`). A split sits on a window boundary: a
+boundary inside a window moves its pairs from the intra to the carry, a different arithmetic. """
 from __future__ import annotations
 
 import dataclasses
@@ -18,7 +27,7 @@ import fsla
 from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from fsla.routing.quant import ScaledBlock, tile_major
-from tests.oracle.fixtures import assert_slots_close, prefill_readout_cell
+from tests.oracle.fixtures import assert_slots_close, entry_rounding, prefill_readout_cell, state_quantum
 from tests.oracle.tolerances import PREFILL_READOUT
 
 pytestmark = [pytest.mark.cuda,
@@ -78,20 +87,45 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
                        cell=prefill_readout_cell(routes, values, ref))
 
 
-def test_segments_carried_through_a_state_are_the_whole_call():
-    """The window grid is global, so a segment boundary on a window boundary moves no pair: two segments through
-    one state are the whole call to fp32 ULPs."""
-    routes, values, masks = _bundles(4 * window_of())
+#: a call of four windows cut at these windows: a short first segment of one window, then the rest; three windows then
+#: one; two short segments then the rest
+_SPLITS = [(1,), (3,), (1, 2)]
+
+
+@pytest.mark.parametrize("splits", _SPLITS, ids=lambda splits: "-".join(map(str, splits)))
+def test_segments_carried_through_a_state_are_the_whole_call(splits):
+    """The window grid is global, so a segment boundary on a window boundary moves no pair: segments through one state are
+    the whole call to fp32 ULPs and the store's rounding of each state handed between them, read by every later
+    segment through its readers' leaf weights (`entry_rounding`)."""
+    W = window_of()
+    routes, values, masks = _bundles(4 * W)
+    bounds = [0, *(k * W for k in splits), 4 * W]
     with torch.no_grad():
         whole, _ = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
         state = fsla.dense_state(routes.topology, batch=routes.batch, write_heads=routes.write_heads, d_v=values.shape[-1],
                                  device=routes.device)
-        parts = []
-        for span in (slice(0, window_of()), slice(window_of(), 4 * window_of())):
+        parts, stored = [], []
+        for start, stop in zip(bounds, bounds[1:]):
+            span = slice(start, stop)
             cut_routes, cut_values, cut_masks = _cut(routes, span), values[:, span], _cut_masks(masks, span)
             y, state = fsla.prefill(cut_routes, cut_values, cut_masks, fsla.density_of_masks(cut_routes, cut_masks), state=state)
             parts.append(y)
-    torch.testing.assert_close(torch.cat(parts, dim=1), whole, rtol=0, atol=float(whole.abs().max()) * 2 ** -20)
+            stored.append(state.materialize())
+    #: each later segment reads every store before it: the stores' roundings add, the state being a sum
+    upstream = torch.cat([torch.zeros_like(parts[0], dtype=torch.float64)] + [
+        sum(entry_rounding(_cut(routes, slice(start, stop)), entry) for entry in stored[:i])
+        for i, (start, stop) in enumerate(zip(bounds[1:], bounds[2:]), start=1)], dim=1)
+    rounding = prefill_readout_cell(routes, values, whole.double(), upstream=upstream).upstream_atol
+    err = (torch.cat(parts, dim=1).double() - whole.double()).abs()
+    allowed = float(whole.abs().max()) * 2 ** -20 + rounding
+    assert bool((err <= allowed).all()), (f"{int((err > allowed).sum())} slots off the whole call; the worst is "
+                                          f"{float((err - allowed).max()):.4g} past its allowance")
+
+
+def store_rounding(states) -> torch.Tensor:
+    """The declared store's rounding of each of ``states`` (twice its s24 quantum a leaf-channel, `state_quantum`), summed:
+    what states stored at those points move a later state by, the state being a sum."""
+    return sum(2.0 * state_quantum(s) for s in states)
 
 
 #: the policies a call of 2 sequences of 4 heads is cut by: token steps, whole sequences a block, a range of one sequence's
@@ -125,11 +159,18 @@ def test_a_stateful_segmented_call_leaves_the_whole_calls_state(policy):
         _, whole = layer(x, continuation=fsla.LayerContinuation(state=layer.new_state(2, "cuda")))
         y_whole, whole = layer(more, continuation=whole)
         layer.segments = policy(window_of())
+        plan = layer._segment_plan(x)
         _, segmented = layer(x, continuation=fsla.LayerContinuation(state=layer.new_state(2, "cuda")))
         layer.segments = None
         y_segmented, segmented = layer(more, continuation=segmented)
+        #: the states the segmented call stores between its token steps, as the whole call over each step's prefix stores them
+        steps = [layer(x[:, :k * plan.tokens], continuation=fsla.LayerContinuation(state=layer.new_state(2, "cuda")))[1]
+                 for k in range(1, plan.steps)]
     a, b = whole.state.materialize(), segmented.state.materialize()
-    torch.testing.assert_close(b, a, rtol=0, atol=float(a.abs().max()) * 2 ** -20)
+    #: the intermediate stores, and the two calls' last stores of sums those moved
+    rounding = store_rounding([step.state.materialize() for step in steps]) + (2 * store_rounding([a]) if steps else 0.0)
+    allowed = float(a.abs().max()) * 2 ** -20 + rounding
+    assert bool(((b.double() - a.double()).abs() <= allowed).all()), "the segmented call's state is off the whole call's"
     torch.testing.assert_close(y_segmented, y_whole, rtol=2 ** -7, atol=float(y_whole.abs().max()) * 2 ** -7)
 
 

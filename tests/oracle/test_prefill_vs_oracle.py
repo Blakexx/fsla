@@ -8,14 +8,15 @@ and the intra dependent on the carry run as one call (`fsla.ops.prefill`) and th
 recurrence itself, so a window-grid disagreement, a double-counted diagonal, a dropped tile pair or an intra that raced the
 readout has nowhere to hide.
 
-THE RULES are the composed prefill's derived classes (`tests/oracle/tolerances.py`: PREFILL_READOUT, PREFILL_STATE),
-each slot's allowance a share of its operand magnitude (`tests.oracle.fixtures.prefill_readout_cell`,
+THE RULES are the composed prefill's derived classes, ruled (`tests/oracle/tolerances.py`: PREFILL_READOUT,
+PREFILL_STATE), each slot's allowance a share of its operand magnitude (`tests.oracle.fixtures.prefill_readout_cell`,
 `prefill_state_cell`).
 
-THE PREFILL IS BUILT at the carry's one share, 64 value channels; a cell of another value width is OWED to the carry
-(its other shares and slices, `hardware/kernels/prefill/descriptors/owed`), a strict xfail on that refusal
-(`requires_kernel("carry")`, `tests/conftest.py`). The rule's own teeth and the decomposition's non-vacuity run no
-kernel.
+THE PREFILL IS BUILT at the carry's one share, a stored width of 64 value channels: the call pads a value width to its
+stored width (`d_v` rounded up to 32 channels, docs/specs/interface/two-contracts.md), so a cell of 33 to 64 channels runs
+at 64 and is sliced back. A cell of another stored width is OWED to the carry (its other shares and slices,
+`hardware/kernels/prefill/descriptors/owed`), a strict xfail on that refusal (`requires_kernel("carry")`,
+`tests/conftest.py`). The rule's own teeth and the decomposition's non-vacuity run no kernel.
 
 Symbols: ``W`` the window, ``L`` tokens, ``y`` the op's output ``[B, T, H, d_v]``.
 """
@@ -25,6 +26,7 @@ import pytest
 import torch
 
 import fsla
+from fsla._state import stored_width
 from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from measure.cells import by_name, carry_cells, realize
@@ -42,11 +44,12 @@ from tests.oracle.tolerances import PREFILL_READOUT, PREFILL_STATE
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
-#: THE VALUE WIDTH THE COMPOSITION BUILDS (hardware/kernels/prefill/parts/call.json): the carry's one share
+#: THE STORED VALUE WIDTH THE COMPOSITION BUILDS (hardware/kernels/prefill/parts/call.json): the carry's one share
 BUILT_DV = 64
 #: every oracle cell a fresh call can run (a carried cell's entry state reaches the op through a chained call), a cell
-#: of another value width owed to the carry
-CELLS = tuple(pytest.param(c, id=c.name, marks=() if c.dv == BUILT_DV else pytest.mark.requires_kernel("carry"))
+#: of another stored width owed to the carry
+CELLS = tuple(pytest.param(c, id=c.name,
+                           marks=() if stored_width(c.dv) == BUILT_DV else pytest.mark.requires_kernel("carry"))
               for c in carry_cells(tier="oracle") if c.state == "fresh")
 
 

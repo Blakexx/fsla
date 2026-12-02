@@ -122,6 +122,22 @@ def device_index(device) -> int:
     return torch.cuda.current_device() if index is None else index
 
 
+def call_passes():
+    """THE HOST PASSES OF A CALL OF SEVERAL LAUNCHES (docs/specs/measurement/stamps.md#bound-before-the-first-launch), a
+    loop's: one in the shipped build. In the stamped variant two: the first binds every launch's stamp rows and launches
+    none, the second launches each on the rows the first bound, so no copy sits between two of the call's launches and its
+    dependent launches overlap as the shipped build's do. A call made inside another's passes runs in them."""
+    ops = extension()
+    hold = getattr(ops, "fsla_trace_hold", None)
+    if hold is None or not hold():
+        yield
+        return
+    yield
+    ops.fsla_trace_play()
+    yield
+    ops.fsla_trace_done()
+
+
 class KernelNotBuilt(NotImplementedError):
     """An op this line has no kernel for: its fp64 definition stands (`fsla.ops.naive`), its launch raises this."""
 
@@ -135,4 +151,4 @@ def not_built(*kernels: str):
         "fsla.ops.naive.naive_fsla.")
 
 
-__all__ = ["KernelNotBuilt", "device_index", "extension", "is_available", "not_built"]
+__all__ = ["KernelNotBuilt", "call_passes", "device_index", "extension", "is_available", "not_built"]

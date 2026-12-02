@@ -1,6 +1,6 @@
 ---
 id: kernels/intra
-spec: The intra is the within-window term, its own kernel beside the carry on two streams, in FlashAttention-3's form, adding into the carry's fp32 output plane.
+spec: The intra is the within-window term, its own kernel launched dependent on the carry on one stream, in FlashAttention-3's form, adding into the carry's fp32 output plane.
 applies-to:
   - "fsla/ops/intra.py"
 ---
@@ -11,14 +11,15 @@ The causal term inside a window over the bundle: per tile pair each level's Gram
 levels multiply in fp32, and the value product follows in bf16 against fp32 sums. The `[W x W]` matrix is never
 materialized. It reads no state. Its ruled form:
 
-- <a id="own-kernel"></a>ITS OWN KERNEL, AFTER THE PRODUCER, BESIDE THE CARRY, the two launched concurrently on two streams:
-  the intra is launched after the carry, stream-style, so where the carry does not need every multiprocessor the intra
-  runs at once. AS BUILT (`fsla/ops/prefill.py`): the call's launches are the planning launch, the carry dependent on it and
-  the intra dependent on the carry, in that order on the caller's stream with nothing between them (programmatic dependent
-  launch, [the carry's platform features](carry.md#platform-features)); every carry CTA lets the intra launch at its entry, so
-  the intra's CTAs start once the carry's have, on the SMs the carry leaves, and wait on no grid: the intra reads nothing the
-  carry writes, its sums reductions into the planes beside the carry's (`fsla.ops.intra.intra`'s `dependent`; launched without
-  it, it runs after the carry, the other timing).
+- <a id="own-kernel"></a>ITS OWN KERNEL, AFTER THE PRODUCER, LAUNCHED DEPENDENT ON THE CARRY ON ONE STREAM (programmatic dependent
+  launch, [the carry's platform features](carry.md#platform-features)): the call's launches are the planning launch, the carry
+  dependent on it and the intra dependent on the carry, in that order on the caller's stream with nothing between them
+  (`fsla/ops/prefill.py`). Every carry CTA lets the intra launch at its entry, so the intra's CTAs start once every carry CTA
+  has started, on the SMs the carry leaves, and wait on no grid: the intra reads nothing the carry writes, its sums
+  reductions into the planes beside the carry's (`fsla.ops.intra.intra`'s `dependent`). Never two literal streams: a second
+  stream would let the intra start during the planning launch and take SMs the carry needs. The prefill is never timed
+  serially (the intra after the carry): the overlap is built and free, so what it buys is not measured. The intra launched
+  alone (its oracle and its perf row) is launched without `dependent`.
 - <a id="fa3"></a>FLASHATTENTION-3'S FORM: one producer warpgroup, two consumer warpgroups ping-ponging (one's arithmetic under the
   other's steps), and `P` relaid in place as the value step's register A.
 - <a id="whole-width"></a>THE WHOLE VALUE WIDTH IN ONE CTA: up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the
@@ -38,6 +39,12 @@ every level a power of two from 16 to 256 digits, a value width a multiple of 8 
 [two contracts](../interface/two-contracts.md)), and any `G`; it refuses every other form by name before any launch. Its sums leave
 each reader's factor (its read scales' product) out, as the carry's do: the readout divides by it (`fsla.ops.prefill.readout`). An ARM
 is the value width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm); the depth, the widths and `G` are run time.
+
+<a id="tolerances"></a>THE COMPOSED PREFILL'S TOLERANCES are ruled, derived from its arithmetic (`tests/oracle/tolerances.py`,
+graded per slot against the fp64 recurrence on the bundle's own operands in `tests/oracle/test_prefill_vs_oracle.py`):
+`PREFILL_READOUT`, `2^-6 / (1 - 2^-6)` of `(M + |y| den) / (den + eps)`, `M` the numerator's operand magnitude; `PREFILL_STATE`, `2^-7`
+of the state's operand magnitude plus two s24 quanta; the chained call's readout adds the entry state's store rounding read through
+each reader's leaf weights. The device run's margins (`--oracle-margins`) record the worst error each allows.
 
 THE FIRST PASS AT FLASHATTENTION-3'S VALUES ([free axes](#free-axes)), each sized from the card's budget:
 
@@ -68,12 +75,14 @@ THE FIRST PASS AT FLASHATTENTION-3'S VALUES ([free axes](#free-axes)), each size
 
 ## Why
 
-Blake (2026-11-13): "We can start with after carry to see it's impact, if it's very cheap we can avoid explicit overlap";
-"So overlap at sm level ... Ok"; (2026-11-29) "intra should basically just follow fa3, its just factorized fa3 right";
+Blake (2026-11-13): "So overlap at sm level ... Ok"; (2026-11-29) "intra should basically just follow fa3, its just factorized fa3 right";
 the whole value width in one CTA, "Yes"; the shared plane, "ok"; "1. suggestion"; (2026-10-15) "we can also do grouped
 queue attention, there is no reason we can't, the kernel just needs to support it"; (2026-09-30) "It's ok for intra to be
 a constant cost for sparse and dense, as long as it's low"; (2026-11-13) "The layout should follow the optimal access
 patterns."
 
 Blake (2026-12-02): "start it after the carry, but like in a cuda stream way, so if carry doesnt need all SMs, intra can run
-immediately"; the tile sizes, ring depth and register split as free axes from FlashAttention-3's values, "ok".
+immediately"; the tile sizes, ring depth and register split as free axes from FlashAttention-3's values, "ok". Asked whether programmatic
+dependent launch on one stream, not two literal streams, is the reading: "ok". The 11-13 "start with after carry to see it's
+impact" (timing the prefill both ways) is amended: "ok but if the overlap is free its not worth bothering with that". The prefill's
+tolerances, T250's derived rules: "ok".

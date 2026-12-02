@@ -215,7 +215,7 @@ INTRA_NUM = Rule("intra num", clauses=(), derive=_derive_intra)
 INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
 
 #: THE COMPOSED PREFILL'S READOUT AND STATE (tests/oracle/test_prefill_vs_oracle.py), each against the fp64 recurrence
-#: on the bundle's own dequantized operands, DERIVED, not measured, and PROPOSED (the values are Blake's to set). Every
+#: on the bundle's own dequantized operands, DERIVED, not measured, and RULED (Blake, 2026-12-02: these values). Every
 #: pair's weight is a nonnegative product of its levels, so each sum is off by at most a share of its OPERAND MAGNITUDE,
 #: the same sum on the values' magnitudes. The carry's path rounds three times to bf16 (the write coefficient's
 #: expansion, the published image of the state, the read coefficient's expansion: `U_BF16` of a term or of a leaf's
@@ -226,8 +226,9 @@ INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
 #: eps)`, `M` the numerator's magnitude (the cell's ``magnitudes``, the test's `readout_magnitude`). The state the call
 #: hands back is the fold's sums alone, one bf16 rounding (the expansion) and fp32 sums: `PREFILL_STATE_MAGNITUDE`
 #: (`2^-8 + 2^-12 < 2^-7`) of its magnitude, the cell's ``upstream_atol`` charging the store's rounding (twice the s24
-#: quantum, `fixtures.state_quantum`, as the decode state's). The device run's margins (`--oracle-margins`, read with
-#: `fixtures.frontier_rtols`) are owed and tighten them.
+#: quantum, `fixtures.state_quantum`, as the decode state's); the chained call's readout adds the entry state's store
+#: rounding read through each reader's leaf weights (`fixtures.entry_rounding`). The device run's margins
+#: (`--oracle-margins`, read with `fixtures.frontier_rtols`) record the worst error a rule allows; they are owed.
 PREFILL_MAGNITUDE = 2.0 ** -6
 PREFILL_STATE_MAGNITUDE = 2.0 ** -7
 

@@ -173,6 +173,18 @@ arm_rows(
     ],
 ) for variant in ["built", "empty"]]
 
+#: the stamped variant's host half of a launch's binding (`common/stamp_rows.cuh`), driven a line at a time with no device
+#: (tests/unit/test_stamp_passes.py)
+cc_binary(
+    name = "stamp_passes_probe",
+    srcs = ["unit/fixtures/stamp_passes_probe.cpp"],
+    copts = ["-std=c++20"],
+    deps = [
+        "//bazel:cuda_headers",
+        "//csrc/fsla:headers",
+    ],
+)
+
 #: THE HOST TOOLCHAIN AND THE LIBRARY'S ABI (tools/host_abi.py, docs/guides/build-graph.md#environment): the probe the one C++
 #: toolchain compiled names the pinned toolset's GCC and its sysroot's C library, and the pinned binutils' readelf reads
 #: every symbol version `_C.abi3.so` needs, each held to its floor: glibc and libstdc++ to torch's (manylinux_2_28: glibc
@@ -242,6 +254,7 @@ pytest_tier(
         ":fixture_table",
         ":life_ranges_probe",
         ":sass_gate_probe",
+        ":stamp_passes_probe",
     ],
     marks = "not cuda",
     repos = {

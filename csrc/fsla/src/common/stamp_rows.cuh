@@ -5,6 +5,7 @@
 
 #include <cuda_runtime.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
@@ -27,18 +28,27 @@ namespace stamp_rows {
 //: A WARP'S ROW IN ENTRIES: warpline's head and the `cap` entries its kernel declares (`kStampCap`)
 constexpr int64_t stride(uint32_t cap) { return warpline::kHead + cap; }
 
-//: ONE STAMPED LAUNCH: its kernel's name, its first row, its CTAs, its warps a CTA and its rows' capacity
+//: ONE STAMPED LAUNCH: its kernel's name, its first row, its CTAs, its warps a CTA, its rows' capacity and its unit (the unit's
+//: row base, one a unit, which a copy before the launch points at its rows)
 struct Launch {
   std::string kernel;
   int64_t first, blocks, warps;
   uint32_t cap;
+  const void* unit;
 };
 
-//: THE BOUND ENTRIES: the device buffer a stamped run handed in, how many entries it holds, the next free one, the launches so far
+//: HOW A STAMPED LAUNCH'S HOST SITE IS REACHED: LIVE, its rows bound on its stream just before it; HOLDING, a held call's first
+//: pass, its rows bound and it not launched; PLAYING, the held call's second pass, it launched on the rows its first pass bound
+enum class Pass { kLive, kHolding, kPlaying };
+
+//: THE BOUND ENTRIES: the device buffer a stamped run handed in, how many entries it holds, the next free one, the launches so
+//: far; the pass a launch is reached in, the first launch of the held call and how many of its launches its second pass reached
 struct Bound {
   warpline::Entry* entries = nullptr;
   int64_t capacity = 0, next = 0;
   std::vector<Launch> launches;
+  Pass pass = Pass::kLive;
+  std::size_t held = 0, played = 0;
 };
 
 inline Bound& bound() {
@@ -47,7 +57,8 @@ inline Bound& bound() {
 }
 
 //: A STAMPED LAUNCH'S ROWS: the next `blocks * warps` rows of `stride(cap)` entries, refused when no buffer is bound or it is full
-inline warpline::Entry* take(const char* kernel, int64_t blocks, int64_t warps, uint32_t cap) {
+inline warpline::Entry* take(const char* kernel, int64_t blocks, int64_t warps, uint32_t cap,
+                             const void* unit) {
   Bound& b = bound();
   if (b.entries == nullptr)
     throw std::runtime_error(
@@ -58,19 +69,79 @@ inline warpline::Entry* take(const char* kernel, int64_t blocks, int64_t warps, 
     throw std::runtime_error("the bound stamp rows hold " + std::to_string(b.capacity)
                              + " entries; " + kernel + " needs " + std::to_string(need)
                              + " past the " + std::to_string(b.next) + " taken");
-  b.launches.push_back(Launch{kernel, b.next, blocks, warps, cap});
+  b.launches.push_back(Launch{kernel, b.next, blocks, warps, cap, unit});
   warpline::Entry* const at = b.entries + b.next;
   b.next += need;
   return at;
 }
 
-//: THE RUN'S ENTRIES: `capacity` zeroed entries on the device; the launches before are forgotten
+//: THE RUN'S ENTRIES: `capacity` zeroed entries on the device; the launches before are forgotten, and a held call with them
 inline void bind_rows(warpline::Entry* entries, int64_t capacity) {
   Bound& b = bound();
   b.entries = entries;
   b.capacity = capacity;
   b.next = 0;
   b.launches.clear();
+  b.pass = Pass::kLive;
+  b.held = b.played = 0;
+}
+
+//: WHAT A STAMPED LAUNCH'S HOST SITE DOES: copy `base` into its unit's row base on its stream (`copy`), then launch (`launch`)
+struct Site {
+  warpline::Entry* base;
+  bool copy, launch;
+};
+
+//: A STAMPED LAUNCH REACHED (docs/specs/measurement/stamps.md#bound-before-the-first-launch): live, its rows taken and copied
+//: before it; in a held call's first pass, taken and copied and the launch not made (a unit twice in one held call refused: its
+//: row base is one constant, so its second copy would move the first launch's rows); in its second pass, launched on the rows
+//: its first pass took, nothing copied, refused where it is not the launch the first pass reached at its place
+inline Site reach(const char* kernel, int64_t blocks, int64_t warps, uint32_t cap, const void* unit) {
+  Bound& b = bound();
+  if (b.pass == Pass::kPlaying) {
+    if (b.held + b.played >= b.launches.size())
+      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel + " past the "
+                               + std::to_string(b.launches.size() - b.held)
+                               + " launches its first pass bound");
+    const Launch& l = b.launches[b.held + b.played];
+    if (l.kernel != kernel || l.blocks != blocks || l.warps != warps || l.cap != cap || l.unit != unit)
+      throw std::runtime_error(std::string("the held call's second pass launched ") + kernel + " where its first pass bound "
+                               + l.kernel + ": the two passes are not one call's");
+    ++b.played;
+    return Site{b.entries + l.first, false, true};
+  }
+  if (b.pass == Pass::kHolding)
+    for (std::size_t i = b.held; i < b.launches.size(); ++i)
+      if (b.launches[i].unit == unit)
+        throw std::runtime_error(std::string("a held call launches ") + kernel + "'s unit twice: its row base is one constant");
+  return Site{take(kernel, blocks, warps, cap, unit), true, b.pass == Pass::kLive};
+}
+
+//: A HELD CALL'S FIRST PASS BEGUN: false where one is under way (the caller is one of its parts, and runs in its passes)
+inline bool hold() {
+  Bound& b = bound();
+  if (b.pass != Pass::kLive) return false;
+  b.pass = Pass::kHolding;
+  b.held = b.launches.size();
+  b.played = 0;
+  return true;
+}
+
+//: THE HELD CALL'S SECOND PASS BEGUN, after its first
+inline void play() {
+  Bound& b = bound();
+  if (b.pass != Pass::kHolding) throw std::runtime_error("a held call's second pass follows its first");
+  b.pass = Pass::kPlaying;
+}
+
+//: THE HELD CALL DONE: every launch its first pass bound launched by its second, and launches live again
+inline void done() {
+  Bound& b = bound();
+  if (b.pass != Pass::kPlaying || b.held + b.played != b.launches.size())
+    throw std::runtime_error("a held call is done when its second pass has launched the "
+                             + std::to_string(b.launches.size() - b.held)
+                             + " launches its first bound, " + std::to_string(b.played) + " launched");
+  b.pass = Pass::kLive;
 }
 
 //: THE LAUNCHES SINCE THE BIND, one `kernel first blocks warps cap` line each (`first` in entries), in the order they ran
@@ -139,17 +210,22 @@ __device__ __forceinline__ warpline::Cursor<Cap> warp_cursor() {
 }
 #endif
 
-//: THE LAUNCH'S ROWS, bound on its stream before it
-inline void bind(cudaStream_t stream, const char* kernel, dim3 grid, int threads, uint32_t cap) {
+//: THE LAUNCH'S ROWS, bound on its stream before it or before its held call's first launch (`reach`): whether its site launches
+//: it now, always in the shipped build
+[[nodiscard]] inline bool bind(cudaStream_t stream, const char* kernel, dim3 grid, int threads, uint32_t cap) {
 #if FSLA_STAMPED
-  warpline::Entry* const base =
-      take(kernel, static_cast<int64_t>(grid.x) * grid.y * grid.z, (threads + 31) / 32, cap);
-  const cudaError_t e =
-      cudaMemcpyToSymbolAsync(unit_rows, &base, sizeof base, 0, cudaMemcpyHostToDevice, stream);
-  if (e != cudaSuccess)
-    throw std::runtime_error(std::string("binding the stamp rows: ") + cudaGetErrorString(e));
+  const Site site = reach(kernel, static_cast<int64_t>(grid.x) * grid.y * grid.z, (threads + 31) / 32, cap,
+                          static_cast<const void*>(&unit_rows));
+  if (site.copy) {
+    const cudaError_t e = cudaMemcpyToSymbolAsync(unit_rows, &site.base, sizeof site.base, 0,
+                                                  cudaMemcpyHostToDevice, stream);
+    if (e != cudaSuccess)
+      throw std::runtime_error(std::string("binding the stamp rows: ") + cudaGetErrorString(e));
+  }
+  return site.launch;
 #else
   (void)stream, (void)kernel, (void)grid, (void)threads, (void)cap;
+  return true;
 #endif
 }
 

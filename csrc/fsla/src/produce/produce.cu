@@ -315,8 +315,9 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     if constexpr (in_image(kB)) {
       using Bt = ::fsla::arch::BuildTag<kB>;
       auto stream = current_stream();
-      stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads,
-                       detail::kStampCap);
+      if (!stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads,
+                            detail::kStampCap))
+        return;
       const cudaError_t launched = with_lo ? launch<Bt, true>(p, static_cast<int>(grid), stream)
                                            : launch<Bt, false>(p, static_cast<int>(grid), stream);
       FSLA_CUDA_CHECK(launched);
