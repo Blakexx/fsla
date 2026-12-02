@@ -6,8 +6,8 @@ applies-to:
 ---
 ## What
 
-THE STANDALONE SOLVE KERNELS ARE DELETED (ruled 2026-11-27 and 2026-12-02): the fused producer (`csrc/fsla/src/produce/`) is
-the one forward for inference and training, and no backward kernel is built. `fsla/routing/entmax/production.py` keeps the
+<a id="one-forward"></a>THE STANDALONE SOLVE KERNELS ARE DELETED (ruled 2026-11-27 and 2026-12-02): the fused producer (`csrc/fsla/src/produce/`) is
+the one forward for inference and training, and no backward kernel is built. <a id="backward-unbuilt"></a>`fsla/routing/entmax/production.py` keeps the
 autograd scaffolding and its two backward seams, each refusing by name as not built (`fsla.ops._ext.KernelNotBuilt`); the
 producer's backward is several launches, of which the solve's is one (the dx and dW GEMMs are the others), designed later.
 

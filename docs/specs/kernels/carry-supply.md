@@ -11,7 +11,7 @@ applies-to:
 A carry CTA makes everything it uses, on both sides -- its tiles' token lists, its value lines and its coefficients'
 inputs -- from the bundle's planes and the planning launch's range words. THE SUPPLY does only the major loop's
 bookkeeping: the range words ANDed a tile, the live tokens compacted into each (tile, window)'s list, and EVERY
-ASYNCHRONOUS COPY, each step's operands landed in list order into ring slots: the value lines (the fold's B) and the RAW
+ASYNCHRONOUS COPY, each step's operands landed in list order into ring slots: the value lines (the fold's B) and <a id="raw-bytes"></a>the RAW
 routing bytes and scales (both sides' A), staged once in shared memory, which the consumers' warps read and expand there.
 It builds no coefficient and holds no accumulator; no expanded coefficient touches shared memory. THE CONSUMERS HOLD NO
 LIST STATE: the fold takes its slots in order (a slot's barrier, the last step's valid count beside it, or zero bytes in
