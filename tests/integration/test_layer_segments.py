@@ -10,8 +10,9 @@ range of one sequence's heads, stateless and on views of the caller's state, and
 A SEGMENTED CALL AGAINST THE WHOLE CALL IS A CONSISTENCY CHECK, not a measurement of the stored state's error: the two agree
 to `2^-20` of the largest output (fp32 ULPs of a different summation order) plus the store's rounding of each state the
 segmented call stores between its segments and the whole call does not, read through the readers' leaf weights where a
-readout is compared, and each readout's one rounding to bf16 (docs/specs/interface/op.md#bf16-output). That rounding is the declared store (`tests.oracle.fixtures.state_quantum`, twice an s24 quantum a
-store, `entry_rounding` read through the readers); its error against the fp64 recurrence is measured by the oracle tier
+readout is compared, and each readout's one rounding to bf16 (docs/specs/interface/op.md#bf16-output). The store's
+rounding is the declared store (`tests.oracle.fixtures.state_quantum`, twice an s24 quantum a store, `entry_rounding`
+read through the readers); its error against the fp64 recurrence is measured by the oracle tier
 (`tests/oracle/test_prefill_vs_oracle.py`: the handed-back state under PREFILL_STATE, the chained call's readout under
 PREFILL_READOUT, the worst error a rule allows recorded with `--oracle-margins`). A split sits on a window boundary: a
 boundary inside a window moves its pairs from the intra to the carry, a different arithmetic. """

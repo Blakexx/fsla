@@ -41,9 +41,10 @@ __all__ = ["prefill", "reader_factor"]
 
 
 def prefill(launch) -> torch.Tensor:
-    """``launch`` is the :class:`fsla.engine.plan.PrefillLaunch`. ``y``: bf16 ``[B, T, H, d_v]`` at the values' width, the readout of the
-    carry's and the intra's sums reduced into the same planes: the planning launch and the carry dependent on it (from
-    ``state_in``, stored into ``state_out``), the intra dependent on the carry, then the readout."""
+    """``launch`` is the :class:`fsla.engine.plan.PrefillLaunch`. ``y``: bf16 ``[B, T, H, d_v]`` at the values'
+    width, the readout of the carry's and the intra's sums reduced into the same planes: the planning launch and the
+    carry dependent on it (from ``state_in``, stored into ``state_out``), the intra dependent on the carry, then the
+    readout."""
     ops = launch.operands
     routes = ops.routes
     y = torch.empty((routes.batch, routes.tokens, routes.heads, ops.values.shape[-1]), dtype=torch.bfloat16,

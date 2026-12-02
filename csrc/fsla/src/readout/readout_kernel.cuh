@@ -25,18 +25,15 @@ constexpr int kTileTokens = 64;
 //: FIXED by the contract: a call's levels, one to four
 constexpr int kMaxLevels = 4;
 
+//: the planes `num` [B, T, H, DV] and `den` [B, T, H] fp32, a read level's scales [B, H, T], `y` [B, T, H, DV] bf16; a token-head's steps
+//: (DV / 8) and the tokens and steps `kThreads` steps advance a thread; the readout's eps, the caller's
 struct Args {
-  //: the planes the carry and the intra reduced into: `num` [B, T, H, DV] and `den` [B, T, H], fp32, each over the reader factor
   const float* num;
   const float* den;
-  //: a read level's scales, head-major [B, H, T], fp32
   const float* scales[kMaxLevels];
-  //: the readout [B, T, H, DV], bf16
   __nv_bfloat16* y;
   int tokens, heads, channels;
-  //: a token-head's 8-channel steps (DV / 8), and a thread's advance a step: the tokens and the steps past them that `kThreads` covers
   int steps, advance_tokens, advance_steps;
-  //: the readout's constant (`fsla.ops.constants.READOUT_EPS`), handed by the caller
   float eps;
 };
 
@@ -53,8 +50,7 @@ struct NoTrace {
 //: a warp's phase, as its tracer names it
 enum Site : int { kSiteStream = 0 };
 
-//: THE READER FACTOR of a token: its read levels' scales multiplied in level order, each product rounded (the host model's order,
-//: `fsla.ops.readout.model`)
+//: THE READER FACTOR of a token: its read scales multiplied in level order, each product rounded (`fsla.ops.readout.model`'s)
 template <int LEVELS>
 __device__ __forceinline__ float reader_factor(const float* const (&scale)[LEVELS], int t) {
   float r = scale[0][t];
@@ -67,11 +63,11 @@ __device__ __forceinline__ float reader_factor(const float* const (&scale)[LEVEL
 template <int LEVELS, class Trace>
 __device__ __forceinline__ void readout_cta(const Args& a, const Who& who, Trace& tr) {
   tr.phase(kSiteStream);
+
   const int tile = who.cta / a.heads;
   const int head = who.cta - tile * a.heads;
   const int first = tile * kTileTokens;
   const int here = min(kTileTokens, a.tokens - first);
-  //: the tile's first token-head of the planes, and its first token of the head's scales
   const long long row = (static_cast<long long>(who.batch) * a.tokens + first) * a.heads + head;
   const long long stream = (static_cast<long long>(who.batch) * a.heads + head) * a.tokens + first;
   const float* const num = a.num + row * a.channels;
@@ -79,7 +75,7 @@ __device__ __forceinline__ void readout_cta(const Args& a, const Who& who, Trace
   __nv_bfloat16* const y = a.y + row * a.channels;
   const float* scale[LEVELS];
   static_for<LEVELS>([&](auto l) { scale[l] = a.scales[l] + stream; });
-  //: a token's floats in the planes, every head's channels
+
   const int pitch = a.heads * a.channels;
   const int count = here * a.steps;
   int t = who.tid / a.steps;
@@ -89,10 +85,10 @@ __device__ __forceinline__ void readout_cta(const Args& a, const Who& who, Trace
     const int at = t * pitch + c * kStepChannels;
     const float4 lo = *reinterpret_cast<const float4*>(num + at);
     const float4 hi = *reinterpret_cast<const float4*>(num + at + 4);
+
     const float d = den[t * a.heads];
     const float r = reader_factor<LEVELS>(scale, t);
-    //: the token's weight `1 / (den + eps / r)` as `r / (den r + eps)`, each operation rounded once (the host model's), zero where `r` is;
-    //: the denominator is at least eps, so its reciprocal is normal
+    //: `1 / (den + eps / r)` as `r / (den r + eps)`: zero where `r` is, its denominator at least eps
     const float w = __fmul_rn(r, ops::rcp_rn_normal(__fadd_rn(__fmul_rn(d, r), a.eps)));
     uint4 out;
     out.x = ops::pack_bf16x2(__fmul_rn(lo.x, w), __fmul_rn(lo.y, w));
@@ -100,7 +96,8 @@ __device__ __forceinline__ void readout_cta(const Args& a, const Who& who, Trace
     out.z = ops::pack_bf16x2(__fmul_rn(hi.x, w), __fmul_rn(hi.y, w));
     out.w = ops::pack_bf16x2(__fmul_rn(hi.z, w), __fmul_rn(hi.w, w));
     *reinterpret_cast<uint4*>(y + at) = out;
-    //: the next step's token and channels, `kThreads` steps on: past the token's last step it carries into the next token
+
+    //: `kThreads` steps on, carrying past a token's last step into the next token
     c += a.advance_steps;
     t += a.advance_tokens;
     const bool carry = c >= a.steps;

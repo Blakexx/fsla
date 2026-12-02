@@ -44,30 +44,33 @@ void check_aligned(const Tensor& t, const char* name) {
                   " starts on 16 bytes");
 }
 
+//: FIXED by CUDA: a grid's second extent, the call's sequences, at most
+constexpr int64_t kMostSequences = 65535;
+
 }  // namespace host
 
 void readout(const Tensor& num, const Tensor& den, const std::vector<Tensor>& read_scales,
              double eps, Tensor& y) {
   check_arch_table();
   using namespace host;
-  STD_TORCH_CHECK(num.is_cuda() && num.dim() == 4,
-                  "num is a CUDA [B, T, H, DV] tensor, got ", shape(num.sizes()));
+  STD_TORCH_CHECK(num.is_cuda() && num.dim() == 4, "num is a CUDA [B, T, H, DV] tensor, got ",
+                  shape(num.sizes()));
   const int device = num.get_device_index();
   const int64_t B = num.size(0), T = num.size(1), H = num.size(2), DV = num.size(3);
   const int levels = static_cast<int>(read_scales.size());
   STD_TORCH_CHECK(levels >= 1 && levels <= detail::kMaxLevels, "the readout of ", levels,
                   " levels is not built: it takes 1 to 4");
-  STD_TORCH_CHECK(DV >= detail::kStepChannels && DV % detail::kStepChannels == 0,
-                  "the readout of ", DV,
+  STD_TORCH_CHECK(DV >= detail::kStepChannels && DV % detail::kStepChannels == 0, "the readout of ",
+                  DV,
                   " value channels is not built: it takes a multiple of 8 (the stored width is)");
   //: a tile's offsets into the planes are 32-bit, its CTAs a sequence's fewer than 2^31
   const int64_t tiles = (T + detail::kTileTokens - 1) / detail::kTileTokens;
-  STD_TORCH_CHECK(T >= 1 && B >= 1 && B <= 65535 && H >= 1
-                      && detail::kTileTokens * H * DV < (int64_t{1} << 31)
-                      && tiles * H < (int64_t{1} << 31),
-                  "the readout takes 1 to 65535 sequences, a token or more and a tile of 64 tokens' "
-                  "planes under 2^31 values, got ",
-                  shape(num.sizes()));
+  STD_TORCH_CHECK(
+      T >= 1 && B >= 1 && B <= kMostSequences && H >= 1
+          && detail::kTileTokens * H * DV < (int64_t{1} << 31) && tiles * H < (int64_t{1} << 31),
+      "the readout takes 1 to 65535 sequences, a token or more and a tile of 64 tokens' "
+      "planes under 2^31 values, got ",
+      shape(num.sizes()));
   check(num, Dtype::Float, device, {B, T, H, DV}, "num");
   check(den, Dtype::Float, device, {B, T, H}, "den");
   check(y, Dtype::BFloat16, device, {B, T, H, DV}, "y");
