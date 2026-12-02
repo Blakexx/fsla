@@ -1,0 +1,1716 @@
+{
+ "about": "THE CARRY (csrc/fsla/src/carry/carry_kernel.cuh, docs/specs/kernels/carry.md): each line a component's SASS instructions in an arm's kernel, by warpline's classes, read from the shipped build's SASS (`bazel build //:library`; each instruction booked to the innermost frame of its inline chain in the carry's sources whose function is a component, `tools/region_ledger.py`'s attribution, a helper inlined into a component its own; the rest of the CTA's body the glue): the component's text once as compiled -- a loop's body once, every instruction of both arms of a branch, an unrolled position each -- so a line is the component's size and its classes, and what executes is its trips (`trips`) of it. An arm is the key `levels/share/window/state` (arms.bzl's `CARRY_KEY`). Docs: docs/guides/budgets.md",
+ "unit": "SASS instructions in an arm's kernel (the component's text, each class)",
+ "components": {
+  "close_slot": "close_slot",
+  "copy_staged": "copy_staged",
+  "expand": "expand",
+  "fold_facts": "fold_facts",
+  "fold_role": "fold_role",
+  "fold_slot": "fold_slot",
+  "hand_over": "hand_over",
+  "issue_words": "issue_words",
+  "lay": "lay",
+  "level_copies": "level_copies",
+  "level_tile": "level_tile",
+  "listing": "listing_of",
+  "place": "place_of",
+  "prologue": "prologue",
+  "publish": "publish",
+  "read_adds": "read_adds",
+  "read_expand": "read_expand",
+  "read_facts": "read_facts",
+  "read_issue": "read_issue",
+  "read_role": "read_role",
+  "read_slot": "read_slot",
+  "roles": "roles",
+  "scale_copies": "scale_copies",
+  "state_load": "load_from",
+  "state_store": "store_from",
+  "supply_ring": "supply_ring",
+  "supply_role": "supply_role",
+  "zero_values": "zero_values",
+  "glue": "carry_cta"
+ },
+ "trips": {
+  "glue": "every thread once: the kernel's and the CTA's own body (the indices, the role's branch)",
+  "zero_values": "every thread, a trip a 16-byte store of the fold rings' value lines and the den plane (a loop, a trip of the CTA's 512 threads)",
+  "prologue": "the CTA's first `3 slots` threads once: each slot's full barrier and its consumer's empty one",
+  "roles": "every thread once: its role's registers, the wait for the planning launch's grid, the plan read",
+  "place": "every thread once: the CTA's box digits and both sides' tilings from the plan",
+  "fold_role": "a fold warp once a call, its tile loop and window loop's own instructions, the share's blocks unrolled",
+  "fold_facts": "a fold thread once, before its first publish: its blocks' places and its lanes' offsets",
+  "fold_slot": "a fold warp, a slot: its steps (the count to 16, each of the share's blocks), the uniform switch on the block unrolled",
+  "expand": "a fold warp, a step's A fragment (a block of a step): the code holds each unrolled position",
+  "publish": "a fold warp, a window's publish: its blocks' image rows, matrix stores and den reduce",
+  "state_load": "a fold warpgroup once at entry (a stateful form only): its box's pages into the accumulators",
+  "state_store": "a fold warpgroup once at exit (a stateful form only): the accumulators to the box's pages",
+  "read_role": "a readout warp once a call: its tile loop and window loop's own instructions",
+  "read_facts": "a readout warp once a read tile: the tile's facts",
+  "read_slot": "a readout warp, a slot: its waits, its slot word, its release",
+  "read_expand": "a readout warp, a step's A: the readout's coefficients from the staged rows",
+  "read_issue": "a readout warp, a step: the fence, the step, the commit",
+  "read_adds": "a readout warp, a block's output: the fp32 adds into `num` and `den`",
+  "supply_role": "a supply warp once a call: its window loop's own instructions",
+  "supply_ring": "a supply warp, a tile of a window: its loop of the head's listing and slot closes",
+  "listing": "a supply warp, a (tile, head): the listing of its window's word",
+  "lay": "a supply warp, a span of a head's tokens laid in a slot's list (a trip a token of the lane with the most)",
+  "level_copies": "a supply warp, a slot: a level's copies (the value, the routing bytes)",
+  "scale_copies": "a supply warp, a slot: the scales' copies",
+  "copy_staged": "a supply warp, a slot's staged copies",
+  "close_slot": "a supply warp, a slot's close: the copies' commit, the count",
+  "hand_over": "a supply warp, a slot: the slot word's hand-over to the consumers",
+  "level_tile": "a supply warp, a tile: the level table's tile facts",
+  "issue_words": "a supply warp, a head: the next head's words issued"
+ },
+ "arms": {
+  "1/64/1024/0": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 16,
+    "shared_load": 144,
+    "other": 96,
+    "float": 144,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "select_compare": 36,
+    "integer_address": 288,
+    "shared_store": 10,
+    "other": 2
+   },
+   "fold_role": {
+    "other": 39,
+    "select_compare": 25,
+    "integer_address": 248,
+    "control": 44,
+    "shared_load": 4,
+    "pack": 1
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 226,
+    "select_compare": 43,
+    "integer_address": 520,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 101,
+    "other": 7,
+    "select_compare": 7,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 38,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 171,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "place_of": {
+    "integer_address": 190,
+    "select_compare": 201,
+    "other": 5
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "shared_load": 10,
+    "select_compare": 12,
+    "pack": 136,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "other": 1
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 55,
+    "select_compare": 31,
+    "shared_load": 12,
+    "other": 29,
+    "float": 24,
+    "pack": 12
+   },
+   "read_facts": {
+    "integer_address": 3,
+    "shared_load": 2,
+    "float": 2
+   },
+   "read_issue": {
+    "integer_address": 11,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 102,
+    "select_compare": 10,
+    "control": 9,
+    "pack": 1,
+    "other": 5,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 8,
+    "integer_address": 8,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 6,
+    "integer_address": 33,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "supply_ring": {
+    "integer_address": 279,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "other": 11,
+    "integer_address": 125,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 14,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "1/64/1024/1": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 16,
+    "shared_load": 144,
+    "float": 144,
+    "other": 96,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "integer_address": 289,
+    "select_compare": 38,
+    "shared_store": 10,
+    "other": 4
+   },
+   "fold_role": {
+    "other": 57,
+    "select_compare": 23,
+    "integer_address": 183,
+    "control": 43,
+    "shared_load": 4,
+    "pack": 1
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 225,
+    "select_compare": 43,
+    "integer_address": 516,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 128,
+    "other": 8,
+    "select_compare": 8,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 37,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 165,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "load_from": {
+    "select_compare": 14,
+    "integer_address": 2002,
+    "other": 292,
+    "shared_load": 6,
+    "global": 400,
+    "conversion_unit": 256,
+    "float": 256
+   },
+   "place_of": {
+    "integer_address": 193,
+    "select_compare": 200,
+    "other": 4
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "shared_load": 10,
+    "pack": 136,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "other": 1,
+    "select_compare": 8
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 56,
+    "shared_load": 12,
+    "select_compare": 31,
+    "other": 29,
+    "float": 24,
+    "pack": 12
+   },
+   "read_facts": {
+    "integer_address": 4,
+    "shared_load": 2,
+    "float": 2
+   },
+   "read_issue": {
+    "integer_address": 12,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 102,
+    "select_compare": 12,
+    "control": 9,
+    "pack": 1,
+    "other": 5,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 5,
+    "integer_address": 5,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 4,
+    "integer_address": 32,
+    "control": 9,
+    "other": 5,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "store_from": {
+    "control": 134,
+    "shared_load": 8,
+    "integer_address": 3102,
+    "float": 1162,
+    "other": 1220,
+    "shuffle": 192,
+    "select_compare": 70,
+    "conversion_unit": 512,
+    "pack": 512,
+    "global": 602
+   },
+   "supply_ring": {
+    "integer_address": 284,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "integer_address": 124,
+    "other": 11,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 16,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "2/64/1024/0": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 151,
+    "shared_load": 240,
+    "float": 192,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "select_compare": 36,
+    "integer_address": 280,
+    "shared_store": 10,
+    "other": 2
+   },
+   "fold_role": {
+    "other": 37,
+    "select_compare": 26,
+    "integer_address": 298,
+    "control": 44,
+    "shared_load": 4,
+    "pack": 2
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 226,
+    "select_compare": 43,
+    "integer_address": 523,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 117,
+    "other": 7,
+    "select_compare": 9,
+    "pack": 2,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 38,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 171,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "place_of": {
+    "integer_address": 197,
+    "select_compare": 210,
+    "other": 5
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "shared_load": 10,
+    "select_compare": 12,
+    "pack": 136,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "other": 1
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 141,
+    "other": 10,
+    "select_compare": 60,
+    "shared_load": 24,
+    "float": 24,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 4,
+    "select_compare": 1
+   },
+   "read_issue": {
+    "integer_address": 13,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 122,
+    "select_compare": 12,
+    "control": 9,
+    "other": 7,
+    "pack": 1,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 8,
+    "integer_address": 7,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 6,
+    "integer_address": 33,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "supply_ring": {
+    "integer_address": 279,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "other": 11,
+    "integer_address": 125,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 14,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "2/64/1024/1": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 158,
+    "shared_load": 240,
+    "float": 192,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "integer_address": 281,
+    "select_compare": 38,
+    "shared_store": 10,
+    "other": 2
+   },
+   "fold_role": {
+    "other": 46,
+    "select_compare": 25,
+    "integer_address": 233,
+    "control": 43,
+    "shared_load": 4,
+    "pack": 2,
+    "global": 1
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 225,
+    "select_compare": 43,
+    "integer_address": 523,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 141,
+    "other": 8,
+    "select_compare": 9,
+    "pack": 2,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 37,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 165,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "load_from": {
+    "select_compare": 13,
+    "integer_address": 2006,
+    "other": 311,
+    "shared_load": 6,
+    "global": 399,
+    "conversion_unit": 256,
+    "float": 256
+   },
+   "place_of": {
+    "integer_address": 200,
+    "select_compare": 211,
+    "other": 4
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "shared_load": 10,
+    "pack": 137,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "other": 1,
+    "select_compare": 8
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 142,
+    "other": 10,
+    "select_compare": 61,
+    "shared_load": 24,
+    "float": 24,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 4
+   },
+   "read_issue": {
+    "integer_address": 12,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 122,
+    "select_compare": 12,
+    "control": 9,
+    "other": 7,
+    "pack": 1,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 5,
+    "integer_address": 5,
+    "pack": 1,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 5,
+    "integer_address": 32,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "store_from": {
+    "control": 134,
+    "integer_address": 3106,
+    "float": 1162,
+    "other": 1220,
+    "shared_load": 8,
+    "shuffle": 192,
+    "select_compare": 70,
+    "conversion_unit": 512,
+    "pack": 512,
+    "global": 602
+   },
+   "supply_ring": {
+    "integer_address": 284,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "integer_address": 124,
+    "other": 11,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 16,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "3/64/1024/0": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 176,
+    "shared_load": 336,
+    "float": 432,
+    "other": 96,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "select_compare": 36,
+    "integer_address": 279,
+    "shared_store": 10,
+    "other": 6
+   },
+   "fold_role": {
+    "other": 40,
+    "select_compare": 25,
+    "integer_address": 336,
+    "control": 48,
+    "shared_load": 4,
+    "pack": 2
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 226,
+    "select_compare": 43,
+    "integer_address": 517,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 104,
+    "other": 7,
+    "select_compare": 9,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 38,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 171,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "place_of": {
+    "integer_address": 202,
+    "select_compare": 218,
+    "other": 6
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "shared_load": 10,
+    "select_compare": 12,
+    "pack": 137,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "other": 1
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 200,
+    "shared_load": 36,
+    "select_compare": 92,
+    "other": 39,
+    "float": 72,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 6
+   },
+   "read_issue": {
+    "integer_address": 13,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 173,
+    "select_compare": 19,
+    "control": 9,
+    "other": 10,
+    "pack": 3,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 8,
+    "integer_address": 5,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 5,
+    "integer_address": 33,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "supply_ring": {
+    "integer_address": 279,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "other": 11,
+    "integer_address": 125,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 14,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "3/64/1024/1": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 178,
+    "shared_load": 336,
+    "float": 432,
+    "other": 96,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "integer_address": 281,
+    "select_compare": 38,
+    "shared_store": 10,
+    "other": 5
+   },
+   "fold_role": {
+    "other": 56,
+    "select_compare": 24,
+    "integer_address": 290,
+    "control": 47,
+    "shared_load": 4,
+    "pack": 2
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 225,
+    "select_compare": 43,
+    "integer_address": 520,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 138,
+    "other": 7,
+    "select_compare": 9,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 37,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 165,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "load_from": {
+    "select_compare": 13,
+    "integer_address": 2008,
+    "other": 275,
+    "shared_load": 6,
+    "global": 400,
+    "conversion_unit": 256,
+    "float": 256
+   },
+   "place_of": {
+    "integer_address": 205,
+    "select_compare": 218,
+    "other": 5
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "pack": 136,
+    "shared_load": 10,
+    "integer_address": 122,
+    "shared_store": 40,
+    "shuffle": 48,
+    "float": 32,
+    "select_compare": 8,
+    "other": 1
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 199,
+    "select_compare": 92,
+    "shared_load": 36,
+    "other": 39,
+    "float": 72,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 6
+   },
+   "read_issue": {
+    "integer_address": 14,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 172,
+    "select_compare": 20,
+    "control": 9,
+    "other": 10,
+    "pack": 3,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 5,
+    "integer_address": 5,
+    "control": 8
+   },
+   "roles": {
+    "select_compare": 4,
+    "integer_address": 35,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "store_from": {
+    "control": 134,
+    "integer_address": 3068,
+    "float": 1162,
+    "shared_load": 8,
+    "other": 1221,
+    "shuffle": 192,
+    "select_compare": 72,
+    "conversion_unit": 512,
+    "pack": 512,
+    "global": 602
+   },
+   "supply_ring": {
+    "integer_address": 284,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "integer_address": 124,
+    "other": 11,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 16,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "4/64/1024/0": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 332,
+    "shared_load": 432,
+    "float": 480,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "select_compare": 40,
+    "integer_address": 272,
+    "other": 13,
+    "shared_store": 10
+   },
+   "fold_role": {
+    "other": 46,
+    "select_compare": 26,
+    "integer_address": 380,
+    "control": 48,
+    "shared_load": 4,
+    "pack": 1
+   },
+   "fold_slot": {
+    "other": 18,
+    "control": 226,
+    "select_compare": 43,
+    "integer_address": 517,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 127,
+    "other": 11,
+    "select_compare": 7,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 38,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 171,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "place_of": {
+    "integer_address": 214,
+    "select_compare": 233,
+    "other": 9
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "other": 3,
+    "pack": 138,
+    "shared_load": 10,
+    "integer_address": 122,
+    "shuffle": 48,
+    "shared_store": 40,
+    "float": 32,
+    "select_compare": 11
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 280,
+    "select_compare": 122,
+    "shared_load": 48,
+    "other": 20,
+    "float": 72,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 8
+   },
+   "read_issue": {
+    "integer_address": 14,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 208,
+    "select_compare": 20,
+    "control": 9,
+    "pack": 4,
+    "other": 54,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 5,
+    "other": 1,
+    "control": 8,
+    "integer_address": 4
+   },
+   "roles": {
+    "select_compare": 5,
+    "integer_address": 25,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "supply_ring": {
+    "integer_address": 279,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "other": 11,
+    "select_compare": 138,
+    "integer_address": 125,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 14,
+    "other": 2,
+    "shared_store": 2
+   }
+  },
+  "4/64/1024/1": {
+   "close_slot": {
+    "other": 41,
+    "integer_address": 215,
+    "select_compare": 25,
+    "shared_store": 2,
+    "control": 77,
+    "shared_load": 4,
+    "shuffle": 48,
+    "global": 46
+   },
+   "copy_staged": {
+    "integer_address": 52,
+    "control": 54,
+    "select_compare": 23,
+    "shared_load": 8,
+    "other": 8
+   },
+   "expand": {
+    "integer_address": 332,
+    "shared_load": 432,
+    "float": 480,
+    "pack": 48,
+    "control": 9
+   },
+   "fold_facts": {
+    "control": 10,
+    "integer_address": 275,
+    "select_compare": 42,
+    "other": 11,
+    "shared_store": 10
+   },
+   "fold_role": {
+    "other": 62,
+    "integer_address": 343,
+    "select_compare": 24,
+    "control": 47,
+    "global": 2,
+    "shared_load": 4,
+    "pack": 2
+   },
+   "fold_slot": {
+    "other": 19,
+    "control": 225,
+    "select_compare": 43,
+    "integer_address": 521,
+    "float": 384,
+    "tensor": 48
+   },
+   "glue": {
+    "integer_address": 170,
+    "other": 12,
+    "select_compare": 7,
+    "pack": 1,
+    "control": 2
+   },
+   "hand_over": {
+    "shared_store": 8,
+    "other": 24,
+    "control": 6,
+    "integer_address": 12,
+    "pack": 2
+   },
+   "issue_words": {
+    "shared_load": 18,
+    "select_compare": 17,
+    "control": 42,
+    "integer_address": 37,
+    "global": 6,
+    "other": 9
+   },
+   "lay": {
+    "integer_address": 35,
+    "other": 10,
+    "control": 18,
+    "shuffle": 4,
+    "select_compare": 11,
+    "shared_store": 2
+   },
+   "level_copies": {
+    "integer_address": 52,
+    "global": 18
+   },
+   "level_tile": {
+    "control": 30,
+    "integer_address": 109,
+    "shared_load": 12,
+    "select_compare": 12,
+    "shared_store": 12,
+    "other": 4
+   },
+   "listing_of": {
+    "select_compare": 52,
+    "integer_address": 165,
+    "shuffle": 48,
+    "control": 34,
+    "other": 24
+   },
+   "load_from": {
+    "integer_address": 2002,
+    "select_compare": 13,
+    "other": 256,
+    "shared_load": 6,
+    "global": 398,
+    "conversion_unit": 256,
+    "float": 256
+   },
+   "place_of": {
+    "integer_address": 214,
+    "select_compare": 233,
+    "other": 7
+   },
+   "prologue": {
+    "control": 6,
+    "select_compare": 9,
+    "integer_address": 21,
+    "other": 12
+   },
+   "publish": {
+    "control": 12,
+    "other": 3,
+    "pack": 136,
+    "shared_load": 10,
+    "integer_address": 122,
+    "shared_store": 40,
+    "shuffle": 48,
+    "float": 32,
+    "select_compare": 8
+   },
+   "read_adds": {
+    "select_compare": 4,
+    "control": 2,
+    "integer_address": 26,
+    "shared_load": 2,
+    "other": 2,
+    "global": 18
+   },
+   "read_expand": {
+    "integer_address": 280,
+    "select_compare": 122,
+    "shared_load": 48,
+    "other": 20,
+    "float": 72,
+    "pack": 12
+   },
+   "read_facts": {
+    "shared_load": 2,
+    "float": 8
+   },
+   "read_issue": {
+    "integer_address": 14,
+    "control": 3,
+    "tensor": 6
+   },
+   "read_role": {
+    "integer_address": 209,
+    "select_compare": 21,
+    "control": 9,
+    "pack": 4,
+    "other": 53,
+    "shared_load": 1
+   },
+   "read_slot": {
+    "select_compare": 5,
+    "other": 1,
+    "control": 8,
+    "integer_address": 4
+   },
+   "roles": {
+    "select_compare": 4,
+    "integer_address": 27,
+    "control": 9,
+    "other": 3,
+    "global": 32
+   },
+   "scale_copies": {
+    "integer_address": 12,
+    "control": 14,
+    "global": 6,
+    "shared_store": 6
+   },
+   "store_from": {
+    "control": 134,
+    "other": 1225,
+    "integer_address": 3083,
+    "float": 1162,
+    "shared_load": 8,
+    "shuffle": 192,
+    "select_compare": 72,
+    "conversion_unit": 512,
+    "pack": 512,
+    "global": 602
+   },
+   "supply_ring": {
+    "integer_address": 284,
+    "select_compare": 78,
+    "control": 127,
+    "shared_store": 16,
+    "other": 51,
+    "pack": 11,
+    "shared_load": 24
+   },
+   "supply_role": {
+    "select_compare": 138,
+    "integer_address": 124,
+    "other": 11,
+    "control": 9,
+    "shared_store": 16
+   },
+   "zero_values": {
+    "select_compare": 4,
+    "control": 8,
+    "integer_address": 16,
+    "other": 2,
+    "shared_store": 2
+   }
+  }
+ }
+}

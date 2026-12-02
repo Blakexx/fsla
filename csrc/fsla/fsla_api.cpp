@@ -22,6 +22,7 @@
 #include "common/stamp_rows.cuh"
 #include "plan/prefill_launch.h"
 #include "src/carry/carry.cuh"
+#include "src/carry/carry_stamps.cuh"
 #include "src/carry_plan/carry_plan.cuh"
 #include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
@@ -79,11 +80,13 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
         }
         if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
         if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
+        if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);
         if (kernel == "intra_kernel") fsla::intra::sites::declare(rec);
       },
       [](const std::string& kernel, int64_t cta, int64_t warp) {
         if (kernel == "produce_kernel") return fsla::produce::sites::role_of(warp);
         if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
+        if (kernel == "carry_cta_kernel") return fsla::carry::sites::role_of(warp);
         if (kernel == "intra_kernel") return fsla::intra::sites::role_of(warp);
         return std::string("warp");
       });
