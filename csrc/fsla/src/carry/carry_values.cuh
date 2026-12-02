@@ -36,8 +36,6 @@ __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32
   const ops::SmemAddr at = ops::step_row_piece<CHANNELS>(
       rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes),
       static_cast<std::uint32_t>(piece));
-  //: a window's value lines are a read-once stream: evict first (docs/specs/kernels/carry.md#platform-features)
-  const std::uint64_t stream = ops::l2_evict_first();
 #pragma unroll
   for (int h = 0; h < kHalves; ++h) {
 #pragma unroll
@@ -46,7 +44,7 @@ __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32
                                + static_cast<ops::SmemAddr>(h * kHalf);
       const auto line = static_cast<std::uint32_t>(
           ops::lane_broadcast(static_cast<int>(lines[h]), m, kGroupLanes));
-      ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, row_bytes), copied, stream);
+      ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, row_bytes), copied);
     }
   }
 }

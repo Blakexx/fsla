@@ -176,8 +176,6 @@ template <bool kFold>
 __device__ __forceinline__ void issue_words(ops::SmemAddr words_table, int which, int g,
                                             std::uint32_t at, ops::SmemAddr into, int lane) {
   const int masked = static_cast<int>(ops::load_shared_u32(words_table + kLevels * kWordEntry));
-  //: the planning launch's table, kept (docs/specs/kernels/carry.md#platform-features)
-  const std::uint64_t table = ops::l2_evict_last();
 #pragma unroll 1
   for (int i = 0; i < masked; ++i) {
     const ops::SmemAddr e = words_table + static_cast<ops::SmemAddr>(i * kWordEntry);
@@ -187,7 +185,7 @@ __device__ __forceinline__ void issue_words(ops::SmemAddr words_table, int which
                                     : ops::gather_wide(address_of(base.x, base.y),
                                                        static_cast<std::uint32_t>(g), place.x);
     ops::stage_run_lanes<4>(into + place.y + static_cast<ops::SmemAddr>(4 * lane),
-                            ops::gather_ptr(words, at), at != kNoWords, table);
+                            ops::gather_ptr(words, at), at != kNoWords);
   }
   ops::stage_commit();
 }
@@ -219,11 +217,10 @@ template <int kBytes, bool kTwo>
 __device__ __forceinline__ void level_copies(ops::SmemAddr into, const void* plane,
                                              const std::uint32_t (&line)[2]) {
   constexpr int kHalf = ops::kBallotLanes * kStagedRow;
-  const std::uint64_t stream = ops::l2_evict_first();
-  ops::stage_run_lanes<kBytes>(into, ops::gather_wide(plane, line[0], kBlockDigits), true, stream);
+  ops::stage_run_lanes<kBytes>(into, ops::gather_wide(plane, line[0], kBlockDigits), true);
   if constexpr (kTwo) {
-    ops::stage_run_lanes<kBytes>(into + kHalf, ops::gather_wide(plane, line[1], kBlockDigits), true,
-                                 stream);
+    ops::stage_run_lanes<kBytes>(into + kHalf, ops::gather_wide(plane, line[1], kBlockDigits),
+                                 true);
   }
 }
 
@@ -233,13 +230,11 @@ template <bool kTwo>
 __device__ __forceinline__ void scale_copies(ops::SmemAddr into, const void* plane,
                                              const std::uint32_t (&scale)[2], int lane, int count) {
   constexpr int kHalf = ops::kBallotLanes * kStagedRow;
-  const std::uint64_t stream = ops::l2_evict_first();
-  ops::stage_run_lanes<4>(into, ops::gather_wide(plane, scale[0], 4), lane < count, stream);
+  ops::stage_run_lanes<4>(into, ops::gather_wide(plane, scale[0], 4), lane < count);
   ops::store_shared_u32_if(into, 0u, lane >= count);
   if constexpr (kTwo) {
     const int second = lane + ops::kBallotLanes;
-    ops::stage_run_lanes<4>(into + kHalf, ops::gather_wide(plane, scale[1], 4), second < count,
-                            stream);
+    ops::stage_run_lanes<4>(into + kHalf, ops::gather_wide(plane, scale[1], 4), second < count);
     ops::store_shared_u32_if(into + kHalf, 0u, second >= count);
   }
 }

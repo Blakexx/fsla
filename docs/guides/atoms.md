@@ -45,9 +45,6 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   so what is read from it issues only once `held` is. ptxas moves loads across an empty `asm volatile` and across a warp's
   barrier (`bar.warp.sync`), and issues every block's loads of a once-a-call phase at once: the carry's state load orders a
   block's facts after the largest of the block before's values, a block's loads in flight and no more.
-- AN L2 POLICY (`l2_evict_first`, `l2_evict_last`, `memory.cuh`; `createpolicy`) rides a copy as its cache hint
-  (`stage_run_lanes` with a policy: `cp.async ... .L2::cache_hint`); the SASS carries it in the copy's memory descriptor,
-  a uniform register pair. Formed at its copy (volatile), so no vector register holds it across a loop.
 - A CLOCK READ is ordered only by a dependency: ptxas deletes a clock read whose value is unused, so `cycles_after(after)`
   takes `after` as an input it does not use.
 - `sqrt.approx.f32` is one special-function instruction; the IEEE `sqrtf` compiles to a range check and a slow-path
