@@ -23,7 +23,7 @@ import fsla  # noqa: E402
 import fsla.engine.decode_step as engine  # noqa: E402
 import fsla.ops.produce as produce  # noqa: E402
 from fsla.layer import FSLA  # noqa: E402
-from fsla.ops.paging import bytes_equal  # noqa: E402
+from fsla.ops.state_format import bytes_equal  # noqa: E402
 from measure import subjects  # noqa: E402
 from measure.cells import by_name  # noqa: E402
 from measure.cells import decode as decode_cells  # noqa: E402

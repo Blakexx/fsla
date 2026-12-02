@@ -22,7 +22,7 @@ import fsla
 from fsla.engine import decode_step as engine
 from fsla.ops import decode as bodies
 from fsla.ops.naive import naive_fsla
-from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
+from fsla.ops.state_format import bytes_equal, decode_pages, encode_pages
 from fsla.routing.factors import RouteFactors
 from fsla.routing.types import Topology, entmax, softmax
 from tests.oracle.fixtures import (

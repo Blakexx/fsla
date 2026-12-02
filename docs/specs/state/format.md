@@ -28,7 +28,7 @@ ignored -- which is all a read moves. An ATOM (one page) is its 16 records and t
 u8, in the leaf's order), touched only by writes: `48 DV + 128` bytes, a whole number of 64-byte blocks (1,664 at `DV`
 32, 3,200 at 64, 6,272 at 128). One page-accessor component, `csrc/fsla/src/common/state_page.cuh`'s `Geometry` (and
 its `Layout<DV>`), alone knows the layout: every kernel addresses a page through it, and each host mirror (the codec,
-`fsla.ops.paging.PageLayout`; the work function's byte map, `measure/floors/decode_step_work.py`'s `Page`) is held to
+`fsla.ops.state_format.PageLayout`; the work function's byte map, `measure/floors/decode_step_work.py`'s `Page`) is held to
 it by `tests/unit/test_state_page_layout.py`.
 
 A layer or op whose routing or shape differs refuses the state, naming the field; a re-layout is an explicit state
