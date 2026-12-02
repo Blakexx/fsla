@@ -8,11 +8,13 @@
 
 #include "carry/carry_entry.cuh"
 #include "carry/carry_list.cuh"
+#include "carry/carry_stamps.cuh"
 #include "common/atoms/address.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/memory.cuh"
 #include "common/atoms/tensor.cuh"
 #include "common/atoms/warp.cuh"
+#include "common/stamp_rows.cuh"
 #include "common/smem_layout.cuh"
 #include "plan/carry_plan.h"
 
@@ -180,6 +182,13 @@ struct FoldFacts {
   std::uint32_t row_leaf[kStepM];
 };
 
+//: A WARP'S CURSOR PARKED (the stamped variant's: warpline's `Cursor::Parked`, 16 bytes at a 16-byte boundary, a static_assert of the kernel's holds it), a
+//: warp of the CTA a slot
+struct alignas(16) StampSlot {
+  std::uint32_t words[4];
+};
+constexpr int kCtaWarps = ce::kThreads / 32;
+
 //: THE SUPPLY'S TABLES and THE FOLDS' FACTS: a word block and a level table a ring, a fold's facts each, in whole 1,024 bytes so the ring
 //: after them keeps its boundary
 template <class F>
@@ -187,7 +196,18 @@ struct Tables {
   alignas(kAlign) std::uint8_t words[kRings][kWordBlock];
   alignas(16) std::uint8_t levels[kRings][kLevels][kLevelCopyBytes];
   alignas(16) FoldFacts<F> facts[kFolds];
+#if FSLA_STAMPED
+  //: the stamped variant's: a slot a warp for its cursor's registers across its role's body (warpline's `park`), in the tile's slack -- no stage fewer
+  alignas(16) StampSlot stamp_slots[kCtaWarps];
+#endif
 };
+
+#if FSLA_STAMPED
+//: the slots fit the tile's slack: the stamped tables are as large as the shipped ones, so the rings are as deep -- see docs/specs/measurement/stamps.md
+template <class F>
+inline constexpr bool kStampSlotsFit =
+    sizeof(Tables<F>) == (offsetof(Tables<F>, stamp_slots) + kAlign - 1) / kAlign * kAlign;
+#endif
 
 struct Ring;
 

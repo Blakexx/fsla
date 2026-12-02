@@ -224,7 +224,8 @@ a later caller; the test checks that every header has its unit. It needs no devi
 
 <a id="probes"></a>**The probes the unit tests read are the graph's** (`tests/BUILD.bazel`): the SASS gate's and the life-range report's
 probes (`sass_gate_probe`, `life_ranges_probe`), the structure switch's toy (`structure_switch_probe`, run on the device
-the build names) and the host arm switch's probe over a synthetic selection header (`arm_switch_probe_built`,
+the build names), the carry's components launched alone (`carry_components_probe`: the supply's listing, the fold's expansion
+and the image's place, each against a host model, `tests/unit/test_carry_components_device.py`) and the host arm switch's probe over a synthetic selection header (`arm_switch_probe_built`,
 `arm_switch_probe_empty`) are compiled by the graph and handed to the tiers as data; a unit test runs no compiler.
 
 ## The documentation gates

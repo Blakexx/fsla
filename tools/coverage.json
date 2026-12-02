@@ -15,12 +15,8 @@
   "carry_cta_kernel": {
    "oracle": "tests/oracle/test_carry_vs_oracle.py",
    "sanitizer": "carry_call",
-   "budget": {
-    "owed": "no budget line under tools/budgets/: its components' lines are docs/specs/kernels/carry-supply.md, carry_fold.md#budget and carry_read.md#budget, priced from SASS (a wgmma kernel's budget divisor is owed with the hopper counters model)"
-   },
-   "phases": {
-    "owed": "books no phase ledger: its stamped variant marks the launch's two edges (warpline's cursor marks), its phases' marks owed with the composed kernel's traced rows"
-   },
+   "budget": "tools/budgets/carry.json",
+   "phases": "tests/unit/test_carry_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
    "runs": "//measure/floors:carry.perf_run",

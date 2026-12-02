@@ -10,6 +10,7 @@
 #include "carry/carry_fold.cuh"
 #include "carry/carry_form.cuh"
 #include "carry/carry_read.cuh"
+#include "carry/carry_stamps.cuh"
 #include "carry/carry_supply.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
@@ -54,16 +55,52 @@ __device__ __forceinline__ void prologue(const Tiles& t, int thread) {
   __syncthreads();
 }
 
-//: THE CTA AT FORM `F`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read) and its whole body, the
-//: kernel's launch edges around it (carry.cu's) -- see docs/specs/kernels/carry.md
-template <class Bt, class F>
-__device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who& who) {
+//: A WARP'S STAMPS in the shipped build: a cursor that stamps and parks nothing, so a phase's `stamps.stamp(...)`, its `park` and its `resume` are the one
+//: text in both builds (the stamped variant's is warpline's cursor, `Stamps` of carry_arm.cuh)
+struct Unstamped {
+  using Parked = StampSlot;
+  __device__ void stamp(std::uint32_t) const {}
+  __device__ void park(Parked*) const {}
+  __device__ void resume(const Parked*) const {}
+};
+
+//: A PHASE'S BEGINNING on the warp's row (carry_stamps.cuh's sites)
+template <class S>
+__device__ __forceinline__ void phase(S& stamps, sites::Site site) {
+  stamps.stamp(warpline::id(warpline::kPhaseBegin, site));
+}
+
+//: A WARP'S SLOT for its parked cursor: a slot of the tables' slack (carry_form.cuh's `Tables`) in the stamped variant; the shipped build's cursor parks
+//: nothing, so its tables hold none and its slot is no address
+template <class F, class S>
+__device__ __forceinline__ typename S::Parked* stamp_slot(const Tiles& t, int thread) {
+#if FSLA_STAMPED
+  static_assert(kStampSlotsFit<F>, "the stamp slots fit the tables' slack");
+  static_assert(sizeof(typename S::Parked) == sizeof(StampSlot) && alignof(typename S::Parked) == alignof(StampSlot),
+                "warpline's parked cursor is the slot's 16 bytes");
+  const auto at = tables_of<F>(t)
+                  + static_cast<ops::SmemAddr>(offsetof(Tables<F>, stamp_slots)
+                                               + sizeof(StampSlot) * (thread / 32));
+  return reinterpret_cast<typename S::Parked*>(__cvta_shared_to_generic(at));
+#else
+  return nullptr;
+#endif
+}
+
+//: THE CTA AT FORM `F`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read), its phase's stamp and its
+//: whole body, the cursor parked in the tables' slack across it (its registers are the role's) and resumed for the launch's edge (carry_arm.cuh's) --
+//: see docs/specs/kernels/carry.md
+template <class Bt, class F, class S>
+__device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who& who, S& stamps) {
   constexpr int kSlots = Layout<Bt, F>::kSlots;
   const Tiles t = tiles_of<Bt, F>();
   zero_values<F, kSlots>(t, who.thread);
   prologue<F, kSlots>(t, who.thread);
   auto body = [&](const ce::Read& r, int role) {
     const Place p = place_of(a, who, r);
+    phase(stamps, role < kFolds ? sites::kFold : role == kReadRole ? sites::kRead : sites::kSupply);
+    auto* const slot = stamp_slot<F, S>(t, who.thread);
+    stamps.park(slot);
     if (role < kFolds) {
       fold_role<F, kSlots>(a, p, role, t, who.thread);
     } else if (role == kReadRole) {
@@ -71,9 +108,13 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who&
     } else {
       supply_role<F, kSlots>(a, who, p, t);
     }
+    stamps.resume(slot);
   };
   ce::roles(a, who, body);
 }
+
+static_assert(ce::kGroup / 32 == sites::kGroupWarps && ce::kThreads / ce::kGroup == sites::kFoldGroups + 2,
+              "the stamps' roles: two fold warpgroups, the readout's, the supply's");
 
 namespace carry_proof {
 //: the design's form, depth 2 at a 64-channel share and a window of 1,024
