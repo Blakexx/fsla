@@ -45,9 +45,9 @@ def test_a_record_names_its_roles_and_phases_as_the_work_function_does():
     sites = re.search(r"enum Site : std::uint32_t \{(.*?)\};", stamps, re.S).group(1)
     assert [s.split("=")[0].strip() for s in sites.split(",") if s.strip()] == [f"k{n.capitalize()}" for n in SEARCH + WRITERS]
     assert 'return cta == 0 ? "search" : "writers";' in stamps
-    work = carry_plan_work.work(_cell())
-    assert [(p["role"], p["phase"]) for p in work["phases"]] == [("search", f"phase.{n}") for n in SEARCH] + [
-        ("writers", f"phase.{n}") for n in ("stage", "write", "wait")]
+    work = carry_plan_work.work({}, _cell())
+    assert [(p["role"], p["phase"]) for c in work["classes"] for p in c["phases"]] == [
+        ("search", f"phase.{n}") for n in SEARCH] + [("writers", f"phase.{n}") for n in ("stage", "write", "wait")]
 
 
 def _cell() -> dict:

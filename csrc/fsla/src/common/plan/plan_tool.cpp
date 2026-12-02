@@ -253,7 +253,7 @@ void print_carry_plan(const std::string& text) {
       "{\"regions\": %s], \"words\": %lld, \"items\": %lld, \"bytes\": %lld, \"writers\": %lld}\n",
       regions.c_str(), static_cast<long long>(p.words), static_cast<long long>(p.items),
       static_cast<long long>(p.bytes),
-      static_cast<long long>(carry_plan_writers(carry_card_rates().sms, p.items)));
+      static_cast<long long>(carry_plan_writers(carry_card().sms, p.items)));
 }
 
 //: a work's numbers as a JSON object: its streams' cycles by name and the quantities they are priced from (`CarryCounts`)
@@ -262,18 +262,20 @@ std::string work_json(const fsla::plan::CarryWork& w) {
   char text[1024];
   std::snprintf(
       text, sizeof text,
-      "{\"tensor\": %.17g, \"smem\": %.17g, \"issue\": %.17g, \"drain\": %.17g, \"l2\": %.17g, "
+      "{\"tensor\": %.17g, \"shared_read\": %.17g, \"shared_write\": %.17g, \"issue\": %.17g, \"l2_own\": %.17g, "
+      "\"l2_shared\": %.17g, "
       "\"counts\": {\"steps\": %.17g, \"b_bytes\": %.17g, \"staged_reads\": %.17g, \"cg_bytes\": %.17g, "
       "\"ca_bytes\": %.17g, \"slot_bytes\": %.17g, \"image_bytes\": %.17g, \"range_lines\": %.17g, "
       "\"issue\": %.17g, \"supply_issue\": %.17g, \"l2_bytes\": %.17g, \"add_bytes\": %.17g, "
       "\"lists\": %.17g, \"list_tokens\": %.17g}}",
-      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], n.steps, n.b_bytes, n.staged_reads,
-      n.cg_bytes, n.ca_bytes, n.slot_bytes, n.image_bytes, n.range_lines, n.issue, n.supply_issue,
-      n.l2_bytes, n.add_bytes, n.lists, n.list_tokens);
+      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.cost[5], n.steps, n.b_bytes,
+      n.staged_reads, n.cg_bytes, n.ca_bytes, n.slot_bytes, n.image_bytes, n.range_lines, n.issue,
+      n.supply_issue, n.l2_bytes, n.add_bytes, n.lists, n.list_tokens);
   return text;
 }
 
-constexpr const char* kCarryStreamNames[] = {"tensor", "smem", "issue", "drain", "l2", "hbm"};
+constexpr const char* kCarryStreamNames[] = {"tensor", "shared_read", "shared_write", "issue",
+                                             "l2_own", "l2_shared",   "hbm"};
 
 //: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]]`): the
 //: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON; with
@@ -319,7 +321,7 @@ void print_carry_carve(const std::string& text) {
   if (part[4][0] != 0 && part[4][0] != 1)
     refuse("--carry-carve: the fold's mapping is 0 (square) or 1 (along the inner level)");
   const CarryForm f{static_cast<CarryMapping>(part[4][0]), static_cast<int>(part[4][1])};
-  const CarryRates r = carry_card_rates();
+  const CarryCard r = carry_card();
   const CarryDirect direct{&c, &r, &f};
 
   //: the device's table, built as its threads build it: each side's factor table, its keys' shares (from it) and binomials (their chunks counted), then every
@@ -383,9 +385,9 @@ void print_carry_carve(const std::string& text) {
       s.box[l] = s.fold_tile[l] = s.read_tile[l] = 1;
     s.fold = carry_fold(c, r, f, s.fold_tile);
     s.read = carry_read(c, r, s.read_tile);
-    s.publish = carry_publish(c, r);
+    s.publish = carry_publish(c);
     s.total = carry_add(carry_add(s.fold, s.read), s.publish);
-    s.cycles = carry_binding(s.total.cost, carry_scales(c, r), &s.stream);
+    s.cycles = carry_binding(s.total.cost, &s.stream);
   } else if (part.size() == 6) {
     int box[kCarryMaxLevels] = {1, 1, 1, 1};
     for (std::size_t l = 0; l < levels; ++l) box[l] = static_cast<int>(part[5][l]);

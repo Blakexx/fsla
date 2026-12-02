@@ -140,18 +140,18 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
     fixed live digits, the walk at G 8 and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
     g4 = _cell("decode-alt-k4-256x256-q4-carried-h4")
-    work = floor.load_work(decode_step_work.work(g4))
+    work = floor.load_work(decode_step_work.work({}, g4))
     assert [p.key for p in work.phases] == ["visit/phase.prologue", "visit/phase.walk", "visit/phase.finish"]
     walks = {grain: decode_step_work.walk({**g4, "l2_fetch_grain": grain}) for grain in decode_step_work.GRAINS}
     assert walks[32][0] < walks[64][0] < walks[128][0]
     assert walks[32][1] == walks[64][1] == walks[128][1]
     assert decode_step_work.walk(g4) == walks[64]
     with pytest.raises(ValueError, match="fixed live digits"):
-        decode_step_work.work(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
+        decode_step_work.work({}, _cell("layer-alt-entmax1.5-256x256-T65536-h4"))
     with pytest.raises(ValueError, match="G = 8"):
-        decode_step_work.work({**g4, "group": 8})
+        decode_step_work.work({}, {**g4, "group": 8})
     with pytest.raises(ValueError, match="grain 256"):
-        decode_step_work.work({**g4, "l2_fetch_grain": 256})
+        decode_step_work.work({}, {**g4, "l2_fetch_grain": 256})
 
 
 def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(warpline):
@@ -161,9 +161,9 @@ def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(w
     decodes = [name for name, cell in facts().items() if cell["kind"] == "decode"]
     assert decodes
     for name in decodes:
-        floor.load_work(decode_step_work.work(_cell(name)))
+        floor.load_work(decode_step_work.work({}, _cell(name)))
     carried = _cell("decode-alt-k4-256x256-carried-h4")
-    assert decode_step_work.work(carried) == decode_step_work.work({**carried, "state": "fresh"})
+    assert decode_step_work.work({}, carried) == decode_step_work.work({}, {**carried, "state": "fresh"})
 
 
 def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
@@ -192,7 +192,7 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
     bound = named(bounds, "wiring_bound")
     cell = _cell("carry-alt-k4-16x16-T64")
     work = floor.work_of(bound["work_function"], cell)
-    assert work.kernel == wiring_work.work(cell)["kernel"]
+    assert work.kernel == wiring_work.work({}, cell)["kernel"]
     result = floor.floor(work, hardware.load_rates((WIRING / "wiring.rates.json").read_text()), cell, 1.0)
     assert result.ns == pytest.approx(64 * 1048576 / 10)
     text = declare.joined([json.dumps(floor.declarations(result, work.kernel, float(bound["factor"]), bound["figure"])),
@@ -276,47 +276,99 @@ def test_the_carrys_work_is_the_carves_quantities_over_its_ctas_and_windows(warp
     cell = _cell(CARRY_CELL)
     found = carry_work.carve(carry_work.call_of(cell))
     assert (found["call"]["ctas"], found["call"]["windows"]) == (256 * 256 // 512, CARRY_WINDOWS)
-    work = carry_work.work(cell)
+    work = carry_work.work({}, cell)
     units = found["call"]["ctas"] * found["call"]["windows"]
     fold, read = (found[part]["counts"] for part in ("fold", "read"))
     phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
     assert list(phases) == [carry_work.FOLD, carry_work.READ, carry_work.SUPPLY] and work["overlap"] == [list(phases)]
-    assert phases[carry_work.FOLD]["tensor"] == [{"shape": "m64n64k16", "dtype": "bf16.f32", "count": 4 * fold["steps"] * units}]
+    assert phases[carry_work.FOLD]["tensor"] == [
+        {"shape": "m64n64k16", "dtype": "bf16.f32", "count": 4 * fold["steps"] * units, "warpgroups": 1, "chain": True}]
     assert phases[carry_work.READ]["l2"] == [{"pattern": "own", "bytes": read["add_bytes"] * units}]
     supply = phases[carry_work.SUPPLY]
     assert supply["hbm"]["read"] + supply["l2"][0]["bytes"] == pytest.approx((fold["l2_bytes"] + read["l2_bytes"]) * units)
     assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
 
 
-def test_a_carry_share_warpline_has_no_step_row_for_is_refused_by_the_floor(warpline, hardware):
-    """A channel share under 64 is a step warpline's card has no `tensor` row for: the floor refuses it by name (a probe row
-    owed), never prices it at zero."""
+def test_the_carves_costs_are_warplines_price_of_its_usage(warpline, hardware):
+    """The carve counts usage and warpline prices it: a part's stream costs (`plan_tool`'s, in cycles an SM) are the cycles of
+    warpline's `price` (the one primitive the floor binds, `warpline/pricing.py`) of the part's counts, each row folded onto
+    the
+    carve's stream of its warpline stream, at the floors' clock, a CTA's work alone on an SM; the device's search over its
+    table
+    prices the same as the host's."""
+    _checkers, _declare, _floor, _manifest = warpline
+    from warpline import pricing
+    rates = hardware.rates_of("h100-80gb-hbm3")
+    names = {"tensor": "tensor", "shared.read": "shared_read", "shared.write": "shared_write", "issue": "issue",
+             "l2.own": "l2_own", "l2.shared": "l2_shared"}
+    for name in (CARRY_CELL, "carry-alt-k4-256x256-T1024-dv32"):
+        cell = _cell(name)
+        share = carry_work.call_of(cell)["share"]
+        found = carry_work.carve(carry_work.call_of(cell))
+        assert found["search"]["tables_agree"]
+        for part in ("fold", "read", "publish"):
+            n = found[part]["counts"]
+            use = [pricing.Usage("tensor", 4 * n["steps"], (f"m64n{share}k16", "bf16.f32"),
+                                 (("chain", True), ("warpgroups", 1))),
+                   pricing.Usage("shared.read", n["b_bytes"] + n["staged_reads"] * 128),
+                   pricing.Usage("shared.write", n["cg_bytes"] + n["ca_bytes"] + n["slot_bytes"] + n["image_bytes"]),
+                   pricing.Usage("issue", n["issue"] + n["supply_issue"]),
+                   pricing.Usage("l2.own", n["add_bytes"]),
+                   pricing.Usage("l2.shared", n["l2_bytes"], (found["call"]["l2_footprint"],))]
+            cycles = dict.fromkeys(names.values(), 0.0)
+            for row, c, _ns in pricing.price(rates, [u for u in use if u.amount > 0], rates.sms, 1.0, CLOCK_GHZ).rows:
+                if row.stream in names:
+                    cycles[names[row.stream]] += c
+            for stream, want in cycles.items():
+                assert found[part][stream] == pytest.approx(want, rel=1e-9, abs=1e-9), (name, part, stream)
+
+
+def test_a_carry_share_under_64_is_priced_at_its_steps_chain_point(warpline, hardware):
+    """A channel share under 64 is a step warpline's card holds as one point, one warpgroup's dependent chain: the work
+    declares its
+    steps in that situation, and the floor prices them there (a situation no point holds would be refused, never priced at
+    another's)."""
     _checkers, _declare, floor, _manifest = warpline
-    cell = _cell("carry-alt-k4-256x256-T1024-dv32")
-    with pytest.raises(floor.FloorError, match="m64n32k16"):
-        floor.floor(floor.load_work(carry_work.work(cell)), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
+    for name, share in (("carry-alt-k4-256x256-T1024-dv32", 32), ("carry-alt-k4-256x256-T1024", 64)):
+        cell = _cell(name)
+        work = carry_work.work({}, cell)
+        step = work["phases"][0]["work"]["tensor"][0]
+        assert (step["shape"], step["warpgroups"], step["chain"]) == (f"m64n{share}k16", 1, True)
+        assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
 
 
-def test_the_planning_launchs_work_is_its_writers_items_after_the_search(warpline, hardware):
-    """The writers read each masked level-side's mask rows (the read side's level 1, the write side's level 0: 2,048 token
-    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search's phases
-    are the stamped ones, the writers' staging beside its first and their writing after its flag."""
+def test_the_planning_launchs_work_is_a_searcher_and_its_writers_each_their_share(warpline, hardware):
+    """The launch is two CTA classes, one CTA an SM: the searcher (CTA 0, one CTA, the stamped search phases in sequence)
+    and the
+    writers (the other CTAs, each a share of the launch's bytes): the writers read each masked level-side's mask rows (the read
+    side's level 1, the write side's level 0: 2,048 token words of 256 digits), stage them, and write a range word a range
+    of the
+    plan's tile and a token word; their writing waits on the search's flag."""
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell(CARRY_CELL)
     found = carry_work.carve(carry_work.call_of(cell))
-    work = carry_plan_work.work(cell)
-    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
-    assert list(phases) == [f"search/phase.{n}" for n in ("cell", "keys", "chunks", "entries", "boxes", "least")] + [
-        f"writers/phase.{n}" for n in ("stage", "write", "wait")]
-    stage, write = phases["writers/phase.stage"], phases["writers/phase.write"]
+    work = carry_plan_work.work({}, cell)
+    searcher, writer = work["classes"]
+    assert (searcher["name"], searcher["count"], writer["name"]) == ("searcher", 1, "writer") and work["ctas_per_sm"] == 1
+    assert writer["count"] == 128 and "phases" not in work and "overlap" not in work
+    assert [p["phase"] for p in searcher["phases"]] == [
+        f"phase.{n}" for n in ("cell", "keys", "chunks", "entries", "boxes", "least")]
+    assert {p["role"] for p in searcher["phases"]} == {"search"} and {p["role"] for p in writer["phases"]} == {"writers"}
+    count = writer["count"]
+    phases = {p["phase"]: p["work"] for p in writer["phases"]}
+    assert list(phases) == ["phase.stage", "phase.write", "phase.wait"]
+    stage, write = phases["phase.stage"], phases["phase.write"]
     rows = 2 * 2048 * 256 * 4
     ranges = 256 // found["read_tile"][1] + 256 // found["fold_tile"][0]
-    assert stage["hbm"]["read"] + write["hbm"]["read"] == rows and write["hbm"]["write"] == ranges * 2048 * 4
-    assert stage["shared"]["write"] + write["shared"]["write"] == rows and write["shared"]["read"] == rows
-    assert phases["search/phase.entries"]["shared"]["write"] == found["search"]["entries"] * 7 * 8
-    assert work["overlap"] == [["search/phase.cell", "writers/phase.stage"]]
-    assert set(work["serial"]) == {"writers/phase.write", "writers/phase.wait"}
-    assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
+    assert count * (stage["hbm"]["read"] + write["hbm"]["read"]) == pytest.approx(rows)
+    assert count * write["hbm"]["write"] == pytest.approx(ranges * 2048 * 4)
+    assert count * (stage["shared"]["write"] + write["shared"]["write"]) == pytest.approx(rows)
+    assert count * write["shared"]["read"] == pytest.approx(rows)
+    entries = next(p["work"] for p in searcher["phases"] if p["phase"] == "phase.entries")
+    assert entries["shared"]["write"] == found["search"]["entries"] * 8 * 8
+    assert set(writer["serial"]) == {"writers/phase.write", "writers/phase.wait"}
+    result = floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
+    assert result.ns > 0 and result.schedule.ctas == 1 + count
 
 
 def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():
@@ -330,8 +382,8 @@ def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():
     assert carry_plan_work.or_trips(256, 4) == {"or_item": 16 * 4, "or_run": 16 * 4}
     assert carry_plan_work.or_trips(256, 2) == {"or_narrow": 16 * 4}
     assert carry_plan_work.or_trips(256, 64) == {"or_item": 16, "or_run": 16 * 4, "combine": 4}
-    work = carry_plan_work.work(cell)
-    boxes = next(p["work"]["issue"] for p in work["phases"] if p["phase"] == "phase.boxes")
+    work = carry_plan_work.work({}, cell)
+    boxes = next(p["work"]["issue"] for p in work["classes"][0]["phases"] if p["phase"] == "phase.boxes")
     assert trips["grow_slot"] == trips["grow"] * -(-found["search"]["most_nodes"] // 32)
     assert sum(boxes.values()) == sum(sum(lines[n].values()) * trips[n] for n in ("box", "grow", "grow_slot"))
 
