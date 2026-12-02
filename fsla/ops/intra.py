@@ -29,13 +29,15 @@ MAX_VALUE_WIDTH = 128
 __all__ = ["MAX_LEVELS", "MAX_LEVEL_WIDTH", "MAX_VALUE_WIDTH", "MIN_LEVEL_WIDTH", "VALUE_GRANULE", "arms", "intra", "reads"]
 
 
-def intra(routes, values: torch.Tensor, num: torch.Tensor, den: torch.Tensor) -> None:
+def intra(routes, values: torch.Tensor, num: torch.Tensor, den: torch.Tensor, *, dependent: bool = False) -> None:
     """ADD the within-window pairs into ``num`` fp32 ``[B, T, H, d_v]`` and ``den`` fp32 ``[B, T, H]``, over each
     token's reader factor. ``routes`` is the bundle's :class:`~fsla.routing.factors.RouteFactors` (a level's rows
-    tile-major, its scales head-major), ``values`` v_proj's raw bf16 ``[B, T, H_w, d_v]``."""
+    tile-major, its scales head-major), ``values`` v_proj's raw bf16 ``[B, T, H_w, d_v]``. ``dependent`` launches it
+    dependent on the stream's last launch, the prefill's carry (:func:`fsla.ops.prefill.prefill`): it starts once every
+    carry CTA has, on the SMs the carry leaves (docs/specs/kernels/intra.md#own-kernel); else after it."""
     widths = [int(w) for w in routes.topology.widths]
     extension().intra([block.data for block in routes.read], [block.data for block in routes.write],
-                      [block.scale for block in routes.write], widths, values, num, den)
+                      [block.scale for block in routes.write], widths, values, num, den, bool(dependent))
 
 
 def reads(widths, d_v: int) -> bool:

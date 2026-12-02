@@ -10,9 +10,11 @@ namespace fsla {
 namespace intra {
 namespace host {
 
-//: THE LAUNCH of the intra's arm `(CHANNELS, WINDOW)` on `card`
+//: THE LAUNCH of the intra's arm `(CHANNELS, WINDOW)` on `card`, `dependent` on the stream's last launch (programmatic dependent launch: the
+//: prefill's carry lets it take the SMs it leaves) or after it
 template <int CHANNELS, int WINDOW>
-cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaStream_t stream);
+cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaStream_t stream,
+                       bool dependent);
 
 }  // namespace host
 }  // namespace intra

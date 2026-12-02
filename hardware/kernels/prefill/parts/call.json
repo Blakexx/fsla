@@ -1,13 +1,10 @@
 {
   "name": "call",
-  "doc": "the prefill call's contract, the facts that do not depend on the depth: the value width and the decay the carry will serve, the call's length and streams and whether a state rides it. It is composed only by the OWED descriptors (descriptors/owed): the prefill kernels are not built, so nothing here is in the full contract. The depth, the level widths are a depth part's (depth1 .. depth4).",
+  "doc": "the prefill call's contract, the facts that do not depend on the depth: the value width and the decay the composed prefill serves (the planning launch, the carry and the intra: fsla/ops/prefill.py), the call's length and streams and whether a state rides it. The depth, the level widths are a depth part's (depth1 .. depth4). The value widths the carry builds no share of are the owed parts' (call_owed_narrow, call_owed_wide)",
   "facts": {
     "d_v": {
-      "value": {
-        "lo": 2,
-        "hi": 128
-      },
-      "declared_by": "the value widths the carry's cells are drawn at, 2 up to 128 (the central carry cells' `dv` 32, 64 and 128); the prefill launch function (the carve, the window and the grid) fixes the range when the carry is built; the padding seam (docs/specs/interface/two-contracts.md) serves the widths between"
+      "value": 64,
+      "declared_by": "the value width the composed prefill builds: the carry's one channel share, 64 (csrc/fsla/src/carry/arms.bzl; carry.cu refuses a head of other channels, its slices not built), inside the intra's law (a multiple of 8 up to 128, fsla/ops/intra.py)"
     },
     "decay": {
       "value": 0,
@@ -18,14 +15,14 @@
         "lo": 1,
         "hi": 2147483647
       },
-      "declared_by": "the prefill launch function (the carve, the window and the grid) fixes this range when the carry is built; until then it is declared wide; the range is the widest a token index of the kernels holds (int32)"
+      "declared_by": "the widest a token index of the kernels holds (int32): the carry's places and the intra's grid refuse past it by name"
     },
     "batch_heads": {
       "value": {
         "lo": 1,
         "hi": 536870911
       },
-      "declared_by": "the prefill launch function (the carve, the window and the grid) fixes this range when the carry is built; until then it is declared wide; the range is declared as wide as decode's (docs/specs/interface/op.md)"
+      "declared_by": "declared as wide as decode's (docs/specs/interface/op.md); the carry's and the intra's grids take 1 to 65535 sequences and write heads, refused past them by name"
     },
     "stateful": {
       "value": {

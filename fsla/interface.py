@@ -4,16 +4,16 @@
 
     prefill(routes, values, masks, density, *, state=None, decay=None) -> (y, state)
 
-That is the whole functional surface. It is linear attention's contract with the
-feature map named: ``routes`` is the ``(q, k)`` pair AFTER the map -- a
-:class:`~fsla.routing.factors.RouteFactors` bundle -- ``values`` is the value stream
+That is the whole functional surface. It is linear attention's contract with the feature map named: ``routes`` is the
+``(q, k)`` pair AFTER the map -- a :class:`~fsla.routing.factors.RouteFactors` bundle -- ``values`` is the value stream
 RAW, ``v_proj``'s bf16 ``[B, T, H_w, d_v]`` output as it is -- ``masks`` is the DATA beside the rows, like attention's
-mask (:class:`~fsla.routing.masks.Masks`: a bit a (head, level), digit and token; a bit of 0 is the caller's guarantee that the row is zero;
-a (head, level)'s mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every digit of every token live),
-``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, a byte ``b`` the share ``(b + 1) / 256``, 255 for every digit live), the
-``state`` is its own argument, in and out, and ``decay`` is the recurrence dial: the data changes the mathematics.
-The call carries only its inputs: it builds its own validated descriptor from the bundles, the dial, the state and the operands' device,
-and the workspace it passes around inside (docs/specs/interface/op.md).
+mask (:class:`~fsla.routing.masks.Masks`: a bit a (head, level), digit and token; a bit of 0 is the caller's guarantee
+that the row is zero; a (head, level)'s mask may be ABSENT, ``None``, and ABSENT MEANS DENSE: every digit of every token
+live), ``density`` is how full each level is for each head (a uint8 ``[1 + G, D]``, a byte ``b`` the share ``(b + 1) /
+256``, 255 for every digit live), the ``state`` is its own argument, in and out, and ``decay`` is the recurrence dial:
+the data changes the mathematics. The call carries only its inputs: it builds its own validated descriptor from the
+bundles, the dial, the state and the operands' device, and the workspace it passes around inside
+(docs/specs/interface/op.md).
 
 ONE SEGMENT a call: the op runs the prefill call (:mod:`fsla.engine.prefill_call`)
 over the segment it is handed and continues the state it is handed. Splitting a long
@@ -57,22 +57,24 @@ def prefill(
 ) -> tuple[torch.Tensor, FSLAState | None]:
     """Run FSLA over one segment: ``(y, state)``.
 
-    ``routes``: a :class:`~fsla.routing.factors.RouteFactors`; ``values``: the raw bf16
-    ``[B, T, H_w, d_v]`` values with the write side's ``[B, T, H_w]``; ``masks``: the PREFILL-layout :class:`~fsla.routing.masks.Masks` the producer emitted beside
-    them (validated for shape and dtype, never values; a bit of 0 is YOUR GUARANTEE that the entry's row is zero, a bit of 1 guarantees
-    nothing). A (head, level)'s entry is its mask tensor or ABSENT (``None``), and ABSENT MEANS DENSE: every digit of every token is live
-    there. A (head, level) whose activation cannot make exact zeros (softmax today) gets NO mask from the library's producer
-    and helpers and the density byte 255; one that can make zeros (entmax, an opaque level) always gets its mask, however dense its
-    data turns out; an absent entry's density byte is 255 (its supplier's duty, unchecked: the dense flag is the byte), and the call reads nothing back to the host;
-``density``: a ``torch.uint8`` tensor ``[1 + G, D]`` on the rows' device, rows ``0 .. G - 1`` the read heads and row ``G`` the
-    write side, an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits a token is live on, 255 every digit and 0 one in 256
-    (:func:`fsla.masks_and_density` and :func:`fsla.density_of_masks` build it). The call checks its type, shape, dtype and device
-    and NOTHING about its values (every byte is a valid density); it is carried with the call's other inputs to where the prefill's kernels will read it, to choose how the work is laid out. The GPU
-    prefill is not built (it is refused by name) and the reference path does not use the density: as a fact of the contract, the density
-    changes no defined result. ``state``: ``None`` for a stateless
-    call, or a :class:`~fsla.FSLAState` constructed for this call's routing and shape (:func:`fsla.dense_state`), which
-    the call continues in place; ``decay``: the recurrence dial, or ``None``. Returns ``y: [B, T, H, d_v]`` fp32 and the SAME state object,
-    mutated in place (``None`` when the call was stateless).
+    ``routes``: a :class:`~fsla.routing.factors.RouteFactors`; ``values``: the raw bf16 ``[B, T, H_w, d_v]`` values with
+    the write side's ``[B, T, H_w]``; ``masks``: the PREFILL-layout :class:`~fsla.routing.masks.Masks` the producer
+    emitted beside them (validated for shape and dtype, never values; a bit of 0 is YOUR GUARANTEE that the entry's row
+    is zero, a bit of 1 guarantees nothing). A (head, level)'s entry is its mask tensor or ABSENT (``None``), and ABSENT
+    MEANS DENSE: every digit of every token is live there. A (head, level) whose activation cannot make exact zeros
+    (softmax today) gets NO mask from the library's producer and helpers and the density byte 255; one that can make
+    zeros (entmax, an opaque level) always gets its mask, however dense its data turns out; an absent entry's density
+    byte is 255 (its supplier's duty, unchecked: the dense flag is the byte), and the call reads nothing back to the
+    host; ``density``: a ``torch.uint8`` tensor ``[1 + G, D]`` on the rows' device, rows ``0 .. G - 1`` the read heads
+    and row ``G`` the write side, an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits
+    a token is live on, 255 every digit and 0 one in 256 (:func:`fsla.masks_and_density` and
+    :func:`fsla.density_of_masks` build it). The call checks its type, shape, dtype and device and NOTHING about its
+    values (every byte is a valid density); it is carried with the call's other inputs to where the prefill's kernels
+    read it, to choose how the work is laid out. The planning launch reads it to lay the carry's work out and the
+    reference path does not use it: as a fact of the contract, the density changes no defined result. ``state``:
+    ``None`` for a stateless call, or a :class:`~fsla.FSLAState` constructed for this call's routing and shape
+    (:func:`fsla.dense_state`), which the call continues in place; ``decay``: the recurrence dial, or ``None``. Returns
+    ``y: [B, T, H, d_v]`` fp32 and the SAME state object, mutated in place (``None`` when the call was stateless).
 
     A call outside the built envelope -- a CPU operand, decay, a topology or value
     width no built arm carries, ``T`` off the window -- RAISES, naming the clause. A gradient raises too, until

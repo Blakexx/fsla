@@ -5,6 +5,7 @@
 
 #include <cuda_runtime.h>
 
+#include <cstddef>
 #include <cstdint>
 
 #include "common/select.cuh"
@@ -65,7 +66,8 @@ __global__ __launch_bounds__(kThreads, 1) void intra_kernel(const __grid_constan
 namespace host {
 
 template <int CHANNELS, int WINDOW>
-cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaStream_t stream) {
+cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaStream_t stream,
+                       bool dependent) {
   cudaError_t done = cudaErrorInvalidDeviceFunction;
   build_switch(card, [&](auto b) {
     constexpr ::fsla::arch::Build kB = decltype(b)::build;
@@ -78,8 +80,15 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaS
       done = kSet;
       if (done != cudaSuccess) return;
       stamp_rows::bind(stream, "intra_kernel", grid, detail::kThreads, detail::kStampCap);
-      kernel<<<grid, detail::kThreads, kBytes, stream>>>(a);
-      done = cudaGetLastError();
+      //: dependent, the intra reads nothing its primary writes (its sums are reductions into the planes beside the carry's): it
+      //: waits on no grid, so it runs on whatever SMs the carry leaves from the moment every carry CTA has started
+      cudaLaunchAttribute attribute{};
+      attribute.id = cudaLaunchAttributeProgrammaticStreamSerialization;
+      attribute.val.programmaticStreamSerializationAllowed = dependent ? 1 : 0;
+      //: the launch's grid, block, shared bytes, stream and its one attribute, in the config's order
+      cudaLaunchConfig_t config{
+          grid, dim3(detail::kThreads), static_cast<std::size_t>(kBytes), stream, &attribute, 1};
+      done = cudaLaunchKernelEx(&config, kernel, a);
     }
   });
   return done;
@@ -90,5 +99,5 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaS
 }  // namespace fsla
 
 #define FSLA_INTRA_ARM_DEFINE(I, CHANNELS, WINDOW)                                    \
-  template cudaError_t fsla::intra::host::launch_arm<CHANNELS, WINDOW>(const ::fsla::Card&, \
-                                                                       const ::fsla::intra::detail::Args&, dim3, cudaStream_t);
+  template cudaError_t fsla::intra::host::launch_arm<CHANNELS, WINDOW>(                  \
+      const ::fsla::Card&, const ::fsla::intra::detail::Args&, dim3, cudaStream_t, bool);

@@ -20,7 +20,7 @@ Paper: *(link on publication)* · Citation: [below](#citation)
 
 Hopper (`sm_90a`) is the one architecture built; an architecture that is not built refuses to build and refuses to load
 ([`docs/specs/platform/targets.md`](docs/specs/platform/targets.md)). What each kernel accepts is the generated table
-below. A prefill call is refused by name until its kernels are all built, and no call carrying a gradient runs.
+below. A prefill call of a value width its kernels do not build yet is refused by name, and no call carrying a gradient runs.
 
 ## What the interface looks like
 
@@ -47,7 +47,7 @@ routing = fsla.Routing(topology=(256, 256), write=(fsla.entmax(1.5), fsla.softma
 layer = fsla.FSLA(routing, hidden_size=1024, num_heads=8, d_v=64, layer_idx=0).cuda().eval()
 
 cont = fsla.LayerContinuation(state=layer.new_state(batch=B, device="cuda"))
-y, cont = layer(prompt, continuation=cont)   # prompt: [B, T, 1024]; the prefill (refused by name until the intra is built)
+y, cont = layer(prompt, continuation=cont)   # prompt: [B, T, 1024]; the prefill (the planning launch, the carry, the intra)
 y, cont = layer(token, continuation=cont)    # token:  [B, 1, 1024]; one decode step against the fixed-size state
 ```
 
@@ -67,7 +67,7 @@ weights = ProducerWeights(
     gain_bias=torch.zeros(H, routing.gain_columns, device="cuda", dtype=projection_dtype(x)),
     v_W=torch.randn(H * d_v, hidden, device="cuda", dtype=torch.bfloat16))
 
-# prefill: the masks come in the prefill layout (refused by name until the intra is built, as in the layer)
+# prefill: the masks come in the prefill layout
 routes, values, masks, density = produce_prefill(x, routing, weights)  # H, hidden and d_v are read off the weights and x
 state = fsla.dense_state(routing, batch=B, write_heads=H_w, d_v=d_v, device="cuda")
 y, state = fsla.prefill(routes, values, masks, density, state=state)
@@ -119,7 +119,7 @@ Every fact of every kernel's contract, value by value, is [`docs/specs/platform/
 | Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |
 |---|---|---|---|---|---|---|---|
 | `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
-| `prefill` | -- | -- | -- | -- | -- | -- | not built |
+| `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 64 | -- | CUDA 13.5 | built |
 <!-- END GENERATED: tools/supported.py -->
 
 An architecture that is not built refuses to load. Bringing one up is a measurement:
@@ -130,7 +130,7 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 | path | what lives there |
 |---|---|
 | `fsla/` | the Python package: the oracle, routing, the layer, the state, the engine's plans and graphs |
-| `csrc/fsla/` | the CUDA kernels (decode, the producer, the carry) and the code they share |
+| `csrc/fsla/` | the CUDA kernels (decode, the producer, the carry, the intra) and the code they share |
 | `tests/` | `oracle/`, `integration/`, `unit/` |
 | `measure/` | the cells, the timing subjects, the floors and the perf-cell rows |
 | `tools/` | the gates, the census, the toolchain pins and the generators (`tools/supported.py` writes this README's support summary and docs/specs/platform/support.md's contract tables) |

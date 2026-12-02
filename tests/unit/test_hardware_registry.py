@@ -1,7 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CONTRACT REGISTRY (`hardware/`, docs/specs/platform/contract.md): the shared device table and a registry a kernel (`hardware/kernels/<kernel>/`) hold their schemas,
-composition expands to full contexts, a duplicate context and every malformed part is refused, and the Hopper device part states its architecture whole."""
+"""THE CONTRACT REGISTRY (`hardware/`, docs/specs/platform/contract.md): the shared device table and a registry a kernel
+(`hardware/kernels/<kernel>/`) hold their schemas, composition expands to full contexts, a duplicate context and every
+malformed part is refused, and the Hopper device part states its architecture whole."""
 from __future__ import annotations
 
 import json
@@ -27,7 +28,8 @@ PREFILL_CALL = ("d_v", "levels", "decay", "tokens", "batch_heads", "stateful", "
 
 @pytest.fixture()
 def tree(tmp_path):
-    """A copy of the registry to break, its device part written out whole: the facts it reads from warpline's are stated in the copy, to be edited."""
+    """A copy of the registry to break, its device part written out whole: the facts it reads from warpline's are stated
+    in the copy, to be edited."""
     shutil.copytree(registry.ROOT, tmp_path / "hardware", ignore=shutil.ignore_patterns("__pycache__", "*.py", "BUILD.bazel"))
     _write(tmp_path / "hardware" / "parts" / "device" / "hopper_sm90a.json", registry.part("device/hopper_sm90a"))
     return tmp_path / "hardware"
@@ -89,8 +91,8 @@ def test_the_decode_contract_is_the_value_widths_two_to_sixty_four_at_each_depth
 
 
 def test_a_level_beyond_the_depth_has_no_width_and_a_level_it_has_is_a_width_from_sixteen_to_two_hundred_fifty_six():
-    """The depth and the widths are correlated, so each depth is a part of its own: width_bits k is the log2 range 4..8 (16 to 256) at a level the call
-    has and the point 0 beyond (the floor is `fsla._state.MIN_LEVEL_WIDTH`)."""
+    """The depth and the widths are correlated, so each depth is a part of its own: width_bits k is the log2 range 4..8
+    (16 to 256) at a level the call has and the point 0 beyond (the floor is `fsla._state.MIN_LEVEL_WIDTH`)."""
     from fsla._state import MIN_LEVEL_WIDTH
 
     for c in registry.contexts("decode"):
@@ -209,7 +211,8 @@ def test_a_fact_stated_by_two_parts_is_refused(tree):
 
 
 def test_a_part_of_the_wrong_side_is_refused(tree):
-    """A device part states device facts and a kernel part its call's: a device fact in a kernel part is refused (a call fact in a device part is no fact of the device table)."""
+    """A device part states device facts and a kernel part its call's: a device fact in a kernel part is refused (a call
+    fact in a device part is no fact of the device table)."""
     _write(_decode(tree, "parts", "device_fact.json"), {"name": "device_fact", "facts": {"cc": {"value": 900, "declared_by": "a test"}}})
     _write(_decode(tree, "descriptors", "hopper_decode_d1.json"), {"name": "hopper_decode_d1", "gpus": "H100",
                                                                    "compose": ["device/hopper_sm90a", "call", "depth1", "device_fact"]})
@@ -258,7 +261,8 @@ def test_a_malformed_schema_is_refused(tree, edit, match):
 
 
 def test_a_schema_holds_the_facts_of_its_own_side_alone(tree):
-    """The device table holds DEVICE facts and a kernel's schema CALL facts: a call fact in the device table, or a device fact in a kernel's schema, is refused."""
+    """The device table holds DEVICE facts and a kernel's schema CALL facts: a call fact in the device table, or a
+    device fact in a kernel's schema, is refused."""
     data = json.loads(_decode(tree, "schema.json").read_text())
     data["facts"].append({"name": "l2_bytes", "type": "int", "unit": "bytes", "read": "DEVICE", "doc": "a test"})
     _write(_decode(tree, "schema.json"), data)
@@ -289,7 +293,8 @@ def test_ranges_and_sets_expand_without_crossing(tree):
 
 
 def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
-    """The device table gains `l2_bytes` with the first reviewed device part that carries it, never before; the refusal is tested on a table with an extra device fact the parts do not state."""
+    """The device table gains `l2_bytes` with the first reviewed device part that carries it, never before; the refusal
+    is tested on a table with an extra device fact the parts do not state."""
     data = json.loads((tree / "schema.json").read_text())
     data["facts"].append({"name": "l2_bytes", "type": "int", "unit": "bytes", "read": "DEVICE", "doc": "a test"})
     _write(tree / "schema.json", data)
@@ -298,7 +303,8 @@ def test_a_part_lacking_a_schema_fact_is_refused_by_name(tree):
 
 
 def test_a_candidate_file_is_refused_until_it_is_renamed_to_a_part(tree):
-    """A candidate part, written from a device's reported facts, is no part: the registry refuses it by name (in `check` and in `contexts`), and accepts the same file renamed."""
+    """A candidate part, written from a device's reported facts, is no part: the registry refuses it by name (in `check`
+    and in `contexts`), and accepts the same file renamed."""
     admitted = tree
     hopper = json.loads((admitted / "parts" / "device" / "hopper_sm90a.json").read_text())
     candidate = {**hopper, "name": "device/cc900_x", "arch": "sm_100a", "family": "blackwell", "model": {"cc": 1000, "name": "X"}, "unestablished": [],
@@ -321,29 +327,36 @@ def test_a_descriptor_composing_a_candidate_is_refused(tree):
         registry.contexts("decode", tree)
 
 
-def test_the_owed_descriptors_are_the_prefills_calls_and_none_of_them_is_in_any_contract():
-    """`kernels/prefill/descriptors/owed` holds the prefill's four depths, each waiting on the prefill kernel: the prefill holds no built context, and the owed
-    contexts are held apart from the contract, the contexts file the matchers read and the narrowed contracts."""
+def test_the_prefill_holds_its_built_value_width_and_owes_the_rest_to_the_carry():
+    """`kernels/prefill/descriptors` holds the composed prefill's four depths at the carry's one built share (64
+    channels); `descriptors/owed` the value widths below and above it, each depth waiting on the carry (its other shares
+    and slices). The owed contexts are held apart from the contract, the contexts file the matchers read and the
+    narrowed contracts."""
+    held = registry.contexts("prefill")
+    assert {c.descriptor for c in held} == {f"hopper_prefill_d{lv}" for lv in (1, 2, 3, 4)}
+    assert all(c.facts["d_v"] == (64, 64) and c.facts["decay"] == (0, 0) for c in held)
     owed = registry.owed("prefill")
-    assert len(owed) == 4  # a depth each: a prefill states no decay
-    assert {c.descriptor for c, _ in owed} == {f"hopper_prefill_d{lv}" for lv in (1, 2, 3, 4)}
-    assert all(kernels == ("prefill",) and c.kernel == "prefill" for c, kernels in owed)
+    assert len(owed) == 8  # a depth each, below and above the built width: a prefill states no decay
+    names = {f"hopper_prefill_{side}_d{lv}" for side in ("narrow", "wide") for lv in (1, 2, 3, 4)}
+    assert {c.descriptor for c, _ in owed} == names
+    assert all(kernels == ("carry",) and c.kernel == "prefill" for c, kernels in owed)
+    assert {c.facts["d_v"] for c, _ in owed} == {(2, 63), (65, 128)}
     assert all(c.facts["stateful"] == (0, 1) and c.facts["tokens"][0] == 1 for c, _ in owed)
     assert not any(name.startswith(("read_listed_", "write_listed_", "read_density_", "write_density_")) for c, _ in owed for name in c.facts)
-    assert registry.contexts("prefill") == [] and registry.owed("decode") == []
-    assert not registry.descriptors(kernel="prefill") and not registry.descriptors(kernel="prefill", folder=registry.DEV)
+    assert registry.owed("decode") == [] and not registry.descriptors(kernel="prefill", folder=registry.DEV)
     assert not any(name.startswith("hopper_prefill") for name in registry.descriptors(kernel="decode"))
 
 
 def test_the_owed_contexts_are_in_the_contract_header_beside_the_kernel_they_wait_on():
     text = registry.contract_header("prefill", registry.contexts("prefill"), registry.owed("prefill"), registry.facts("prefill"))
-    assert text.count("out.push_back({\"hopper_prefill_d") == 4 and text.count("{\"prefill\"}}") == 4
+    assert text.count("out.push_back({\"hopper_prefill_d") == 4 and text.count("{\"carry\"}}") == 8
     assert "f.assign(\"tokens\", Interval{1, 2147483647});" in text and "OwedContext<Facts>" in text and "struct Kernel {" in text
     assert "kContractNarrowed = false" in text
 
 
 def test_an_owed_descriptor_reachable_from_the_full_contract_is_refused(tree):
-    """A call is guaranteed or owed, never both: an owed descriptor composing the decode call (a context the contract holds) is refused naming both."""
+    """A call is guaranteed or owed, never both: an owed descriptor composing the decode call (a context the contract
+    holds) is refused naming both."""
     _write(_decode(tree, "descriptors", "owed", "hopper_decode_d1_again.json"),
            {"name": "hopper_decode_d1_again", "owed": ["decode"], "gpus": "H100",
             "compose": ["device/hopper_sm90a", "call", "depth1"]})
@@ -355,7 +368,7 @@ def test_an_owed_descriptor_reachable_from_the_full_contract_is_refused(tree):
 
 @pytest.mark.parametrize("owed", [None, [], "prefill", ["prefill", "prefill"], ["not a name"], [3]])
 def test_an_owed_descriptor_names_the_kernels_it_waits_on(tree, owed):
-    path = tree / "kernels" / "prefill" / "descriptors" / "owed" / "hopper_prefill_d1.json"
+    path = tree / "kernels" / "prefill" / "descriptors" / "owed" / "hopper_prefill_narrow_d1.json"
     data = json.loads(path.read_text())
     data.pop("owed")
     if owed is not None:
@@ -391,8 +404,9 @@ def test_a_kernel_with_no_descriptor_at_all_holds_nothing_and_a_registry_with_no
 
 
 def test_the_device_parts_architecture_facts_are_warpline_s_hardware_facts_read_from_its_file():
-    """The five facts an architecture's file of warpline's hardware facts states are written `{"from": "warpline.facts"}` in the device part and read from
-    `sm_90.json`: the value and the citation are warpline's, stated once."""
+    """The five facts an architecture's file of warpline's hardware facts states are written `{"from":
+    "warpline.facts"}` in the device part and read from `sm_90.json`: the value and the citation are warpline's, stated
+    once."""
     written = json.loads((registry.ROOT / "parts" / "device" / "hopper_sm90a.json").read_text())["facts"]
     architecture = json.loads((registry.warpline_facts_dir() / "architectures" / "sm_90.json").read_text())["facts"]
     read = registry.part("device/hopper_sm90a")["facts"]

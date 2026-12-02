@@ -127,7 +127,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the intra: the within-window pairs into the carry's planes ---------------
   m.def(
       "intra(Tensor[] read_rows, Tensor[] write_rows, Tensor[] write_scales, int[] widths, Tensor values, Tensor(a!) num, "
-      "Tensor(b!) den) -> ()");
+      "Tensor(b!) den, bool dependent) -> ()");
   m.def("fsla_intra_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------

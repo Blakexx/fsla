@@ -272,8 +272,8 @@ def layer_decode(fx) -> Launch:
     return Launch(call=run, reset=plane.zero_)
 
 
-#: THE ROSTER: one entry per kernel this line carries; no kernel of the op is built on this line, so an op-level launch
-#: refuses by name.
+#: THE ROSTER: one entry per kernel this line carries, and the op's and the layer's paths over them; a call of a form no
+#: kernel builds refuses by name.
 SUBJECTS = {
     #: the stateless prefill as `prefill` runs it: carry, intra, glue and readout
     "prefill": Subject("prefill", "carry", prefill_op, level="op", stamp="csrc_build_stamp"),
