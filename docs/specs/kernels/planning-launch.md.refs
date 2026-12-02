@@ -1,3 +1,3 @@
 {"python": "3.11"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-carve.md"}
-{"pinned_at": "75150b653f84", "reviewed": true, "sha256": "8e9e65a978ee9487", "target": "docs/specs/kernels/decode.md#arm"}
+{"pinned_at": "93f2a2910a93", "reviewed": true, "sha256": "4bdeaf1eef2d54db", "target": "docs/specs/kernels/decode.md#arm"}

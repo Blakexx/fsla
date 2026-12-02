@@ -23,5 +23,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
                      Tensor& density);
 
+//: the arms this binary carries, the family's rows `(lo)`
+std::vector<std::vector<int64_t>> fsla_produce_arms();
+
 }  // namespace produce
 }  // namespace fsla

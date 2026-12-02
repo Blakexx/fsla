@@ -19,6 +19,18 @@ the level the carve keeps wide; it is recorded in the format. <a id="declared-or
 declared level order, the permutation undone there and nowhere else. <a id="owners-format"></a>The format -- its order, its page and
 the page's layout -- is the owner's: fixed axes, never chosen by an agent or by a measurement alone.
 
+<a id="value-layout"></a>THE VALUE LAYOUT IS THE MIRRORED RECORD. A leaf's RECORD is `2 DV + 8` bytes: its hi mantissas (`2 DV` bytes,
+s16) and an 8-byte TAIL -- its mass (fp32) at +0, its 32-channel groups' exponent bytes (s8) at +4 on, then zero pad,
+which holds every `DV` up to 128. Records are packed at 8 bytes: an even leaf is `[hi][tail]` and an odd one
+`[tail][hi]`, so every hi line starts on 16 bytes and a pair's two tails share one 16-byte chunk. A leaf's READ WINDOW
+is the 16-byte-aligned run of `2 DV + 16` bytes over its record -- its hi line and its pair's two tails, the mate's
+ignored -- which is all a read moves. An ATOM (one page) is its 16 records and then its lo plane (`DV` bytes a leaf,
+u8, in the leaf's order), touched only by writes: `48 DV + 128` bytes, a whole number of 64-byte blocks (1,664 at `DV`
+32, 3,200 at 64, 6,272 at 128). One page-accessor component, `csrc/fsla/src/common/state_page.cuh`'s `Geometry` (and
+its `Layout<DV>`), alone knows the layout: every kernel addresses a page through it, and each host mirror (the codec,
+`fsla.ops.paging.PageLayout`; the work function's byte map, `measure/floors/decode_step_work.py`'s `Page`) is held to
+it by `tests/unit/test_state_page_layout.py`.
+
 A layer or op whose routing or shape differs refuses the state, naming the field; a re-layout is an explicit state
 operation, never a call's side effect. Prefill and decode share one admission law, the format: the same depth, widths,
 `N`, value width and operand format. `N` is a whole number of pages by construction; a ragged leaf axis is refused, never
@@ -39,3 +51,11 @@ that that inner level tends to be what we want to carve anyway"; on `layer.new_s
 "makes sense, yeah its cool".
 
 Blake (2026-11-27): "No, I will decide the state data format".
+
+Blake (2026-12-02), ruling the value layout (the design in T291: a scattered read leaf moves 192 B against the planes'
+272 at `DV` 64 and 128 against 216 at 32, the decode cells' walks 0.80 to 0.93 of the planes' bytes where leaves
+scatter, the dense end +0.5%; at rest +1.0% at `DV` 64, +3.0% at 32, equal at 128): "The state's value layout is the
+mirrored record: per leaf a record of 2 d_v + 8 bytes, hi mantissas plus an 8-byte tail (fp32 mass, an exponent byte per
+32 channels), packed at 8 bytes with even leaves [hi][tail] and odd leaves [tail][hi] so every hi is 16-byte aligned; an
+atom is 16 records then its lo plane; one page-accessor component alone knows the layout" -- "mirror record sounds
+awesome? ... ok".

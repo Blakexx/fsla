@@ -51,6 +51,24 @@ cuda_unit(
     deps = ["//csrc/fsla:headers"],
 )
 
+#: THE STATE PAGE'S ONE ACCESSOR AS DATA (common/state_page.cuh): host code that prints every offset, which
+#: tests/unit/test_state_page_layout.py holds each mirror of the layout to
+cuda_unit(
+    name = "state_page_unit",
+    srcs = ["unit/fixtures/state_page_probe.cu"],
+    archs = _PROBE_ARCHS,
+    copts = _PROBE_COPTS + ["-std=c++20"],
+    deps = ["//csrc/fsla:headers"],
+)
+
+cc_binary(
+    name = "state_page_probe",
+    deps = [
+        ":state_page_unit",
+        "@cuda_tools//:cuda_runtime_static",
+    ],
+)
+
 cc_binary(
     name = "structure_switch_probe",
     deps = [
@@ -232,6 +250,7 @@ pytest_tier(
         "@warpline//:recorder",
         ":arm_switch_probe_built",
         ":arm_switch_probe_empty",
+        ":state_page_probe",
         "//csrc/fsla:arms_gen",
     ] + ["//csrc/fsla:%s_plan" % family for family in CONTRACT_FAMILIES] + [
         "//csrc/fsla:plan_tool",

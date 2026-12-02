@@ -35,10 +35,10 @@ __all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state", "format_of",
 #: digits of the storage-innermost level, and the page IS that rectangle.
 PAGE_RECTANGLE_BITS = MMA_K_QUANTUM.bit_length() - 1
 
-#: THE STATE FORMAT (ruled 2026-09-28): a leaf-channel is an s24 at its (leaf, 32-channel group)'s s8 power-of-two
-#: exponent, stored as an s16 hi plane and a u8 lo plane; the mass is fp32 (`fsla.ops.paging.page_layout`,
-#: docs/specs/state/page.md).
-STATE_DTYPE = "s24 hi/lo planes at an s8 group exponent, fp32 mass"
+#: THE STATE FORMAT (ruled 2026-09-28; its layout ruled 2026-12-02): a leaf-channel is an s24 at its (leaf, 32-channel
+#: group)'s s8 power-of-two exponent, its s16 hi in the leaf's mirrored record beside the exponents and the fp32 mass, its
+#: u8 lo in the atom's lo plane (`fsla.ops.paging.page_layout`, docs/specs/state/format.md#value-layout).
+STATE_DTYPE = "s24 at an s8 group exponent, fp32 mass: mirrored records, then a lo plane"
 
 #: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which is what keeps every span inside
 #: one level's run and the atom inside the storage-innermost level.
