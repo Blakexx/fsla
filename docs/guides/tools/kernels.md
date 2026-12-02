@@ -1,7 +1,7 @@
 # `tools/kernels.py` — the kernel list
 
 ONE LIST, DERIVED FROM THE TREE, of what the device build compiles and what kernels it defines. The graph's hand
-units are the same `.cu` files (`csrc/fsla/BUILD.bazel` globs `src/**/*.cu`, and `units.bzl` lists the runtime's, which
+units are the same `.cu` files (each directory of `csrc/fsla/src` globs its own `*.cu`, and `units.bzl` lists the runtime's and every hand unit's, which
 `tests/unit/test_units_list.py` holds to this list), the census names each entry's kernel from it, and the gates take
 their targets from it -- so a kernel added under `csrc/fsla/src` is built and gated without anyone adding it to a list,
 and no tool can hold a second enumeration that drifts. The one it replaced did: a hand-written tuple of units had lost
@@ -16,7 +16,7 @@ the `arm_header` its `arm_family` names) stands for them. A unit with no kernel 
 seam `arch_runtime.cu`) is still a unit: the build compiles it, and the census of
 it records no entry. `runtime_units()` is the hand units under `common/` that define no kernel (the card's facts,
 the selection): every kernel's host side calls them, so the library links them
-(`//csrc/fsla:runtime`, [`build-graph.md`](../build-graph.md#compile)).
+(`//csrc/fsla/src/common:runtime`, [`build-graph.md`](../build-graph.md#compile)).
 
 `closure(unit)` is the files under `src` a unit compiles -- itself and every quoted `#include` it reaches, resolved
 against the including file's directory and then `src`, the build's include root -- and `units_of(kernel)` the units

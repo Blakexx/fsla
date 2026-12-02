@@ -13,13 +13,19 @@ sys.path.insert(0, str(ROOT / "tools"))
 import kernels  # noqa: E402
 
 
-def _listed() -> list[str]:
+def _listed(name: str = "RUNTIME_UNITS") -> list[str]:
     for node in ast.parse((ROOT / "csrc" / "fsla" / "units.bzl").read_text()).body:
-        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == "RUNTIME_UNITS" for t in node.targets):
+        if isinstance(node, ast.Assign) and any(getattr(t, "id", "") == name for t in node.targets):
             return ast.literal_eval(node.value)
-    raise AssertionError("units.bzl lists no RUNTIME_UNITS")
+    raise AssertionError(f"units.bzl lists no {name}")
 
 
 def test_the_listed_runtime_units_are_the_derived_ones():
     derived = [p.relative_to(kernels.SRC.parent).as_posix() for p in kernels.runtime_units()]
     assert sorted(_listed()) == derived
+
+
+def test_the_listed_hand_units_are_every_cu_of_the_source():
+    """Each unit's SASS target (`//csrc/fsla:<unit>_sass`) is made from `HAND_UNITS`: a glob stops at a package."""
+    on_disk = sorted(p.relative_to(kernels.SRC.parent).as_posix() for p in kernels.SRC.rglob("*.cu"))
+    assert sorted(_listed("HAND_UNITS")) == on_disk

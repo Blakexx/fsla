@@ -11,7 +11,7 @@ constant from its caller's header and compiled only because that caller had
 included the constant's home four lines earlier.
 
 **HOW.** One translation unit per header, containing that header twice and nothing
-else (`csrc/fsla/BUILD.bazel`'s `header_selfcheck_sources`). Twice, because the second
+else (each directory's `header_units`, `csrc/fsla/src.bzl`). Twice, because the second
 inclusion is what proves the include guard: a header without `#pragma once` passes the
 single-inclusion form and fails here. The graph's CUDA rule compiles each unit with the
 SAME flag list and include roots the extension is built with (`header_selfcheck_units`), so
