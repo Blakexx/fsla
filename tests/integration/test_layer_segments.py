@@ -22,7 +22,6 @@ import dataclasses
 
 import pytest
 import torch
-from conftest import reference_produce
 
 import fsla
 from fsla.ops.naive import naive_fsla
@@ -50,7 +49,8 @@ def _layer(hidden: int = 64, heads: int = 2, **kwargs) -> fsla.FSLA:
 def _bundles(tokens: int, heads: int = 2):
     layer = _layer(heads=heads).cuda().eval()
     with torch.no_grad():
-        routes, _values, masks = reference_produce(layer, torch.randn(1, tokens, 64, device="cuda"))
+        #: the shipped producer (the fused kernel): the torch composition's solve is not a kernel every line builds
+        routes, _values, masks, _density = layer._produce(torch.randn(1, tokens, 64, device="cuda"))
         values = torch.randn(1, tokens, heads, 64, device="cuda").bfloat16()
     return routes, values, masks
 
