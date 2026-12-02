@@ -43,5 +43,12 @@ INTRA_DECLARATIONS = [
     arm_declaration("step_conversion", 64, _CONVERT, arch = "sm_90a"),
 ]
 
+_STAMPED_JOIN = ("; the stamped variant's piece issue stamp after the producer's lane-0 copies in its chunk loop, which rejoins them there: one more " +
+                 "join, its count the build's, measured (docs/specs/measurement/stamps.md)")
+
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md)
-INTRA_STAMPED_DECLARATIONS = []
+INTRA_STAMPED_DECLARATIONS = [
+    arm_declaration("loop_convergence", 10, _LOOPS + _STAMPED_JOIN, where = {"channels": list(range(8, 65, 8))}, arch = "sm_90a"),
+    arm_declaration("loop_convergence", 14, _LOOPS + "; two slices' value chunks" + _STAMPED_JOIN, where = {"channels": list(range(72, 129, 8))},
+                    arch = "sm_90a"),
+]
