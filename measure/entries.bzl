@@ -15,7 +15,7 @@ SUBJECTS = {
     "produce": ("layer", False),
     "layer_prefill": ("layer", False),
     "layer_op": ("layer", False),
-    "decode_step": ("layer", True),
+    "decode_step": ("decode", False),
     "layer_decode": ("layer", True),
 }
 

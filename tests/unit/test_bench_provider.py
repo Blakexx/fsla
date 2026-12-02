@@ -19,7 +19,9 @@ from measure import provider, subjects  # noqa: E402
 from measure.cells import by_name  # noqa: E402
 from measure.subjects import SUBJECTS  # noqa: E402
 
-DECODE_CELL = "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32"
+#: a layer cell that takes decode steps, and a decode cell (one step's input)
+LAYER_DECODE = "layer-alt-entmax1.5-16x16-T128-h2-dec8-fp32"
+DECODE_CELL = "decode-alt-k4-64x64-q2-dv32"
 
 
 @pytest.fixture
@@ -47,11 +49,14 @@ def test_a_cells_arms_are_the_subjects_it_takes(binary):
 
 
 def test_a_layer_cells_arms_are_the_layer_subjects_its_facts_take(binary):
-    names = set(provider.arms(by_name(DECODE_CELL)))
-    assert {"produce", "decode_step", "layer_decode"} <= names <= {
-        "produce", "decode_step", "layer_decode", "layer_prefill", "layer_op"}
-    #: a prefill-only layer cell takes no decode step: its decode steps are none (a fact of the cell)
-    assert not {"decode_step", "layer_decode"} & set(provider.arms(by_name("layer-alt-entmax1.5-64x64-T2048")))
+    names = set(provider.arms(by_name(LAYER_DECODE)))
+    assert {"produce", "layer_decode"} <= names <= {"produce", "layer_decode", "layer_prefill", "layer_op"}
+    #: a prefill-only layer cell takes no decoded token: its decode steps are none (a fact of the cell)
+    assert "layer_decode" not in provider.arms(by_name("layer-alt-entmax1.5-64x64-T2048"))
+
+
+def test_a_decode_cells_arm_is_the_decode_step(binary):
+    assert set(provider.arms(by_name(DECODE_CELL))) == {"decode_step"}
 
 
 def test_an_arm_is_offered_only_where_the_binary_carries_its_kernel(binary):
@@ -85,9 +90,10 @@ def test_a_timing_entry_times_the_shipped_build_and_a_stamped_task_the_stamped_v
 def test_a_subject_applies_by_the_cells_facts_never_its_name():
     import dataclasses
 
-    decode = by_name(DECODE_CELL)
-    assert "decode_step" in subjects.applicable(decode)
-    assert "decode_step" not in subjects.applicable(dataclasses.replace(decode, decode_steps=0))
+    layer = by_name(LAYER_DECODE)
+    assert "layer_decode" in subjects.applicable(layer)
+    assert "layer_decode" not in subjects.applicable(dataclasses.replace(layer, decode_steps=0))
+    assert subjects.applicable(by_name(DECODE_CELL)) == ["decode_step"]
     assert not subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), backing="paged"))
     #: the intra reads one or two levels of whole 16-digit granules: a depth-three cell takes no prefill
     assert "prefill" in subjects.applicable(by_name("carry-alt-k4-256x256-T1024"))
@@ -96,7 +102,7 @@ def test_a_subject_applies_by_the_cells_facts_never_its_name():
 
 def test_a_cell_is_refused_by_its_facts(binary):
     assert "prefill" not in provider.arms(by_name("carry-dense-16x16x16-T256"))
-    with pytest.raises(TypeError, match="fsla's runner takes a central carry cell or layer cell, got a qkv cell"):
+    with pytest.raises(TypeError, match="fsla's runner takes a central carry, layer or decode cell, got a qkv cell"):
         provider.arms(by_name("qkv-L1024-dv64"))
     binary.decode = []
     with pytest.raises(RuntimeError, match="lacks the declared arms"):
