@@ -2,30 +2,6 @@
  "lint": "index_at_entry",
  "findings": [
   {
-   "path": "csrc/fsla/src/carry/carry_entry.cuh",
-   "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "e3b30b6bba913ef3",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry/carry_entry.cuh",
-   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "5bd159009bbd8040",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_arm.cuh",
-   "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "e3b30b6bba913ef3",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_arm.cuh",
-   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "d42df93314dedf45",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/stamp_rows.cuh",
    "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
    "line_sha256": "10e3cecdc05ba004",

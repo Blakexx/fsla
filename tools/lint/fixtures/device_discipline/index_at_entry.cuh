@@ -11,3 +11,9 @@ __global__ void entry(int* out) { out[blockIdx.x * blockDim.x + threadIdx.x] = c
 __device__ int another() {
   return gridDim.x;
 }
+
+//: a host launch configuration's own members are writes to a struct, not reads of the builtins
+inline void configure(cudaLaunchConfig_t& config, dim3 grid) {
+  config.gridDim = grid;
+  config.blockDim = dim3(128);
+}

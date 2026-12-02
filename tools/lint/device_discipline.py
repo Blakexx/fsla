@@ -14,7 +14,8 @@ The lints, and the form each refuses:
 - `inline_ptx`: an `asm` statement anywhere but `csrc/fsla/src/common/atoms/`. PTX is written once, as an atom, and a call
   site uses the atom (docs/rules/kernels/atoms.md).
 - `index_at_entry`: a read of `threadIdx`, `blockIdx`, `blockDim` or `gridDim` outside the body of a `__global__` function
-  (and outside the atoms). A component takes the thread, warp and CTA indices as arguments; only the kernel's entry
+  (and outside the atoms; a launch configuration's own `config.gridDim = ...` is a host write to a member, not a read of the
+  builtin). A component takes the thread, warp and CTA indices as arguments; only the kernel's entry
   reads them.
 - `launch_bounds`: a `__global__` function with a body and no `__launch_bounds__`; and, in a kernel's directory that
   raises or lowers a warpgroup's registers (`registers_up`, `registers_down`: `setmaxnreg`, which the compiler honours
@@ -112,7 +113,10 @@ def index_at_entry(rel: str, code: str) -> list[tuple[int, str]]:
         return []
     bodies = [k.body for k in kernels(code) if k.body]
     out = []
-    for m in re.finditer(r"\b(threadIdx|blockIdx|blockDim|gridDim)\b", code):
+    #: a MEMBER of that name (`config.gridDim = grid`, a host launch configuration's own field) is not the builtin
+    for m in re.finditer(r"(?<![\w.>])(threadIdx|blockIdx|blockDim|gridDim)\b", code):
+        if code[:m.start()].rstrip().endswith((".", "->")):
+            continue
         if not any(a <= m.start() <= b for a, b in bodies):
             out.append((line_of(code, m.start()), f"`{m.group(1)}` is read below a kernel's entry: pass the index "
                                                   "as an argument (docs/rules/style/cuda.md)"))

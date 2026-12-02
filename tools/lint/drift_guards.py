@@ -330,28 +330,47 @@ def rule_device_switch_is_uniform(files=None) -> list[str]:
     return findings
 
 
-def rule_host_dispatch_is_arm_switch(files=None) -> list[str]:
-    """Every host dispatch on the arm key goes through `arm_switch<ArmSet>`.
+#: THE SWITCH PRIMITIVES' LAYERS (docs/rules/kernels/uniform-switch.md): the tokens each primitive's header must state --
+#: the count assert, the exhaustiveness (a member-count assert on the host, the recursion's end on the device), the
+#: refusal or the trapping default. A primitive that loses a layer is the switch the rule's four layers are not
+SWITCH_LAYERS = {
+    "arm_switch": ("static_assert(ArmSet::count", "static_assert(ArmSet::count <= ArmSet::declared",
+                   "STD_TORCH_CHECK(hits == 1", "STD_TORCH_CHECK(hits <= 1", "offending_field"),
+    "structure_switch": ("static_assert(NA >= 1", "__trap()", "if constexpr (A < NA)"),
+}
 
-    A host `if`/`switch` chain on a key field selects a body from a set it enumerates
-    by hand, so it can name an arm the binary does not carry and miss one it does.
-    Heuristic: a host `if` comparing a key field to a literal, in a file that does not
-    mention `arm_switch`.
+
+def rule_switch_keeps_its_layers(files=None) -> list[str]:
+    """Each switch primitive states its layers (docs/rules/kernels/uniform-switch.md): a generated set with a count assert,
+    exhaustiveness, a refusal naming what misses (host) or a trapping default (device).
+
+    Heuristic: a header whose name holds `arm_switch` or `structure_switch` contains every token of `SWITCH_LAYERS`. It reads
+    tokens, not behaviour: the primitives' own unit tests (tests/unit/test_arm_switch.py, test_structure_switch.py) run
+    the refusal and the trap; the seam reading the same set is `rule_every_family_dispatches_through_its_set`.
     """
-    key = {field for declared in arm_keys().values() for field in declared}
-    test = re.compile(r"\bif\s*\(.*\b(" + "|".join(re.escape(k) for k in key) +
-                      r"|dv|d_v)\s*==\s*\d+")
     findings = []
-    for path in (cuda_files() if files is None else files):
-        text = path.read_text()
-        if "arm_switch" in text or "__device__" in text or "__global__" in text:
-            continue
-        for i, line in enumerate(text.splitlines()):
-            if line.lstrip().startswith("//"):
-                continue
-            if test.search(line):
-                findings.append(f"{_rel(path)}:{i + 1}: a host dispatch on the arm key "
-                                f"outside arm_switch<ArmSet>: {line.strip()[:80]}")
+    for path in (sorted((CSRC / "src" / "common").glob("*_switch.cuh")) if files is None else files):
+        for kind, tokens in SWITCH_LAYERS.items():
+            if kind in path.name:
+                text = path.read_text()
+                findings += [f"{_rel(path)}:1: the {kind} primitive no longer states `{t}`: a layer of the switch is gone"
+                             for t in tokens if t not in text]
+    return findings
+
+
+def rule_every_family_dispatches_through_its_set(files=None) -> list[str]:
+    """The seam reads the same set as the kernel (docs/rules/kernels/uniform-switch.md): each family an `arms.bzl` declares has
+    a host entry calling `arm_switch<<Family>ArmSet>` (`carry_plan` as `CarryPlanArmSet`).
+
+    Heuristic: the text `arm_switch<CamelFamilyArmSet>` in some file of the scope. A family dispatched by another form is a finding.
+    """
+    texts = [p.read_text() for p in (cuda_files() if files is None else files)]
+    findings = []
+    for family in arm_keys():
+        camel = "".join(part.capitalize() for part in family.split("_"))
+        if not any(f"arm_switch<{camel}ArmSet>" in t for t in texts):
+            findings.append(f"csrc/fsla/src/{family}/arms.bzl:1: the family "
+                            f"'{family}' has no host entry calling arm_switch<{camel}ArmSet>")
     return findings
 
 
@@ -420,7 +439,8 @@ RULES = {
     "second_arm_table": rule_second_arm_table,
     "one_body_per_family": rule_one_body_per_family,
     "device_switch_is_uniform": rule_device_switch_is_uniform,
-    "host_dispatch_is_arm_switch": rule_host_dispatch_is_arm_switch,
+    "switch_keeps_its_layers": rule_switch_keeps_its_layers,
+    "every_family_dispatches_through_its_set": rule_every_family_dispatches_through_its_set,
     "comments_describe_the_present": rule_comments_describe_the_present,
 }
 
@@ -434,7 +454,8 @@ FIXTURE_PAIRS = {
     "one_admission_law": ("drift_bad.cuh", "drift_ok.cuh"),
     "one_body_per_family": ("drift_bad.cuh", "drift_ok.cuh"),
     "device_switch_is_uniform": ("drift_bad.cuh", "drift_ok.cuh"),
-    "host_dispatch_is_arm_switch": ("drift_host_bad.cpp", "drift_host_ok.cpp"),
+    "switch_keeps_its_layers": ("drift_arm_switch_bad.cuh", "drift_arm_switch_ok.cuh"),
+    "every_family_dispatches_through_its_set": ("drift_host_bad.cpp", "drift_host_ok.cpp"),
     "bytes_equal": ("drift_bad.py", "drift_ok.py"),
     "single_value_axis": ("drift_bad.py", "drift_ok.py"),
     "second_arm_table": ("drift_bad.py", "drift_ok.py"),
