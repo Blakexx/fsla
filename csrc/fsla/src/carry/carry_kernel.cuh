@@ -56,8 +56,7 @@ __device__ __forceinline__ void prologue(const Tiles& t, int thread) {
   __syncthreads();
 }
 
-//: FIXED by the slices: the head's first slice computes and adds the den, every other slice none -- two forms of the CTA, a uniform switch on the
-//: slice at the kernel's entry (carry_arm.cuh), before anything of a role is computed
+//: FIXED by the slices: the den's slice and the others, a uniform switch at the kernel's entry (carry_arm.cuh)
 constexpr int kDenForms = 2;
 
 //: A WARP'S STAMPS in the shipped build: a cursor that stamps and parks nothing, so a phase's `stamps.stamp(...)`, its `park` and its `resume` are the one
@@ -134,9 +133,8 @@ namespace carry_proof {
 using Design = Form<2, 64, 1024, 0>;
 static_assert(Design::kBoxLeaves == 512 && Design::kFoldBlocks == 4,
               "at 64 channels the box is 512 leaves, four blocks a fold");
-//: the 32-channel share's: the same accumulators hold twice the leaves -- FIXED by the form's arithmetic at the step's M of 64 and the
-//: folds' 2 x 128 x 128 accumulators: 1,024 leaves, a 64-byte row each, 16 bytes a leaf of den
 using Narrow = Form<2, 32, 1024, 0>;
+//: FIXED by the folds' 2 x 128 x 128 accumulators at 32 channels: 1,024 leaves, a 64-byte row each, 16 bytes a leaf of den
 static_assert(
     Narrow::kBoxLeaves == 1024 && Narrow::kFoldBlocks == 8 && sizeof(Image<Narrow>) == 80 * 1024,
     "at 32 channels the box is 1,024 leaves, eight blocks a fold, its image 64 KB and its den plane 16 KB");
