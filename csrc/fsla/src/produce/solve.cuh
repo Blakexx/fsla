@@ -209,40 +209,6 @@ __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
     return __fdividef(Pk - 1.0f, n);
 }
 
-//: ACCUMULATED PAST `lo` WITH THE LEAST MEMBER: where `x > lo`, one more member, its value, its square (entmax 1.5) and
-//: the members' minimum, all under one predicate
-template <bool SQ>
-__device__ __forceinline__ void accumulate_least(float x, float lo, float& n, float& P, float& Q,
-                                                 float& l) {
-  if constexpr (SQ)
-    asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
-        " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @in min.f32 %3, %3, %4;\n}"
-        : "+f"(n), "+f"(P), "+f"(Q), "+f"(l)
-        : "f"(x), "f"(lo));
-  else
-    asm("{\n .reg .pred in;\n setp.gt.f32 in, %3, %4;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
-        " @in add.rn.f32 %1, %1, %3;\n @in min.f32 %2, %2, %3;\n}"
-        : "+f"(n), "+f"(P), "+f"(l)
-        : "f"(x), "f"(lo));
-}
-
-//: ACCUMULATED PAST `lo` WITH THE GREATEST NON-MEMBER: the same compare and adds, and the maximum of the values NOT
-//: past `lo` under the complement
-template <bool SQ>
-__device__ __forceinline__ void accumulate_greatest(float x, float lo, float& n, float& P, float& Q,
-                                                    float& u) {
-  if constexpr (SQ)
-    asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
-        " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @!in max.f32 %3, %3, %4;\n}"
-        : "+f"(n), "+f"(P), "+f"(Q), "+f"(u)
-        : "f"(x), "f"(lo));
-  else
-    asm("{\n .reg .pred in;\n setp.gt.f32 in, %3, %4;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
-        " @in add.rn.f32 %1, %1, %3;\n @!in max.f32 %2, %2, %3;\n}"
-        : "+f"(n), "+f"(P), "+f"(u)
-        : "f"(x), "f"(lo));
-}
-
 //: THE JUMP PASS'S SIDE: the least member tests a bound left of `tau*`, the greatest non-member one right of it
 enum JumpSide : int { kLeft = 0, kRight };
 
@@ -261,9 +227,9 @@ __device__ __forceinline__ void jump_sums(const float (&d)[2 * V], const float (
     for (int j = 0; j < 2; ++j) {
       const int c = v & 1;
       if constexpr (SIDE == kLeft)
-        accumulate_least<kSq>(d[acc(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], l[j][c]);
+        ops::sum_past_least<kSq>(d[acc(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], l[j][c]);
       else
-        accumulate_greatest<kSq>(d[acc(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], u[j][c]);
+        ops::sum_past_greatest<kSq>(d[acc(j, v)], lo[j], n[j][c], P[j][c], Q[j][c], u[j][c]);
     }
 #pragma unroll
   for (int j = 0; j < 2; ++j) {

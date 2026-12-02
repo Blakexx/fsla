@@ -27,7 +27,7 @@ template <class Bt, bool LO>
 __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_constant__ Plan p) {
   trace::edge<warpline::kLaunchBegin>();
   NoTrace tr;
-  produce_cta<Bt, 1, LO>(p, tr);
+  produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(threadIdx.x), tr);
   trace::edge<warpline::kLaunchEnd>();
 }
 

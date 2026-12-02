@@ -1,6 +1,6 @@
 // csrc/fsla/src/common/atoms/math.cuh -- THE ELEMENTWISE MATH: the special-function unit's roots and powers, byte and
-// halfword selects and packs, the bf16 pair arithmetic; a concern of the baseline operations
-// (`common/ops.cuh`). see docs/guides/atoms.md
+// halfword selects and packs, the bf16 pair arithmetic, the sums past a bound under one predicate; a concern of the
+// baseline operations (`common/ops.cuh`). see docs/guides/atoms.md
 #pragma once
 
 #include <cuda_bf16.h>
@@ -27,6 +27,41 @@ __device__ __forceinline__ float exp2_approx(float x) {
   float d;
   asm("ex2.approx.ftz.f32 %0, %1;" : "=f"(d) : "f"(x));
   return d;
+}
+
+//: THE SUMS PAST A BOUND WITH THE LEAST MEMBER: where `x > bound`, one more to `n`, `x` to `sum`, `x^2` to `squares`
+//: (`SQ`) and `x` into the minimum `least`, every add predicated in the instruction under one compare -- see
+//: docs/guides/atoms.md
+template <bool SQ>
+__device__ __forceinline__ void sum_past_least(float x, float bound, float& n, float& sum,
+                                               float& squares, float& least) {
+  if constexpr (SQ)
+    asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+        " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @in min.f32 %3, %3, %4;\n}"
+        : "+f"(n), "+f"(sum), "+f"(squares), "+f"(least)
+        : "f"(x), "f"(bound));
+  else
+    asm("{\n .reg .pred in;\n setp.gt.f32 in, %3, %4;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+        " @in add.rn.f32 %1, %1, %3;\n @in min.f32 %2, %2, %3;\n}"
+        : "+f"(n), "+f"(sum), "+f"(least)
+        : "f"(x), "f"(bound));
+}
+
+//: THE SUMS PAST A BOUND WITH THE GREATEST NON-MEMBER: the same compare and adds, and `x` into the maximum `greatest`
+//: under the complement -- see docs/guides/atoms.md
+template <bool SQ>
+__device__ __forceinline__ void sum_past_greatest(float x, float bound, float& n, float& sum,
+                                                  float& squares, float& greatest) {
+  if constexpr (SQ)
+    asm("{\n .reg .pred in;\n setp.gt.f32 in, %4, %5;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+        " @in add.rn.f32 %1, %1, %4;\n @in fma.rn.f32 %2, %4, %4, %2;\n @!in max.f32 %3, %3, %4;\n}"
+        : "+f"(n), "+f"(sum), "+f"(squares), "+f"(greatest)
+        : "f"(x), "f"(bound));
+  else
+    asm("{\n .reg .pred in;\n setp.gt.f32 in, %3, %4;\n @in add.rn.f32 %0, %0, 0f3F800000;\n"
+        " @in add.rn.f32 %1, %1, %3;\n @!in max.f32 %2, %2, %3;\n}"
+        : "+f"(n), "+f"(sum), "+f"(greatest)
+        : "f"(x), "f"(bound));
 }
 
 //: FOUR BYTES CHOSEN FROM EIGHT by a selector word: the byte gathers of an int8 operand. -- see docs/guides/atoms.md
