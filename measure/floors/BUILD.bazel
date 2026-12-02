@@ -17,10 +17,12 @@ load("//bazel:perf_run.bzl", "perf_run")
 tree_part()
 
 #: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action, and the
-#: entmax family's launches on a cell (`entmax_plan.py`), its four work functions' common part
+#: entmax family's launches on a cell (`entmax_plan.py`), its four work functions' common part; the carry's and its planning
+#: launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`)
 py_library(
     name = "works",
     srcs = glob(["*_work.py"]) + ["entmax_plan.py"],
+    data = ["//csrc/fsla:plan_tool"],
     imports = ["."],
     visibility = ["//visibility:public"],
 )
@@ -65,6 +67,22 @@ H100 = CARD
     ("softmax_backward", "entmax_backward"),
 ]]
 
+#: the carry and its planning launch on the long alternating carry cell, each kernel's first launch of a call from its own row (the
+#: carry's row launches both): their work is the carve's C++ on the cell (carry_work.py, carry_plan_work.py); the planning
+#: launch's instructions are owed to its budget, so its gate refuses its profiled run's issue until they are declared
+[kernel_floor(
+    name = name,
+    size = "small",
+    cell = "carry-alt-k4-256x256-T65536",
+    kernel = kernel,
+    rates = H100,
+    row = name,
+    tags = ["manual"],
+) for name, kernel in [
+    ("carry", "carry_cta_kernel"),
+    ("carry_plan", "carry_plan_kernel"),
+]]
+
 #: the workspace's stamp: the commit a perf-cell row's sample is stored against (bazel/perf_run.bzl's `perf_run`, `:stamp`)
 workspace_stamp(name = "stamp")
 
@@ -98,13 +116,13 @@ perf_run(
     standard = True,
 )
 
-#: - the carry (its planning launch and the carry dependent on it) on the same cell: no work function prices it yet, so its
-#:   metrics are warpline's standard counters
+#: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
+#:   live digits a side, 64K tokens), its metrics those the carry's floor expects (its warpgroup steps among them)
 perf_run(
     name = "carry",
     arm = "carry",
     cell = "carry-alt-k4-256x256-T65536",
-    standard = True,
+    work = "carry",
 )
 
 #: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`): its work is declared
@@ -117,12 +135,10 @@ perf_run(
     standard = True,
 )
 
-#: - the carry's planning launch on the long alternating carry cell (the design's (256, 256), 4 live digits a side, 64K tokens):
-#:   no work function prices it yet (its search's work is its data's: docs/specs/kernels/planning-launch.md), so
-#:   its metrics are warpline's standard counters, the counts its work function is written against
+#: - the carry's planning launch on the same cell, its metrics those its floor expects
 perf_run(
     name = "carry_plan",
     arm = "carry_plan",
     cell = "carry-alt-k4-256x256-T65536",
-    standard = True,
+    work = "carry_plan",
 )

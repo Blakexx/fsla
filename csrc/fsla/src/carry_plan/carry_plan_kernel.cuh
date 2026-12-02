@@ -34,8 +34,6 @@ constexpr int kPairs = 3;
 //: by one warp's first 18 lanes fall on distinct banks in each half-warp
 constexpr int kSideFactors = kCarryMaxLevels * kCarryFactors;
 constexpr int kFactorSide = kSideFactors + 5;
-//: THE MASK'S FORM, RULED (the planning launch): the per-level range words, compiled into the table's entries
-constexpr int kMask = static_cast<int>(CarryMask::kLevelPass);
 //: FIXED by the binomial's span (carry_e_ceil_span) at 8 read heads of a 1,024-token window: a key's chunks are fewer than 64, so a batch holds a key
 constexpr int kKeyChunksMost = 64;
 //: FIXED by the writers' item: 32 token words of a level-side's batch-head, a row of the masks' a word
@@ -341,9 +339,8 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     const double joined = s.key_e[slot >= 0 ? slot : 0];
     const double whole = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
     const double E = slot >= 0 ? joined : whole;
-    const CarryWork w = SIDE == kCarryFold
-                            ? carry_fold_at<true, kMask>(cell, rates, form, it.t, P, E)
-                            : carry_read_at<true, kMask>(cell, rates, form, it.t, P, E);
+    const CarryWork w = SIDE == kCarryFold ? carry_fold_at(cell, rates, form, it.t, P, E)
+                                           : carry_read_at(cell, rates, it.t, P, E);
     const bool priced = in & it.priced;
 #pragma unroll
     for (int k = 0; k < kCarryStreams; ++k) {
@@ -950,7 +947,7 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   const CarryCell shape =
       carry_plan_cell(levels, a.width_bits, inner, none, whole, read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);
-  a.form = carry_ruled_form(shape.budget, CarryMask::kLevelPass);
+  a.form = carry_ruled_form(shape.budget);
   int boxes = 0;
   for (int code = 0; code < a.codes.count; ++code) {
     int box[kCarryMaxLevels];

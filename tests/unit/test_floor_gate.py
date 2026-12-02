@@ -23,6 +23,8 @@ import perf_run  # noqa: E402
 
 sys.path.insert(0, str(ROOT / "measure" / "floors"))
 
+import carry_plan_work  # noqa: E402
+import carry_work  # noqa: E402
 import decode_step_work  # noqa: E402
 import entmax_plan  # noqa: E402
 import factor_backward_work  # noqa: E402
@@ -71,7 +73,8 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     exec(compile(source, str(MACROS), "exec"), namespace)  # noqa: S102 -- the tree's own macro file
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
     exec(compile(build, str(WIRING / "BUILD.bazel"), "exec"),  # noqa: S102 -- the tree's own BUILD file
-         {"kernel_floor": namespace["kernel_floor"], "test_suite": lambda **_: None, "tree_part": lambda **_: None,
+         {"kernel_floor": namespace["kernel_floor"], "CARD": namespace["CARD"], "test_suite": lambda **_: None,
+          "tree_part": lambda **_: None,
           "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "workspace_stamp": lambda **_: None,
           "perf_run": lambda **kw: rows.append(kw),
           "glob": lambda _, **__: []})
@@ -103,19 +106,21 @@ def named(calls: list[dict], name: str) -> dict:
     return call
 
 
-#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell and the perf-cell row its runs are stored by;
-#: their runs are owed, so each is manual
-GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
-         "factor_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward"),
-         "softmax_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve"),
-         "softmax_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward")}
+#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are stored by and
+#: the kernel its launches are read of; their runs are owed, so each is manual
+GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve", "factor_forward_kernel"),
+         "factor_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward", "factor_backward_kernel"),
+         "softmax_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve", "softmax_forward_kernel"),
+         "softmax_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward", "softmax_backward_kernel"),
+         "carry": ("carry-alt-k4-256x256-T65536", "carry", "carry_cta_kernel"),
+         "carry_plan": ("carry-alt-k4-256x256-T65536", "carry_plan", "carry_plan_kernel")}
 #: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (`standard`: warpline's
 #: standard counters, a kernel no work function prices yet)
 ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "factor_forward"),
         "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
         "decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
-        "carry": ("carry", "carry-alt-k4-256x256-T65536", "standard"),
-        "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard"),
+        "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
+        "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", "standard")}
 
 
@@ -205,7 +210,7 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
 
 def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_runs_owed_and_manual():
     namespace, bounds, tests, cells = evaluate()
-    for name, (cell, row) in GATES.items():
+    for name, (cell, row, kernel) in GATES.items():
         bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
         assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
         assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
@@ -214,7 +219,7 @@ def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_run
         assert not (WIRING / test["manifests"][0]).exists()
         #: a row's gate reads its kernel's launch of the row's newest stored sample, on the row's own cell
         runs = named(namespace["RUNS"], name + "_runs")
-        assert (runs["record"], runs["kernel"], runs["ordinal"]) == (f"@fsla//measure/floors:{row}.perf_run", name + "_kernel", 0)
+        assert (runs["record"], runs["kernel"], runs["ordinal"]) == (f"@fsla//measure/floors:{row}.perf_run", kernel, 0)
         assert (runs["stamped"], runs["profiled"]) == tuple(test["manifests"]) and runs["tags"] == ["manual"]
         assert named(namespace["ROWS"], row)["cell"] == cell
 
@@ -287,6 +292,69 @@ def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
         #: issue binds each: its warp instructions over the card's issue row, every SM, at the card's clock
         assert result.ns == pytest.approx(_issue(module.work(cell)) / (rates.row("issue").rate * rates.sms * CLOCK_GHZ),
                                           rel=1e-4)
+
+
+#: THE CARRY'S PERF CELL (carry-alt-k4-256x256-T65536): (256, 256), the write side 4 live digits of level 0, the read head 4 of level
+#: 1, one write head of one read head, d_v 64, 64K tokens -- 64 windows of 1,024
+CARRY_CELL, CARRY_WINDOWS = "carry-alt-k4-256x256-T65536", 64
+
+
+def test_the_carrys_call_is_its_cells_shape_at_the_built_share_and_the_state_order():
+    call = carry_work.call_of(_cell(CARRY_CELL))
+    assert call == {"widths": [256, 256], "write": [4, 256], "read": [256, 4], "heads": 1, "tokens": 65536, "share": 64,
+                    "budget": 512, "head_dv": 64, "write_heads": 1, "inner": 1}
+    assert carry_work.call_of(_cell("carry-alt-k4-256x256-T1024-dv32"))["budget"] == 1024
+    with pytest.raises(ValueError, match="no whole 256th"):
+        carry_work.call_of(_cell(CARRY_CELL, group=2, routing={"topology": [256, 256], "write": ["k4", "dense"],
+                                                               "read": [["dense", "k3"], ["dense", "k4"]]}))
+    with pytest.raises(ValueError, match="a carry cell's work"):
+        carry_work.call_of(_cell("layer-alt-entmax1.5-64x64-T2048"))
+
+
+def test_the_carrys_work_is_the_carves_quantities_over_its_ctas_and_windows(warpline, hardware):
+    """The work declares the carve's own quantities (plan_tool's, carry_work.h's `CarryCounts`) a (CTA, window) times the call's
+    CTAs and windows: the 128 boxes of 512 leaves of the (256, 256) state, 64 windows each; the three roles run at once."""
+    _checkers, _declare, floor, _manifest = warpline
+    cell = _cell(CARRY_CELL)
+    found = carry_work.carve(carry_work.call_of(cell))
+    assert (found["call"]["ctas"], found["call"]["windows"]) == (256 * 256 // 512, CARRY_WINDOWS)
+    work = carry_work.work(cell)
+    units = found["call"]["ctas"] * found["call"]["windows"]
+    fold, read = (found[part]["counts"] for part in ("fold", "read"))
+    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
+    assert list(phases) == [carry_work.FOLD, carry_work.READ, carry_work.SUPPLY] and work["overlap"] == [list(phases)]
+    assert phases[carry_work.FOLD]["tensor"] == [{"shape": "m64n64k16", "dtype": "bf16.f32", "count": 4 * fold["steps"] * units}]
+    assert phases[carry_work.READ]["l2"] == [{"pattern": "own", "bytes": read["add_bytes"] * units}]
+    supply = phases[carry_work.SUPPLY]
+    assert supply["hbm"]["read"] + supply["l2"][0]["bytes"] == pytest.approx((fold["l2_bytes"] + read["l2_bytes"]) * units)
+    assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
+
+
+def test_a_carry_share_warpline_has_no_step_row_for_is_refused_by_the_floor(warpline, hardware):
+    """A channel share under 64 is a step warpline's card has no `tensor` row for: the floor refuses it by name (a probe row
+    owed), never prices it at zero."""
+    _checkers, _declare, floor, _manifest = warpline
+    cell = _cell("carry-alt-k4-256x256-T1024-dv32")
+    with pytest.raises(floor.FloorError, match="m64n32k16"):
+        floor.floor(floor.load_work(carry_work.work(cell)), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
+
+
+def test_the_planning_launchs_work_is_its_writers_items_after_the_search(warpline, hardware):
+    """The writers read each masked level-side's mask rows (the read side's level 1, the write side's level 0: 2,048 token
+    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search runs
+    first."""
+    _checkers, _declare, floor, _manifest = warpline
+    cell = _cell(CARRY_CELL)
+    found = carry_work.carve(carry_work.call_of(cell))
+    work = carry_plan_work.work(cell)
+    search, writers = (p["work"] for p in work["phases"])
+    rows = 2 * 2048 * 256 * 4
+    ranges = 256 // found["read_tile"][1] + 256 // found["fold_tile"][0]
+    assert writers["hbm"] == {"read": rows, "write": ranges * 2048 * 4}
+    assert writers["shared"] == {"write": rows, "read": rows}
+    assert search["shared"]["write"] == found["search"]["entries"] * 7 * 8
+    assert work["overlap"] == [] and set(work["serial"]) == {"search/phase.search", "writers/phase.write"}
+    assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
 
 
 def _manifest(kernel: str) -> dict:
