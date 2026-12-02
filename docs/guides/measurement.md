@@ -333,8 +333,9 @@ and not counted. Across commits fsla-bench pairs each surface BOTH bundles expor
 the oracle bit-identical, the producer support-equal -- as `diff_<surface>`, its gate `diff_<surface>_test` (`bazel
 test //measure:diffs`) and its store `store_diff_<surface>`, stored at its label
 (`@fsla_bench//measure:store_diff_<surface>`); a reference that exports no side gives no diff. Verdicts are stored,
-tensors never. The carry kernel's side has no rule across commits (no commit states its reassociation) and no
-comparison against its fp64 inter term inside this tree (`tests/oracle/tolerances.py`'s `CARRY_NUM` is `Owed`).
+tensors never. The carry kernel's side has no rule across commits (no commit states its reassociation); against its fp64
+inter term it is graded inside this tree (`tests/oracle/tolerances.py`'s `CARRY_NUM`, a derived share of each slot's
+operand magnitude).
 
 ## <a id="instruments"></a>The instruments
 
