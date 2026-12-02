@@ -8,10 +8,10 @@ has nowhere to hide. ``num`` and ``den`` are compared in the recurrence's units 
 token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against the
 reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, owed).
 
-THE CARRY IS BUILT at depth 2 and a value width of 64, from a zero state (`fsla.ops.carry`): the oracle's cells of that form run
-against the reference here, the device tier (written, run in a GPU session); a cell of another depth or width asserts the op's
-refusal by name; a cell with an entry state waits on the state's load at entry, NOT BUILT, and is not run. The
-decomposition test runs no kernel.
+THE CARRY IS BUILT at depth 1 to 4 and a value width of 64, from a zero state (`fsla.ops.carry`): the oracle's cells of that form
+run against the reference here, the device tier (written, run in a GPU session); a cell of another value width asserts the op's
+refusal by name (its channel shares are not built); a cell with an entry state waits on the state's load at entry, NOT BUILT,
+and is not run. The decomposition test runs no kernel.
 
 Symbols: ``W`` the window (`fsla.ops.window.window_of`, the device's), ``L`` tokens, ``C`` value channels.
 """
@@ -34,9 +34,9 @@ from tests.oracle.tolerances import CARRY_DEN, CARRY_NUM
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
 ORACLE_CELLS = carry_cells(tier="oracle")
-#: the cells the carry builds: depth 2, 64 value channels, a fresh state
-BUILT = [c for c in ORACLE_CELLS if len(c.routing.topology) == 2 and c.dv == 64 and c.state == "fresh"]
-#: the cells of a form the op refuses by name: another depth or value width
+#: the cells the carry builds: every depth, 64 value channels, a fresh state
+BUILT = [c for c in ORACLE_CELLS if c.dv == 64 and c.state == "fresh"]
+#: the cells of a form the op refuses by name: another value width
 REFUSED = [c for c in ORACLE_CELLS if c.state == "fresh" and c not in BUILT]
 IDS = [cell.name for cell in BUILT]
 
@@ -106,9 +106,10 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
 
 @pytest.mark.parametrize("spec", REFUSED, ids=[c.name for c in REFUSED])
 def test_a_form_the_carry_does_not_build_is_refused_by_name(spec):
-    """A depth other than 2 or a value width other than 64 is refused by the op's entry, before any launch, naming the form."""
+    """A value width other than 64 is refused by the op's entry, before any launch, naming the form: a slice of a wider head
+    is not built, and the arm switch refuses a share the build carries no arm of."""
     routes, values, masks, density = bundle_of(spec, realize(spec))
-    with pytest.raises(RuntimeError, match="is not built"):
+    with pytest.raises(RuntimeError, match="not built|carries no"):
         carry_ops.carry(routes, values, masks, density)
 
 

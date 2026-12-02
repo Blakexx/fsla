@@ -164,12 +164,13 @@ struct CarryForm {
 };
 
 //: FIXED by the carry fold's compiled forms, no card's fact: THE LARGEST FOLD TILE THEY HOLD, in leaves (a share of at most two 64-leaf blocks a fold
-//: warpgroup; carry_fold.cuh asserts it), the one fact the carry's launch is to refuse a form's cap past -- see docs/specs/kernels/carry-carve.md
+//: warpgroup; carry_fold.cuh asserts it): the fold tile's cap, the one found (ruled 2026-11-30), never a formula of the budget -- see
+//: docs/specs/kernels/carry-carve.md
 inline constexpr int kCarryFoldTileMost = 256;
 
-//: THE BUILT FORM: the square mapping, a fold tile within a fold warpgroup's half of the budget
+//: THE BUILT FORM: the square mapping, a fold tile within the fold's compiled forms' largest and the box's leaves `budget`
 FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
-  return CarryForm{CarryMapping::kSquare, budget / 2};
+  return CarryForm{CarryMapping::kSquare, budget < kCarryFoldTileMost ? budget : kCarryFoldTileMost};
 }
 
 enum CarryStream : int {

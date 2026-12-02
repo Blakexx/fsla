@@ -2,16 +2,18 @@
 // docs/specs/kernels/carry.md. Gate: `tests/oracle/test_carry_vs_oracle.py` (`num` and `den` against the fp64 inter term, the device tier).
 //
 // The op's host half: every operand checked and every form the kernel does not build refused by name before any launch, then the planning launch, the
-// carry's arguments from the call's shape, the dependent launch. The device half is carry_kernel.cuh.
+// carry's arguments from the call's shape, the dependent launch of the call's arm (its own unit: carry_arm.cuh, the family in arms.bzl).
 
 #include "common/torch_seam.cuh"
 
 #include "carry.cuh"
-#include "carry/carry_kernel.cuh"
+#include "carry/carry_entry.cuh"
+#include "carry/carry_launch.cuh"
 #include "carry_plan/carry_plan.cuh"
+#include "carry_selection.inc"
 #include "common/arch_runtime.cuh"
+#include "common/arm_switch.cuh"
 #include "common/select.cuh"
-#include "common/stamp_rows.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 #include "plan/levels.h"
@@ -19,32 +21,11 @@
 
 namespace fsla {
 namespace carry {
-namespace detail {
 
-//: FIXED by the kernel's compiled forms (carry_read.cuh's `read_role`): the readout's inner and outer level, depth 2's
-constexpr int kDepth = 2;
+//: THE CARRY'S ARM SET over the generated selection header: the key `(levels, share, window)` -- see docs/rules/kernels/uniform-switch.md
+FSLA_DEFINE_ARM_SET(CarryArmSet, CARRY);
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
-//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4;
-
-//: THE CARRY: the launch's edges (the stamped variant's) around the CTA at depth 2 -- see
-//: docs/specs/kernels/carry.md
-template <class Bt>
-__global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
-    const __grid_constant__ ce::CarryArgs a) {
-#if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
-  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
-#endif
-  carry_cta<Bt, kDepth>(a);
-#if FSLA_STAMPED
-  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
-  stamps.close();
-#endif
-}
-
-}  // namespace detail
+std::vector<std::vector<int64_t>> fsla_carry_arms() { return CarryArmSet::rows(); }
 
 namespace host {
 
@@ -79,21 +60,6 @@ void check_scales(const Tensor& scales, std::int64_t B, std::int64_t H, std::int
                   name, " is a contiguous fp32 [B, H, T], its side's heads");
 }
 
-//: the carry's launch: the card's build, its shared bytes reserved once, the CTA dependent on the planning launch before it on `stream`
-template <class Bt>
-void launch(const entry::CarryArgs& a, dim3 grid, cudaStream_t stream) {
-  const auto kernel = detail::carry_cta_kernel<Bt>;
-  constexpr auto kSmem = detail::Smem<Bt>::bytes;
-  static const bool kReserved = [&] {
-    FSLA_CUDA_CHECK(cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize,
-                                         static_cast<int>(kSmem)));
-    return true;
-  }();
-  (void)kReserved;
-  stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap);
-  FSLA_CUDA_CHECK(entry::launch_dependent(kernel, grid, kSmem, stream, true, a));
-}
-
 }  // namespace host
 
 void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
@@ -107,8 +73,8 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(write_rows.size() == read_rows.size() && read_scales.size() == read_rows.size()
                       && write_scales.size() == read_rows.size(),
                   "the carry takes each side's rows and scales a level, the same levels");
-  STD_TORCH_CHECK(levels == detail::kDepth, "the carry at depth ", levels,
-                  " is not built: its readout's inner and outer level are depth 2's");
+  STD_TORCH_CHECK(levels >= 1 && levels <= plan::kCarryMaxLevels, "the carry takes 1 to ",
+                  plan::kCarryMaxLevels, " levels, got ", levels);
   STD_TORCH_CHECK(values.is_cuda() && values.dim() == 4,
                   "the carry's values are bf16 [B, T, H_w, d_v]");
   const int device = values.get_device_index();
@@ -116,13 +82,11 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(values.is_contiguous(), "the carry's values are contiguous");
   const std::int64_t B = values.size(0), T = values.size(1), H_w = values.size(2),
                      d_v = values.size(3), H = read_rows[0].dim() == 6 ? read_rows[0].size(1) : 0;
-  STD_TORCH_CHECK(d_v == detail::kChannels,
-                  "the carry's channel share is 64 (the image's rows form); a d_v of ", d_v,
-                  " is not built");
-  const plan::CarryForm form = plan::carry_ruled_form(plan::carry_leaf_budget(detail::kChannels));
-  STD_TORCH_CHECK(form.fold_cap <= plan::kCarryFoldTileMost, "the plan's fold tile may reach ",
-                  form.fold_cap, " leaves, past the fold's compiled forms' ",
-                  plan::kCarryFoldTileMost);
+  //: the arm's channel share, the matcher's (`prefill_channel_share`); a share the build carries no arm of is refused by the arm switch
+  const int share = plan::prefill_channel_share(static_cast<int>(d_v));
+  STD_TORCH_CHECK(share > 0, "the carry's value width is a multiple of 8, got ", d_v);
+  STD_TORCH_CHECK(share == d_v, "the carry runs a head of ", d_v,
+                  " channels as one share; its slices are not built");
   STD_TORCH_CHECK(
       T >= 1 && H_w >= 1 && H >= H_w && H % H_w == 0,
       "the carry takes a call of a token or more, its query heads a multiple of its write heads");
@@ -155,9 +119,9 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
                       && den.is_contiguous(),
                   "the carry's den is a contiguous fp32 [B, T, H]");
   const Card& card = card_of(device);
+  //: the window, the matcher's from the card (`window_of_cc`), a form parameter of the arm
   const int window = plan::window_of_cc(card.cc);
-  STD_TORCH_CHECK(window == detail::kWindowTokens, "the carry's window is ", detail::kWindowTokens,
-                  " tokens; this card's is ", window);
+  STD_TORCH_CHECK(window > 0, "the carry has no window for this card");
 
   const DeviceGuard guard(device);
   //: the planning launch's record and range words, and the layout it wrote them by (the supply reads the words by it)
@@ -184,9 +148,13 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   a.cta_leaves = launch_of.cta_leaves;
   const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head), static_cast<unsigned>(H_w),
                   static_cast<unsigned>(B));
-  build_switch(card, [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
-    if constexpr (in_image(kB)) launch<::denseref::arch::BuildTag<kB>>(a, grid, current_stream());
+  //: the call's arm, refused by name where the build carries none
+  arm_switch<CarryArmSet>({{levels, share, window}}, [&](auto built) {
+    constexpr int kLevels = decltype(built)::values[0], kShare = decltype(built)::values[1],
+                  kWindow = decltype(built)::values[2];
+    const cudaError_t launched =
+        host::launch_arm<kLevels, kShare, kWindow>(card, a, grid, current_stream());
+    FSLA_CUDA_CHECK(launched);
   });
 }
 

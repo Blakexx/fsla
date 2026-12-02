@@ -3,9 +3,10 @@
 
 load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
-load("//bazel:arms.bzl", "ARM_FAMILIES", "arm_family")
+load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
+load(":src/carry/arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
 
@@ -128,12 +129,6 @@ _CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
 _CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/specs/kernels/planning-launch.md)"
 _CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/specs/kernels/planning-launch.md)"
 
-#: THE CARRY'S FINDINGS, its design's (docs/specs/kernels/carry.md), on the composed CTA: the folds' issue loops'
-#: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
-#: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
-_CARRY_KERNEL = "^void fsla::carry::detail::carry_cta_kernel<"
-_CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/specs/kernels/carry-readout.md)"
-_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/specs/kernels/carry.md)"
 #: the producer's findings, each its design's (docs/specs/kernels/producer.md): a CTA's item by two divisions once (its tile, sequence and
 #: write head); a level-side's plane addressed in 64 bits (a head's and a tile's products once a job: the planes the plan admits pass 2^31 bytes);
 #: a tied read head's copy reading back the lane's own stored words and the tickets' counts once a launch (the loads in and behind a trip); the
@@ -153,8 +148,6 @@ _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's
 _UNITS_DECLARATIONS = [
     declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
     declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
-    declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
-    declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL, "expansion_integer_division", 2, _PRODUCE_ITEM, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "expansion_wide_integer", 32, _PRODUCE_WIDE, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_in_trip", 62, _PRODUCE_LOADS, arch = "sm_90a"),
@@ -205,7 +198,7 @@ cc_library(
         "//hardware:prefill_facts",
     ] + [
         "//hardware:%s_%s" % (family, part)
-        for family in ARM_FAMILIES
+        for family in CONTRACT_FAMILIES
         for part in ("contract", "facts")
     ],
 )
@@ -237,7 +230,7 @@ cc_binary(
     ],
     cmd = "$(execpath :arms_gen) --contexts $(execpath //hardware:%s_contexts) --out-dir $(RULEDIR)/%s_plan" % (family, family),
     tools = [":arms_gen"],
-) for family in ARM_FAMILIES]
+) for family in CONTRACT_FAMILIES]
 
 #: THE NARROWED CONTRACT'S PLAN AND PLANNER (tests/unit/test_narrowed_contract.py): the same tool and planner built under a development contract
 with_contract(
@@ -250,6 +243,25 @@ with_contract(
     name = "plan_tool_narrowed",
     contract = "decode_d32_l2",
     target = ":plan_tool",
+)
+
+#: THE CARRY'S ARMS, each its own unit (csrc/fsla/src/carry/arms.bzl): the arm header defines the kernel and its launch at the arm's form
+arm_family(
+    name = "carry",
+    arms = CARRY_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = CARRY_DECLARATIONS,
+    domains = CARRY_DOMAINS,
+    includer = "csrc/fsla/src/carry/carry.cu",
+    kernel = CARRY_KERNEL,
+    key = CARRY_KEY,
+    stamped_declarations = CARRY_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "carry/carry_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_CARRY_ARM_DEFINE",
+        "deps": _DEPS,
+    },
 )
 
 arm_family(

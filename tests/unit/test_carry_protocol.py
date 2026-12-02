@@ -23,8 +23,9 @@ within it of at least 64 leaves or the whole half (`kCarryFoldFreeBits`) and at 
 16 leaves (`kCarryReadFreeBits`) -- every shape, a superset of the search's picks -- and the listing's counts a (tile, window, head): every
 tile empty, every tile full, a slot's edges (63, 64, 65, 128) and seeded draws.
 
-The constants the protocol stands on (the slots, the arrivals a full barrier counts, a warpgroup's threads, the named barriers' ids) are
-read from the kernel's headers, so a change there is a change here.
+The constants the protocol stands on (the arrivals a full barrier counts, a warpgroup's threads, the named barriers' ids) are read from
+the kernel's headers, so a change there is a change here. The rings' depth is what the card's budget leaves (`Layout::kSlots`, two at the
+design on Hopper): the protocol is stepped at two and at three.
 
 Symbols: ``fill`` a ring's count of slots filled, ``W`` windows, ``G`` read heads a write head, ``box`` a CTA's leaves as log2 a level.
 """
@@ -51,7 +52,8 @@ def _constant(header: str, name: str) -> int:
 
 
 #: the kernel's protocol constants
-SLOTS = _constant("carry_entry.cuh", "kSlots")
+#: the rings' depths the protocol is stepped at: the design's on Hopper, and one deeper
+DEPTHS = (2, 3)
 GROUP = _constant("carry_entry.cuh", "kGroup")
 FULL_ARRIVALS = 2 * 32
 assert re.search(r"kFullArrivals\s*=\s*2\s*\*\s*32", (CARRY / "carry_entry.cuh").read_text()), "a full barrier counts its warp's lanes twice"
@@ -66,7 +68,8 @@ IMAGE_THREADS = (FOLDS + 1) * GROUP
 STEP_M = 64
 FOLD_BLOCKS = 128 // (STEP_M * 64 // GROUP)
 LEAF_BUDGET = 2 * 128 * 128 // 64
-FOLD_CAP = LEAF_BUDGET // 2
+#: the fold tile's cap: the fold's compiled forms' largest (`plan::kCarryFoldTileMost`), within the box
+FOLD_CAP = min(LEAF_BUDGET, int(re.search(r"kCarryFoldTileMost\s*=\s*(\d+)", (ROOT / "csrc/fsla/src/common/plan/carry_work.h").read_text()).group(1)))
 WARP = 32
 
 
@@ -224,6 +227,7 @@ class Cta:
     windows: int
     group: int
     counts: object
+    slots: int = 2
     full: dict = field(default_factory=dict)
     empty: dict = field(default_factory=dict)
     named: dict = field(default_factory=dict)
@@ -231,17 +235,17 @@ class Cta:
 
     def __post_init__(self):
         for c in range(FOLDS + 1):
-            for s in range(SLOTS):
+            for s in range(self.slots):
                 self.full[c, s] = Mbar(FULL_ARRIVALS)
                 self.empty[c, s] = Mbar(GROUP)
 
 
-def slot_of(fill: int) -> int:
-    return fill & (SLOTS - 1)
+def slot_of(fill: int, slots: int) -> int:
+    return fill % slots
 
 
-def parity_of(fill: int) -> int:
-    return (fill // SLOTS) & 1
+def parity_of(fill: int, slots: int) -> int:
+    return (fill // slots) & 1
 
 
 # the ops a role yields: ("wait", mbar, parity, phases it means), ("arrive", mbar, n), ("sync" | "barrive", id, threads, expect)
@@ -258,8 +262,8 @@ def fold_role(cta: Cta, fold: int):
         for i in range(fold_tiles(share)):
             tile = share.first_tile + i * share.tile_step
             while True:
-                slot = slot_of(fill)
-                yield ("wait", cta.full[share.ring, slot], parity_of(fill), fill // SLOTS + 1)
+                slot = slot_of(fill, cta.slots)
+                yield ("wait", cta.full[share.ring, slot], parity_of(fill, cta.slots), fill // cta.slots + 1)
                 word = cta.words[("fold", share.ring, slot)]
                 if (word["tile"], word["window"]) != (tile, w):
                     raise Broken(f"fold {fold}: window {w} tile {tile} read the slot of window {word['window']} tile {word['tile']}")
@@ -294,8 +298,8 @@ def read_role(cta: Cta):
         yield ("sync", IMAGE_READY, GROUP, IMAGE_THREADS)
         for tile in range(p.read.tiles):
             while True:
-                slot = slot_of(fill)
-                yield ("wait", cta.full[READ_ROLE, slot], parity_of(fill), fill // SLOTS + 1)
+                slot = slot_of(fill, cta.slots)
+                yield ("wait", cta.full[READ_ROLE, slot], parity_of(fill, cta.slots), fill // cta.slots + 1)
                 word = cta.words[("read", READ_ROLE, slot)]
                 if (word["tile"], word["window"]) != (tile, w):
                     raise Broken(f"readout: window {w} tile {tile} read the slot of window {word['window']} tile {word['tile']}")
@@ -313,9 +317,9 @@ def supply_ring(cta: Cta, side: str, tiles: int, first_tile: int, tile_step: int
     fill = 0
 
     def released():
-        slot = slot_of(fill)
-        yield ("wait", cta.empty[consumer, slot], parity_of(fill) ^ 1, fill // SLOTS)
-        yield ("wait", cta.empty[1 if shared else consumer, slot], parity_of(fill) ^ 1, fill // SLOTS)
+        slot = slot_of(fill, cta.slots)
+        yield ("wait", cta.empty[consumer, slot], parity_of(fill, cta.slots) ^ 1, fill // cta.slots)
+        yield ("wait", cta.empty[1 if shared else consumer, slot], parity_of(fill, cta.slots) ^ 1, fill // cta.slots)
 
     for w in range(cta.windows):
         for tile in range(first_tile, tiles, tile_step):
@@ -329,7 +333,7 @@ def supply_ring(cta: Cta, side: str, tiles: int, first_tile: int, tile_step: int
                 head_end = done == total
                 last = head_end and g + 1 == group
                 if filled == SLOT_TOKENS or last:
-                    slot = slot_of(fill)
+                    slot = slot_of(fill, cta.slots)
                     cta.words[(side, consumer, slot)] = {"count": filled, "last": last, "tile": tile, "window": w}
                     #: every lane's arrival as its copies land (`.noinc`), and behind its stores
                     yield ("arrive", cta.full[consumer, slot], WARP)
@@ -357,9 +361,9 @@ def supply_role(cta: Cta, warp: int):
         yield from supply_ring(cta, "read", p.read.tiles, 0, 1, READ_ROLE, False, cta.group)
 
 
-def run(plan: Plan, windows: int, group: int, counts, seed: int = 0) -> Cta:
-    """The CTA stepped to its exit; raises `Hang` naming every stuck role, or `Broken`."""
-    cta = Cta(plan, windows, group, counts)
+def run(plan: Plan, windows: int, group: int, counts, seed: int = 0, slots: int = 2) -> Cta:
+    """The CTA stepped to its exit at rings `slots` deep; raises `Hang` naming every stuck role, or `Broken`."""
+    cta = Cta(plan, windows, group, counts, slots)
     roles = {f"fold {f}": fold_role(cta, f) for f in range(FOLDS)}
     roles["readout"] = read_role(cta)
     roles.update({f"supply warp {w}": supply_role(cta, w) for w in range(4)})
@@ -469,11 +473,11 @@ def test_every_wait_completes_and_every_barrier_is_balanced(plan):
     each consumer reads its own (tile, window)'s slots, each parity wait passes on the phase it means, no barrier is left mid-phase."""
     for windows, group in ((1, 1), (2, 1), (3, 4)):
         for name, counts in [*COUNTS.items(), *((f"drawn{s}", drawn(s, 200)) for s in range(3))]:
-            for seed in range(2):
+            for seed, slots in itertools.product(range(2), DEPTHS):
                 try:
-                    run(plan, windows, group, counts, seed)
+                    run(plan, windows, group, counts, seed, slots)
                 except AssertionError as e:
-                    raise AssertionError(f"W={windows} G={group} counts={name} seed={seed}: {e}") from e
+                    raise AssertionError(f"W={windows} G={group} counts={name} seed={seed} slots={slots}: {e}") from e
 
 
 def test_the_folds_blocks_cover_the_box_once():

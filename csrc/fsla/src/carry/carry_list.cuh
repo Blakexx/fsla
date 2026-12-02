@@ -37,8 +37,7 @@ constexpr int kWordTokens = 32;
 //: lane by lane in rank order: `rest` a lane's word left to lay and `rank` the rank of its next token, both carried from the span before; a trip a
 //: token of the lane with the most in the span -- see docs/specs/kernels/carry-supply.md
 __device__ __forceinline__ void lay(std::uint32_t& rest, int& rank, int from, int to, int place,
-                                    std::uint32_t high, ops::SmemAddr list) {
-  const int lane = static_cast<int>(threadIdx.x) & (ops::kBallotLanes - 1);
+                                    std::uint32_t high, ops::SmemAddr list, int lane) {
   const int mine = max(0, min(__popc(rest), to - rank));
   const int trips = __reduce_max_sync(0xFFFFFFFFu, mine);
   //: the word bit-reversed, so its lowest token is the highest bit: a token is the lane's last token less that bit's place, and a lane's places run
