@@ -139,88 +139,80 @@ def test_a_variants_tasks_ask_the_provider_for_the_variants_binary(monkeypatch):
     ]
 
 
-def fake_run(tmp_path, monkeypatch, with_variant: bool):
-    """`sample` on a stand-in for the `run` it starts: that writes each build's run (`shipped/` and `<variant>/`, or one) as
-    files."""
-    files = tmp_path / "files"
+def make_pieces(tmp_path, variants: list[str], host: str = "box-a", marker: str = "1", card: str = "NVIDIA H100 80GB HBM3"):
+    """The pieces of a row as their device actions write them: each build's profiled piece (`profiled/` and `piece.json`), and
+    the timed piece (`plain.times.json`, `stamped/`, and a directory a build where there are variants), and the static manifests
+    of every build."""
+    pieces = {}
+    box = {"host": host, "devices": [{"name": card, "driver": "580", "sm_clock_mhz": 1980}], "date": "2026-12-02T10:00:00+00:00"}
+    for build in ["shipped", *variants]:
+        d = tmp_path / f"profiled_{build}_{host}_{marker}"
+        (d / "profiled").mkdir(parents=True)
+        (d / "profiled" / "launch0.run.manifest.json").write_text(json.dumps({"build": build, "marker": marker}))
+        (d / perf_run.LAUNCHES).write_text('[["k", 0]]\n')
+        (d / perf_run.PIECE).write_text(json.dumps({"piece": f"profiled:{build}", **box}))
+        pieces[f"profiled:{build}"] = d
+    timed = tmp_path / f"timed_{host}_{marker}"
+    for build in ["shipped", *variants]:
+        where = timed / build if variants else timed
+        (where / "stamped").mkdir(parents=True)
+        (where / "stamped" / "launch0.run.manifest.json").write_text(json.dumps({"build": build, "marker": marker}))
+        (where / "plain.times.json").write_text(json.dumps({"k#0": 100.0}))
+    (timed / perf_run.PIECE).write_text(json.dumps({"piece": "timed", **box}))
+    pieces["timed"] = timed
+    return pieces
+
+
+def assemble_args(tmp_path, pieces: dict, variants: list[str]):
     stamp = tmp_path / "stamp.json"
     stamp.write_text(json.dumps({"commit": "abc"}))
-    sources = []
-    for name in [
-        "tools/perf_run.py",
-        "warpline_lib/_pricing.so",
-        "library_stamped/fsla_cu13/_C.abi3.so",
-        "library_v/fsla_cu13/_C.abi3.so",
-        "library_stamped_v/fsla_cu13/_C.abi3.so",
-    ]:
-        src = tmp_path / "src" / name
-        src.parent.mkdir(parents=True, exist_ok=True)
-        src.write_text("x")
-        sources += [name, str(src)]
-    files.write_text("\n".join(sources) + "\n")
     statics = {}
-    for b in perf_run.builds(["v"] if with_variant else []):
+    for b in perf_run.builds(variants):
         f = tmp_path / "static" / b / "sass_gate.sm_90a.manifest.json"
-        f.parent.mkdir(parents=True)
+        f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text("{}")
         statics[b] = f
-    started = []
-
-    def fake(command, env=None, cwd=None, **_):
-        started.append(command)
-        out = Path(command[command.index("-o") + 1])
-        for name in ["shipped", "v"] if "--variant" in command else [None]:
-            for part in ("profiled/launch0.run.manifest.json", "stamped/launch0.run.manifest.json", "plain.times.json"):
-                f = (out / name if name else out) / part
-                f.parent.mkdir(parents=True, exist_ok=True)
-                f.write_text("{}")
-        return type("P", (), {"returncode": 0})()
-
-    monkeypatch.setattr(perf_run.subprocess, "run", fake)
-    args = type(
+    return type(
         "A",
         (),
         {
-            "files": files,
-            "stamped": "library_stamped",
-            "pricing": "warpline_lib/_pricing.so",
-            "floor_only": False,
-            "records_only": False,
             "label": LABEL,
             "stamp": stamp,
-            "ncu": "ncu",
             "work": None,
             "rates": perf_run.RATES,
             "standard": False,
             "reps": 20,
-            "variant": ["v=library_v,library_stamped_v"] if with_variant else [],
+            "variant": [f"{v}=library_{v},library_stamped_{v}" for v in variants],
             "static": [f"{b}={f}" for b, f in statics.items()],
-            "section": [],
+            "piece": [f"{name}={path}" for name, path in pieces.items()],
         },
     )()
-    return args, started
 
 
-def test_a_row_without_variants_is_one_sample_as_before(tmp_path, monkeypatch):
-    args, started = fake_run(tmp_path, monkeypatch, with_variant=False)
+def test_a_row_without_variants_is_one_sample_assembled_from_its_pieces(tmp_path):
+    args = assemble_args(tmp_path, make_pieces(tmp_path, []), [])
     out = tmp_path / "out"
-    assert perf_run.sample("decode_step", "cell", out, args) == 0
+    assert perf_run.assemble("decode_step", "cell", out, args) == 0
     blob = json.loads((out / "sample.json").read_text())
     assert blob["label"] == LABEL and "variant" not in blob["semantics"]
-    assert "--variant" not in started[0] and "--rounds" not in started[0]
-    assert sorted(p for p in blob["parts"] if p.startswith("static/")) == [
+    #: the files the one session wrote, at its names: the profiled run, the twins' times, the stamped run, the static manifests
+    assert sorted(blob["parts"]) == [
+        "plain.times.json",
+        "profiled/launch0.run.manifest.json",
+        "stamped/launch0.run.manifest.json",
         "static/shipped/sass_gate.sm_90a.manifest.json",
         "static/stamped/sass_gate.sm_90a.manifest.json",
     ]
+    record = json.loads((out / perf_run.RUNS).read_text())
+    assert [p["piece"] for p in record["pieces"]] == ["timed", "profiled:shipped"]
+    assert all(p["host"] == "box-a" and p["devices"][0]["name"].endswith("HBM3") for p in record["pieces"])
+    assert blob["provenance"]["hosts"] == {"timed": "box-a", "profiled:shipped": "box-a"}
 
 
-def test_a_row_with_a_variant_is_a_directory_of_samples_one_run_one_session(tmp_path, monkeypatch):
-    args, started = fake_run(tmp_path, monkeypatch, with_variant=True)
+def test_a_row_with_a_variant_is_a_directory_of_samples_from_the_same_pieces(tmp_path):
+    args = assemble_args(tmp_path, make_pieces(tmp_path, ["v"]), ["v"])
     out = tmp_path / "out"
-    assert perf_run.sample("decode_step", "cell", out, args) == 0
-    #: one `run` starts both builds: one session
-    assert len(started) == 1 and started[0][started[0].index("--rounds") + 1] == str(perf_run.ROUNDS)
-    assert any(x.startswith("v=") and x.endswith("/library_stamped_v") for x in started[0])
+    assert perf_run.assemble("decode_step", "cell", out, args) == 0
     shipped, variant = (json.loads((out / d / "sample.json").read_text()) for d in ("shipped", "v"))
     assert shipped["label"] == LABEL and "variant" not in shipped["semantics"]
     assert variant["label"] == LABEL + ".v" and variant["semantics"]["variant"] == "v"
@@ -234,14 +226,86 @@ def test_a_row_with_a_variant_is_a_directory_of_samples_one_run_one_session(tmp_
         "static/stamped_v/sass_gate.sm_90a.manifest.json",
         "static/v/sass_gate.sm_90a.manifest.json",
     ]
-    for blob in (shipped, variant):
+    for build, blob in (("shipped", shipped), ("v", variant)):
         assert "profiled/launch0.run.manifest.json" in blob["parts"] and "stamped/launch0.run.manifest.json" in blob["parts"]
+        #: each build's own files: the profiled piece of the build and its directory of the timed piece
+        made = out / build
+        assert json.loads((made / "profiled" / "launch0.run.manifest.json").read_text())["build"] == build
+        assert json.loads((made / "stamped" / "launch0.run.manifest.json").read_text())["build"] == build
     #: the store step takes the directory as the set of its two samples
     from fsla_devtools.results import store_step
 
     assert [p.name for p in store_step.samples([out])] == ["shipped", "v"]
     record = json.loads((out / "v" / perf_run.RUNS).read_text())
     assert record["variant"] == "v" and json.loads((out / "shipped" / perf_run.RUNS).read_text())["variant"] == "shipped"
+    assert [p["piece"] for p in record["pieces"]] == ["timed", "profiled:shipped", "profiled:v"]
+
+
+def tree_files(root: Path) -> dict:
+    return {p.relative_to(root).as_posix(): p.read_bytes() for p in sorted(root.rglob("*")) if p.is_file()}
+
+
+def test_a_rerun_of_one_piece_assembles_the_same_record_but_for_the_pieces_box(tmp_path):
+    """A PREEMPTION RERUNS ONE PIECE: the profiled piece run again on another box gives the same files, and the assembled
+    sample differs from the first in the run, the box of that piece and nothing else."""
+    first = make_pieces(tmp_path, [], host="box-a")
+    rerun = make_pieces(tmp_path, [], host="box-b")
+    again = {**first, "profiled:shipped": rerun["profiled:shipped"]}
+    one, two = tmp_path / "one", tmp_path / "two"
+    assert perf_run.assemble("decode_step", "cell", one, assemble_args(tmp_path, first, [])) == 0
+    assert perf_run.assemble("decode_step", "cell", two, assemble_args(tmp_path, again, [])) == 0
+    a, b = tree_files(one), tree_files(two)
+    assert a.keys() == b.keys()
+    different = sorted(name for name in a if a[name] != b[name])
+    assert different == ["runs.json", "sample.json"]
+    ra, rb = (json.loads((d / perf_run.RUNS).read_text()) for d in (one, two))
+    assert [p["host"] for p in ra["pieces"]] == ["box-a", "box-a"] and [p["host"] for p in rb["pieces"]] == ["box-a", "box-b"]
+    assert {k: v for k, v in ra.items() if k != "pieces"} == {k: v for k, v in rb.items() if k != "pieces"}
+    sa, sb = (json.loads((d / "sample.json").read_text()) for d in (one, two))
+    assert sa["semantics"] == sb["semantics"] and sa["parts"] == sb["parts"]
+    assert sa["run"] != sb["run"] and sb["provenance"]["hosts"]["profiled:shipped"] == "box-b"
+
+
+def test_pieces_of_different_cards_or_a_missing_piece_are_refused(tmp_path):
+    pieces = make_pieces(tmp_path, [])
+    other = make_pieces(tmp_path, [], host="box-c", card="NVIDIA H200")
+    with pytest.raises(SystemExit, match="different cards"):
+        perf_run.assemble("decode_step", "cell", tmp_path / "o1",
+                          assemble_args(tmp_path, {**pieces, "timed": other["timed"]}, []))
+    with pytest.raises(SystemExit, match="the row's pieces are"):
+        perf_run.assemble("decode_step", "cell", tmp_path / "o2",
+                          assemble_args(tmp_path, {"timed": pieces["timed"]}, []))
+    with pytest.raises(SystemExit, match="named once"):
+        args = assemble_args(tmp_path, pieces, [])
+        args.piece.append(f"timed={pieces['timed']}")
+        perf_run.assemble("decode_step", "cell", tmp_path / "o3", args)
+
+
+def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_stamped_launches_by_them(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(perf_run, "chosen_metrics", lambda arm, cell, rates, work: ["m"])
+    monkeypatch.setattr(perf_run, "_profiled", lambda me, arm, cell, out, chosen, build, lib: seen.append(("p", build, lib, chosen))
+                        or [("kern", 0), ("kern", 1)])
+    variants = {"v": ("/lib", "/slib")}
+    shipped, built = tmp_path / "ps", tmp_path / "pv"
+    assert perf_run.profiled_piece("a", "c", shipped, perf_run.RATES, None, None, variants, ["Sec"]) == 0
+    assert perf_run.profiled_piece("a", "c", built, perf_run.RATES, None, "v", variants, []) == 0
+    assert seen == [("p", None, None, ["m", "Sec"]), ("p", "v", "/lib", ["m"])]
+    assert json.loads((shipped / perf_run.LAUNCHES).read_text()) == [["kern", 0], ["kern", 1]]
+    timed = []
+    monkeypatch.setattr(perf_run, "_timed", lambda me, arm, cell, outs, reps, rounds, libs: timed.append((sorted(map(str, outs)), reps,
+                        rounds)) or 0)
+    monkeypatch.setattr(perf_run, "_stamped", lambda me, arm, cell, out, reps, found, build, lib: timed.append((out.name, found, build, lib))
+                        or 0)
+    assert perf_run.timed_piece("a", "c", tmp_path / "t", 20, variants, 4, {None: shipped, "v": built}) == 0
+    assert timed == [
+        (["None", "v"], 20, 4),
+        ("shipped", [("kern", 0), ("kern", 1)], None, None),
+        ("v", [("kern", 0), ("kern", 1)], "v", "/slib"),
+    ]
+    with pytest.raises(SystemExit, match="takes each build's profiled piece"):
+        perf_run.run_piece("timed", "a", "c", tmp_path / "t2", type("A", (), {"variant": ["v=/l,/s"], "standard": False, "work": None,
+                           "found": [f"shipped={shipped}"], "reps": 20})())
 
 
 def test_the_decode_comparison_rows_name_the_eight_warps_variant_on_g1_and_g4_cells():
