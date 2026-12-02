@@ -3,7 +3,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "327002ff08cd1712", "target": "docs/guides/building.md#kernel-identity"}
 {"pinned_at": "ddadd91ed5dc", "reviewed": true, "sha256": "ff2cf977ca48c22f", "target": "docs/guides/floors.md#the-runs"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "78af1d124d052225", "target": "docs/guides/measurement.md#a-commit"}
-{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "d040eeb1186f637d", "target": "docs/guides/measurement.md#bundles"}
+{"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "13423edf7de23c3c", "target": "docs/guides/measurement.md#bundles"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c41e111a8368127d", "target": "docs/guides/measurement.md#preconditions"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/pipelining.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
@@ -18,4 +18,4 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "measure/subjects.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/conftest.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3656b17373efec17", "target": "tests/oracle/tolerances.py::CARRY_NUM"}
+{"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "568ece3ba2b64a92", "target": "tests/oracle/tolerances.py::CARRY_NUM"}

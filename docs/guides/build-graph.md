@@ -193,11 +193,13 @@ among them: it is a report, on demand ([below](#census)).
   the tools `@cuda_tools` unpacked and the pin that names them, an input of the action), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
-- THE SASS GATE (`docs/guides/ptxas-signatures.md`, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
-  (`@warpline//:defs.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
-  and `cu++filt` (`@cuda_tools`, the pinned toolkit): the checker's manifest of every function and of the units' ptxas notices
-  (a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)); and a PTX image
-  refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](ptxas-signatures.md)).
+- THE BINARY GATES RUN A UNIT AT A TIME, each unit's compiled object an action of its own (the units in parallel, and an edit to one unit re-checking that
+  unit alone) and the verdict a cheap merge of them: THE SASS GATE (`docs/guides/ptxas-signatures.md`, `bazel/private/extension.bzl`'s `_sass_gate`):
+  warpline's check (`@warpline//:defs.bzl`'s `warpline_check_actions` with `binaries`) once a built architecture, with the graph's `cuobjdump`,
+  `nvdisasm` and `cu++filt` (`@cuda_tools`, the pinned toolkit): a manifest of every function of each unit and of the unit's own ptxas notices, merged into the
+  library's (`warpline merge-manifests`, a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)),
+  whose text is the whole library's; THE CLOCK GATE (`bazel/clock_gate.py`'s `--unit`, then `--merge`); and closed-world rule 2, a PTX image
+  refused in any unit ([`internals/tools/sass_gate.md`](ptxas-signatures.md)).
 - THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`): the built arm table against the declared arms, and the coverage sweep -- the binary asked
   what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
   binary's on any machine. It runs on the environment's launcher, a tool of the action (its runfiles staged beside it, in
@@ -269,8 +271,7 @@ and a remote executor's one equal, which a local and a remote build's logs compa
   installation and sysroot), never the machine's. `bazel build //:compile_commands` makes the editor's
   compile database (`.bazel/bin/compile_commands.json`, which `.clangd` names) from the same commands, for the first built architecture.
 - THE TEST TIERS (`//tests:cpu`, `unit_cuda`, `oracle`, `integration`; `//:lane` all four; `bazel/defs.bzl`'s
-  `pytest_tier`; `//tests:cpu` is in the gate, its checker the `@warpline` module's): each tier one target, as pytest runs it ([`testing.md`](testing.md#running-it)), over the tree and the
-  built library copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
+  `pytest_tier`; `//tests:cpu` is in the gate, its checker the `@warpline` module's): each tier a suite of one target a test file (`tests/tier.bzl`), as pytest runs it ([`testing.md`](testing.md#running-it)), over the files the test reads (and the built library where it calls a kernel) copied into a real tree, every tier on the router's workers (a CPU tier on a CPU worker, a device tier
   on a card's, each under linux-sandbox in the one image's container: fsla-devtools' README.md#the-one-worker). The CPU tier is
   sharded by Bazel's protocol (`fsla_devtools.graph.pytest_shards`), each shard holding the quiet lock shared, and sees no device; a
   device tier takes the server's GPU (`resources:gpu:1`), its worker holding the card's GPU lock; it declares its needs (`sm_90a`),

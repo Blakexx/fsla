@@ -51,9 +51,6 @@ def _load():
         return None, f"`{PLUGIN}`'s extension did not load ({e})"
 
 
-_C, _WHY = _load()
-
-
 class _Extension:
     """fsla's operators (``torch.ops.fsla``) under the names the package calls them by."""
 
@@ -64,11 +61,16 @@ class _Extension:
         return getattr(self._ops, name)
 
 
-_fsla_cuda: _Extension | None = None
-if _C is not None:
+@lru_cache(maxsize=1)
+def _loaded():
+    """The extension wrapped and None, or None and why not: loaded at the first call that needs it, never at ``import fsla``,
+    so the package's pure-Python parts import and run with no binary beside them."""
+    module, why = _load()
+    if module is None:
+        return None, why
     import torch
 
-    _fsla_cuda = _Extension(torch.ops.fsla)
+    return _Extension(torch.ops.fsla), None
 
 
 _MISSING = """\
@@ -90,9 +92,10 @@ kernel, not a substitute for it.\
 @lru_cache(maxsize=1)
 def extension():
     """Return the compiled extension module, or raise with an actionable message."""
-    if _fsla_cuda is None:
-        raise ImportError(_MISSING.format(why=_WHY, extra=EXTRA, version=__version__))
-    return _fsla_cuda
+    ops, why = _loaded()
+    if ops is None:
+        raise ImportError(_MISSING.format(why=why, extra=EXTRA, version=__version__))
+    return ops
 
 
 def is_available() -> bool:
@@ -101,7 +104,7 @@ def is_available() -> bool:
     For probing (tests, capability reporting). Never branch the math on this —
     see the module docstring on why there is no fallback path.
     """
-    return _fsla_cuda is not None
+    return _loaded()[0] is not None
 
 
 def device_index(device) -> int:
@@ -122,6 +125,22 @@ def device_index(device) -> int:
     return torch.cuda.current_device() if index is None else index
 
 
+def call_passes():
+    """THE HOST PASSES OF A CALL OF SEVERAL LAUNCHES (docs/specs/measurement/stamps.md#bound-before-the-first-launch), a
+    loop's: one in the shipped build. In the stamped variant two: the first binds every launch's stamp rows and launches
+    none, the second launches each on the rows the first bound, so no copy sits between two of the call's launches and its
+    dependent launches overlap as the shipped build's do. A call made inside another's passes runs in them."""
+    ops = extension()
+    hold = getattr(ops, "fsla_trace_hold", None)
+    if hold is None or not hold():
+        yield
+        return
+    yield
+    ops.fsla_trace_play()
+    yield
+    ops.fsla_trace_done()
+
+
 class KernelNotBuilt(NotImplementedError):
     """An op this line has no kernel for: its fp64 definition stands (`fsla.ops.naive`), its launch raises this."""
 
@@ -135,4 +154,4 @@ def not_built(*kernels: str):
         "fsla.ops.naive.naive_fsla.")
 
 
-__all__ = ["KernelNotBuilt", "device_index", "extension", "is_available", "not_built"]
+__all__ = ["KernelNotBuilt", "call_passes", "device_index", "extension", "is_available", "not_built"]

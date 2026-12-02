@@ -61,6 +61,35 @@ by another kernel are no fallback the build may take: that is Blake's to decide.
 generic-with-depth form (a uniform switch on the depth into code computing the same thing); a D = 2 expansion apart from
 the generic one is kept only where it is meaningfully better, to justify its upkeep.
 
+<a id="oracle-rule"></a>THE ORACLE'S RULE, derived from the arithmetic as built, not measured, and ruled
+(`tests/oracle/tolerances.py`'s `CARRY_NUM`, `CARRY_DEN` and `CARRY_STATE`). Each output, against the fp64 inter term on the
+bundle's own dequantized operands, is off by at most a share of its OPERAND MAGNITUDE: the same inter term on `|v|` and the
+entry's `|S|` (`tests/oracle/fixtures.py`'s `carry_rule_cells`), every weight being a nonnegative product of levels. In
+units of `u = 2^-24`, one fp32 rounding, and `2^-8`, one bf16 round to nearest, at depth `D` up to 4:
+
+- A COEFFICIENT, either side, is its bytes' integer product (exact) times its fp32 scales' product (`D - 1` roundings) by
+  one fused multiply-add, the second pair multiplied in (one), narrowed to bf16 once: within `2^-8 + 20 u` of the
+  reference's product of levels (each level `byte / 255 x scale` in fp32, two roundings), a units constant applied in
+  fp32 and the reader factor's fp32 product (`D - 1`) counted in the `20 u`. A value is bf16 and a tensor step's
+  products are exact.
+- THE FOLD: the entry loads exactly (an s24 mantissa times a power of two). A step takes 16 of a (tile, window)'s listed
+  tokens, the supply compacting 64 a slot, so an accumulator takes at most `W / 16` steps a window, `T / 16` a call; each
+  leaves it within one unit in the last place (`2^-23`, a truncation) of its running magnitude. A leaf-channel of the
+  state is within `2^-8 + 20 u + (T / 16) 2^-23` of its magnitude, and the mass (the fp32 sum of the same bf16
+  coefficients: four adds a step, two across the row's threads) within `2^-8 + 20 u + (T / 16 + 4) u`.
+- THE IMAGE and the den plane round it to bf16 once: `2^-8`.
+- THE READOUT: the read coefficient (`2^-8 + 20 u`), then a step per 16 of a read tile's leaves and one fp32 add a tile
+  at the output line, at most `N / 16` of each over the state's `N` leaves, every box's: `(N / 16) 3 u`.
+
+So `num` and `den` take three bf16 roundings and their sums, `3 2^-8 + 60 u + (T / 16) 2^-23 + (N / 16) 3 u` and the
+products' second order (under `2^-14`): under `2^-6` (`CARRY_MAGNITUDE`) of their magnitudes for `T <= 2^18` tokens and
+`N <= 2^16` leaves. The exit state takes one bf16 rounding and the fold's sums, `2^-8 + 24 u + (T / 16) 2^-23`: under
+`2^-7` (`CARRY_STATE_MAGNITUDE`) of its magnitude for `T <= 2^18`. Its store rounds each leaf-channel once at the group's
+exponent from the fp32 group maximum, within the oracle state's s24 quantum `q` (the kernel's quantum is at most `2 q`
+where the maximum crosses a power of two), charged `2 q` as the decode's state is; the mass is stored fp32. The prefill
+hands back this state, so its rule's share is the same. ASSUMED, and what the device margins (`--oracle-margins`) test: a
+tensor step sums its 16 exact products and its accumulator within one unit of the fp32 result.
+
 ## Why
 
 Blake (2026-11-29): "we need to drop the concept of groups"; "ideally that is handled by each warp pipelining itself and
@@ -73,4 +102,5 @@ Blake (2026-11-22): "many of the featurers you list i feel we plan to use or abs
 management, Programmatic dependent launch"; (2026-11-25) "Should we pre allocate the accumulator registers before
 writing anything else so we know what we are working with"; (2026-12-02) on the register split, "thats ok, we can
 adjust if needed"; on the expansion, "i dont mind D > 2 having a different expansion algorithm as long as the D=2 is
-actually better than the generic one in a meaningful way to justify the maintenance overhead".
+actually better than the generic one in a meaningful way to justify the maintenance overhead"; (2026-12-02) on the
+oracle's rule, derived values taken as ruled: "just take my preapproval here, ill ask about them later if i care".

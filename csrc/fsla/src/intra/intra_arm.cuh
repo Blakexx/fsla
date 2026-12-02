@@ -79,7 +79,8 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaS
           cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, kBytes);
       done = kSet;
       if (done != cudaSuccess) return;
-      stamp_rows::bind(stream, "intra_kernel", grid, detail::kThreads, detail::kStampCap);
+      if (!stamp_rows::bind(stream, "intra_kernel", grid, detail::kThreads, detail::kStampCap))
+        return;
       //: dependent, the intra reads nothing its primary writes (its sums are reductions into the planes beside the carry's): it
       //: waits on no grid, so it runs on whatever SMs the carry leaves from the moment every carry CTA has started
       cudaLaunchAttribute attribute{};

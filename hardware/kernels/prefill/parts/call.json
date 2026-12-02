@@ -4,7 +4,7 @@
   "facts": {
     "d_v": {
       "value": 64,
-      "declared_by": "the value width the composed prefill builds: the carry's one channel share, 64 (csrc/fsla/src/carry/arms.bzl; carry.cu refuses a head of other channels, its slices not built), inside the intra's law (a multiple of 8 up to 128, fsla/ops/intra.py)"
+      "declared_by": "the stored value width the composed prefill builds, which the call pads a d_v of 33 to 64 to (docs/specs/interface/two-contracts.md): the carry's one channel share, 64 (csrc/fsla/src/carry/arms.bzl; carry.cu refuses a head of other channels, its slices not built), inside the intra's law (a multiple of 8 up to 128, fsla/ops/intra.py)"
     },
     "decay": {
       "value": 0,

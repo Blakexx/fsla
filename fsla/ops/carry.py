@@ -8,13 +8,14 @@ composition (:mod:`fsla.ops.prefill`).
 stored width ``DV`` (``d_v`` to its 32-channel group, the state's, :func:`fsla._state.stored_width`) and hands back
 ``num``'s first ``d_v`` channels, so the kernel sees only its exact shape. It makes its outputs and the planning launch's
 workspace, zeroed, before any launch, so nothing sits between the planning launch and the carry that launches dependent
-on it; then one extension call checks every operand, refuses by name each form the kernel does not build (a value width
-off the 32-channel group, rows past 32 bits), runs the planning launch (:mod:`fsla.ops.carry_plan`) and launches the
-call's arm (its depth, 1 to 4, its channel share -- ``DV`` matched 1:1 up to 64, a wider head in slices of 64 -- and the
-card's window). The output line is fp32 (ruled 2026-11-30). A state handed in (``state_in``) is the box each CTA loads
-at entry, one handed out (``state_out``, the same plane for an update in place) the box each stores at exit: planes of
-the dense state's page format in its leaf order (:mod:`fsla._state`); a call with neither runs from a zero state and
-stores none.
+on it (in the stamped variant, the two launches' stamp rows bound before the first: :func:`fsla.ops._ext.call_passes`);
+then one extension call checks every operand, refuses by name each form the kernel does not build (a value width off the
+32-channel group, rows past 32 bits), runs the planning launch (:mod:`fsla.ops.carry_plan`) and launches the call's arm
+(its depth, 1 to 4, its channel share -- ``DV`` matched 1:1 up to 64, a wider head in slices of 64 -- and the card's
+window). The output line is fp32 (ruled 2026-11-30). A state handed in (``state_in``) is the box each CTA loads at
+entry, one handed out (``state_out``, the same plane for an update in place) the box each stores at exit: planes of the
+dense state's page format in its leaf order (:mod:`fsla._state`); a call with neither runs from a zero state and stores
+none.
 
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels,
 ``DV`` the stored width.
@@ -23,7 +24,7 @@ from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import extension
+from fsla.ops._ext import call_passes, extension
 from fsla.ops.carry_plan import plan_workspace, present_masks
 from fsla.ops.padding import pad_v, slice_y
 
@@ -50,10 +51,11 @@ def carry(routes, values, masks, density, state_in=None, state_out=None, workspa
     tensors, slots, masked = present_masks(masks)
     if workspace is None:
         workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
-    extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
-                      [block.data for block in routes.write], [block.scale for block in routes.write], widths, values,
-                      density, level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in,
-                      state_out, workspace, num, den)
+    for _ in call_passes():
+        extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
+                          [block.data for block in routes.write], [block.scale for block in routes.write], widths,
+                          values, density, level_order(routes.topology)[-1], list(level_order(routes.topology)),
+                          state_in, state_out, workspace, num, den)
     return slice_y(num, d_v), den
 
 

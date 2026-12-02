@@ -120,7 +120,7 @@ session on that card follows; sizing a cell to fit is the same arithmetic there.
 ## The three levels, and what a comparison may cross
 
 Blake, 2026-09-15: the LAYER holds the projections and produces the routing (FSLA's analogue of QKV); the OP takes those
-bare operands and a state and produces the next state and the readout -- the facts, the paging, the packing and the
+bare operands and a state and produces the next state and the readout -- the facts, the storage format, the packing and the
 kernels; a KERNEL runs its own launches and nothing around them. Every subject states the level it prices
 (`Subject.level`) and every member records it, so a reading pairs entries of ONE level and
 `bazel run //:results -- verdict` refuses a pair of two.
@@ -333,8 +333,9 @@ and not counted. Across commits fsla-bench pairs each surface BOTH bundles expor
 the oracle bit-identical, the producer support-equal -- as `diff_<surface>`, its gate `diff_<surface>_test` (`bazel
 test //measure:diffs`) and its store `store_diff_<surface>`, stored at its label
 (`@fsla_bench//measure:store_diff_<surface>`); a reference that exports no side gives no diff. Verdicts are stored,
-tensors never. The carry kernel's side has no rule across commits (no commit states its reassociation) and no
-comparison against its fp64 inter term inside this tree (`tests/oracle/tolerances.py`'s `CARRY_NUM` is `Owed`).
+tensors never. The carry kernel's side has no rule across commits (no commit states its reassociation); against its fp64
+inter term it is graded inside this tree (`tests/oracle/tolerances.py`'s `CARRY_NUM`, a derived share of each slot's
+operand magnitude).
 
 ## <a id="instruments"></a>The instruments
 

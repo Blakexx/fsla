@@ -52,7 +52,7 @@ def test_the_launch_edges_are_the_kernels_and_its_row_holds_them_and_the_phase_s
     arm = (SRC / "carry_arm.cuh").read_text()
     assert "Stamps stamps = stamp_rows::warp_cursor<kStampCap>();" in arm and "stamps.close();" in arm
     assert "kStampCap = 4 + 1;" in arm
-    assert 'stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap);' in arm
+    assert 'if (!stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap))' in arm
 
 
 def test_a_record_names_its_roles_and_phases_as_the_work_function_does():

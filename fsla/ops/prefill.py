@@ -17,7 +17,8 @@ CTAs have, on the SMs the carry leaves, and its sums are reduced into the same f
 docs/specs/kernels/intra.md#same-plane). It reads nothing the carry writes.
 
 The planes and the workspace are zeroed before the first launch; the readout (:func:`readout`) runs after them in the stream's
-order.
+order. The stamped variant runs the launches' host halves twice (:func:`fsla.ops._ext.call_passes`): every launch's stamp
+rows are bound before the first launch, so nothing sits between them there either.
 
 THE UNITS. Every kernel leaves each token's READER FACTOR ``r`` (its read levels' scales) out of its sums, and the
 readout divides by it (:func:`readout`): ``y = num / (den + eps / r)`` is the defined readout exactly.
@@ -28,6 +29,7 @@ from __future__ import annotations
 
 import torch
 
+from fsla.ops._ext import call_passes
 from fsla.ops.carry import carry
 from fsla.ops.carry_plan import plan_workspace, present_masks
 from fsla.ops.intra import intra
@@ -41,9 +43,10 @@ def prefill(launch) -> tuple[torch.Tensor, torch.Tensor]:
     planning launch and the carry dependent on it (from ``state_in``, stored into ``state_out``), then the intra
     dependent on the carry."""
     ops = launch.operands
-    num, den = carry(ops.routes, ops.values, ops.masks, ops.density, state_in=ops.state_in, state_out=ops.state_out,
-                     workspace=launch.workspace.buffer)
-    intra(ops.routes, ops.values, num, den, dependent=True)
+    for _ in call_passes():
+        num, den = carry(ops.routes, ops.values, ops.masks, ops.density, state_in=ops.state_in, state_out=ops.state_out,
+                         workspace=launch.workspace.buffer)
+        intra(ops.routes, ops.values, num, den, dependent=True)
     return num, den
 
 

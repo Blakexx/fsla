@@ -6,7 +6,8 @@ THE GATE IS THE TRUTH, NOT A DECLARED ARITHMETIC: this file holds the kernel to 
 term on the bundle's own dequantized operands, so a shared misreading of the math by a kernel and a fidelity reference
 has nowhere to hide. ``num`` and ``den`` are compared in the recurrence's units -- the kernel's fp32 sums leave each
 token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against the
-reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, owed).
+reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, CARRY_STATE), a share of
+the slot's operand magnitude (`tests.oracle.fixtures.carry_rule_cells`).
 
 THE CARRY IS BUILT at depth 1 to 4 and every value width up to 128 (`fsla.ops.carry`): the op pads ``d_v`` to its
 32-channel group, matched 1:1 by a share of 32 or 64, a wider head in slices of 64
@@ -31,13 +32,13 @@ from fsla.ops import carry as carry_ops
 from fsla.ops._ext import extension
 from fsla.ops.carry_plan import plan_workspace, present_masks
 from fsla.ops.padding import pad_v
-from fsla.ops.paging import encode_pages
 from fsla.ops.prefill import reader_factor
+from fsla.ops.state_format import encode_pages
 from fsla.ops.window import window_of
 from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of
 from tests.oracle import reference
-from tests.oracle.fixtures import assert_planted_errors_fail, assert_slots_close, relative, with_gain
+from tests.oracle.fixtures import assert_planted_errors_fail, assert_slots_close, carry_rule_cells, relative, with_gain
 from tests.oracle.tolerances import CARRY_DEN, CARRY_NUM, CARRY_STATE
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
@@ -93,18 +94,20 @@ def in_truth(x: torch.Tensor, routes) -> torch.Tensor:
 
 def ref(routes, values, entry):
     """The inter term's ``(num, den, state at exit)`` in fp64 from the bundle's own operands and the state the call
-    enters with (what its
-    planes hold), a zero state where it has none."""
+    enters with (what its planes hold), a zero state where it has none, and each one's cell under the carry's rule
+    (`carry_rule_cells`): ``((num, den, state), (num cell, den cell, state cell))``."""
     read, write = routes.dequantized()
     v = values.double()
     state = None if entry is None else entry.materialize().double()
-    return reference.inter_reference(tuple(x.double() for x in read), tuple(x.double() for x in write), v,
-                                     routes.topology.widths, window_of(), state_in=state)
+    out = reference.inter_reference(tuple(x.double() for x in read), tuple(x.double() for x in write), v,
+                                    routes.topology.widths, window_of(), state_in=state)
+    return out, carry_rule_cells(routes, values, out[2], state)
 
 
 def check(spec, routes, values, num, _den, entry, _exit):
     """``num`` in the recurrence's units, per slot against the inter term's numerator."""
-    assert_slots_close(in_truth(num, routes), ref(routes, values, entry)[0], rule=CARRY_NUM, what=f"{spec.name} num")
+    (want, _, _), (cell, _, _) = ref(routes, values, entry)
+    assert_slots_close(in_truth(num, routes), want, rule=CARRY_NUM, what=f"{spec.name} num", cell=cell)
 
 
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
@@ -118,8 +121,8 @@ def test_the_inter_numerator_is_the_fp64_reference(spec):
 def test_the_inter_denominator_is_the_fp64_reference(spec):
     """Every token's ``den`` over the whole call, in the recurrence's units, against the inter term's denominator."""
     routes, values, _num, den, entry, _exit = run(spec)
-    den_ref = ref(routes, values, entry)[1]
-    assert_slots_close(in_truth(den, routes), den_ref, rule=CARRY_DEN, what=f"{spec.name} den")
+    (_, want, _), (_, cell, _) = ref(routes, values, entry)
+    assert_slots_close(in_truth(den, routes), want, rule=CARRY_DEN, what=f"{spec.name} den", cell=cell)
 
 
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
@@ -129,8 +132,8 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     base = next(c for c in BUILT if c.name == "carry-alt-k4-256x256-T1024")
     spec = dataclasses.replace(base, tokens=max(base.tokens, 2 * window_of()))
     routes, values, num, _den, entry, _exit = run(spec)
-    assert_planted_errors_fail(in_truth(num, routes), ref(routes, values, entry)[0], rule=CARRY_NUM,
-                               what=f"{spec.name} num")
+    (want, _, _), (cell, _, _) = ref(routes, values, entry)
+    assert_planted_errors_fail(in_truth(num, routes), want, rule=CARRY_NUM, what=f"{spec.name} num", cell=cell)
 
 
 @pytest.mark.parametrize("spec", CARRIED, ids=[c.name for c in CARRIED])
@@ -139,8 +142,8 @@ def test_the_exit_state_is_the_fp64_reference(spec):
     state after the call's
     last window: the entry loaded, every window's writes folded, stored once at the page format's rounding."""
     routes, values, _num, _den, entry, exit_ = run(spec)
-    assert_slots_close(exit_.materialize().double(), ref(routes, values, entry)[2], rule=CARRY_STATE,
-                       what=f"{spec.name} state")
+    (_, _, want), (_, _, cell) = ref(routes, values, entry)
+    assert_slots_close(exit_.materialize().double(), want, rule=CARRY_STATE, what=f"{spec.name} state", cell=cell)
 
 
 def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():

@@ -16,6 +16,8 @@ load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_te
 load("@fsla_tree//:tree.bzl", "TRACKED")
 
 exports_files([
+    "BUILD.bazel",
+    "pyproject.toml",
     ".clang-format",
     ".clang-tidy",
     "MODULE.bazel",
@@ -149,6 +151,7 @@ filegroup(
     visibility = [
         "//measure:__pkg__",
         "//measure/floors:__pkg__",
+        "//tests/unit:__pkg__",
     ],
 )
 

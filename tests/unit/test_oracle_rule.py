@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
+from fsla.ops.state_format import bytes_equal, decode_pages, encode_pages
 from tests.oracle.fixtures import (
     allowances,
     assert_planted_errors_fail,
@@ -21,6 +21,8 @@ from tests.oracle.fixtures import (
     stored_step,
 )
 from tests.oracle.tolerances import (
+    CARRY_NUM,
+    CARRY_STATE,
     DECODE_STATE,
     DECODE_Y,
     PRODUCE_DIGIT,
@@ -31,7 +33,6 @@ from tests.oracle.tolerances import (
     RULES,
     Cell,
     Clause,
-    Owed,
     Rule,
 )
 
@@ -70,6 +71,10 @@ def test_the_cells_upstream_atol_moves_every_clause_and_a_rule_can_derive_a_clau
     magnitudes = torch.tensor([0.5], dtype=torch.float64)
     allowance, _ = allowances(reference, PROJECTION_LOGITS, Cell(magnitudes=magnitudes))
     assert float(allowance) == pytest.approx(2.0 ** -8 * (2 * 0.5 + 1.0))
+    #: the carry's classes: a share of the cell's operand magnitude, the exit state's with the store's rounding beside it
+    assert float(allowances(reference, CARRY_NUM, Cell(magnitudes=magnitudes))[0]) == pytest.approx(2.0 ** -6 * 0.5)
+    allowance, _ = allowances(reference, CARRY_STATE, Cell(magnitudes=magnitudes, upstream_atol=0.25))
+    assert float(allowance) == pytest.approx(2.0 ** -7 * 0.5 + 0.25)
 
 
 def test_a_slot_outside_its_allowance_fails_and_the_message_names_what_bound_it():
@@ -100,7 +105,7 @@ def test_a_slot_whose_allowance_is_zero_must_be_exact_and_a_non_finite_slot_fail
             assert_slots_close(torch.tensor([bad]), torch.tensor([1.0]), rule=DECODE_Y, what="not finite")
 
 
-def test_every_rule_declares_measured_clauses_and_an_owed_one_refuses():
+def test_every_rule_declares_its_clauses():
     assert len({rule.name for rule in RULES}) == len(RULES)
     for rule in RULES:
         assert rule.clauses or rule.derive, f"{rule.name} declares no clause"
@@ -108,10 +113,6 @@ def test_every_rule_declares_measured_clauses_and_an_owed_one_refuses():
             assert clause.atol is not None or clause.rtol is not None
             assert (clause.rtol or 0.0) >= 0.0 and not isinstance(clause.atol, torch.Tensor), f"{rule.name}: a number"
             assert clause.atol is None or clause.atol >= 0.0
-    from fsla.ops._ext import KernelNotBuilt
-
-    with pytest.raises(KernelNotBuilt):
-        Owed("x", kernel="carry")(torch.zeros(1))
 
 
 def _stored(logical):

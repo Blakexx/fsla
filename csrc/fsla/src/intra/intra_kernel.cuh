@@ -145,8 +145,9 @@ struct Args {
   int batch, tokens, write_heads, group, levels, d_v;
   //: the windows, the pairs a window (a CTA's two items), the row tiles of a stream
   int windows, pairs, tiles;
-  //: a level's blocks (its width over 16)
+  //: a level's blocks (its width over 16); the digits' unit, `kRowTop^-2` a level to the call's depth (docs/specs/kernels/intra.md#trip)
   int blocks[kMaxLevels];
+  float unit;
   //: a level-side's rows over its heads, tile-major; the write side's scales, head-major
   const uint8_t* read_rows[kMaxLevels];
   const uint8_t* write_rows[kMaxLevels];
@@ -563,7 +564,7 @@ __device__ __forceinline__ void consume_role(const Args& a, const Who& who, cons
         for (int v = 0; v < 32; ++v) {
           ops::step_hold_int(gl[h][v]);
           const float f = static_cast<float>(gl[h][v]);
-          w[h][v] = l == 0 ? f : w[h][v] * f;
+          w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;
         }
     }
     //: the weight waits on the first value chunk, whose row holds the trip's writer factors

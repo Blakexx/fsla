@@ -98,38 +98,6 @@ class Rule:
         return tuple(Clause(atol=(0.0 if c.atol is None else c.atol) + up, rtol=c.rtol) for c in clauses)
 
 
-@dataclass(frozen=True)
-class Owed:
-    """A RULE WHOSE KERNEL IS NOT BUILT: its clauses are owed by the kernel's own measurement (`pytest
-    --oracle-margins=FILE`, read with `fixtures.frontier_rtols`), taken when a hopper schedule of it lands, and none is
-    stated before. Calling it refuses by name (`fsla.ops._ext.KernelNotBuilt`); a launch of the kernel refuses
-    first, so a test of it collects and fails by that one named refusal until the kernel exists.
-    """
-
-    name: str
-    kernel: str
-
-    def _refuse(self):
-        from fsla.ops._ext import KernelNotBuilt
-
-        raise KernelNotBuilt(f"the {self.name} tolerance is owed by the {self.kernel} kernel's own measurement: that "
-                             "kernel is not built on this line, so no clause is stated")
-
-    def __call__(self, reference, cell=None):
-        self._refuse()
-
-    @property
-    def clauses(self):
-        self._refuse()
-
-
-#: THE RULES OF THE KERNELS THIS LINE HAS NOT BUILT, each OWED by its kernel's measurement on the hardware it
-#: lands on (the ampere line's clauses were measured on another machine against another kernel and are the branch's).
-CARRY_NUM = Owed("carry num", kernel="carry")
-CARRY_DEN = Owed("carry den", kernel="carry")
-CARRY_STATE = Owed("carry state", kernel="carry")
-
-
 def _derive_projection(reference, cell):
     """The projection's declared class: a bf16-operand, fp32-accumulate, bf16-out GEMM is off by at most
     ``2^-8 (2 sum_k |x_k| |W_k| + |z|)`` a logit (the operand sum before cancellation, the output): the cell's
@@ -215,7 +183,7 @@ INTRA_NUM = Rule("intra num", clauses=(), derive=_derive_intra)
 INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
 
 #: THE COMPOSED PREFILL'S READOUT AND STATE (tests/oracle/test_prefill_vs_oracle.py), each against the fp64 recurrence
-#: on the bundle's own dequantized operands, DERIVED, not measured, and PROPOSED (the values are Blake's to set). Every
+#: on the bundle's own dequantized operands, DERIVED, not measured, and RULED (Blake, 2026-12-02: these values). Every
 #: pair's weight is a nonnegative product of its levels, so each sum is off by at most a share of its OPERAND MAGNITUDE,
 #: the same sum on the values' magnitudes. The carry's path rounds three times to bf16 (the write coefficient's
 #: expansion, the published image of the state, the read coefficient's expansion: `U_BF16` of a term or of a leaf's
@@ -226,8 +194,9 @@ INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
 #: eps)`, `M` the numerator's magnitude (the cell's ``magnitudes``, the test's `readout_magnitude`). The state the call
 #: hands back is the fold's sums alone, one bf16 rounding (the expansion) and fp32 sums: `PREFILL_STATE_MAGNITUDE`
 #: (`2^-8 + 2^-12 < 2^-7`) of its magnitude, the cell's ``upstream_atol`` charging the store's rounding (twice the s24
-#: quantum, `fixtures.state_quantum`, as the decode state's). The device run's margins (`--oracle-margins`, read with
-#: `fixtures.frontier_rtols`) are owed and tighten them.
+#: quantum, `fixtures.state_quantum`, as the decode state's); the chained call's readout adds the entry state's store
+#: rounding read through each reader's leaf weights (`fixtures.entry_rounding`). The device run's margins
+#: (`--oracle-margins`, read with `fixtures.frontier_rtols`) record the worst error a rule allows; they are owed.
 PREFILL_MAGNITUDE = 2.0 ** -6
 PREFILL_STATE_MAGNITUDE = 2.0 ** -7
 
@@ -248,10 +217,33 @@ def _derive_prefill_state(reference, cell):
 PREFILL_READOUT = Rule("prefill readout", clauses=(), derive=_derive_prefill_readout)
 PREFILL_STATE = Rule("prefill state", clauses=(), derive=_derive_prefill_state)
 
+#: THE CARRY'S OWN OUTPUTS (tests/oracle/test_carry_vs_oracle.py), DERIVED from its arithmetic and ruled (Blake, 2026-12-02;
+#: docs/specs/kernels/carry.md#oracle-rule): `num` and `den` within `CARRY_MAGNITUDE`, the exit state within
+#: `CARRY_STATE_MAGNITUDE` and the store's rounding, of their operand magnitudes (`fixtures.carry_rule_cells`).
+CARRY_MAGNITUDE = 2.0 ** -6
+CARRY_STATE_MAGNITUDE = 2.0 ** -7
+
+
+def _derive_carry(reference, cell):
+    """The carry's ``num`` and ``den`` class: `CARRY_MAGNITUDE` of each slot's operand magnitude, the cell's ``magnitudes``."""
+    assert cell.magnitudes is not None, "the carry's rule reads the operand magnitudes from its cell"
+    return (Clause(atol=CARRY_MAGNITUDE * cell.magnitudes.double()),)
+
+
+def _derive_carry_state(reference, cell):
+    """The carry's exit state class: `CARRY_STATE_MAGNITUDE` of each slot's magnitude, the cell's ``magnitudes``."""
+    assert cell.magnitudes is not None, "the carry state's rule reads the state's magnitudes from its cell"
+    return (Clause(atol=CARRY_STATE_MAGNITUDE * cell.magnitudes.double()),)
+
+
+CARRY_NUM = Rule("carry num", clauses=(), derive=_derive_carry)
+CARRY_DEN = Rule("carry den", clauses=(), derive=_derive_carry)
+CARRY_STATE = Rule("carry state", clauses=(), derive=_derive_carry_state)
+
 #: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
 RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
          ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE, PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS,
-         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN, PREFILL_READOUT, PREFILL_STATE)
+         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN, PREFILL_READOUT, PREFILL_STATE, CARRY_NUM, CARRY_DEN, CARRY_STATE)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

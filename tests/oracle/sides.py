@@ -118,7 +118,7 @@ def carry_kernel(record: dict, **_params) -> dict:
     kernel-vs-oracle diff, the same call `test_carry_vs_oracle.py` makes."""
     from tests.oracle.test_carry_vs_oracle import in_truth, run
 
-    routes, _values, num, _den = run(build_cell(record))
+    routes, _values, num, _den, _entry, _exit = run(build_cell(record))
     return {"num": in_truth(num, routes)}
 
 
@@ -126,11 +126,12 @@ def carry_reference(record: dict, **_params) -> dict:
     """THE fp64 INTER TERM on the same cell: the right side of fsla's own kernel-vs-oracle diff."""
     from measure.cells import realize
     from measure.subjects import bundle_of
-    from tests.oracle.test_carry_vs_oracle import ref
+    from tests.oracle.test_carry_vs_oracle import _state, ref
 
     spec = build_cell(record)
     routes, values, _masks, _density = bundle_of(spec, realize(spec))
-    return {"num": ref(spec, routes, values)[0]}
+    (num, _den, _state_at_exit), _cells = ref(routes, values, _state(spec, routes, values))
+    return {"num": num}
 
 
 __all__ = ["NO_GRAD", "carry_kernel", "carry_reference", "oracle", "producer"]

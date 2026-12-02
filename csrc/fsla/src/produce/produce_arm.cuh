@@ -109,8 +109,9 @@ cudaError_t launch_arm(const Card& card, const detail::Plan& p, int grid, cudaSt
       const auto kernel = detail::produce_kernel<Bt, kLo>;
       done = cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, kBytes);
       if (done != cudaSuccess) return;
-      stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)),
-                       detail::kThreads, detail::kStampCap);
+      if (!stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)),
+                            detail::kThreads, detail::kStampCap))
+        return;
       kernel<<<grid, detail::kThreads, kBytes, stream>>>(p);
       done = cudaGetLastError();
     }
