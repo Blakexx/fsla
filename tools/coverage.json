@@ -106,9 +106,7 @@
   },
   "decode_step_kernel": {
    "oracle": "tests/oracle/test_decode_vs_oracle.py",
-   "sanitizer": {
-    "owed": "no sanitizer row launches it: tools/sanitize_oracle.py's decode row returns over tests/oracle/test_decode_vs_oracle.py with the step's first device run"
-   },
+   "sanitizer": "decode",
    "budget": {
     "owed": "no tools/budgets/decode.json: the step's budget lines by class are docs/specs/kernels/decode.md, read against its SASS there (#sass-read), not a gated file"
    },
