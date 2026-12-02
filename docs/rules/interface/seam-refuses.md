@@ -4,6 +4,7 @@ rule: Preconditions are checked at the seam and refused by name, never reached o
 applies-to:
   - "csrc/fsla/fsla_api.cpp"
   - "csrc/fsla/src/**/*_api.cuh"
+  - "csrc/fsla/src/*/*.cu"
   - "csrc/fsla/src/common/torch_seam.cuh"
 enforced-by: review: which precondition a call owes is a reading of the kernel's spec
 ---

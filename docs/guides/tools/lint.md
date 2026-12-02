@@ -147,7 +147,8 @@ test tier's `tests/oracle`), or a `glob` pattern that matches it. The exemptions
 (the root's configuration, the licenses, the READMEs, `docs/`, the lint fixtures, baselines and ast-grep rules, the git hooks); an
 exemption that matches no tracked file is a finding too, so the list holds nothing stale. Its fixture is the planted tree
 `tools/lint/fixtures/stray_files/` (`BUILD.fixture` names a package; `app/stray_script.sh` is the stray file), run by
-`//tools/lint:stray_files_fixtures`.
+`//tools/lint:stray_files_fixtures`. A placeholder (`.gitkeep`, `.keep`) is a finding however a glob names it: a recursive glob names every
+file under it, so the rule's own Bad (a directory kept by a `.gitkeep`) would pass; the script's self-test plants one under a glob.
 
 <a id="line-length"></a>
 ## The line-length check
@@ -235,6 +236,25 @@ match, `//` and `/* */`. Each has its fixture pair `drift_facts_bad.cuh` / `drif
 
 Their findings on the tree are in the baseline: 0 of the first rule (the entmax forward's and the decode step's shared
 memory are tiles of `SmemLayout`); 0 of the second (those tiles' counts are expressions); and 65 of the third.
+
+<a id="gate-gaps"></a>
+### The gate gaps: `gate_gaps.py`
+
+Checks of the parts of a rule that its first check did not see, gated by `//:ratchet_gate_gaps` (fixtures `//tools/lint:gate_gaps_fixtures`,
+baseline `tools/lint/baselines/gate_gaps.json`). Each rule has its failing case, planted in the script's self-test, which it must catch and stay
+quiet beside its good case. Each is a heuristic over text and says so in its docstring.
+
+| rule | the rule it enforces | what it refuses | baseline owner |
+|---|---|---|---|
+| `host_dispatch_is_arm_switch` | kernels/uniform-switch | a host `==`/`!=`, `switch` or ternary on a key field, or a ternary between two instantiations of one launch, in any file (a file that mentions `arm_switch` is read too) | T275/T307 |
+| `tile_carved_at_run_time` | kernels/memory-layout, facts-in-template | a byte tile handed to a helper (`layout_of(get<Table>(), z)`) or offset by arithmetic | T275/T307 |
+| `literal_in_comparison` | kernels/facts-in-template | a number of 64 or more inline in an `==`/`!=`/`<=`/`>=` or a `static_assert` naming a size or constant, unless `FIXED <why>` is stated above | T275/T307 |
+| `table_by_card` | kernels/facts-in-template | a fact chosen by a comparison of the compute capability (`window_of_cc`, a Hopper fork) | T275/T307 |
+| `shipped_arm_keeps_local_memory` | kernels/linting, kernels/registers | a shipped arm's declaration of `stack_memory`, `register_spill` or `local_memory_used` (the stamped and eight-warps variants are measurement-only) | T307 |
+| `applies_to_reaches` | the rules' and specs' `applies-to` | a kernel's seam outside `interface/seam-refuses`, a kernel file outside every `kernels/*` spec, a `*_stamps.cuh` outside `measurement/stamps`, a window-keyed family's `arms.bzl` outside `kernels/window` | none (at zero) |
+
+The drift guards' two rules beside them (`switch_keeps_its_layers`: the count assert, exhaustiveness, refusal and trap in `arm_switch` and `uniform_switch`;
+`every_family_dispatches_through_its_set`: the seam of each declared family calls `arm_switch` over its set) are at zero.
 
 ## <a id="standards"></a>The standards lint, in detail
 

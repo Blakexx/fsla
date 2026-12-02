@@ -69,6 +69,14 @@ tree_test(
 )
 
 tree_test(
+    name = "gate_gaps_fixtures",
+    size = "small",
+    cmd = ["python3", "tools/lint/gate_gaps.py", "--test-fixtures"],
+    #: its self-test reads the drift guards' host fixtures and key declaration beside its own planted cases
+    data = [":tracked"],
+)
+
+tree_test(
     name = "facts_in_template_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/facts_in_template.py", "--test-fixtures"],
@@ -195,6 +203,7 @@ test_suite(
         ":device_discipline_fixtures",
         ":drift_guards_fixtures",
         ":facts_in_template_fixtures",
+        ":gate_gaps_fixtures",
         ":graph_only_fixtures",
         ":host_warnings_fixtures",
         ":line_length_fixtures",

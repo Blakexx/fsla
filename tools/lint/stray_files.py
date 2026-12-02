@@ -19,6 +19,9 @@ rule reads by a path assembled at analysis time is exempted below with its reaso
 An EXEMPTION is a path pattern with its reason in `EXEMPT`: the root's configuration files, the licenses, the READMEs
 and docs/ (docs/rules/structure/layout.md), a tier's support code, and the generated or recorded files the tree keeps by
 design. An exemption that matches no tracked file is a finding of its own: the list holds nothing stale.
+A PLACEHOLDER (a `.gitkeep` or `.keep`, whose only work is to hold an empty directory) is stray however a glob names it:
+a recursive glob names everything under it, so the rule's own Bad (a placeholder directory kept by a
+.gitkeep) would pass; the fixtures are exempt.
 The lint is hard: a stray file or a stale exemption exits 1, and no baseline holds any.
 """
 from __future__ import annotations
@@ -141,6 +144,15 @@ def strays(files: list[str], texts: dict[str, str], exempt: dict[str, str]) -> t
     return stray, unused
 
 
+PLACEHOLDERS = (".gitkeep", ".keep")
+
+
+def placeholders(files: list[str]) -> list[str]:
+    """The tracked placeholder files (`PLACEHOLDERS`): a directory exists because it holds something; the fixtures' own are
+    planted."""
+    return [f for f in sorted(files) if os.path.basename(f) in PLACEHOLDERS and not f.startswith("tools/lint/fixtures/")]
+
+
 def tracked() -> list[str]:
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z"], capture_output=True, check=True, text=True)
     return [f for f in out.stdout.split("\0") if f and (ROOT / f).is_file()]
@@ -152,6 +164,16 @@ def self_test() -> int:
     texts = {f: (FIXDIR / f).read_text() for f in files if is_build_file(f)}
     stray, unused = strays(files, texts, {"docs/**": "the docs", "gone/*": "a directory this tree does not have"})
     ok = stray == ["app/stray_script.sh"] and unused == ["gone/*"]
+    kept = placeholders(["a/.gitkeep", "a/b/.keep", "a/keep.py", "tools/lint/fixtures/x/.gitkeep"])
+    if kept != ["a/.gitkeep", "a/b/.keep"]:
+        print(f"SELF-TEST FAILED: placeholders {kept} (expected ['a/.gitkeep', 'a/b/.keep'])", file=sys.stderr)
+        return 1
+    #: a recursive glob names a placeholder as it names every file, and the placeholder is stray still
+    held = ["pkg/BUILD.bazel", "pkg/src/.gitkeep"]
+    named, _ = strays(held, {"pkg/BUILD.bazel": 'filegroup(srcs = glob(["src/**"]))'}, {})
+    if named or placeholders(held) != ["pkg/src/.gitkeep"]:
+        print(f"SELF-TEST FAILED: a glob-named placeholder: stray {named}, placeholders {placeholders(held)}", file=sys.stderr)
+        return 1
     if not ok:
         print(f"SELF-TEST FAILED: stray {stray} (expected ['app/stray_script.sh']), unused exemptions {unused} "
               "(expected ['gone/*'])", file=sys.stderr)
@@ -168,10 +190,15 @@ def main() -> int:
     stray, unused = strays(files, texts, EXEMPT)
     for f in stray:
         print(f"  {f}:1: a tracked file no Bazel target names and no exemption lists (docs/rules/structure/layout.md)")
+    kept = placeholders(files)
+    for f in kept:
+        print(f"  {f}:1: a placeholder file keeps an empty directory: a directory exists because it holds something "
+              "(docs/rules/structure/layout.md)")
     for glob in unused:
         print(f"  tools/lint/stray_files.py:1: the exemption `{glob}` matches no tracked file")
-    print(f"stray_files: {len(files)} tracked file(s), {len(stray)} stray, {len(unused)} stale exemption(s)")
-    return 1 if stray or unused else 0
+    print(f"stray_files: {len(files)} tracked file(s), {len(stray)} stray, {len(kept)} placeholder(s), "
+          f"{len(unused)} stale exemption(s)")
+    return 1 if stray or kept or unused else 0
 
 
 if __name__ == "__main__":
