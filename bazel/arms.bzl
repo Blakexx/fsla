@@ -29,7 +29,7 @@ load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 
 #: THE FAMILIES A BUILD SHIPS, each `arm_family`'d in `csrc/fsla/BUILD.bazel` with its declaration beside its kernel
 #: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other
-ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra"]
+ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra", "produce"]
 
 #: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`: their rows are `arms_gen`'s over the family's contexts
 #: (`//hardware:<family>_contexts`, docs/specs/interface/descriptors.md); every other family states its rows (`arms`)

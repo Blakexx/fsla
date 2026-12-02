@@ -4,7 +4,7 @@
 // Gate: `tests/oracle/test_produce_vs_composition.py` (the device oracle tier: every plane against the composition's).
 //
 // The op's host half: its operands checked, the plan built from the call's shape and the routing's codes, the tensor maps
-// encoded, the launch. The device half -- the CTA -- is produce.cuh.
+// encoded, the launch of the call's arm (its own unit: produce_arm.cuh, the family in arms.bzl). The device half -- the CTA -- is produce.cuh.
 
 #include <cuda.h>
 
@@ -13,105 +13,17 @@
 #include "common/torch_seam.cuh"
 
 #include "common/arch_runtime.cuh"
+#include "common/arm_switch.cuh"
 #include "common/select.cuh"
-#include "common/stamp_rows.cuh"
 #include "common/tensor_map.cuh"
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
-#include "produce/produce_stamps.cuh"
+#include "produce/produce_launch.cuh"
+#include "produce_selection.inc"
 
 namespace fsla {
 namespace produce {
 namespace detail {
-
-//: FIXED by the stamps and the job count, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two
-//: marks (two entries each), and a stamp a phase a math warp's job (its window, its solve, its epilogue: the plan holds at most
-//: `kMaxJobs` jobs; the loader's one stamp is under it); the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + 3 * kMaxJobs;
-
-static_assert(kGroupThreads / 32 == sites::kGroupWarps
-                  && kMathThreads / kGroupThreads == sites::kMathGroups,
-              "the record's roles are the kernel's warpgroups");
-
-#if FSLA_STAMPED
-//: THE STAMPED VARIANT'S TRACER: a stamp at each phase's begin (the load, a job's window, solve and epilogue), by the warp's cursor
-template <class Cursor>
-struct StampTrace {
-  Cursor& cursor;
-  StampSlot* slots;
-  int warp;
-  bool parked = false;
-
-  using Parked = typename Cursor::Parked;
-  static_assert(sizeof(Parked) == sizeof(StampSlot) && alignof(Parked) <= alignof(StampSlot),
-                "the slot holds a parked cursor");
-
-  __device__ __forceinline__ Parked* slot() { return reinterpret_cast<Parked*>(&slots[warp]); }
-
-  //: a math warp's cursor to its slot in shared memory, and back (the whole warp, converged): between them the jobs hold none
-  //: of it in registers, and each of their stamps is the cursor back, the stamp and the cursor to its slot again
-  __device__ __forceinline__ void park() {
-    cursor.park(slot());
-    parked = true;
-  }
-
-  __device__ __forceinline__ void resume() {
-    cursor.resume(slot());
-    parked = false;
-  }
-
-  __device__ __forceinline__ void phase(int site) {
-    const std::uint32_t named = site == kSiteLoad       ? sites::kLoad
-                                : site == kSiteWindow   ? sites::kWindow
-                                : site == kSiteSolve    ? sites::kSolve
-                                : site == kSiteEpilogue ? sites::kEpilogue
-                                                        : 0u;
-    if (named == 0u) return;
-    if (parked) {
-      cursor.resume(slot());
-      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
-      cursor.park(slot());
-    } else {
-      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
-    }
-  }
-
-  __device__ __forceinline__ void wait_begin(int) {}
-
-  __device__ __forceinline__ void wait_end(int) {}
-
-  __device__ __forceinline__ void arrive(int) {}
-};
-#endif
-
-//: ONE CTA A CALL'S ITEM: the library's CTA at one CTA an SM, its launch's edges and its phases stamped behind the compile switch
-template <class Bt, bool LO>
-__global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_constant__ Plan p) {
-#if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
-  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
-  StampTrace<decltype(stamps)> tr{stamps, Smem<Bt, 1>::template get<CursorSlots>(),
-                                  static_cast<int>(threadIdx.x / 32)};
-#else
-  NoTrace tr;
-#endif
-  produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(threadIdx.x), tr);
-#if FSLA_STAMPED
-  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
-  stamps.close();
-#endif
-}
-
-//: THE LAUNCH: a CTA an item, one CTA an SM, the ring's stages and their slack reserved
-template <class Bt, bool LO>
-cudaError_t launch(const Plan& p, int grid, cudaStream_t stream) {
-  constexpr int kBytes = kReserved<Bt, 1>;
-  const cudaError_t set = cudaFuncSetAttribute(produce_kernel<Bt, LO>,
-                                               cudaFuncAttributeMaxDynamicSharedMemorySize, kBytes);
-  if (set != cudaSuccess) return set;
-  produce_kernel<Bt, LO><<<grid, kThreads, kBytes, stream>>>(p);
-  return cudaGetLastError();
-}
 
 //: an operand the kernel reads or writes (`check_operand`), of `sizes`
 void check(const Tensor& t, Dtype dtype, int device, std::initializer_list<int64_t> sizes,
@@ -143,6 +55,11 @@ int code_of(int64_t code, bool read, const char* name) {
 }
 
 }  // namespace detail
+
+//: THE PRODUCER'S ARM SET over the generated selection header: the key `(lo)` -- see docs/rules/kernels/uniform-switch.md
+FSLA_DEFINE_ARM_SET(ProduceArmSet, PRODUCE);
+
+std::vector<std::vector<int64_t>> fsla_produce_arms() { return ProduceArmSet::rows(); }
 
 void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::optional<Tensor>& route_bias,
@@ -310,17 +227,12 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   const int64_t grid = B * ((T + kTileTokens - 1) / kTileTokens) * H_w;
   STD_TORCH_CHECK(grid < (int64_t{1} << 31), "the producer's grid is fewer than 2^31 CTAs");
   const DeviceGuard guard(device);
-  build_switch(card_of(device), [&](auto b) {
-    constexpr ::fsla::arch::Build kB = decltype(b)::build;
-    if constexpr (in_image(kB)) {
-      using Bt = ::fsla::arch::BuildTag<kB>;
-      auto stream = current_stream();
-      stamp_rows::bind(stream, "produce_kernel", dim3(static_cast<unsigned>(grid)), kThreads,
-                       detail::kStampCap);
-      const cudaError_t launched = with_lo ? launch<Bt, true>(p, static_cast<int>(grid), stream)
-                                           : launch<Bt, false>(p, static_cast<int>(grid), stream);
-      FSLA_CUDA_CHECK(launched);
-    }
+  //: the arm of the call's `lo` (a gradient's), refused by name where the build carries none
+  arm_switch<ProduceArmSet>({{with_lo ? 1 : 0}}, [&](auto built) {
+    constexpr int kLo = decltype(built)::values[0];
+    const cudaError_t launched =
+        host::launch_arm<kLo>(card_of(device), p, static_cast<int>(grid), current_stream());
+    FSLA_CUDA_CHECK(launched);
   });
 }
 

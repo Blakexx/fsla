@@ -91,6 +91,7 @@ fsla_extension(
         "//csrc/fsla:carry_arm_set",
         "//csrc/fsla:carry_plan_arm_set",
         "//csrc/fsla:intra_arm_set",
+        "//csrc/fsla:produce_arm_set",
         "//csrc/fsla:registration",
         "//csrc/fsla:runtime",
         "//csrc/fsla:stamp_unit",
