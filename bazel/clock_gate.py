@@ -12,9 +12,9 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary
   has is one, or the switch did not reach it.
 
-    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --unit OBJECT --out READS      # one unit's reads, its own action
-    clock_gate.py --merge READS... --stamped True|False --out VERDICT                      # the verdict over every unit's, the cheap merge
-    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --so LIB --stamped True|False --out VERDICT   # a linked library, whole
+    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --unit OBJECT --out READS   # one unit's reads, its own action
+    clock_gate.py --merge READS... --stamped True|False --out VERDICT       # the verdict over every unit's: the cheap merge
+    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --so LIB --stamped True|False --out VERDICT   # a library, whole
 
 Docs: docs/specs/measurement/stamps.md.
 """

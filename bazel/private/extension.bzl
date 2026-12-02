@@ -131,7 +131,7 @@ def _units(ctx):
 #: CLOSED-WORLD RULE 2 on one unit's object: no PTX image in it (its verdict is an empty file)
 _PTX_UNIT = """\
 set -euo pipefail
-listed="$("$1" --list-ptx "$2" || true)"
+listed="$("$1" --list-ptx "$2" 2>/dev/null || true)"
 if printf '%s\\n' "$listed" | grep '^PTX file'; then
   echo "RED  rule 2: $2 carries the PTX image(s) above -- a binary carries cubins alone (docs/guides/building.md#what-the-build-checks)" >&2
   exit 1
