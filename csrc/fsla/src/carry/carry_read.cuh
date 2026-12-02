@@ -234,7 +234,7 @@ __device__ __forceinline__ void read_slot(ReadSums<kN>& s, const ce::CarryArgs& 
 }
 
 //: THE READOUT'S WARPGROUP in its compiled form: a window at a time, behind the folds' image, its read tiles' slots in order; the image released
-//: after its last
+//: after its last, but the call's last (no fold publishes after it: every arrival meets the folds' sync)
 template <int kN, bool kWide>
 __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place& p,
                                              ops::SmemAddr base, ops::SmemAddr bars) {
@@ -259,7 +259,7 @@ __device__ __forceinline__ void read_windows(const ce::CarryArgs& a, const Place
         ++fill;
       } while (!word.last);
     }
-    ops::rendezvous_arrive(kImageReadId, kImageThreads);
+    if (w + 1 < a.windows) ops::rendezvous_arrive(kImageReadId, kImageThreads);
   }
 }
 
