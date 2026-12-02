@@ -12,7 +12,9 @@
 #include "carry_plan_kernel.cuh"
 #include "carry_plan_launch.cuh"
 #include "common/arch_runtime.cuh"
+#include "common/arm_switch.cuh"
 #include "common/select.cuh"
+#include "carry_plan_selection.inc"
 #include "plan/carry_plan.h"
 #include "plan/levels.h"
 
@@ -41,6 +43,11 @@ void check_dv(std::int64_t dv) {
 }
 
 }  // namespace detail
+
+//: THE PLANNING LAUNCH'S ARM SET over the generated selection header: the key `(levels)` -- see docs/rules/kernels/uniform-switch.md
+FSLA_DEFINE_ARM_SET(CarryPlanArmSet, CARRY_PLAN);
+
+std::vector<std::vector<int64_t>> fsla_carry_plan_arms() { return CarryPlanArmSet::rows(); }
 
 plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                                         const std::vector<int64_t>& slots,
@@ -118,19 +125,26 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                             : static_cast<int>(writers < layout.items ? writers : layout.items);
   STD_TORCH_CHECK(w <= card.sms - 1, "carry_plan's writers leave the card a CTA for the search");
   const DeviceGuard guard(device);
-  build_switch(card, [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
-    if constexpr (in_image(kB)) {
-      using Bt = ::denseref::arch::BuildTag<kB>;
-      const Args a = args_of(levels, width_bits, static_cast<int>(inner), rows_masked, each, group,
-                             tokens, static_cast<int>(dv), window, w, part_bytes<Bt>(), mask);
-      STD_TORCH_CHECK(a.sizes.bytes > 0, "carry_plan's search fits the card's shared memory");
-      auto stream = current_stream();
-      stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
-                       kThreads, detail::kStampCap);
-      FSLA_CUDA_CHECK(launch<Bt>(a, static_cast<const std::uint8_t*>(density.data_ptr()),
-                                 static_cast<std::uint8_t*>(workspace.data_ptr()), stream));
-    }
+  //: the arm of the call's levels, refused by name where the build carries none
+  arm_switch<CarryPlanArmSet>({{levels}}, [&](auto built) {
+    constexpr int kLevels = decltype(built)::values[0];
+    build_switch(card, [&](auto b) {
+      constexpr ::denseref::arch::Build kB = decltype(b)::build;
+      if constexpr (in_image(kB)) {
+        using Bt = ::denseref::arch::BuildTag<kB>;
+        const Args a = args_of(levels, width_bits, static_cast<int>(inner), rows_masked, each,
+                               group, tokens, static_cast<int>(dv), window, w, part_bytes<Bt>(),
+                               mask);
+        STD_TORCH_CHECK(a.sizes.bytes > 0, "carry_plan's search fits the card's shared memory");
+        auto stream = current_stream();
+        stamp_rows::bind(stream, "carry_plan_kernel", dim3(static_cast<unsigned>(1 + a.writers)),
+                         kThreads, detail::kStampCap);
+        const cudaError_t launched = launch_levels<Bt, kLevels>(
+            a, static_cast<const std::uint8_t*>(density.data_ptr()),
+            static_cast<std::uint8_t*>(workspace.data_ptr()), stream);
+        FSLA_CUDA_CHECK(launched);
+      }
+    });
   });
   return layout;
 }

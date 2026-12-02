@@ -395,16 +395,32 @@ __device__ inline void warp_grow(CarrySolver* sv, const CarryCell& cell, const C
   __syncwarp();
 }
 
-//: THE CTA'S SHARED MEMORY: the scan's sums (a word a warp), the least's winner, the density's bytes, and THE PART -- what the card's budget leaves, the search's
-//: table and arrays (`Sizes`, laid out at run time over its bytes) or a writer's staged rows -- see docs/specs/kernels/planning-launch.md
+//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`); then a warp's partial ORs, a word a lane
+constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
+constexpr int kPartialWords = kWarps * 32;
+
+//: A WRITER'S STAGE: its item's rows, staged (`staged_at`), and its warps' partial ORs of a range wider than a warp's share (`combine_item`)
+struct Staged {
+  std::uint32_t rows[kRowWords];
+  std::uint32_t partial[kPartialWords];
+};
+
+//: THE CTA'S SHARED MEMORY, A LAYOUT A ROLE -- see docs/specs/kernels/planning-launch.md. Each role lays out its own tiles over what the card's budget leaves:
+//: THE SEARCH (CTA 0) the scan's sums (a word a warp), the least's winner, the call's densities and its TABLE, its arrays laid out at run time over the table's
+//: bytes by the call's sizes (`Sizes`, `Layout`: the codes and the boxes are the call's); A WRITER its STAGE. The search's own tiles are shared objects every
+//: CTA of the kernel holds, so the writers' layout counts them too, and both roles' parts start at the same byte of what the launch reserves
 struct Sums;
 struct Winner;
-struct Bytes;
-struct Part;
+struct Densities;
+struct Table;
+struct Stage;
+template <class Bt, class Part>
+using RoleSmem = SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
+                            One<Densities, CarryDensities>, Part>;
 template <class Bt>
-using Smem =
-    SmemLayout<Bt, 1, Fixed<Sums, Claim, kWarps>, One<Winner, int>,
-               Fixed<Bytes, std::uint8_t, kPlanRows * kCarryMaxLevels>, Rest<Part, unsigned char>>;
+using SearchSmem = RoleSmem<Bt, Rest<Table, unsigned char>>;
+template <class Bt>
+using WriterSmem = RoleSmem<Bt, Rest<Stage, Staged>>;
 
 //: THE LAUNCH'S FACTS, the call's shape's alone -- see docs/specs/kernels/planning-launch.md
 struct Args {
@@ -432,28 +448,29 @@ struct Args {
 //: LEVELS the call's levels, a compile-time count, so a loop over levels holds the call's alone -- see docs/specs/kernels/planning-launch.md
 template <class Bt, int LEVELS>
 __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
-                                  std::uint8_t* workspace) {
-  Claim* const sums = Smem<Bt>::template get<Sums>();
-  int& winner = *Smem<Bt>::template get<Winner>();
-  std::uint8_t* const bytes = Smem<Bt>::template get<Bytes>();
-  unsigned char* const smem = Smem<Bt>::template get<Part>();
-  const int tid = static_cast<int>(threadIdx.x), lane = tid & 31, warp = tid >> 5;
+                                  std::uint8_t* workspace, int tid) {
+  using Smem = SearchSmem<Bt>;
+  Claim* const sums = Smem::template get<Sums>();
+  int& winner = *Smem::template get<Winner>();
+  CarryDensities* const densities = Smem::template get<Densities>();
+  const int lane = tid & 31, warp = tid >> 5;
 
-  //: THE CELL: the density's bytes, a lane a byte, then every thread's cell (the widths, the order and the arm the launch's)
-  if (tid < (a.read_heads + 1) * LEVELS) bytes[tid] = density[tid];
+  //: THE CELL: its densities once a CTA (docs/rules/kernels/instruction-budget.md), warp 0's from the density's rows, every lane storing the same words
+  //: and the CTA's barrier publishing them; then every thread's cell, the launch's shape (the widths, the order and the arm) and those densities
   const CarryRates rates = carry_card_rates();
   const Sizes& z = a.sizes;
   const CarryForm& form = a.form;
   const CarryCodes& codes = a.codes;
-  const Layout s = layout_of(smem, z);
-  if (tid == 0) {
-    s.chunk_w[z.room] = 0.0;
-    s.chunk_r[z.room] = 1.0;
-    s.chunk_c[z.room] = 0.0;
+  const Layout s = layout_of(Smem::template get<Table>(), z);
+  if (warp == 0) {
+    *densities = carry_plan_densities(LEVELS, a.rows_masked, density, a.read_heads);
+    store_if(&s.chunk_w[z.room], 0.0, lane == 0);
+    store_if(&s.chunk_r[z.room], 1.0, lane == 0);
+    store_if(&s.chunk_c[z.room], 0.0, lane == 0);
   }
   __syncthreads();
-  CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, a.rows_masked, bytes,
-                                   a.read_heads, a.tokens, a.dv, a.budget);
+  const CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, *densities,
+                                         a.read_heads, a.tokens, a.dv, a.budget);
 
   //: THE FACTORS: a thread a side's extent, its levels' live shares
   if (__any_sync(kFull, tid < 2 * kCarryFactors)) {
@@ -590,10 +607,6 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   }
 }
 
-//: THE WRITERS' ROWS in shared memory: an item's 32 rows at stride `width + 1`, the widest level's (`staged_at`); then a warp's partial ORs, a word a lane
-constexpr int kRowWords = kItemWords * ((1 << kCarryMaxWidthBits) + 1);
-constexpr int kPartialWords = kWarps * 32;
-constexpr int kRowsBytes = (kRowWords + kPartialWords) * 4;
 //: FIXED by the CTA's warps: an item's digits split over 16 warps, a warp `width / 16` of them (one below 16 digits)
 constexpr int kWarpBits = 4;
 static_assert((1 << kWarpBits) == kWarps, "a warp's share of a level's digits is a shift");
@@ -818,9 +831,10 @@ __device__ inline void combine_item(const Ranges& g, const std::uint32_t* partia
 //: A WRITER, CTA `1 + w`: its items' rows prefetched into L2 (one thread walks them, a bulk run an item) and its first item staged while the search runs, then
 //: the flag and the plan's tiles, then its items in turn -- the next item's loads issued, this item's range words at the plan's tile, the next item's stores --
 //: the last writer to end clears the flag words -- see docs/specs/kernels/planning-launch.md
-__device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
-                                  std::uint32_t* rows) {
-  const int tid = static_cast<int>(threadIdx.x);
+template <class Bt>
+__device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w, int tid) {
+  Staged& stage = *WriterSmem<Bt>::template get<Stage>();
+  std::uint32_t* const rows = stage.rows;
   auto* const ready = reinterpret_cast<std::uint32_t*>(workspace + kPlanReadyAt);
   auto* const done = reinterpret_cast<std::uint32_t*>(workspace + kPlanDoneAt);
   Walk k = walk_first(a, w);
@@ -867,9 +881,9 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
     for (int s = 0; s < kPlanLevelSides; ++s)
       extent = k.slot == s ? tile[s / kCarryMaxLevels][s % kCarryMaxLevels] : extent;
     const Ranges g = ranges_of(a, k, extent, workspace, tid);
-    or_item(a, k, g, rows, rows + kRowWords, tid);
+    or_item(a, k, g, rows, stage.partial, tid);
     __syncthreads();
-    combine_item(g, rows + kRowWords, tid);
+    combine_item(g, stage.partial, tid);
     if (n.live) {
       store_item(a, n, v, rows, tid);
       __syncthreads();
@@ -891,17 +905,17 @@ template <class Bt, int LEVELS>
 __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_constant__ Args a,
                                                                  const std::uint8_t* density,
                                                                  std::uint8_t* workspace) {
-  static_assert(Smem<Bt>::template count<Part> >= kRowsBytes, "a writer's rows fit the part");
+  static_assert(WriterSmem<Bt>::template count<Stage> >= 1, "a writer's stage fits its part");
 #if FSLA_STAMPED
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
 #endif
   ops::dependents_launch();
-  if (blockIdx.x == 0) {
-    search_cta<Bt, LEVELS>(a, density, workspace);
+  const int tid = static_cast<int>(threadIdx.x), cta = static_cast<int>(blockIdx.x);
+  if (cta == 0) {
+    search_cta<Bt, LEVELS>(a, density, workspace, tid);
   } else {
-    writer_cta(a, workspace, static_cast<int>(blockIdx.x) - 1,
-               reinterpret_cast<std::uint32_t*>(Smem<Bt>::template get<Part>()));
+    writer_cta<Bt>(a, workspace, cta - 1, tid);
   }
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
@@ -955,7 +969,8 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   int none[kPlanRows] = {};
   for (std::uint8_t& byte : whole) byte = 255;
   const CarryCell shape =
-      carry_plan_cell(levels, a.width_bits, inner, none, whole, read_heads, tokens, dv, a.budget);
+      carry_plan_cell(levels, a.width_bits, inner, carry_plan_densities(levels, none, whole, read_heads),
+                      read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);
   a.form = carry_ruled_form(shape.budget);
   int boxes = 0;

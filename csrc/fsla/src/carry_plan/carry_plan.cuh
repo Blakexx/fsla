@@ -24,6 +24,9 @@ void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& sl
                 int64_t tokens, int64_t inner, int64_t dv, int64_t writers, const Tensor& density,
                 Tensor& workspace);
 
+//: THE ARMS THIS BINARY CARRIES, a row `(levels)` each: the arm set the launch dispatches over -- see docs/rules/kernels/uniform-switch.md
+std::vector<std::vector<int64_t>> fsla_carry_plan_arms();
+
 //: the bytes of the plan's workspace, from the call's shape alone -- see docs/specs/kernels/planning-launch.md
 int64_t carry_plan_bytes(const std::vector<int64_t>& widths, const std::vector<int64_t>& masked,
                          const std::vector<int64_t>& heads, int64_t tokens, int64_t device);

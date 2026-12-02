@@ -91,6 +91,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
       "int dv, int writers, Tensor density, Tensor(a!) workspace) -> ()");
   m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
+  m.def("fsla_carry_plan_arms() -> int[][]");
 
   // ---- the carry, dependent on its planning launch ------------------------------
   m.def(
@@ -144,6 +145,7 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("produce_forward", TORCH_BOX(&fsla::produce::produce_forward));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
+  m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));
   m.impl("carry", TORCH_BOX(&fsla::carry::carry));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));

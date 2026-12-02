@@ -3,9 +3,10 @@
 
 load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
-load("//bazel:arms.bzl", "ARM_FAMILIES", "arm_family")
+load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
+load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY")
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY")
 load(":units.bzl", "RUNTIME_UNITS")
 
@@ -122,12 +123,6 @@ cuda_unit(
     deps = _DEPS,
 )
 
-#: the planning launch's findings: the work function's 64-bit counts (`carry_product`'s leaves, the binomial's trials), the one text the host's search shares,
-#: two at two levels, up to eight at three and four; and the writers' spin on the search's flag, a load read in its own trip by construction
-_CARRY_PLAN_KERNEL = "^void fsla::carry_plan::detail::carry_plan_kernel<"
-_CARRY_PLAN_WIDE = "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the host's search, a few a box, not a step (docs/specs/kernels/planning-launch.md)"
-_CARRY_PLAN_SPIN = "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait (docs/specs/kernels/planning-launch.md)"
-
 #: THE CARRY'S FINDINGS, its design's (docs/specs/kernels/carry.md), on the composed CTA: the folds' issue loops'
 #: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
 #: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
@@ -149,8 +144,6 @@ _PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line 
 _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/specs/kernels/producer.md)"
 
 _UNITS_DECLARATIONS = [
-    declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
-    declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
     declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
     declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL, "expansion_integer_division", 2, _PRODUCE_ITEM, arch = "sm_90a"),
@@ -160,8 +153,8 @@ _UNITS_DECLARATIONS = [
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_behind_load", 57, _PRODUCE_LOADS, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_behind_load", 119, _PRODUCE_LOADS, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "loop_convergence", 22, _PRODUCE_JOINS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "loop_convergence", 24, _PRODUCE_JOINS, arch = "sm_90a"),
-    ]
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "loop_convergence", 24, _PRODUCE_JOINS, arch = "sm_90a"),
+]
 
 cuda_unit(
     name = "units",
@@ -201,7 +194,7 @@ cc_library(
         "//hardware:prefill_facts",
     ] + [
         "//hardware:%s_%s" % (family, part)
-        for family in ARM_FAMILIES
+        for family in CONTRACT_FAMILIES
         for part in ("contract", "facts")
     ],
 )
@@ -233,7 +226,7 @@ cc_binary(
     ],
     cmd = "$(execpath :arms_gen) --contexts $(execpath //hardware:%s_contexts) --out-dir $(RULEDIR)/%s_plan" % (family, family),
     tools = [":arms_gen"],
-) for family in ARM_FAMILIES]
+) for family in CONTRACT_FAMILIES]
 
 #: THE NARROWED CONTRACT'S PLAN AND PLANNER (tests/unit/test_narrowed_contract.py): the same tool and planner built under a development contract
 with_contract(
@@ -246,6 +239,17 @@ with_contract(
     name = "plan_tool_narrowed",
     contract = "decode_d32_l2",
     target = ":plan_tool",
+)
+
+arm_family(
+    name = "carry_plan",
+    arms = CARRY_PLAN_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = CARRY_PLAN_DECLARATIONS,
+    domains = CARRY_PLAN_DOMAINS,
+    includer = "csrc/fsla/src/carry_plan/carry_plan.cu",
+    kernel = CARRY_PLAN_KERNEL,
+    key = CARRY_PLAN_KEY,
 )
 
 arm_family(
