@@ -7,6 +7,8 @@ enforced-by: //csrc/fsla:clang_format, //csrc/fsla:header_selfcheck, //csrc/fsla
 ---
 Macros only where the preprocessor is needed; one integer spelling; namespaces follow directories.
 
+<a id="integer-spelling"></a>THE INTEGER SPELLING IS `std::uint32_t` (and its kin) from `<cstdint>`, never the bare `uint32_t`. A lint enforces it, and the rewrite of the existing code comes after the carry's first pass.
+
 ## Good
 
 ```
