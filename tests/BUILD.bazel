@@ -200,7 +200,7 @@ arm_rows(
 #: (tests/unit/test_stamp_passes.py)
 cc_binary(
     name = "stamp_passes_probe",
-    srcs = ["unit/fixtures/stamp_passes_probe.cpp"],
+    srcs = ["//tests/unit/fixtures:stamp_passes_probe.cpp"],
     copts = ["-std=c++20"],
     deps = [
         "//bazel:cuda_headers",
