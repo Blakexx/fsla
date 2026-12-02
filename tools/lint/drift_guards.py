@@ -340,7 +340,7 @@ SWITCH_LAYERS = {
 }
 
 
-def rule_switch_keeps_its_layers(files=None) -> list[str]:
+def rule_switch_keeps_its_layers(files=None) -> list[str]:  #: reserved: the self-test passes its own files
     """Each switch primitive states its layers (docs/rules/kernels/uniform-switch.md): a generated set with a count assert,
     exhaustiveness, a refusal naming what misses (host) or a trapping default (device).
 
@@ -358,11 +358,12 @@ def rule_switch_keeps_its_layers(files=None) -> list[str]:
     return findings
 
 
-def rule_every_family_dispatches_through_its_set(files=None) -> list[str]:
+def rule_every_family_dispatches_through_its_set(files=None) -> list[str]:  #: reserved: the self-test passes its own files
     """The seam reads the same set as the kernel (docs/rules/kernels/uniform-switch.md): each family an `arms.bzl` declares has
     a host entry calling `arm_switch<<Family>ArmSet>` (`carry_plan` as `CarryPlanArmSet`).
 
-    Heuristic: the text `arm_switch<CamelFamilyArmSet>` in some file of the scope. A family dispatched by another form is a finding.
+    Heuristic: the text `arm_switch<CamelFamilyArmSet>` in some file of the scope. A family dispatched by another form is a
+    finding.
     """
     texts = [p.read_text() for p in (cuda_files() if files is None else files)]
     findings = []

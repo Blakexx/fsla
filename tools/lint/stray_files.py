@@ -19,9 +19,10 @@ rule reads by a path assembled at analysis time is exempted below with its reaso
 An EXEMPTION is a path pattern with its reason in `EXEMPT`: the root's configuration files, the licenses, the READMEs
 and docs/ (docs/rules/structure/layout.md), a tier's support code, and the generated or recorded files the tree keeps by
 design. An exemption that matches no tracked file is a finding of its own: the list holds nothing stale.
-A PLACEHOLDER (a `.gitkeep` or `.keep`, whose only work is to hold an empty directory) is stray however a glob names it: a recursive
-glob names everything under it, so the rule's own Bad (a placeholder directory kept by a .gitkeep) would pass; the fixtures
-are exempt. The lint is hard: a stray file or a stale exemption exits 1, and no baseline holds any.
+A PLACEHOLDER (a `.gitkeep` or `.keep`, whose only work is to hold an empty directory) is stray however a glob names it:
+a recursive glob names everything under it, so the rule's own Bad (a placeholder directory kept by a
+.gitkeep) would pass; the fixtures are exempt.
+The lint is hard: a stray file or a stale exemption exits 1, and no baseline holds any.
 """
 from __future__ import annotations
 
@@ -147,7 +148,8 @@ PLACEHOLDERS = (".gitkeep", ".keep")
 
 
 def placeholders(files: list[str]) -> list[str]:
-    """The tracked placeholder files (`PLACEHOLDERS`): a directory exists because it holds something, and the fixtures' own are planted."""
+    """The tracked placeholder files (`PLACEHOLDERS`): a directory exists because it holds something; the fixtures' own are
+    planted."""
     return [f for f in sorted(files) if os.path.basename(f) in PLACEHOLDERS and not f.startswith("tools/lint/fixtures/")]
 
 
@@ -194,7 +196,8 @@ def main() -> int:
               "(docs/rules/structure/layout.md)")
     for glob in unused:
         print(f"  tools/lint/stray_files.py:1: the exemption `{glob}` matches no tracked file")
-    print(f"stray_files: {len(files)} tracked file(s), {len(stray)} stray, {len(kept)} placeholder(s), {len(unused)} stale exemption(s)")
+    print(f"stray_files: {len(files)} tracked file(s), {len(stray)} stray, {len(kept)} placeholder(s), "
+          f"{len(unused)} stale exemption(s)")
     return 1 if stray or kept or unused else 0
 
 

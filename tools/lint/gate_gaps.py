@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE RULES' GAPS CLOSED, gated by `tools/lint/ratchet.py gate_gaps`: checks of the parts of a rule that its first check did not
+"""THE RULES' GAPS CLOSED, gated by `tools/lint/ratchet.py gate_gaps`: checks of the parts of a rule that its first check did
+not
 see (the conformance audit's "rules whose enforced-by checks only part"), each with the failing case it must catch.
 
     python3 tools/lint/gate_gaps.py                     # the inventory, `path:line: message`
@@ -10,14 +11,20 @@ see (the conformance audit's "rules whose enforced-by checks only part"), each w
 
 The rules (each a heuristic over text that says so in its own docstring: a finding is a question for a reviewer):
 
-- `host_dispatch_is_arm_switch` (docs/rules/kernels/uniform-switch.md): a host branch on the arm key outside `arm_switch`, in every file.
+- `host_dispatch_is_arm_switch` (docs/rules/kernels/uniform-switch.md): a host branch on the arm key outside `arm_switch`, in
+  every file.
 - `tile_carved_at_run_time` (docs/rules/kernels/memory-layout.md): a byte tile handed to a helper or offset by arithmetic.
-- `literal_in_comparison` (docs/rules/kernels/facts-in-template.md): a design number inline in a comparison or a `static_assert`.
-- `table_by_card` (docs/rules/kernels/facts-in-template.md): a fact chosen by comparing the card's compute capability to a constant.
-- `shipped_arm_keeps_local_memory` (docs/rules/kernels/linting.md, registers.md): a shipped arm's declaration of a stack frame or a spill.
-- `applies_to_reaches` (the rules' and specs' `applies-to`): each kernel's seam, its spec, its stamps and its window parameter are reached.
+- `literal_in_comparison` (docs/rules/kernels/facts-in-template.md): a design number inline in a comparison or a
+  `static_assert`.
+- `table_by_card` (docs/rules/kernels/facts-in-template.md): a fact chosen by comparing the card's compute capability to a
+  constant.
+- `shipped_arm_keeps_local_memory` (docs/rules/kernels/linting.md, registers.md): a shipped arm's declaration of a stack frame
+  or a spill.
+- `applies_to_reaches` (the rules' and specs' `applies-to`): each kernel's seam, its spec, its stamps and its window parameter
+  are reached.
 
-This file prints an INVENTORY and exits 0; the ratchet is the gate: a commit may not add a finding, and the findings the tree carries
+This file prints an INVENTORY and exits 0; the ratchet is the gate: a commit may not add a finding, and the findings the tree
+carries
 are its baseline (docs/rules/linting/ratchets.md). Docs: docs/guides/tools/lint.md#gate-gaps.
 """
 from __future__ import annotations
@@ -60,8 +67,9 @@ def _blank_device_bodies(code: str) -> str:
     return "".join(chars)
 
 
-def rule_host_dispatch_is_arm_switch(files=None) -> list[str]:
-    """Every host dispatch on the arm key goes through `arm_switch<ArmSet>`, in EVERY file (docs/rules/kernels/uniform-switch.md).
+def rule_host_dispatch_is_arm_switch(files=None) -> list[str]:  #: reserved: the self-test passes its own files
+    """Every host dispatch on the arm key goes through `arm_switch<ArmSet>`, in EVERY file
+    (docs/rules/kernels/uniform-switch.md).
 
     A host branch on a key field selects a body from a set it enumerates by hand, so it can name an arm the binary does
     not carry and miss one it does. Heuristic, over the text with comments, strings and device function bodies blanked
@@ -81,7 +89,10 @@ def rule_host_dispatch_is_arm_switch(files=None) -> list[str]:
     switched = re.compile(rf"\bswitch\s*\(\s*{field}\s*\)")
     #: the field alone is the condition (`levels ? x : y`), not the right side of a comparison (`l < levels ? x : y`)
     ternary = re.compile(rf"(?:^|[(,=;{{]|&&|\|\||\breturn\b)\s*{field}\s*\?")
-    instance = re.compile(r"\?\s*[\w:]+<[^;:?]*\b(?:true|false|\d+)\s*>\s*\([^;]*?:\s*[\w:]+<[^;?]*\b(?:true|false|\d+)\s*>\s*\(")
+    instance = re.compile(
+        r"\?\s*[\w:]+<[^;:?]*\b(?:true|false|\d+)\s*>\s*\([^;]*?:"
+        r"\s*[\w:]+<[^;?]*\b(?:true|false|\d+)\s*>\s*\("
+    )
     findings = []
     for path in (dg.cuda_files() if files is None else files):
         host = _blank_device_bodies(code_of(path.read_text()))
@@ -101,7 +112,7 @@ _BYTE = r"(?:(?:std::)?u?int8_t|(?:unsigned |signed )?char|(?:std::)?byte)"
 _TILE_DECL = re.compile(rf"\b(?:Fixed|Share|One|Rest|Aligned)\s*<\s*(\w+)\s*,\s*{_BYTE}\s*[,>]")
 
 
-def rule_tile_carved_at_run_time(files=None) -> list[str]:
+def rule_tile_carved_at_run_time(files=None) -> list[str]:  #: reserved: the self-test passes its own files
     """A byte tile is not carved at run time (docs/rules/kernels/memory-layout.md, "Allocation not use"): every tile is a named
     allocation of one element type, known at compile time, and no tenant takes another tile's address bare.
 
@@ -124,8 +135,11 @@ def rule_tile_carved_at_run_time(files=None) -> list[str]:
                 call = re.search(r"(\w+)\s*\(\s*(?:[\w:]*::)?(?:template\s+)?(?:\w+::)*(?:template\s+)?$", before)
                 #: a member initialiser (`lists(Smem::get<Lists>())`) hands the tile to a member, which is no helper
                 own = re.search(r"(?:^|\n)[ \t]*[,:]?[ \t]*$", before[:call.start()]) if call else None
-                if call and not own and call.group(1) not in ("smem_addr", "reinterpret_cast", "static_cast", "sizeof", "decltype"):
-                    findings.append(f"{rel}:{line}: the byte tile `{tag}` is handed to `{call.group(1)}`, which carves it at run "
+                if call and not own and call.group(1) not in (
+                    "smem_addr", "reinterpret_cast", "static_cast", "sizeof", "decltype"
+                ):
+                    findings.append(f"{rel}:{line}: the byte tile `{tag}` is handed to `{call.group(1)}`, which "
+                            f"carves it at run "
                                     f"time: name a tile for each tenant (docs/rules/kernels/memory-layout.md)")
                     continue
                 if re.match(r"\s*\)?\s*[+\-](?![+\->=])", after):
@@ -135,9 +149,13 @@ def rule_tile_carved_at_run_time(files=None) -> list[str]:
 
 
 _INTEGER = re.compile(r"(?<![\w.'])(0[xX][0-9a-fA-F']+|\d[\d']*)[uUlL]*(?![\w.'])")
-_EQUALITY = re.compile(r"(?:[=!<>]=)\s*(?:0[xX][0-9a-fA-F']+|\d[\d']*)[uUlL]*\b|\b(?:0[xX][0-9a-fA-F']+|\d[\d']*)[uUlL]*\s*[=!<>]=")
+_EQUALITY = re.compile(
+    r"(?:[=!<>]=)\s*(?:0[xX][0-9a-fA-F']+|\d[\d']*)[uUlL]*\b|"
+    r"\b(?:0[xX][0-9a-fA-F']+|\d[\d']*)[uUlL]*\s*[=!<>]="
+)
 _FIXED_BECAUSE = re.compile(r"\bFIXED\s+\S")
-#: what makes a `static_assert` a statement about the build's facts: a size, or a named constant compared (`kChannels == 64`, `Design::kBoxLeaves == 512`)
+#: what makes a `static_assert` a statement about the build's facts: a size, or a named constant compared (`kChannels == 64`,
+#: `Design::kBoxLeaves == 512`)
 _NAMES_A_FACT = re.compile(r"\bsizeof\b|\b(?:\w+::)*k[A-Z]\w*\s*[=!<>]=")
 #: below this, a literal is an index, a count of lanes or a bit, and is no design fact
 LITERAL_FLOOR = 64
@@ -151,14 +169,16 @@ def _value(text: str) -> int | None:
         return None
 
 
-def rule_literal_in_comparison(files=None) -> list[str]:
+def rule_literal_in_comparison(files=None) -> list[str]:  #: reserved: the self-test passes its own files
     """A design number is a named constant, never a literal inline (docs/rules/kernels/facts-in-template.md): the rule's Bad
     names `constexpr int kSmemBytes = 227 * 1024`, and `facts_in_template` sees the named declaration alone.
 
     Heuristic, over `facts_in_template.facts_files()` with comments and strings blanked: an integer literal of at least
-    `LITERAL_FLOOR` in a comparison with `==`, `!=`, `<=` or `>=` (either side), or anywhere in the arguments of a `static_assert` that names a size or a `k...` constant (a proof of a function on literal inputs
+    `LITERAL_FLOOR` in a comparison with `==`, `!=`, `<=` or `>=` (either side), or anywhere in the arguments of a
+    `static_assert` that names a size or a `k...` constant (a proof of a function on literal inputs
     names no fact), unless
-    the comment lines directly above the statement say `FIXED <reason>` (the named-constant rule's own exemption). A bare `<` or `>`
+    the comment lines directly above the statement say `FIXED <reason>` (the named-constant rule's own exemption). A bare `<`
+    or `>`
     is not read (a template bracket), so `x < 4096` passes. A literal beside the hardware fact it states is exactly what the
     exemption's reason is for.
     """
@@ -191,7 +211,8 @@ def rule_literal_in_comparison(files=None) -> list[str]:
                 for n in _INTEGER.finditer(m.group(0)):
                     hit.add((i, n.group(0)))
         for a, b in spans:
-            #: a proof of a function on literal inputs (`static_assert(carry_plan_ranges(256, 4) == 64)`) names no fact of the build
+            #: a proof of a function on literal inputs (`static_assert(carry_plan_ranges(256, 4) == 64)`) names no fact of the
+            #: build
             if not _NAMES_A_FACT.search("\n".join(lines[a:b + 1])):
                 continue
             for i in range(a, b + 1):
@@ -200,8 +221,10 @@ def rule_literal_in_comparison(files=None) -> list[str]:
         for i, number in sorted(hit):
             value = _value(number)
             if value is not None and value >= LITERAL_FLOOR and not exempt(i):
-                findings.append(f"{rel}:{i + 1}: the number {number.strip()} stands inline in a comparison or a static_assert: "
-                                f"name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)")
+                findings.append(f"{rel}:{i + 1}: the number {number.strip()} stands inline in a comparison or a "
+                        f"static_assert: "
+                                f"name it where the card or the layout decides it, or state `FIXED <why>` above "
+                                f"(docs/rules/kernels/facts-in-template.md)")
     return findings
 
 
@@ -220,13 +243,15 @@ _CARD_COMPARE = re.compile(r"(?:\bcc\b|\.cc\b|\bcc\s*\([^)]*\))[^;{}]*?[=!]=\s*(
 _CARD_FUNCTION = re.compile(r"\b\w+_of_cc\s*\([^)]*\)\s*\{")
 
 
-def rule_table_by_card(files=None) -> list[str]:
+def rule_table_by_card(files=None) -> list[str]:  #: reserved: the self-test passes its own files
     """A card's fact is decided where the card's facts live, never by a table keyed on its compute capability
     (docs/rules/kernels/facts-in-template.md, "Where a decision lives").
 
-    Heuristic: a comparison of a `cc` to a number or a `k...Cc` constant, a `switch (cc)`, or a function named `<fact>_of_cc` with a
+    Heuristic: a comparison of a `cc` to a number or a `k...Cc` constant, a `switch (cc)`, or a function named `<fact>_of_cc`
+    with a
     body, in the kernels' sources and the planner's headers. A card-keyed table is how the window and the decode arms' Hopper
-    fork were written; each is a finding until the card's generated facts carry it. It sees a compute capability by the name `cc`.
+    fork were written; each is a finding until the card's generated facts carry it. It sees a compute capability by the name
+    `cc`.
     """
     findings = []
     for path in (fit.facts_files() if files is None else files):
@@ -238,18 +263,23 @@ def rule_table_by_card(files=None) -> list[str]:
     return findings
 
 
-#: THE SASS GATE'S RULES that name a stack frame or a spill: a shipped arm keeps none (docs/rules/kernels/linting.md, registers.md)
+#: THE SASS GATE'S RULES that name a stack frame or a spill: a shipped arm keeps none (docs/rules/kernels/linting.md,
+#: registers.md)
 LOCAL_MEMORY_RULES = ("stack_memory", "register_spill", "local_memory_used")
 
 
-def rule_shipped_arm_keeps_local_memory(files=None) -> list[str]:
-    """A shipped arm's declaration may not allow a stack frame or a spill (docs/rules/kernels/linting.md, "Bad: a stack frame in a
+def rule_shipped_arm_keeps_local_memory(files=None) -> list[str]:  #: reserved: the self-test passes its own files
+    """A shipped arm's declaration may not allow a stack frame or a spill (docs/rules/kernels/linting.md, "Bad: a stack frame
+    in a
     shipped function"; docs/rules/kernels/registers.md): the SASS gate refuses an undeclared finding, so a declaration is the
     only way one ships, and it is the place to refuse it.
 
-    Heuristic: in each family's `arms.bzl`, a call naming `stack_memory`, `register_spill` or `local_memory_used` (`arm_declaration(...)`,
-    `_by_depth(...)`) in a declaration list that is not a measurement-only variant's (a name holding `STAMPED` or `EIGHT_WARPS`),
-    unless every count it states is 0 (a tightening). It reads the rule's name in the call, so a rule named through a variable is missed.
+    Heuristic: in each family's `arms.bzl`, a call naming `stack_memory`, `register_spill` or `local_memory_used`
+    (`arm_declaration(...)`,
+    `_by_depth(...)`) in a declaration list that is not a measurement-only variant's (a name holding `STAMPED` or
+    `EIGHT_WARPS`),
+    unless every count it states is 0 (a tightening). It reads the rule's name in the call, so a rule named through a variable
+    is missed.
     """
     findings = []
     for path in (sorted((dg.CSRC / "src").glob("*/arms.bzl")) if files is None else files):
@@ -264,7 +294,8 @@ def rule_shipped_arm_keeps_local_memory(files=None) -> list[str]:
                 for m in re.finditer(rf"\(\s*[\"']{rule}[\"']\s*,\s*(\([^)]*\)|\d+)", line):
                     if all(int(c) == 0 for c in re.findall(r"\d+", m.group(1))):
                         continue
-                    findings.append(f"{_rel(path)}:{i + 1}: a shipped arm declares `{rule}`: a stack frame or a spill in a shipped "
+                    findings.append(f"{_rel(path)}:{i + 1}: a shipped arm declares `{rule}`: a stack frame or a "
+                            f"spill in a shipped "
                                     f"function is refused, not declared (docs/rules/kernels/linting.md)")
     return findings
 
@@ -284,16 +315,21 @@ def _front(path: Path) -> tuple[str, list[str]]:
 
 def rule_applies_to_reaches(root: Path | None = None) -> list[str]:
     """A rule or a spec reaches the code it governs (the `applies-to` of docs/rules and docs/specs): for each kernel directory
-    `csrc/fsla/src/<kernel>/` (one with a `<kernel>.cu` seam), the seam is in the `applies-to` of `interface/seam-refuses`, the seam
-    and its kernel file are in some `kernels/*` spec's, each `*_stamps.cuh` in `measurement/stamps`'s, and, where the family's key
+    `csrc/fsla/src/<kernel>/` (one with a `<kernel>.cu` seam), the seam is in the `applies-to` of `interface/seam-refuses`, the
+    seam
+    and its kernel file are in some `kernels/*` spec's, each `*_stamps.cuh` in `measurement/stamps`'s, and, where the family's
+    key
     carries `window`, its `arms.bzl` in `kernels/window`'s.
 
-    A rule whose paths miss a kernel lists nothing for it, so a change to the kernel is reviewed without the rule. Read from the
+    A rule whose paths miss a kernel lists nothing for it, so a change to the kernel is reviewed without the rule. Read from
+    the
     front matter by the same globs the rules tool reads (`*` within a directory, `**` across them).
     """
     root = ROOT if root is None else root
-    rules = {i: [stray_files.pattern(g) for g in gl] for i, gl in (_front(p) for p in sorted((root / "docs/rules").rglob("*.md")))}
-    specs = {i: [stray_files.pattern(g) for g in gl] for i, gl in (_front(p) for p in sorted((root / "docs/specs").rglob("*.md")))}
+    def table(root_dir: Path) -> dict:
+        return {i: [stray_files.pattern(g) for g in gl] for i, gl in (_front(p) for p in sorted(root_dir.rglob("*.md")))}
+
+    rules, specs = table(root / "docs/rules"), table(root / "docs/specs")
 
     def reached(table: dict, ids: list[str], rel: str) -> bool:
         return any(rx.fullmatch(rel) for i in ids for rx in table.get(i, []))
@@ -307,19 +343,23 @@ def rule_applies_to_reaches(root: Path | None = None) -> list[str]:
             continue
         rel = _rel(seam, root)
         if not reached(rules, ["interface/seam-refuses"], rel):
-            findings.append(f"{rel}:1: the seam is outside the `applies-to` of the rule interface/seam-refuses: the rules tool lists "
+            findings.append(f"{rel}:1: the seam is outside the `applies-to` of the rule interface/seam-refuses: "
+                    f"the rules tool lists "
                             f"it for no change to this seam")
         for target in (seam, *sorted(seam.parent.glob(f"{family}_kernel.cuh"))):
             if not reached(specs, kernel_specs, _rel(target, root)):
-                findings.append(f"{_rel(target, root)}:1: no `kernels/*` spec's `applies-to` reaches this file: a change to the kernel is "
+                findings.append(f"{_rel(target, root)}:1: no `kernels/*` spec's `applies-to` reaches this file: a "
+                        f"change to the kernel is "
                                 f"reviewed without its spec")
         for stamps in sorted(seam.parent.glob("*_stamps.cuh")):
             if not reached(specs, ["measurement/stamps"], _rel(stamps, root)):
-                findings.append(f"{_rel(stamps, root)}:1: the spec measurement/stamps' `applies-to` does not reach this stamp file")
+                findings.append(f"{_rel(stamps, root)}:1: the spec measurement/stamps' `applies-to` does not reach "
+                        f"this stamp file")
         arms = seam.parent / "arms.bzl"
         if arms.is_file() and re.search(r"_KEY\s*=\s*\([^)]*\"window\"", arms.read_text()):
             if not reached(specs, ["kernels/window"], _rel(arms, root)):
-                findings.append(f"{_rel(arms, root)}:1: the spec kernels/window's `applies-to` does not reach this family's window "
+                findings.append(f"{_rel(arms, root)}:1: the spec kernels/window's `applies-to` does not reach this "
+                        f"family's window "
                                 f"form parameter")
     return findings
 
@@ -333,7 +373,8 @@ RULES = {
 }
 TREE_RULES = {"applies_to_reaches": rule_applies_to_reaches}
 
-#: the failing case of each text rule and the good case beside it: `{rule: (file name, bad text, findings expected, good text)}`
+#: the failing case of each text rule and the good case beside it: `{rule: (file name, bad text, findings expected, good
+#: text)}`
 CASES = {
     "tile_carved_at_run_time": (
         "carve.cuh",
@@ -382,9 +423,13 @@ CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (224, 240, 240, 256), _ST
 #: the planted tree of `applies_to_reaches`: a kernel `k` whose seam, spec, stamps and window parameter the rules miss, and its
 #: reached twin `j`
 _TREE_BAD = {
-    "docs/rules/interface/seam-refuses.md": '---\nid: interface/seam-refuses\napplies-to:\n  - "csrc/fsla/src/**/*_api.cuh"\n---\n',
+    "docs/rules/interface/seam-refuses.md": (
+        '---\nid: interface/seam-refuses\napplies-to:\n  - "csrc/fsla/src/**/*_api.cuh"\n---\n'
+    ),
     "docs/specs/kernels/j.md": '---\nid: kernels/j\napplies-to:\n  - "csrc/fsla/src/j/**"\n---\n',
-    "docs/specs/measurement/stamps.md": '---\nid: measurement/stamps\napplies-to:\n  - "csrc/fsla/src/common/stamp_rows.cuh"\n---\n',
+    "docs/specs/measurement/stamps.md": (
+        '---\nid: measurement/stamps\napplies-to:\n  - "csrc/fsla/src/common/stamp_rows.cuh"\n---\n'
+    ),
     "docs/specs/kernels/window.md": '---\nid: kernels/window\napplies-to:\n  - "fsla/ops/window.py"\n---\n',
     "csrc/fsla/src/k/k.cu": "", "csrc/fsla/src/k/k_kernel.cuh": "", "csrc/fsla/src/k/k_stamps.cuh": "",
     "csrc/fsla/src/k/arms.bzl": 'K_KEY = ("levels", "window")\n',
@@ -414,7 +459,8 @@ def self_test() -> int:
     finally:
         dg.ARM_DECLARATIONS = real
     if len(hot) != 7:
-        bad.append(f"    host_dispatch_is_arm_switch: {len(hot)} findings on drift_host_bad.cpp, expected 7 (a file that mentions arm_switch "
+        bad.append(f"    host_dispatch_is_arm_switch: {len(hot)} findings on drift_host_bad.cpp, expected 7 (a "
+                f"file that mentions arm_switch "
                    f"is read too): {hot}")
     if cold:
         bad.append(f"    host_dispatch_is_arm_switch: fired on drift_host_ok.cpp: {cold}")
@@ -433,21 +479,29 @@ def self_test() -> int:
         hot = rule_applies_to_reaches(_plant(Path(tmp) / "bad", _TREE_BAD))
         cold = rule_applies_to_reaches(_plant(Path(tmp) / "good", _TREE_GOOD))
     if len(hot) != 5:
-        bad.append(f"    applies_to_reaches: {len(hot)} findings on its bad tree, expected 5 (seam; spec of the seam and of the kernel file; stamps; window): {hot}")
+        bad.append(
+            f"    applies_to_reaches: {len(hot)} findings on its bad tree, expected 5 "
+            f"(seam; spec of the seam and of the kernel file; stamps; window): {hot}"
+        )
     if cold:
         bad.append(f"    applies_to_reaches: fired on its good tree: {cold}")
     if bad:
         print("SELF-TEST FAILED:")
         print("\n".join(bad))
         return 1
-    print(f"gate_gaps.py --test-fixtures: PASS ({len(RULES) + len(TREE_RULES)} rules fire on their bad case and stay quiet on their good one)")
+    print(
+        f"gate_gaps.py --test-fixtures: PASS ({len(RULES) + len(TREE_RULES)} rules fire on their bad case "
+        "and stay quiet on their good one)"
+    )
     return 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--rule", action="append", choices=sorted({**RULES, **TREE_RULES}), help="run only this rule, repeatable")
-    ap.add_argument("--test-fixtures", action="store_true", help="prove each rule fires on its bad case and stays quiet on its good one")
+    ap.add_argument(
+        "--test-fixtures", action="store_true", help="prove each rule fires on its bad case and stays quiet on its good one"
+    )
     a = ap.parse_args()
     if a.test_fixtures:
         return self_test()

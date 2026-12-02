@@ -11,11 +11,12 @@ the gaps nobody declared:
 - a kernel the declaration does not name: a kernel lands declared, never silently uncovered;
 - a pointer to nothing (a deleted test, a renamed sanitizer row, a `file::test` whose test is gone);
 - an obligation left blank, a declared kernel the source no longer defines;
-- an `owed` entry whose artifact exists (a sanitizer row, a budget file, a unit or integration test file of the kernel's family): a stale
-  backlog line, which stands forever unless the gate refuses it;
-- a pointer of the test obligations of docs/rules/kernels/testing.md and memory-layout.md that is not of its kind: a `unit` test outside
-  `tests/unit`, an `integration` test outside `tests/integration`, a `layout` test whose name is no round trip, a `first_run` that
-  is not a test tier of `tests/BUILD.bazel` (whose Bazel timeout is the kill timeout of docs/rules/testing/first-run.md);
+- an `owed` entry whose artifact exists (a sanitizer row, a budget file, a unit or integration test file of the kernel's
+  family): a stale backlog line, which stands forever unless the gate refuses it;
+- a pointer of the test obligations of docs/rules/kernels/testing.md and memory-layout.md that is not of its kind: a `unit`
+  test outside `tests/unit`, an `integration` test outside `tests/integration`, a `layout` test whose name is no round trip, a
+  `first_run` that is not a test tier of `tests/BUILD.bazel` (whose Bazel timeout is the kill timeout of
+  docs/rules/testing/first-run.md);
 - an `owed` entry of an obligation that admits none (`NEVER_OWED`: the static manifest and the stamps, which a kernel lands
   with), a `stamps` pointer to a kernel the stamped variant's clock gate does not stamp (`STAMPED_KERNELS`), and one it stamps
   that the declaration does not point at.
@@ -141,21 +142,24 @@ def findings() -> list[str]:
 
 
 def tier_exists(label: str) -> bool:
-    """`//tests:<name>` names a `pytest_tier(name = "<name>"` of the tests' BUILD.bazel: a tier is a Bazel test, so it has a kill timeout."""
+    """`//tests:<name>` names a `pytest_tier(name = "<name>"` of the tests' BUILD.bazel: a tier is a Bazel test, so it has a
+    kill timeout."""
     found = re.fullmatch(r"//tests:([\w.-]+)", label)
     build = ROOT / "tests" / "BUILD.bazel"
     return bool(found) and build.is_file() and \
         re.search(rf'pytest_tier\(\s*name = "{re.escape(found.group(1))}"', build.read_text()) is not None
 
 
-#: THE TEST OBLIGATIONS' KINDS (docs/rules/kernels/testing.md, memory-layout.md, docs/rules/testing/first-run.md): the directory a pointer's
+#: THE TEST OBLIGATIONS' KINDS (docs/rules/kernels/testing.md, memory-layout.md, docs/rules/testing/first-run.md): the
+#: directory a pointer's
 #: test file lives in (and a name it must carry), so a pointer is a test of the kind it claims
 TEST_KINDS = {"unit": ("tests/unit/", ""), "integration": ("tests/integration/", ""), "layout": ("tests/", "round_trip")}
 
 
 def stale_owed(name: str, obligation: str, family: str, rows=None) -> str | None:
-    """Why an `owed` obligation is stale -- its artifact exists -- or None: a sanitizer row of the kernel's family that launches a real
-    test, its budget file, a unit or integration test file named for its family (a family `common` holds the shared kernels and has none)."""
+    """Why an `owed` obligation is stale -- its artifact exists -- or None: a sanitizer row of the kernel's family that
+    launches a real test, its budget file, a unit or integration test file named for its family (a family `common` holds the
+    shared kernels and has none)."""
     if family == "common":
         return None
     if obligation == "sanitizer":
@@ -172,8 +176,9 @@ def stale_owed(name: str, obligation: str, family: str, rows=None) -> str | None
     return None
 
 
-def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -> list[str]:
-    """The findings of one kernel's one obligation: none when it is owed (and not stale), exempt, or a pointer that resolves."""
+def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -> list[str]:  #: reserved: tests
+    """The findings of one kernel's one obligation: none when it is owed (and not stale), exempt, or a pointer that
+    resolves."""
     if value is None:
         return [f"{at}: `{name}` declares nothing for `{obligation}`"]
     if isinstance(value, dict) and "owed" in value:
@@ -189,7 +194,8 @@ def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -
     if obligation == "first_run":
         if isinstance(value, str) and tier_exists(value):
             return []
-        return [f"{at}: `{name}`'s first run points at {value!r}, which is no test tier (`//tests:<tier>`, a `pytest_tier` of tests/BUILD.bazel, "
+        return [f"{at}: `{name}`'s first run points at {value!r}, which is no test tier (`//tests:<tier>`, a `pytest_tier` of "
+                f"tests/BUILD.bazel, "
                 f"whose Bazel timeout kills a hang: docs/rules/testing/first-run.md)"]
     if obligation in TEST_KINDS:
         home, carries = TEST_KINDS[obligation]

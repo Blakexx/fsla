@@ -69,12 +69,6 @@
   },
   {
    "path": "tools/lint/drift_guards.py",
-   "message": "rule_host_dispatch_is_arm_switch(..., files=) is only ever None -- across every call in this tree, nothing moves it",
-   "line_sha256": "02e885b1db3b1cfb",
-   "count": 1
-  },
-  {
-   "path": "tools/lint/drift_guards.py",
    "message": "rule_one_admission_law(..., files=) is only ever None -- across every call in this tree, nothing moves it",
    "line_sha256": "b81e68e430058e34",
    "count": 1
