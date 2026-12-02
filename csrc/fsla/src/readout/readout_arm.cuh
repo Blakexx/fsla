@@ -66,6 +66,8 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaS
     if constexpr (in_image(kB)) {
       using Bt = ::fsla::arch::BuildTag<kB>;
       const auto kernel = detail::readout_kernel<Bt, LEVELS>;
+      //: a held call's first pass binds the rows and launches nothing: done
+      done = cudaSuccess;
       if (!stamp_rows::bind(stream, "readout_kernel", grid, detail::kThreads, detail::kStampCap))
         return;
       //: after the stream's last launch, the intra, whose grid does not wait on the carry's: the planes are whole only once both are
