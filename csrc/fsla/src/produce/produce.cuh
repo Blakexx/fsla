@@ -479,11 +479,11 @@ __device__ __forceinline__ void project(float (&d)[N / 2], int steps, uint32_t& 
 //: `max(y, 0) + log1p(e^-|y|)`, every lane of the quad holding both -- see docs/specs/kernels/producer.md
 __device__ __forceinline__ void form_gain(const Plan& p, const Share& s, int mine, float z,
                                           float (&g)[2]) {
-  z += __shfl_xor_sync(0xffffffffu, z, 2);
+  z += ops::lane_xor(z, 2);
   const float y = z + __ldg(p.gain_bias + s.w);
   const float own = fmaxf(y, 0.0f) + log1pf(__expf(-fabsf(y)));
 #pragma unroll
-  for (int j = 0; j < 2; ++j) g[j] = __shfl_sync(0xffffffffu, own, (mine & 28) + j);
+  for (int j = 0; j < 2; ++j) g[j] = ops::lane_broadcast(own, (mine & 28) + j);
 }
 
 //: THE GAIN SAVED for the backward with the lo plane, head-major, quad lane 0 its two tokens'
@@ -555,7 +555,7 @@ __device__ __forceinline__ uint32_t pack4(float a, float b, float c, float d) {
 //: docs/specs/kernels/producer.md
 __device__ __forceinline__ uint32_t line_word(uint32_t ab, int mine) {
   const int t = mine & 3, from = (mine & 28) + ((2 * t) & 3);
-  const uint32_t x = __shfl_sync(0xffffffffu, ab, from), y = __shfl_sync(0xffffffffu, ab, from + 1);
+  const uint32_t x = ops::lane_broadcast(ab, from), y = ops::lane_broadcast(ab, from + 1);
   return __byte_perm(x, y, t < 2 ? 0x5410 : 0x7632);
 }
 
@@ -608,7 +608,7 @@ __device__ __forceinline__ void format(const Plan& p, const Job& job, const Shar
 #pragma unroll
       for (int u = 0; u < 4; ++u) {
         level_bytes(token ? d[acc(j, 4 * b + u)] : 0.0f, f[u], l[u]);
-        const uint32_t bits = __ballot_sync(0xffffffffu, f[u] > kRound);
+        const uint32_t bits = ops::lane_ballot(f[u] > kRound);
         ballot[j] = ((4 * b + u) & 7) == g ? bits : ballot[j];
       }
       const uint32_t hi = line_word(pack4(f[0], f[1], f[2], f[3]), mine);
@@ -652,7 +652,7 @@ __device__ __forceinline__ void format(const Plan& p, const Job& job, const Shar
     const int v = 8 * k + g;
     count += v < V && column(v, t) < width && word < words ? __popc(half[k]) : 0u;
   }
-  count = __reduce_add_sync(0xffffffffu, count);
+  count = ops::lane_sum(count);
 #pragma unroll
   for (int k = 0; k < kSlots; ++k) {
     const int v = 8 * k + g, c = column(v, t);
@@ -758,7 +758,7 @@ __device__ __forceinline__ uint8_t density_byte(unsigned long long n, unsigned l
 
 //: THE TICKET by the CTA's thread 0 after its stores: the masked rows' counts, then the launch's ticket, the last CTA
 //: the density -- see docs/specs/kernels/producer.md
-__device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int tid) {
+__device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int tid, int ctas) {
   if (tid != 0) return;
 #pragma unroll 1
   for (int row = 0; row <= p.group; ++row)
@@ -768,7 +768,7 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
         atomicAdd(&p.counts[row * kMaxLevels + l],
                   static_cast<unsigned long long>(live[row * kMaxLevels + l]));
   __threadfence();
-  if (atomicAdd(p.ticket, 1u) != gridDim.x - 1) return;
+  if (atomicAdd(p.ticket, 1u) != static_cast<unsigned>(ctas) - 1u) return;
   __threadfence();
 #pragma unroll 1
   for (int row = 0; row <= p.group; ++row)
@@ -784,10 +784,10 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
   *p.ticket = 0u;
 }
 
-//: ONE CTA, `cta` of the grid and `tid` its thread (the entry's indices): a sequence's token tile and a write head,
+//: ONE CTA, `cta` of the grid's `ctas` and `tid` its thread (the entry's indices): a sequence's token tile and a write head,
 //: tiles fastest -- see docs/specs/kernels/producer.md
 template <class Bt, int CTAS, bool LO, class Tr>
-__device__ __forceinline__ void produce_cta(const Plan& p, int cta, int tid, Tr& tr) {
+__device__ __forceinline__ void produce_cta(const Plan& p, int cta, int ctas, int tid, Tr& tr) {
   using S = Smem<Bt, CTAS>;
   constexpr int kDepth = kStages<Bt, CTAS>;
   static_assert(kDepth >= 2, "the ring holds two stages on every card");
@@ -829,7 +829,7 @@ __device__ __forceinline__ void produce_cta(const Plan& p, int cta, int tid, Tr&
   }
   tr.phase(kSiteTicket);
   __syncthreads();
-  tickets(p, live, tid);
+  tickets(p, live, tid, ctas);
   tr.phase(kSiteExit);
 }
 

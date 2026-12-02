@@ -65,18 +65,6 @@ with_contract = rule(
     doc = "A target's files as a build under a narrowed contract (`--//:contract=<contract>`) makes them, beside the default build's: the tests' way to read a narrowed build's tools and arm list on CPU.",
 )
 
-#: THE PLUGIN PACKAGE'S OWN `__init__.py` (`fsla_cu13/__init__.py`, which extends its `__path__` over every `fsla_cu13` on the path): a
-#: variant's directory holds it too, so the variant's package is a regular package of its own and the first on `PYTHONPATH` is the
-#: one a process imports. Without it the directory is a namespace portion, which a regular `fsla_cu13` later on the path (the
-#: shipped build's, in a perf-cell row's tree: the source's `__init__.py` beside the shipped `_C.abi3.so`) outranks whatever the order
-#: -- every task of a row then ran the shipped binary (T343)
-_PACKAGE_INIT = attr.label(default = "//:fsla_cu13/__init__.py", allow_single_file = True)
-
-def _package_init(ctx):
-    out = ctx.actions.declare_file("%s/fsla_cu13/__init__.py" % ctx.label.name)
-    ctx.actions.run_shell(inputs = [ctx.file._init], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [ctx.file._init.path, out.path], mnemonic = "FslaPackageInit")
-    return out
-
 def _stamped_transition_impl(_settings, _attr):
     return {str(Label("//:stamped")): True}
 
@@ -92,7 +80,6 @@ def _stamped_library_impl(ctx):
         out = ctx.actions.declare_file("%s/fsla_cu13/%s" % (ctx.label.name, f.basename))
         ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaStamped")
         outs.append(out)
-    outs.append(_package_init(ctx))
 
     #: its STATIC MANIFESTS, the stamped build's own (its SASS gate's, docs/specs/measurement/stamps.md), which a perf-cell
     #: row stores beside the shipped build's (`//:static_manifest_stamped`)
@@ -105,7 +92,6 @@ stamped_library = rule(
     implementation = _stamped_library_impl,
     attrs = {
         "library": attr.label(mandatory = True, cfg = _stamped_transition, doc = "the library (`//:library`), built under `--//:stamped`"),
-        "_init": _PACKAGE_INIT,
     },
     doc = "THE STAMPED VARIANT beside the shipped build: the library's files as `--//:stamped` builds them, its gates' verdicts among " +
           "them, laid out as the plugin's package (`<name>/fsla_cu13/`) so a process can import it in place of the shipped one: " +
@@ -137,7 +123,6 @@ def _variant_library_impl(ctx):
         out = ctx.actions.declare_file("%s/fsla_cu13/%s" % (ctx.label.name, f.basename))
         ctx.actions.run_shell(inputs = [f], outputs = [out], command = "cp -p \"$1\" \"$2\"", arguments = [f.path, out.path], mnemonic = "FslaVariant")
         outs.append(out)
-    outs.append(_package_init(ctx))
     return [
         DefaultInfo(files = depset(outs), runfiles = ctx.runfiles(files = outs)),
         OutputGroupInfo(manifest = ctx.attr.library[0][OutputGroupInfo].manifest),
@@ -149,7 +134,6 @@ variant_library = rule(
         "library": attr.label(mandatory = True, cfg = _variant_transition, doc = "the library (`//:library`), built under the variant's switch"),
         "variant": attr.string(mandatory = True, doc = "the build variant (`VARIANT_SWITCHES`): its switch on, every other off"),
         "stamped": attr.bool(default = False, doc = "the variant built as the stamped variant too (`--//:stamped`)"),
-        "_init": _PACKAGE_INIT,
     },
     doc = "A MEASUREMENT-ONLY BUILD VARIANT beside the shipped build, laid out as the plugin's package (`<name>/fsla_cu13/`) as " +
           "`stamped_library` is: the library as the variant's switch (and `--//:stamped`, where asked) builds it, the binary of a " +

@@ -206,7 +206,18 @@ namespace {
 //: THIS UNIT'S ROWS, the running launch's
 __constant__ warpline::Entry* unit_rows;
 
-//: THIS WARP'S CURSOR over its row of the running launch, `Cap` its kernel's declared capacity
+//: THIS WARP'S CURSOR over its row of the running launch, `Cap` its kernel's declared capacity; the entry passes its
+//: `blockIdx`, `gridDim`, `blockDim` and `threadIdx`
+template <uint32_t Cap>
+__device__ __forceinline__ warpline::Cursor<Cap> warp_cursor(uint3 block, dim3 grid, dim3 block_dim,
+                                                             uint3 thread) {
+  const uint32_t cta = block.x + grid.x * (block.y + grid.y * block.z);
+  warpline::Cursor<Cap> c;
+  c.bind(unit_rows, cta * ((block_dim.x + 31) / 32) + thread.x / 32);
+  return c;
+}
+
+//: THE SAME CURSOR reading the indices itself: the carry's entry until its pass takes the indices as arguments
 template <uint32_t Cap>
 __device__ __forceinline__ warpline::Cursor<Cap> warp_cursor() {
   const uint32_t cta = blockIdx.x + gridDim.x * (blockIdx.y + gridDim.y * blockIdx.z);

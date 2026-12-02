@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "common/atoms/math.cuh"
+#include "common/atoms/warp.cuh"
 
 namespace fsla {
 namespace produce {
@@ -51,8 +52,8 @@ __host__ __device__ constexpr int column(int v, int t) { return 8 * (v >> 1) + 2
 
 //: a quad's maximum: the four lanes holding one row
 __device__ __forceinline__ float quad_max(float v) {
-  v = fmaxf(v, __shfl_xor_sync(0xffffffffu, v, 1));
-  return fmaxf(v, __shfl_xor_sync(0xffffffffu, v, 2));
+  v = fmaxf(v, ops::lane_xor(v, 1));
+  return fmaxf(v, ops::lane_xor(v, 2));
 }
 
 //: THE PADS: a row's columns from `width` on, so no threshold counts them and no exponent sums them
@@ -139,16 +140,16 @@ template <int M>
 __device__ __forceinline__ void quad_merge(float (&A)[M], int t) {
   float B[M];
 #pragma unroll
-  for (int i = 0; i < M; ++i) B[i] = __shfl_xor_sync(0xffffffffu, A[M - 1 - i], 1);
+  for (int i = 0; i < M; ++i) B[i] = ops::lane_xor(A[M - 1 - i], 1);
 #pragma unroll
   for (int i = 0; i < M; ++i) A[i] = keep((t & 1) == 0, A[i], B[i]);
   clean(A);
 #pragma unroll
-  for (int i = 0; i < M; ++i) B[i] = __shfl_xor_sync(0xffffffffu, A[M - 1 - i], 3);
+  for (int i = 0; i < M; ++i) B[i] = ops::lane_xor(A[M - 1 - i], 3);
 #pragma unroll
   for (int i = 0; i < M; ++i) A[i] = keep(t < 2, A[i], B[i]);
 #pragma unroll
-  for (int i = 0; i < M; ++i) B[i] = __shfl_xor_sync(0xffffffffu, A[i], 1);
+  for (int i = 0; i < M; ++i) B[i] = ops::lane_xor(A[i], 1);
 #pragma unroll
   for (int i = 0; i < M; ++i) A[i] = keep((t & 1) == 0, A[i], B[i]);
   clean(A);
@@ -169,15 +170,15 @@ __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
   }
   //: the lanes before this one in the quad: an inclusive scan of the lanes' totals over distances 1 and 2, less its own
   const float tp = P[M - 1];
-  const float up1p = __shfl_up_sync(0xffffffffu, tp, 1, 4);
+  const float up1p = ops::lane_up(tp, 1, 4);
   const float ip = tp + (t >= 1 ? up1p : 0.0f);
-  const float up2p = __shfl_up_sync(0xffffffffu, ip, 2, 4);
+  const float up2p = ops::lane_up(ip, 2, 4);
   const float before_p = ip + (t >= 2 ? up2p : 0.0f) - tp;
   float before_q = 0.0f;
   if constexpr (kSq) {
-    const float tq = Q[M - 1], up1q = __shfl_up_sync(0xffffffffu, tq, 1, 4);
+    const float tq = Q[M - 1], up1q = ops::lane_up(tq, 1, 4);
     const float iq = tq + (t >= 1 ? up1q : 0.0f);
-    const float up2q = __shfl_up_sync(0xffffffffu, iq, 2, 4);
+    const float up2q = ops::lane_up(iq, 2, 4);
     before_q = iq + (t >= 2 ? up2q : 0.0f) - tq;
   }
 
@@ -199,9 +200,9 @@ __device__ __forceinline__ float candidate_tau(const float (&s)[M], int t) {
   }
 #pragma unroll
   for (int d = 1; d <= 2; d <<= 1) {
-    n += __shfl_xor_sync(0xffffffffu, n, d);
-    Pk += __shfl_xor_sync(0xffffffffu, Pk, d);
-    if constexpr (kSq) Qk += __shfl_xor_sync(0xffffffffu, Qk, d);
+    n += ops::lane_xor(n, d);
+    Pk += ops::lane_xor(Pk, d);
+    if constexpr (kSq) Qk += ops::lane_xor(Qk, d);
   }
   if constexpr (kSq)
     return closed_form(n, Pk, Qk);
@@ -243,13 +244,13 @@ __device__ __forceinline__ void jump_sums(const float (&d)[2 * V], const float (
   for (int s = 1; s <= 2; s <<= 1) {
 #pragma unroll
     for (int j = 0; j < 2; ++j) {
-      r[5 * j] += __shfl_xor_sync(0xffffffffu, r[5 * j], s);
-      r[5 * j + 1] += __shfl_xor_sync(0xffffffffu, r[5 * j + 1], s);
-      if constexpr (kSq) r[5 * j + 2] += __shfl_xor_sync(0xffffffffu, r[5 * j + 2], s);
+      r[5 * j] += ops::lane_xor(r[5 * j], s);
+      r[5 * j + 1] += ops::lane_xor(r[5 * j + 1], s);
+      if constexpr (kSq) r[5 * j + 2] += ops::lane_xor(r[5 * j + 2], s);
       if constexpr (SIDE == kLeft)
-        r[5 * j + 3] = fminf(r[5 * j + 3], __shfl_xor_sync(0xffffffffu, r[5 * j + 3], s));
+        r[5 * j + 3] = fminf(r[5 * j + 3], ops::lane_xor(r[5 * j + 3], s));
       if constexpr (SIDE == kRight)
-        r[5 * j + 4] = fmaxf(r[5 * j + 4], __shfl_xor_sync(0xffffffffu, r[5 * j + 4], s));
+        r[5 * j + 4] = fmaxf(r[5 * j + 4], ops::lane_xor(r[5 * j + 4], s));
     }
   }
 }
@@ -323,7 +324,7 @@ __device__ __forceinline__ void entmax(float (&d)[2 * V], int t, float (&tau)[2]
       fixed[j] = fixed[j] | ok;
       settled = settled & fixed[j];
     }
-    if (__all_sync(0xffffffffu, settled)) break;
+    if (ops::lane_all(settled)) break;
   }
 #pragma unroll
   for (int j = 0; j < 2; ++j) scale[j] = A == kEntmax15 ? 0.25f * tau[j] * tau[j] : -tau[j];
@@ -351,8 +352,8 @@ __device__ __forceinline__ void softmax(float (&d)[2 * V], float (&scale)[2]) {
       s[v & 1] += e;
     }
     float sum = s[0] + s[1];
-    sum += __shfl_xor_sync(0xffffffffu, sum, 1);
-    sum += __shfl_xor_sync(0xffffffffu, sum, 2);
+    sum += ops::lane_xor(sum, 1);
+    sum += ops::lane_xor(sum, 2);
     scale[j] = __fdividef(1.0f, sum);
   }
 }

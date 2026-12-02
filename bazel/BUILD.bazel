@@ -77,7 +77,7 @@ filegroup(
 filegroup(
     name = "record_sources",
     srcs = [
-        "//:fsla/__init__.py",
+        "//fsla:init",
         "//csrc/fsla:sources",
         "//csrc/third_party:cutlass_tree",
         "//tools:build_record.py",

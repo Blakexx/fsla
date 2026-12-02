@@ -409,6 +409,19 @@ def test_a_decode_step_with_a_decay_is_refused_by_name_before_any_operand_is_rea
         fsla.decode_step(None, None, None, decay=decay)
 
 
+def test_every_public_name_is_given_by_the_module_that_defines_it_when_first_asked_for():
+    """`fsla/__init__.py` loads no module (the build's targets name what a module imports,
+    docs/guides/build-graph.md#python): each name in `__all__` is its `_EXPORTS` module's own, `dir` lists them all, and a name
+    outside them is an `AttributeError`."""
+    exports = fsla._EXPORTS
+    assert set(exports) == set(fsla.__all__) - {"__version__"}
+    for name, module in exports.items():
+        assert getattr(fsla, name) is getattr(importlib.import_module(module), name)
+    assert set(fsla.__all__) <= set(dir(fsla))
+    with pytest.raises(AttributeError):
+        _ = fsla.no_such_name
+
+
 # ---------------------------------------------------------------------------
 # The quarantine
 # ---------------------------------------------------------------------------

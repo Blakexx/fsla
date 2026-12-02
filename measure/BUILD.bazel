@@ -38,7 +38,7 @@ exports_files(
         "provider.py",
         "subjects.py",
     ],
-    visibility = ["//tests/unit:__pkg__"],
+    visibility = ["//tests/integration:__pkg__", "//tests/oracle:__pkg__", "//tests/unit:__pkg__"],
 )
 
 

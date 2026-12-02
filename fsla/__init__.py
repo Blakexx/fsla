@@ -47,29 +47,76 @@ and the op decides how it runs, inside the call.
 
 __version__ = "0.1.0.dev0"
 
-#: `fsla.dense_state` is the CONSTRUCTOR and nothing else. The interface and the function live
-#: in the private `fsla._state` (docs/specs/state/format.md)
-from fsla._state import FSLAState, dense_state
-from fsla.engine.decode_step import decode_step
-from fsla.interface import prefill
-from fsla.l2_grain import l2_fetch_grain, set_l2_fetch_grain
-from fsla.layer import FSLA, LayerContinuation
-from fsla.ops.naive import naive_fsla
-from fsla.routing.decay import ConstantDecay, DecaySource, LearnedDecay
-from fsla.routing.factors import RouteFactors
-from fsla.routing.masks import Masks, density_of_masks, masks_and_density
-from fsla.routing.producer import Routing
-from fsla.routing.quant import ScaledBlock
-from fsla.routing.types import (
-    EntmaxActivation,
-    LeafMassDecay,
-    SoftmaxActivation,
-    Topology,
-    entmax,
-    softmax,
-    tied,
-)
-from fsla.segmentation import SegmentPolicy, max_memory, max_tokens, segment_plan
+from typing import TYPE_CHECKING
+
+#: EACH PUBLIC NAME IS LOADED WHEN FIRST ASKED FOR (PEP 562), by the module that defines it: importing any `fsla` module runs
+#: this file, so an eager list of every name made every module a dependency of every other, and a build target could not name
+#: what a file really imports (docs/guides/build-graph.md#python). `from fsla import prefill` and `fsla.prefill` work as
+#: before; `__all__` and the type checkers' view are the eager imports under `TYPE_CHECKING`.
+#: `fsla.dense_state` is the CONSTRUCTOR and nothing else. The interface and the function live in the private `fsla._state`
+#: (docs/specs/state/format.md)
+_EXPORTS = {
+    "FSLAState": "fsla._state",
+    "dense_state": "fsla._state",
+    "decode_step": "fsla.engine.decode_step",
+    "prefill": "fsla.interface",
+    "l2_fetch_grain": "fsla.l2_grain",
+    "set_l2_fetch_grain": "fsla.l2_grain",
+    "FSLA": "fsla.layer",
+    "LayerContinuation": "fsla.layer",
+    "naive_fsla": "fsla.ops.naive",
+    "ConstantDecay": "fsla.routing.decay",
+    "DecaySource": "fsla.routing.decay",
+    "LearnedDecay": "fsla.routing.decay",
+    "RouteFactors": "fsla.routing.factors",
+    "Masks": "fsla.routing.masks",
+    "density_of_masks": "fsla.routing.masks",
+    "masks_and_density": "fsla.routing.masks",
+    "Routing": "fsla.routing.producer",
+    "ScaledBlock": "fsla.routing.quant",
+    "EntmaxActivation": "fsla.routing.types",
+    "LeafMassDecay": "fsla.routing.types",
+    "SoftmaxActivation": "fsla.routing.types",
+    "Topology": "fsla.routing.types",
+    "entmax": "fsla.routing.types",
+    "softmax": "fsla.routing.types",
+    "tied": "fsla.routing.types",
+    "SegmentPolicy": "fsla.segmentation",
+    "max_memory": "fsla.segmentation",
+    "max_tokens": "fsla.segmentation",
+    "segment_plan": "fsla.segmentation",
+}
+
+if TYPE_CHECKING:
+    from fsla._state import FSLAState, dense_state
+    from fsla.engine.decode_step import decode_step
+    from fsla.interface import prefill
+    from fsla.l2_grain import l2_fetch_grain, set_l2_fetch_grain
+    from fsla.layer import FSLA, LayerContinuation
+    from fsla.ops.naive import naive_fsla
+    from fsla.routing.decay import ConstantDecay, DecaySource, LearnedDecay
+    from fsla.routing.factors import RouteFactors
+    from fsla.routing.masks import Masks, density_of_masks, masks_and_density
+    from fsla.routing.producer import Routing
+    from fsla.routing.quant import ScaledBlock
+    from fsla.routing.types import EntmaxActivation, LeafMassDecay, SoftmaxActivation, Topology, entmax, softmax, tied
+    from fsla.segmentation import SegmentPolicy, max_memory, max_tokens, segment_plan
+
+
+def __getattr__(name: str):
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module 'fsla' has no attribute {name!r}")
+    from importlib import import_module
+
+    value = getattr(import_module(module), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted([*globals(), *_EXPORTS])
+
 
 __all__ = [
     # the ops — the prefill, the single autograd boundary (fsla/interface.py), and the decode step
