@@ -13,6 +13,8 @@ exports_files(glob([
     "*.py",
     "*.sh",
     "*.yaml",
+    #: the unit lints' baselines, which `unit_lint_test` reads (tools/lint/unit_lints.py's BASELINED_CHECKS)
+    "baselines/clang_tidy_naming_*.json",
 ]))
 
 #: the lints' Python, which the gates import
@@ -146,15 +148,33 @@ cc_library(
     srcs = ["fixtures/host_warnings_unused_param.cpp"],
 )
 
+cc_library(
+    name = "fixture_host_naming_unit",
+    srcs = ["fixtures/host_naming.cpp"],
+)
+
 unit_lint_test(
     name = "clang_tidy_device_fixtures",
     size = "small",
     expect = [
         "'unused_param' is unused \\[misc-unused-parameters\\]",
         "Value stored to 'twice' is never read \\[clang-analyzer-deadcode.DeadStores\\]",
+        "invalid case style for struct 'bad_type_name' \\[readability-identifier-naming\\]",
+        "invalid case style for global constant 'bad_constant_name' \\[readability-identifier-naming\\]",
     ],
     lint = "device",
     units = [":fixture_device_unit"],
+)
+
+unit_lint_test(
+    name = "clang_tidy_host_fixtures",
+    size = "small",
+    expect = [
+        "invalid case style for struct 'bad_type_name' \\[readability-identifier-naming,-warnings-as-errors\\]",
+        "invalid case style for global constant 'bad_constant_name' \\[readability-identifier-naming,-warnings-as-errors\\]",
+    ],
+    lint = "host",
+    units = [":fixture_host_naming_unit"],
 )
 
 unit_lint_test(
@@ -170,6 +190,7 @@ test_suite(
     tests = [
         ":ast_grep_fixtures",
         ":clang_tidy_device_fixtures",
+        ":clang_tidy_host_fixtures",
         ":constant_parameters_fixtures",
         ":device_discipline_fixtures",
         ":drift_guards_fixtures",

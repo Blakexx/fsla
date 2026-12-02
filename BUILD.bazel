@@ -488,6 +488,14 @@ tree_test(
     git = True,
 )
 
+tree_test(
+    name = "ratchet_warp_primitives",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "warp_primitives"],
+    data = [":tree"],
+    git = True,
+)
+
 checkout_test(
     name = "ratchet_baselines",
     size = "small",
@@ -557,6 +565,7 @@ test_suite(
         ":ratchet_line_length",
         ":ratchet_strong_types",
         ":ratchet_named_tiles",
+        ":ratchet_warp_primitives",
         ":ratchet_r9_enforcement",
         ":ratchet_stray_files",
         ":ratchet_vulture",

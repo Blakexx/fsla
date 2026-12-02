@@ -27,6 +27,11 @@ The lints, and the form each refuses:
   to a byte tile (`char`, `unsigned char`, `uint8_t`) that is later reinterpreted as another type (a byte tile reinterpreted
   per role), and a byte offset constant `k<Name>At` declared in a kernel's directory (a tile carved at hand offsets).
 
+- `warp_primitives`: a raw warp intrinsic (`__shfl*_sync`, `__ballot_sync`, `__any_sync`, `__all_sync`, `__uni_sync`,
+  `__match_*_sync`, `__reduce_*_sync`, `__activemask`) or a CUB warp primitive (`cub::Warp*`) anywhere but
+  `csrc/fsla/src/common/atoms/` (the 2026-12-02 ruling, docs/rules/kernels/atoms.md#warp-primitives). `__syncwarp` is a
+  barrier, not an exchange, and is not counted.
+
 Comments and string literals are text and pass. A finding is a place the rule refuses; the baseline holds the ones the
 tree carried when the lint began gating, and a kernel's conversion to the rule removes its entries in the same commit
 (`bazel run //tools/lint:ratchet -- <lint> --shrink`). Docs: docs/guides/tools/lint.md#device-discipline.
@@ -172,6 +177,16 @@ def strong_types(rel: str, code: str) -> list[tuple[int, str]]:
     return out
 
 
+def warp_primitives(rel: str, code: str) -> list[tuple[int, str]]:
+    if rel.startswith(ATOMS):
+        return []
+    pattern = (r"\b(__shfl(?:_up|_down|_xor)?_sync|__ballot_sync|__any_sync|__all_sync|__uni_sync|__match_(?:any|all)_sync"
+               r"|__reduce_(?:add|min|max|and|or|xor)_sync|__activemask|cub\s*::\s*Warp\w+)\b")
+    return [(line_of(code, m.start()), f"`{m.group(1)}` is a warp primitive outside common/atoms: reach it through an atom "
+                                       "(docs/rules/kernels/atoms.md#warp-primitives)")
+            for m in re.finditer(pattern, code)]
+
+
 _BYTE = r"(?:(?:std::)?u?int8_t|(?:unsigned |signed )?char|(?:std::)?byte)"
 
 
@@ -204,6 +219,7 @@ LINTS: dict[str, Callable[[str, str], list[tuple[int, str]]]] = {
     "launch_bounds": launch_bounds,
     "strong_types": strong_types,
     "named_tiles": named_tiles,
+    "warp_primitives": warp_primitives,
 }
 
 
@@ -238,6 +254,8 @@ def self_test() -> int:
         "launch_bounds": [("csrc/fsla/src/carry/planted.cu", "launch_bounds.cu", [9])],
         "strong_types": [("csrc/fsla/src/common/atoms/planted.cuh", "strong_types.cuh", [4, 7, 9]),
                          ("csrc/fsla/src/carry/planted.cuh", "strong_types.cuh", [4])],
+        "warp_primitives": [("csrc/fsla/src/carry/planted.cuh", "warp_primitives.cuh", [6, 7, 9, 10]),
+                            (ATOMS + "planted.cuh", "warp_primitives.cuh", [])],
         "named_tiles": [("csrc/fsla/src/carry/planted.cuh", "named_tiles.cuh", [6, 7, 10, 14]),
                         ("csrc/fsla/src/common/plan/planted.h", "named_tiles.cuh", [10, 14])],
     }.items():

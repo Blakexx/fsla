@@ -129,14 +129,20 @@
   },
   {
    "path": "csrc/fsla/src/decode/decode_kernel.cuh",
-   "message": "the tile `Ring` is reinterpreted where it is taken: a tile has one element type for one role (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "3901cb66f6bfdc7c",
+   "message": "`kEntriesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "6467fc2fcdd9c17d",
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/entmax/factor.cu",
-   "message": "the byte tile `ForwardSlots` is reinterpreted per role through `smem`: name a tile for each role (docs/rules/kernels/facts-in-template.md)",
-   "line_sha256": "7161e6104c872a98",
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`kKindAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9c4891b0e01c658b",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "the tile `Ring` is reinterpreted where it is taken: a tile has one element type for one role (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "3901cb66f6bfdc7c",
    "count": 1
   }
  ]

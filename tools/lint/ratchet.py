@@ -65,6 +65,7 @@ LINTS = {
     "launch_bounds": [sys.executable, "tools/lint/device_discipline.py", "launch_bounds"],
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
     "named_tiles": [sys.executable, "tools/lint/device_discipline.py", "named_tiles"],
+    "warp_primitives": [sys.executable, "tools/lint/device_discipline.py", "warp_primitives"],
     "stray_files": [sys.executable, "tools/lint/stray_files.py"],
     "line_length": [sys.executable, "tools/lint/line_length.py"],
 }
@@ -284,7 +285,8 @@ def main() -> int:
                            "and record the rename in the baseline")
     a = ap.parse_args()
     if a.grown:
-        return baselines_grown(sorted(LINTS) if a.lint is None else [a.lint])
+        #: every baseline file, the unit lints' (`clang_tidy_naming_<profile>.json`, unit_lints.py) among them
+        return baselines_grown(sorted({*LINTS, *(p.stem for p in BASELINES.glob("*.json"))}) if a.lint is None else [a.lint])
     if a.lint is None:
         ap.error("name a lint, or pass --grown")
     path = BASELINES / f"{a.lint}.json"

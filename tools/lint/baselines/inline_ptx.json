@@ -2,30 +2,6 @@
  "lint": "inline_ptx",
  "findings": [
   {
-   "path": "csrc/fsla/src/common/plan/carry_work.h",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "24d1afba35aa8741",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/carry_work.h",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "2bafd12a8c2f48b7",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/carry_work.h",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "57d7e86acfe7e07b",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/carry_work.h",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "fd1833ae2644d4ef",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/common/sm_clock.cu",
    "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
    "line_sha256": "4a2b6057f8db3f47",
@@ -36,18 +12,6 @@
    "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
    "line_sha256": "b49eff6b712e8494",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/produce/solve.cuh",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "03e23fb2293b99ee",
-   "count": 2
-  },
-  {
-   "path": "csrc/fsla/src/produce/solve.cuh",
-   "message": "inline PTX outside common/atoms: write it once as an atom and call the atom (docs/rules/style/cuda.md)",
-   "line_sha256": "14e0bf03f6d40f1d",
-   "count": 2
   }
  ]
 }
