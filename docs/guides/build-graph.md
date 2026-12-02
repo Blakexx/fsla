@@ -201,7 +201,7 @@ among them: it is a report, on demand ([below](#census)).
   library's (`warpline merge-manifests`, a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)),
   whose text is the whole library's; THE CLOCK GATE (`bazel/clock_gate.py`'s `--unit`, then `--merge`); and closed-world rule 2, a PTX image
   refused in any unit ([`internals/tools/sass_gate.md`](ptxas-signatures.md)).
-- THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`): the built arm table against the declared arms, and the coverage sweep -- the binary asked
+- THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`), ONE FAMILY AT A TIME (the families in parallel, their verdicts one cheap merge): the family's built arm table against its declared arms, and the coverage sweep -- the binary asked
   what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
   binary's on any machine. It runs on the environment's launcher, a tool of the action (its runfiles staged beside it, in
   the sandbox or on an executor), the environment's key an input.
