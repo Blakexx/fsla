@@ -28,8 +28,8 @@ card's rows at N 8, 16 and 32 hold that point alone, and the carve's tile rule s
 THE OPEN GAPS a profiled run reads (docs/guides/floors.md#the-counters): warpline's counters do not hold a Hopper warpgroup
 MMA's B reads from shared memory; the range words' loads are plain loads priced in the L2's bytes (the card's `ld.global.cg`
 port cost is no load the carry issues); the reduce drain's bytes are counted with the `l2` counter's, a copy's landing at the
-port counts nothing of its own; the output's lines are not declared as HBM writes (the carve declares none); a call of fewer CTAs than the card's
-SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor)."""
+port counts nothing of its own; the output's lines are not declared as HBM writes (the carve declares none); a call of fewer
+CTAs than the card's SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor)."""
 from __future__ import annotations
 
 import json

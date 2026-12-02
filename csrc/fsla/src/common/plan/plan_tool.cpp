@@ -270,14 +270,14 @@ std::string work_json(const fsla::plan::CarryWork& w) {
       "\"issue\": %.17g, \"supply_issue\": %.17g, \"l2_bytes\": %.17g, \"add_v2_bytes\": %.17g, "
       "\"add_f32_bytes\": %.17g, "
       "\"lists\": %.17g, \"list_tokens\": %.17g}}",
-      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.cost[5], w.cost[6], n.steps, n.b_bytes,
-      n.staged_reads, n.cg_bytes, n.ca_bytes, n.slot_bytes, n.image_bytes, n.range_lines, n.issue,
-      n.supply_issue, n.l2_bytes, n.add_v2_bytes, n.add_f32_bytes, n.lists, n.list_tokens);
+      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.cost[5], w.cost[6], n.steps,
+      n.b_bytes, n.staged_reads, n.cg_bytes, n.ca_bytes, n.slot_bytes, n.image_bytes, n.range_lines,
+      n.issue, n.supply_issue, n.l2_bytes, n.add_v2_bytes, n.add_f32_bytes, n.lists, n.list_tokens);
   return text;
 }
 
-constexpr const char* kCarryStreamNames[] = {"tensor", "shared_read", "shared_write", "issue",
-                                             "l2_shared", "reduce",    "port",         "hbm"};
+constexpr const char* kCarryStreamNames[] = {"tensor",    "shared_read", "shared_write", "issue",
+                                             "l2_shared", "reduce",      "port",         "hbm"};
 
 //: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]]`): the
 //: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON; with
@@ -433,10 +433,10 @@ void print_carry_carve(const std::string& text) {
       rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
       static_cast<long long>(fl.windows),
       carry_hbm_read_bytes(c, static_cast<int>(part[3][4]), part[3][5]), carry_l2_footprint(c),
-      carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz, r.window, boxes, codes, static_cast<long long>(entries),
-      static_cast<long long>(keys), static_cast<long long>(sums), static_cast<long long>(chunks),
-      static_cast<long long>(most_chunks), static_cast<long long>(grows), most_grows, most_nodes,
-      agree ? "true" : "false");
+      carry_reduce_spread(c) ? "spread" : "own", r.sms, r.clock_ghz, r.window, boxes, codes,
+      static_cast<long long>(entries), static_cast<long long>(keys), static_cast<long long>(sums),
+      static_cast<long long>(chunks), static_cast<long long>(most_chunks),
+      static_cast<long long>(grows), most_grows, most_nodes, agree ? "true" : "false");
 }
 
 }  // namespace

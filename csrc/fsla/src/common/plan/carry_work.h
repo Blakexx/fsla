@@ -93,14 +93,14 @@ enum CarryStream : int {
 
 //: the carve's stream warpline's stream is, -1 where the carve has none (HBM: a call's, not a CTA's; the L2 an SM reads alone: no part of the carry reads it)
 FSLA_CARRY_FN constexpr int carry_stream_of(int stream) {
-  return stream == pricing::kTensor          ? kCarryTensor
-         : stream == pricing::kSharedRead    ? kCarrySharedRead
-         : stream == pricing::kSharedWrite   ? kCarrySharedWrite
-         : stream == pricing::kIssue         ? kCarryIssue
-         : stream == pricing::kL2Shared      ? kCarryL2Shared
-         : stream == pricing::kGlobalReduce  ? kCarryReduce
-         : stream == pricing::kSharedPort    ? kCarryPort
-                                             : -1;
+  return stream == pricing::kTensor         ? kCarryTensor
+         : stream == pricing::kSharedRead   ? kCarrySharedRead
+         : stream == pricing::kSharedWrite  ? kCarrySharedWrite
+         : stream == pricing::kIssue        ? kCarryIssue
+         : stream == pricing::kL2Shared     ? kCarryL2Shared
+         : stream == pricing::kGlobalReduce ? kCarryReduce
+         : stream == pricing::kSharedPort   ? kCarryPort
+                                            : -1;
 }
 
 //: WHAT ONE UNIT OF A USAGE COSTS on each stream, in cycles an SM: warpline's `price` of the usage of amount 1, its rows' cycles folded onto the carve's streams
@@ -144,9 +144,11 @@ struct CarryUnits {
 FSLA_CARRY_FN constexpr CarryUnits carry_units() {
   using pricing::Usage;
   const pricing::Card k = card::facts.view();
+
   const char* const shape[kCarryStepWidths] = {"m64n8k16", "m64n16k16", "m64n32k16", "m64n64k16"};
   CarryUnits u{};
   u.ok = true;
+
   for (int i = 0; i < kCarryStepWidths; ++i) {
     u.step[i] = carry_unit(Usage{pricing::kUseTensor, shape[i], "bf16.f32", nullptr, 0, {1, 1}, 1});
     u.ok = u.ok && u.step[i].ok;
@@ -166,14 +168,17 @@ FSLA_CARRY_FN constexpr CarryUnits carry_units() {
   u.shared_read = carry_unit(any(pricing::kUseSharedRead, 0));
   u.shared_write = carry_unit(any(pricing::kUseSharedWrite, 0));
   u.issue = carry_unit(any(pricing::kUseIssue, 0));
+
   const char* const rows[2] = {"own", "spread"};
   for (int i = 0; i < 2; ++i) {
-    u.reduce_v2[i] = carry_unit(any(pricing::kUseGlobalReduce, 0, "red.global.add.v2.f32", rows[i]));
+    u.reduce_v2[i] =
+        carry_unit(any(pricing::kUseGlobalReduce, 0, "red.global.add.v2.f32", rows[i]));
     u.reduce_f32[i] = carry_unit(any(pricing::kUseGlobalReduce, 0, "red.global.add.f32", rows[i]));
     u.ok = u.ok && u.reduce_v2[i].ok && u.reduce_f32[i].ok;
   }
   u.port_cg = carry_unit(any(pricing::kUseSharedPort, 0, "cp.async.cg"));
   u.port_ca = carry_unit(any(pricing::kUseSharedPort, 0, "cp.async.ca"));
+
   u.l2_shared[0] = carry_unit(any(pricing::kUseL2Shared, 0));
   u.ok = u.ok && u.l2_shared[0].ok;
   int found = 0;
@@ -270,10 +275,9 @@ FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
 //: A PART'S QUANTITIES a (CTA, window), a side's or the image's: what the design moves through each memory level and issues, the usage warpline prices
 //: (`carry_priced`) and the floor gate declares (docs/specs/kernels/work-function.md). `steps` warpgroup steps of N the channel share; the shared bytes
 //: the steps' B reads (`b_bytes`), the staged rows' reads in wavefronts (`staged_reads`), the supply's plain stores (`slot_bytes`) and the image's stores
-//: (`image_bytes`); the bytes the cg and ca copies land at the shared port (`cg_bytes`, `ca_bytes`); the range words' 128-byte lines (`range_lines`); the
-//: consumers' and the supply's warp instructions beside the steps (`issue`, `supply_issue`); the bytes read from the L2 a head's CTAs share (`l2_bytes`); the
-//: output's fp32 reductions into global memory: a reader's channels by `red.global.add.v2.f32` (`add_v2_bytes`) and its den by `red.global.add.f32`
-//: (`add_f32_bytes`), the payload's bytes (the L2's counter counts a den's sector, 4 to 32 bytes a reader as the live tokens' dens sit); the lists and their tokens
+//: (`image_bytes`); the bytes the cg and ca copies land at the shared port (`cg_bytes`, `ca_bytes`); the range words' lines (`range_lines`); the warp instructions
+//: beside the steps (`issue`, `supply_issue`); the L2 bytes a head's CTAs share (`l2_bytes`); the output's payload bytes reduced by `red.global.add.v2.f32`
+//: (`add_v2_bytes`: a reader's channels) and `red.global.add.f32` (`add_f32_bytes`: its den); the lists and their tokens
 struct CarryCounts {
   double steps, b_bytes, staged_reads, cg_bytes, ca_bytes, slot_bytes, image_bytes, range_lines;
   double issue, supply_issue, l2_bytes, add_v2_bytes, add_f32_bytes, lists, list_tokens;
@@ -596,10 +600,9 @@ FSLA_CARRY_FN inline CarryWork carry_priced(const CarryCell& c, const CarryCount
     const double v2 = spread ? u.reduce_v2[1].cycles[s] : u.reduce_v2[0].cycles[s];
     const double f32 = spread ? u.reduce_f32[1].cycles[s] : u.reduce_f32[0].cycles[s];
     w.cost[s] = mma * carry_step_unit(u, c, s) + read * u.shared_read.cycles[s]
-                + write * u.shared_write.cycles[s] + issue * u.issue.cycles[s]
-                + n.add_v2_bytes * v2 + n.add_f32_bytes * f32
-                + n.cg_bytes * u.port_cg.cycles[s] + n.ca_bytes * u.port_ca.cycles[s]
-                + n.l2_bytes * carry_l2_unit(u, c, s);
+                + write * u.shared_write.cycles[s] + issue * u.issue.cycles[s] + n.add_v2_bytes * v2
+                + n.add_f32_bytes * f32 + n.cg_bytes * u.port_cg.cycles[s]
+                + n.ca_bytes * u.port_ca.cycles[s] + n.l2_bytes * carry_l2_unit(u, c, s);
   }
   return w;
 }
@@ -919,7 +922,7 @@ struct CarryDirect {
 //: THE TABLE: an entry a side's code, one row a stream -- the tile's work at its key's share and binomial, written once -- laid out a row at a time over every
 //: item (both sides' codes, the fold's first), so the items a warp stores at once are consecutive doubles. The share is no row (a key's share is the item's own,
 //: and a tile's is its levels' factors multiplied, `carry_p_tile`) and the binomial of a key without a sum is its side's one value (`carry_e_ceil_whole`):
-//: the entry is the seven streams alone (it was seven doubles before the carve counted usage, eight after T267) -- see docs/specs/kernels/carry-carve.md
+//: the entry is the seven streams alone -- see docs/specs/kernels/carry-carve.md
 inline constexpr int kCarryEntry = kCarryStreams;
 
 FSLA_CARRY_FN inline int carry_table_at(int codes, int side, int code, int row) {

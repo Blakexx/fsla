@@ -335,8 +335,7 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     //: a key with a sum has its binomial at its slot, a whole key its side's one value
     const int slot = s.key_slot[SIDE * z.codes + it.key];
     const double joined = s.key_e[slot >= 0 ? slot : 0];
-    const double whole =
-        carry_e_ceil_whole(carry_side_n(cell, hw, SIDE), carry_side_k_bits(SIDE));
+    const double whole = carry_e_ceil_whole(carry_side_n(cell, hw, SIDE), carry_side_k_bits(SIDE));
     const double E = slot >= 0 ? joined : whole;
     const CarryWork w = SIDE == kCarryFold ? carry_fold_at(cell, hw, form, it.t, P, E)
                                            : carry_read_at(cell, hw, it.t, P, E);
