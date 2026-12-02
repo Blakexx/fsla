@@ -29,6 +29,11 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   `stamps.mark(warpline::id(warpline::kLaunchBegin, 0))`, its regions' `stamps.stamp(warpline::id(kind, site))`, and at its exit
   `stamps.mark(kLaunchEnd)` then `stamps.close()` (the count and capacity at the row's head). A warp that never closes its row
   stamped nothing;
+- a kernel at its register budget PARKS the cursor (`stamps.park(&slot[warp])`, `stamps.resume(&slot[warp])`, the whole warp converged): the 16-byte
+  `Cursor<kStampCap>::Parked` is the caller's, a named tile of the kernel's shared-memory layout under `FSLA_STAMPED` only (the shipped layout
+  has none). The producer's math warps hold the cursor in their slot between their stamps (each stamp is the cursor back, the stamp, the
+  cursor to its slot again), so the solve holds none of it in registers: the stamped LO kernel has no spill and no stack frame, as the
+  shipped one;
 - at the launch's host site, before it on its stream: `stamp_rows::bind(stream, "kernel_name", grid, threads, kStampCap)` takes the
   launch's rows from the bound buffer (refused with no buffer, or a full one) and points the unit's row base at them;
 - a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with
@@ -37,8 +42,13 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A kernel's regions are named for the record by the `declare` hook of
   `stamp_rows::write_record` (warpline's `rec.name`, `barrier`, `operation`): a kernel that stamps its edges alone declares none.
   Its `role` hook names a warp's role from its CTA and its warp, the record's `roles/<role>` its phases are under, so a kernel
-  of several roles meets its work function's `role/phase` keys (the producer's by warp, the planning launch's `search` and
+  of several roles meets its work function's `role/phase` keys (the producer's and the carry's by warp, the planning launch's `search` and
   `writers` by CTA: each kernel's sites, names and roles in its `<kernel>_stamps.cuh`); a kernel of one role is `warp`.
+
+A kernel at its register cap keeps its cursor out of the peak: `cursor.park(slot)` before a role's body and `cursor.resume(slot)` after it
+(warpline's, its stamping guide's park and resume; the slot a warp's own 16 bytes in shared memory the stamped variant alone carries, in a tile's
+slack so its tiles and rings are the shipped build's). The carry stamps each warp's role phase (`fold`, `read`, `supply`, after the plan is read) and
+parks the cursor across the role's body: its sites, names and roles in `csrc/fsla/src/carry/carry_stamps.cuh`.
 
 ## Why
 

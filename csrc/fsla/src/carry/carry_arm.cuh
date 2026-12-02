@@ -11,6 +11,7 @@
 #include "carry/carry_form.cuh"
 #include "carry/carry_kernel.cuh"
 #include "carry/carry_launch.cuh"
+#include "carry/carry_stamps.cuh"
 #include "common/select.cuh"
 #include "common/stamp_rows.cuh"
 
@@ -18,9 +19,16 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
-//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4;
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries each) and the one
+//: phase stamp a warp makes; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + 1;
+
+//: A WARP'S STAMPS: warpline's cursor over its row in the stamped variant, a cursor that stamps nothing in the shipped build (carry_kernel.cuh's)
+#if FSLA_STAMPED
+using Stamps = warpline::Cursor<kStampCap>;
+#else
+using Stamps = Unstamped;
+#endif
 
 //: THE CARRY at form `(LEVELS, SHARE, WINDOW, STATE)`: its indices read here, the launch's edges (the stamped variant's) around the CTA -- see
 //: docs/specs/kernels/carry.md
@@ -30,10 +38,12 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
   const ce::Who who{static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
                     static_cast<int>(blockIdx.y), static_cast<int>(blockIdx.z)};
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  Stamps stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#else
+  Stamps stamps;
 #endif
-  carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>>(a, who);
+  carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>>(a, who, stamps);
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
   stamps.close();

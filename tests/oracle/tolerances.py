@@ -192,10 +192,30 @@ PRODUCE_LO_LEVELS = Rule(
 #: The gain plane, the exact softplus of the gain's logit, within 1e-3 over a 1e-6 floor.
 PRODUCE_GAIN = Rule("produce gain", clauses=(Clause(atol=1e-6, rtol=1e-3),))
 
+#: THE INTRA'S PLANES (tests/oracle/test_intra_vs_oracle.py), each against the fp64 within-window term on the bundle's
+#: own dequantized operands, DERIVED, not measured: a pair's weight is its levels' exact integer products multiplied in
+#: fp32 with the writer's factor (at most seven fp32 roundings at four levels, under 2^-21 of it), rounded once to bf16
+#: (`U_BF16` of it), times a raw bf16 value exactly, summed in fp32 over at most a window's 1,024 writers (under 2^-14
+#: of the sum of the terms' sizes); every term is a nonnegative weight times a value, so a slot is off by at most `(2^-8
+#: + 2^-14 + 2^-21)` of its operand magnitude `sum_s P(t, s) |v(s)|` (the cell's ``magnitudes``, the same term on the
+#: values' magnitudes; the den's are its own sums), held at `2^-7` of it. The device run's margins (`--oracle-margins`,
+#: read with `fixtures.frontier_rtols`) are owed and tighten it.
+INTRA_MAGNITUDE = 2.0 ** -7
+
+
+def _derive_intra(reference, cell):
+    """The intra's derived class: `INTRA_MAGNITUDE` of each slot's operand magnitude, the cell's ``magnitudes``."""
+    assert cell.magnitudes is not None, "the intra's rule reads the operand magnitudes from its cell"
+    return (Clause(atol=INTRA_MAGNITUDE * cell.magnitudes.double()),)
+
+
+INTRA_NUM = Rule("intra num", clauses=(), derive=_derive_intra)
+INTRA_DEN = Rule("intra den", clauses=(), derive=_derive_intra)
+
 #: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
 RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
          ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE, PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS,
-         PRODUCE_GAIN)
+         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

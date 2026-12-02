@@ -12,17 +12,20 @@ load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
 load("//bazel:floor.bzl", "CARD", "kernel_floor")
 load("//bazel:perf_run.bzl", "perf_run")
+load("@fsla_env//:flags.bzl", "VENV")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()
 
 #: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
 #: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`),
-#: and the planning launch's reads its budget's lines (tools/budgets/carry_plan.json)
+#: the planning launch's reads its budget's lines (tools/budgets/carry_plan.json) and the producer's its solve's passes on its floor's
+#: cell (`produce_passes`)
 py_library(
     name = "works",
     srcs = glob(["*_work.py"]),
     data = [
+        ":produce_passes",
         "//csrc/fsla:plan_tool",
         "//tools:budgets/carry_plan.json",
     ],
@@ -63,6 +66,20 @@ kernel_floor(
     rates = H100,
     row = "decode_step",
     tags = ["manual"],
+)
+
+#: THE PRODUCER'S SOLVE PASSES on its floor's cell: the host's model of its solve (produce_solve.py) on the cell's logits, on the
+#: environment's interpreter (numpy, torch), which the work function reads beside itself in the floor's action (no numpy there)
+genrule(
+    name = "produce_passes",
+    srcs = [
+        ":produce_cell",
+        "produce_solve.py",
+        "produce_work.py",
+    ],
+    outs = ["produce.passes.json"],
+    cmd = "$(execpath %s) $(execpath produce_solve.py) --cell $(execpath :produce_cell) --out $@" % VENV,
+    tools = [VENV],
 )
 
 #: the producer on its design cell, its one launch a call from the producer's row
@@ -121,6 +138,14 @@ perf_run(
     name = "produce",
     arm = "produce",
     cell = "layer-alt-entmax1.5-256x256-T65536-h4",
+)
+
+#: - the intra on the same cell, warpline's standard counters: the card holds no row of its integer step yet (intra_work.py)
+perf_run(
+    name = "intra",
+    arm = "intra",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
 )
 
 #: - the carry's planning launch on the same cell, its metrics those its floor expects

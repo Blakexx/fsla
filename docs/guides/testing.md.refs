@@ -30,6 +30,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/stored_vjp.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_carry_vs_oracle.py"}
+{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_intra_vs_oracle.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_oracle_grouped.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/test_prefill_vs_oracle.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/tolerances.py"}
@@ -37,6 +38,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_family.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_arm_switch.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_bench_provider.py"}
+{"pinned_at": "571f736565c4", "reviewed": true, "sha256": "", "target": "tests/unit/test_carry_components_device.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_central_cells.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_closed_world_arch_gate.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_decode_scratch.py"}

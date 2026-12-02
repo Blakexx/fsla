@@ -180,6 +180,13 @@ struct FoldFacts {
   std::uint32_t row_leaf[kStepM];
 };
 
+//: the stamped variant's slot of a parked cursor, 16 bytes (warpline's `Cursor::Parked`; carry_kernel.cuh holds the size)
+struct alignas(16) StampSlot {
+  std::uint32_t words[4];
+};
+
+constexpr int kCtaWarps = ce::kThreads / 32;
+
 //: THE SUPPLY'S TABLES and THE FOLDS' FACTS: a word block and a level table a ring, a fold's facts each, in whole 1,024 bytes so the ring
 //: after them keeps its boundary
 template <class F>
@@ -187,7 +194,17 @@ struct Tables {
   alignas(kAlign) std::uint8_t words[kRings][kWordBlock];
   alignas(16) std::uint8_t levels[kRings][kLevels][kLevelCopyBytes];
   alignas(16) FoldFacts<F> facts[kFolds];
+#if FSLA_STAMPED
+  //: the stamped variant's: a slot a warp for its parked cursor, in the tile's slack
+  alignas(16) StampSlot stamp_slots[kCtaWarps];
+#endif
 };
+
+#if FSLA_STAMPED
+template <class F>
+inline constexpr bool kStampSlotsFit =
+    sizeof(Tables<F>) == (offsetof(Tables<F>, stamp_slots) + kAlign - 1) / kAlign * kAlign;
+#endif
 
 struct Ring;
 

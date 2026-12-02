@@ -126,7 +126,7 @@ demonstrate its claimed regime fails rather than passes vacuously. The oracle ti
 along the sequence grows as `sqrt(T)`, so a short fixture under-charges it, and the multi-window cells carry it.
 
 <a id="whole-call-gates"></a>
-THE WHOLE-CALL GATES run on those cells: a test that needs a kernel the library does not carry carries `@pytest.mark.requires_kernel("carry")` (or `"intra"`, `"prefill"`) and `tests/conftest.py` makes it a STRICT XFAIL on `fsla.ops._ext.KernelNotBuilt`, the reason naming the kernel. It always runs: the refusal is the expected failure (reported xfailed, counted by kernel in the run's `owed (carry: a, ...)` summary line, never a pass); a pass is a strict XPASS, a failure, so the markers come off in the commit that builds the kernel; any other exception, a refusal naming another kernel included, is a failure. The carry's inter numerator against the fp64 inter term in the recurrence's units (`tests/oracle/test_carry_vs_oracle.py`, its drawn-cell supplement `test_carry_hypothesis_cells.py`), the op's readout and handed-back state against `naive_fsla` (`tests/oracle/test_prefill_vs_oracle.py`) are owed this way. Operands for a kernel under test come from the reference producer (`tests/conftest.py`'s `reference_produce`, the torch composition), never the producer kernel. THE TOLERANCES OF THOSE KERNELS ARE OWED (`tests/oracle/tolerances.py`'s `Owed`: `CARRY_NUM`, `CARRY_DEN`, `PREFILL_READOUT`, `PREFILL_STATE`) by each kernel's own measurement on the hardware it lands on, and none is stated before; grading against one refuses by name (`fsla.ops._ext.KernelNotBuilt`). The carry's verdict per cell against the fp64 inter term (a `diff_verdict` in `measure/BUILD.bazel`) is declared once its clauses are measured and not before.
+THE WHOLE-CALL GATES run on those cells: a test that needs a kernel the library does not carry carries `@pytest.mark.requires_kernel("carry")` (or `"intra"`, `"prefill"`) and `tests/conftest.py` makes it a STRICT XFAIL on `fsla.ops._ext.KernelNotBuilt`, the reason naming the kernel. It always runs: the refusal is the expected failure (reported xfailed, counted by kernel in the run's `owed (carry: a, ...)` summary line, never a pass); a pass is a strict XPASS, a failure, so the markers come off in the commit that builds the kernel; any other exception, a refusal naming another kernel included, is a failure. The carry's inter numerator against the fp64 inter term in the recurrence's units (`tests/oracle/test_carry_vs_oracle.py`, its drawn-cell supplement `test_carry_hypothesis_cells.py`), the op's readout and handed-back state against `naive_fsla` (`tests/oracle/test_prefill_vs_oracle.py`) are owed this way. Operands for a kernel under test come from the reference producer (`tests/conftest.py`'s `reference_produce`, the torch composition), never the producer kernel. THE TOLERANCES OF THOSE KERNELS ARE OWED (`tests/oracle/tolerances.py`'s `Owed`: `CARRY_NUM`, `CARRY_DEN`, `PREFILL_READOUT`, `PREFILL_STATE`; the intra's `INTRA_NUM` and `INTRA_DEN` are derived, `tests/oracle/test_intra_vs_oracle.py`) by each kernel's own measurement on the hardware it lands on, and none is stated before; grading against one refuses by name (`fsla.ops._ext.KernelNotBuilt`). The carry's verdict per cell against the fp64 inter term (a `diff_verdict` in `measure/BUILD.bazel`) is declared once its clauses are measured and not before.
 
 Decode is its own family (its oracle family test went with the lattice and returns with the walk): the prefill-to-decode hand-off, a 32-step horizon with
 checkpoints ALONG it (a per-step check cannot see cross-call compounding), and frozen density declarations proven
@@ -224,7 +224,8 @@ a later caller; the test checks that every header has its unit. It needs no devi
 
 <a id="probes"></a>**The probes the unit tests read are the graph's** (`tests/BUILD.bazel`): the SASS gate's and the life-range report's
 probes (`sass_gate_probe`, `life_ranges_probe`), the structure switch's toy (`structure_switch_probe`, run on the device
-the build names) and the host arm switch's probe over a synthetic selection header (`arm_switch_probe_built`,
+the build names), the carry's components launched alone (`carry_components_probe`: the supply's listing, the fold's expansion
+and the image's place, each against a host model, `tests/unit/test_carry_components_device.py`) and the host arm switch's probe over a synthetic selection header (`arm_switch_probe_built`,
 `arm_switch_probe_empty`) are compiled by the graph and handed to the tiers as data; a unit test runs no compiler.
 
 ## The documentation gates
@@ -321,7 +322,7 @@ Performance work has its own document — [`measurement.md`](measurement.md) —
 subject of review as the kernel. The timing system's and the store's own non-vacuity tests live with them, in
 fsla-devtools; this repository's is `tests/unit/test_bench_provider.py`, which plants an
 iteration build of a declared arm family and another library's data, and requires each refusal by name, and
-requires that the `prefill` arm, whose intra is not built, is offered on no cell.
+requires that the `prefill` arm, whose composition is not built, is offered on no cell.
 The body hash's tests (`tests/unit/test_sass_bodies.py`) are the same discipline on the codegen side ([`ratification.md`](census.md#the-readers-fail-where-they-must)).
 
 ### Triaging a suspected stream-ordering bug

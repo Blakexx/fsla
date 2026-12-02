@@ -33,6 +33,11 @@ named tile holds of what the CTA's budget leaves after the image and the tables,
 ([pipelines](../../rules/kernels/pipelines.md#depth)). <a id="self-pipelined"></a>THE TWO FOLD WARPGROUPS DO NOT TAKE TURNS on the
 tensor pipe: each warp pipelines itself, its next operands preloaded while its steps run.
 
+<a id="budget"></a>THE BUDGET is `tools/budgets/carry.json`: each component's SASS instructions in each arm's kernel by warpline's classes, read from
+the shipped build, and who runs each line how often. THE STAMPS (docs/specs/measurement/stamps.md): in the stamped variant each warp stamps its
+role's phase (`fold`, `read`, `supply`) after the plan is read and parks its cursor in the tables' slack across the role's body, so the cursor holds
+no register at the folds' 184.
+
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
 groups (a wait_group of N above 0) so the next work overlaps the steps in flight; L2 cache policies on the copies (a
 read-once stream evict-first, a reused table kept); programmatic dependent launch across a call's chain of kernels.

@@ -51,10 +51,13 @@ CARRY_DECLARATIONS = [
     arm_declaration("step_branches", 86, _STEPS, where = {"levels": [1, 2]}, arch = "sm_90a"),
     arm_declaration("step_branches", 90, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
     arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
-] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (232, 248, 200, 232), _STATE + "; " + _SPILL, 1) + \
+] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (160, 136, 128, 192), _STATE + "; " + _SPILL, 1) + \
     _by_depth("expansion_wide_integer", (6, 5, 11, 7), _STATE_WIDE, 1)
 
-#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks change
-#: the compiler's code -- the stateful forms' stack and 64-bit multiplies differ (measured)
-CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (224, 240, 232, 208), _STATE + _MARKS, 1) + \
-    _by_depth("expansion_wide_integer", (1, 1, 15, 13), _STATE_WIDE + _MARKS, 1)
+#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks and
+#: each role's phase stamp (the cursor parked across the role's body) change the compiler's code -- the stack frames and the 64-bit multiplies differ
+#: (measured)
+_STAMP_STATE = "the stamped variant's, a stateful form's: see CARRY_DECLARATIONS"
+CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (152, 144, 128, 200), _STATE + _MARKS, 1) + _by_depth("stack_memory", (0, 0, 0, 120), _SPILL + _MARKS, 0) + \
+    _by_depth("expansion_wide_integer", (14, 1, 8, 8), _STATE_WIDE + _MARKS, 1) + \
+    _by_depth("expansion_wide_integer", (0, 0, 0, 2), "the stamped variant's depth-4 stateless form: the generic expansion's per-level offsets (a 64-bit multiply of two 32-bit places) move with the stamps" + _MARKS, 0)

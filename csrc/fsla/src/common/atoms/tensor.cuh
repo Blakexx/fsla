@@ -175,6 +175,138 @@ __device__ __forceinline__ void step_ra_n8(float (&d)[4], const uint32_t (&a)[4]
       : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
 }
 
+#define FSLA_STEP_D4_AT(d, o) "+f"(d[o + 0]), "+f"(d[o + 1]), "+f"(d[o + 2]), "+f"(d[o + 3])
+
+//: 64 BY N BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B M|N-major unswizzled (`step_operand`: a line one K's 8 columns, K 8-15 `lbo` lines
+//: on, the next 8 columns `sbo` lines on), `N` 8 to 64 in eights (no step is wider, docs/specs/kernels/carry-execution-tile.md): A as
+//: `step_ra_rows`'; `d` += A B, or `d` = A B -- see docs/guides/atoms.md
+template <int N>
+__device__ __forceinline__ void step_ra_mn(float (&d)[N / 2], const uint32_t (&a)[4], uint64_t b,
+                                           bool add);
+
+template <>
+__device__ __forceinline__ void step_ra_mn<8>(float (&d)[4], const uint32_t (&a)[4], uint64_t b,
+                                              bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %9, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n8k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3"
+      "}, {%4, %5, %6, %7}, %8, p, 1, 1, 1; }"
+      : FSLA_STEP_D4_AT(d, 0)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<16>(float (&d)[8], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %13, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n16k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7"
+      "}, {%8, %9, %10, %11}, %12, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<24>(float (&d)[12], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %17, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n24k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11"
+      "}, {%12, %13, %14, %15}, %16, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D4_AT(d, 8)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<32>(float (&d)[16], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %21, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n32k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15"
+      "}, {%16, %17, %18, %19}, %20, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<40>(float (&d)[20], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %25, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n40k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19"
+      "}, {%20, %21, %22, %23}, %24, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D4_AT(d, 16)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<48>(float (&d)[24], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %29, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n48k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23"
+      "}, {%24, %25, %26, %27}, %28, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D8_AT(d, 16)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<56>(float (&d)[28], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %33, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n56k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27"
+      "}, {%28, %29, %30, %31}, %32, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D8_AT(d, 16), FSLA_STEP_D4_AT(d, 24)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_mn<64>(float (&d)[32], const uint32_t (&a)[4], uint64_t b,
+                                               bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %37, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27, %28, %29, %30, %31"
+      "}, {%32, %33, %34, %35}, %36, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8), FSLA_STEP_D8_AT(d, 16), FSLA_STEP_D8_AT(d, 24)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+#define FSLA_STEP_I8_AT(d, o)                                                                     \
+  "+r"(d[o + 0]), "+r"(d[o + 1]), "+r"(d[o + 2]), "+r"(d[o + 3]), "+r"(d[o + 4]), "+r"(d[o + 5]), \
+      "+r"(d[o + 6]), "+r"(d[o + 7])
+
+//: 64 BY 64 BY 32, u8 by u8 into s32 (the integer step), both operands K-major unswizzled (`step_operand`: a line a row's or a column's 16
+//: digits, the next 16 digits `lbo` lines on, the next 8 rows `sbo` lines on): `d` += A [64 x 32] B [32 x 64], or `d` = A B, exact --
+//: see docs/guides/atoms.md
+__device__ __forceinline__ void step_u8_n64(int (&d)[32], uint64_t a, uint64_t b, bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %34, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n64k32.s32.u8.u8 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15, "
+      "%16, %17, %18, %19, %20, %21, %22, %23, %24, %25, %26, %27, %28, %29, %30, %31"
+      "}, %32, %33, p; }"
+      : FSLA_STEP_I8_AT(d, 0), FSLA_STEP_I8_AT(d, 8), FSLA_STEP_I8_AT(d, 16), FSLA_STEP_I8_AT(d, 24)
+      : "l"(a), "l"(b), "r"(static_cast<int>(add)));
+}
+
+//: AN INTEGER REGISTER A STEP WROTE, held behind the wait as `step_hold` holds an fp32 one
+__device__ __forceinline__ void step_hold_int(int& r) { asm volatile("" : "+r"(r) : : "memory"); }
+
+#undef FSLA_STEP_I8_AT
+#undef FSLA_STEP_D4_AT
 #undef FSLA_STEP_D8_AT
 #undef FSLA_STEP_D8
 

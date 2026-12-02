@@ -17,18 +17,28 @@ the masks of each masked own row, a tied read head's copy of the write rows, and
   head reads its table: shared, the table's bytes its footprint), and a tied head's copy reading back the stored rows.
 - TENSOR: the warp-level MMA instructions (a warpgroup's step is four warps' instructions).
 - SHARED: the gain's part's loads (the tensor copies' writes and the steps' operand reads are not the LSU's wavefronts).
-- ISSUE: the solve's warp instructions, from a STATED PASS COUNT (`SOLVE_PASSES`: the cap, `kCap` of solve.cuh, 16): an entmax
-  job's passes follow its data (the jump), which no cell fact states, so the floor prices every entmax job at the cap, the most the
-  solve takes (a floor from a stated count; the count the data takes is owed, docs/specs/kernels/producer.md). A job's price is
-  its width class's instructions a warp from the 256-wide class's SASS (tools/budgets/produce.json's `entmax` and `softmax` lines),
-  scaled by the class's width (`SOLVE_CLASS`): the other classes and entmax 2 are not read separately. The bias's add and a
-  narrower level's pad are not priced.
+- ISSUE: the solve's warp instructions. An entmax job's passes follow its data (the jump): each warp runs its slowest
+  row's passes (produce_solve.py, the host's model of the solve, run on the cell's logits by the floor's graph:
+  `produce_passes`, whose output `produce.passes.json` lies beside this module). A job's price is its width class's
+  instructions a warp from the 256-wide class's SASS (tools/budgets/produce.json's `entmax` and `softmax` lines: an entmax
+  job's fixed instructions and one pass's, times its passes), scaled by the class's width (`SOLVE_CLASS`): the other classes
+  and entmax 2 are not read separately. A warpgroup that holds no token solves nothing. The bias's add and a narrower
+  level's pad are not priced.
 
-THE CELL'S LAYER is `measure/cells/layer.py`'s: the write gain learned (its column after the routing's), no projection bias,
-the inference forward (no lo plane). A cell whose routing the kernel does not solve, or that is not a layer cell, is refused."""
+THE PHASES are built with warpline's composers (`warpline.compose`): the loader's load under both math warpgroups'
+windows, then each warpgroup's solve and its epilogue, each run alone (`serial`, its reason the form built: both
+warpgroups solve, then store, at once with the tensor pipe idle; the overlapped form that fits is named in
+docs/specs/kernels/producer.md#owed). Two serial pieces of the two warpgroups on one stream are priced as their sum, as
+an overlap of the two is.
+
+THE CELL'S LAYER is `measure/cells/layer.py`'s: the write gain learned (its column after the routing's), no projection
+bias, the inference forward (no lo plane). A cell whose routing the kernel does not solve, or that is not a layer cell,
+is refused."""
 from __future__ import annotations
 
+import json
 import re
+from pathlib import Path
 
 #: a bf16's bytes
 BF16 = 2
@@ -57,14 +67,14 @@ SCALE = 4
 GAIN_PART_LOADS = 2 * (LINE // 32)
 GAIN_PART_LOAD_BYTES = 32 * 16
 
-#: THE SOLVE'S ISSUE, a STATED count and the 256-wide class's SASS (tools/budgets/produce.json: entmax 1.5 575 instructions a warp
-#: outside its passes and 792 a pass, the levels over the max in place ~384 a warp, softmax 531): the passes an entmax job takes,
-#: the cap `kCap` of solve.cuh (held by tests/unit/test_produce_work.py), and the class the prices are read at
-SOLVE_PASSES = 16
+#: THE SOLVE'S ISSUE from the 256-wide class's SASS (tools/budgets/produce.json: entmax 1.5 575 instructions a warp outside its
+#: passes and 792 a pass, the levels over the max in place ~384 a warp, softmax 531), the class the prices are read at
 SOLVE_CLASS = 256
 ENTMAX_FIXED = 575 + 384
 ENTMAX_PASS = 792
 SOFTMAX_FIXED = 531
+#: THE SOLVE'S PASSES on the floor's cell (produce_solve.py's output, written by the floor's graph beside this module)
+PASSES = Path(__file__).absolute().with_name("produce.passes.json")
 
 _STEP = "bf16.f32"
 _ENTMAX = re.compile(r"^entmax(\d+(?:\.\d+)?)$")
@@ -139,17 +149,50 @@ def layout(cell: dict) -> dict:
             "heads": heads, "columns": column, "jobs": jobs}
 
 
-def solve_issue(plan: dict) -> int:
-    """The warp instructions of one math warpgroup's solves over the launch: each level job's activation a warp at its class (an
-    entmax job's fixed instructions and `SOLVE_PASSES` passes, a softmax job's), scaled by the class's width over `SOLVE_CLASS`,
-    its warps of a warpgroup, a CTA's jobs, every CTA. A tied read entry has no job."""
-    ctas = plan["B"] * -(-plan["tokens"] // TILE_TOKENS) * plan["H_w"]
+def passes(cell: dict) -> list[dict]:
+    """The solve's passes on `cell`: produce_solve.py's `job_passes`, as the floor's graph wrote them for its cell
+    (`PASSES`); a cell it holds none for is refused by name."""
+    if not PASSES.exists():
+        raise ValueError(f"produce: the solve's passes are the floor's graph's ({PASSES.name}: `bazel build "
+                         "//measure/floors:produce_passes`, measure/floors/produce_solve.py on the cell)")
+    found = json.loads(PASSES.read_text())
+    #: the cell as JSON reads it (a registry's facts hold tuples where the graph's file holds lists)
+    if found["cell"] != json.loads(json.dumps(cell)):
+        raise ValueError(f"produce: {PASSES.name} holds the solve's passes on {found['cell']}, not on {cell}: "
+                         "measure/floors/produce_solve.py --cell writes a cell's")
+    return found["jobs"]
+
+
+def roles_tiles(plan: dict) -> list[int]:
+    """Each math warpgroup's row tiles over the launch: warpgroup 0 a CTA's first 64 tokens, warpgroup 1 its second where the
+    call holds them."""
+    tiles = -(-plan["tokens"] // GROUP_TOKENS)
+    return [plan["B"] * plan["H_w"] * ((tiles + 1 - role) // 2) for role in (0, 1)]
+
+
+def solve_issue(plan: dict, jobs: list[dict]) -> list[int]:
+    """Each math warpgroup's solve warp instructions over the launch: each level job's activation a warp at its class,
+    scaled by the class's width over `SOLVE_CLASS` -- an entmax job's fixed instructions a warp and a pass's for each of
+    its warps' passes (`jobs`: produce_solve.py's `job_passes`, a warp's passes its slowest row's), a softmax job's
+    fixed. A tied read entry has no job."""
     kinds = [a for a, _ in plan["write"]] + [a for head in plan["heads"] for a, _ in head if a != "tied"]
-    total = 0.0
-    for kind, (*_, klass) in zip(kinds, (job for job in plan["jobs"] if job[0] != "value")):
-        per_warp = ENTMAX_FIXED + SOLVE_PASSES * ENTMAX_PASS if kind == "entmax" else SOFTMAX_FIXED
-        total += per_warp * klass / SOLVE_CLASS
-    return round(total * GROUP_WARPS * ctas)
+    found = {job["job"]: job for job in jobs}
+    total = [0.0, 0.0]
+    for index, (kind, (*_, klass)) in enumerate(zip(kinds, (job for job in plan["jobs"] if job[0] != "value"))):
+        for role, tiles in enumerate(roles_tiles(plan)):
+            warps = tiles * GROUP_WARPS
+            if kind != "entmax":
+                total[role] += warps * SOFTMAX_FIXED * klass / SOLVE_CLASS
+                continue
+            if index not in found:
+                raise ValueError(f"produce: the solve's passes hold no entmax job {index} of the plan's {plan['jobs']}")
+            spread = found[index]["warps"][role]
+            if sum(spread) != warps:
+                raise ValueError(f"produce: entmax job {index}'s passes count {sum(spread)} warps of math {role}, "
+                                 f"the plan {warps}")
+            ran = sum(p * count for p, count in enumerate(spread, start=1))
+            total[role] += (warps * ENTMAX_FIXED + ran * ENTMAX_PASS) * klass / SOLVE_CLASS
+    return [round(t) for t in total]
 
 
 def _fetched(job: tuple, plan: dict) -> int:
@@ -198,45 +241,55 @@ def kernel_pattern() -> str:
 
 
 def work(descriptor: dict, cell: dict) -> dict:
-    """The producer's work on `cell` (a central cell's facts): `warpline-work/1`, the loader's copies beside the math
-    warpgroups' windows, then their solves and their epilogues, every amount computed. The descriptor (the kernel's, `{}` where
-    none is given) names nothing the cell does not."""
+    """The producer's work on `cell` (a central cell's facts) and its solve's passes there (`passes`): `composition`'s. The
+    descriptor (the kernel's, `{}` where none is given) names nothing the cell does not."""
     del descriptor
+    return composition(cell, passes(cell))
+
+
+#: WHY THE SOLVE AND THE EPILOGUE RUN ALONE: the form built (docs/specs/kernels/producer.md)
+SOLVE_ALONE = ("the kernel as built solves a job after its window with the tensor pipe idle, both math warpgroups at "
+               "once on the job's shared stages; the overlapped form that fits the registers -- the two warpgroups out of "
+               "phase, one's solve under the other's steps, each holding one job's accumulators as now -- is unbuilt, its "
+               "cost a stage read a solve apart by the two (docs/specs/kernels/producer.md#owed)")
+EPILOGUE_ALONE = ("the kernel as built stores a job after its solve with the tensor pipe idle, both math warpgroups at once; "
+                  "the overlapped form that fits the registers -- one warpgroup's epilogue under the other's steps -- is "
+                  "unbuilt, its cost a stage read a solve apart by the two (docs/specs/kernels/producer.md#owed)")
+
+
+def composition(cell: dict, jobs: list[dict]) -> dict:
+    """`warpline-work/1` on `cell` with the solve's passes `jobs` (produce_solve.py's `job_passes`): the loader's copies
+    under the math warpgroups' windows, then each warpgroup's solve and its epilogue, every amount computed (warpline's
+    composers, imported here: produce_solve.py reads `layout` where warpline is not installed)."""
+    from warpline.compose import overlap, piece, serial, then
+    from warpline.compose import work as composed
 
     plan = layout(cell)
     B, T, H_w, hidden, d_v = plan["B"], plan["tokens"], plan["H_w"], plan["hidden"], plan["d_v"]
     steps, ctas = -(-hidden // K_STEP), B * -(-T // TILE_TOKENS) * H_w
-    jobs = plan["jobs"]
+    level_jobs = plan["jobs"]
     x_once = B * T * hidden * BF16
     table = (plan["columns"] + 1 + d_v) * hidden * BF16
     tensor: dict[str, int] = {}
-    for *_, klass in jobs:
+    for *_, klass in level_jobs:
         shape, count = _mmas(klass)
         tensor[shape] = tensor.get(shape, 0) + ctas * steps * count * GROUP_WARPS
-    load = {"hbm": {"read": x_once + H_w * table},
-            "l2": [{"pattern": "own", "bytes": H_w * len(jobs) * x_once - x_once},
-                   {"pattern": "shared", "footprint": table,
-                    "bytes": ctas * sum(_fetched(job, plan) for job in jobs) * hidden * BF16 - H_w * table}]}
+    load = piece("loader", "phase.load",
+                 hbm={"read": x_once + H_w * table},
+                 l2=[{"pattern": "own", "bytes": H_w * len(level_jobs) * x_once - x_once},
+                     {"pattern": "shared", "footprint": table,
+                      "bytes": ctas * sum(_fetched(job, plan) for job in level_jobs) * hidden * BF16 - H_w * table}])
     window = {"tensor": [{"shape": shape, "dtype": _STEP, "count": count} for shape, count in sorted(tensor.items())],
-              "shared": {"read": ctas * GROUP_WARPS * len(jobs) * steps * GAIN_PART_LOADS * GAIN_PART_LOAD_BYTES}}
+              "shared": {"read": ctas * GROUP_WARPS * len(level_jobs) * steps * GAIN_PART_LOADS * GAIN_PART_LOAD_BYTES}}
     epilogue = {"hbm": {"write": _planes(plan) / 2}}
     if _copies(plan):
         epilogue["l2"] = [{"pattern": "own", "bytes": _copies(plan) / 2}]
     math = ("math 0", "math 1")
-    solve_serial = ("a job's solve runs after its window with the tensor pipe idle, both warpgroups solving at once on the "
-                    "job's shared stages (docs/specs/kernels/producer.md); one warpgroup's solve under the other's steps is "
-                    "the climb's lever")
-    epilogue_serial = ("a job's stores run after its solve with the tensor pipe idle, both warpgroups storing at once "
-                       "(docs/specs/kernels/producer.md); one warpgroup's epilogue under the other's steps is the climb's lever")
-    return {"format": "warpline-work/1", "kernel": kernel_pattern(),
-            "about": f"the producer's one launch: {len(jobs)} jobs a CTA of {steps} stages, {ctas} CTAs "
-                     f"(B {B}, T {T}, H_w {H_w}, hidden {hidden}, d_v {d_v}; measure/floors/produce_work.py)",
-            "phases": [{"role": "loader", "phase": "phase.load", "work": load},
-                       *({"role": role, "phase": "phase.window", "work": window} for role in math),
-                       *({"role": role, "phase": "phase.solve", "work": {"issue": {"other": solve_issue(plan)}}} for role in math),
-                       *({"role": role, "phase": "phase.epilogue", "work": epilogue} for role in math)],
-            "overlap": [["loader/phase.load", "math 0/phase.window", "math 1/phase.window"],
-                        ["math 0/phase.solve", "math 1/phase.solve"],
-                        ["math 0/phase.epilogue", "math 1/phase.epilogue"]],
-            "serial": {**{f"{role}/phase.solve": solve_serial for role in math},
-                       **{f"{role}/phase.epilogue": epilogue_serial for role in math}}}
+    issue = solve_issue(plan, jobs)
+    return composed(
+        then(overlap(load, *(piece(role, "phase.window", window) for role in math)),
+             *(serial(piece(role, "phase.solve", issue={"other": issue[i]}), why=SOLVE_ALONE) for i, role in enumerate(math)),
+             *(serial(piece(role, "phase.epilogue", epilogue), why=EPILOGUE_ALONE) for role in math)),
+        kernel=kernel_pattern(),
+        about=f"the producer's one launch: {len(level_jobs)} jobs a CTA of {steps} stages, {ctas} CTAs "
+              f"(B {B}, T {T}, H_w {H_w}, hidden {hidden}, d_v {d_v}; measure/floors/produce_work.py)")

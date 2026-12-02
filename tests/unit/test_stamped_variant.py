@@ -21,7 +21,7 @@ import perf_run  # noqa: E402
 DECODE = ("void fsla::decode::detail::decode_step_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)900}>, "
           "(int)32, (int)1, (bool)0, (int)1>(fsla::decode::DecodeParams)")
 CLOCK = "fsla::clockdet::sm_clock_kernel(long long, unsigned long long *)"
-OTHER = "void fsla::intra::detail::intra_kernel<(int)4>(fsla::intra::Params)"
+OTHER = "void fsla::unstamped::detail::other_kernel<(int)4>(fsla::unstamped::Params)"
 
 
 def listing(functions: dict[str, list[str]]) -> list[str]:
@@ -59,7 +59,7 @@ def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_e
     assert len(refused) == 1 and "SR_GLOBALTIMERLO" in refused[0] and "not compiled in" in refused[0]
     #: a clock read outside the stamped kernels, and a stamped kernel the binary lacks
     refused = judged({**every, OTHER: ["CS2R R2, SR_CLOCKLO"]}, stamped=True)
-    assert any("intra_kernel" in r and "outside its stamped kernels" in r for r in refused)
+    assert any("other_kernel" in r and "outside its stamped kernels" in r for r in refused)
     del every[f"void fsla::x::{clock_gate.STAMPED_KERNELS[-1]}<(int)1>(P)"]
     assert any(f"carries no {clock_gate.STAMPED_KERNELS[-1]}" in r for r in judged(every, stamped=True))
 
@@ -118,7 +118,7 @@ def test_a_stamped_launch_is_placed_at_the_profiled_launch_of_its_function_and_o
 
 def test_a_twin_is_the_two_binaries_medians_of_one_launch():
     spans = [(DECODE, 10.0), (OTHER, 1.0), (DECODE, 30.0), (OTHER, 2.0), (DECODE, 20.0), (OTHER, 3.0)]
-    assert perf_run.medians(spans, reps=3) == {"decode_step_kernel#0": 20.0, "intra_kernel#0": 2.0}
+    assert perf_run.medians(spans, reps=3) == {"decode_step_kernel#0": 20.0, "other_kernel#0": 2.0}
     #: two launches of one function a call: each ordinal its own median
     assert perf_run.medians([(DECODE, 1.0), (DECODE, 5.0), (DECODE, 3.0), (DECODE, 7.0)], reps=2) == {
         "decode_step_kernel#0": 2.0, "decode_step_kernel#1": 6.0}

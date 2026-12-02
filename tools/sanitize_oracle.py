@@ -102,6 +102,11 @@ _FAMILIES = {
     "carry_plan": Family(
         test="tests/unit/test_carry_plan.py::test_the_record_is_the_host_search_and_the_range_words_the_masks_ors[1-design]",
         kernel="fsla::carry_plan::detail::carry_plan_kernel", present=True),
+    #: THE INTRA: its one launch over the smallest oracle cell, a partial row tile (one pair runs, every other leaves at its
+    #: entry), its numerator compared to the fp64 within-window term.
+    "intra": Family(
+        test="tests/oracle/test_intra_vs_oracle.py::test_the_intra_numerator_is_the_fp64_reference[carry-dense-16x16-T32]",
+        kernel="fsla::intra::detail::intra_kernel", present=True),
     #: THE FUSED PRODUCER: its one launch over a two-level sparse routing's short call, every plane compared to the composition's.
     "produce": Family(
         test="tests/oracle/test_produce_vs_composition.py::test_every_plane_of_the_launch_is_the_compositions[both_sparse-1.5-T40]",

@@ -22,10 +22,13 @@
 #include "common/stamp_rows.cuh"
 #include "plan/prefill_launch.h"
 #include "src/carry/carry.cuh"
+#include "src/carry/carry_stamps.cuh"
 #include "src/carry_plan/carry_plan.cuh"
 #include "src/carry_plan/carry_plan_stamps.cuh"
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
+#include "src/intra/intra.cuh"
+#include "src/intra/intra_stamps.cuh"
 #include "src/produce/produce_api.cuh"
 #include "src/produce/produce_stamps.cuh"
 
@@ -77,10 +80,14 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
         }
         if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
         if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
+        if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);
+        if (kernel == "intra_kernel") fsla::intra::sites::declare(rec);
       },
       [](const std::string& kernel, int64_t cta, int64_t warp) {
         if (kernel == "produce_kernel") return fsla::produce::sites::role_of(warp);
         if (kernel == "carry_plan_kernel") return fsla::carry_plan::sites::role_of(cta);
+        if (kernel == "carry_cta_kernel") return fsla::carry::sites::role_of(warp);
+        if (kernel == "intra_kernel") return fsla::intra::sites::role_of(warp);
         return std::string("warp");
       });
 }
@@ -116,6 +123,12 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, int[] order, Tensor? state_in, "
       "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den) -> ()");
   m.def("fsla_carry_arms() -> int[][]");
+
+  // ---- the intra: the within-window pairs into the carry's planes ---------------
+  m.def(
+      "intra(Tensor[] read_rows, Tensor[] write_rows, Tensor[] write_scales, int[] widths, Tensor values, Tensor(a!) num, "
+      "Tensor(b!) den) -> ()");
+  m.def("fsla_intra_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
@@ -166,6 +179,8 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));
   m.impl("carry", TORCH_BOX(&fsla::carry::carry));
   m.impl("fsla_carry_arms", TORCH_BOX(&fsla::carry::fsla_carry_arms));
+  m.impl("intra", TORCH_BOX(&fsla::intra::intra));
+  m.impl("fsla_intra_arms", TORCH_BOX(&fsla::intra::fsla_intra_arms));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));

@@ -15,12 +15,8 @@
   "carry_cta_kernel": {
    "oracle": "tests/oracle/test_carry_vs_oracle.py",
    "sanitizer": "carry_call",
-   "budget": {
-    "owed": "no budget line under tools/budgets/: its components' lines are docs/specs/kernels/carry-supply.md, carry_fold.md#budget and carry_read.md#budget, priced from SASS (a wgmma kernel's budget divisor is owed with the hopper counters model)"
-   },
-   "phases": {
-    "owed": "books no phase ledger: its stamped variant marks the launch's two edges (warpline's cursor marks), its phases' marks owed with the composed kernel's traced rows"
-   },
+   "budget": "tools/budgets/carry.json",
+   "phases": "tests/unit/test_carry_stamps.py::test_a_record_names_its_roles_and_phases_as_the_work_function_does",
    "manifest": "//:static_manifest",
    "stamps": "//:library_stamped",
    "runs": "//measure/floors:carry.perf_run",
@@ -117,6 +113,23 @@
     "owed": "work function written (measure/floors/decode_step_work.py: the step's HBM bytes from the page's geometry at the cell's L2 fetch grain, in expectation over the cell's draw; its L2 sectors, shared wavefronts and instructions owed with its budget), its gate `//measure/floors:decode_step_floor` manual on its perf cell decode-alt-k4-256x256-carried-h4, reading the newest stored sample of its row `//measure/floors:decode_step.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
+  "intra_kernel": {
+   "oracle": "tests/oracle/test_intra_vs_oracle.py",
+   "sanitizer": "intra",
+   "budget": {
+    "owed": "no tools/budgets/intra.json: its components' instruction lines (the producer's trip, a level's steps, the weight, the value steps, the adds) are read from the shipped build's SASS (`bazel build //csrc/fsla:intra_sass` of an arm unit) once the first pass's form is confirmed (docs/specs/kernels/intra.md)"
+   },
+   "phases": "tests/unit/test_intra_stamps.py::test_a_record_names_its_roles_and_phases",
+   "manifest": "//:static_manifest",
+   "stamps": "//:library_stamped",
+   "runs": "//measure/floors:intra.perf_run",
+   "stored": {
+    "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:intra.perf_run.store`), then the data pin moves to the commit that holds it"
+   },
+   "floor": {
+    "owed": "work function written (measure/floors/intra_work.py: its integer and value steps, its HBM and L2 bytes and its adds from the design over the cell), its gate owed: warpline's H100 card holds no row of the integer step (m64n64k32 s32.u8) nor of the value step at N 24, 40, 48 and 56, so the floor cannot price it; the rows are warpline's probe's, then `kernel_floor(intra)` on carry-alt-k4-256x256-T65536 (manual until its row's sample is stored)"
+   }
+  },
   "produce_kernel": {
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
@@ -131,7 +144,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:produce.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "work function written (measure/floors/produce_work.py: bytes, MMAs and shared loads, the solve's issue not yet priced), its gate `//measure/floors:produce_floor` manual on its perf cell layer-alt-entmax1.5-256x256-T65536-h4, reading the newest stored sample of its row `//measure/floors:produce.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
+    "owed": "work function written (measure/floors/produce_work.py: bytes, MMAs, shared loads and the solve's issue from its host model's passes, measure/floors/produce_solve.py), its gate `//measure/floors:produce_floor` manual on its perf cell layer-alt-entmax1.5-256x256-T65536-h4, reading the newest stored sample of its row `//measure/floors:produce.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "sm_clock_kernel": {

@@ -15,6 +15,7 @@
 #include "common/arch_runtime.cuh"
 #include "common/select.cuh"
 #include "common/stamp_rows.cuh"
+#include "common/tensor_map.cuh"
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
 #include "produce/produce_stamps.cuh"
@@ -37,6 +38,27 @@ static_assert(kGroupThreads / 32 == sites::kGroupWarps
 template <class Cursor>
 struct StampTrace {
   Cursor& cursor;
+  StampSlot* slots;
+  int warp;
+  bool parked = false;
+
+  using Parked = typename Cursor::Parked;
+  static_assert(sizeof(Parked) == sizeof(StampSlot) && alignof(Parked) <= alignof(StampSlot),
+                "the slot holds a parked cursor");
+
+  __device__ __forceinline__ Parked* slot() { return reinterpret_cast<Parked*>(&slots[warp]); }
+
+  //: a math warp's cursor to its slot in shared memory, and back (the whole warp, converged): between them the jobs hold none
+  //: of it in registers, and each of their stamps is the cursor back, the stamp and the cursor to its slot again
+  __device__ __forceinline__ void park() {
+    cursor.park(slot());
+    parked = true;
+  }
+
+  __device__ __forceinline__ void resume() {
+    cursor.resume(slot());
+    parked = false;
+  }
 
   __device__ __forceinline__ void phase(int site) {
     const std::uint32_t named = site == kSiteLoad       ? sites::kLoad
@@ -44,7 +66,14 @@ struct StampTrace {
                                 : site == kSiteSolve    ? sites::kSolve
                                 : site == kSiteEpilogue ? sites::kEpilogue
                                                         : 0u;
-    if (named != 0u) cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+    if (named == 0u) return;
+    if (parked) {
+      cursor.resume(slot());
+      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+      cursor.park(slot());
+    } else {
+      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+    }
   }
 
   __device__ __forceinline__ void wait_begin(int) {}
@@ -61,7 +90,8 @@ __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_const
 #if FSLA_STAMPED
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
-  StampTrace<decltype(stamps)> tr{stamps};
+  StampTrace<decltype(stamps)> tr{stamps, Smem<Bt, 1>::template get<CursorSlots>(),
+                                  static_cast<int>(threadIdx.x / 32)};
 #else
   NoTrace tr;
 #endif
@@ -97,38 +127,11 @@ void check(const Tensor& t, Dtype dtype, int device, std::initializer_list<int64
   }
 }
 
-//: THE DRIVER'S ENCODER, reached through the runtime once a process (no link to the driver library)
-using Encode = CUresult (*)(CUtensorMap*, CUtensorMapDataType, cuuint32_t, void*, const cuuint64_t*,
-                            const cuuint64_t*, const cuuint32_t*, const cuuint32_t*,
-                            CUtensorMapInterleave, CUtensorMapSwizzle, CUtensorMapL2promotion,
-                            CUtensorMapFloatOOBfill);
-
-Encode encoder() {
-  static const Encode encode = [] {
-    void* fn = nullptr;
-    cudaDriverEntryPointQueryResult found{};
-    FSLA_CUDA_CHECK(cudaGetDriverEntryPointByVersion("cuTensorMapEncodeTiled", &fn, 12000,
-                                                     cudaEnableDefault, &found));
-    STD_TORCH_CHECK(found == cudaDriverEntryPointSuccess && fn != nullptr,
-                    "the driver's cuTensorMapEncodeTiled is not reachable");
-    return reinterpret_cast<Encode>(fn);
-  }();
-  return encode;
-}
-
 //: a bf16 `{hidden, rows, outer}` tensor's map in boxes of `{64, box, 1}`, 128-byte swizzled, past every edge zeros
 void map_of(Map& m, const Tensor& t, int64_t hidden, int64_t rows, int64_t outer, int box) {
-  static_assert(sizeof(CUtensorMap) == sizeof(Map), "the plan's map is the driver's");
-  const cuuint64_t dims[3] = {static_cast<cuuint64_t>(hidden), static_cast<cuuint64_t>(rows),
-                              static_cast<cuuint64_t>(outer)};
-  const cuuint64_t strides[2] = {dims[0] * 2, dims[1] * dims[0] * 2};
-  const cuuint32_t boxes[3] = {static_cast<cuuint32_t>(kKStep), static_cast<cuuint32_t>(box), 1};
-  const cuuint32_t steps[3] = {1, 1, 1};
-  const CUresult r = encoder()(
-      reinterpret_cast<CUtensorMap*>(&m), CU_TENSOR_MAP_DATA_TYPE_BFLOAT16, 3, t.data_ptr(), dims,
-      strides, boxes, steps, CU_TENSOR_MAP_INTERLEAVE_NONE, CU_TENSOR_MAP_SWIZZLE_128B,
-      CU_TENSOR_MAP_L2_PROMOTION_L2_128B, CU_TENSOR_MAP_FLOAT_OOB_FILL_NONE);
-  STD_TORCH_CHECK(r == CUDA_SUCCESS, "cuTensorMapEncodeTiled refused a map: ", static_cast<int>(r));
+  static_assert(sizeof(Map) == 128, "the plan's map is the driver's");
+  encode_map_3d(&m, CU_TENSOR_MAP_DATA_TYPE_BFLOAT16, 2, t.data_ptr(), hidden, rows, outer, kKStep,
+                box, CU_TENSOR_MAP_SWIZZLE_128B);
 }
 
 //: a routing code the solve serves: softmax 0, entmax 1.5 1, entmax 2 2 (a read entry -1: tied)
