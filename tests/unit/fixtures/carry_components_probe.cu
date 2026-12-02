@@ -3,8 +3,8 @@
 // tests/unit/test_carry_components_device.py, which writes each mode's cases on stdin and holds the host models; not part of the extension.
 //
 //   carry_components_probe listing   N, then a case: 32 hex words (a window's tokens a lane), its write head `g`
-//   carry_components_probe expand    N, then a case: depth, fold, the tile's bits a level (4), the staged bytes (a token's level bytes, its tile's
-//                                    digits in order, a token's scales' fp32 bits), the 64 tokens
+//   carry_components_probe expand    N, then a case: depth, fold, the tile's bits a level (4), the digits' unit's fp32 bits, the staged bytes (a
+//                                    token's level bytes, its tile's digits in order, a token's scales' fp32 bits), the 64 tokens
 //   carry_components_probe place     N, then a case: depth, the box's bits (4), the fold tile's (4), the read tile's (4)
 #include <cstdint>
 #include <cstdio>
@@ -50,6 +50,7 @@ __global__ void listing_probe(const std::uint32_t* words, const int* heads, std:
 struct ExpandCase {
   int depth, fold;
   int bits[kLevels];
+  std::uint32_t unit;
   std::uint8_t bytes[kSlotTokens][kLevels][256];
   std::uint32_t scales[kSlotTokens][kLevels];
 };
@@ -87,7 +88,7 @@ __global__ void expand_probe(const ExpandCase* cases, std::uint32_t* out) {
   for (int step = 0; step < kStepsOfSlot; ++step) {
     for (int j = 0; j < kMB; ++j) {
       std::uint32_t a[4];
-      expand(f, ops::smem_addr(&slot), step, j, a);
+      expand(f, ops::smem_addr(&slot), step, j, __uint_as_float(c.unit), a);
       for (int i = 0; i < 4; ++i) {
         out[((static_cast<int>(blockIdx.x) * 128 + thread) * kStepsOfSlot * kMB + step * kMB + j)
                 * 4
@@ -160,6 +161,7 @@ int run_expand() {
     ExpandCase& c = cases[i];
     std::scanf("%d %d", &c.depth, &c.fold);
     for (int l = 0; l < kLevels; ++l) std::scanf("%d", &c.bits[l]);
+    std::scanf("%x", &c.unit);
     for (int t = 0; t < kSlotTokens; ++t) {
       for (int l = 0; l < c.depth; ++l) {
         for (int d = 0; d < (1 << c.bits[l]); ++d) {

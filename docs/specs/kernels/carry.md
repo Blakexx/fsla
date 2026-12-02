@@ -47,10 +47,14 @@ slots, the output's adds, the tensor pipe -- read from the floor at the run's cl
 units from overlapping, never changes the design to go under it.
 
 <a id="expansion-form"></a>THE EXPANSION AS BUILT is one form at every depth: a coefficient's bytes multiplied in pairs as integers (a pair
-under 2^16, so `2^23 +` the pair is one float's bits), the first pair's float times the token's scales' product by one
-fused multiply-add, the second pair's float multiplied in, narrowed to bf16 -- at depth 1 and 2 a byte load a level, an
-integer multiply-add and a fused multiply-add a coefficient, at depth 3 and 4 an integer multiply-add (an add for a lone
-byte), an add and a multiply more.
+under 2^16, so `2^23 +` the pair is one float's bits), the first pair's float times the token's FACTOR by one fused
+multiply-add, the second pair's float multiplied in, narrowed to bf16 -- at depth 1 and 2 a byte load a level, an integer
+multiply-add and a fused multiply-add a coefficient, at depth 3 and 4 an integer multiply-add (an add for a lone byte), an
+add and a multiply more. A writer's factor is its scales' product times the DIGITS' UNIT `255^-D` (the rows unit-max, a
+digit `1 / 255` of its row's scale, [operands](../interface/operands.md); the host forms it to the call's depth, rounded
+to fp32 once), a multiply a token where its scales are read; a reader's factor is the unit alone, the reader factor left
+out ([scales](carry-readout.md#scales)). So every write coefficient, the state, its mass and the image are in the
+operands' units, the units the entry's state is loaded in, and `num` and `den` are in them over the reader factor.
 
 FREE AXES, answered in the kernel by measurement: the reuse of a partial product of the levels a thread's rows (or a
 k-step's leaves) share; the mapping of a fold warp's rows on its tile (square or along the
@@ -67,10 +71,11 @@ bundle's own dequantized operands, is off by at most a share of its OPERAND MAGN
 entry's `|S|` (`tests/oracle/fixtures.py`'s `carry_rule_cells`), every weight being a nonnegative product of levels. In
 units of `u = 2^-24`, one fp32 rounding, and `2^-8`, one bf16 round to nearest, at depth `D` up to 4:
 
-- A COEFFICIENT, either side, is its bytes' integer product (exact) times its fp32 scales' product (`D - 1` roundings) by
-  one fused multiply-add, the second pair multiplied in (one), narrowed to bf16 once: within `2^-8 + 20 u` of the
-  reference's product of levels (each level `byte / 255 x scale` in fp32, two roundings), a units constant applied in
-  fp32 and the reader factor's fp32 product (`D - 1`) counted in the `20 u`. A value is bf16 and a tensor step's
+- A COEFFICIENT, either side, is its bytes' integer product (exact) times its fp32 factor (a writer's the scales'
+  product, `D - 1` roundings, times the digits' unit, itself rounded once: two more; a reader's the unit alone) by one
+  fused multiply-add, the second pair multiplied in (one), narrowed to bf16 once: within `2^-8 + 20 u` of the
+  reference's product of levels (each level `byte / 255 x scale` in fp32, two roundings; a reader's over the reader
+  factor, the comparison's fp32 product of it, `D - 1`, counted in the `20 u`). A value is bf16 and a tensor step's
   products are exact.
 - THE FOLD: the entry loads exactly (an s24 mantissa times a power of two). A step takes 16 of a (tile, window)'s listed
   tokens, the supply compacting 64 a slot, so an accumulator takes at most `W / 16` steps a window, `T / 16` a call; each

@@ -64,7 +64,7 @@ tree_test(
     data = [
         ":tracked",
         #: the carry's declaration, which the rules read beside the fixtures' own
-        "//csrc/fsla:tracked",
+        "//csrc/fsla:tracked_tree",
     ],
 )
 

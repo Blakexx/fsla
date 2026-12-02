@@ -105,7 +105,8 @@ __device__ __forceinline__ void level_facts(const ce::CarryArgs& a, const ce::Wh
     for (int m = 0; m < kLevels; ++m) shift += m > l ? t.grid[m] : 0;
     const ops::SmemAddr at = table + static_cast<ops::SmemAddr>(l * kLevelCopyBytes);
 
-    store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[kFold ? 1 : 0][l]));
+    if constexpr (kFold)
+      store_address(at + kScalesAt, reinterpret_cast<std::uintptr_t>(a.scales[l]));
     ops::store_shared_u64(at + kFactsAt, static_cast<std::uint32_t>(tile_skip(width)),
                           static_cast<std::uint32_t>(in ? level_pick(t.stage, l) : 0));
     ops::store_shared_u32(at + kFactsAt + 8, bits >= 4   ? 1u << (bits - 4)
@@ -269,8 +270,10 @@ __device__ __forceinline__ void copy_staged(const ce::CarryArgs& a, ops::SmemAdd
                                ops::gather_ptr(bytes, kBlockBytes * c), line);
       }
     }
-    scale_copies<kTwo>(to + ((kStagedScalesAt + 4 * l) ^ turn), address_of(planes.z, planes.w),
-                       scale, lane, count);
+    if constexpr (kFold) {
+      scale_copies<kTwo>(to + kStagedScalesAt + 4 * l, address_of(planes.z, planes.w), scale, lane,
+                         count);
+    }
   }
 }
 

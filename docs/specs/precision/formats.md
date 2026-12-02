@@ -13,7 +13,7 @@ applies-to:
 | the route bundle | every level, either side, dense or sparse: u8 at its row max (255), a zero a zero, an fp32 scale a (token, level) | -- |
 | the values | raw bf16, `v_proj`'s output as it is | -- |
 | the stored state | s24 a leaf-channel at an s8 exponent a (leaf, 32-channel group); the mass fp32 ([page](../state/page.md)) | -- |
-| the fold | a (token, leaf)'s coefficient -- its levels' bytes times the token's row scales in fp32 where expanded -- rounded to bf16 once; the values bf16 | fp32 |
+| the fold | a (token, leaf)'s coefficient -- its levels' bytes times the token's row scales and the digits' unit `255^-D` in fp32 where expanded -- rounded to bf16 once; the values bf16 | fp32 |
 | the readout | the state as a bf16 operand; the read coefficient bf16 | fp32 |
 | the intra | a window's pair products of rows exact (an integer u8 MMA, or a bf16 MMA on digits widened exactly at staging); the pair's weight bf16; the values bf16 | fp32, or the integer MMA's exact sum |
 | the output's sum | a token's partial sums from every CTA that reads it | fp32 inside a CTA and across CTAs |

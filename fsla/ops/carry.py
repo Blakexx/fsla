@@ -52,10 +52,10 @@ def carry(routes, values, masks, density, state_in=None, state_out=None, workspa
     if workspace is None:
         workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
     for _ in call_passes():
-        extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
-                          [block.data for block in routes.write], [block.scale for block in routes.write], widths,
-                          values, density, level_order(routes.topology)[-1], list(level_order(routes.topology)),
-                          state_in, state_out, workspace, num, den)
+        extension().carry(tensors, slots, [block.data for block in routes.read], [block.data for block in routes.write],
+                          [block.scale for block in routes.write], widths, values, density,
+                          level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in, state_out,
+                          workspace, num, den)
     #: a padded head's view only: no stream operation follows the launch where the head is its stored width (the prefill's next
     #: launch is the intra's, dependent on it)
     return (num if d_v == num.shape[-1] else slice_y(num, d_v)), den

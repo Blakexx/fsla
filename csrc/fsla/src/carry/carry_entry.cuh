@@ -24,7 +24,10 @@ struct CarryArgs {
   plan::CarryPlanLayout layout;
   const __nv_bfloat16* values;
   const std::uint8_t* rows[plan::kPlanSides][plan::kCarryMaxLevels];
-  const float* scales[plan::kPlanSides][plan::kCarryMaxLevels];
+  //: a write level's scales (the read side's never: the readout's sums leave the reader factor out, docs/specs/kernels/carry-readout.md#scales); a
+  //: side's digits' unit, `kRowTop^-1` a level to the call's depth, each coefficient's (docs/specs/kernels/carry.md#expansion-form)
+  const float* scales[plan::kCarryMaxLevels];
+  float unit;
   //: the state's planes, `[B H_w, N / 16, page bytes]` (none where the call has none), its stored width and pages a write head, and each declared
   //: level's stride in its leaf order
   const std::uint8_t* state_in;
