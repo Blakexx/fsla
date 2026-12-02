@@ -3,7 +3,7 @@ id: style/cuda
 rule: Device code keeps its primitives and indices disciplined: inline PTX only in common/atoms/, threadIdx and blockIdx read only at a kernel's entry, every __global__ states __launch_bounds__, and only compile-time-bounded fragment loops unroll.
 applies-to:
   - "csrc/fsla/src/**"
-enforced-by: //:lint_standards (check_unroll_discipline), //csrc/fsla:ast_grep, //:inline_ptx, //:ratchet_index_at_entry, //:launch_bounds, //:ratchet_strong_types; review: whether a strong type is the interface's own unit
+enforced-by: //:lint_standards (check_unroll_discipline), //csrc/fsla:ast_grep, //:inline_ptx, //:ratchet_index_at_entry (a read of a builtin below the entry; a host launch configuration's own `config.gridDim = ...` is a member write and passes), //:launch_bounds, //:ratchet_strong_types; review: whether a strong type is the interface's own unit
 ---
 Shared-memory addresses and byte counts at an atom's interface are strong types, never raw integers. A `static_for` whose bound is a leaf count, a channel count or their product is wrong.
 

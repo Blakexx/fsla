@@ -6,6 +6,7 @@ load("//bazel:flags.bzl", "BUILT_ARCHS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "CONTRACT_FAMILIES", "arm_family", "arm_rows", "arm_selection")
 load("//bazel:cuda.bzl", "cuda_unit")
+load("//measure/floors:rows.bzl", "PERF_RUN_ROWS")
 load("//bazel:defs.bzl", "device_lane", "pytest_tier", "tool_test", "tree_part")
 load(":unit/fixtures/fixture_arms.bzl", "FIXTURE_ROWS")
 
@@ -274,7 +275,8 @@ pytest_tier(
         ":life_ranges_probe",
         ":sass_gate_probe",
         ":stamp_passes_probe",
-    ],
+    #: every perf_run row's tree, which tests/unit/test_perf_run_tree.py lays out as the device action does
+    ] + ["//measure/floors:%s.perf_run_tree" % row for row in PERF_RUN_ROWS],
     marks = "not cuda",
     repos = {
         #: fsla-devtools' shared pins (the toolkit pin tests/unit/test_cuda_toolkit_pin.py reads, the action environment's

@@ -1,0 +1,245 @@
+{
+ "lint": "gate_gaps",
+ "findings": [
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "message": "a shipped arm declares `register_spill`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
+   "line_sha256": "e9fb79e3114ac6ae",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "message": "a shipped arm declares `stack_memory`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
+   "line_sha256": "8d6ea414f45effba",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry.cu",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "82cba9cfc60ecd7e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry.cu",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "16ddda2c56aebd8d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_entry.cuh",
+   "message": "the number 65536 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "b27af0da5cc098ce",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_fold.cuh",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "f17cfd3d59ba3f10",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e33db548314b39b4",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a68134a5f94ee8e5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "bc9e6a3d7a33196e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "the number 288 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "1246104fd9e6e404",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "the number 512 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9732e26367aa898d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "the number 72 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a68134a5f94ee8e5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "f17cfd3d59ba3f10",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "message": "the byte tile `Table` is handed to `layout_of`, which carves it at run time: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
+   "line_sha256": "5bdb1352d726f0e1",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/l2_grain.cu",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9729e65bbaf1bb09",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/l2_grain.cu",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9729e65bbaf1bb09",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_plan.h",
+   "message": "the number 2048 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a5dcbe157a28669e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_plan.h",
+   "message": "the number 2048 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "eb70a00b9800e906",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_plan.h",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a5dcbe157a28669e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_work.h",
+   "message": "a host dispatch on the arm key outside arm_switch<ArmSet>: const double prefixes = share ? 1 : 2, digits = share ? 2 : 1;",
+   "line_sha256": "0f797e2542a84de6",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_work.h",
+   "message": "a host dispatch on the arm key outside arm_switch<ArmSet>: return dv == 8 ? 0 : dv == 16 ? 1 : dv == 32 ? 2 : dv == 64 ? 3 : -1;",
+   "line_sha256": "5e14bd02974926f5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_work.h",
+   "message": "a host dispatch on the arm key outside arm_switch<ArmSet>: return levels == 1 ? 2.5 + kCarryDenOps : ops;",
+   "line_sha256": "66bb63eb47e180e3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/carry_work.h",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "5e14bd02974926f5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/decode_launch.h",
+   "message": "a fact chosen by the card's compute capability, a table by card: fork(eq(decode::Reader::cc(d), kHopperCc), widths, hole);",
+   "line_sha256": "9c2bb9907b5d0a3a",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/levels.h",
+   "message": "a fact chosen by the card's compute capability, a table by card: constexpr int window_of_cc(std::int64_t cc) { return cc == kHopperCc ? kHopperWi",
+   "line_sha256": "10ecbe17108c1ac2",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/prefill_launch.h",
+   "message": "a fact chosen by the card's compute capability, a table by card: exact = exact && prefill::Reader::tokens(d).lo >= 1 && prefill::Reader::cc(d).lo",
+   "line_sha256": "8905586f4f8d4ba9",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/prefill_launch.h",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "ed8975d864d7e97d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/segments.h",
+   "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "1fd3833576f807a1",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/plan/segments.h",
+   "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "5deb4130e55d3bd4",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/state_page.cuh",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "d41e7456430ef877",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/state_page.cuh",
+   "message": "the number 64 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "10eb31e0e3ec8d2a",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/tensor_map.cuh",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9cf6b770d39ccda4",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode.cuh",
+   "message": "the number 1024 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "087e453befd964d6",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "the number 0xffffu stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "275b4d0bf5d5af19",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a958924556d65dc0",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/intra/intra.cu",
+   "message": "the number 65535 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "ba6a33bf617e3ca4",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/intra/intra_kernel.cuh",
+   "message": "the byte tile `Ring`'s address is offset by arithmetic: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
+   "line_sha256": "57c929f844abcef8",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/intra/intra_kernel.cuh",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "14a0d082c06cab95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/produce/produce.cu",
+   "message": "the number 128 stands inline in a comparison or a static_assert: name it where the card or the layout decides it, or state `FIXED <why>` above (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "dda1c348f0ed33fc",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/produce/produce.cuh",
+   "message": "the byte tile `Ring`'s address is offset by arithmetic: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
+   "line_sha256": "fa9f489f0fe20d55",
+   "count": 1
+  }
+ ]
+}

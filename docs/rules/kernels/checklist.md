@@ -4,7 +4,7 @@ rule: Every kernel holds every obligation -- oracle test, sanitizer row, stamped
 applies-to:
   - "csrc/fsla/src/**"
   - "tools/coverage.json"
-enforced-by: //:ratchet_coverage
+enforced-by: //:ratchet_coverage (a row a kernel, each pointer resolves, an `owed` whose artifact exists is refused; the timing entry is `runs`, `phases` and `stored`)
 ---
 The kernel list is derived from the source, never written; no kernel is privileged.
 

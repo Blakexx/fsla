@@ -193,11 +193,13 @@ among them: it is a report, on demand ([below](#census)).
   the tools `@cuda_tools` unpacked and the pin that names them, an input of the action), and the environment's torch is the toolchain's CUDA major --; rule 3, every architecture a built one
   (`tools/build_record.py`'s `rule3`); rule 5, the vendored tree its `PIN.json`'s (`tools/build_record.py`'s
   `vendored_pin`); then the record, `tools/build_record.py`'s writer.
-- THE SASS GATE (`docs/guides/ptxas-signatures.md`, `bazel/private/extension.bzl`'s `_sass_gate`) on the linked library: warpline's check
-  (`@warpline//:defs.bzl`'s `warpline_check_actions`) once a built architecture, with the graph's `cuobjdump`, `nvdisasm`
-  and `cu++filt` (`@cuda_tools`, the pinned toolkit): the checker's manifest of every function and of the units' ptxas notices
-  (a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)); and a PTX image
-  refused: closed-world rule 2 on the binary itself ([`internals/tools/sass_gate.md`](ptxas-signatures.md)).
+- THE BINARY GATES RUN A UNIT AT A TIME, each unit's compiled object an action of its own (the units in parallel, and an edit to one unit re-checking that
+  unit alone) and the verdict a cheap merge of them: THE SASS GATE (`docs/guides/ptxas-signatures.md`, `bazel/private/extension.bzl`'s `_sass_gate`):
+  warpline's check (`@warpline//:defs.bzl`'s `warpline_check_actions` with `binaries`) once a built architecture, with the graph's `cuobjdump`,
+  `nvdisasm` and `cu++filt` (`@cuda_tools`, the pinned toolkit): a manifest of every function of each unit and of the unit's own ptxas notices, merged into the
+  library's (`warpline merge-manifests`, a build output, `//:static_manifest`), then its comparison with the declarations ([above](#declarations)),
+  whose text is the whole library's; THE CLOCK GATE (`bazel/clock_gate.py`'s `--unit`, then `--merge`); and closed-world rule 2, a PTX image
+  refused in any unit ([`internals/tools/sass_gate.md`](ptxas-signatures.md)).
 - THE ARM GATE (`bazel/gates.py`, `bazel/arms.py`): the built arm table against the declared arms, and the coverage sweep -- the binary asked
   what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
   binary's on any machine. It runs on the environment's launcher, a tool of the action (its runfiles staged beside it, in

@@ -80,10 +80,12 @@ def pytest_collection_modifyitems(items):
     on the not-built refusal (`fsla.ops._ext.KernelNotBuilt`), its reason naming the kernels: the refusal is the expected
     failure, a pass is a failure (XPASS strict: the kernel is built, remove the marker), and any other exception is a
     failure (:func:`_refusal_names_the_kernel` holds the refusal to the marker's own kernels)."""
+    marked = [(item, _kernels_of(item)) for item in items]
+    if not any(kernels for _, kernels in marked):
+        return
     from fsla.ops._ext import KernelNotBuilt
 
-    for item in items:
-        kernels = _kernels_of(item)
+    for item, kernels in marked:
         if kernels:
             item.add_marker(pytest.mark.xfail(strict=True, raises=KernelNotBuilt,
                                               reason=f"{', '.join(kernels)} not built"))

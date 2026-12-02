@@ -51,9 +51,6 @@ def _load():
         return None, f"`{PLUGIN}`'s extension did not load ({e})"
 
 
-_C, _WHY = _load()
-
-
 class _Extension:
     """fsla's operators (``torch.ops.fsla``) under the names the package calls them by."""
 
@@ -64,11 +61,16 @@ class _Extension:
         return getattr(self._ops, name)
 
 
-_fsla_cuda: _Extension | None = None
-if _C is not None:
+@lru_cache(maxsize=1)
+def _loaded():
+    """The extension wrapped and None, or None and why not: loaded at the first call that needs it, never at ``import fsla``,
+    so the package's pure-Python parts import and run with no binary beside them."""
+    module, why = _load()
+    if module is None:
+        return None, why
     import torch
 
-    _fsla_cuda = _Extension(torch.ops.fsla)
+    return _Extension(torch.ops.fsla), None
 
 
 _MISSING = """\
@@ -90,9 +92,10 @@ kernel, not a substitute for it.\
 @lru_cache(maxsize=1)
 def extension():
     """Return the compiled extension module, or raise with an actionable message."""
-    if _fsla_cuda is None:
-        raise ImportError(_MISSING.format(why=_WHY, extra=EXTRA, version=__version__))
-    return _fsla_cuda
+    ops, why = _loaded()
+    if ops is None:
+        raise ImportError(_MISSING.format(why=why, extra=EXTRA, version=__version__))
+    return ops
 
 
 def is_available() -> bool:
@@ -101,7 +104,7 @@ def is_available() -> bool:
     For probing (tests, capability reporting). Never branch the math on this —
     see the module docstring on why there is no fallback path.
     """
-    return _fsla_cuda is not None
+    return _loaded()[0] is not None
 
 
 def device_index(device) -> int:
