@@ -122,7 +122,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:decode_step.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work function is measure/floors/decode_step_work.py (the step's bytes by side and grain at a routing of fixed live digits, d_v 64), and its row's cell, the decode step's measured geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
+    "owed": "its work function is measure/floors/decode_step_work.py (the step's HBM bytes from the page's geometry at the cell's L2 fetch grain, in expectation over a routing of fixed live digits; its L2 sectors, shared wavefronts and instructions are owed with its budget), and its row's cell, the decode step's measured geometry with a decoded token (layer-alt-entmax1.5-256x256-T65536-h4-dec1, its row `//measure/floors:decode_step.perf_run`, warpline's standard counters) is an entmax routing, which it refuses: its `kernel_floor` waits for a cell both hold (a layer cell with decode steps at a `k<N>` routing in fsla-devtools' registry, or the work function pricing a run's live digits)"
    }
   },
   "produce_kernel": {
