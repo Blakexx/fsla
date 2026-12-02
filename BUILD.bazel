@@ -42,7 +42,7 @@ string_flag(
     visibility = ["//visibility:public"],
 )
 
-#: THE STAMPED VARIANT (a compile-time switch, never a run-time branch: data:records/fsla/measure/lab/stamp_cost.run/20261118T065705Z-227a9187/output.json): `--//:stamped` compiles each
+#: THE STAMPED VARIANT (a compile-time switch, never a run-time branch): `--//:stamped` compiles each
 #: library kernel's launch edges in (`csrc/fsla/src/common/trace.cuh`), for measurement alone (`tools/perf_run.py`); the
 #: default, the shipped build, carries none, and its clock gate refuses any clock read but the clock kernel's
 #: (docs/specs/measurement/stamps.md)

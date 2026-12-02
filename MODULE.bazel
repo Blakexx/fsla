@@ -73,7 +73,7 @@ environment.cuda_toolkit(
     delete = ["curand/lib"],
     pin = "@fsla_devtools//pins:cuda_toolkit_pin.json",
 )
-#: THE DATA, at ONE commit of the data repository (fsla-results): every record a doc cites (`data:records/fsla/measure/lab/...`) and a tool
+#: THE DATA, at ONE commit of the data repository (fsla-results): every record a doc cites (`data:records/...`) and a tool
 #: reads (the rates, a kernel's stored runs) is the file at this pin, fixed content by the archive's digest
 environment.data(
     name = "fsla_data",
