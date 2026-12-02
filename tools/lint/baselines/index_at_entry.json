@@ -1,0 +1,293 @@
+{
+ "lint": "index_at_entry",
+ "findings": [
+  {
+   "path": "csrc/fsla/src/carry/carry_entry.cuh",
+   "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "e3b30b6bba913ef3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_entry.cuh",
+   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "5bd159009bbd8040",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_entry.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "283b5e33728c272f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_entry.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "54d0f7683526af34",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_fold.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "1f2a7f482ff2ca51",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_fold.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "39ae5451b433694f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_fold.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "8d012f42a9bdf3f5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_fold.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "e82cb2f1689d43d1",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "5f8b7bd51bfa6d83",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "94eeeaeebede21e3",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "2f5cd33e54896f0d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "9522a82aba5dd5d7",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_list.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "1f2a7f482ff2ca51",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "6575bbe66cdb30dc",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "96069b6c81208e5e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "336258fc89d20f8b",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "39ae5451b433694f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_read.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "e114af6196ebee6f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "08d23d6a4cb6931d",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "57e5527a561dcda5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "6575bbe66cdb30dc",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "e08b0ef3f117d36f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "f160eae2eb6c5d7a",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "1f2a7f482ff2ca51",
+   "count": 5
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "a0c619d99d17657e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_supply.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "fd7fa94d3b26b0df",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_values.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "45328fabdcecf205",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "3e7c78260840bae7",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "54d0f7683526af34",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_launch.cuh",
+   "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "e3b30b6bba913ef3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_launch.cuh",
+   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "d42df93314dedf45",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/trace.cuh",
+   "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "fbfa4625486365df",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/trace.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "06a4d2e66548f848",
+   "count": 3
+  },
+  {
+   "path": "csrc/fsla/src/common/trace.cuh",
+   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "06a4d2e66548f848",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/common/trace.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "fbfa4625486365df",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "4a1b8d10c7250aac",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "8ab8bb908b36b0f6",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "003218aaccbe08f0",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "26347e17e0eecf3d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "366802050fe171b5",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "452cfbe66ec7d0cf",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "7f026c5ce4999a1f",
+   "count": 2
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "ab10324220acd744",
+   "count": 3
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "b18ac8263e09634b",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/entmax/entmax.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "123e66a3f82aab75",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/produce/produce.cuh",
+   "message": "`blockIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "3374bb67b5277662",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/produce/produce.cuh",
+   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "515882db4c1acd30",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/produce/produce.cuh",
+   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
+   "line_sha256": "54d0f7683526af34",
+   "count": 1
+  }
+ ]
+}

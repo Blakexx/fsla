@@ -49,6 +49,13 @@ tree_test(
 )
 
 tree_test(
+    name = "device_discipline_fixtures",
+    size = "small",
+    cmd = ["python3", "tools/lint/device_discipline.py", "--test-fixtures"],
+    data = [":tracked"],
+)
+
+tree_test(
     name = "drift_guards_fixtures",
     size = "small",
     cmd = ["python3", "tools/lint/drift_guards.py", "--test-fixtures"],
@@ -150,6 +157,7 @@ test_suite(
         ":ast_grep_fixtures",
         ":clang_tidy_device_fixtures",
         ":constant_parameters_fixtures",
+        ":device_discipline_fixtures",
         ":drift_guards_fixtures",
         ":facts_in_template_fixtures",
         ":graph_only_fixtures",
@@ -204,6 +212,7 @@ tool_test(
     "burst_tier",
     "constant_parameters",
     "coverage",
+    "device_discipline",
     "drift_guards",
     "facts_in_template",
     "graph_only",

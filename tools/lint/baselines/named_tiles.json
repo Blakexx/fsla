@@ -1,0 +1,143 @@
+{
+ "lint": "named_tiles",
+ "findings": [
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kDenAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "2eb6d8b6e4984a3d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFactsAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e66faee901163f95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFoldFactsAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "40813ffd6db40a5f",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFoldListAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "675097e0d5dc146d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFoldRingsAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "c6d045aeebfd3d2d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFoldStagedAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "89a05f2ac02bf7a3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kFoldWordAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "89a05f2ac02bf7a3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kImageAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "2eb6d8b6e4984a3d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kPlaceAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e66faee901163f95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kRankAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "a36694022283f349",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kReadPlacesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "8a84278c6f9b0a9c",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kReadRingAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "c6d045aeebfd3d2d",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kReadWordAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "f855a91584f73936",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kRowsBaseAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e66faee901163f95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kScalesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e66faee901163f95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kStagedScalesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "b2c9c739bdf2fa35",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kTablesAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "9fecb2b00f483d1e",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kWordsBaseAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e66faee901163f95",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kWordsBufAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "2ddd4e387f6b58d3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry/carry_form.cuh",
+   "message": "`kWordsTableAt` is a byte offset into shared memory: name a tile for each tenant (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "e9b633a7db41d18a",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
+   "message": "the tile `Part` is reinterpreted where it is taken: a tile has one element type for one role (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "6d2cda168c1a7505",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/decode/decode_kernel.cuh",
+   "message": "the tile `Ring` is reinterpreted where it is taken: a tile has one element type for one role (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "3901cb66f6bfdc7c",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/entmax/factor.cu",
+   "message": "the byte tile `ForwardSlots` is reinterpreted per role through `smem`: name a tile for each role (docs/rules/kernels/facts-in-template.md)",
+   "line_sha256": "7161e6104c872a98",
+   "count": 1
+  }
+ ]
+}
