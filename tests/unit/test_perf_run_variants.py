@@ -141,10 +141,10 @@ def test_a_variants_tasks_ask_the_provider_for_the_variants_binary(monkeypatch):
 
 def make_pieces(tmp_path, variants: list[str], host: str = "box-a", marker: str = "1", card: str = "NVIDIA H100 80GB HBM3"):
     """The pieces of a row as their device actions write them: each build's profiled piece (`profiled/` and `piece.json`), and
-    the timed piece (`plain.times.json`, `stamped/`, and a directory a build where there are variants), and the static manifests
-    of every build."""
+    the timed piece (`plain.times.json`, `stamped/`, a directory a build where there are variants), and the static manifests."""
     pieces = {}
-    box = {"host": host, "devices": [{"name": card, "driver": "580", "sm_clock_mhz": 1980}], "date": "2026-12-02T10:00:00+00:00"}
+    devices = [{"name": card, "driver": "580", "sm_clock_mhz": 1980}]
+    box = {"host": host, "devices": devices, "date": "2026-12-02T10:00:00+00:00"}
     for build in ["shipped", *variants]:
         d = tmp_path / f"profiled_{build}_{host}_{marker}"
         (d / "profiled").mkdir(parents=True)
@@ -284,8 +284,12 @@ def test_pieces_of_different_cards_or_a_missing_piece_are_refused(tmp_path):
 def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_stamped_launches_by_them(tmp_path, monkeypatch):
     seen = []
     monkeypatch.setattr(perf_run, "chosen_metrics", lambda arm, cell, rates, work: ["m"])
-    monkeypatch.setattr(perf_run, "_profiled", lambda me, arm, cell, out, chosen, build, lib: seen.append(("p", build, lib, chosen))
-                        or [("kern", 0), ("kern", 1)])
+    monkeypatch.setattr(perf_run, "_profiled", lambda me, arm, cell, out, chosen, build, lib: profiled(build, lib, chosen))
+
+    def profiled(build, lib, chosen):
+        seen.append(("p", build, lib, chosen))
+        return [("kern", 0), ("kern", 1)]
+
     variants = {"v": ("/lib", "/slib")}
     shipped, built = tmp_path / "ps", tmp_path / "pv"
     assert perf_run.profiled_piece("a", "c", shipped, perf_run.RATES, None, None, variants, ["Sec"]) == 0
@@ -293,10 +297,17 @@ def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_s
     assert seen == [("p", None, None, ["m", "Sec"]), ("p", "v", "/lib", ["m"])]
     assert json.loads((shipped / perf_run.LAUNCHES).read_text()) == [["kern", 0], ["kern", 1]]
     timed = []
-    monkeypatch.setattr(perf_run, "_timed", lambda me, arm, cell, outs, reps, rounds, libs: timed.append((sorted(map(str, outs)), reps,
-                        rounds)) or 0)
-    monkeypatch.setattr(perf_run, "_stamped", lambda me, arm, cell, out, reps, found, build, lib: timed.append((out.name, found, build, lib))
-                        or 0)
+    monkeypatch.setattr(perf_run, "_timed", lambda me, arm, cell, outs, reps, rounds, libraries: ran_timed(outs, reps, rounds))
+    monkeypatch.setattr(perf_run, "_stamped", lambda me, arm, cell, out, reps, found, build, lib: ran_stamped(out, found, build, lib))
+
+    def ran_timed(outs, reps, rounds):
+        timed.append((sorted(map(str, outs)), reps, rounds))
+        return 0
+
+    def ran_stamped(out, found, build, lib):
+        timed.append((out.name, found, build, lib))
+        return 0
+
     assert perf_run.timed_piece("a", "c", tmp_path / "t", 20, variants, 4, {None: shipped, "v": built}) == 0
     assert timed == [
         (["None", "v"], 20, 4),
@@ -304,8 +315,8 @@ def test_the_profiled_piece_writes_its_launches_and_the_timed_piece_places_the_s
         ("v", [("kern", 0), ("kern", 1)], "v", "/slib"),
     ]
     with pytest.raises(SystemExit, match="takes each build's profiled piece"):
-        perf_run.run_piece("timed", "a", "c", tmp_path / "t2", type("A", (), {"variant": ["v=/l,/s"], "standard": False, "work": None,
-                           "found": [f"shipped={shipped}"], "reps": 20})())
+        given = {"variant": ["v=/l,/s"], "standard": False, "work": None, "found": [f"shipped={shipped}"], "reps": 20}
+        perf_run.run_piece("timed", "a", "c", tmp_path / "t2", type("A", (), given)())
 
 
 def test_the_decode_comparison_rows_name_the_eight_warps_variant_on_g1_and_g4_cells():
