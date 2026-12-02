@@ -28,7 +28,9 @@ order, behind the readout's read of the window before (the IMAGE, the readout's 
 a time ([readout](carry-readout.md)); (3) the fold takes a fold tile at a time, its slots in order as the supply lands
 them, the next step's coefficients expanded into the second A buffer while this step runs, the steps on the slot's value
 lines into the box's accumulators. A slot is a tenant the copies write and the steps read: its completion edge is its
-barrier and its release edge the step's commit that last reads it. <a id="self-pipelined"></a>THE TWO FOLD WARPGROUPS DO NOT TAKE TURNS on the
+barrier and its release edge the step's commit that last reads it. <a id="ring-depth"></a>A ring's depth is the stages its
+named tile holds of what the CTA's budget leaves after the image and the tables, never a literal
+([pipelines](../../rules/kernels/pipelines.md#depth)). <a id="self-pipelined"></a>THE TWO FOLD WARPGROUPS DO NOT TAKE TURNS on the
 tensor pipe: each warp pipelines itself, its next operands preloaded while its steps run.
 
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
@@ -39,7 +41,14 @@ read-once stream evict-first, a reused table kept); programmatic dependent launc
 slots, the output's adds, the tensor pipe -- read from the floor at the run's clock; the climb removes what keeps the
 units from overlapping, never changes the design to go under it.
 
-FREE AXES, answered in the kernel by measurement: the mapping of a fold warp's rows on its tile (square or along the
+<a id="expansion-form"></a>THE EXPANSION AS BUILT is one form at every depth: a coefficient's bytes multiplied in pairs as integers (a pair
+under 2^16, so `2^23 +` the pair is one float's bits), the first pair's float times the token's scales' product by one
+fused multiply-add, the second pair's float multiplied in, narrowed to bf16 -- at depth 1 and 2 a byte load a level, an
+integer multiply-add and a fused multiply-add a coefficient, at depth 3 and 4 an integer multiply-add (an add for a lone
+byte), an add and a multiply more.
+
+FREE AXES, answered in the kernel by measurement: the reuse of a partial product of the levels a thread's rows (or a
+k-step's leaves) share; the mapping of a fold warp's rows on its tile (square or along the
 tile's inner level); whether a readout warp's adds overlap its next block's steps; the memory path's budget shared by the
 value lines', bytes' and scales' copies and the output's adds; which CTAs run together. Reader lists written once a head
 by another kernel are no fallback the build may take: that is Blake's to decide.

@@ -25,8 +25,13 @@ struct CarryArgs {
   const __nv_bfloat16* values;
   const std::uint8_t* rows[plan::kPlanSides][plan::kCarryMaxLevels];
   const float* scales[plan::kPlanSides][plan::kCarryMaxLevels];
-  const __nv_bfloat16* state_in;
-  __nv_bfloat16* state_out;
+  //: the state's planes, `[B H_w, N / 16, page bytes]` (none where the call has none), its stored width and pages a write head, and each declared
+  //: level's stride in its leaf order
+  const std::uint8_t* state_in;
+  std::uint8_t* state_out;
+  int state_dv;
+  std::int64_t state_pages;
+  int leaf_stride[plan::kCarryMaxLevels];
   float* num;
   float* den;
   std::int64_t tokens;
@@ -39,37 +44,23 @@ struct CarryArgs {
 };
 
 //: FIXED by the CTA's layout (docs/specs/kernels/carry.md): two fold warpgroups, the readout warpgroup, the supply's four warps; each role's
-//: registers a thread, set once at its head
+//: registers a thread, set once at its head (the split the spec states)
 constexpr int kGroup = 128;
 constexpr int kThreads = 4 * kGroup;
 constexpr int kFoldRegisters = 184, kReadRegisters = 80, kSupplyRegisters = 64;
 static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * kSupplyRegisters
                   <= 65536,
               "the roles' registers fit the multiprocessor's file");
-//: THE SLOTS' BARRIERS (the rings' depths are NOT DESIGNED): a full barrier a (ring, slot) and an empty one a
-//: (consumer, slot), the two folds' and the readout's, two slots each; a full one counts its supply warp's lanes twice (each lane's copies landed, and
-//: its stores into the slot released), an empty one its consumer warpgroup's threads
-constexpr int kConsumers = 3, kSlots = 2, kBarriers = 2 * kConsumers * kSlots;
+//: FIXED by the slots' barriers: a full one counts its supply warp's lanes twice (each lane's copies landed, and its stores into the slot released),
+//: an empty one its consumer warpgroup's threads
 constexpr int kFullArrivals = 2 * 32;
 constexpr int kLevels = plan::kCarryMaxLevels;
 
-//: a slot barrier's word: the full ones first, a consumer's slots together
-__device__ __forceinline__ ops::SmemAddr barrier_at(ops::SmemAddr base, int kind, int consumer,
-                                                    int slot) {
-  return base + static_cast<ops::SmemAddr>(8 * ((kind * kConsumers + consumer) * kSlots + slot));
-}
-
-//: THE PROLOGUE, what a carry CTA does before it reads anything the plan's grid writes -- see docs/specs/kernels/carry.md
-__device__ __forceinline__ void prologue(std::uint64_t* barriers) {
-  const int tid = static_cast<int>(threadIdx.x);
-  const ops::SmemAddr base = ops::smem_addr(barriers);
-  if (tid < kConsumers * kSlots) {
-    ops::mbar_init(barrier_at(base, 0, tid / kSlots, tid % kSlots), kFullArrivals);
-    ops::mbar_init(barrier_at(base, 1, tid / kSlots, tid % kSlots), kGroup);
-  }
-  ops::async_fence();
-  __syncthreads();
-}
+//: THE CTA'S INDICES, read once at the kernel's entry: its thread, and its box (the grid's x), write head (y) and batch (z)
+struct Who {
+  int thread;
+  int box, head, batch;
+};
 
 //: THE PLAN AS A ROLE READS IT, after the wait: the record's box and tiles, a 16-byte word at a time
 struct Read {
@@ -92,8 +83,8 @@ __device__ __forceinline__ Read read_plan(const std::uint8_t* workspace) {
 //: A ROLE'S HEAD: its registers, the wait for the plan's grid (every thread: what it reads next the plan wrote), the plan read; `Body` is the
 //: carry's CTA (`carry_cta`), taking the read plan and the role
 template <class Body>
-__device__ __forceinline__ void roles(const CarryArgs& a, Body& body) {
-  const int role = static_cast<int>(threadIdx.x) / kGroup;
+__device__ __forceinline__ void roles(const CarryArgs& a, const Who& who, Body& body) {
+  const int role = who.thread / kGroup;
   if (role < 2) {
     ops::registers_up<kFoldRegisters>();
     ops::dependency_wait();

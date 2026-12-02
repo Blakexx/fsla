@@ -1,4 +1,5 @@
 {"python": "3.11"}
+{"pinned_at": "52a703f0f220", "reviewed": true, "sha256": "9656e7b6fbdcae7f", "target": "docs/rules/kernels/pipelines.md#depth"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-execution-tile.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-readout.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-supply.md"}

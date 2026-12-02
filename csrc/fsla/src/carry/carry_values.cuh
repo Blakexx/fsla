@@ -31,10 +31,9 @@ constexpr int kRoundBytes = ops::kBallotLanes * kRowBytes<CHANNELS>;
 //: copy's row turns its piece by `m` alone; uncommitted copies of the warp -- see docs/specs/kernels/carry-supply.md
 template <bool kTwo>
 __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32_t (&lines)[2],
-                                           const void* values) {
+                                           const void* values, int lane) {
   constexpr int kLanes = ops::kBallotLanes, kGroupLanes = 8, kHalves = kTwo ? 2 : 1;
   constexpr int kRowBytes64 = kRowBytes<64>, kHalf = kLanes * kRowBytes64;
-  const int lane = static_cast<int>(threadIdx.x) & (kLanes - 1);
   const int piece = lane & (kGroupLanes - 1), group = lane / kGroupLanes;
   const void* const from = ops::gather_ptr(values, static_cast<std::uint32_t>(piece * kPieceBytes));
   //: the group's first row and the lane's piece in it: a row's swizzle is its place's low 3 bits, `m`

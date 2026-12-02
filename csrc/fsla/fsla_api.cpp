@@ -113,8 +113,9 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the carry, dependent on its planning launch ------------------------------
   m.def(
       "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] read_scales, Tensor[] write_rows, "
-      "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, Tensor(a!) workspace, Tensor(b!) num, "
-      "Tensor(c!) den) -> ()");
+      "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, int[] order, Tensor? state_in, "
+      "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den) -> ()");
+  m.def("fsla_carry_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
@@ -164,6 +165,7 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
   m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));
   m.impl("carry", TORCH_BOX(&fsla::carry::carry));
+  m.impl("fsla_carry_arms", TORCH_BOX(&fsla::carry::fsla_carry_arms));
   m.impl("fsla_decode_forward", TORCH_BOX(&fsla::decode::fsla_decode_forward));
   m.impl("fsla_decode_build_stamp", TORCH_BOX(&fsla::decode::fsla_decode_build_stamp));
   m.impl("fsla_decode_arms", TORCH_BOX(&fsla::decode::fsla_decode_arms));

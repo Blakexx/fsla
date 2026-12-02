@@ -1,6 +1,6 @@
 ---
 id: kernels/carry-carve
-spec: A carry CTA's box is chosen by one cost model: an exhaustive search over the budget-filling box shapes, the leaf share and the channel share both its axes, run on the device once a call.
+spec: A carry CTA's box is chosen by one cost model: the host's matcher picks the arm -- the channel share among the compiled shares -- and the grid, and an exhaustive search over the budget-filling box shapes inside that arm runs on the device once a call.
 applies-to:
   - "csrc/fsla/src/common/plan/carry_work.h"
   - "csrc/fsla/src/carry_plan/**"
@@ -15,23 +15,28 @@ registers are 512 leaves, at 32 channels 1,024. <a id="channels-on-n"></a>The va
 multiple of 8 with no zeroed channels. The storage-innermost level gets at least 16 digits, so a CTA's leaves are whole
 pages.
 
-<a id="cost-model"></a>THE CARVE IS THE CARRY'S ONE COST MODEL: an exhaustive search over the budget-filling box shapes -- the extents' product
-the leaf budget, the storage-innermost level at least 16 digits -- <a id="channel-share"></a>with the leaf share and the channel share both its axes
-(a head wider than the share runs as slices of it), each shape priced with its sides' execution tiles by the carry's WORK
-FUNCTION on the card's facts, the least floor taken, the wave tail included. A channel share that does not fit shared
-memory (128 channels) gives way to 64 with more leaves. The work function is one C++ text compiled for host and device
-(`csrc/fsla/src/common/plan/carry_work.h`); the search runs on the device once a call, in the planning launch
-([planning launch](planning-launch.md)); the floor gate prices the same function through warpline, so a measured miss
-corrects the carve and the floor together. THE WORK FUNCTION COUNTS USAGE AND WARPLINE PRICES IT (Blake, 2026-12-02): a tile's work is its usage of the card's
-resources -- the steps' MMA warp instructions (in one warpgroup's dependent chain, the situation the tile rule sums
-steps in), the shared pipe's bytes read and written, the warp instructions, the output's adds at the L2 an SM reads alone,
-the L2 bytes its CTAs share at the table's footprint -- and warpline's pricing primitive (`include/warpline/pricing.hpp`,
-over the card's generated facts header) prices it: the carve's streams are the rows it prices. fsla keeps no rate and no
-cost. A price is linear in its usage, so the compiler prices one unit of each usage with warpline's own function (a
-`constexpr` evaluation) and the search, which prices thousands of tiles on the device, scales the units by the counts; the
-host's call floor calls `price` itself. The card's measured port and reduction costs have no usage kind in the primitive,
-so the carve does not price a copy's landing at the shared port, a range word's load or the reduction's drain: a landed
-byte is a `shared.write` byte, an add an `l2.own` byte. <a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid (`prefill_launch.h`); the host reads no
+<a id="cost-model"></a>THE CARVE IS THE CARRY'S ONE COST MODEL, split by what each decision needs.
+<a id="channel-share"></a>THE MATCHER (the host) maps the descriptor -- the hardware facts and the user's shape -- with
+each arm's compiled facts (its register split, shared-memory footprint and least ring depth) to the arm: THE CHANNEL
+SHARE, one of the compiled shares 8, 16, 32 and 64 (at most 64 to start: a head wider than the share runs as slices of
+it; a 128-channel arm is a later compiled form the matcher then picks where it wins), with a CTA's leaves and the grid,
+infeasible arms excluded. THE DEVICE then runs an exhaustive search inside that arm over the budget-filling box shapes
+-- the extents' product the leaf budget, the storage-innermost level at least 16 digits -- each shape priced with its
+sides' execution tiles by the carry's WORK FUNCTION on the card's facts, the least floor taken, the wave tail included.
+The work function is one C++ text compiled for host and device (`csrc/fsla/src/common/plan/carry_work.h`); the search
+runs on the device once a call, in the planning launch ([planning launch](planning-launch.md)), into the workspace the
+kernels read with uniform branches; the floor gate prices the same function through warpline, so a measured miss
+corrects the carve and the floor together. THE WORK FUNCTION COUNTS USAGE AND WARPLINE PRICES IT (Blake, 2026-12-02): a
+tile's work is its usage of the card's resources -- the steps' MMA warp instructions (in one warpgroup's dependent
+chain, the situation the tile rule sums steps in), the shared pipe's bytes read and written, the warp instructions, the
+output's adds at the L2 an SM reads alone, the L2 bytes its CTAs share at the table's footprint -- and warpline's
+pricing primitive (`include/warpline/pricing.hpp`, over the card's generated facts header) prices it: the carve's
+streams are the rows it prices. fsla keeps no rate and no cost. A price is linear in its usage, so the compiler prices
+one unit of each usage with warpline's own function (a `constexpr` evaluation) and the search, which prices thousands of
+tiles on the device, scales the units by the counts; the host's call floor calls `price` itself. The card's measured
+port and reduction costs have no usage kind in the primitive, so the carve does not price a copy's landing at the shared
+port, a range word's load or the reduction's drain: a landed byte is a `shared.write` byte, an add an `l2.own` byte.
+<a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid (`prefill_launch.h`); the host reads no
 density.
 
 <a id="full-budget"></a>THE BOX STAYS AT THE CARD'S FULL ACCUMULATOR BUDGET: fitting the kernel on a card spends everything else
@@ -48,4 +53,4 @@ accurate, which makes the carve work better"; "then its fine for us to use those
 Blake (2026-11-12): "we can adjust the box to fix the card as a last resort when we cant reduce depth anymore. it will hurt,
 but its a literal gradual degredation, just like we said we wanted"; (2026-11-29) "to be clear, reducing leafs * d_V
 per cta should be a last resort of fitting our kernel on a device"; (2026-11-30) "anyway 64 max dv per cta is fine
-initially".
+initially"; (2026-11-29) on the search split, "\"Record the search split\" ok".

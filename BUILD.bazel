@@ -88,6 +88,7 @@ fsla_extension(
         "//csrc/fsla:%s_declarations" % family
         for family in ARM_FAMILIES
     ] + [
+        "//csrc/fsla:carry_arm_set",
         "//csrc/fsla:registration",
         "//csrc/fsla:runtime",
         "//csrc/fsla:stamp_unit",

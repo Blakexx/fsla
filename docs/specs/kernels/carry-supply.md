@@ -14,8 +14,12 @@ bookkeeping: the range words ANDed a tile, the live tokens compacted into each (
 ASYNCHRONOUS COPY, each step's operands landed in list order into ring slots: the value lines (the fold's B) and <a id="raw-bytes"></a>the RAW
 routing bytes and scales (both sides' A), staged once in shared memory, which the consumers' warps read and expand there.
 It builds no coefficient and holds no accumulator; no expanded coefficient touches shared memory. THE CONSUMERS HOLD NO
-LIST STATE: the fold takes its slots in order (a slot's barrier, the last step's valid count beside it, or zero bytes in
-its pad places); the readout's slot also carries its readers' token indices, 2 bytes each.
+LIST STATE: each takes its slots in order, each slot's WORD beside its copies -- its listed count (the pads' places zero
+bytes), its tile's place among the ring's tiles, whether it is its tile's last slot of the window and whether it ends the
+window; the readout's slot also carries its readers' token indices, 2 bytes each. A TILE WITH NO LIVE TOKEN IN A WINDOW
+CLOSES NO SLOT ([execution tile](carry-execution-tile.md)): a tile's last slot is held until the ring's next slot closes
+or the window ends, so its word can say it ends the window, and a window in which no tile has a live token ends in one
+empty slot.
 
 ITS VALUE LINES: a tile's live tokens' value lines, fetched by token index straight into a ring slot by asynchronous copies,
 8 lanes a line, in list order; a line lands whole, a row of the slot in the order the step's 128-byte swizzle reads.

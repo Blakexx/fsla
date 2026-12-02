@@ -6,6 +6,7 @@ load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "cuda_unit", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
+load(":src/carry/arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
 load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
 load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
 load(":units.bzl", "RUNTIME_UNITS")
@@ -134,12 +135,6 @@ cuda_unit(
     deps = _DEPS,
 )
 
-#: THE CARRY'S FINDINGS, its design's (docs/specs/kernels/carry.md), on the composed CTA: the folds' issue loops'
-#: branches (a slot's count exits and the uniform switch to an issue's block of accumulators, carry_fold.md#steps), the roles' loops' convergence
-#: regions (the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops)
-_CARRY_KERNEL = "^void fsla::carry::detail::carry_cta_kernel<"
-_CARRY_STEPS = "the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators (docs/specs/kernels/carry-readout.md)"
-_CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the folds' and the readout's slot loops (docs/specs/kernels/carry.md)"
 #: the producer's findings, each its design's (docs/specs/kernels/producer.md): a CTA's item by two divisions once (its tile, sequence and
 #: write head); a level-side's plane addressed in 64 bits (a head's and a tile's products once a job: the planes the plan admits pass 2^31 bytes);
 #: a tied read head's copy reading back the lane's own stored words and the tickets' counts once a launch (the loads in and behind a trip); the
@@ -157,8 +152,6 @@ _PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line 
 _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/specs/kernels/producer.md)"
 
 _UNITS_DECLARATIONS = [
-    declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
-    declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL, "expansion_integer_division", 2, _PRODUCE_ITEM, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "expansion_wide_integer", 32, _PRODUCE_WIDE, arch = "sm_90a"),
     declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_in_trip", 62, _PRODUCE_LOADS, arch = "sm_90a"),
@@ -255,6 +248,25 @@ with_contract(
     name = "plan_tool_narrowed",
     contract = "decode_d32_l2",
     target = ":plan_tool",
+)
+
+#: THE CARRY'S ARMS, each its own unit (csrc/fsla/src/carry/arms.bzl): the arm header defines the kernel and its launch at the arm's form
+arm_family(
+    name = "carry",
+    arms = CARRY_ARMS,
+    built_archs = BUILT_ARCHS,
+    declarations = CARRY_DECLARATIONS,
+    domains = CARRY_DOMAINS,
+    includer = "csrc/fsla/src/carry/carry.cu",
+    kernel = CARRY_KERNEL,
+    key = CARRY_KEY,
+    stamped_declarations = CARRY_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "carry/carry_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_CARRY_ARM_DEFINE",
+        "deps": _DEPS,
+    },
 )
 
 arm_family(

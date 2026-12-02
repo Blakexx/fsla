@@ -1,10 +1,13 @@
 // THE CARRY'S FORM -- docs/specs/kernels/carry.md
-// What every role of the carry's CTA shares: its constants, its tenants, a slot's word, the CTA's place and the folds' share of the tiles.
+// What every role of the carry's CTA shares: a compiled form's constants, its named tiles laid out from the card's budget, a slot's word, the
+// CTA's place and the folds' share of the tiles.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 
 #include "carry/carry_entry.cuh"
+#include "carry/carry_list.cuh"
 #include "common/atoms/address.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/memory.cuh"
@@ -24,24 +27,19 @@ constexpr int kLevels = plan::kCarryMaxLevels;
 constexpr int kGroup = ce::kGroup;
 //: FIXED by the roles: the folds are warpgroups 0 and 1, the readout 2, the supply 3 -- see docs/specs/kernels/carry.md
 constexpr int kFolds = 2, kReadRole = 2, kSupplyRole = 3;
+//: FIXED by the roles: a ring a fold and the readout's, each consumer's empty barrier in the slot of its own index
+constexpr int kRings = 3;
 //: FIXED by the step: its M is 64 rows (a fold tile's leaves, a read tile's readers) and its K 16 (a fold step's tokens, a readout step's leaves)
 constexpr int kStepM = 64, kStepK = 16;
 //: FIXED by the step's M: a slot holds 64 of a list's tokens, four fold steps or one block of readers -- see docs/specs/kernels/carry.md
 constexpr int kSlotTokens = 64;
-//: FIXED by the arm the kernel is built at: 64 channels, a value line and an image row 128 bytes (the rows form, `step_operand_rows`)
-constexpr int kChannels = 64, kLineBytes = 2 * kChannels;
-//: FIXED by the box: a fold warpgroup holds 128 accumulators a thread (hopper-carry.md#box), a block of 64 leaves by the channels 32 of them
-constexpr int kBlockAccumulators = kStepM * kChannels / kGroup;
-constexpr int kFoldBlocks = 128 / kBlockAccumulators;
-constexpr int kBoxLeaves = kFolds * kFoldBlocks * kStepM;
-//: FIXED by the readout's steps: a block of 64 readers' sums a thread, the channels' and the den step's 8 columns'
-constexpr int kReadAccumulators = kStepM * kChannels / kGroup;
-constexpr int kDenColumns = 8, kDenAccumulators = kStepM * kDenColumns / kGroup;
 //: FIXED by the bytes' product: a value under 2^23 lies in the low bits of the float 2^23's pattern, so `2^23 + P` is one integer add of its bits
 constexpr std::uint32_t kMagicBits = 0x4B000000u;
 constexpr float kMagic = 8388608.0f;
 //: FIXED by the step's A fragment: a thread's 16 rows' warp, its row `g` and `g + 8`, its tokens `2 t`, `2 t + 1`, `2 t + 8`, `2 t + 9`
-constexpr int kWarpRows = 16, kHalfRows = 8, kStepRowsBytes = kStepK * kLineBytes;
+constexpr int kWarpRows = 16, kHalfRows = 8;
+//: FIXED by the readout's den step: its N is 8 columns, column 0 a leaf's den
+constexpr int kDenColumns = 8, kDenAccumulators = kStepM * kDenColumns / kGroup;
 
 //: A TOKEN'S STAGED ROW: its bytes on a tile's digits a level (the widest level whole, each other at least a 4-byte word), its levels' scales, in whole 16 bytes
 constexpr int kWidestLevel = 1 << plan::kCarryMaxWidthBits;
@@ -67,73 +65,272 @@ __host__ __device__ constexpr int staged_turn(int m) { return (m & 4) << 2; }
 static_assert(staged_turn(3) == 0 && staged_turn(4) == 16 && staged_turn(13) == 16
                   && kStagedRow % 32 == 0,
               "a turn exchanges a row's pieces within it");
-//: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tenant
-constexpr int kAlign = 1024;
 
-constexpr int align_up(int bytes) { return (bytes + kAlign - 1) / kAlign * kAlign; }
-
-//: A FOLD SLOT: 64 tokens' value lines (the step's B), their staged rows, the slot's word and its list (the supply's, 2 bytes a token)
-constexpr int kFoldValues = kSlotTokens * kLineBytes;
-constexpr int kFoldStagedAt = kFoldValues, kFoldWordAt = kFoldStagedAt + kSlotTokens * kStagedRow;
-constexpr int kFoldListAt = kFoldWordAt + 16;
-constexpr int kFoldSlot = align_up(kFoldListAt + 2 * kSlotTokens);
-//: A READ SLOT: 64 readers' staged rows, their places (2 bytes each) and the slot's word
-constexpr int kReadPlacesAt = kSlotTokens * kStagedRow,
-              kReadWordAt = kReadPlacesAt + 2 * kSlotTokens;
-constexpr int kReadSlot = align_up(kReadWordAt + 16);
-//: THE IMAGE: the box's state, a 128-byte row a leaf in the readout's order, and its den plane, a step's 16 leaves by the den step's 8 columns
-constexpr int kImageRows = kBoxLeaves * kLineBytes;
-constexpr int kDenPlane = kBoxLeaves * kDenColumns * 2;
-//: the den plane as the den step's K-major B: a k-step's 16 leaves 256 bytes, its leaves 8 on 128 bytes on, column 0 a leaf's den, 2 bytes a leaf
-constexpr int kDenStep = kStepK * kDenColumns * 2, kDenCore = kDenStep / 2;
-//: THE CTA'S SHARED MEMORY, one block of tenants at these offsets from a 1,024-byte boundary -- see docs/specs/kernels/carry.md
-constexpr int kSlots = ce::kSlots;
-constexpr int kFoldRingsAt = 0, kReadRingAt = kFoldRingsAt + kFolds * kSlots * kFoldSlot;
-constexpr int kImageAt = kReadRingAt + kSlots * kReadSlot, kDenAt = kImageAt + kImageRows;
-//: A SUPPLY WARP'S WORD BLOCK, on a 2,048-byte boundary: two heads' prefetched range words, then its WORDS TABLE, 32 bytes a masked level, and
-//: their count -- see docs/specs/kernels/carry-supply.md
-constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32, kWordsTableAt = 2 * kWordHead;
-constexpr int kWordBlock = 2048, kWordsBufAt = kDenAt + kDenPlane;
-static_assert(kWordsTableAt + kLevels * kWordEntry + 4 <= kWordBlock,
-              "a word block holds its table");
-//: A SUPPLY WARP'S LEVEL TABLE, a level's 64 bytes at these offsets, its entry 80 bytes on -- see docs/specs/kernels/carry-supply.md
-constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48, kPlaceAt = 56,
-              kRankAt = 72;
-constexpr int kLevelCopyBytes = 80, kTablesAt = kWordsBufAt + (kFolds + 1) * kWordBlock;
-constexpr int kTenants = align_up(kTablesAt + (kFolds + 1) * kLevels * kLevelCopyBytes);
-//: A FOLD'S FACTS, 160 bytes a fold in the readout ring's word block past its supply's words -- see docs/specs/kernels/carry-readout.md
-constexpr int kWordBlockUsed = kWordsTableAt + kLevels * kWordEntry + 4;
-constexpr int kFoldFactsAt = kWordsBufAt + kReadRole * kWordBlock + 1280, kFoldFacts = 160;
-constexpr int kBlockPlaces = 0, kLanePlaces = 16, kTileShift = 144;
-static_assert(kWordBlockUsed <= 1280 && 1280 + kFolds * kFoldFacts <= kWordBlock,
-              "the folds' facts lie in the read ring's word block past its supply's words");
-
-struct Barriers;
-struct Tenants;
-template <class Bt>
-using Smem = SmemLayout<Bt, 1, Fixed<Barriers, std::uint64_t, ce::kBarriers>,
-                        Share<Tenants, std::uint8_t, kTenants + kAlign, 1>>;
-
-//: the tenants' base, the reserved bytes' first 1,024-byte boundary
-template <class Bt>
-__device__ __forceinline__ ops::SmemAddr tenants() {
-  const ops::SmemAddr at = ops::smem_addr(Smem<Bt>::template get<Tenants>());
-  return (at + kAlign - 1) & ~static_cast<ops::SmemAddr>(kAlign - 1);
+//: THE ROUND TRIPS, at compile time over every place: `staged_row` takes a slot's 64 places onto its 64 rows one to one, and a row's turn, applied
+//: twice, is no turn and keeps every byte in its row (the copies write a byte where the steps' loads read it)
+constexpr bool staged_rows_round_trip() {
+  bool hit[64] = {};
+  for (int k = 0; k < 64; ++k) {
+    const int r = staged_row(k);
+    if (r < 0 || r >= 64 || hit[r]) return false;
+    hit[r] = true;
+  }
+  return true;
 }
 
-//: A SLOT'S WORD, what its supply tells its consumer beside the copies: the slot's listed count and whether it is its tile-window's last
-struct SlotWord {
-  int count;
-  bool last;
+constexpr bool staged_turns_round_trip() {
+  for (int m = 0; m < 64; ++m) {
+    for (int at = 0; at < kStagedRow; ++at) {
+      const int turned = at ^ staged_turn(m);
+      if (turned < 0 || turned >= kStagedRow || (turned ^ staged_turn(m)) != at) return false;
+    }
+  }
+  return true;
+}
+
+static_assert(staged_rows_round_trip() && staged_turns_round_trip(),
+              "a slot's staged places and turns round-trip");
+//: FIXED by the step's operand: the rows form starts on a 1,024-byte boundary, and so does every tile
+constexpr int kAlign = 1024;
+
+//: THE IMAGE'S DEN PLANE as the den step's K-major B: a k-step's 16 leaves 256 bytes, its leaves 8 on 128 bytes on, column 0 a leaf's den, 2 bytes a leaf
+constexpr int kDenStep = kStepK * kDenColumns * 2, kDenCore = kDenStep / 2;
+
+//: A SUPPLY WARP'S WORD BLOCK: two heads' prefetched range words, then its WORDS TABLE, 32 bytes a masked level, and their count -- see
+//: docs/specs/kernels/carry-supply.md
+constexpr int kWordHead = kLevels * 32 * 4, kWordEntry = 32, kWordsTableAt = 2 * kWordHead;
+constexpr int kWordBlock = kWordsTableAt + kLevels * kWordEntry + 16;
+//: A SUPPLY WARP'S LEVEL TABLE, a level's 80 bytes at these offsets -- see docs/specs/kernels/carry-supply.md
+constexpr int kScalesAt = 8, kFactsAt = 16, kRowsBaseAt = 40, kWordsBaseAt = 48, kPlaceAt = 56,
+              kRankAt = 72;
+//: FIXED by the table's fields above, no card's fact: a level's entry the last field's end
+constexpr int kLevelCopyBytes = 80;
+
+//: the log2 of a power of two
+constexpr int log2_of(int x) { return x <= 1 ? 0 : 1 + log2_of(x / 2); }
+
+//: A COMPILED FORM OF THE CARRY: its depth (its levels addressed at compile time), its channel share, its window and whether it carries a state
+//: (its box loaded at entry and stored at exit; a stateless call runs a form with no state I/O), the arm's key -- each a form parameter
+//: (docs/specs/kernels/carry.md, docs/specs/kernels/window.md, docs/specs/state/format.md)
+template <int DEPTH, int CHANNELS, int WINDOW, int STATE>
+struct Form {
+  static constexpr int kDepth = DEPTH, kChannels = CHANNELS, kWindow = WINDOW;
+  static constexpr bool kState = STATE != 0;
+  static_assert(kDepth >= 1 && kDepth <= kLevels, "a form's depth is 1 to 4");
+  //: a value line and an image row: the share's channels, 2 bytes each
+  static constexpr int kLineBytes = 2 * kChannels;
+  static constexpr int kStepRowsBytes = kStepK * kLineBytes;
+  //: a fold warpgroup holds 128 accumulators a thread (hopper-carry.md#box), a block of 64 leaves by the share's channels
+  static constexpr int kBlockAccumulators = kStepM * kChannels / kGroup;
+  static constexpr int kFoldBlocks = 128 / kBlockAccumulators;
+  static constexpr int kBoxLeaves = kFolds * kFoldBlocks * kStepM;
+  //: the readout's sums a thread: a block of 64 readers by the share's channels
+  static constexpr int kReadAccumulators = kStepM * kChannels / kGroup;
+  static_assert(
+      kWindow / kWordTokens == ops::kBallotLanes,
+      "the supply's word geometry holds a window of a warp's lanes' words (W = 1,024): another W is another supply form");
+  //: a read slot's place: its token in the window and its read head (one of the plan's 8) above it, 2 bytes
+  static constexpr int kPlaceHeadShift = log2_of(kWindow);
+  static_assert((1 << kPlaceHeadShift) == kWindow && kPlaceHeadShift + 3 <= 16,
+                "a read slot's place is 2 bytes: the window's token and the read head");
 };
 
-__device__ __forceinline__ std::uint32_t slot_word(int count, bool last) {
-  return static_cast<std::uint32_t>(count) | (last ? 0x10000u : 0u);
+//: A FOLD SLOT: 64 tokens' value lines (the step's B, the rows form), their staged rows, the slot's word and list (the supply's, 2 bytes a token), its
+//: ring's full barrier and the empty barrier of the consumer of its index -- see docs/specs/kernels/carry.md
+template <class F>
+struct FoldSlot {
+  alignas(kAlign) std::uint8_t values[kSlotTokens * F::kLineBytes];
+  std::uint8_t staged[kSlotTokens * kStagedRow];
+  std::uint32_t word[4];
+  std::uint16_t list[kSlotTokens];
+  std::uint64_t full, empty;
+};
+
+//: A READ SLOT: 64 readers' staged rows, their places (2 bytes each), the slot's word, the readout ring's full barrier and the readout's empty one
+struct ReadSlot {
+  alignas(kAlign) std::uint8_t staged[kSlotTokens * kStagedRow];
+  std::uint16_t places[kSlotTokens];
+  std::uint32_t word[4];
+  std::uint64_t full, empty;
+};
+
+//: A RING STAGE: a slot of each ring, the two folds' and the readout's -- the rings' depth is the stages the budget leaves
+template <class F>
+struct Stage {
+  FoldSlot<F> fold[kFolds];
+  ReadSlot read;
+};
+
+//: THE IMAGE: the box's state, a row a leaf in the readout's order (the readout's B), and its den plane (the den step's B)
+template <class F>
+struct Image {
+  alignas(kAlign) std::uint8_t rows[F::kBoxLeaves * F::kLineBytes];
+  alignas(kAlign) std::uint8_t den[F::kBoxLeaves * kDenColumns * 2];
+};
+
+//: A FOLD'S FACTS, written once before its first publish: a block's place in the image (its first thread's), a lane's (a warp's first 16 lanes'), a
+//: tile's narrow levels' shift at its first block; a block's first row's leaf in the state's order and a row's within a block -- see
+//: docs/specs/kernels/carry-readout.md
+template <class F>
+struct FoldFacts {
+  std::uint32_t block_place[F::kFoldBlocks];
+  std::uint32_t tile_shift[F::kFoldBlocks];
+  std::uint16_t lane_place[4 * kWarpRows];
+  std::uint32_t block_leaf[F::kFoldBlocks];
+  std::uint32_t row_leaf[kStepM];
+};
+
+//: THE SUPPLY'S TABLES and THE FOLDS' FACTS: a word block and a level table a ring, a fold's facts each, in whole 1,024 bytes so the ring
+//: after them keeps its boundary
+template <class F>
+struct Tables {
+  alignas(kAlign) std::uint8_t words[kRings][kWordBlock];
+  alignas(16) std::uint8_t levels[kRings][kLevels][kLevelCopyBytes];
+  alignas(16) FoldFacts<F> facts[kFolds];
+};
+
+struct Ring;
+
+//: THE CTA'S SHARED MEMORY at form `F` on the build `Bt`, every allocation fixed at compile time: one tile of what the budget leaves, holding the
+//: image, then the tables, then the ring stages, each a whole number of 1,024-byte boundaries, past the slack that puts the first on one -- see
+//: docs/rules/kernels/memory-layout.md#allocation-not-use
+template <class Bt, class F>
+struct Layout {
+  using Smem = SmemLayout<Bt, 1, Rest<Ring, std::uint8_t>>;
+  static constexpr std::int64_t kHeld =
+      static_cast<std::int64_t>(sizeof(Image<F>) + sizeof(Tables<F>));
+  //: THE RINGS' DEPTH: the stages the budget leaves past the image, the tables and the slack (docs/rules/kernels/pipelines.md#depth)
+  static constexpr int kSlots =
+      static_cast<int>((Smem::template count<Ring> - kAlign - kHeld) / sizeof(Stage<F>));
+  static_assert(kSlots >= 2, "a ring holds two stages at least: the form does not fit this card");
+  static_assert(sizeof(Image<F>) % kAlign == 0 && sizeof(Tables<F>) % kAlign == 0
+                    && sizeof(Stage<F>) % kAlign == 0,
+                "the image, the tables and every stage keep the rows form's boundary");
+};
+
+//: THE CTA'S TILES AS A THREAD ADDRESSES THEM: the reserved bytes' first 1,024-byte boundary, each tile a constant on from it (the image, the
+//: tables, the ring stages, each a whole number of boundaries)
+struct Tiles {
+  ops::SmemAddr base;
+};
+
+template <class Bt, class F>
+__device__ __forceinline__ Tiles tiles_of() {
+  using L = Layout<Bt, F>;
+  return {(ops::smem_addr(L::Smem::base()) + kAlign - 1) & ~static_cast<ops::SmemAddr>(kAlign - 1)};
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr image_of(const Tiles& t) {
+  return t.base + static_cast<ops::SmemAddr>(offsetof(Image<F>, rows));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr den_of(const Tiles& t) {
+  return t.base + static_cast<ops::SmemAddr>(offsetof(Image<F>, den));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr tables_of(const Tiles& t) {
+  return t.base + static_cast<ops::SmemAddr>(sizeof(Image<F>));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr ring_of(const Tiles& t) {
+  return t.base + static_cast<ops::SmemAddr>(sizeof(Image<F>) + sizeof(Tables<F>));
+}
+
+//: A TABLE'S PLACE: ring `r`'s word block and its level table, fold `f`'s facts
+template <class F>
+__device__ __forceinline__ ops::SmemAddr words_of(const Tiles& t, int r) {
+  return tables_of<F>(t) + static_cast<ops::SmemAddr>(offsetof(Tables<F>, words) + r * kWordBlock);
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr levels_of(const Tiles& t, int r) {
+  return tables_of<F>(t)
+         + static_cast<ops::SmemAddr>(offsetof(Tables<F>, levels) + r * kLevels * kLevelCopyBytes);
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr facts_of(const Tiles& t, int fold) {
+  return tables_of<F>(t)
+         + static_cast<ops::SmemAddr>(offsetof(Tables<F>, facts) + fold * sizeof(FoldFacts<F>));
+}
+
+//: RING `r`'S SLOT `slot`: a fold ring's (`r` below 2) or the readout's
+template <class F>
+__device__ __forceinline__ ops::SmemAddr slot_at(const Tiles& t, int r, int slot) {
+  const ops::SmemAddr stage = ring_of<F>(t) + static_cast<ops::SmemAddr>(slot * sizeof(Stage<F>));
+  return r < kFolds
+             ? stage
+                   + static_cast<ops::SmemAddr>(offsetof(Stage<F>, fold) + r * sizeof(FoldSlot<F>))
+             : stage + static_cast<ops::SmemAddr>(offsetof(Stage<F>, read));
+}
+
+//: A SLOT'S FIELDS, a fold slot's or a read slot's by its ring
+template <class F>
+__device__ __forceinline__ ops::SmemAddr word_in(int r) {
+  return static_cast<ops::SmemAddr>(r < kFolds ? offsetof(FoldSlot<F>, word)
+                                               : offsetof(ReadSlot, word));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr list_in(int r) {
+  return static_cast<ops::SmemAddr>(r < kFolds ? offsetof(FoldSlot<F>, list)
+                                               : offsetof(ReadSlot, places));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr staged_in(int r) {
+  return static_cast<ops::SmemAddr>(r < kFolds ? offsetof(FoldSlot<F>, staged)
+                                               : offsetof(ReadSlot, staged));
+}
+
+//: THE BARRIERS' WORDS: ring `r`'s full barrier of a slot, consumer `c`'s empty one (in the slot of the consumer's own index)
+template <class F>
+__device__ __forceinline__ ops::SmemAddr full_of(const Tiles& t, int r, int slot) {
+  return slot_at<F>(t, r, slot)
+         + static_cast<ops::SmemAddr>(r < kFolds ? offsetof(FoldSlot<F>, full)
+                                                 : offsetof(ReadSlot, full));
+}
+
+template <class F>
+__device__ __forceinline__ ops::SmemAddr empty_of(const Tiles& t, int c, int slot) {
+  return slot_at<F>(t, c, slot)
+         + static_cast<ops::SmemAddr>(c < kFolds ? offsetof(FoldSlot<F>, empty)
+                                                 : offsetof(ReadSlot, empty));
+}
+
+//: A RING'S TURN: its slot and the parity its barriers wait for, from the ring's count of fills and its depth
+__device__ __forceinline__ int slot_of(int fill, int slots) { return fill % slots; }
+
+__device__ __forceinline__ std::uint32_t parity_of(int fill, int slots) {
+  return static_cast<std::uint32_t>(fill / slots) & 1u;
+}
+
+//: A SLOT'S WORD, what its supply tells its consumer beside the copies (docs/specs/kernels/carry-execution-tile.md: a tile with no live token in a
+//: window is not visited): the slot's listed count, whether it is its tile's last of the window and the window's last of the ring, and its tile's
+//: place in the ring's tiles (`kNoTile` on a window's lone end, where no tile of the window has a live token)
+struct SlotWord {
+  int count;
+  bool last, end;
+  int tile;
+};
+
+//: FIXED by the word's bits: the count in 16, the two flags, the tile's place in the 14 above them
+constexpr std::uint32_t kLastBit = 1u << 16, kEndBit = 1u << 17;
+constexpr int kTileShift = 18, kNoTile = (1 << 14) - 1;
+
+__device__ __forceinline__ std::uint32_t slot_word(int count, bool last, int tile) {
+  return static_cast<std::uint32_t>(count) | (last ? kLastBit : 0u)
+         | static_cast<std::uint32_t>(tile) << kTileShift;
 }
 
 __device__ __forceinline__ SlotWord read_slot_word(ops::SmemAddr at) {
   const std::uint32_t w = ops::load_shared_u32(at);
-  return {static_cast<int>(w & 0xFFFFu), (w & 0x10000u) != 0u};
+  return {static_cast<int>(w & 0xFFFFu), (w & kLastBit) != 0u, (w & kEndBit) != 0u,
+          static_cast<int>(w >> kTileShift)};
 }
 
 //: FIXED by the instruction: barrier 0 the CTA's, the image's two edges the next, a fold's own the two after -- see docs/specs/kernels/carry.md
@@ -152,12 +349,17 @@ struct Tiling {
 //: A LEVEL'S BYTES IN A STAGED ROW: its tile's digits, at least a 4-byte word -- see docs/specs/kernels/carry.md
 __device__ __forceinline__ int staged_bytes(int bits) { return bits < 2 ? 4 : 1 << bits; }
 
-//: row `m` of a tiling's tile, its digit on level `l`: the tile's levels MSB-first, the levels after `l` its low bits
-__device__ __forceinline__ int tile_digit(const Tiling& t, int m, int l) {
+//: LEVEL `l`'S PLACE IN A TILE'S ROW: the tile's bits on the levels after it (the levels MSB-first)
+__device__ __forceinline__ int below_of(const Tiling& t, int l) {
   int below = 0;
 #pragma unroll
   for (int k = 0; k < kLevels; ++k) below += k > l ? t.bits[k] : 0;
-  return (m >> below) & ((1 << t.bits[l]) - 1);
+  return below;
+}
+
+//: row `m` of a tiling's tile, its digit on level `l`
+__device__ __forceinline__ int tile_digit(const Tiling& t, int m, int l) {
+  return (m >> below_of(t, l)) & ((1 << t.bits[l]) - 1);
 }
 
 //: tile `tile`'s first digit on level `l`, box-local: its place along the level in the tile's index, level 0 the most significant
@@ -205,11 +407,13 @@ __device__ __forceinline__ Tiling tiling_of(const int* box_bits, const int* tile
   return t;
 }
 
-//: the CTA's place from its index and the plan (the grid's x its box, y its write head, z its batch) -- see docs/specs/kernels/carry.md
-__device__ __forceinline__ Place place_of(const ce::CarryArgs& a, const ce::Read& r) {
+//: the CTA's place from its index (read at the kernel's entry: the grid's x its box, y its write head, z its batch) and the plan -- see
+//: docs/specs/kernels/carry.md
+__device__ __forceinline__ Place place_of(const ce::CarryArgs& a, const ce::Who& who,
+                                          const ce::Read& r) {
   Place p{};
-  p.head = static_cast<int>(blockIdx.z) * a.write_heads + static_cast<int>(blockIdx.y);
-  int box = static_cast<int>(blockIdx.x);
+  p.head = who.batch * a.write_heads + who.head;
+  int box = who.box;
 #pragma unroll
   for (int l = kLevels - 1; l >= 0; --l) {
     const bool in = l < a.levels;
@@ -249,22 +453,6 @@ __device__ __forceinline__ FoldShare fold_share(const Tiling& t, int fold) {
   s.blocks = shared ? tile_blocks / 2 : 1;
   s.first_block = shared ? fold * s.blocks : 0;
   return s;
-}
-
-//: THE BARRIERS' WORDS: a ring's full barrier, a consumer's empty one (entry::barrier_at's)
-__device__ __forceinline__ ops::SmemAddr full_of(ops::SmemAddr bars, int ring, int slot) {
-  return ce::barrier_at(bars, 0, ring, slot);
-}
-
-__device__ __forceinline__ ops::SmemAddr empty_of(ops::SmemAddr bars, int consumer, int slot) {
-  return ce::barrier_at(bars, 1, consumer, slot);
-}
-
-//: A RING'S TURN: its slot and the parity its barriers wait for, from the ring's count of fills
-__device__ __forceinline__ int slot_of(int fill) { return fill & (kSlots - 1); }
-
-__device__ __forceinline__ std::uint32_t parity_of(int fill) {
-  return static_cast<std::uint32_t>(fill / kSlots) & 1u;
 }
 
 }  // namespace detail

@@ -127,6 +127,7 @@ class Owed:
 #: lands on (the ampere line's clauses were measured on another machine against another kernel and are the branch's).
 CARRY_NUM = Owed("carry num", kernel="carry")
 CARRY_DEN = Owed("carry den", kernel="carry")
+CARRY_STATE = Owed("carry state", kernel="carry")
 PREFILL_READOUT = Owed("prefill readout", kernel="prefill")
 PREFILL_STATE = Owed("prefill state", kernel="prefill")
 
