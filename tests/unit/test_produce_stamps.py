@@ -27,7 +27,7 @@ SRC = ROOT / "csrc" / "fsla" / "src" / "produce"
 
 
 def test_the_stamped_kernel_stamps_each_phase_behind_the_switch():
-    unit = (SRC / "produce.cu").read_text()
+    unit = (SRC / "produce_arm.cuh").read_text()
     stamped = unit[unit.index("#if FSLA_STAMPED"):]
     #: a stamp at each phase's begin, the loader's and a math warpgroup's three, through the cursor the launch's edges use
     for site, phase in (("kSiteLoad", "kLoad"), ("kSiteWindow", "kWindow"), ("kSiteSolve", "kSolve"), ("kSiteEpilogue", "kEpilogue")):
@@ -40,7 +40,7 @@ def test_the_stamped_kernel_stamps_each_phase_behind_the_switch():
 
 
 def test_the_declared_row_holds_the_launch_edges_and_a_warps_stamps():
-    unit = (SRC / "produce.cu").read_text()
+    unit = (SRC / "produce_arm.cuh").read_text()
     assert "kStampCap = 4 + 3 * kMaxJobs" in unit
     #: a math warp stamps window, solve and epilogue a job (a value job two): at most 3 a job, `kMaxJobs` jobs, beside the edges' 4
     cap = 4 + 3 * _constant("produce/produce.cuh", "kMaxJobs")
