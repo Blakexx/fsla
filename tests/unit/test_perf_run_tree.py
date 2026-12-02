@@ -71,7 +71,7 @@ def start(root: Path, blob: dict, out: Path, pricing: str | None = None) -> subp
 
 
 def test_every_row_has_its_tree():
-    assert set(manifests()) == rows() and len(rows()) == 12
+    assert set(manifests()) == rows() and len(rows()) == 13
 
 
 @pytest.mark.parametrize("row", sorted(rows()))
@@ -127,8 +127,9 @@ def test_each_task_of_a_row_runs_the_library_its_task_needs(row, tmp_path):
 
 
 def test_the_stall_census_rows_hand_their_sections_to_the_run_and_only_they_do():
-    """THE STALL CENSUS (T358): its rows' argv names the profiler sections (`--section`) the profiled run collects beside the
-    floor's metrics; every other row's names none, so its stored sample's profiled run is the floor's counters alone."""
+    """THE STALL CENSUS (decode's step at G 1 and G 4, the producer, the carry, the intra): its rows' argv names the profiler
+    sections (`--section`) the profiled run collects beside the floor's metrics; every other row's names none, so its stored
+    sample's profiled run is the floor's counters alone."""
     for row, blob in manifests().items():
         sections = [a for flag, a in zip(blob["argv"], blob["argv"][1:]) if flag == "--section"]
         want = ["SourceCounters", "WarpStateStats"] if row.endswith("_stalls") else []

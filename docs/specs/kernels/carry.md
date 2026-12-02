@@ -45,9 +45,15 @@ named tile holds of what the CTA's budget leaves after the image and the tables,
 tensor pipe: each warp pipelines itself, its next operands preloaded while its steps run.
 
 <a id="budget"></a>THE BUDGET is `tools/budgets/carry.json`: each component's SASS instructions in each arm's kernel by warpline's classes, read from
-the shipped build, and who runs each line how often. THE STAMPS (docs/specs/measurement/stamps.md): in the stamped variant each warp stamps its
-role's phase (`fold`, `read`, `supply`) after the plan is read and parks its cursor in the tables' slack across the role's body, so the cursor holds
-no register at the folds' 184.
+the shipped build, and who runs each line how often. <a id="the-stamps"></a>THE STAMPS (docs/specs/measurement/stamps.md): in the stamped variant
+each warp stamps the CTA's prologue, its role's phase (`fold`, `read`, `supply`) after the plan is read and, inside the phase, a window at a time,
+its regions, waits and arrivals: a fold's setup, entry and exit, its wait at the image read, its publish, and a slot's wait at its full barrier and
+the slot; the readout's wait at the image ready, and a slot's wait, the slot and its adds; a supply warp's waits at its slots' empty barriers (its
+consumer's releases), its waits for its copies (every copy it committed: the next range words and the slots' copies before them), and a slot's close
+and its hand-over. The cursor is parked in the tables' slack across the role's body and each group of stamps takes it back and parks it again (the
+probe, carry_stamps.cuh), so the cursor holds no register at the folds' 184; a group the row has no room for is not stamped, the launch's end kept.
+The shipped build compiles no probe call (`FSLA_CARRY_STAMP`): even a call that does nothing moves ptxas's allocation. The sites, names and barriers
+are carry_stamps.cuh's.
 
 <a id="platform-features"></a>THE PLATFORM'S STANDARD FEATURES are design lines, each priced in the budget: waits for fewer
 groups (a wait_group of N above 0) so the next work overlaps the steps in flight; programmatic dependent launch

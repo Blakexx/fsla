@@ -183,6 +183,17 @@ perf_run(
     work = "carry",
 )
 
+#: - THE CARRY'S STALL CENSUS: the carry's row with its profiled run collecting beside the floor's metrics the profiler's source counters (each
+#:   SASS line's stall samples by reason, a source page a launch) and warp-state statistics; its stamped run is the carry row's, each role's
+#:   waits and regions a window. `bazel build //measure/floors:carry_stalls.perf_run.store` (stored at its own label, which no floor gate reads)
+perf_run(
+    name = "carry_stalls",
+    arm = "carry",
+    cell = "carry-alt-k4-256x256-T65536",
+    sections = ["SourceCounters", "WarpStateStats"],
+    work = "carry",
+)
+
 #: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`), its metrics those its floor
 #:   expects (produce_work.py)
 perf_run(
