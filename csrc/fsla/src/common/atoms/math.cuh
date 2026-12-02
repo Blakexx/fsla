@@ -1,4 +1,4 @@
-// csrc/fsla/src/common/atoms/math.cuh -- THE ELEMENTWISE MATH: the special-function unit's roots and powers, byte and
+// csrc/fsla/src/common/atoms/math.cuh -- THE ELEMENTWISE MATH: the special-function unit's roots, reciprocals and powers, byte and
 // halfword selects and packs, the bf16 pair arithmetic, the sums past a bound under one predicate; a concern of the
 // baseline operations (`common/ops.cuh`). see docs/guides/atoms.md
 #pragma once
@@ -26,6 +26,30 @@ __device__ __forceinline__ float sqrt_approx(float x) {
 __device__ __forceinline__ float exp2_approx(float x) {
   float d;
   asm("ex2.approx.ftz.f32 %0, %1;" : "=f"(d) : "f"(x));
+  return d;
+}
+
+//: THE RECIPROCAL'S APPROXIMATION IN DOUBLE (`rcp.approx.ftz.f64`, one `MUFU`, about 23 bits): a Newton step's seed, no slow path
+//: -- see docs/guides/atoms.md
+__device__ __forceinline__ double rcp_approx_f64(double x) {
+  double d;
+  asm("rcp.approx.ftz.f64 %0, %1;" : "=d"(d) : "d"(x));
+  return d;
+}
+
+//: THE RECIPROCAL ROOT'S APPROXIMATION IN DOUBLE (`rsqrt.approx.ftz.f64`, one `MUFU`): a Newton step's seed, no slow path
+//: -- see docs/guides/atoms.md
+__device__ __forceinline__ double rsqrt_approx_f64(double x) {
+  double d;
+  asm("rsqrt.approx.ftz.f64 %0, %1;" : "=d"(d) : "d"(x));
+  return d;
+}
+
+//: THE RECIPROCAL'S APPROXIMATION (`rcp.approx.ftz.f32`, one `MUFU`): never the IEEE division's slow path
+//: -- see docs/guides/atoms.md
+__device__ __forceinline__ float rcp_approx(float x) {
+  float d;
+  asm("rcp.approx.ftz.f32 %0, %1;" : "=f"(d) : "f"(x));
   return d;
 }
 

@@ -254,23 +254,29 @@ void print_carry_plan(const std::string& text) {
               static_cast<long long>(p.bytes));
 }
 
-//: a work's numbers as a JSON object: its streams by name and its counts
+//: a work's numbers as a JSON object: its streams' cycles by name and the quantities they are priced from (`CarryCounts`)
 std::string work_json(const fsla::plan::CarryWork& w) {
-  char text[640];
+  const fsla::plan::CarryCounts& n = w.n;
+  char text[1024];
   std::snprintf(
       text, sizeof text,
       "{\"tensor\": %.17g, \"smem\": %.17g, \"issue\": %.17g, \"drain\": %.17g, \"l2\": %.17g, "
-      "\"steps\": %.17g, \"lists\": %.17g, \"list_tokens\": %.17g, \"adds_lines\": %.17g, "
-      "\"supply_issue\": %.17g}",
-      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], w.steps, w.lists, w.list_tokens,
-      w.adds_lines, w.supply_issue);
+      "\"counts\": {\"steps\": %.17g, \"b_bytes\": %.17g, \"staged_reads\": %.17g, \"cg_bytes\": %.17g, "
+      "\"ca_bytes\": %.17g, \"slot_bytes\": %.17g, \"image_bytes\": %.17g, \"range_lines\": %.17g, "
+      "\"issue\": %.17g, \"supply_issue\": %.17g, \"l2_bytes\": %.17g, \"add_bytes\": %.17g, "
+      "\"lists\": %.17g, \"list_tokens\": %.17g}}",
+      w.cost[0], w.cost[1], w.cost[2], w.cost[3], w.cost[4], n.steps, n.b_bytes, n.staged_reads,
+      n.cg_bytes, n.ca_bytes, n.slot_bytes, n.image_bytes, n.range_lines, n.issue, n.supply_issue,
+      n.l2_bytes, n.add_bytes, n.lists, n.list_tokens);
   return text;
 }
 
 constexpr const char* kCarryStreamNames[] = {"tensor", "smem", "issue", "drain", "l2", "hbm"};
 
-//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]]`): the
-//: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON
+//: THE CARRY'S CARVE of one call (`widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]]`): the
+//: search's box, or the given box solved, or the given tiles priced, by the work function and again over the device's tile tables, as one line of JSON; with
+//: the call's CTAs, windows, HBM bytes and the L2's table, and the card's SMs, clock and window, the work the floor gates declare (measure/floors/carry_work.py,
+//: carry_plan_work.py)
 void print_carry_carve(const std::string& text) {
   using namespace fsla::plan;
   std::vector<std::vector<std::int64_t>> part;
@@ -283,13 +289,13 @@ void print_carry_carve(const std::string& text) {
   const std::size_t levels = part.empty() ? 0 : part[0].size();
   const bool sized = (part.size() == 5 || part.size() == 6 || part.size() == 8) && levels >= 1
                      && levels <= kCarryMaxLevels && part[1].size() == levels
-                     && part[2].size() == levels && part[3].size() == 7 && part[4].size() == 4
+                     && part[2].size() == levels && part[3].size() == 7 && part[4].size() == 2
                      && (part.size() < 6 || part[5].size() == levels)
                      && (part.size() < 8 || (part[6].size() == levels && part[7].size() == levels));
   if (!sized) {
     refuse(
         "--carry-carve takes widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/"
-        "supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
+        "mapping,fold_cap[/box[/fold_tile/read_tile]], densities in 256ths");
   }
   CarryCell c{};
   c.levels = static_cast<int>(levels);
@@ -308,10 +314,9 @@ void print_carry_carve(const std::string& text) {
     refuse("--carry-carve: a write head has 1 to 8 read heads (the interface's)");
   if (c.inner < 0 || c.inner >= c.levels)
     refuse("--carry-carve: the innermost level is one of the levels");
-  if (part[4][2] != 0 && part[4][2] != 1)
-    refuse("--carry-carve: the mask's form is 0 (a per-level pass) or 1 (no pass)");
-  const CarryForm f{static_cast<CarrySupply>(part[4][0]), static_cast<CarryMapping>(part[4][1]),
-                    static_cast<CarryMask>(part[4][2]), static_cast<int>(part[4][3])};
+  if (part[4][0] != 0 && part[4][0] != 1)
+    refuse("--carry-carve: the fold's mapping is 0 (square) or 1 (along the inner level)");
+  const CarryForm f{static_cast<CarryMapping>(part[4][0]), static_cast<int>(part[4][1])};
   const CarryRates r = carry_card_rates();
   const CarryDirect direct{&c, &r, &f};
 
@@ -375,7 +380,7 @@ void print_carry_carve(const std::string& text) {
     for (std::size_t l = levels; l < kCarryMaxLevels; ++l)
       s.box[l] = s.fold_tile[l] = s.read_tile[l] = 1;
     s.fold = carry_fold(c, r, f, s.fold_tile);
-    s.read = carry_read(c, r, f, s.read_tile);
+    s.read = carry_read(c, r, s.read_tile);
     s.publish = carry_publish(c, r);
     s.total = carry_add(carry_add(s.fold, s.read), s.publish);
     s.cycles = carry_binding(s.total.cost, carry_scales(c, r), &s.stream);
@@ -409,7 +414,8 @@ void print_carry_carve(const std::string& text) {
       "{\"box\": %s, \"fold_box\": %s, \"fold_tile\": %s, \"read_tile\": %s, \"binding\": \"%s\", "
       "\"cycles\": %.17g, \"fold\": %s, \"read\": %s, \"publish\": %s, \"total\": %s, "
       "\"call\": {\"us\": %.17g, \"binding\": \"%s\", \"rows\": {%s}, \"ctas\": %lld, \"waves\": %lld, "
-      "\"windows\": %lld}, \"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"keys\": %lld, "
+      "\"windows\": %lld, \"hbm_read_bytes\": %.17g, \"l2_footprint\": %.17g, \"sms\": %d, \"clock_ghz\": %.17g, \"window\": %d}, "
+      "\"search\": {\"boxes\": %d, \"codes\": %d, \"entries\": %lld, \"keys\": %lld, "
       "\"sums\": %lld, \"chunks\": %lld, \"most_chunks\": %lld, \"grows\": %lld, \"most_grows\": %d, "
       "\"most_nodes\": %d, "
       "\"tables_agree\": %s}}\n",
@@ -418,7 +424,9 @@ void print_carry_carve(const std::string& text) {
       kCarryStreamNames[s.stream], s.cycles, work_json(s.fold).c_str(), work_json(s.read).c_str(),
       work_json(s.publish).c_str(), work_json(s.total).c_str(), fl.us, kCarryStreamNames[fl.row],
       rows.c_str(), static_cast<long long>(fl.ctas), static_cast<long long>(fl.waves),
-      static_cast<long long>(fl.windows), boxes, codes, static_cast<long long>(entries),
+      static_cast<long long>(fl.windows),
+      carry_hbm_read_bytes(c, static_cast<int>(part[3][4]), part[3][5]), carry_l2_footprint(c),
+      r.sms, r.clock_ghz, r.window, boxes, codes, static_cast<long long>(entries),
       static_cast<long long>(keys), static_cast<long long>(sums), static_cast<long long>(chunks),
       static_cast<long long>(most_chunks), static_cast<long long>(grows), most_grows, most_nodes,
       agree ? "true" : "false");
@@ -464,7 +472,7 @@ int main(int argc, char** argv) {
     refuse(
         "usage: plan_tool --kernel decode|prefill --device name=v,... --call name=v,... [--model text] "
         "[--launch json] (prefill: the descriptor, or the launch's host half) | "
-        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/supply,mapping,mask,fold_cap[/box[/fold_tile/read_tile]];... "
+        "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --carry-plan widths/masked/heads/tokens/window;... (the planning launch's workspace of a call, no device) | "
         "plan_tool --segments length,max_tokens,max_heads,batch,heads,window;... (the segment plan of a call, no device) | "

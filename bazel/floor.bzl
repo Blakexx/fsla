@@ -22,6 +22,10 @@ FACTOR = "1.15"
 #: was a single row's at; the bound judges each run at the clock the run ran at, and this one prices the counters' bands
 CLOCK_GHZ = "1.98"
 
+#: THE CARD THE FLOORS AND THE CARRY'S CARVE PRICE WITH: warpline's H100 card, its facts and measured rates; the carve reads it at `CLOCK_GHZ`
+#: through the hardware descriptor's card header (`//hardware:card`, `plan/card.h`)
+CARD = "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
+
 #: the run manifest's figure the bound is on: the grid's span, every CTA's launch at once (the work declared is the launch's)
 FIGURE = "launch/grid_ns"
 

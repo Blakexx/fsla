@@ -377,9 +377,8 @@ provenance does not name, for every checkout it ran, that checkout's commit (`ch
 <a id="the-data"></a>THE DATA THIS TREE READS AND CITES is the data repository at ONE commit, pinned in `MODULE.bazel`
 (fsla-devtools' `environment.data` tag, `@fsla_data`, by the commit's archive digest), never the live checkout: a doc
 cites a record by a sample's output, `data:records/<workspace>/<package>/<target>/<run>/output.json` (fixed bytes: a
-stored sample is never rewritten), which `//:docrefs` resolves inside the pin, and the tools that read a record -- the
-carry's own numbers' check (`tests/unit/test_carry_floor.py`), a kernel's floor
-gate (`bazel/floor.bzl`'s `stored_runs`) -- read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A
+stored sample is never rewritten), which `//:docrefs` resolves inside the pin, and the tools that read a record -- a
+kernel's floor gate (`bazel/floor.bzl`'s `stored_runs`) -- read it there, handed its root by the graph (`FSLA_DATA`, `measure/data.py`). A
 PERF-CELL ROW is a build of device actions routed by their needs, whose output is the sample
 ([`internals/tools/floor.md`](floors.md#the-runs)): `bazel build //measure/floors:<row>.perf_run.store`
 measures on a platform that serves them and the store step stores the sample into the store's checkout (at

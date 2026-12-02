@@ -28,7 +28,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work function is the desk model's (measure/floors/carry_model's refine.py), not a measure/floors/<name>_work.py the floor gate prices; its row `//measure/floors:carry.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536 until it is"
+    "owed": "work function written (measure/floors/carry_work.py, the carve's C++ through plan_tool), its gate `//measure/floors:carry_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry.perf_run` (`stored`): owed until that sample is stored and the data pin holds it, then the gate leaves `manual` and this row points at it"
    }
   },
   "carry_plan_kernel": {
@@ -49,7 +49,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry_plan.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "no work function: its search's work is its data's (its cycles measured, its SASS-priced prediction missed 2.3 to 3.0 times: docs/specs/kernels/planning-launch.md); its row `//measure/floors:carry_plan.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536, the counts its work function is written against once the row's sample is stored, then its `kernel_floor` (row carry_plan)"
+    "owed": "work function written for its bytes (measure/floors/carry_plan_work.py, the carve's and the workspace's C++ through plan_tool), its instructions owed to its budget line; its gate `//measure/floors:carry_plan_floor` manual on its perf cell carry-alt-k4-256x256-T65536, reading the newest stored sample of its row `//measure/floors:carry_plan.perf_run` (`stored`): owed until that sample is stored and the data pin holds it and its issue is declared, then the gate leaves `manual` and this row points at it"
    }
   },
   "csrc_stamp_kernel": {

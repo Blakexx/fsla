@@ -82,9 +82,10 @@ _perf_run = rule(
         "workspace": attr.string(mandatory = True, doc = "the module's name: the sample is stored at `@<workspace>//<package>:<name>`"),
         "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
         #: what the runs import, laid out as the tree they run in: the library and its package, the tree's Python the arm is built
-        #: by, the work functions, and the tools the runs read
+        #: by, the work functions and the planner's host tool the carry's run (measure/floors/carry_work.py), and the tools the
+        #: runs read
         "_tree": attr.label_list(default = ["//:library", "//:package", "//measure:bundle_code", "//measure/floors:works",
-                                            "//tools:perf_run_sources"]),
+                                            "//csrc/fsla:plan_tool", "//tools:perf_run_sources"]),
         "_stamped": attr.label(default = "//:library_stamped"),
         #: the two builds' static manifests, by the variant each is stored as (`static/<variant>/` of the sample)
         "_static": attr.label_keyed_string_dict(default = {"//:static_manifest": "shipped", "//:static_manifest_stamped": "stamped"}),

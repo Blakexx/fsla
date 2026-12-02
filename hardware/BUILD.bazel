@@ -4,6 +4,7 @@ shared device table and the kernel's schema, its contract and the contract as th
 load("@rules_cc//cc:defs.bzl", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:defs.bzl", "tree_part")
+load("//bazel:floor.bzl", "CARD", "CLOCK_GHZ")
 load(":contract.bzl", "contract_output")
 
 package(default_visibility = ["//visibility:public"])
@@ -82,3 +83,27 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     includes = ["."],
     deps = [":%s_facts" % kernel],
 ) for kernel in KERNELS]
+
+#: THE CARD A MODEL PRICES WITH, `plan/card.h` (docs/specs/platform/hardware-facts.md): warpline's card the floors price with (bazel/floor.bzl's `CARD`)
+#: read by warpline's facts reader at the floors' SM clock (`CLOCK_GHZ`): its own facts, each rate row a cycle an SM there, each cost in cycles
+genrule(
+    name = "card_header",
+    srcs = [
+        ":registry",
+        "@warpline//:facts",
+        CARD,
+    ],
+    outs = ["plan/card.h"],
+    cmd = "$(execpath @fsla_env//:python) $(execpath emit.py) --card-header $@ --card $(execpath %s) --clock %s" % (CARD, CLOCK_GHZ),
+    tools = [
+        "emit.py",
+        "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
+    ],
+)
+
+cc_library(
+    name = "card",
+    hdrs = [":card_header"],
+    includes = ["."],
+)

@@ -97,7 +97,7 @@ def _host_search(widths, density, inner, G, tokens, dv):
     assert all(total % G == 0 for total in sums), "a cell whose read heads' mean is a whole 256th"
     read = [total // G for total in sums]
     budget = 2 * 128 * 128 // dv
-    spec = f"{j(widths)}/{j(write)}/{j(read)}/{G},{tokens},{dv},{budget},{dv},1,{inner}/3,0,0,{budget // 2}"
+    spec = f"{j(widths)}/{j(write)}/{j(read)}/{G},{tokens},{dv},{budget},{dv},1,{inner}/0,{budget // 2}"
     run = subprocess.run([str(TOOL), "--carry-carve", spec], capture_output=True, text=True, timeout=120)
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)

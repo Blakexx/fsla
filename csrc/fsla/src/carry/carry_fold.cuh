@@ -340,10 +340,9 @@ constexpr int kFoldForms = 3;
 //: THE LARGEST FOLD TILE THE FORMS HOLD, a share of two blocks a fold: the plan's fact (`kCarryFoldTileMost`)
 static_assert(kFolds * 2 * kStepM == plan::kCarryFoldTileMost,
               "the plan's largest fold tile is the fold's compiled forms' largest");
-static_assert(
-    plan::carry_ruled_form(plan::carry_leaf_budget(kChannels), plan::CarryMask::kLevelPass).fold_cap
-        <= plan::kCarryFoldTileMost,
-    "the arm's ruled fold cap is a tile the fold's forms hold");
+static_assert(plan::carry_ruled_form(plan::carry_leaf_budget(kChannels)).fold_cap
+                  <= plan::kCarryFoldTileMost,
+              "the arm's ruled fold cap is a tile the fold's forms hold");
 
 template <int kDepth>
 __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p, int fold,

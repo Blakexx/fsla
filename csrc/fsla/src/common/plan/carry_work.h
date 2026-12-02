@@ -1,14 +1,20 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
 // THE CARRY'S WORK FUNCTION AND ITS CARVE (docs/specs/kernels/carry-carve.md): a side's execution tile priced by stream on the card's rates, the tile rule, the box
-// search over every budget-filling shape, the call's floor with its wave tail. One text for the host and the device; the desk model it reproduces is measure/floors/carry_model.
+// search over every budget-filling shape, the call's floor with its wave tail. One text for the host and the device.
 #pragma once
 
 #include <math.h>
 
 #include <cstdint>
 
+#include "plan/card.h"
 #include "plan/levels.h"
+
+#if defined(__CUDACC__)
+#include "common/atoms/math.cuh"
+#include "common/atoms/warp.cuh"
+#endif
 
 //: what the device's search calls is the host's too; a loop over the levels (or a chunk's terms, or a free tile's doublings) is unrolled where the CUDA compiler reads the
 //: file, every choice in it a select, so no array is indexed at run time there (no stack frame) and no branch splits a warp -- see
@@ -48,50 +54,57 @@ inline constexpr int kCarryMaxLeafBits = 12;
 //: THE CARD'S WINDOW, in tokens: the tree's one statement of it, the card's compute capability's (plan/levels.h `window_of_cc`)
 inline constexpr int kCarryCardWindow = window_of_cc(kHopperCc);
 
-//: THE CARD'S RATES the work function prices with -- see docs/specs/kernels/carry-carve.md
+//: FIXED by warpline's costs: a cost is a 128-byte line's (a shared port's, a reduction's), the bytes a shared wavefront moves
+inline constexpr double kCarryLine = 128;
+
+//: THE CARD'S RATES the work function prices with: a warpgroup step's cycles at each channel share; the shared pipe's bytes a cycle read and written; the
+//: shared port's cycles a 128-byte line a cg copy, a ca copy and an `ld.global.cg` take; warp instructions a cycle; a 128-byte line's fp32 adds' cycles;
+//: HBM's and the L2's bytes a cycle an SM -- see docs/specs/kernels/carry-carve.md
 struct CarryRates {
   //: the SM clock the card's rates are read at, GHz: bazel/floor.bzl's `CLOCK_GHZ`
   double clock_ghz;
   int sms;
   int window;
   double step_cycles[kCarryStepWidths];
-  double smem_bytes_a_cycle;
-  double land_a_line;
-  double ldg_sector;
-  double ldg_line;
-  double stmatrix;
+  double shared_read;
+  double shared_write;
+  double land_cg;
+  double land_ca;
+  double load_cg;
   double issue;
-  double drain_a_byte;
+  double drain_line;
   double hbm_read;
   double l2_footprint[kCarryL2Rows];
   double l2_rate[kCarryL2Rows];
-  double land_ca_line;
 };
 
-//: THE ONE ACCESSOR of the rates: the H100 80GB HBM3's -- see docs/specs/kernels/carry-carve.md
+static_assert(card::kL2SharedRows == kCarryL2Rows, "the card states the L2's four shared rows");
+
+//: THE ONE ACCESSOR of the rates: the card's (plan/card.h, warpline's card at the floors' clock) -- see docs/specs/kernels/carry-carve.md
 FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
-  return CarryRates{1.98,
-                    132,
+  constexpr card::Card k = card::card();
+  return CarryRates{k.clock_ghz,
+                    k.sm_count,
                     kCarryCardWindow,
-                    {18.0, 20.0, 24.0, 4 / 0.124998},
-                    128.0,
-                    0.289709,
-                    1.18123 / 4,
-                    1.0,
-                    1.0,
-                    3.80863,
-                    10.7893 / 128,
-                    12.35632843587389,
-                    {131072, 1048576, 4194304, 16777216},
-                    {74.7157177838996, 47.52180899908173, 43.224288337924705, 47.39439853076217},
-                    1.33535};
+                    {k.wgmma_step_m64n8k16_bf16_f32, k.wgmma_step_m64n16k16_bf16_f32,
+                     k.wgmma_step_m64n32k16_bf16_f32, k.wgmma_step_m64n64k16_bf16_f32},
+                    k.shared_read,
+                    k.shared_write,
+                    k.shared_port_cp_async_cg,
+                    k.shared_port_cp_async_ca,
+                    k.shared_port_ld_global_cg,
+                    k.issue,
+                    k.global_reduce_red_global_add_v2_f32_own,
+                    k.hbm_read,
+                    {k.l2_shared_footprint[0], k.l2_shared_footprint[1], k.l2_shared_footprint[2],
+                     k.l2_shared_footprint[3]},
+                    {k.l2_shared[0], k.l2_shared[1], k.l2_shared[2], k.l2_shared[3]}};
 }
 
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division
 FSLA_CARRY_FN inline double carry_rcp(double x) {
 #if defined(__CUDA_ARCH__)
-  double y;
-  asm("rcp.approx.ftz.f64 %0, %1;" : "=d"(y) : "d"(x));
+  double y = denseref::ops::rcp_approx_f64(x);
   y = fma(y, fma(-x, y, 1.0), y);
   return fma(y, fma(-x, y, 1.0), y);
 #else
@@ -102,8 +115,7 @@ FSLA_CARRY_FN inline double carry_rcp(double x) {
 //: sqrt(x) for a positive normal x: on the device the reciprocal root's approximation, two Newton steps and a correction, no slow path; on the host the library's
 FSLA_CARRY_FN inline double carry_sqrt(double x) {
 #if defined(__CUDA_ARCH__)
-  double y;
-  asm("rsqrt.approx.ftz.f64 %0, %1;" : "=d"(y) : "d"(x));
+  double y = denseref::ops::rsqrt_approx_f64(x);
   const double h = 0.5 * x;
   y = fma(y, fma(-h * y, y, 0.5), y);
   y = fma(y, fma(-h * y, y, 0.5), y);
@@ -141,19 +153,13 @@ struct CarryCell {
   int budget;
 };
 
-//: THE SUPPLY'S FORM a tile is priced in -- see docs/specs/kernels/carry-carve.md
-enum class CarrySupply : int { kSelf = 0, kSelfLow = 1, kStaged = 2, kRefined = 3 };
+//: THE FOLD'S ROW MAPPING, a free axis (docs/specs/kernels/carry.md): a fold warp's rows square on its tile, or along its inner level
 enum class CarryMapping : int { kSquare = 0, kLine = 1 };
-//: THE MASK'S FORM, OPEN: a per-level pass's range words the supply reads, or no pass and the producer's masks read by the supply -- see
-//: docs/specs/kernels/carry-carve.md
-enum class CarryMask : int { kLevelPass = 0, kNoPass = 1 };
-//: a work function's mask form read at run time (the form's), the template default; a device's table compiles its own form in
-inline constexpr int kCarryMaskOfForm = -1;
 
+//: THE FORM a tile is priced in, beside the light supply's staged layout (docs/specs/kernels/carry-supply.md) and the planning launch's per-level range
+//: words (docs/specs/kernels/planning-launch.md): the fold's row mapping and its tile's cap -- see docs/specs/kernels/carry-carve.md
 struct CarryForm {
-  CarrySupply supply;
   CarryMapping mapping;
-  CarryMask mask;
   int fold_cap;
 };
 
@@ -161,10 +167,9 @@ struct CarryForm {
 //: warpgroup; carry_fold.cuh asserts it), the one fact the carry's launch is to refuse a form's cap past -- see docs/specs/kernels/carry-carve.md
 inline constexpr int kCarryFoldTileMost = 256;
 
-//: THE RULED PARTS OF THE FORM: the light supply's staged layout, the square mapping, a fold tile within a fold warpgroup's half of the budget; the mask's form is the
-//: caller's, the choice between a per-level pass and none OPEN
-FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget, CarryMask mask) {
-  return CarryForm{CarrySupply::kRefined, CarryMapping::kSquare, mask, budget / 2};
+//: THE BUILT FORM: the square mapping, a fold tile within a fold warpgroup's half of the budget
+FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
+  return CarryForm{CarryMapping::kSquare, budget / 2};
 }
 
 enum CarryStream : int {
@@ -176,21 +181,43 @@ enum CarryStream : int {
   kCarryStreams = 5
 };
 
-//: a (CTA, window)'s work: `cost[CarryStream]` in cycles (issue in warp instructions, L2 in bytes) and the counts beside them
+//: A PART'S QUANTITIES a (CTA, window), a side's or the image's: what the design moves through each memory level and issues, the work the card prices
+//: (`carry_priced`) and the floor gate declares (docs/specs/kernels/work-function.md). `steps` warpgroup steps of N the channel share; the shared bytes
+//: the steps' B reads (`b_bytes`), the staged rows' reads in wavefronts (`staged_reads`), the cg and ca copies' landed bytes (`cg_bytes`, `ca_bytes`),
+//: the supply's plain stores (`slot_bytes`) and the image's stores (`image_bytes`); the range words' 128-byte lines (`range_lines`); the consumers' and
+//: the supply's warp instructions beside the steps (`issue`, `supply_issue`); the bytes read from the L2 a head's CTAs share (`l2_bytes`) and the
+//: output's fp32 adds (`add_bytes`); the lists and their tokens
+struct CarryCounts {
+  double steps, b_bytes, staged_reads, cg_bytes, ca_bytes, slot_bytes, image_bytes, range_lines;
+  double issue, supply_issue, l2_bytes, add_bytes, lists, list_tokens;
+};
+
+//: a (CTA, window)'s work: `cost[CarryStream]` in cycles (issue in warp instructions, L2 in bytes) and the quantities it is priced from
 struct CarryWork {
   double cost[kCarryStreams];
-  double steps, lists, list_tokens, adds_lines, supply_issue;
+  CarryCounts n;
 };
 
 FSLA_CARRY_FN inline CarryWork carry_add(const CarryWork& a, const CarryWork& b) {
   CarryWork out = a;
   FSLA_CARRY_UNROLL
   for (int s = 0; s < kCarryStreams; ++s) out.cost[s] = a.cost[s] + b.cost[s];
-  out.steps = a.steps + b.steps;
-  out.lists = a.lists + b.lists;
-  out.list_tokens = a.list_tokens + b.list_tokens;
-  out.adds_lines = a.adds_lines + b.adds_lines;
-  out.supply_issue = a.supply_issue + b.supply_issue;
+  const CarryCounts& x = b.n;
+  CarryCounts& o = out.n;
+  o.steps += x.steps;
+  o.b_bytes += x.b_bytes;
+  o.staged_reads += x.staged_reads;
+  o.cg_bytes += x.cg_bytes;
+  o.ca_bytes += x.ca_bytes;
+  o.slot_bytes += x.slot_bytes;
+  o.image_bytes += x.image_bytes;
+  o.range_lines += x.range_lines;
+  o.issue += x.issue;
+  o.supply_issue += x.supply_issue;
+  o.l2_bytes += x.l2_bytes;
+  o.add_bytes += x.add_bytes;
+  o.lists += x.lists;
+  o.list_tokens += x.list_tokens;
   return out;
 }
 
@@ -284,7 +311,7 @@ FSLA_CARRY_FN inline double carry_p_key(const double* factors, const int* key, i
   return out;
 }
 
-//: the terms `lo .. hi` of a Binomial(n, p)'s sum: eight deviations a side and seven terms more above (a small mean's skew), never past the desk's twelve
+//: the terms `lo .. hi` of a Binomial(n, p)'s sum: eight deviations a side and seven terms more above (a small mean's skew), never past twelve
 FSLA_CARRY_FN inline void carry_e_ceil_span(std::int64_t n, double p, std::int64_t* lo,
                                             std::int64_t* hi) {
   const double mean = n * p, sd = carry_sqrt(n * p * (1 - p));
@@ -383,23 +410,8 @@ FSLA_CARRY_FN inline double carry_chunks(const int* t, int levels) {
   return out + 1;
 }
 
-//: the share of a 128-byte line's `m` tokens (a power of two) a listed token's line is not shared with
-FSLA_CARRY_FN inline double carry_line_share(double p, int m) {
-  const double share = carry_live_share(p, m) * carry_rcp(m * p);
-  return p <= 0 || m <= 1 ? 1.0 : share;
-}
-
-FSLA_CARRY_FN inline double carry_row_lines(const int* t, int levels, double p) {
-  double out = 0;
-  FSLA_CARRY_UNROLL
-  for (int l = 0; l < kCarryMaxLevels; ++l) {
-    const double lines = t[l] / 128.0, shared = carry_line_share(p, 128 >> carry_bits(t[l]));
-    const double one = t[l] >= 128 ? lines : shared;
-    out += l < levels ? one : 0.0;
-  }
-  return out + carry_line_share(p, 8);
-}
-
+//: the readout's expansion's instructions a value: a byte's select, the prefix's FFMA, half a pack, and a deeper level's prefix amortized (ESTIMATED from
+//: the form, as `carry_fold_ops` is)
 FSLA_CARRY_FN inline double carry_value_ops(int levels) { return 2.5 + 0.2 * (levels - 1); }
 
 inline constexpr double kCarryDenOps = 2.0;
@@ -452,44 +464,6 @@ FSLA_CARRY_FN inline double carry_fold_ops(const int* t, int levels, CarryMappin
   return levels == 1 ? 2.5 + kCarryDenOps : ops;
 }
 
-FSLA_CARRY_FN inline CarryWork carry_zero() { return CarryWork{}; }
-
-//: a side's mask reads a (tile, window) with no pass: the list's instructions more than the per-level pass's, the shared pipe's cycles, the L2 bytes
-struct CarryMaskReads {
-  int more;
-  double smem, l2;
-};
-
-//: THE NO-PASS FORM'S READS of a side's masks (densities `p`) a (tile, window): a masked level's range in the producer's token-packed masks, a 16-byte load a lane along
-//: the window's rows, ORed in a lane, across a token word's lanes and to its lane; a dense level-side priced as the per-level pass prices its word -- see
-//: docs/specs/kernels/carry-carve.md
-FSLA_CARRY_FN inline CarryMaskReads carry_no_pass(const CarryCell& c, const CarryRates& r,
-                                                  const int* t, const double* p) {
-  const int words = r.window / 32, warp = 32;
-  CarryMaskReads m{0, 0.0, 0.0};
-  //: every choice below a product by a flag, so the loop is straight code on the device (no join)
-  FSLA_CARRY_UNROLL
-  for (int l = 0; l < kCarryMaxLevels; ++l) {
-    const int x = t[l], w = c.width[l];
-    const int loads = (words * x + 127) / 128, ors = loads * (x / 2 < 2 ? x / 2 : 2);
-    const int lanes = x / 4 < warp ? x / 4 : warp, spans = x / (4 * warp) > 1 ? x / (4 * warp) : 1;
-    const int one = spans == 1, wide = x >= 8, own = 4 * w >= 128;
-    const int units = words + (loads - words) * one;
-    const int across = wide * (units * 2 * (carry_bits(lanes) + 1) + words * (spans - 1));
-    const int shared = words * 4 * w / 128;
-    const int lines = shared + (words * ((4 * x + 127) / 128) - shared) * own;
-    const int in = l < c.levels, masked = in & (p[l] < 1.0), dense = in & !masked;
-    m.more += masked * (loads + ors + across - 1);
-    m.smem += masked * (lines * r.ldg_line) + dense * (4 * r.ldg_sector);
-    m.l2 += masked * (words * 32.0 * ((x + 7) / 8)) + dense * 128.0;
-  }
-  return m;
-}
-
-FSLA_CARRY_FN inline double carry_b_read(const CarryCell& c, const CarryRates& r) {
-  return 16.0 * c.dv * 2 * carry_rcp(r.smem_bytes_a_cycle);
-}
-
 //: the step's cycles at the cell's channel share, chosen by a select
 FSLA_CARRY_FN inline double carry_step(const CarryCell& c, const CarryRates& r) {
   const int at = carry_step_index(c.dv);
@@ -499,24 +473,35 @@ FSLA_CARRY_FN inline double carry_step(const CarryCell& c, const CarryRates& r) 
                    : r.step_cycles[3];
 }
 
-FSLA_CARRY_FN inline double carry_extent_sum(const int* t, int levels) {
-  double out = 0;
-  FSLA_CARRY_UNROLL
-  for (int l = 0; l < kCarryMaxLevels; ++l) out += l < levels ? t[l] : 0;
-  return out;
+//: A PART'S WORK PRICED on the card: the steps at the step's cycles; the shared pipe's bytes (a wavefront's 128) at its read and write rates, the copies'
+//: landings and the range words' loads at the shared port's line costs; the warp instructions; the adds at a line's cost; the L2's bytes, read and added
+FSLA_CARRY_FN inline CarryWork carry_priced(const CarryCell& c, const CarryRates& r,
+                                            const CarryCounts& n) {
+  CarryWork w{};
+  w.n = n;
+  w.cost[kCarryTensor] = n.steps * carry_step(c, r);
+  w.cost[kCarrySmem] = (n.b_bytes + n.staged_reads * kCarryLine) * carry_rcp(r.shared_read)
+                       + (n.slot_bytes + n.image_bytes) * carry_rcp(r.shared_write)
+                       + (n.cg_bytes * r.land_cg + n.ca_bytes * r.land_ca) * carry_rcp(kCarryLine)
+                       + n.range_lines * r.load_cg;
+  w.cost[kCarryIssue] = n.issue + n.supply_issue;
+  w.cost[kCarryDrain] = n.add_bytes * r.drain_line * carry_rcp(kCarryLine);
+  w.cost[kCarryL2] = n.l2_bytes + n.add_bytes;
+  return w;
 }
 
-//: A STAGED ROW'S LANDING a listed token, in the shared port's cycles: a level of 16 digits or more its 16-byte cg chunks, a narrower one's word or
-//: two and each level's scale ca copies, at the card's two lines' rates (the ca line the 16-byte copy's, ESTIMATED for 4 and 8 bytes) -- see docs/specs/kernels/carry-carve.md
-FSLA_CARRY_FN inline double carry_staged_landing(const int* t, int levels, const CarryRates& r) {
-  double cg = 0, ca = 4.0 * levels;
+//: A STAGED ROW'S LANDED BYTES a listed token: a level of 16 digits or more its 16-byte cg chunks (`cg`), a narrower one's word or two and each level's
+//: scale by ca copies (`ca`) -- see docs/specs/kernels/carry-carve.md
+FSLA_CARRY_FN inline void carry_staged_landing(const int* t, int levels, double* cg, double* ca) {
+  double wide_bytes = 0, narrow_bytes = 4.0 * levels;
   FSLA_CARRY_UNROLL
   for (int l = 0; l < kCarryMaxLevels; ++l) {
     const bool in = l < levels, wide = t[l] >= 16;
-    cg += in && wide ? 16 * ((t[l] + 15) / 16) : 0;
-    ca += in && !wide ? (t[l] <= 4 ? 4 : t[l]) : 0;
+    wide_bytes += in && wide ? 16 * ((t[l] + 15) / 16) : 0;
+    narrow_bytes += in && !wide ? (t[l] <= 4 ? 4 : t[l]) : 0;
   }
-  return (cg * r.land_a_line + ca * r.land_ca_line) / 128;
+  *cg = wide_bytes;
+  *ca = narrow_bytes;
 }
 
 //: THE LIGHT SUPPLY'S ISSUE A (TILE, WINDOW), its SASS's price at the design cell (`E` its listed tokens of `heads` side heads, `P` a token's
@@ -534,135 +519,82 @@ FSLA_CARRY_FN inline double carry_supply_tile(const int* t, int levels, int head
   return (fold ? fold_price : read_price) + copies;
 }
 
-//: THE FOLD over the box in tiles of `t`, a (CTA, window), the tile's share `P` and `Ec` = E[ceil(live tokens / 16)] given; `kRefined` compiles the refined supply's
-//: alone (a device's table, the ruled form), `kMask` a mask form's alone (`CarryMask`'s number; the form's at run time by default) -- see
-//: docs/specs/kernels/carry-carve.md
-template <bool kRefined = false, int kMask = kCarryMaskOfForm>
-FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRates& r,
-                                             const CarryForm& f, const int* t, double P,
-                                             double Ec) {
-  CarryWork w = carry_zero();
+//: THE FOLD'S QUANTITIES over the box in tiles of `t`, a (CTA, window) of `window` tokens, the tile's share `P` and `Ec` = E[ceil(live tokens / 16)] given:
+//: the steps and their B; the supply's value lines and staged rows landed and a range word a level a tile loaded; the staged rows' D + 1 wavefronts a token;
+//: the expansion and the den a value, the staged loads, the steps' and a slot's wait and release -- see docs/specs/kernels/carry-carve.md
+FSLA_CARRY_FN inline CarryCounts carry_fold_counts(const CarryCell& c, const CarryForm& f,
+                                                   const int* t, int window, double P, double Ec) {
+  CarryCounts n{};
   const int D = c.levels;
   const std::int64_t tile = carry_product(t, D);
   const double L = static_cast<double>(tile);
   const double tiles = static_cast<double>(carry_box_leaves(c) >> carry_bits(tile));
-  const double En = r.window * P;
+  const double En = window * P;
   const double mb = tile / 64 > 1 ? static_cast<double>(tile / 64) : 1;
-  const double steps = tiles * mb * Ec;
-  w.steps = steps;
-  w.cost[kCarryTensor] = steps * carry_step(c, r);
-  w.lists = tiles;
-  w.list_tokens = tiles * En;
-
-  const double b_read = carry_b_read(c, r), land = r.land_a_line;
-  const bool level = kMask == kCarryMaskOfForm ? f.mask == CarryMask::kLevelPass
-                                               : kMask == static_cast<int>(CarryMask::kLevelPass);
-  const CarryMaskReads m = carry_no_pass(c, r, t, c.write_p);
-  const int more = level ? 0 : m.more;
-  if (kRefined || f.supply == CarrySupply::kRefined) {
-    const double line = 2.0 * c.dv;
-    const double masks = level ? tiles * D * r.ldg_sector * 4 : tiles * m.smem;
-    w.cost[kCarrySmem] += steps * b_read + tiles * En * line / 128 * land
-                          + tiles * En * carry_staged_landing(t, D, r) + tiles * En * (D + 1)
-                          + masks;
-    const double supply = tiles * (carry_supply_tile(t, D, 1, En, P, true) + more);
-    w.supply_issue = supply;
-    w.cost[kCarryIssue] += tiles * En * L * carry_fold_ops(t, D, f.mapping) / 32
-                           + tiles * En * (D + 1) + steps * 3 * 4 + Ec * tiles * 4 * 2 + supply;
-    w.cost[kCarryL2] +=
-        tiles * En * (line + 32 * carry_sectors(t, D)) + (level ? tiles * D * 128 : tiles * m.l2);
-    return w;
-  }
-
-  w.cost[kCarrySmem] += steps * b_read + tiles * En * land;
-  double loads = 0, supply_copy = 0;
-  if (f.supply == CarrySupply::kStaged) {
-    w.cost[kCarrySmem] +=
-        tiles * En * ((carry_extent_sum(t, D) + 4 * (D + 1)) / 128 * land + (D + 1));
-    loads = tiles * En * (D + 1);
-    supply_copy = tiles * En * ((D + 1) / 32.0 + 0.25);
-  } else {
-    const bool high = f.supply == CarrySupply::kSelf;
-    w.cost[kCarrySmem] += tiles * En * (high ? 4 : 1) * carry_row_lines(t, D, P) * r.ldg_line;
-    loads = tiles * En * (high ? D + 1.0 : (D + 1) / 4.0 + L / 64);
-  }
-  const int words = D;
-  w.cost[kCarrySmem] += level ? tiles * words * r.ldg_sector * 4 : tiles * m.smem;
-  const double supply =
-      tiles * En * 0.5 + tiles * (20 + 2 * words + more) + tiles * En * 2 / 32 + supply_copy;
-  w.supply_issue = supply;
-  w.cost[kCarryIssue] +=
-      tiles * En * L * (carry_value_ops(D) + kCarryDenOps) / 32 + loads + steps * 3 * 4 + supply;
-  w.cost[kCarryL2] +=
-      tiles * En * (128 + 32 * carry_sectors(t, D)) + (level ? tiles * words * 128 : tiles * m.l2);
-  return w;
+  //: a token's value line: its bf16 channels of the share
+  const double line = 2.0 * c.dv;
+  double cg = 0, ca = 0;
+  carry_staged_landing(t, D, &cg, &ca);
+  n.steps = tiles * mb * Ec;
+  n.b_bytes = n.steps * 16 * c.dv * 2;
+  n.cg_bytes = tiles * En * (line + cg);
+  n.ca_bytes = tiles * En * ca;
+  n.staged_reads = tiles * En * (D + 1);
+  n.range_lines = tiles * D;
+  n.issue = tiles * En * L * carry_fold_ops(t, D, f.mapping) / 32 + tiles * En * (D + 1)
+            + n.steps * 3 * 4 + Ec * tiles * 4 * 2;
+  n.supply_issue = tiles * carry_supply_tile(t, D, 1, En, P, true);
+  n.l2_bytes = tiles * En * (line + 32 * carry_sectors(t, D)) + tiles * D * kCarryLine;
+  n.lists = tiles;
+  n.list_tokens = tiles * En;
+  return n;
 }
 
-//: THE READOUT over the box in tiles of `t`, the read heads' readers together on M, the tile's share `P` and `Em` = E[ceil(live readers / 64)] given -- see
-//: docs/specs/kernels/carry-carve.md
-template <bool kRefined = false, int kMask = kCarryMaskOfForm>
-FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRates& r,
-                                             const CarryForm& f, const int* t, double P,
-                                             double Em) {
-  CarryWork w = carry_zero();
+//: THE READOUT'S QUANTITIES over the box in tiles of `t`, the read heads' readers of a `window`-token window together on M, the tile's share `P` and `Em` =
+//: E[ceil(live readers / 64)] given: the steps and their B (the image); the staged rows landed, a range word a level a read head a tile loaded, a reader's
+//: 2-byte index stored; the staged rows' reads (1.5 a thread a k-step, 2 readers, 16 a warp, two wavefronts each); a reader's line of fp32 adds and its
+//: den -- see docs/specs/kernels/carry-carve.md
+FSLA_CARRY_FN inline CarryCounts carry_read_counts(const CarryCell& c, const int* t, int window,
+                                                   double P, double Em) {
+  CarryCounts n{};
   const int D = c.levels, G = c.heads;
   const std::int64_t tile = carry_product(t, D);
-  const int tile_bits = carry_bits(tile);
   const double L = static_cast<double>(tile);
-  const double tiles = static_cast<double>(carry_box_leaves(c) >> tile_bits);
-  const std::int64_t n = static_cast<std::int64_t>(G) * r.window;
-  const double ER = n * P;
+  const double tiles = static_cast<double>(carry_box_leaves(c) >> carry_bits(tile));
+  const double ER = static_cast<double>(static_cast<std::int64_t>(G) * window) * P;
   const double ks = tile / 16 > 1 ? static_cast<double>(tile / 16) : 1;
-  const double steps = tiles * Em * ks;
-  w.steps = steps;
-  w.cost[kCarryTensor] = steps * carry_step(c, r);
   //: a reader's line of adds: its fp32 channels and its den (the output line is fp32, ruled 2026-11-30)
   const double line = c.dv * 4 + 4;
-  w.cost[kCarryDrain] = tiles * ER * line * r.drain_a_byte;
-  w.adds_lines = tiles * ER;
-  w.lists = tiles * G;
-  w.list_tokens = tiles * ER;
+  const double staged = tiles * ER * ks * 1.5 / 8;
+  double cg = 0, ca = 0;
+  carry_staged_landing(t, D, &cg, &ca);
+  n.steps = tiles * Em * ks;
+  n.b_bytes = n.steps * 16 * c.dv * 2;
+  n.cg_bytes = tiles * ER * cg;
+  n.ca_bytes = tiles * ER * ca;
+  n.slot_bytes = tiles * ER * 2;
+  n.staged_reads = staged * 2;
+  n.range_lines = tiles * G * D;
+  n.issue = tiles * ER * L * carry_value_ops(D) / 32 + staged + n.steps * 3 * 4
+            + tiles * ER * (line / 8 / 32 + 1.0 / 16);
+  n.supply_issue = tiles * carry_supply_tile(t, D, G, ER, P, false);
+  n.l2_bytes = tiles * ER * 32 * carry_sectors(t, D) + tiles * G * D * kCarryLine;
+  n.add_bytes = tiles * ER * line;
+  n.lists = tiles * G;
+  n.list_tokens = tiles * ER;
+  return n;
+}
 
-  const double b_read = carry_b_read(c, r), land = r.land_a_line;
-  //: a read head's masks, as the fold's
-  const bool level = kMask == kCarryMaskOfForm ? f.mask == CarryMask::kLevelPass
-                                               : kMask == static_cast<int>(CarryMask::kLevelPass);
-  const CarryMaskReads m = carry_no_pass(c, r, t, c.read_p);
-  const int more = level ? 0 : m.more;
-  if (kRefined || f.supply == CarrySupply::kRefined) {
-    const double staged = tiles * ER * ks * 1.5 / 8;
-    const double masks = level ? tiles * G * D * r.ldg_sector * 4 : tiles * G * m.smem;
-    w.cost[kCarrySmem] += steps * b_read + tiles * ER * carry_staged_landing(t, D, r) + staged * 2
-                          + masks + tiles * ER * 2 / 128;
-    const double supply = tiles * (carry_supply_tile(t, D, G, ER, P, false) + G * more);
-    w.supply_issue = supply;
-    w.cost[kCarryIssue] += tiles * ER * L * carry_value_ops(D) / 32 + staged + steps * 3 * 4
-                           + tiles * ER * (line / 8 / 32 + 1.0 / 16) + supply;
-    w.cost[kCarryL2] += tiles * ER * (32 * carry_sectors(t, D) + line)
-                        + (level ? tiles * G * D * 128 : tiles * G * m.l2);
-    return w;
-  }
+//: THE FOLD and THE READOUT priced over the box in tiles of `t`, the tile's share and its binomial given -- see docs/specs/kernels/carry-carve.md
+FSLA_CARRY_FN inline CarryWork carry_fold_at(const CarryCell& c, const CarryRates& r,
+                                             const CarryForm& f, const int* t, double P,
+                                             double Ec) {
+  return carry_priced(c, r, carry_fold_counts(c, f, t, r.window, P, Ec));
+}
 
-  const int words = D;
-  const bool staged = f.supply == CarrySupply::kStaged;
-  w.cost[kCarrySmem] += steps * b_read;
-  if (staged) {
-    w.cost[kCarrySmem] +=
-        tiles * ER * ((carry_extent_sum(t, D) + 4 * (D + 1)) / 128 * land + (D + 1) / 4.0);
-    w.supply_issue = tiles * ER * ((D + 1) / 32.0 + 0.25) + tiles * G * (20 + 2 * words + more)
-                     + tiles * ER * 2 / 32;
-  } else {
-    w.cost[kCarrySmem] += tiles * ER * carry_row_lines(t, D, P) * r.ldg_line;
-    w.supply_issue = tiles * G * (20 + 2 * words + more) + tiles * ER * 2 / 32;
-  }
-  w.cost[kCarrySmem] += level ? tiles * G * words * r.ldg_sector * 4 : tiles * G * m.smem;
-  w.cost[kCarryIssue] += tiles * ER * L * carry_value_ops(D) / 32 + tiles * ER * (D + 1) / 8
-                         + steps * 3 * 4 + tiles * ER * (1 + 1.0 / 16)
-                         + tiles * G * (20 + 2 * words + more) + tiles * ER * 2 / 32;
-  if (staged) w.cost[kCarryIssue] += tiles * ER * ((D + 1) / 32.0 + 0.25);
-  const double masks = level ? tiles * G * words * 128 : tiles * G * m.l2;
-  w.cost[kCarryL2] += tiles * ER * 32 * carry_sectors(t, D) + masks + tiles * ER * line;
-  return w;
+FSLA_CARRY_FN inline CarryWork carry_read_at(const CarryCell& c, const CarryRates& r, const int* t,
+                                             double P, double Em) {
+  return carry_priced(c, r, carry_read_counts(c, t, r.window, P, Em));
 }
 
 enum CarrySide : int { kCarryFold = 0, kCarryRead = 1 };
@@ -695,25 +627,33 @@ FSLA_CARRY_FN inline CarryWork carry_fold(const CarryCell& c, const CarryRates& 
   return carry_fold_at(c, r, f, t, P, carry_e_ceil(r.window, P, 16));
 }
 
-FSLA_CARRY_FN inline CarryWork carry_read(const CarryCell& c, const CarryRates& r,
-                                          const CarryForm& f, const int* t) {
+FSLA_CARRY_FN inline CarryWork carry_read(const CarryCell& c, const CarryRates& r, const int* t) {
   const double P = carry_p_tile(c.read_p, t, c.levels);
-  return carry_read_at(c, r, f, t, P, carry_e_ceil(carry_side_n(c, r, kCarryRead), P, 64));
+  return carry_read_at(c, r, t, P, carry_e_ceil(carry_side_n(c, r, kCarryRead), P, 64));
 }
 
-//: THE IMAGE a window: the box's state as bf16 into shared memory by stmatrix
-FSLA_CARRY_FN inline CarryWork carry_publish(const CarryCell& c, const CarryRates& r) {
-  CarryWork w = carry_zero();
+//: THE IMAGE a window: the box's state as bf16 into shared memory by stmatrix, its stores' bytes and its packs' and stores' warp instructions
+FSLA_CARRY_FN inline CarryCounts carry_publish_counts(const CarryCell& c) {
+  CarryCounts n{};
   const double leaves = static_cast<double>(carry_box_leaves(c));
-  w.cost[kCarrySmem] = leaves * c.dv * 2 / 128 * r.stmatrix;
-  w.cost[kCarryIssue] = leaves * c.dv / 2 / 32 + leaves * c.dv * 2 / 512;
-  return w;
+  n.image_bytes = leaves * c.dv * 2;
+  n.issue = leaves * c.dv / 2 / 32 + leaves * c.dv * 2 / 512;
+  return n;
+}
+
+FSLA_CARRY_FN inline CarryWork carry_publish(const CarryCell& c, const CarryRates& r) {
+  return carry_priced(c, r, carry_publish_counts(c));
+}
+
+//: THE L2'S TABLE a head's CTAs share, in bytes: a token's value line and a 32-byte sector of each level's bytes on each side
+FSLA_CARRY_FN inline double carry_l2_footprint(const CarryCell& c) {
+  return static_cast<double>(c.tokens)
+         * (kCarryLine + c.levels * 32 * (1 + static_cast<double>(c.heads)));
 }
 
 //: THE L2 ROW a cell's footprint prices its bytes at (its rate in bytes a cycle an SM): the last row whose footprint the cell's reaches, else the first
 FSLA_CARRY_FN inline int carry_l2_row(const CarryCell& c, const CarryRates& r) {
-  const double footprint =
-      static_cast<double>(c.tokens) * (128 + c.levels * 32 * (1 + static_cast<double>(c.heads)));
+  const double footprint = carry_l2_footprint(c);
   int row = 0;
   FSLA_CARRY_UNROLL
   for (int i = 0; i < kCarryL2Rows; ++i) row = footprint >= r.l2_footprint[i] ? i : row;
@@ -780,11 +720,9 @@ struct CarryCodes {
 //: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/specs/kernels/carry-carve.md)
 FSLA_CARRY_FN inline unsigned carry_magic(int radix) {
 #if defined(__CUDA_ARCH__)
-  float inverse;
-  asm("rcp.approx.ftz.f32 %0, %1;" : "=f"(inverse) : "f"(static_cast<float>(radix)));
-  unsigned magic = __float2uint_ru(static_cast<float>(1 << kCarryMagicBits) * inverse);
-  asm volatile("" : "+r"(magic));
-  return magic;
+  const float inverse = denseref::ops::rcp_approx(static_cast<float>(radix));
+  const unsigned magic = __float2uint_ru(static_cast<float>(1 << kCarryMagicBits) * inverse);
+  return static_cast<unsigned>(denseref::ops::opaque(static_cast<int>(magic)));
 #else
   return ((1u << kCarryMagicBits) + static_cast<unsigned>(radix) - 1)
          / static_cast<unsigned>(radix);
@@ -867,8 +805,7 @@ struct CarryDirect {
   const CarryForm* form;
 
   FSLA_CARRY_FN CarryWork operator()(int side, const int* t, int /*code*/) const {
-    return side == kCarryFold ? carry_fold(*cell, *rates, *form, t)
-                              : carry_read(*cell, *rates, *form, t);
+    return side == kCarryFold ? carry_fold(*cell, *rates, *form, t) : carry_read(*cell, *rates, t);
   }
 
   FSLA_CARRY_FN double p(int side, const int* t, int /*code*/) const {
@@ -1347,7 +1284,7 @@ FSLA_CARRY_FN inline CarryKeySum carry_key_sum(std::int64_t n, double P) {
 FSLA_CARRY_FN inline CarryWork carry_entry(const CarryCell& c, const CarryRates& r,
                                            const CarryForm& f, int side, const int* t, double P,
                                            double E) {
-  return side == kCarryFold ? carry_fold_at(c, r, f, t, P, E) : carry_read_at(c, r, f, t, P, E);
+  return side == kCarryFold ? carry_fold_at(c, r, f, t, P, E) : carry_read_at(c, r, t, P, E);
 }
 
 //: THE CALL'S FLOOR with its wave tail -- see docs/specs/kernels/carry-carve.md
@@ -1359,6 +1296,16 @@ struct CarryFloor {
   std::int64_t waves;
   std::int64_t windows;
 };
+
+//: THE CALL'S HBM BYTES: each write head's values (`head_dv` bf16 channels a token) and its write side's bytes and scales a level, and its read heads'
+//: bytes and scales, read once
+FSLA_CARRY_FN inline double carry_hbm_read_bytes(const CarryCell& c, int head_dv,
+                                                 std::int64_t write_heads) {
+  double widths = 0;
+  for (int l = 0; l < c.levels; ++l) widths += c.width[l];
+  const double T = static_cast<double>(c.tokens), rows = widths + 4 * c.levels;
+  return static_cast<double>(write_heads) * (T * (2 * head_dv + rows) + c.heads * T * rows);
+}
 
 FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const CarryRates& r,
                                                  const CarryWork& total, int head_dv,
@@ -1372,15 +1319,11 @@ FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const Carry
     const double cycles = s == kCarryIssue ? total.cost[s] / r.issue : total.cost[s];
     out.rows[s] = cycles * static_cast<double>(out.windows * out.waves) / r.clock_ghz / 1e3;
   }
-  double widths = 0;
-  for (int l = 0; l < c.levels; ++l) widths += c.width[l];
   const int row = carry_l2_row(c, r);
   out.rows[kCarryL2] = total.cost[kCarryL2] * static_cast<double>(out.ctas * out.windows)
                        / (r.l2_rate[row] * r.sms * r.clock_ghz) / 1e3;
-  const double T = static_cast<double>(c.tokens), rows = widths + 4 * c.levels;
-  out.rows[kCarryStreams] = static_cast<double>(write_heads)
-                            * (T * (2 * head_dv + rows) + c.heads * T * rows)
-                            / (r.hbm_read * r.sms * r.clock_ghz) / 1e3;
+  out.rows[kCarryStreams] =
+      carry_hbm_read_bytes(c, head_dv, write_heads) / (r.hbm_read * r.sms * r.clock_ghz) / 1e3;
   out.row = 0;
   for (int i = 1; i < kCarryStreams + 1; ++i)
     out.row = out.rows[i] > out.rows[out.row] ? i : out.row;

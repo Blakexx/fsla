@@ -33,7 +33,6 @@ is its target's ([`measurement.md`](../measurement.md#instruments)).
 | tool | what it is | called by | writes |
 |---|---|---|---|
 | [`ratify.py`](ratify.md) | the census (every instantiation's registers and spills, from the library's static manifests, warpline's) | a person, `bazel run //:ratify -- --census`; the template lint | — |
-| [`carry_floor.py`](../floors.md) | the hopper carry's floor a token for a routing shape, a box and a cluster, term by term, from the H100 records and stated estimates | a shape, a box, a cluster | the terms, their total, the call's time beside FlashAttention's floor |
 | `checked.py` | THE SEAM TO WARPLINE: warpline's checker imported from the directory the graph hands in, and what the tools ask of it: a built extension's image from warpline's cubin cache, a function's model and its registers' life ranges, a listing's inline frames, a SourceCounters page, the running device's architecture | `ratify.py`, `region_ledger.py`, `life_ranges.py`, `sass_bodies.py` | -- (a module) |
 | `sass_bodies.py` | per-instantiation SASS body hashes, the codegen-equivalence instrument, on warpline's line grammar | a person, comparing two builds; `tests/unit/test_arm_family.py` | `--json` |
 | `header_selfcheck.py` | every header has its compiled unit: the test over the graph's compile of each header alone (`bazel test //csrc/fsla:header_selfcheck`) | the gate's lints | — |

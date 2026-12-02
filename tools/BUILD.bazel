@@ -43,14 +43,6 @@ filegroup(
     "sass_bodies",
 ]]
 
-#: THE HOPPER CARRY'S FLOOR, COUNTED (`tools/carry_floor.py`): handed warpline's package (`FSLA_WARPLINE_PYTHON`), whose H100
-#: card's rates and costs it prices with
-checker_run(
-    name = "carry_floor",
-    library = "@warpline//:shared",
-    tool = "tools/carry_floor.py",
-)
-
 #: THE TREE'S TOOLS, each a run target (bazel/defs.bzl's `tool_run`): `bazel run //tools:<name> -- <its arguments>`, in
 #: the checkout on its own venv (docs/guides/build-graph.md#use)
 [tool_run(

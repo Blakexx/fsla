@@ -109,8 +109,7 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(d_v == detail::kChannels,
                   "the carry's channel share is 64 (the image's rows form); a d_v of ", d_v,
                   " is not built");
-  const plan::CarryForm form = plan::carry_ruled_form(plan::carry_leaf_budget(detail::kChannels),
-                                                      plan::CarryMask::kLevelPass);
+  const plan::CarryForm form = plan::carry_ruled_form(plan::carry_leaf_budget(detail::kChannels));
   STD_TORCH_CHECK(form.fold_cap <= plan::kCarryFoldTileMost, "the plan's fold tile may reach ",
                   form.fold_cap, " leaves, past the fold's compiled forms' ",
                   plan::kCarryFoldTileMost);

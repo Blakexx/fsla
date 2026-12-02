@@ -21,7 +21,7 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
 | `memory.cuh` | shared and global accesses addressed rather than indexed, plain and predicated in the instruction |
 | `reduce.cuh` | contributions into an accumulator others also add into |
 | `clock.cuh` | the SM's cycle counter |
-| `math.cuh` | the special-function unit's roots and powers, byte selects and packs, bf16 pair arithmetic, sums past a bound under one predicate |
+| `math.cuh` | the special-function unit's roots, reciprocals and powers, byte selects and packs, bf16 pair arithmetic, sums past a bound under one predicate |
 
 ## Facts the atoms rest on
 
@@ -44,7 +44,9 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   takes `after` as an input it does not use.
 - `sqrt.approx.f32` is one special-function instruction; the IEEE `sqrtf` compiles to a range check and a slow-path
   subroutine whose calling convention spills a register-full body. `ex2.approx.ftz.f32` gives `2^x` within two ulps,
-  `2^-inf = 0`.
+  `2^-inf = 0`. `rcp.approx.ftz.f32`, `rcp.approx.ftz.f64` and `rsqrt.approx.ftz.f64` are one special-function
+  instruction each with no slow path: a double's approximations seed Newton steps (the carry's carve, which runs the same
+  text on the host, where the division and the root are the library's).
 - A SUM PAST A BOUND (`sum_past_least`, `sum_past_greatest`) is one compare and its adds in one `asm`, each add predicated
   in the instruction on the compare: a value's count, sum, square and running extreme cost no select and no branch.
 - `prmt.b32` picks four of two words' eight bytes by a selector nibble each: an int8 operand row from four gathered words

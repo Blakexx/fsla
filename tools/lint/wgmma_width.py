@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """THE TENSOR STEP'S WIDTH LINT (gating, docs/specs/kernels/carry-execution-tile.md): no library kernel issues a `wgmma.mma_async` step wider than 64
 columns. A GROUP is a layout and its steps are shaped to it, narrow up to 64 columns and never wider: a layout wider than a
-step is several 64-column steps (a step's own time is 32, 64 and 128 cycles at 64, 128 and 256 columns, `data:records/fsla/measure/lab/wgmma_width.run/20261112T050820Z-d44f40c2/output.json`: past 64 a wider
-step buys no tensor time). Hopper's form: a step of another instruction family is not read (docs/specs/kernels/carry-execution-tile.md).
+step is several 64-column steps (warpline's H100 card: a 64-column step already runs the tensor pipe at its rate, `tensor`
+m64n64k16 bf16.f32 at four warp instructions in 32 cycles and the `wgmma.step` cost 32 cycles alone, so past 64 a wider step
+buys no tensor time; the card states no wider step's cost). Hopper's form: a step of another instruction family is not read (docs/specs/kernels/carry-execution-tile.md).
 
 Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
 Comments are text and pass. The mnemonic is read as written in the source: a shape spelled by a template argument or built from
