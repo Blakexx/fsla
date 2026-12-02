@@ -193,8 +193,9 @@ struct Step {
   //: A RING'S SLOT at this arm, and where its kind word, its entries and an entry's fields sit
   using SlotBody = Slot<kData, kGroups, GROUP>;
   using RingSlot = Lined<SlotBody>;
-  static constexpr uint32_t kKindAt = offsetof(SlotBody, kind),
-                            kEntriesAt = offsetof(SlotBody, entries);
+  //: where the slot struct's own fields sit in a slot: its kind word and its entries
+  static constexpr uint32_t kKindField = offsetof(SlotBody, kind),
+                            kEntriesField = offsetof(SlotBody, entries);
   static constexpr uint32_t kEntry = sizeof(Entry<GROUP>);
   static constexpr uint32_t kEntryPage = offsetof(Entry<GROUP>, page),
                             kEntryRow = offsetof(Entry<GROUP>, row),
@@ -248,7 +249,7 @@ struct Step {
   Term<LEVELS>* terms;
   Control<LEVELS>* ctl;
   float* cursors;
-  uint8_t* rings;
+  RingSlot* rings;
 
   //: the ring tile's address as the walk's slots (the first tenant) and as the finish's fold rows (the second)
   __device__ __forceinline__ uint32_t walk_tenant() const { return ops::smem_addr(rings); }
@@ -268,7 +269,7 @@ struct Step {
         terms(Smem::template get<Terms>()),
         ctl(Smem::template get<Ctl>()),
         cursors(Smem::template get<Cursors>()),
-        rings(reinterpret_cast<uint8_t*>(Smem::template get<Ring>())),
+        rings(Smem::template get<Ring>()),
         thread(thread_index),
         cta(cta_index),
         warp(ops::uniform_warp<kWarps>()),
@@ -609,7 +610,7 @@ struct Step {
           ops::stage_tile_if(at + 16 * ch, page + (inside ? 16 * ch : 0), real);
         }
       }
-      const uint32_t entry = at + kEntriesAt;
+      const uint32_t entry = at + kEntriesField;
       ops::store_shared_u32(entry + kEntryPage, reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
       ops::store_shared_u32(entry + kEntryRow, reinterpret_cast<const uint32_t*>(cw)[GROUP + 1]);
       ops::store_shared_f32(entry + kEntryW, cw[0]);
@@ -617,7 +618,7 @@ struct Step {
       for (int g = 0; g < GROUP; ++g) ops::store_shared_f32(entry + kEntryR + 4 * g, cw[1 + g]);
       //: a dead atom's slot holds no unit; a read atom's live leaves ride above the kind bits
       const bool present = GROUP == 1 || written || c.live != 0u;
-      ops::store_shared_u32(at + kKindAt,
+      ops::store_shared_u32(at + kKindField,
                             present ? kPresent | kWhole | (written ? kWritten : c.live << 16) : 0u);
       return;
     }
@@ -640,7 +641,7 @@ struct Step {
     const uint8_t* const second =
         j == 0 || j > lo ? window + 16 * kLanes : page + Page::lo(row) + 16 * (j - 1);
     ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo);
-    const uint32_t entry = at + kEntriesAt + k * kEntry;
+    const uint32_t entry = at + kEntriesField + k * kEntry;
     ops::store_shared_u32(entry + kEntryPage, number);
     ops::store_shared_u32(entry + kEntryRow, static_cast<uint32_t>(live ? row : -1));
     ops::store_shared_f32(entry + kEntryW, live && written ? cw[0] * amps[base + row] : 0.0f);
@@ -648,12 +649,12 @@ struct Step {
     for (int g = 0; g < GROUP; ++g)
       ops::store_shared_f32(entry + kEntryR + 4 * g,
                             live ? cw[1 + g] * amps[(1 + g) * kRows + base + row] : 0.0f);
-    ops::store_shared_u32(at + kKindAt, kPresent | (written ? kWritten : 0u));
+    ops::store_shared_u32(at + kKindField, kPresent | (written ? kWritten : 0u));
   }
 
   //: an empty slot: no unit, its header says so (every lane stores the word)
   __device__ __forceinline__ void issue_none(uint32_t at) const {
-    ops::store_shared_u32(at + kKindAt, 0u);
+    ops::store_shared_u32(at + kKindField, 0u);
   }
 
   //: A LEAF READ by every head: the hi plane at `2^(e + 8)`; head `g`'s weight `r(g)` formed at its use
@@ -726,11 +727,11 @@ struct Step {
   //: AN ITEM COMPUTED from its slot: a whole atom's sixteen leaves a lane group a trip, or each lane group's leaf --
   //: see docs/specs/kernels/decode.md
   __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
-    const uint32_t word = ops::load_shared_u32(at + kKindAt);
+    const uint32_t word = ops::load_shared_u32(at + kKindField);
     if (!ops::lane_any((word & kPresent) != 0u)) return;
     const bool written = ops::lane_any((word & kWritten) != 0u);
     //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
-    const uint32_t atom = at + kEntriesAt;
+    const uint32_t atom = at + kEntriesField;
     if (ops::lane_any((word & kWhole) != 0u && (word & kWritten) != 0u)) {
       uint8_t* const page = page_at(ops::load_shared_u32(atom + kEntryPage));
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
@@ -765,7 +766,7 @@ struct Step {
       return;
     }
 
-    const uint32_t e = at + kEntriesAt + k * kEntry;
+    const uint32_t e = at + kEntriesField + k * kEntry;
     const int held = static_cast<int>(ops::load_shared_u32(e + kEntryRow));
     const bool live = held >= 0;
     const int row = live ? held : 0;
