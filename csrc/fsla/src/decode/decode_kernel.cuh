@@ -193,8 +193,9 @@ struct Step {
   //: A RING'S SLOT at this arm, and where its kind word, its entries and an entry's fields sit
   using SlotBody = Slot<kData, kGroups, GROUP>;
   using RingSlot = Lined<SlotBody>;
-  static constexpr uint32_t kKindAt = offsetof(SlotBody, kind),
-                            kEntriesAt = offsetof(SlotBody, entries);
+  //: where the slot struct's own fields sit in a slot: its kind word and its entries
+  static constexpr uint32_t kKindField = offsetof(SlotBody, kind),
+                            kEntriesField = offsetof(SlotBody, entries);
   static constexpr uint32_t kEntry = sizeof(Entry<GROUP>);
   static constexpr uint32_t kEntryPage = offsetof(Entry<GROUP>, page),
                             kEntryRow = offsetof(Entry<GROUP>, row),
@@ -227,15 +228,15 @@ struct Step {
   //: tables (ruling 2026-12-02, "Ring depth is not fixed": the depth scales by card from the descriptor and the args)
   static constexpr int64_t kRingBytes = Smem::template count<Ring> * kSlot;
   static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
-  static constexpr int K = kFit;
-  static_assert(K >= 2, "a ring holds two slots at least");
+  static constexpr int kRingDepth = kFit;
+  static_assert(kRingDepth >= 2, "a ring holds two slots at least");
   //: THE RING TILE'S TWO TENANTS, in turn over its one allocation (`Ring`: what the descriptor's budget leaves after the tables,
   //: fixed at compile time; ruling 2026-12-02, docs/rules/kernels/memory-layout.md#allocation-not-use). The walk's ring slots, a
-  //: warp's `K`, hold it from the visit's first copy to every warp's walk done; the finish's fold rows, `kWarps G kCols` floats,
+  //: warp's `kRingDepth`, hold it from the visit's first copy to every warp's walk done; the finish's fold rows, `kWarps G kCols` floats,
   //: hold it from there until the visit's last read of them. Their handoffs: the slots to the rows, the finish's first
   //: `__syncthreads` (every warp's walk done); the rows written to read, its second; the rows to the next visit's slots, the
   //: CTA's next barrier (the join's, or the ticket's) before any next-visit copy
-  static constexpr int64_t kWalkBytes = static_cast<int64_t>(kWarps) * K * kSlot;
+  static constexpr int64_t kWalkBytes = static_cast<int64_t>(kWarps) * kRingDepth * kSlot;
   static constexpr int64_t kFoldBytes = static_cast<int64_t>(kWarps) * GROUP * kCols * 4;
   static_assert(kWalkBytes <= kRingBytes, "the walk's slots fit the ring tile");
   static_assert(kFoldBytes <= kRingBytes, "the fold's rows fit the ring tile");
@@ -248,7 +249,7 @@ struct Step {
   Term<LEVELS>* terms;
   Control<LEVELS>* ctl;
   float* cursors;
-  uint8_t* rings;
+  RingSlot* rings;
 
   //: the ring tile's address as the walk's slots (the first tenant) and as the finish's fold rows (the second)
   __device__ __forceinline__ uint32_t walk_tenant() const { return ops::smem_addr(rings); }
@@ -268,7 +269,7 @@ struct Step {
         terms(Smem::template get<Terms>()),
         ctl(Smem::template get<Ctl>()),
         cursors(Smem::template get<Cursors>()),
-        rings(reinterpret_cast<uint8_t*>(Smem::template get<Ring>())),
+        rings(Smem::template get<Ring>()),
         thread(thread_index),
         cta(cta_index),
         warp(ops::uniform_warp<kWarps>()),
@@ -609,7 +610,7 @@ struct Step {
           ops::stage_tile_if(at + 16 * ch, page + (inside ? 16 * ch : 0), real);
         }
       }
-      const uint32_t entry = at + kEntriesAt;
+      const uint32_t entry = at + kEntriesField;
       ops::store_shared_u32(entry + kEntryPage, reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
       ops::store_shared_u32(entry + kEntryRow, reinterpret_cast<const uint32_t*>(cw)[GROUP + 1]);
       ops::store_shared_f32(entry + kEntryW, cw[0]);
@@ -617,7 +618,7 @@ struct Step {
       for (int g = 0; g < GROUP; ++g) ops::store_shared_f32(entry + kEntryR + 4 * g, cw[1 + g]);
       //: a dead atom's slot holds no unit; a read atom's live leaves ride above the kind bits
       const bool present = GROUP == 1 || written || c.live != 0u;
-      ops::store_shared_u32(at + kKindAt,
+      ops::store_shared_u32(at + kKindField,
                             present ? kPresent | kWhole | (written ? kWritten : c.live << 16) : 0u);
       return;
     }
@@ -640,7 +641,7 @@ struct Step {
     const uint8_t* const second =
         j == 0 || j > lo ? window + 16 * kLanes : page + Page::lo(row) + 16 * (j - 1);
     ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo);
-    const uint32_t entry = at + kEntriesAt + k * kEntry;
+    const uint32_t entry = at + kEntriesField + k * kEntry;
     ops::store_shared_u32(entry + kEntryPage, number);
     ops::store_shared_u32(entry + kEntryRow, static_cast<uint32_t>(live ? row : -1));
     ops::store_shared_f32(entry + kEntryW, live && written ? cw[0] * amps[base + row] : 0.0f);
@@ -648,12 +649,12 @@ struct Step {
     for (int g = 0; g < GROUP; ++g)
       ops::store_shared_f32(entry + kEntryR + 4 * g,
                             live ? cw[1 + g] * amps[(1 + g) * kRows + base + row] : 0.0f);
-    ops::store_shared_u32(at + kKindAt, kPresent | (written ? kWritten : 0u));
+    ops::store_shared_u32(at + kKindField, kPresent | (written ? kWritten : 0u));
   }
 
   //: an empty slot: no unit, its header says so (every lane stores the word)
   __device__ __forceinline__ void issue_none(uint32_t at) const {
-    ops::store_shared_u32(at + kKindAt, 0u);
+    ops::store_shared_u32(at + kKindField, 0u);
   }
 
   //: A LEAF READ by every head: the hi plane at `2^(e + 8)`; head `g`'s weight `r(g)` formed at its use
@@ -726,11 +727,11 @@ struct Step {
   //: AN ITEM COMPUTED from its slot: a whole atom's sixteen leaves a lane group a trip, or each lane group's leaf --
   //: see docs/specs/kernels/decode.md
   __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
-    const uint32_t word = ops::load_shared_u32(at + kKindAt);
+    const uint32_t word = ops::load_shared_u32(at + kKindField);
     if (!ops::lane_any((word & kPresent) != 0u)) return;
     const bool written = ops::lane_any((word & kWritten) != 0u);
     //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
-    const uint32_t atom = at + kEntriesAt;
+    const uint32_t atom = at + kEntriesField;
     if (ops::lane_any((word & kWhole) != 0u && (word & kWritten) != 0u)) {
       uint8_t* const page = page_at(ops::load_shared_u32(atom + kEntryPage));
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
@@ -765,7 +766,7 @@ struct Step {
       return;
     }
 
-    const uint32_t e = at + kEntriesAt + k * kEntry;
+    const uint32_t e = at + kEntriesField + k * kEntry;
     const int held = static_cast<int>(ops::load_shared_u32(e + kEntryRow));
     const bool live = held >= 0;
     const int row = live ? held : 0;
@@ -790,11 +791,11 @@ struct Step {
   }
 
   //: THE WALK, a warp's own pipeline: take blocks of positions a block ahead, issue each item's copies into the warp's
-  //: ring K - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
+  //: ring kRingDepth - 1 items ahead of its compute, compute an item from shared memory, release its slot by the warp's own
   //: sync -- no CTA barrier inside it -- see docs/specs/kernels/decode.md
   //: @barrier-free
   __device__ __forceinline__ void walk(int head, int taken, Sums& acc) const {
-    const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * K) * kSlot;
+    const uint32_t ring = walk_tenant() + static_cast<uint32_t>(warp * kRingDepth) * kSlot;
 
     //: every branch on a vote; a block's first trip reads the take made a block before and takes the next while one
     //: may hold a position, so every take is read before the walk ends (the head's reset follows them all)
@@ -804,7 +805,7 @@ struct Step {
     int si = 0, n = 0, idle = 0;
 #pragma unroll 1
     for (;;) {
-      const int ci = si == K - 1 ? 0 : si + 1;
+      const int ci = si == kRingDepth - 1 ? 0 : si + 1;
       const uint32_t slot = ring + si * kSlot;
       if (ops::lane_any(next)) {
         if (ops::lane_any(left == 0)) {
@@ -832,15 +833,15 @@ struct Step {
         ++idle;
       }
       ops::stage_commit();
-      if (ops::lane_any(n >= K - 1)) {
-        ops::stage_wait<K - 1>();
+      if (ops::lane_any(n >= kRingDepth - 1)) {
+        ops::stage_wait<kRingDepth - 1>();
         __syncwarp();
         consume(ring + ci * kSlot, acc);
         __syncwarp();
       }
-      si = si == K - 1 ? 0 : si + 1;
+      si = si == kRingDepth - 1 ? 0 : si + 1;
       ++n;
-      if (ops::lane_all(idle >= K - 1)) break;
+      if (ops::lane_all(idle >= kRingDepth - 1)) break;
     }
   }
 

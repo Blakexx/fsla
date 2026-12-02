@@ -17,7 +17,7 @@ void probe(const char* label, FixtureArmSet::Key k) {
   int index = -1, d_v = -1, levels = -1, decay = -1;
   try {
     fsla::arm_switch<FixtureArmSet>(k, [&](auto arm) {
-      index = decltype(arm)::index;
+      index = decltype(arm)::kIndex;
       d_v = decltype(arm)::values[0];
       levels = decltype(arm)::values[1];
       decay = decltype(arm)::values[2];

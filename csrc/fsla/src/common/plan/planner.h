@@ -48,7 +48,7 @@ struct Planned {
 };
 
 //: which facts a check covers: the device's alone (a device read before any call), or every fact
-enum class Scope { Device, Whole };
+enum class Scope { kDevice, kWhole };
 
 inline std::string spell_interval(Interval v) {
   return v.point() ? std::to_string(v.lo) : std::to_string(v.lo) + ".." + std::to_string(v.hi);
@@ -56,10 +56,10 @@ inline std::string spell_interval(Interval v) {
 
 //: the facts of `d` in `scope` as `name=value`, a set as its bits in hex
 template <typename K>
-std::string spell(const typename K::Descriptor& d, Scope scope = Scope::Whole) {
+std::string spell(const typename K::Descriptor& d, Scope scope = Scope::kWhole) {
   std::string out;
   for (std::string_view name : K::fact_names) {
-    if (scope == Scope::Device && (K::is_call(name) || K::is_set(name))) continue;
+    if (scope == Scope::kDevice && (K::is_call(name) || K::is_set(name))) continue;
     Interval v{};
     EnumSet s{};
     std::string cell(name);
@@ -85,12 +85,12 @@ std::vector<std::string> outside(const typename K::Descriptor& d, const typename
       EnumSet have{}, held{};
       K::Reader::get(d, name, have);
       K::Reader::get(c, name, held);
-      if (scope == Scope::Whole && have != held) {
+      if (scope == Scope::kWhole && have != held) {
         out.push_back(std::string(name) + " differs from the contract's");
       }
       continue;
     }
-    if (scope == Scope::Device && K::is_call(name)) continue;
+    if (scope == Scope::kDevice && K::is_call(name)) continue;
     Interval have{}, held{};
     K::Reader::get(d, name, have);
     K::Reader::get(c, name, held);
@@ -126,7 +126,7 @@ Planned<K> settle(const typename K::Descriptor& d, Scope scope, std::string_view
   };
   const auto held_by = [&](const typename K::Descriptor& context) {
     Planned<K> held{d, {}, {}};
-    if (scope == Scope::Device) {
+    if (scope == Scope::kDevice) {
       for (std::string_view name : K::fact_names) {
         EnumSet set{};
         if (K::Reader::get(context, name, set)) held.descriptor.assign(name, set);
@@ -145,7 +145,7 @@ Planned<K> settle(const typename K::Descriptor& d, Scope scope, std::string_view
   std::string ids;
   for (const OwedContext<typename K::Descriptor>& context : K::owed()) {
     if (!consider(context.id, context.facts)) continue;
-    if (scope == Scope::Device) return held_by(context.facts);
+    if (scope == Scope::kDevice) return held_by(context.facts);
     ids += (ids.empty() ? "'" : ", '") + std::string(context.id) + "'";
     for (const char* kernel : context.kernels) {
       bool listed = false;
@@ -199,7 +199,7 @@ Planned<K> device_descriptor(const Named& read, std::string_view model) {
       return {d, "the device read states no value for the schema's fact '" + fact + "'"};
     }
   }
-  return settle<K>(d, Scope::Device, "the device", model);
+  return settle<K>(d, Scope::kDevice, "the device", model);
 }
 
 //: A CALL'S DESCRIPTOR: `device`'s facts and the call's (`call`, each CALL fact once), refused when no context holds them all
@@ -227,7 +227,7 @@ Planned<K> describe(const typename K::Descriptor& device, const Named& call,
       return {d, "the call states no value for '" + std::string(name) + "'"};
     }
   }
-  return settle<K>(d, Scope::Whole, "the call", model);
+  return settle<K>(d, Scope::kWhole, "the call", model);
 }
 
 //: a descriptor as its words, one a fact in the kernel's order: an integer fact as its value, a set as its bits (what the op carries)
@@ -260,7 +260,7 @@ Planned<K> from_words(const std::vector<std::int64_t>& w) {
       d.assign(K::fact_names[i], Interval{w[i], w[i]});
     }
   }
-  return settle<K>(d, Scope::Whole, "the descriptor", {});
+  return settle<K>(d, Scope::kWhole, "the descriptor", {});
 }
 
 //: the DEVICE facts `d` holds that differ from `device`'s, as `name=value (this device: value)`; empty where they are the same device's

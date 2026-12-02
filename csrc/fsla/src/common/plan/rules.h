@@ -14,7 +14,7 @@ namespace fsla::plan {
 
 //: a test over a range: Yes when every value of the range passes, No when none does, Maybe when
 //: the range straddles
-enum class Truth : std::uint8_t { No, Yes, Maybe };
+enum class Truth : std::uint8_t { kNo, kYes, kMaybe };
 
 //: lo <= hi; a point is lo == hi
 struct Interval {
@@ -40,34 +40,34 @@ constexpr EnumSet enum_set(std::initializer_list<int> members) {
 }
 
 constexpr Truth lt(Interval x, std::int64_t c) {
-  if (x.hi < c) return Truth::Yes;
-  return x.lo >= c ? Truth::No : Truth::Maybe;
+  if (x.hi < c) return Truth::kYes;
+  return x.lo >= c ? Truth::kNo : Truth::kMaybe;
 }
 
 constexpr Truth le(Interval x, std::int64_t c) {
-  if (x.hi <= c) return Truth::Yes;
-  return x.lo > c ? Truth::No : Truth::Maybe;
+  if (x.hi <= c) return Truth::kYes;
+  return x.lo > c ? Truth::kNo : Truth::kMaybe;
 }
 
 constexpr Truth ge(Interval x, std::int64_t c) {
-  if (x.lo >= c) return Truth::Yes;
-  return x.hi < c ? Truth::No : Truth::Maybe;
+  if (x.lo >= c) return Truth::kYes;
+  return x.hi < c ? Truth::kNo : Truth::kMaybe;
 }
 
 constexpr Truth eq(Interval x, std::int64_t c) {
-  if (c < x.lo || c > x.hi) return Truth::No;
-  return x.point() ? Truth::Yes : Truth::Maybe;
+  if (c < x.lo || c > x.hi) return Truth::kNo;
+  return x.point() ? Truth::kYes : Truth::kMaybe;
 }
 
 //: x lies inside [lo, hi]
 constexpr Truth in(Interval x, std::int64_t lo, std::int64_t hi) {
-  if (x.lo >= lo && x.hi <= hi) return Truth::Yes;
-  return x.hi < lo || x.lo > hi ? Truth::No : Truth::Maybe;
+  if (x.lo >= lo && x.hi <= hi) return Truth::kYes;
+  return x.hi < lo || x.lo > hi ? Truth::kNo : Truth::kMaybe;
 }
 
 //: the set holds the member (a set is one value, never a range of them)
 constexpr Truth has(EnumSet s, int member) {
-  return (s.bits >> member) & 1 ? Truth::Yes : Truth::No;
+  return (s.bits >> member) & 1 ? Truth::kYes : Truth::kNo;
 }
 
 //: No when any test is No, Yes when every test is Yes, else Maybe
@@ -75,11 +75,11 @@ template <typename... T>
 constexpr Truth all(T... tests) {
   bool any_no = false, all_yes = true;
   for (Truth t : {tests...}) {
-    any_no |= t == Truth::No;
-    all_yes &= t == Truth::Yes;
+    any_no |= t == Truth::kNo;
+    all_yes &= t == Truth::kYes;
   }
-  if (any_no) return Truth::No;
-  return all_yes ? Truth::Yes : Truth::Maybe;
+  if (any_no) return Truth::kNo;
+  return all_yes ? Truth::kYes : Truth::kMaybe;
 }
 
 //: Yes when any test is Yes, No when every test is No, else Maybe
@@ -87,11 +87,11 @@ template <typename... T>
 constexpr Truth any(T... tests) {
   bool any_yes = false, all_no = true;
   for (Truth t : {tests...}) {
-    any_yes |= t == Truth::Yes;
-    all_no &= t == Truth::No;
+    any_yes |= t == Truth::kYes;
+    all_no &= t == Truth::kNo;
   }
-  if (any_yes) return Truth::Yes;
-  return all_no ? Truth::No : Truth::Maybe;
+  if (any_yes) return Truth::kYes;
+  return all_no ? Truth::kNo : Truth::kMaybe;
 }
 
 //: the arms a matcher returns, in the order they were added, each once; empty is NONE
@@ -142,8 +142,8 @@ struct Reach {
 //: a branch: `then` when the test can be Yes, `otherwise` when it can be No, both on Maybe
 template <typename Then, typename Otherwise>
 constexpr void fork(Truth t, Then then, Otherwise otherwise) {
-  if (t != Truth::No) then();
-  if (t != Truth::Yes) otherwise();
+  if (t != Truth::kNo) then();
+  if (t != Truth::kYes) otherwise();
 }
 
 namespace detail {
@@ -178,19 +178,19 @@ constexpr bool primitives_decide_at_points() {
   for (std::int64_t x = -3; x <= 3; ++x) {
     const Interval p{x, x};
     for (std::int64_t c = -3; c <= 3; ++c) {
-      if (lt(p, c) == Truth::Maybe || le(p, c) == Truth::Maybe) return false;
-      if (ge(p, c) == Truth::Maybe || eq(p, c) == Truth::Maybe) return false;
+      if (lt(p, c) == Truth::kMaybe || le(p, c) == Truth::kMaybe) return false;
+      if (ge(p, c) == Truth::kMaybe || eq(p, c) == Truth::kMaybe) return false;
       for (std::int64_t hi = -3; hi <= 3; ++hi)
-        if (in(p, c, hi) == Truth::Maybe) return false;
+        if (in(p, c, hi) == Truth::kMaybe) return false;
     }
   }
   for (int m = 0; m < 64; ++m)
     for (std::uint64_t bits : {std::uint64_t{0}, ~std::uint64_t{0}, std::uint64_t{1} << 5})
-      if (has(EnumSet{bits}, m) == Truth::Maybe) return false;
-  for (Truth a : {Truth::No, Truth::Yes})
-    for (Truth b : {Truth::No, Truth::Yes})
-      for (Truth c : {Truth::No, Truth::Yes})
-        if (all(a, b, c) == Truth::Maybe || any(a, b, c) == Truth::Maybe) return false;
+      if (has(EnumSet{bits}, m) == Truth::kMaybe) return false;
+  for (Truth a : {Truth::kNo, Truth::kYes})
+    for (Truth b : {Truth::kNo, Truth::kYes})
+      for (Truth c : {Truth::kNo, Truth::kYes})
+        if (all(a, b, c) == Truth::kMaybe || any(a, b, c) == Truth::kMaybe) return false;
   return true;
 }
 
