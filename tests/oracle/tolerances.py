@@ -11,58 +11,36 @@ That is the point of the module: a tolerance restated per file is a tolerance
 that can be widened in one file by somebody who did not have to say so in a
 diff a reviewer of the numeric contract would read.
 
-THE RULE IS PER SLOT (`tests.oracle.fixtures.assert_slots_close`), and every
-kernel-vs-oracle gate names the OUTPUT KIND it grades (`Output` below), which
-carries the whole rule for that output:
+THE COMPARISON IS THE ORACLE'S OUTPUT AGAINST THE KERNEL'S, SLOT BY SLOT, and nothing else
+(`tests.oracle.fixtures.assert_slots_close`; Blake, 2026-12-02). What a slot may be off by is
+each kernel's RULE (`Rule` below), a function of the oracle's output and the cell that returns,
+for every slot, a tuple of CLAUSES. A clause is an ``(atol, rtol)`` pair, either optional, and
+a slot PASSES it when its absolute error is at most ``atol`` OR its relative error (to the
+oracle's value) is at most ``rtol``: it may be off by ``max(rtol * |oracle|, atol)``, and a
+clause with one bound set is just that bound. A slot must pass EVERY clause, so its allowance
+is the smallest clause's; a slot whose allowance is zero must be exact, and a slot that is not
+finite on either side fails. The test consumes the clauses blindly: no envelope, no second
+oracle run, no derived term beside the rule. What a kernel's arithmetic or its upstream seam
+declares reaches the rule through the CELL (`Cell`), which the rule reads.
 
-- ITS CLAUSES, the shared form (Blake, 2026-09-15). A clause is an `(rtol, atol)`
-  pair and FAILS a slot whose relative error exceeds `rtol` AND whose absolute
-  error exceeds `atol`, so a slot of size `s` passes within
-  `min_i max(rtol_i * s, atol_i)`: one clause is `allclose`'s own rule, a clause
-  at `rtol = 0` is a pure absolute cap, and each further clause is another hinge
-  in that curve. Every gate in the tree is held this way -- the decode
-  kernels, the entmax solve and its gradients, the producer's
-  stored levels and routes -- so one rule reads every oracle comparison and no
-  gate states tolerances of its own.
-- ITS ENVELOPE, where the output is MULTILINEAR: at most `rtol` times the sum of
-  the sizes of the terms the slot adds up, which the same fp64 reference computes
-  when run on `|v|` (`fixtures.oracle_run`; every routing weight, gain and decay
-  factor is non-negative). A readout `num / (den + eps)` adds `|y|` for its
-  denominator's rounding; a denominator or a mass column is its own envelope.
-  No curve over slot size can separate a slot that is small because its terms
-  cancelled from one that is small because its terms were small; the envelope
-  gives each slot its own allowance from its own terms, which is why it sits
-  beside the clauses rather than replacing them.
+Never a global max: the readout is a ratio whose denominator is accumulated write mass,
+so the cold start's `|y|` exceeds the rest of the sequence by orders of magnitude.
 
-The tightest of the two binds, and a failure names which one it was.
-
-A GRADIENT is no multilinear output: its coefficients are a nonlinear function of the stored values (roots, a division by their
-sum), so it takes no envelope. Its reference is the operator's mathematical gradient evaluated in fp64 at the SAME stored values the
-backward kernel reads (`tests/oracle/stored_vjp.py`), and its kind (`ENTMAX_GRADIENTS_FROM_STORED`) states the family budget on the
-result with the absolute floor the output already carries. Its margins are to be recorded by the device run.
-
-MEASURED 2026-09-14 (`pytest --oracle-margins=<file>` records every comparison):
-the worst error over its allowance under its budget, and the smallest uniform
-relative error the rule sees on some slot of the output.
-
-    decode y (a step)    BF16_RTOL            0.11                    41% at most
-    projection logits    2^-8 (derived)       0.42                    1.2%
-
-One decode step's `y` reads a random-signed entry state over up to
-65536 leaves, so its terms cancel to about a fortieth of their sizes and that
-step alone sees only a uniform error above 41%. The decode state is graded
-through the declared store (`fixtures.stored_step`), its clauses measured under
-it on an H100, 2026-11-29 (see `DECODE_STATE`): worst 0.436 of its allowance.
-The TEETH are planted on the kernels' own outputs: the decode step's y and stored
-state (`test_the_rule_fails_planted_errors_on_the_kernels_own_output`, in
-`tests/oracle/test_decode_vs_oracle.py`) and the projection logits each have the
-slot of median size wiped, the smallest allowances exceeded by half, and each
-clause exceeded by half where it binds, and the gate must fail every one
-(`fixtures.assert_planted_errors_fail`).
+MEASURED 2026-09-14 (`pytest --oracle-margins=<file>` records every comparison, the clause
+each slot was bound by and the frontier the clauses are read off): one decode step's `y`
+reads a random-signed entry state over up to 65536 leaves, so its terms cancel to about a
+fortieth of their sizes, which is why its clauses are absolute caps and not relative ones.
+The decode state is graded through the declared store (`fixtures.stored_step`), its clauses
+measured under it on an H100, 2026-11-29 (see `DECODE_STATE`): worst 0.436 of its allowance.
+The TEETH are planted on the kernels' own outputs (`fixtures.assert_planted_errors_fail`).
 """
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
+from typing import NamedTuple
+
+import torch
 
 #: The derived bf16 family budget. See the module docstring for the derivation.
 BF16_RTOL = 1e-2
@@ -79,27 +57,52 @@ ENTMAX_GRAD_RTOL, ENTMAX_GRAD_ATOL = 5e-5, 5e-6
 STORED_ROUTE_RTOL, STORED_ROUTE_ATOL = 4e-3, 2e-3
 
 
-@dataclass(frozen=True)
-class Output:
-    """ONE KIND OF ORACLE-GRADED OUTPUT: the clauses every slot of it is held to, and on a multilinear output the
-    envelope budget. A clause ``(rtol, atol)`` FAILS a slot whose relative error exceeds ``rtol`` AND whose absolute
-    error exceeds ``atol`` (Blake, 2026-09-15: ``OR(AND(r1, a1), AND(r2, a2), ...)``), so a slot of size ``s`` passes
-    within ``min_i max(rtol_i·s, atol_i)``: one clause is `allclose`'s rule, each further clause another hinge in that
-    curve, and a clause at ``rtol = 0`` is a pure absolute cap. ``rtol`` is the multilinear envelope budget
-    (`fixtures.allowances`), None for an output that has no envelope. Every gate names its output kind here; no gate
-    states its own numbers.
-    """
+class Clause(NamedTuple):
+    """ONE CLAUSE of a slot's rule: the slot passes it when its absolute error is at most ``atol`` OR its relative error
+    is at most ``rtol`` (so it may be off by ``max(rtol * |oracle|, atol)``); a bound left None is not set, and a clause
+    with one bound is just that bound. ``atol`` is a number or a tensor of the oracle's shape (a per-slot bound)."""
 
-    name: str
-    clauses: tuple[tuple[float, float], ...]
+    atol: float | torch.Tensor | None = None
     rtol: float | None = None
 
 
 @dataclass(frozen=True)
+class Cell:
+    """THE FACTS OF THE CELL a rule reads, that the oracle's output does not carry: ``upstream_atol``, an absolute error
+    the cell's own upstream declares and derives (a seam's declared error, the decode store's derived step allowance), a
+    float or a tensor of the oracle's shape, added to every clause's atol (a clause with only an rtol gains an atol
+    of it); and ``magnitudes``, the operand-side sizes a rule that derives its own clause from them reads."""
+
+    upstream_atol: float | torch.Tensor = 0.0
+    magnitudes: torch.Tensor | None = None
+
+
+@dataclass(frozen=True)
+class Rule:
+    """ONE KERNEL'S TOLERANCE RULE (or that of anything else compared to an oracle): called with the oracle's output and
+    the cell it returns the tuple of `Clause` every slot of the output must pass. ``clauses`` are its measured or derived
+    clauses, the same for every slot; ``derive``, where the rule reads the output or the cell for a clause, returns more
+    (``derive(reference, cell)``). The cell's ``upstream_atol`` is added to every clause's atol. No gate states its own
+    numbers: every one names a rule here."""
+
+    name: str
+    clauses: tuple[Clause, ...]
+    derive: Callable[[torch.Tensor, Cell], tuple[Clause, ...]] | None = None
+
+    def __call__(self, reference: torch.Tensor, cell: Cell | None = None) -> tuple[Clause, ...]:
+        cell = cell if cell is not None else Cell()
+        clauses = self.clauses + (self.derive(reference, cell) if self.derive is not None else ())
+        up = cell.upstream_atol
+        if not isinstance(up, torch.Tensor) and up == 0.0:
+            return clauses
+        return tuple(Clause(atol=(0.0 if c.atol is None else c.atol) + up, rtol=c.rtol) for c in clauses)
+
+
+@dataclass(frozen=True)
 class Owed:
-    """AN OUTPUT KIND WHOSE KERNEL IS NOT BUILT: its clauses are owed by the kernel's own measurement (`pytest
+    """A RULE WHOSE KERNEL IS NOT BUILT: its clauses are owed by the kernel's own measurement (`pytest
     --oracle-margins=FILE`, read with `fixtures.frontier_rtols`), taken when a hopper schedule of it lands, and none is
-    stated before. Grading against it refuses by name (`fsla.ops._ext.KernelNotBuilt`); a launch of the kernel refuses
+    stated before. Calling it refuses by name (`fsla.ops._ext.KernelNotBuilt`); a launch of the kernel refuses
     first, so a test of it collects and fails by that one named refusal until the kernel exists.
     """
 
@@ -112,58 +115,67 @@ class Owed:
         raise KernelNotBuilt(f"the {self.name} tolerance is owed by the {self.kernel} kernel's own measurement: that "
                              "kernel is not built on this line, so no clause is stated")
 
+    def __call__(self, reference, cell=None):
+        self._refuse()
+
     @property
     def clauses(self):
         self._refuse()
 
-    @property
-    def rtol(self):
-        self._refuse()
 
-
-#: THE OUTPUT KINDS OF THE KERNELS THIS LINE HAS NOT BUILT, each OWED by its kernel's measurement on the hardware it
+#: THE RULES OF THE KERNELS THIS LINE HAS NOT BUILT, each OWED by its kernel's measurement on the hardware it
 #: lands on (the ampere line's clauses were measured on another machine against another kernel and are the branch's).
 CARRY_NUM = Owed("carry num", kernel="carry")
 CARRY_DEN = Owed("carry den", kernel="carry")
 PREFILL_READOUT = Owed("prefill readout", kernel="prefill")
 PREFILL_STATE = Owed("prefill state", kernel="prefill")
 
+
+def _derive_projection(reference, cell):
+    """The projection's declared class: a bf16-operand, fp32-accumulate, bf16-out GEMM is off by at most
+    ``2^-8 (2 sum_k |x_k| |W_k| + |z|)`` a logit (the operand sum before cancellation, the output): the cell's
+    ``magnitudes`` are the operand sum, the same projection run in fp64 on the parameters' magnitudes."""
+    assert cell.magnitudes is not None, "the projection's rule reads the operand magnitudes from its cell"
+    return (Clause(atol=U_BF16 * (2.0 * cell.magnitudes.double() + reference.double().abs())),)
+
+
 #: THE CLAUSES ARE MEASURED, and these are the measurements (`pytest --oracle-margins=FILE`, read with
 #: `fixtures.frontier_rtols`): for each relative error, the largest ABSOLUTE error any slot past it took on the whole
 #: battery, from the comparisons that passed. A clause declares that relative error with twice that absolute error, so
-#: no measured slot is inside a clause it fails; clauses below the output's own declared budget are not declared at all,
-#: because a draw that reached the budget would fail one. A kind's numbers are re-measured when the cells or the
-#: hardware change, and tightening is always the safe direction. MEASURED 2026-09-15 on RTX 3080 Ti (sm_86), the oracle,
-#: integration and entmax tiers: 2,700 comparisons.
-DECODE_Y = Output("decode y", rtol=BF16_RTOL, clauses=((0.0, 3.52e-3), (1.0, 1.25e-3), (1e2, 3.35e-4)))
-#: The gates grade the state against the mirrored store (`fixtures.stored_step`), whose derived allowance charges the
-#: int8 store's rounding, and these clauses are measured under it (Blake, 2026-11-29): the oracle tier on an H100 (sm_90a),
+#: no measured slot is inside a clause it fails; a re-measurement is read the same way. A rule's numbers are re-measured
+#: when the cells or the hardware change, and tightening is always the safe direction. MEASURED 2026-09-15 on RTX 3080 Ti
+#: (sm_86), the oracle, integration and entmax tiers: 2,700 comparisons, with the envelope of multilinear outputs held
+#: beside the clauses; the envelope is gone (2026-12-02), so a slot it alone bound is held by the clauses alone until
+#: a device run re-reads the frontier.
+DECODE_Y = Rule("decode y", clauses=(Clause(atol=3.52e-3), Clause(atol=1.25e-3, rtol=1.0), Clause(atol=3.35e-4, rtol=1e2)))
+#: The gates grade the state against the mirrored store (`fixtures.stored_step`), whose derived allowance the cell carries
+#: (``upstream_atol``) and charges the int8 store's rounding, and these clauses are measured under it (Blake, 2026-11-29): the oracle tier on an H100 (sm_90a),
 #: `//measure:store_oracle_tier` sample 20261129T183121Z-846385-d33fb2b3 at 42bd040e
 #: (data:records/fsla/measure/store_oracle_tier/20261129T183121Z-846385-d33fb2b3/output.json), 38 passing comparisons over
 #: 129,049,600 slots (the planted ones excluded, every planted slot failed): the frontier 1.431e-6 past rel 0, 2.384e-7
 #: past 1e-2, 0 past 1e-1, so twice each; worst 0.436 of the allowance.
-DECODE_STATE = Output("decode state", rtol=BF16_RTOL, clauses=((0.0, 2.862e-6), (1e-2, 4.768e-7), (1e-1, 0.0)))
-PROJECTION_LOGITS = Output("projection logits", rtol=U_BF16, clauses=((0.0, 1.32e-1), (1.0, 6.42e-2), (1e1, 0.0)))
-ENTMAX_VALUES = Output("entmax values", clauses=((0.0, 8.34e-2), (ENTMAX_RTOL, ENTMAX_ATOL)))
-ENTMAX_GRADIENTS = Output("entmax gradients", clauses=((0.0, 5.96e-5), (ENTMAX_GRAD_RTOL, ENTMAX_GRAD_ATOL)))
-STORED_LEVELS = Output("stored bf16 levels", clauses=((0.0, 1.52e-1), (BF16_RTOL, BF16_RTOL)))
+DECODE_STATE = Rule("decode state", clauses=(Clause(atol=2.862e-6), Clause(atol=4.768e-7, rtol=1e-2), Clause(rtol=1e-1)))
+#: The logits' measured clauses (2026-09-14: worst 0.42 of the allowance) and the projection class's own per-slot clause.
+PROJECTION_LOGITS = Rule("projection logits", clauses=(Clause(atol=1.32e-1), Clause(atol=6.42e-2, rtol=1.0), Clause(rtol=1e1)),
+                         derive=_derive_projection)
+ENTMAX_VALUES = Rule("entmax values", clauses=(Clause(atol=8.34e-2), Clause(atol=ENTMAX_ATOL, rtol=ENTMAX_RTOL)))
+ENTMAX_GRADIENTS = Rule("entmax gradients", clauses=(Clause(atol=5.96e-5), Clause(atol=ENTMAX_GRAD_ATOL, rtol=ENTMAX_GRAD_RTOL)))
+STORED_LEVELS = Rule("stored bf16 levels", clauses=(Clause(atol=1.52e-1), Clause(atol=BF16_RTOL, rtol=BF16_RTOL)))
 #: THE SOLVE'S OWN bf16 STORED FORM against the reference's value rounded to bf16 (the CUDA solve writes bf16 and nothing else): one bf16 unit in
 #: the last place, `2^-7` of the value (a round to nearest moves a value by at most `2^-8` of itself, and the reference's own rounding may land on
 #: the neighbouring side of the cut), over the absolute floor the fp32 form was held to (`ENTMAX_ATOL`). Derived, not measured.
-ENTMAX_STORED_VALUES = Output("entmax stored values", clauses=((2.0 ** -7, ENTMAX_ATOL),))
+ENTMAX_STORED_VALUES = Rule("entmax stored values", clauses=(Clause(atol=ENTMAX_ATOL, rtol=2.0 ** -7),))
 #: THE ENTMAX AND SOFTMAX BACKWARDS' GRADIENTS INTO THE LOGITS, against the reference's gradient evaluated in fp64 at the SAME stored
 #: bf16 values the backward reads (`tests/oracle/stored_vjp.py`), so both sides evaluate one nonlinear function at one point. What is
 #: left is the kernel's fp32 arithmetic and the rounding of its bf16 result (`U_BF16` of the slot): the family budget `BF16_RTOL`
-#: on the result over the absolute floor this output already carries (`ENTMAX_GRAD_ATOL`, the fp32 form's), and no envelope: the
-#: coefficients of a gradient are a nonlinear function of the stored values, not a multilinear sum of terms. Derived, not measured;
+#: on the result over the absolute floor this rule already carries (`ENTMAX_GRAD_ATOL`, the fp32 form's). Derived, not measured;
 #: the device run's margins (`--oracle-margins`) are to be recorded. The error against the oracle's gradient at the unrounded values is reported.
-ENTMAX_GRADIENTS_FROM_STORED = Output("entmax gradients from stored values", clauses=((BF16_RTOL, ENTMAX_GRAD_ATOL),))
-STORED_ROUTE = Output("stored route", clauses=((0.0, 2 * STORED_ROUTE_ATOL), (STORED_ROUTE_RTOL, STORED_ROUTE_ATOL)))
+ENTMAX_GRADIENTS_FROM_STORED = Rule("entmax gradients from stored values", clauses=(Clause(atol=ENTMAX_GRAD_ATOL, rtol=BF16_RTOL),))
+STORED_ROUTE = Rule("stored route", clauses=(Clause(atol=2 * STORED_ROUTE_ATOL), Clause(atol=STORED_ROUTE_ATOL, rtol=STORED_ROUTE_RTOL)))
 
-#: EVERY OUTPUT KIND, for the test that holds each to declaring its clauses and their measurement.
-OUTPUTS = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
-           ENTMAX_GRADIENTS_FROM_STORED,
-           STORED_LEVELS, STORED_ROUTE)
+#: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
+RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
+         ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

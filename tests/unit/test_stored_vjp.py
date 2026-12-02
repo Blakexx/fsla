@@ -68,5 +68,5 @@ def test_the_gradient_rule_passes_a_bf16_result_and_fails_planted_errors(alpha, 
                                              cotangents[:layout.D], cotangents[layout.D:])
     actual = torch.cat([vjp[..., span].bfloat16().double().flatten() for span in covered])
     want = torch.cat([d_logits[..., span].flatten() for span in covered])
-    assert_slots_close(actual, want, output=ENTMAX_GRADIENTS_FROM_STORED, what="the bf16 torch gradient")
-    assert_planted_errors_fail(actual, want, output=ENTMAX_GRADIENTS_FROM_STORED, what="the bf16 torch gradient")
+    assert_slots_close(actual, want, rule=ENTMAX_GRADIENTS_FROM_STORED, what="the bf16 torch gradient")
+    assert_planted_errors_fail(actual, want, rule=ENTMAX_GRADIENTS_FROM_STORED, what="the bf16 torch gradient")

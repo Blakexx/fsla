@@ -192,4 +192,4 @@ def test_this_device_is_tabulated_and_the_gate_admits_it():
     extension().routing_softmax_forward(torch.randn(1, L, width, device="cuda", dtype=torch.bfloat16), values, None, [0], [0], [width], 1)
     torch.cuda.synchronize()
     #: the stored values are bf16: their sum is one within one bf16 unit in the last place
-    assert torch.allclose(values.float().sum(-1), torch.ones(1, L, device="cuda"), rtol=ENTMAX_STORED_VALUES.clauses[0][0])
+    assert torch.allclose(values.float().sum(-1), torch.ones(1, L, device="cuda"), rtol=ENTMAX_STORED_VALUES.clauses[0].rtol)

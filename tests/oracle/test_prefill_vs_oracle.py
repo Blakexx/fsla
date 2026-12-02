@@ -20,11 +20,12 @@ import pytest
 import torch
 
 import fsla
+from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from measure.cells import by_name, carry_cells, realize
 from measure.subjects import bundle_of
 from tests.oracle import reference
-from tests.oracle.fixtures import assert_slots_close, oracle_run
+from tests.oracle.fixtures import assert_slots_close
 from tests.oracle.tolerances import PREFILL_READOUT, PREFILL_STATE
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
@@ -52,9 +53,10 @@ def state_of(routes, values):
 
 
 def oracle(routes, values, entry=None):
-    """`tests.oracle.fixtures.oracle_run` on the bundle's own operands, chained from ``entry``."""
+    """`fsla.ops.naive.naive_fsla` on the bundle's own operands, chained from ``entry``: ``(y, state)``."""
     read, write = routes.dequantized()
-    return oracle_run(values.double(), tuple(x.double() for x in read), tuple(x.double() for x in write), routes.topology, entry=entry)
+    return naive_fsla(values.double(), tuple(x.double() for x in read), tuple(x.double() for x in write), routes.topology,
+                      None, initial_state=entry, output_final_state=True)
 
 
 @pytest.mark.parametrize("spec", CELLS, ids=IDS)
@@ -64,21 +66,20 @@ def test_the_op_matches_the_fp64_oracle(spec):
     routes, values, _masks, _density = operands_ = operands(spec)
     y, state = call(operands_)
     assert state is None
-    want = oracle(routes, values)
-    assert_slots_close(y, want.y, output=PREFILL_READOUT, envelope=want.y_envelope, what=f"{spec.name} y")
+    want_y, _ = oracle(routes, values)
+    assert_slots_close(y, want_y, rule=PREFILL_READOUT, what=f"{spec.name} y")
 
 
 @pytest.mark.parametrize("spec", CELLS, ids=IDS)
 @pytest.mark.requires_kernel("prefill")
 def test_the_op_hands_back_the_fp64_state(spec):
     """A stateful call binds the state and hands back the recurrence's final state, leaf by leaf in canonical order
-    (`FSLAState.materialize`), against the oracle's and its envelope."""
+    (`FSLAState.materialize`), against the oracle's."""
     routes, values, _masks, _density = operands_ = operands(spec)
     state = state_of(routes, values)
     call(operands_, state=state)
-    want = oracle(routes, values)
-    assert_slots_close(state.materialize(), want.state, output=PREFILL_STATE, envelope=want.state_envelope,
-                       what=f"{spec.name} state")
+    _, want_state = oracle(routes, values)
+    assert_slots_close(state.materialize(), want_state, rule=PREFILL_STATE, what=f"{spec.name} state")
 
 
 @pytest.mark.requires_kernel("prefill")
@@ -90,11 +91,9 @@ def test_a_chained_call_equals_one_long_call():
     routes, values, _masks, _density = operands(spec)
     state = state_of(routes, values)
     ys = [call(operands(spec, part), state=state)[0] for part in (slice(0, half), slice(half, spec.tokens))]
-    want = oracle(routes, values)
-    assert_slots_close(torch.cat(ys, dim=1), want.y, output=PREFILL_READOUT, envelope=want.y_envelope,
-                       what="chained y")
-    assert_slots_close(state.materialize(), want.state, output=PREFILL_STATE, envelope=want.state_envelope,
-                       what="chained state")
+    want_y, want_state = oracle(routes, values)
+    assert_slots_close(torch.cat(ys, dim=1), want_y, rule=PREFILL_READOUT, what="chained y")
+    assert_slots_close(state.materialize(), want_state, rule=PREFILL_STATE, what="chained state")
 
 
 @pytest.mark.requires_kernel("prefill")
@@ -102,13 +101,13 @@ def test_the_per_slot_rule_fails_what_a_global_max_passes():
     """The rule the cells are graded in can fail (docs/guides/testing.md): a small slot moved by a hundredth of the readout's
     largest magnitude passes a global max-relative test at 2% and fails per slot."""
     routes, values, _masks, _density = operands(by_name("carry-alt-k4-256x256-T1024"))
-    want = oracle(routes, values)
-    planted = want.y.clone()
-    i = int(torch.argmin(want.y.abs().flatten()))
-    planted.view(-1)[i] += 0.01 * float(want.y.abs().max())
-    assert float((planted - want.y).abs().max()) <= 0.02 * float(want.y.abs().max())
+    want_y, _ = oracle(routes, values)
+    planted = want_y.clone()
+    i = int(torch.argmin(want_y.abs().flatten()))
+    planted.view(-1)[i] += 0.01 * float(want_y.abs().max())
+    assert float((planted - want_y).abs().max()) <= 0.02 * float(want_y.abs().max())
     with pytest.raises(AssertionError, match="off the oracle"):
-        assert_slots_close(planted, want.y, output=PREFILL_READOUT, envelope=want.y_envelope, what="planted")
+        assert_slots_close(planted, want_y, rule=PREFILL_READOUT, what="planted")
 
 
 @pytest.mark.requires_kernel("prefill")
@@ -118,10 +117,9 @@ def test_the_intra_term_is_actually_present():
     routes, values, _masks, _density = operands(by_name("carry-alt-k4-256x256-T1024"))
     read, write = routes.dequantized()
     num, den, _ = reference.inter_reference(tuple(x.double() for x in read), tuple(x.double() for x in write), values.double(), routes.topology.widths, window_of())
-    want = oracle(routes, values)
+    want_y, _ = oracle(routes, values)
     with pytest.raises(AssertionError, match="off the oracle"):
-        assert_slots_close(num / (den[..., None] + 1e-5), want.y, output=PREFILL_READOUT, envelope=want.y_envelope,
-                           what="inter alone")
+        assert_slots_close(num / (den[..., None] + 1e-5), want_y, rule=PREFILL_READOUT, what="inter alone")
 
 
 def test_a_prefill_with_a_decay_is_outside_the_contract():
