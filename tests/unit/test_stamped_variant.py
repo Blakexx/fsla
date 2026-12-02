@@ -1,10 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE STAMPED VARIANT (docs/specs/measurement/stamps.md): the library kernels' launch edges compiled in by `--//:stamped` alone, the
-clock gate that holds the shipped build to no clock read but the clock instrument's and the stamped variant to both clocks in each
-stamped kernel (`bazel/clock_gate.py`), and the perf-cell run's stamped half (`tools/perf_run.py`): a stamped launch placed at the
-profiled launch of its function and ordinal, its twin the two binaries' medians. No device: the gate reads listings written here, and
-perf_run's pure parts are called on names and spans."""
+"""THE STAMPED VARIANT (docs/specs/measurement/stamps.md): the library kernels' launch edges compiled in by
+`--//:stamped` alone, the clock gate that holds the shipped build to no clock read but the clock instrument's and the
+stamped variant to both clocks in each stamped kernel (`bazel/clock_gate.py`), and the perf-cell run's stamped half
+(`tools/perf_run.py`): a stamped launch placed at the profiled launch of its function and ordinal, its twin the two
+binaries' medians. No device: the gate reads listings written here, and perf_run's pure parts are called on names and
+spans."""
 import re
 import sys
 from pathlib import Path
@@ -65,9 +66,9 @@ def test_the_stamped_variant_reads_both_clocks_in_each_stamped_kernel_and_none_e
 
 
 def test_each_stamped_kernel_is_a_kernel_of_the_source_that_stamps_its_edges():
-    """The gate's list is the source's: each name is a kernel `tools/kernels.py` finds, defined in a unit that stamps its launch's
-    edges with warpline's cursor (`mark` of `kLaunchBegin` and `kLaunchEnd`, behind `FSLA_STAMPED`), declares its row's
-    capacity (`kStampCap`) and binds its rows before its launch (`stamp_rows::bind`)."""
+    """The gate's list is the source's: each name is a kernel `tools/kernels.py` finds, defined in a unit that stamps
+    its launch's edges with warpline's cursor (`mark` of `kLaunchBegin` and `kLaunchEnd`, behind `FSLA_STAMPED`),
+    declares its row's capacity (`kStampCap`) and binds its rows before its launch (`stamp_rows::bind`)."""
     source = {k.name: k for k in kernels.kernels()}
     for name in clock_gate.STAMPED_KERNELS + clock_gate.CLOCK_KERNELS:
         assert name in source, name
@@ -85,8 +86,9 @@ def source_path(name: str) -> str:
 
 
 def test_a_stamped_launch_sizes_its_rows_from_its_kernels_declared_capacity():
-    """A warp's row is warpline's head and the entries its kernel declares: the recorded call binds exactly its launches' rows, the head
-    the one `common/stamp_rows.cuh` takes (`warpline::kHead`, 16 entries), and each launch line carries the cap its kernel declared."""
+    """A warp's row is warpline's head and the entries its kernel declares: the recorded call binds exactly its
+    launches' rows, the head the one `common/stamp_rows.cuh` takes (`warpline::kHead`, 16 entries), and each launch line
+    carries the cap its kernel declared."""
     assert perf_run.ROW_HEAD == 16
     #: `kernel first blocks warps cap`: 132 CTAs of 8 warps at cap 4, then one CTA of 4 warps at cap 36 (a kernel with regions)
     listed = [["carry_cta_kernel", "0", "132", "8", "4"], ["decode_step_kernel", str(132 * 8 * 20), "1", "4", "36"]]
@@ -96,12 +98,43 @@ def test_a_stamped_launch_sizes_its_rows_from_its_kernels_declared_capacity():
     assert "warpline::kHead + cap" in header and "blocks * warps * stride(cap)" in header
 
 
+def _row(cap: int, marks: list[tuple[int, int]]) -> list[list[int]]:
+    """One closed warp row as `stamp_rows` binds it: warpline's head (its first entry the count issued and the
+    capacity), then each mark's two entries -- its stamp (`kind << 16`, a cycle word) and the timer's reading (`kTime`,
+    the nanosecond low word) -- as int32 words, the rest zeroed."""
+    entries = []
+    for kind, ns in marks:
+        entries += [[123, kind << 16], [ns - (1 << 32) if ns >= 1 << 31 else ns, perf_run.KIND_TIME << 16]]
+    head = [[len(entries), cap]] + [[0, 0]] * (perf_run.ROW_HEAD - 1)
+    return head + entries + [[0, 0]] * (cap - len(entries))
+
+
+def test_a_calls_launches_fall_on_the_devices_one_timer():
+    """STAMPS ACROSS LAUNCHES: a recorded call's launches placed on the device's nanosecond timer from their warps'
+    launch edges -- a launch from its earliest begin to its latest end, the call from its first launch's begin -- across
+    the timer's 32-bit wrap; a dependent launch's time under the one before it is its overlap (the intra on the SMs the
+    carry leaves), and a launch with no edge is refused."""
+    begin, end = perf_run.KIND_LAUNCH_BEGIN, perf_run.KIND_LAUNCH_END
+    base = (1 << 32) - 1000  #: the timer's low word wraps during the call
+    carry = [_row(4, [(begin, base + 10), (end, base + 5000)]), _row(4, [(begin, base), (end, base + 6000)])]
+    intra = [_row(6, [(begin, (base + 4000) % (1 << 32)), (end, (base + 9000) % (1 << 32))])]
+    rows = [entry for row in carry + intra for entry in row]
+    launches = [["carry_cta_kernel", "0", "2", "1", "4"], ["intra_kernel", str(2 * (perf_run.ROW_HEAD + 4)), "1", "1", "6"]]
+    assert perf_run.entries_for(launches) == len(rows)
+    spans = perf_run.call_spans(rows, launches)
+    assert spans["launches"] == [{"kernel": "carry_cta_kernel", "begin_ns": 0, "end_ns": 6000},
+                                 {"kernel": "intra_kernel", "begin_ns": 4000, "end_ns": 9000}]
+    assert spans["span_ns"] == 9000 and spans["overlap_ns"] == [2000]
+    with pytest.raises(SystemExit, match="no launch edge"):
+        perf_run.call_spans([[0, 0]] * len(rows), launches)
+
+
 def test_the_switch_is_the_builds_flag_and_every_unit_compiles_with_it():
     build = (ROOT / "csrc" / "fsla" / "BUILD.bazel").read_text()
     assert '"//:stamped_build": ["FSLA_STAMPED=1"]' in build and '"//conditions:default": ["FSLA_STAMPED=0"]' in build
     header = (ROOT / "csrc" / "fsla" / "src" / "common" / "stamp_rows.cuh").read_text()
-    #: the device half compiles to nothing in the shipped build: the row base and its binding sit under the build's define, and each
-    #: kernel's stamps under its own, no run-time branch
+    #: the device half compiles to nothing in the shipped build: the row base and its binding sit under the build's
+    #: define, and each kernel's stamps under its own, no run-time branch
     assert header.count("#if FSLA_STAMPED") == 2
     for name in clock_gate.STAMPED_KERNELS:
         assert "#if FSLA_STAMPED" in (ROOT / source_path(name)).read_text(), name

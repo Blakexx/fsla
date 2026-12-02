@@ -13,7 +13,12 @@ materialized. It reads no state. Its ruled form:
 
 - <a id="own-kernel"></a>ITS OWN KERNEL, AFTER THE PRODUCER, BESIDE THE CARRY, the two launched concurrently on two streams:
   the intra is launched after the carry, stream-style, so where the carry does not need every multiprocessor the intra
-  runs at once.
+  runs at once. AS BUILT (`fsla/ops/prefill.py`): the call's launches are the planning launch, the carry dependent on it and
+  the intra dependent on the carry, in that order on the caller's stream with nothing between them (programmatic dependent
+  launch, [the carry's platform features](carry.md#platform-features)); every carry CTA lets the intra launch at its entry, so
+  the intra's CTAs start once the carry's have, on the SMs the carry leaves, and wait on no grid: the intra reads nothing the
+  carry writes, its sums reductions into the planes beside the carry's (`fsla.ops.intra.intra`'s `dependent`; launched without
+  it, it runs after the carry, the other timing).
 - <a id="fa3"></a>FLASHATTENTION-3'S FORM: one producer warpgroup, two consumer warpgroups ping-ponging (one's arithmetic under the
   other's steps), and `P` relaid in place as the value step's register A.
 - <a id="whole-width"></a>THE WHOLE VALUE WIDTH IN ONE CTA: up to 128 channels as one or two 64-channel slices, never carved across CTAs, so the

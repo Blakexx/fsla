@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """The prefill call's one plain function, its fast-fail, and the context it runs over.
 
-ONE SEGMENT in, its readout out: the carry and the intra over the segment's masks, then the post pass
-``y = num / (den + eps / r)``. The stateless and stateful calls are one function. Segmentation is the LAYER's
-(docs/specs/interface/engine.md): this call runs whatever segment it is handed, against whatever state it is handed. The call carries only its
-inputs: :func:`descriptor_of` builds its descriptor from them and :func:`run_prefill` builds the workspace that passes between its steps.
-"""
+ONE SEGMENT in, its readout out: the planning launch, the carry and the intra over the segment's masks, then the post
+pass ``y = num / (den + eps / r)``. The stateless and stateful calls are one function. Segmentation is the LAYER's
+(docs/specs/interface/engine.md): this call runs whatever segment it is handed, against whatever state it is handed. The
+call carries only its inputs: :func:`descriptor_of` builds its descriptor from them and :func:`run_prefill` builds the
+workspace that passes between its steps. """
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -44,9 +44,10 @@ def backing(state, routes, d_v):
 
 
 def launch(descriptor, workspace, routes, values, masks, density, decay, state_in, state_out):
-    """The carry at its bytes and the intra into the same planes: ``num [BH, T, d_v]`` and
-    ``den [BH, T]``, fp32, each over the reader factor (`fsla.ops.prefill.prefill`), over the launch's three named
-    parts -- the descriptor, the operands and the workspace (:class:`fsla.engine.plan.PrefillLaunch`)."""
+    """The planning launch, the carry dependent on it and the intra dependent on the carry, into the same planes: ``num
+    [B, T, H, d_v]`` and ``den [B, T, H]``, fp32, each over the reader factor (`fsla.ops.prefill.prefill`), over the
+    launch's three named parts -- the descriptor, the operands and the workspace
+    (:class:`fsla.engine.plan.PrefillLaunch`)."""
     from fsla.ops import prefill as prefill_ops
 
     with span("launch"):
@@ -67,9 +68,10 @@ def post(num, den, routes):
 
 
 def descriptor_of(ctx: PrefillContext):
-    """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, whether a decay is handed, whether a state is
-    handed, and the operands' device. Memoized by the call and the device (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is
-    `fsla.ops._ext.device_index`'s and the unbuilt-kernel refusal the owed descriptor's, both when the descriptor is made."""
+    """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, whether a decay is
+    handed, whether a state is handed, and the operands' device. Memoized by the call and the device
+    (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is `fsla.ops._ext.device_index`'s and the
+    unbuilt-kernel refusal the owed descriptor's, both when the descriptor is made."""
     from fsla._state import level_order
     from fsla.ops._ext import device_index
     from fsla.ops.produce import _prefill_descriptor
@@ -81,18 +83,19 @@ def descriptor_of(ctx: PrefillContext):
 
 
 def validate_context(ctx: PrefillContext) -> None:
-    """THE FAST-FAIL, in ONE call: the operand-type, mask, density and gradient refusals of a prefill call (the descriptor's refusals -- the device's and
-    the unbuilt kernel's -- are :func:`descriptor_of`'s, which the call runs after this).
+    """THE FAST-FAIL, in ONE call: the operand-type, mask, density and gradient refusals of a prefill call (the
+    descriptor's refusals -- the device's and the unbuilt kernel's -- are :func:`descriptor_of`'s, which the call runs
+    after this).
 
     It runs before the call's first step, so nothing here can refuse a call whose
     operands a launch has already consumed.
 
-    THE MASKS' RULE: THE DENSE FLAG IS THE DENSITY BYTE 255 -- a (head, level) at 255 is computed with every digit live and its mask is
-    never read -- so a ``Masks`` bundle's entry for such a (head, level) may be ABSENT (``None``). An absent entry's byte is 255: its
-    supplier's duty, as a mask's guarantee is. The library's producer and helpers leave the mask absent and state the 255 where the
-    (head, level)'s activation cannot make exact zeros (softmax); one that can make zeros (entmax, an opaque level) always gets
-    its mask. The call validates no value of the masks or the density and reads nothing back to the host.
-    """
+    THE MASKS' RULE: THE DENSE FLAG IS THE DENSITY BYTE 255 -- a (head, level) at 255 is computed with every digit live
+    and its mask is never read -- so a ``Masks`` bundle's entry for such a (head, level) may be ABSENT (``None``). An
+    absent entry's byte is 255: its supplier's duty, as a mask's guarantee is. The library's producer and helpers leave
+    the mask absent and state the 255 where the (head, level)'s activation cannot make exact zeros (softmax); one that
+    can make zeros (entmax, an opaque level) always gets its mask. The call validates no value of the masks or the
+    density and reads nothing back to the host. """
     from fsla._state import FSLAState
     from fsla.routing.factors import RouteFactors
 
@@ -136,7 +139,8 @@ def validate_context(ctx: PrefillContext) -> None:
 
 
 def _check_density(density, routes) -> None:
-    """The density's type, shape, uint8 dtype and device against the rows, and nothing about its values: every byte is a valid density."""
+    """The density's type, shape, uint8 dtype and device against the rows, and nothing about its values: every byte is a
+    valid density."""
     shape = (routes.group + 1, routes.topology.D)
     if not isinstance(density, torch.Tensor):
         raise TypeError(f"prefill's `density` is a uint8 torch.Tensor [1 + G, D], got {type(density).__name__}; build it with "
@@ -159,6 +163,6 @@ def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Te
     from fsla.ops import prefill as prefill_ops
 
     plane = backing(ctx.state, ctx.routes, ctx.values.shape[-1])
-    workspace = prefill_ops._build_workspace(descriptor)
+    workspace = prefill_ops._build_workspace(descriptor, ctx.routes, ctx.masks)
     num, den = launch(descriptor, workspace, ctx.routes, ctx.values, ctx.masks, ctx.density, ctx.decay, plane, plane)
     return post(num, den, ctx.routes), plane

@@ -54,7 +54,9 @@ each kernel's device time by its function's name and its ordinal among that func
 
 `stamped`, THE STAMPED TASK: the stamped variant's own times (its rows bound before each call), then one call with its rows zeroed and
 bound, each stamped launch's record written into the run with its twin: the plain kernel's median (`--plain`) and the stamped
-kernel's, one unit, measured in this session; the launches it recorded are written to `--launches`."""
+kernel's, one unit, measured in this session; the launches it recorded are written to `--launches`, and the call's launches on
+the device's one timer beside them (`call_spans`, `stamped.call.json`: a call of several launches, how each fell against the
+others)."""
 from __future__ import annotations
 
 import argparse
@@ -82,12 +84,54 @@ ROUNDS = 4
 ROWS = 1 << 24
 #: warpline's row head, in entries (`warpline/entry.hpp`'s `kHead`)
 ROW_HEAD = 16
+#: warpline's entry kinds a call's span reads (`warpline/entry.hpp`'s `Kind`): the timer's reading of the entry before it,
+#: and the launch's two edges
+KIND_TIME, KIND_LAUNCH_BEGIN, KIND_LAUNCH_END = 6, 7, 8
+#: the stamped run's file of the call's launches on the device's one timer (`call_spans`)
+CALL_SPANS = "stamped.call.json"
 
 
 def entries_for(launches: list[list[str]]) -> int:
     """THE ENTRIES a recorded call's launches need, from `fsla_trace_launches`'s `kernel first blocks warps cap` lines: each warp's row
     is warpline's head and the `cap` entries its kernel declares, as `common/stamp_rows.cuh`'s `entries_for`."""
     return sum(int(blocks) * int(warps) * (ROW_HEAD + int(cap)) for _, _, blocks, warps, cap in launches)
+
+
+def call_spans(rows: list[list[int]], launches: list[list[str]]) -> dict:
+    """THE CALL'S LAUNCHES ON ONE CLOCK, from a recorded call's rows (``[word, event]`` an entry, the bound buffer's
+    host copy) and its launches (`fsla_trace_launches`'s ``kernel first blocks warps cap`` lines): each launch's span on
+    the device's nanosecond timer, from the earliest timer reading of a warp's launch-begin mark to the latest of a
+    launch-end mark (a mark's second entry, ``kTime``, follows its stamp), every reading a signed 32-bit offset from the
+    call's first (the timer's low word wraps in 4.3 s, a call is far shorter), shifted so the call starts at 0. A
+    record's own nanosecond axis starts at its earliest tie, so its launches' records cannot say how the call's launches
+    fell against each other; this does: ``{"launches": [{"kernel", "begin_ns", "end_ns"}], "span_ns", "overlap_ns"}``,
+    ``overlap_ns`` each launch's time under the one before it (the intra's under the carry's, a dependent launch's).
+    OPEN: the stamped variant binds a launch's rows on its stream before it (`stamp_rows::bind`, a copy into the unit's
+    constant), a stream operation between a launch and the one dependent on it, so a stamped call runs its dependent
+    launches one after the other and its overlap reads 0 until the rows are bound without one."""
+    mask, origin, found = 0xFFFFFFFF, None, []
+    for kernel, first, blocks, warps, cap in launches:
+        first, rows_of, cap = int(first), int(blocks) * int(warps), int(cap)
+        edges: dict[int, list[int]] = {KIND_LAUNCH_BEGIN: [], KIND_LAUNCH_END: []}
+        for w in range(rows_of):
+            at = first + w * (ROW_HEAD + cap)
+            issued = rows[at][0] & mask
+            before = None
+            for word, event in rows[at + ROW_HEAD: at + ROW_HEAD + min(issued, cap)]:
+                kind = (event & mask) >> 16
+                if kind == KIND_TIME and before in edges:
+                    origin = word & mask if origin is None else origin
+                    edges[before].append((((word & mask) - origin + (1 << 31)) & mask) - (1 << 31))
+                before = kind
+        if not edges[KIND_LAUNCH_BEGIN] or not edges[KIND_LAUNCH_END]:
+            raise SystemExit(f"perf_run: {kernel}'s rows hold no launch edge: the rows are not this call's")
+        found.append({"kernel": kernel, "begin_ns": min(edges[KIND_LAUNCH_BEGIN]), "end_ns": max(edges[KIND_LAUNCH_END])})
+    start = min(f["begin_ns"] for f in found)
+    for f in found:
+        f["begin_ns"] -= start
+        f["end_ns"] -= start
+    overlap = [max(0, min(a["end_ns"], b["end_ns"]) - b["begin_ns"]) for a, b in zip(found, found[1:])]
+    return {"launches": found, "span_ns": max(f["end_ns"] for f in found), "overlap_ns": overlap}
 
 
 def _dev_config():
@@ -445,8 +489,10 @@ def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path, va
     listed = [line.split() for line in torch.ops.fsla.fsla_trace_launches().splitlines()]
     rows = _rows(entries_for(listed))
     _call(built, rows)
-    launched = by_function([line.split()[0] for line in torch.ops.fsla.fsla_trace_launches().splitlines()])
+    called = [line.split() for line in torch.ops.fsla.fsla_trace_launches().splitlines()]
+    launched = by_function([line[0] for line in called])
     host = rows.cpu()
+    (recorded.parent / CALL_SPANS).write_text(json.dumps(call_spans(host.tolist(), called), indent=1) + "\n")
     for i, (twin_plain, twin_stamped) in enumerate(twins(json.loads(plain.read_text()), mine, launched)):
         if not torch.ops.fsla.fsla_trace_write(host, i, f"launch{i}", twin_plain, twin_stamped):
             raise SystemExit("perf_run: the stamped task wrote no record: run it under `warpline run --stamps`")

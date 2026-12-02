@@ -86,9 +86,11 @@ def test_one_level_of_256_digits_is_one_cta_of_256_leaves_and_one_level_of_16_a_
     assert (out["leaves"], out["cta_leaves"], out["ctas_per_head"]) == (16, 16, 1)
 
 
-def test_the_calls_kernels_are_owed_and_the_launch_is_printed_all_the_same():
+def test_the_calls_kernels_are_built_at_64_channels_and_owed_to_the_carry_elsewhere_the_launch_printed_all_the_same():
     out = _out(_launch([8, 8]))
-    assert out["kernels"] == "owed" and out["owed"] == ["prefill"]
+    assert out["kernels"] == "built" and out["owed"] == []
+    out = _out(_launch([8, 8], d_v=32))
+    assert out["kernels"] == "owed" and out["owed"] == ["carry"] and out["dv"] == 32
 
 
 def test_a_call_is_cut_into_the_matchers_windows():
