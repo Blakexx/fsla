@@ -27,6 +27,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/facts-in-template.md"}
 {"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/memory-layout.md"}
 {"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "", "target": "docs/rules/structure/layout.md"}
+{"pinned_at": "cb5ccb487171", "reviewed": true, "sha256": "ec9faf72c6ea7555", "target": "docs/rules/structure/layout.md#shared-headers"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
 {"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "", "target": "docs/rules/style/cuda.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/descriptors.md"}
