@@ -71,7 +71,8 @@ cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid,
           kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, static_cast<int>(kSmem));
       done = kReserved;
       if (done != cudaSuccess) return;
-      stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap);
+      if (!stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap))
+        return;
       done = entry::launch_dependent(kernel, grid, kSmem, stream, true, a);
     }
   });

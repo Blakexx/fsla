@@ -790,6 +790,16 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_prefill_value_width",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
     name = "test_prefill_launch",
     data = [
         "//:pyproject.toml",
@@ -1033,6 +1043,17 @@ cpu_test(
         "//:pyproject.toml",
         "//csrc/fsla:plan_tool",
         "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
+    name = "test_stamp_passes",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests:stamp_passes_probe",
         "//tests/oracle:tolerances.py",
     ],
 )
@@ -1351,6 +1372,7 @@ test_suite(
         ":test_perf_run_variants",
         ":test_planner",
         ":test_prefill_launch",
+        ":test_prefill_value_width",
         ":test_produce_oracle_compare",
         ":test_produce_plan_facts",
         ":test_produce_solve",
@@ -1365,6 +1387,7 @@ test_suite(
         ":test_sass_bodies",
         ":test_sass_gate",
         ":test_segmentation",
+        ":test_stamp_passes",
         ":test_stamped_variant",
         ":test_state_contract",
         ":test_state_interface",

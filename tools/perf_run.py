@@ -105,10 +105,9 @@ def call_spans(rows: list[list[int]], launches: list[list[str]]) -> dict:
     call's first (the timer's low word wraps in 4.3 s, a call is far shorter), shifted so the call starts at 0. A
     record's own nanosecond axis starts at its earliest tie, so its launches' records cannot say how the call's launches
     fell against each other; this does: ``{"launches": [{"kernel", "begin_ns", "end_ns"}], "span_ns", "overlap_ns"}``,
-    ``overlap_ns`` each launch's time under the one before it (the intra's under the carry's, a dependent launch's).
-    OPEN: the stamped variant binds a launch's rows on its stream before it (`stamp_rows::bind`, a copy into the unit's
-    constant), a stream operation between a launch and the one dependent on it, so a stamped call runs its dependent
-    launches one after the other and its overlap reads 0 until the rows are bound without one."""
+    ``overlap_ns`` each launch's time under the one before it (the intra's under the carry's, a dependent launch's): a stamped
+    call binds every launch's rows before its first launch (docs/specs/measurement/stamps.md#bound-before-the-first-launch), so
+    nothing sits between its launches."""
     mask, origin, found = 0xFFFFFFFF, None, []
     for kernel, first, blocks, warps, cap in launches:
         first, rows_of, cap = int(first), int(blocks) * int(warps), int(cap)

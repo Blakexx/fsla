@@ -36,7 +36,17 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   cursor to its slot again), so the solve holds none of it in registers: the stamped LO kernel has no spill and no stack frame, as the
   shipped one;
 - at the launch's host site, before it on its stream: `stamp_rows::bind(stream, "kernel_name", grid, threads, kStampCap)` takes the
-  launch's rows from the bound buffer (refused with no buffer, or a full one) and points the unit's row base at them;
+  launch's rows from the bound buffer (refused with no buffer, or a full one) and points the unit's row base at them (a copy into
+  the unit's constant, on the stream), and says whether the site launches now (`if (!stamp_rows::bind(...)) return;`: always in the
+  shipped build);
+- <a id="bound-before-the-first-launch"></a>A CALL OF SEVERAL LAUNCHES BINDS EVERY LAUNCH'S ROWS BEFORE ITS FIRST LAUNCH, host copies
+  only, so no copy sits between two of its launches and its dependent launches overlap as the shipped build's do. Its op runs its
+  launches' host halves in the call's passes (`for _ in fsla.ops._ext.call_passes():`, the prefill's planning launch, carry and intra,
+  the carry's planning launch and carry): one in the shipped build; in the stamped variant two, the first (`fsla_trace_hold`) taking
+  and binding every launch's rows and launching none, the second (`fsla_trace_play`) launching each on the rows the first took and
+  binding none, refused where it is not the first's call, and `fsla_trace_done` refusing a call whose second pass left a launch out
+  (`stamp_rows::reach`, `hold`, `play`, `done`). A unit's row base is one constant, so a unit launched twice in one call is refused;
+  a call made inside another's passes runs in them, and `fsla_trace_bind` ends a held call;
 - a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with
   `fsla_trace_launches()` (one `kernel first blocks warps cap` line each, `first` in entries) and writes a launch's record with
   `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
@@ -58,4 +68,4 @@ parks the cursor across the role's body: its sites, names and roles in `csrc/fsl
 ## Why
 
 Blake (2026-11-29): "i thought they are supposed to generally eb controlled by a compile flag so in actual prod they arent
-used".
+used". Blake (2026-12-02), on binding a call's launches' rows: "'Make all the copies before the first launch' is ok".

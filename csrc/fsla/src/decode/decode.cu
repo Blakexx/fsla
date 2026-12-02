@@ -175,9 +175,9 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
           return true;
         }();
         (void)kReserved;
-        stamp_rows::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads,
-                         detail::kStampCap);
-        kernel<<<dim3(p.ctas), launch.args.threads, kSmem, stream>>>(p);
+        if (stamp_rows::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads,
+                             detail::kStampCap))
+          kernel<<<dim3(p.ctas), launch.args.threads, kSmem, stream>>>(p);
       }
     });
   });
