@@ -185,8 +185,8 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head), static_cast<unsigned>(H_w),
                   static_cast<unsigned>(B));
   build_switch(card, [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
-    if constexpr (in_image(kB)) launch<::denseref::arch::BuildTag<kB>>(a, grid, current_stream());
+    constexpr ::fsla::arch::Build kB = decltype(b)::build;
+    if constexpr (in_image(kB)) launch<::fsla::arch::BuildTag<kB>>(a, grid, current_stream());
   });
 }
 

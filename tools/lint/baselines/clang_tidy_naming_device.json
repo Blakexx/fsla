@@ -51,12 +51,6 @@
   },
   {
    "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'budget'",
-   "line_sha256": "4ac312109c1ffdf7",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
    "message": "invalid case style for class constant 'bytes'",
    "line_sha256": "9a6406e8871dd044",
    "count": 1
@@ -147,12 +141,6 @@
   },
   {
    "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'spare'",
-   "line_sha256": "a4bce36e6ac7f049",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
    "message": "invalid case style for class constant 'tile_bytes'",
    "line_sha256": "3c13f7fb6a39ee35",
    "count": 1
@@ -162,12 +150,6 @@
    "message": "invalid case style for class constant 'tile_count'",
    "line_sha256": "a7f24ac1d7780ad6",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/smem_layout.cuh",
-   "message": "invalid case style for class constant 'traits'",
-   "line_sha256": "2adfdb8ec09a05f4",
-   "count": 2
   },
   {
    "path": "csrc/fsla/src/common/smem_layout.cuh",

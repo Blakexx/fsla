@@ -19,7 +19,7 @@ rule reads by a path assembled at analysis time is exempted below with its reaso
 An EXEMPTION is a path pattern with its reason in `EXEMPT`: the root's configuration files, the licenses, the READMEs
 and docs/ (docs/rules/structure/layout.md), a tier's support code, and the generated or recorded files the tree keeps by
 design. An exemption that matches no tracked file is a finding of its own: the list holds nothing stale.
-The tree's stray files today are the ratchet's baseline (`tools/lint/baselines/stray_files.json`), which only shrinks.
+The lint is hard: a stray file or a stale exemption exits 1, and no baseline holds any.
 """
 from __future__ import annotations
 
@@ -171,7 +171,7 @@ def main() -> int:
     for glob in unused:
         print(f"  tools/lint/stray_files.py:1: the exemption `{glob}` matches no tracked file")
     print(f"stray_files: {len(files)} tracked file(s), {len(stray)} stray, {len(unused)} stale exemption(s)")
-    return 0
+    return 1 if stray or unused else 0
 
 
 if __name__ == "__main__":

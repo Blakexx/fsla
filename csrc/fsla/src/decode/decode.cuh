@@ -20,10 +20,10 @@ constexpr int kMaxLevels = plan::kDecodeMaxLevels;
 
 //: THE STEP'S PLAN at build `B`: ONE CTA an SM, of the threads the build's registers hold (`plan::decode_threads`)
 //: -- see docs/specs/kernels/decode.md
-template <::denseref::arch::Build B>
+template <::fsla::arch::Build B>
 struct DecodePlan {
   static constexpr int kThreads =
-      ::fsla::plan::decode_threads(::denseref::arch::traits_of(B).caps.regs_per_sm);
+      ::fsla::plan::decode_threads(::fsla::arch::traits_of(B).caps.regs_per_sm);
   static constexpr int kWarps = kThreads / 32;
   static_assert(kThreads % 32 == 0 && kThreads <= 1024,
                 "the step's CTA is whole warps, at most 1024 threads");

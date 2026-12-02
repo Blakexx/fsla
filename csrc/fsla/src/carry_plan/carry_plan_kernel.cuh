@@ -20,7 +20,7 @@ namespace carry_plan {
 namespace detail {
 
 using namespace ::fsla::plan;
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 
 //: FIXED by the search's form (docs/specs/kernels/carry-carve.md): a CTA of 512 threads, the most a CTA of an SM's whole register file holds at its 128 a thread
 constexpr int kThreads = 512;
@@ -880,7 +880,8 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
           (from + (static_cast<std::uintptr_t>(rows_here > 0 ? rows_here : 0) << (bits + 2)))
           & ~std::uintptr_t{15};
       if (hi > lo && !dense)
-        ops::prefetch_l2(reinterpret_cast<const void*>(lo), static_cast<std::uint32_t>(hi - lo));
+        ops::prefetch_l2(reinterpret_cast<const void*>(lo),
+                         ops::ByteCount{static_cast<std::uint32_t>(hi - lo)});
     }
   }
   std::uint32_t v[kStageTrips];

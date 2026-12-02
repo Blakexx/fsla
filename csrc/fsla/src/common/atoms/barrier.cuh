@@ -11,7 +11,7 @@
 
 #include "common/atoms/address.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: A SHARED-MEMORY BARRIER OBJECT (`mbarrier`, sm_80+) -- see docs/guides/atoms.md
@@ -114,12 +114,12 @@ __device__ __forceinline__ uint32_t flag_acquire(const uint32_t* p) {
 
 //: AN ARRIVAL THAT STATES THE BYTES an asynchronous copy will complete the barrier's phase with (`expect_tx`), the
 //: arrival a tensor copy's barrier takes -- see docs/guides/atoms.md
-__device__ __forceinline__ void mbar_expect_bytes(SmemAddr a, uint32_t bytes) {
+__device__ __forceinline__ void mbar_expect_bytes(SmemAddr a, ByteCount bytes) {
   asm volatile(
       "{\n.reg .b64 st;\nmbarrier.arrive.expect_tx.shared::cta.b64 st, [%0], %1;\n}\n" ::"r"(a),
-      "r"(bytes)
+      "r"(bytes.value)
       : "memory");
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

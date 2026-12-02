@@ -60,13 +60,10 @@ LINTS = {
     "r9_enforcement": [sys.executable, "tools/lint/r9_enforcement.py"],
     "burst_tier": [sys.executable, "tools/lint/burst_tier.py"],
     "coverage": [sys.executable, "tools/lint/coverage.py"],
-    "inline_ptx": [sys.executable, "tools/lint/device_discipline.py", "inline_ptx"],
     "index_at_entry": [sys.executable, "tools/lint/device_discipline.py", "index_at_entry"],
-    "launch_bounds": [sys.executable, "tools/lint/device_discipline.py", "launch_bounds"],
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
     "named_tiles": [sys.executable, "tools/lint/device_discipline.py", "named_tiles"],
     "warp_primitives": [sys.executable, "tools/lint/device_discipline.py", "warp_primitives"],
-    "stray_files": [sys.executable, "tools/lint/stray_files.py"],
     "line_length": [sys.executable, "tools/lint/line_length.py"],
 }
 FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")

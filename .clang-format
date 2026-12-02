@@ -11,7 +11,7 @@
 # `SkipMacroDefinitionBody` requires >= 18.
 BasedOnStyle: Google
 Language: Cpp
-Standard: c++17
+Standard: c++20
 
 # Measured: only 4 of 8829 lines exceed 100 columns. CUTLASS's written guide
 # uses the same limit.
