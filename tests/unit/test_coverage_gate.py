@@ -85,3 +85,29 @@ def test_a_runs_pointer_is_a_perf_cell_row_and_a_stored_pointer_its_records_labe
     assert coverage._check("k", "runs", "//measure/floors:decode_step", "at", {}) != []
     assert coverage._check("k", "stored", "@fsla//measure/floors:decode_step.perf_run", "at", {}) == []
     assert coverage._check("k", "stored", "//measure/floors:decode_step.perf_run", "at", {}) != []
+
+
+def test_an_owed_obligation_whose_artifact_exists_is_stale_and_a_finding():
+    """The producer's sanitizer row exists and launches a test: `owed` is refused; a family with no such row may owe it."""
+    stale = coverage._check("produce_kernel", "sanitizer", {"owed": "later"}, "at", {"sanitizer": coverage.sanitizer_rows()}, "produce")
+    assert stale != [] and "the sanitizer row `produce` exists" in stale[0]
+    assert coverage._check("produce_kernel", "budget", {"owed": "later"}, "at", {}, "produce") != []   # tools/budgets/produce.json exists
+    assert coverage._check("decode_step_kernel", "budget", {"owed": "later"}, "at", {}, "decode") == []
+    assert coverage._check("carry_plan_kernel", "unit", {"owed": "later"}, "at", {}, "carry_plan") != []   # test_carry_plan.py exists
+    assert coverage._check("sm_clock_kernel", "unit", {"owed": "later"}, "at", {}, "common") == []
+
+
+def test_the_unit_integration_layout_and_first_run_pointers_are_of_their_kind():
+    here = "tests/unit/test_coverage_gate.py"
+    assert coverage._check("k", "unit", here, "at", {}) == []
+    assert coverage._check("k", "unit", "tests/oracle/test_masks.py", "at", {}) != []          # an oracle test is no unit test
+    assert coverage._check("k", "integration", here, "at", {}) != []                          # a unit test is no integration test
+    assert coverage._check("k", "integration", "tests/integration/test_layer.py", "at", {}) == []
+    assert coverage._check("k", "integration", "tests/integration/test_gone.py", "at", {}) != []
+    round_trip = "tests/unit/test_carry_components_device.py::test_the_images_place_is_a_bijection_on_the_boxs_leaves_and_round_trips_both_tilings"
+    assert coverage._check("k", "layout", round_trip, "at", {}) == []
+    assert coverage._check("k", "layout", here, "at", {}) != []                               # a file, not a round-trip test
+    assert coverage._check("k", "first_run", "//tests:oracle", "at", {}) == []
+    assert coverage._check("k", "first_run", "//tests:no_such_tier", "at", {}) != []
+    assert coverage._check("k", "first_run", "tests/oracle", "at", {}) != []
+    assert coverage._check("k", "layout", {"owed": "no test"}, "at", {}) == []

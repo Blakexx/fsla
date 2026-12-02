@@ -4,7 +4,7 @@ rule: Each kernel has unit, integration and oracle tests, a sanitizer row on its
 applies-to:
   - "csrc/fsla/src/**"
   - "tests/**"
-enforced-by: //:ratchet_coverage (the oracle and sanitizer pointers)
+enforced-by: //:ratchet_coverage (the oracle, unit, integration and sanitizer pointers, and `first_run`, the tier whose Bazel timeout kills the first run; each owed or exempt with its reason; a stale `owed` is refused)
 ---
 ## Good
 

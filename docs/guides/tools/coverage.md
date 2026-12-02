@@ -21,6 +21,13 @@ met:
 | `runs` | the kernel's PERF-CELL ROW, `//measure/floors:<row>.perf_run`: a `perf_run` of `measure/floors/BUILD.bazel`, its stamped and profiled runs' manifests on a central cell, the static manifests beside them, its stamped records read by warpline's readers ([`floor.md`](../floors.md#the-runs)) |
 | `stored` | the row's sample STORED at its producing target's label and held by the pinned data, `@fsla//measure/floors:<row>.perf_run`, the record the floor gate reads ([`floor.md`](../floors.md#the-stored-record)) |
 | `floor` | the kernel's floor gate on its perf cell, `//measure/floors:<name>_floor`: a `kernel_floor` of `measure/floors/BUILD.bazel` (§28, [`floor.md`](../floors.md)), the run-time checkers over the stored record's run manifests |
+| `unit` | a unit test of the kernel's components or planner, a `tests/unit` file or `file::test` (docs/rules/kernels/testing.md) |
+| `integration` | a test of the kernel inside its layer, under `tests/integration`; the carry, the planning launch and the intra owe it to the prefill's composition |
+| `first_run` | `//tests:<tier>`, the `pytest_tier` whose Bazel kill timeout bounds the kernel's first device run (docs/rules/testing/first-run.md); owed until the kernel has run on a device |
+| `layout` | the swizzle's round-trip test, `file::test` with `round_trip` in its name (docs/rules/kernels/memory-layout.md); exempt where the kernel has no shared-memory tile |
+
+An `owed` entry whose artifact exists (a sanitizer row of the kernel's family that launches a real test, its budget file, a unit or integration
+test file named for its family) is stale and a finding: the entry is replaced by the pointer, or says what the artifact lacks.
 
 A value is a POINTER (a file, or `file::test`, whose `def` must exist; a sanitizer row name; for `floor`, the gate's test,
 whose `kernel_floor(name = "<name>"` call must be in `measure/floors/BUILD.bazel`; for `runs` and `stored`, a row whose
