@@ -178,3 +178,15 @@ def test_a_written_leaf_is_inside_the_derived_allowance_and_an_unwritten_one_exa
     clauses, _ = allowances(raw, DECODE_STATE)
     tiny = raw.abs() < 1e-6
     assert bool(((kernel.double() - raw).abs() > clauses)[tiny].any()), "the draw reaches the near-zero class"
+
+
+def test_every_derived_term_is_moved_to_the_references_device():
+    """A rule's clause or a cell's upstream atol built on the host grades an oracle output on another device (a card's):
+    `clause_allowances` moves each to the reference's device and fp64. The meta device stands in for the card: a term left
+    on the host would fail the same device check the card's run failed."""
+    reference = torch.zeros(2, 3, dtype=torch.float32, device="meta")
+    host_term = torch.full((2, 3), 1e-3, dtype=torch.float32)
+    rule = Rule("host terms", clauses=(Clause(atol=1e-3, rtol=1e-2), Clause(atol=host_term)))
+    allowance, binding = allowances(reference, rule, Cell(upstream_atol=host_term))
+    assert allowance.device.type == "meta" and allowance.dtype is torch.float64
+    assert binding.device.type == "meta"
