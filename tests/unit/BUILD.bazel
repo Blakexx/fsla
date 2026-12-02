@@ -1209,6 +1209,16 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_produce_ring_layout",
+    data = [
+        "//:pyproject.toml",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tests:produce_ring_probe",
+    ],
+)
+
+cpu_test(
     name = "test_produce_solve",
     data = [
         "//fsla/ops:_ext",
@@ -2025,6 +2035,7 @@ test_suite(
         ":test_prefill_value_width",
         ":test_produce_oracle_compare",
         ":test_produce_plan_facts",
+        ":test_produce_ring_layout",
         ":test_produce_solve",
         ":test_produce_stamps",
         ":test_produce_work",
