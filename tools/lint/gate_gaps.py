@@ -326,6 +326,7 @@ def rule_applies_to_reaches(root: Path | None = None) -> list[str]:
     front matter by the same globs the rules tool reads (`*` within a directory, `**` across them).
     """
     root = ROOT if root is None else root
+
     def table(root_dir: Path) -> dict:
         return {i: [stray_files.pattern(g) for g in gl] for i, gl in (_front(p) for p in sorted(root_dir.rglob("*.md")))}
 
@@ -475,6 +476,7 @@ def self_test() -> int:
                 bad.append(f"    {rule}: {len(hot)} findings on its bad case, expected {want}: {hot}")
             if cold:
                 bad.append(f"    {rule}: fired on its good case: {cold}")
+
     with tempfile.TemporaryDirectory(prefix="gate_gaps_") as tmp:
         hot = rule_applies_to_reaches(_plant(Path(tmp) / "bad", _TREE_BAD))
         cold = rule_applies_to_reaches(_plant(Path(tmp) / "good", _TREE_GOOD))
