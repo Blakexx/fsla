@@ -31,11 +31,11 @@ def topology(cell):
 
 def seed(state, entry) -> None:
     """Write a carried cell's entry state -- ``[B H, N, dv + 1]`` fp32 in canonical leaf order (the declared levels, level 0
-    the most significant digit) -- into ``state``'s plane, in its stored order and format (`fsla.ops.paging.encode_pages`):
-    the inverse of `DenseState.materialize`."""
+    the most significant digit) -- into ``state``'s plane, in its stored order and format
+    (`fsla.ops.state_format.encode_pages`): the inverse of `DenseState.materialize`."""
     import torch
 
-    from fsla.ops.paging import encode_pages
+    from fsla.ops.state_format import encode_pages
 
     fmt = state.format
     B, H, N, cols = state.shape

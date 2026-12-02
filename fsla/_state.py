@@ -37,7 +37,7 @@ PAGE_RECTANGLE_BITS = MMA_K_QUANTUM.bit_length() - 1
 
 #: THE STATE FORMAT (ruled 2026-09-28; its layout ruled 2026-12-02): a leaf-channel is an s24 at its (leaf, 32-channel
 #: group)'s s8 power-of-two exponent, its s16 hi in the leaf's mirrored record beside the exponents and the fp32 mass, its
-#: u8 lo in the atom's lo plane (`fsla.ops.paging.page_layout`, docs/specs/state/format.md#value-layout).
+#: u8 lo in the atom's lo plane (`fsla.ops.state_format.page_layout`, docs/specs/state/format.md#value-layout).
 STATE_DTYPE = "s24 at an s8 group exponent, fp32 mass: mirrored records, then a lo plane"
 
 #: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which is what keeps every span inside
@@ -129,8 +129,8 @@ class StateFormat:
 
     @property
     def page_bytes(self) -> int:
-        """One page's bytes: the int8 state page (`fsla.ops.paging.page_layout`)."""
-        from fsla.ops.paging import page_layout
+        """One page's bytes: the int8 state page (`fsla.ops.state_format.page_layout`)."""
+        from fsla.ops.state_format import page_layout
 
         return page_layout(self.DV).bytes
 
@@ -246,7 +246,7 @@ class DenseState(FSLAState):
     def materialize(self) -> torch.Tensor:
         """`[B, H_w, N, d_v + 1]`, the leaves in the declared level order: the storage order's permutation is undone here
         and in the oracle alone. ORACLE AND BRIDGE ONLY: it rejoins every page on the host."""
-        from fsla.ops.paging import decode_pages
+        from fsla.ops.state_format import decode_pages
 
         B, H, N, cols = self._shape
         fmt = self._format

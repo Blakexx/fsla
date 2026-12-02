@@ -120,7 +120,7 @@ session on that card follows; sizing a cell to fit is the same arithmetic there.
 ## The three levels, and what a comparison may cross
 
 Blake, 2026-09-15: the LAYER holds the projections and produces the routing (FSLA's analogue of QKV); the OP takes those
-bare operands and a state and produces the next state and the readout -- the facts, the paging, the packing and the
+bare operands and a state and produces the next state and the readout -- the facts, the storage format, the packing and the
 kernels; a KERNEL runs its own launches and nothing around them. Every subject states the level it prices
 (`Subject.level`) and every member records it, so a reading pairs entries of ONE level and
 `bazel run //:results -- verdict` refuses a pair of two.

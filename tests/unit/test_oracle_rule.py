@@ -12,7 +12,7 @@ from __future__ import annotations
 import pytest
 import torch
 
-from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
+from fsla.ops.state_format import bytes_equal, decode_pages, encode_pages
 from tests.oracle.fixtures import (
     allowances,
     assert_planted_errors_fail,

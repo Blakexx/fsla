@@ -117,7 +117,7 @@ def test_a_state_is_on_its_planes_device_as_torch_resolved_it(monkeypatch):
 
 def test_materialize_undoes_the_storage_order_alone():
     s = fsla.dense_state(ALTERNATING_G4, batch=1, write_heads=1, d_v=32, device="cpu")
-    from fsla.ops.paging import encode_pages
+    from fsla.ops.state_format import encode_pages
 
     #: a leaf's value is its storage index; the declared view reads it back at (d0, d1) = storage (d1, d0)
     stored = torch.zeros(1, 256, 33)

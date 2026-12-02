@@ -14,7 +14,7 @@ import torch
 
 import fsla
 from fsla._state import format_of
-from fsla.ops.paging import encode_pages
+from fsla.ops.state_format import encode_pages
 from fsla.routing.types import Topology, entmax, softmax
 
 WIDTHS, DV, B, H = (16, 32), 64, 3, 4

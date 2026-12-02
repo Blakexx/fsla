@@ -26,8 +26,8 @@ import torch
 
 import fsla
 from fsla.ops import carry as carry_ops
-from fsla.ops.paging import encode_pages
 from fsla.ops.prefill import reader_factor
+from fsla.ops.state_format import encode_pages
 from fsla.ops.window import window_of
 from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of

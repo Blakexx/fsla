@@ -40,7 +40,7 @@ import pytest
 import torch
 
 from fsla.ops.naive import _leaf_product, naive_fsla
-from fsla.ops.paging import bytes_equal
+from fsla.ops.state_format import bytes_equal
 from fsla.routing.types import (
     LeafMassDecay,
     Topology,
