@@ -59,8 +59,10 @@ THE FIRST PASS AT FLASHATTENTION-3'S VALUES ([free axes](#free-axes)), each size
   scales (zero past the call's tokens), are formed once by the producer warp's lanes into the first value chunk's row.
 - <a id="trip"></a>A TRIP on a consumer: each level's products as integer steps `m64n64k32` u8 by u8 into s32, both operands straight
   from the tile-major rows (a lone block's second half reads a zeroed kilobyte of the reader's), the levels multiplied in fp32 in the
-  accumulator's registers; then the weight times `c(s)`, zero where the writer is after the reader, rounded to bf16 pairs in place as
-  the value steps' register A; the value steps `m64nNk16` with B the values' bricks, N 64 a slice or the call's remainder.
+  accumulator's registers, the first times the DIGITS' UNIT `255^-2` a level (the rows unit-max, a digit `1 / 255` of its row's scale,
+  [operands](../interface/operands.md); the host forms it to the call's depth), so the weight is in the operands' units; then the
+  weight times `c(s)`, zero where the writer is after the reader, rounded to bf16 pairs in place as the value steps' register A; the
+  value steps `m64nNk16` with B the values' bricks, N 64 a slice or the call's remainder.
 - <a id="den"></a>THE DEN: a step `m64n8k16` on a constant brick of ones beside the first slice's, so it sums the same rounded weights
   `num` does.
 - THE PING-PONG: FlashAttention-3's scheduler barriers (two named barriers), each consumer's level steps and value steps issued at its

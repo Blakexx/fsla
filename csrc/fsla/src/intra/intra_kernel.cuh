@@ -87,6 +87,9 @@ constexpr int kMostValuePieces = kMaxSlices * kHalves;
 //: a producer lane's writers a trip, a half's k16 value steps
 constexpr int kLaneWriters = kTripTokens / 32;
 constexpr int kHalfSteps = kHalfTokens / 16;
+//: FIXED by the format: a level's Gram over its two sides' digits is `kRowTop^2` times the dequantized rows' (each digit `1 / kRowTop` of its
+//: row's scale, docs/specs/interface/operands.md), so a level's product is in its operands' units times this
+constexpr float kLevelUnit = 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);
 //: FIXED by the format: a level's width classes, 16 to 256 digits by doublings
 constexpr int kWidthClasses = 5;
 static_assert(1 << (kWidthClasses - 1) == kMostBlocks, "the widest class is the widest level");
@@ -147,6 +150,9 @@ struct Args {
   int windows, pairs, tiles;
   //: a level's blocks (its width over 16)
   int blocks[kMaxLevels];
+  //: THE DIGITS' UNIT of the levels' product, `kLevelUnit` to the call's depth, applied once at the first level's conversion: every nonzero
+  //: partial product then lies between it and 256^levels, far inside fp32's range at every depth
+  float unit;
   //: a level-side's rows over its heads, tile-major; the write side's scales, head-major
   const uint8_t* read_rows[kMaxLevels];
   const uint8_t* write_rows[kMaxLevels];
@@ -563,7 +569,7 @@ __device__ __forceinline__ void consume_role(const Args& a, const Who& who, cons
         for (int v = 0; v < 32; ++v) {
           ops::step_hold_int(gl[h][v]);
           const float f = static_cast<float>(gl[h][v]);
-          w[h][v] = l == 0 ? f : w[h][v] * f;
+          w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;
         }
     }
     //: the weight waits on the first value chunk, whose row holds the trip's writer factors
