@@ -109,6 +109,9 @@ HANDOFFS = {
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
                            "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
                            "`ratify_run`, `checker_run`, a check's or a tier's `repos`: the CPU tier)",
+    "TEST_UNDECLARED_OUTPUTS_DIR": "the directory Bazel's test runner hands a test for the files it keeps "
+                                   "(`bazel-testlogs/<target>/test.outputs`): a relative `--oracle-margins` file lands there "
+                                   "(tests/conftest.py)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
                  "a stored record (bazel/defs.bzl's `checker_run`, a check's or a tier's `repos`; measure/data.py)",
 }

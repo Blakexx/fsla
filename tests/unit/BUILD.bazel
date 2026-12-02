@@ -180,6 +180,18 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_carry_units",
+    data = [
+        "//:package",
+        "//:pyproject.toml",
+        "//csrc/fsla:sources",
+        "//tests:conftest.py",
+        "//tests/oracle:reference.py",
+        "//tests/oracle:tolerances.py",
+    ],
+)
+
+cpu_test(
     name = "test_central_cells",
     data = [
         "//:package",
@@ -1345,6 +1357,7 @@ test_suite(
         ":test_carry_plan_stamps",
         ":test_carry_protocol",
         ":test_carry_stamps",
+        ":test_carry_units",
         ":test_central_cells",
         ":test_closed_world_arch_gate",
         ":test_committed_file",
