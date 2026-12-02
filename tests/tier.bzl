@@ -43,9 +43,9 @@ def device_test(name, file, data, **kwargs):
         **kwargs
     )
 
-def dir_device_test(name, dir, timeout = "long", **kwargs):
-    """A device test file of `tests/<dir>/` (the oracle tier, the integration tier): the file, the built library and the tree, which a device
-    test reads whole (its data is owed a device session's trace, as the unit tests' CPU rows' are traced here)."""
+def dir_device_test(name, dir, data, timeout = "long", **kwargs):
+    """A device test file of `tests/<dir>/` (the oracle tier, the integration tier): the file, the built library and `data`, what the file
+    imports and reads (its trace on a device)."""
     pytest_tier(
         name = name,
         size = "large",
@@ -55,9 +55,8 @@ def dir_device_test(name, dir, timeout = "long", **kwargs):
         data = [
             "//tests/%s:%s.py" % (dir, name),
             "//:library",
-            "//:tree",
             #: the registry reads the device parts' architecture facts from warpline's (`hardware/registry.py`'s `warpline_facts_dir`)
             "@warpline//:facts_files",
-        ],
+        ] + data,
         **kwargs
     )

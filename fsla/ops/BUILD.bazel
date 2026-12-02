@@ -1,0 +1,165 @@
+"""THE `fsla/ops` MODULES, a target each (a cycle of them through the package's `__init__` is `core`): a target holds the module's file and its direct imports' targets (its own package's `__init__` counted: python runs it first; docs/guides/build-graph.md#python)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "init",
+    srcs = [
+        "__init__.py",
+        "//fsla:init",
+    ],
+)
+
+filegroup(
+    name = "_ext",
+    srcs = [
+        "_ext.py",
+        "//fsla/engine/rules:core",
+        "//fsla:init",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "_oracle_contract",
+    srcs = [
+        "_oracle_contract.py",
+        "//fsla/routing:core",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "carry",
+    srcs = [
+        "carry.py",
+        "//fsla:_state",
+        ":_ext",
+        ":carry_plan",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "carry_plan",
+    srcs = [
+        "carry_plan.py",
+        "//fsla/routing:masks",
+        ":_ext",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "constants",
+    srcs = [
+        "constants.py",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "decode",
+    srcs = [
+        "decode.py",
+        "//fsla/engine:core",
+        "//fsla:interface",
+        ":_ext",
+        ":constants",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "descriptor",
+    srcs = [
+        "descriptor.py",
+        ":_ext",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "intra",
+    srcs = [
+        "intra.py",
+        ":_ext",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "naive",
+    srcs = [
+        "naive.py",
+        "//fsla/routing:core",
+        "//fsla/routing:masks",
+        ":_oracle_contract",
+        ":constants",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "padding",
+    srcs = [
+        "padding.py",
+        "//fsla/routing:core",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "prefill",
+    srcs = [
+        "prefill.py",
+        ":_ext",
+        ":carry",
+        ":carry_plan",
+        ":constants",
+        ":init",
+        ":intra",
+    ],
+)
+
+filegroup(
+    name = "produce",
+    srcs = [
+        "produce.py",
+        "//fsla/engine/facts:operands",
+        "//fsla/routing/entmax:production",
+        "//fsla/routing:core",
+        "//fsla/routing:factors",
+        "//fsla/routing:masks",
+        "//fsla/routing:producer",
+        "//fsla/routing:projection",
+        "//fsla/routing:quant",
+        "//fsla/routing:side_gain",
+        ":_ext",
+        ":descriptor",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "state_format",
+    srcs = [
+        "state_format.py",
+        "//fsla/engine:core",
+        ":init",
+    ],
+)
+
+filegroup(
+    name = "window",
+    srcs = [
+        "window.py",
+        ":_ext",
+        ":init",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

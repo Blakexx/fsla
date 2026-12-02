@@ -1,0 +1,18 @@
+"""THE `fsla/engine/rules` MODULES, a target each (a cycle of them through the package's `__init__` is `core`): a target holds the module's file and its direct imports' targets (its own package's `__init__` counted: python runs it first; docs/guides/build-graph.md#python)."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "core",
+    srcs = [
+        "__init__.py",
+        "envelope.py",
+        "run_table.py",
+        "//fsla/engine:core",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()
