@@ -29,13 +29,12 @@ kernels read with uniform branches; the floor gate prices the same function thro
 corrects the carve and the floor together. THE WORK FUNCTION COUNTS USAGE AND WARPLINE PRICES IT (Blake, 2026-12-02): a
 tile's work is its usage of the card's resources -- the steps' MMA warp instructions (in one warpgroup's dependent
 chain, the situation the tile rule sums steps in), the shared pipe's bytes read and written, the warp instructions, the
-output's adds at the L2 an SM reads alone, the L2 bytes its CTAs share at the table's footprint -- and warpline's
+output's fp32 reductions (by the instruction that issues them, into lines of the CTA's own or, in a call of more boxes, lines every CTA shares), the bytes the copies land at the shared port (by the copy), the L2 bytes its CTAs share at the table's footprint -- and warpline's
 pricing primitive (`include/warpline/pricing.hpp`, over the card's generated facts header) prices it: the carve's
 streams are the rows it prices. fsla keeps no rate and no cost. A price is linear in its usage, so the compiler prices
 one unit of each usage with warpline's own function (a `constexpr` evaluation) and the search, which prices thousands of
 tiles on the device, scales the units by the counts; the host's call floor calls `price` itself. The card's measured
-port and reduction costs have no usage kind in the primitive, so the carve does not price a copy's landing at the shared
-port, a range word's load or the reduction's drain: a landed byte is a `shared.write` byte, an add an `l2.own` byte.
+costs are usage kinds of the primitive (`shared.port`, `global.reduce`: warpline T283), so the carve's streams are the seven rows they and the measured rates make -- tensor, shared read, shared write, issue, the shared L2, the reduce drain and the shared port -- and a copy's landing is a shared port byte (`cp.async.cg`, `cp.async.ca`: the carry issues no `ld.global.cg`), the output's channels `red.global.add.v2.f32` bytes and a reader's den `red.global.add.f32` bytes; a table below the smallest L2 footprint the card measured is priced by warpline's pricing, which holds it at the smallest row's. The planning launch's table is one double a stream an entry: a tile's share is its levels' factors multiplied and a key without a sum has its side's whole binomial, so neither is stored, and the codes the table admits stay where seven doubles an entry put them.
 <a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid (`prefill_launch.h`); the host reads no
 density.
 

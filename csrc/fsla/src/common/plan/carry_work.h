@@ -77,27 +77,30 @@ namespace pricing = ::warpline::pricing;
 inline constexpr int kCarryStepWarps = 4;
 
 //: THE CARVE'S STREAMS, a (CTA, window)'s cost in cycles an SM on each stream warpline prices: the tensor pipe (the steps), the shared pipe's reads and writes (a
-//: stream each: the card measures them apart), the issue (the warp instructions, the MMAs among them), the L2 an SM reads alone (the output's adds) and the
-//: L2 its CTAs share (their reads, at the table's footprint). The first stream is the first in a tie.
+//: stream each: the card measures them apart), the issue (the warp instructions, the MMAs among them), the L2 its CTAs share (their reads, at the table's
+//: footprint), the reduce drain (the output's fp32 reductions: warpline's `global.reduce` cost) and the shared port a load that hit the L2 holds (the copies'
+//: landings: warpline's `shared.port` cost). The first stream is the first in a tie.
 enum CarryStream : int {
   kCarryTensor = 0,
   kCarrySharedRead = 1,
   kCarrySharedWrite = 2,
   kCarryIssue = 3,
-  kCarryL2Own = 4,
-  kCarryL2Shared = 5,
-  kCarryStreams = 6
+  kCarryL2Shared = 4,
+  kCarryReduce = 5,
+  kCarryPort = 6,
+  kCarryStreams = 7
 };
 
-//: the carve's stream warpline's stream is, -1 where the carve has none (HBM: a call's, not a CTA's)
+//: the carve's stream warpline's stream is, -1 where the carve has none (HBM: a call's, not a CTA's; the L2 an SM reads alone: no part of the carry reads it)
 FSLA_CARRY_FN constexpr int carry_stream_of(int stream) {
-  return stream == pricing::kTensor        ? kCarryTensor
-         : stream == pricing::kSharedRead  ? kCarrySharedRead
-         : stream == pricing::kSharedWrite ? kCarrySharedWrite
-         : stream == pricing::kIssue       ? kCarryIssue
-         : stream == pricing::kL2Own       ? kCarryL2Own
-         : stream == pricing::kL2Shared    ? kCarryL2Shared
-                                           : -1;
+  return stream == pricing::kTensor          ? kCarryTensor
+         : stream == pricing::kSharedRead    ? kCarrySharedRead
+         : stream == pricing::kSharedWrite   ? kCarrySharedWrite
+         : stream == pricing::kIssue         ? kCarryIssue
+         : stream == pricing::kL2Shared      ? kCarryL2Shared
+         : stream == pricing::kGlobalReduce  ? kCarryReduce
+         : stream == pricing::kSharedPort    ? kCarryPort
+                                             : -1;
 }
 
 //: WHAT ONE UNIT OF A USAGE COSTS on each stream, in cycles an SM: warpline's `price` of the usage of amount 1, its rows' cycles folded onto the carve's streams
@@ -124,13 +127,17 @@ FSLA_CARRY_FN constexpr CarryUnit carry_unit(const pricing::Usage& use) {
 
 //: THE USAGES THE CARVE COUNTS, each priced once at the card's facts: a warpgroup step's MMA warp instruction at each channel share, in the situation the carve
 //: prices a step in -- one warpgroup's dependent chain (the cost a step takes alone, which the tile rule sums over every step of the CTA) -- the shared pipe's
-//: bytes read and written, a warp instruction issued, the output's adds' bytes (the L2 an SM reads alone) and the bytes of the L2 its CTAs share, at each of the
-//: card's footprints
+//: bytes read and written, a warp instruction issued, the output's fp32 reductions' bytes by the instruction that issues them (`red.global.add.v2.f32` for a
+//: channel pair, `red.global.add.f32` for the den) into lines of the CTA's own or lines every CTA shares, the bytes a copy lands at the shared port by the copy
+//: (`cp.async.cg`, 16 bytes a lane; `cp.async.ca`, a word or two), and the bytes of the L2 its CTAs share at each of the card's footprints and at none (the
+//: usage below the smallest row's: warpline's pricing decides what a footprint the card did not measure costs)
 struct CarryUnits {
   CarryUnit step[kCarryStepWidths];
-  CarryUnit shared_read, shared_write, issue, l2_own;
-  CarryUnit l2_shared[kCarryL2Rows];
-  double l2_footprint[kCarryL2Rows];
+  CarryUnit shared_read, shared_write, issue;
+  CarryUnit reduce_v2[2], reduce_f32[2];
+  CarryUnit port_cg, port_ca;
+  CarryUnit l2_shared[kCarryL2Rows + 1];
+  double l2_footprint[kCarryL2Rows + 1];
   bool ok;
 };
 
@@ -144,29 +151,41 @@ FSLA_CARRY_FN constexpr CarryUnits carry_units() {
     u.step[i] = carry_unit(Usage{pricing::kUseTensor, shape[i], "bf16.f32", nullptr, 0, {1, 1}, 1});
     u.ok = u.ok && u.step[i].ok;
   }
-  const auto any = [](int kind, double footprint) {
+  const auto any = [](int kind, double footprint, const char* op = nullptr,
+                      const char* rows = nullptr) {
     return Usage{kind,
                  nullptr,
                  nullptr,
                  nullptr,
                  static_cast<long long>(footprint),
                  pricing::any_situation(),
-                 1};
+                 1,
+                 op,
+                 rows};
   };
   u.shared_read = carry_unit(any(pricing::kUseSharedRead, 0));
   u.shared_write = carry_unit(any(pricing::kUseSharedWrite, 0));
   u.issue = carry_unit(any(pricing::kUseIssue, 0));
-  u.l2_own = carry_unit(any(pricing::kUseL2Own, 0));
+  const char* const rows[2] = {"own", "spread"};
+  for (int i = 0; i < 2; ++i) {
+    u.reduce_v2[i] = carry_unit(any(pricing::kUseGlobalReduce, 0, "red.global.add.v2.f32", rows[i]));
+    u.reduce_f32[i] = carry_unit(any(pricing::kUseGlobalReduce, 0, "red.global.add.f32", rows[i]));
+    u.ok = u.ok && u.reduce_v2[i].ok && u.reduce_f32[i].ok;
+  }
+  u.port_cg = carry_unit(any(pricing::kUseSharedPort, 0, "cp.async.cg"));
+  u.port_ca = carry_unit(any(pricing::kUseSharedPort, 0, "cp.async.ca"));
+  u.l2_shared[0] = carry_unit(any(pricing::kUseL2Shared, 0));
+  u.ok = u.ok && u.l2_shared[0].ok;
   int found = 0;
   for (int r = 0; r < k.n_rows; ++r) {
     if (k.rows[r].stream != pricing::kL2Shared || found >= kCarryL2Rows) continue;
+    ++found;
     u.l2_footprint[found] = static_cast<double>(k.rows[r].footprint);
     u.l2_shared[found] = carry_unit(any(pricing::kUseL2Shared, u.l2_footprint[found]));
     u.ok = u.ok && u.l2_shared[found].ok;
-    ++found;
   }
   u.ok = u.ok && found == kCarryL2Rows && u.shared_read.ok && u.shared_write.ok && u.issue.ok
-         && u.l2_own.ok;
+         && u.port_cg.ok && u.port_ca.ok;
   return u;
 }
 
@@ -250,13 +269,14 @@ FSLA_CARRY_FN constexpr CarryForm carry_ruled_form(int budget) {
 
 //: A PART'S QUANTITIES a (CTA, window), a side's or the image's: what the design moves through each memory level and issues, the usage warpline prices
 //: (`carry_priced`) and the floor gate declares (docs/specs/kernels/work-function.md). `steps` warpgroup steps of N the channel share; the shared bytes
-//: the steps' B reads (`b_bytes`), the staged rows' reads in wavefronts (`staged_reads`), the cg and ca copies' landed bytes (`cg_bytes`, `ca_bytes`),
-//: the supply's plain stores (`slot_bytes`) and the image's stores (`image_bytes`); the range words' 128-byte lines (`range_lines`); the consumers' and
-//: the supply's warp instructions beside the steps (`issue`, `supply_issue`); the bytes read from the L2 a head's CTAs share (`l2_bytes`) and the
-//: output's fp32 adds (`add_bytes`); the lists and their tokens
+//: the steps' B reads (`b_bytes`), the staged rows' reads in wavefronts (`staged_reads`), the supply's plain stores (`slot_bytes`) and the image's stores
+//: (`image_bytes`); the bytes the cg and ca copies land at the shared port (`cg_bytes`, `ca_bytes`); the range words' 128-byte lines (`range_lines`); the
+//: consumers' and the supply's warp instructions beside the steps (`issue`, `supply_issue`); the bytes read from the L2 a head's CTAs share (`l2_bytes`); the
+//: output's fp32 reductions into global memory: a reader's channels by `red.global.add.v2.f32` (`add_v2_bytes`) and its den by `red.global.add.f32`
+//: (`add_f32_bytes`), the payload's bytes (the L2's counter counts a den's sector, 4 to 32 bytes a reader as the live tokens' dens sit); the lists and their tokens
 struct CarryCounts {
   double steps, b_bytes, staged_reads, cg_bytes, ca_bytes, slot_bytes, image_bytes, range_lines;
-  double issue, supply_issue, l2_bytes, add_bytes, lists, list_tokens;
+  double issue, supply_issue, l2_bytes, add_v2_bytes, add_f32_bytes, lists, list_tokens;
 };
 
 //: a (CTA, window)'s work: `cost[CarryStream]` in cycles an SM, as warpline prices it, and the quantities it is priced from
@@ -282,7 +302,8 @@ FSLA_CARRY_FN inline CarryWork carry_add(const CarryWork& a, const CarryWork& b)
   o.issue += x.issue;
   o.supply_issue += x.supply_issue;
   o.l2_bytes += x.l2_bytes;
-  o.add_bytes += x.add_bytes;
+  o.add_v2_bytes += x.add_v2_bytes;
+  o.add_f32_bytes += x.add_f32_bytes;
   o.lists += x.lists;
   o.list_tokens += x.list_tokens;
   return out;
@@ -531,7 +552,7 @@ FSLA_CARRY_FN inline double carry_fold_ops(const int* t, int levels, CarryMappin
   return levels == 1 ? 2.5 + kCarryDenOps : ops;
 }
 
-//: the unit of a usage on a stream at the cell's channel share (a step's MMA warp instruction) or footprint's row, chosen by a select
+//: the unit of a usage on a stream at the cell's channel share (a step's MMA warp instruction), chosen by a select
 FSLA_CARRY_FN inline double carry_step_unit(const CarryUnits& u, const CarryCell& c, int stream) {
   const int at = carry_step_index(c.dv);
   return at == 0   ? u.step[0].cycles[stream]
@@ -540,8 +561,8 @@ FSLA_CARRY_FN inline double carry_step_unit(const CarryUnits& u, const CarryCell
                    : u.step[3].cycles[stream];
 }
 
-//: THE L2 ROW a cell's footprint prices its shared bytes at: the card's largest footprint the cell's reaches, else the card's first (a table below the smallest
-//: the card measured is priced at the smallest)
+//: THE L2 ROW a cell's footprint prices its shared bytes at, an index of `l2_shared`: the row of the card's largest footprint the cell's reaches, the usage
+//: below the smallest row's (index 0) where it reaches none -- what that costs is warpline's pricing's to say
 FSLA_CARRY_FN inline int carry_l2_row(const CarryUnits& u, const CarryCell& c);
 
 FSLA_CARRY_FN inline double carry_l2_unit(const CarryUnits& u, const CarryCell& c, int stream) {
@@ -549,26 +570,36 @@ FSLA_CARRY_FN inline double carry_l2_unit(const CarryUnits& u, const CarryCell& 
   return row == 0   ? u.l2_shared[0].cycles[stream]
          : row == 1 ? u.l2_shared[1].cycles[stream]
          : row == 2 ? u.l2_shared[2].cycles[stream]
-                    : u.l2_shared[3].cycles[stream];
+         : row == 3 ? u.l2_shared[3].cycles[stream]
+                    : u.l2_shared[4].cycles[stream];
 }
 
+//: WHETHER A BOX'S CTAS SHARE THEIR OUTPUT LINES: a call of more than one box has them reduce into the lines of the same readers (the card's `spread` rows),
+//: one box's CTA into lines of its own
+FSLA_CARRY_FN inline bool carry_reduce_spread(const CarryCell& c);
+
 //: A PART'S USAGE PRICED by warpline's pricing (`carry_units`: its `price` of one of each usage, scaled by the amount): the steps' MMA warp instructions at the
-//: step's shape in one warpgroup's chain; the shared pipe's bytes read (the steps' B, the staged rows' wavefronts of 128) and written (the supply's copies'
-//: landed bytes, the supply's stores, the image's); the warp instructions issued (the steps' MMAs are priced on the issue too); the output's adds' bytes, at the
-//: L2 an SM reads alone; the L2's bytes its CTAs share, at the cell's footprint
+//: step's shape in one warpgroup's chain; the shared pipe's bytes read (the steps' B, the staged rows' wavefronts of 128) and written (the supply's stores, the
+//: image's); the bytes the copies land at the shared port; the warp instructions issued (the steps' MMAs are priced on the issue too); the output's
+//: reductions' bytes at the reduce drain; the L2's bytes its CTAs share, at the cell's footprint
 FSLA_CARRY_FN inline CarryWork carry_priced(const CarryCell& c, const CarryCounts& n) {
   constexpr CarryUnits u = carry_units();
   CarryWork w{};
   w.n = n;
   const double mma = n.steps * kCarryStepWarps;
   const double read = n.b_bytes + n.staged_reads * kCarryLine;
-  const double write = n.cg_bytes + n.ca_bytes + n.slot_bytes + n.image_bytes;
+  const double write = n.slot_bytes + n.image_bytes;
   const double issue = n.issue + n.supply_issue;
+  const bool spread = carry_reduce_spread(c);
   FSLA_CARRY_UNROLL
   for (int s = 0; s < kCarryStreams; ++s) {
+    const double v2 = spread ? u.reduce_v2[1].cycles[s] : u.reduce_v2[0].cycles[s];
+    const double f32 = spread ? u.reduce_f32[1].cycles[s] : u.reduce_f32[0].cycles[s];
     w.cost[s] = mma * carry_step_unit(u, c, s) + read * u.shared_read.cycles[s]
                 + write * u.shared_write.cycles[s] + issue * u.issue.cycles[s]
-                + n.add_bytes * u.l2_own.cycles[s] + n.l2_bytes * carry_l2_unit(u, c, s);
+                + n.add_v2_bytes * v2 + n.add_f32_bytes * f32
+                + n.cg_bytes * u.port_cg.cycles[s] + n.ca_bytes * u.port_ca.cycles[s]
+                + n.l2_bytes * carry_l2_unit(u, c, s);
   }
   return w;
 }
@@ -662,7 +693,8 @@ FSLA_CARRY_FN inline CarryCounts carry_read_counts(const CarryCell& c, const int
             + tiles * ER * (line / 8 / 32 + 1.0 / 16);
   n.supply_issue = tiles * carry_supply_tile(t, D, G, ER, P, false);
   n.l2_bytes = tiles * ER * 32 * carry_sectors(t, D) + tiles * G * D * kCarryLine;
-  n.add_bytes = tiles * ER * line;
+  n.add_v2_bytes = tiles * ER * c.dv * 4;
+  n.add_f32_bytes = tiles * ER * 4;
   n.lists = tiles * G;
   n.list_tokens = tiles * ER;
   return n;
@@ -738,8 +770,12 @@ FSLA_CARRY_FN inline int carry_l2_row(const CarryUnits& u, const CarryCell& c) {
   const double footprint = carry_l2_footprint(c);
   int row = 0;
   FSLA_CARRY_UNROLL
-  for (int i = 0; i < kCarryL2Rows; ++i) row = footprint >= u.l2_footprint[i] ? i : row;
+  for (int i = 1; i <= kCarryL2Rows; ++i) row = footprint >= u.l2_footprint[i] ? i : row;
   return row;
+}
+
+FSLA_CARRY_FN inline bool carry_reduce_spread(const CarryCell& c) {
+  return carry_leaves(c) > carry_box_leaves(c);
 }
 
 //: THE BINDING STREAM of a (CTA, window)'s work and its cycles: the largest, the first in `CarryStream`'s order on a tie
@@ -880,23 +916,21 @@ struct CarryDirect {
   }
 };
 
-//: THE TABLE: an entry a side's code, seven rows -- the five streams, the tile's share, at a key's code its binomial -- laid out a row at a time
-//: over every item (both sides' codes, the fold's first), so the items a warp stores at once are consecutive doubles -- see
-//: docs/specs/kernels/carry-carve.md
-enum CarryRow : int {
-  kCarryRowP = kCarryStreams,
-  kCarryRowE = kCarryStreams + 1,
-  kCarryEntry = kCarryStreams + 2
-};
+//: THE TABLE: an entry a side's code, one row a stream -- the tile's work at its key's share and binomial, written once -- laid out a row at a time over every
+//: item (both sides' codes, the fold's first), so the items a warp stores at once are consecutive doubles. The share is no row (a key's share is the item's own,
+//: and a tile's is its levels' factors multiplied, `carry_p_tile`) and the binomial of a key without a sum is its side's one value (`carry_e_ceil_whole`):
+//: the entry is the seven streams alone (it was seven doubles before the carve counted usage, eight after T267) -- see docs/specs/kernels/carry-carve.md
+inline constexpr int kCarryEntry = kCarryStreams;
 
 FSLA_CARRY_FN inline int carry_table_at(int codes, int side, int code, int row) {
   return row * 2 * codes + side * codes + code;
 }
 
-//: THE PRICER of a device search: the table a call's threads fill (shared memory on the device), read by code
+//: THE PRICER of a device search: the table a call's threads fill (shared memory on the device), read by code; a tile's share is computed from the cell's density
 struct CarryTable {
   const double* rows;
   int codes;
+  const CarryCell* cell;
 
   FSLA_CARRY_FN CarryWork operator()(int side, const int* /*t*/, int code) const {
     CarryWork w{};
@@ -905,8 +939,10 @@ struct CarryTable {
     return w;
   }
 
-  FSLA_CARRY_FN double p(int side, const int* /*t*/, int code) const {
-    return rows[carry_table_at(codes, side, code, kCarryRowP)];
+  FSLA_CARRY_FN double p(int side, const int* t, int /*code*/) const {
+    double d[kCarryMaxLevels];
+    carry_side_p(*cell, side, d);
+    return carry_p_tile(d, t, cell->levels);
   }
 };
 
@@ -1378,7 +1414,7 @@ FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const Carry
   out.ctas = carry_leaves(c) / carry_box_leaves(c) * slices * write_heads;
   out.waves = (out.ctas + r.sms - 1) / r.sms;
   for (int s = 0; s < kCarryStreams; ++s) {
-    const bool device = s == kCarryL2Own || s == kCarryL2Shared;
+    const bool device = s == kCarryL2Shared;
     const double times = device ? static_cast<double>(out.ctas * out.windows) / r.sms
                                 : static_cast<double>(out.windows * out.waves);
     out.rows[s] = total.cost[s] * times / r.clock_ghz / 1e3;

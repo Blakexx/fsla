@@ -14,18 +14,21 @@ THE ROLES run at once (one overlap set), as the carve's binding sums every part 
   staged rows' reads (a wavefront 128 bytes), the image's stores, and their instructions (the expansion, the den, the
   staged loads, a slot's wait and release, the image's packs);
 - `readout/phase.read`, the readout warpgroup: its steps over the image, its B and staged reads, its instructions, and the
-  output's fp32 adds (`red.global.add.v2.f32`) as bytes its SM moves past L1 into lines of its own;
-- `supply/phase.supply`, the four supply warps: the copies' landed bytes and a reader's stored index, their instructions,
-  the L2 bytes a head's CTAs share (the value lines, the routing sectors, the range words) less the HBM bytes the call reads
-  once, which are its HBM reads.
+  output's fp32 reductions, the card's `global.reduce` cost by the instruction that issues them (`red.global.add.v2.f32`: a
+  reader's channels, `red.global.add.f32`: its den, 4 bytes a reader) into lines of the
+  CTA's own (`own`: a call of one box) or lines every CTA shares (`spread`: a call of more boxes, which reduce into the same
+  readers' lines);
+- `supply/phase.supply`, the four supply warps: the copies' landed bytes at the shared port (the card's `shared.port` cost by
+  the copy: `cp.async.cg`, `cp.async.ca`) and a reader's stored index, their instructions, the L2 bytes a head's CTAs share
+  (the value lines, the routing sectors, the range words) less the HBM bytes the call reads once, which are its HBM reads.
 
 The instructions are counted by the work function as one total a part, not by class: they are declared as `other`. THE STEPS
 are declared in the situation the carve prices them in, one warpgroup's dependent chain (`warpgroups` 1, `chain` true): the
 card's rows at N 8, 16 and 32 hold that point alone, and the carve's tile rule sums every step of the CTA at the chain's cost.
 THE OPEN GAPS a profiled run reads (docs/guides/floors.md#the-counters): warpline's counters do not hold a Hopper warpgroup
-MMA's B reads from shared memory; warpline has no row for fp32 reductions (the adds are priced at `l2.own`) and none for the
-shared port a copy's landing or a range word's load takes (the landing is priced at `shared.write`, the range words in the
-L2's bytes); the output's lines are not declared as HBM writes (the carve declares none); a call of fewer CTAs than the card's
+MMA's B reads from shared memory; the range words' loads are plain loads priced in the L2's bytes (the card's `ld.global.cg`
+port cost is no load the carry issues); the reduce drain's bytes are counted with the `l2` counter's, a copy's landing at the
+port counts nothing of its own; the output's lines are not declared as HBM writes (the carve declares none); a call of fewer CTAs than the card's
 SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor)."""
 from __future__ import annotations
 
@@ -145,12 +148,16 @@ def work(descriptor: dict, cell: dict) -> dict:
                 {"role": "readout", "phase": "phase.read",
                  "work": {"tensor": steps(read),
                           "shared": {"read": reads(read)},
-                          "l2": [{"pattern": "own", "bytes": read["add_bytes"] * units}],
+                          "reduce": [{"op": "red.global.add.v2.f32", "rows": launch["reduce_rows"],
+                                      "bytes": read["add_v2_bytes"] * units},
+                                     {"op": "red.global.add.f32", "rows": launch["reduce_rows"],
+                                      "bytes": read["add_f32_bytes"] * units}],
                           "issue": {"other": read["issue"] * units}}},
                 {"role": "supply", "phase": "phase.supply",
                  "work": {"hbm": {"read": launch["hbm_read_bytes"]},
                           "l2": [{"pattern": "shared", "footprint": launch["l2_footprint"], "bytes": shared_l2}],
-                          "shared": {"write": (fold["cg_bytes"] + fold["ca_bytes"] + read["cg_bytes"] + read["ca_bytes"]
-                                               + read["slot_bytes"]) * units},
+                          "shared": {"write": read["slot_bytes"] * units},
+                          "shared_port": [{"op": "cp.async.cg", "bytes": (fold["cg_bytes"] + read["cg_bytes"]) * units},
+                                          {"op": "cp.async.ca", "bytes": (fold["ca_bytes"] + read["ca_bytes"]) * units}],
                           "issue": {"other": (fold["supply_issue"] + read["supply_issue"]) * units}}}],
             "overlap": [[FOLD, READ, SUPPLY]], "serial": {}}
