@@ -384,6 +384,12 @@ def _stamped(me: str, arm: str, cell: str, out: Path, reps: int, found: list[tup
     return 0
 
 
+def chosen_metrics(arm: str, cell: str, rates: str, work: str | None) -> list[str]:
+    """THE PROFILED RUN'S METRICS, the first step of a row's `run` (before any device work): the floor's of the work function (`work`
+    or the arm's) on `cell`, or warpline's standard counters (`STANDARD`)."""
+    return standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
+
+
 def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict, rounds: int) -> int:
     """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of
     each run. `variants` (`--variant NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped
@@ -394,7 +400,7 @@ def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int,
     me = str(Path(__file__).absolute())
     libraries: dict = {None: (None, None), **(variants or {})}
     outs = {name: (out if not variants else out / (name or "shipped")) for name in libraries}
-    chosen = standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
+    chosen = chosen_metrics(arm, cell, rates, work)
     found = {}
     for name, where in outs.items():
         where.mkdir(parents=True, exist_ok=True)
@@ -563,6 +569,19 @@ def labelled(label: str, variant: str | None) -> str:
     return label if variant is None else f"{label}.{variant}"
 
 
+def stage(a, tree: Path) -> dict:
+    """THE ROW'S TREE laid out at `tree` (`a.files`, fsla-devtools' `instrument` list) and the environment its runs start in: the stamped
+    variant, warpline's package, and the pricing primitive's library at its path in the tree (`a.pricing`; warpline's import finds
+    it by `WARPLINE_PRICING_LIB`, a built file never being beside the package's sources). Paths the action hands in are relative to
+    its working directory, so they are made absolute: the runs start in the tree."""
+    from fsla_devtools.instrument import lay_out, read_files
+
+    lay_out(read_files(a.files), tree)
+    return {**os.environ, "FSLA_STAMPED_LIBRARY": str(tree / a.stamped),
+            "FSLA_WARPLINE_PYTHON": str(Path(os.environ.get("FSLA_WARPLINE_PYTHON", "")).absolute()),
+            "WARPLINE_PRICING_LIB": str(tree / a.pricing)}
+
+
 def sample(arm: str, cell: str, out: Path, a) -> int:
     """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
     the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes no
@@ -575,17 +594,18 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
     import shutil
     import tempfile
 
-    from fsla_devtools.instrument import lay_out, read_files
     from fsla_devtools.results import run_id
     from fsla_devtools.results.store_step import write_sample
 
     variants = variant_builds(a.variant)
     with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
         tree, runs = Path(scratch) / "tree", Path(scratch) / "runs"
-        lay_out(read_files(a.files), tree)
-        #: the runs start in the tree, so every path handed in by the action (relative to its working directory) is made absolute
-        base = {**os.environ, "FSLA_STAMPED_LIBRARY": str(tree / a.stamped),
-                "FSLA_WARPLINE_PYTHON": str(Path(os.environ.get("FSLA_WARPLINE_PYTHON", "")).absolute())}
+        base = stage(a, tree)
+        if a.floor_only:
+            #: the floor step alone, the first of `run`, in the tree as the device action lays it out: no device, no run
+            done = subprocess.run([sys.executable, str(tree / "tools" / "perf_run.py"), "floor", arm, cell, "--rates", a.rates] +
+                                  (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else []), env=base, cwd=tree)
+            return done.returncode
         every = static_parts(a.static, tuple(builds(list(variants))))
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
         #: one `run`, one session and one card: the shipped build and each variant (`run`'s order), their libraries' absolute
@@ -654,10 +674,12 @@ def main() -> int:
     w.add_argument("cell")
     w.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
     w.add_argument("--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)")
+    w.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
+    w.add_argument("--floor-only", action="store_true", help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")
     w.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
     w.add_argument("--label", required=True, help="the label the sample is stored at")
     w.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
-    w.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI")
+    w.add_argument("--ncu", help="the graph's Nsight Compute CLI (a run's)")
     w.add_argument("--work")
     w.add_argument("--rates", default=RATES)
     w.add_argument("--standard", action="store_true")
@@ -667,6 +689,12 @@ def main() -> int:
                    "its libraries' directories in the tree")
     w.add_argument("--reps", type=int, default=REPS)
 
+    f = sub.add_parser("floor", help="the profiled run's metrics (the floor of the row's work function on its cell), printed")
+    f.add_argument("arm")
+    f.add_argument("cell")
+    f.add_argument("--work")
+    f.add_argument("--rates", default=RATES)
+    f.add_argument("--standard", action="store_true")
     t = sub.add_parser("launch", help="the profiled task the runner starts")
     t.add_argument("arm")
     t.add_argument("cell")
@@ -687,6 +715,9 @@ def main() -> int:
     a = parser.parse_args()
     if a.cmd == "sample":
         return sample(a.arm, a.cell, a.out, a)
+    if a.cmd == "floor":
+        print(json.dumps(chosen_metrics(a.arm, a.cell, a.rates, STANDARD if a.standard else a.work)))
+        return 0
     if a.cmd == "run":
         NCU.append(a.ncu)
         return run(a.arm, a.cell, a.out, a.rates, STANDARD if a.standard else a.work, a.reps, variant_builds(a.variant),
