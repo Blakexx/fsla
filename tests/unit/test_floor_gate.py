@@ -179,8 +179,8 @@ def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(w
 def test_the_decode_steps_instructions_and_shared_bytes_are_its_budgets_lines_times_their_trips():
     """Each phase's instructions are its budget's lines' classes (tools/budgets/decode.json, the arm's SASS) times their trips,
     its shared bytes the lines' wavefronts times their trips; the grid is `decode_grid`'s on the planner's card (the wave's
-    CTAs over the write heads); the walk's trips are its positions, items and leaf trips by mode; the budget holds every arm the
-    family builds and every line the work reads."""
+    CTAs over the write heads); the walk's trips are its positions, items and leaf trips by mode; the budget holds every arm
+    the family builds and every line the work reads."""
     cell = _cell("decode-alt-k4-256x256-carried-h4")
     budget = json.loads(decode_step_work.BUDGET.read_text())
     arms = [f"{dv}/{levels}/{g}" for dv in (32, 64) for levels in range(1, 5) for g in (1, 2, 4, 8)]
@@ -196,6 +196,7 @@ def test_the_decode_steps_instructions_and_shared_bytes_are_its_budgets_lines_ti
     assert units.written == pytest.approx(64, rel=0.01) and units.written_leaves == pytest.approx(1024, rel=0.01)
     assert units.written_whole == pytest.approx((1 - decode_step_work.DROP) ** 255)
     n = decode_step_work.trips(cell, units, visits, ctas)
+
     assert n["stage"] == n["finish"] == 16 * 4 * visits and n["terms"] == 4 * visits and n["glue"] == 16 * ctas
     assert n["write_leaf.whole"] == pytest.approx(4 * n["consume.whole_written"])
     assert n["walk"] == pytest.approx(sum(n.get(f"consume.{m}", 0) for m in ("whole_written", "whole_read", "scattered")))
