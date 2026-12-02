@@ -1,13 +1,14 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/specs/kernels/planning-launch.md): its workspace's layout on the host, no GPU (`plan_tool
---carry-plan`, the header's `carry_plan_layout`), and on a card the launch itself: the record is the host's search of the same cell (`plan_tool --carry-carve`,
-the same work function, the read heads' densities their mean), every range word is the OR of its range's mask words at the record's tile (a read
-head's its own, an absent head's every token live), the flag words are left zero, a second call over the same
-workspace writes the same, and the op refuses a call outside its contract by name.
+"""THE CARRY'S PLANNING LAUNCH (csrc/fsla/src/carry_plan/, docs/specs/kernels/planning-launch.md): its workspace's layout on
+the host, no GPU (`plan_tool --carry-plan`, the header's `carry_plan_layout`), and on a card the launch itself: the record is
+the host's search of the same cell (`plan_tool --carry-carve`, the same work function, the read heads' densities their mean),
+every range word is the OR of its range's mask words at the record's tile (a read head's its own, an absent head's every token
+live), the flag words are left zero, a second call over the same workspace writes the same, and the op refuses a call outside
+its contract by name.
 
-Symbols: ``w`` a level's digits, ``t`` a tile's extent on it, ``words`` a range's token words (the call's rounded up to whole windows), ``G`` the read
-heads a write head."""
+Symbols: ``w`` a level's digits, ``t`` a tile's extent on it, ``words`` a range's token words (the call's rounded up to whole
+windows), ``G`` the read heads a write head."""
 from __future__ import annotations
 
 import json
@@ -30,7 +31,12 @@ HEAD = 256
 
 def _layout(widths, masked, heads, tokens, window=1024) -> dict:
     j = lambda v: ",".join(map(str, v))  # noqa: E731
-    run = subprocess.run([str(TOOL), "--carry-plan", f"{j(widths)}/{j(masked)}/{j(heads)}/{tokens}/{window}"], capture_output=True, text=True, timeout=60)
+    run = subprocess.run(
+        [str(TOOL), "--carry-plan", f"{j(widths)}/{j(masked)}/{j(heads)}/{tokens}/{window}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     assert run.returncode == 0, run.stderr
     return json.loads(run.stdout)
 
@@ -40,7 +46,8 @@ def test_the_design_cells_workspace_is_the_record_then_a_region_a_masked_level_s
     assert out["words"] == 2048 and out["items"] == 2 * 64
     # the card's SMs less the search's take an item each: 128 writers on an H100's 132
     assert out["writers"] == 128
-    # the read side's level 1, then the write side's level 0, each a range a digit (a tile of one digit's ranges, the most) of 2,048 words
+    # the read side's level 1, then the write side's level 0, each a range a digit (a tile of one digit's ranges, the most) of
+    # 2,048 words
     assert out["regions"] == [-1, HEAD, -1, -1, HEAD + 256 * 2048 * 4, -1, -1, -1]
     assert out["bytes"] == HEAD + 2 * 256 * 2048 * 4
 
@@ -70,8 +77,8 @@ def _words(bits: torch.Tensor) -> torch.Tensor:
 
 
 def _cell(widths, write, read, tokens, seed=0):
-    """A call's masks and density, ``read`` a kinds string a read head: a (head, level) `s` has a mask of each bit live at 4 / w (the density byte
-    1024 / w - 1), a `d` one none (255)."""
+    """A call's masks and density, ``read`` a kinds string a read head: a (head, level) `s` has a mask of each bit live at 4 /
+    w (the density byte 1024 / w - 1), a `d` one none (255)."""
     gen = torch.Generator().manual_seed(seed)
     words = -(-tokens // 32)
     rows = []
@@ -91,8 +98,8 @@ def _cell(widths, write, read, tokens, seed=0):
 
 
 def _host_search(widths, density, inner, G, tokens, dv):
-    """The host's search of the cell the device builds: the write side's row, and the read heads' mean (G x window readers head-major; its sum in 256ths
-    divides by G at the cells below)."""
+    """The host's search of the cell the device builds: the write side's row, and the read heads' mean (G x window readers
+    head-major; its sum in 256ths divides by G at the cells below)."""
     j = lambda v: ",".join(map(str, v))  # noqa: E731
     write = [int(b) + 1 for b in density[G].tolist()]
     sums = [sum(int(density[g, level]) + 1 for g in range(G)) for level in range(len(widths))]
@@ -106,19 +113,22 @@ def _host_search(widths, density, inner, G, tokens, dv):
 
 
 def _side_words(masks, side, level, tokens, words, w):
-    """A side's mask words over its batch-heads ``[heads, words, w]``: the write side's, or each read head's in query-head order (one write head
-    here), an absent read head's every token live; None where the side has no mask on the level."""
+    """A side's mask words over its batch-heads ``[heads, words, w]``: the write side's, or each read head's in query-head
+    order (one write head here), an absent read head's every token live; None where the side has no mask on the level."""
     rows = [masks.G] if side == 1 else list(range(masks.G))
     if all(masks.entry(row, level) is None for row in rows):
         return None
     live = torch.zeros(words * 32, dtype=torch.bool)
     live[:tokens] = True
     dense = _words(live.view(words, 32)).unsqueeze(-1).expand(words, w)
-    return torch.stack([dense if masks.entry(row, level) is None else masks.entry(row, level).reshape(words, w).cpu() for row in rows])
+    return torch.stack(
+        [dense if masks.entry(row, level) is None else masks.entry(row, level).reshape(words, w).cpu() for row in rows]
+    )
 
 
 def _range_words(masks, plan, widths, tokens, workspace, regions, words):
-    """Every range word of the workspace against the OR of its range's mask words: a read head's its own, no OR across heads."""
+    """Every range word of the workspace against the OR of its range's mask words: a read head's its own, no OR across
+    heads."""
     for side in (0, 1):
         tile = plan["read_tile"] if side == 0 else plan["fold_tile"]
         for level, w in enumerate(widths):
@@ -175,12 +185,15 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
               sum(1 << l for l, k in enumerate(write) if k == "s")]
     layout = _layout(widths, masked, [G, 1], tokens)
     _range_words(masks, plan, widths, tokens, workspace, layout["regions"], layout["words"])
-    # the flag words are left zero, so the next call over the same workspace needs no reset, and writes the same at any count of writers
+    # the flag words are left zero, so the next call over the same workspace needs no reset, and writes the same at any count
+    # of writers
     assert int(workspace[128:136].abs().sum()) == 0
     again = workspace.clone()
     from fsla.ops._ext import extension
     present = _present(masks)
-    extension().carry_plan([m for _, m in present], [s for s, _ in present], widths, [G, 1], tokens, inner, dv, writers, density, again)
+    extension().carry_plan(
+        [m for _, m in present], [s for s, _ in present], widths, [G, 1], tokens, inner, dv, writers, density, again
+    )
     torch.cuda.synchronize()
     assert torch.equal(again, workspace)
 
@@ -200,5 +213,15 @@ def test_a_call_outside_the_launchs_contract_is_refused_by_name(change, match):
     present = _present(masks)
     workspace = torch.zeros(1 << 22, dtype=torch.uint8, device="cuda")
     with pytest.raises(RuntimeError, match=match):
-        extension().carry_plan([m for _, m in present], [s for s, _ in present], call["widths"], call["heads"], call["tokens"], call["inner"],
-                               call["dv"], -1, density, workspace)
+        extension().carry_plan(
+            [m for _, m in present],
+            [s for s, _ in present],
+            call["widths"],
+            call["heads"],
+            call["tokens"],
+            call["inner"],
+            call["dv"],
+            -1,
+            density,
+            workspace,
+        )

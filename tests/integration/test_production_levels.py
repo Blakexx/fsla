@@ -153,9 +153,10 @@ def _stress_logits(layout: RouterLayout, kind: str, *, device, seed: int) -> tor
 
 def _assert_levels_match(actual, expected, *, gradient=False, stored=False, extra_atol=0.0):
     """Per slot under the output kind's clauses (`tests.oracle.fixtures.assert_slots_close`). ``extra_atol`` is a
-    DERIVED term the caller states, carried to the rule by its cell (`tolerances.Cell`), never a loosened constant. A bf16 ``actual`` that is not a ``stored`` level is the
-    CUDA solve's own stored form: it is held to the reference's value ROUNDED TO bf16, within one bf16 unit in the last place.
-    A bf16 gradient is never held here: `_assert_gradients_from_stored` holds it."""
+    DERIVED term the caller states, carried to the rule by its cell (`tolerances.Cell`), never a loosened constant. A bf16
+    ``actual`` that is not a ``stored`` level is the CUDA solve's own stored form: it is held to the reference's value ROUNDED
+    TO bf16, within one bf16 unit in the last place. A bf16 gradient is never held here: `_assert_gradients_from_stored` holds
+    it."""
     if actual.dtype is torch.bfloat16 and not stored:
         assert not gradient, "a bf16 gradient is held by `_assert_gradients_from_stored`"
         rule = ENTMAX_STORED_VALUES

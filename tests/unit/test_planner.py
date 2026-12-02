@@ -40,8 +40,21 @@ def _full(call: str, kernel: str = "decode") -> str:
 
 def _plan(device: dict | None = None, call: str = "d_v=64,levels=2", *extra: str, kernel: str = "decode"):
     facts = {**HOPPER, **(device or {})}
-    run = subprocess.run([str(TOOL), "--kernel", kernel, "--device", ",".join(f"{k}={v}" for k, v in facts.items()), "--call", _full(call, kernel), *extra],
-                         capture_output=True, text=True, timeout=60)
+    run = subprocess.run(
+        [
+            str(TOOL),
+            "--kernel",
+            kernel,
+            "--device",
+            ",".join(f"{k}={v}" for k, v in facts.items()),
+            "--call",
+            _full(call, kernel),
+            *extra,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
     return run
 
 
@@ -78,7 +91,9 @@ def test_the_ctas_threads_are_the_whole_warps_the_register_file_holds_at_the_arm
     ("d_v=64,levels=2,width_bits_1=5,width_bits_2=4,stored_level_1=2,stored_level_2=1", "32,16", "0,32", "1,0"),
     ("d_v=64,levels=4,width_bits_1=4,width_bits_2=5,width_bits_3=6,width_bits_4=7", "16,32,64,128", "0,16,48,112", "0,1,2,3"),
 ])
-def test_the_launch_function_takes_each_levels_width_row_offset_and_stored_position_from_the_calls_facts(call, widths, offsets, stored):
+def test_the_launch_function_takes_each_levels_width_row_offset_and_stored_position_from_the_calls_facts(
+    call, widths, offsets, stored
+):
     out = _lines(_plan(None, call))
     assert out["levels"] == f"widths={widths} row_offsets={offsets} stored={stored}"
 
@@ -100,7 +115,10 @@ def test_a_device_out_of_a_range_is_refused_naming_the_fact_and_its_range():
     for sms in (113, 133):
         run = _plan({"sm_count": sms})
         assert run.returncode == 1
-        assert f"sm_count={sms} (the contract: 114..132)" in run.stderr and "the device lies outside FSLA's decode contract" in run.stderr
+        assert (
+            f"sm_count={sms} (the contract: 114..132)" in run.stderr
+            and "the device lies outside FSLA's decode contract" in run.stderr
+        )
 
 
 @pytest.mark.parametrize("fact, value", [
@@ -155,10 +173,25 @@ def test_a_call_that_misstates_its_facts_is_refused_by_name(call, why):
 
 
 def test_a_device_read_that_misstates_its_facts_is_refused_by_name():
-    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", "cc=900,regs_per_sm=65536", "--call", "d_v=64,levels=2"], capture_output=True, text=True)
+    run = subprocess.run(
+        [str(TOOL), "--kernel", "decode", "--device", "cc=900,regs_per_sm=65536", "--call", "d_v=64,levels=2"],
+        capture_output=True,
+        text=True,
+    )
     assert run.returncode == 1 and "the device read states no value for the schema's fact" in run.stderr
-    run = subprocess.run([str(TOOL), "--kernel", "decode", "--device", ",".join(f"{k}={v}" for k, v in {**HOPPER, "d_v": 64}.items()), "--call", "d_v=64,levels=2"],
-                         capture_output=True, text=True)
+    run = subprocess.run(
+        [
+            str(TOOL),
+            "--kernel",
+            "decode",
+            "--device",
+            ",".join(f"{k}={v}" for k, v in {**HOPPER, "d_v": 64}.items()),
+            "--call",
+            "d_v=64,levels=2",
+        ],
+        capture_output=True,
+        text=True,
+    )
     assert run.returncode == 1 and "the device read names 'd_v', which is no integer fact the device supplies" in run.stderr
 
 
@@ -170,7 +203,11 @@ def test_the_depth_is_one_number_the_launch_header_and_the_width_facts_agree_on(
     reverse, fails here; a call of the deepest level plans, one level deeper is outside the contract."""
     from fsla.ops._ext import extension
 
-    constant = int(re.search(r"kDecodeMaxLevels = (\d+);", (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "decode_launch.h").read_text()).group(1))
+    constant = int(
+        re.search(
+            r"kDecodeMaxLevels = (\d+);", (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "decode_launch.h").read_text()
+        ).group(1)
+    )
     facts = [name for name in extension().fsla_call_facts("decode").split(",") if name.startswith("width_bits_")]
     assert facts == [f"width_bits_{k}" for k in range(1, constant + 1)]
     deepest = _lines(_plan(None, f"d_v=64,levels={constant}"))
@@ -237,8 +274,14 @@ def _cell_prefill_calls():
 
     for cell in carry_cells():
         levels = cell.routing.D
-        facts = [f"d_v={cell.dv}", f"levels={levels}", "decay=0", f"tokens={cell.tokens}", f"batch_heads={cell.H * cell.group}",
-                 f"stateful={int(cell.state != 'none')}"]
+        facts = [
+            f"d_v={cell.dv}",
+            f"levels={levels}",
+            "decay=0",
+            f"tokens={cell.tokens}",
+            f"batch_heads={cell.H * cell.group}",
+            f"stateful={int(cell.state != 'none')}",
+        ]
         facts += [f"width_bits_{k}={width.bit_length() - 1}" for k, width in enumerate(cell.routing.topology, 1)]
         yield pytest.param(",".join(facts), id=cell.name)
 

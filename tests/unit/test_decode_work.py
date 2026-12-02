@@ -29,7 +29,9 @@ DRAWS = 3000
 def _live(party: work.Party, rng: random.Random, digits: list[int] | None = None) -> set[int]:
     """One draw of a party's live digits: its drawn digits (``digits``, a cohort's shared subset), its largest kept and
     each other dropped with probability `DROP`."""
-    drawn = digits if digits is not None else (list(range(party.n)) if party.k is None else rng.sample(range(party.n), party.k))
+    drawn = (
+        digits if digits is not None else (list(range(party.n)) if party.k is None else rng.sample(range(party.n), party.k))
+    )
     largest = rng.choice(drawn)
     return {d for d in drawn if d == largest or rng.random() >= DROP}
 

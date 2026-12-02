@@ -22,19 +22,22 @@ TOOLS = {
     "nvcc": "`bazel run //:library` (the shipped build; `--//:archs=<arch>` for one architecture)",
     "ptxas": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text)",
     "cuobjdump": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
-                 "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
+    "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
     "nvdisasm": "`bazel build //csrc/fsla:<unit>_sass` (a unit's SASS as text) "
-                 "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
+    "or `bazel build //:static_manifest` (the library's, every rule's count at every kernel)",
     "ncu": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row: its profiled run, a device action)",
-    "nsys": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row, a device action) or `bazel build //measure:session_entmax` (a declared timing)",
+    "nsys": "`bazel build //measure/floors:<row>.perf_run` (a kernel's perf-cell row, a device action) or `bazel build "
+            "//measure:session_entmax` (a declared timing)",
     "compute-sanitizer": "`bazel test //tests:sanitizer` (the sanitizer lane, which passes the pinned toolkit's own)",
     "cmake": "`bazel run //:library` (the graph builds the extension)",
     "make": "`bazel run //:library` (the graph builds the extension)",
     "ninja": "`bazel run //:library` (the graph builds the extension)",
 }
 PIP = "`bazel run //:dev_env` (this checkout's venv, synced from `requirements.lock`)"
-WORKTREE = ("`bazel --worktree add <path> <sha>` or `bazel --worktree remove [<path>]` (fsla-devtools' worktree tool, under the "
-            "machine's cap on live worktrees; here `bazel run //:worktree -- <name> <sha>` also sets one up)")
+WORKTREE = (
+    "`bazel --worktree add <path> <sha>` or `bazel --worktree remove [<path>]` (fsla-devtools' worktree tool, under the "
+    "machine's cap on live worktrees; here `bazel run //:worktree -- <name> <sha>` also sets one up)"
+)
 CARGO = ("`bazel --heavy -C <its directory> -- cargo ...` (fsla-devtools' front door: the build's slice, the quiet lock "
          "shared, niced; its README.md#the-builds-limit)")
 #: the cargo subcommands that compile, and cargo's options that take a value before the subcommand
@@ -170,11 +173,19 @@ except Exception:
     sys.exit(0)
 command = (data.get("tool_input") or {}).get("command") or ""
 if not OVERRIDE.search(command) and (why := problem(command)):
-    print(json.dumps({"hookSpecificOutput": {
-        "hookEventName": "PreToolUse",
-        "permissionDecision": "deny",
-        "permissionDecisionReason": (
-            f"The graph runs the toolchain, the installs and the worktrees, never a command typed in a checkout: {why}. A justified "
-            "exception (a probe the graph has no target for): put `GRAPH_OVERRIDE=\"<why>\"` in the command."),
-    }}))
+    print(
+        json.dumps(
+            {
+                "hookSpecificOutput": {
+                    "hookEventName": "PreToolUse",
+                    "permissionDecision": "deny",
+                    "permissionDecisionReason": (
+                        f"The graph runs the toolchain, the installs and the worktrees, never a command typed in a checkout: "
+                        f"{why}. A justified "
+                        'exception (a probe the graph has no target for): put `GRAPH_OVERRIDE="<why>"` in the command.'
+                    ),
+                }
+            }
+        )
+    )
 sys.exit(0)

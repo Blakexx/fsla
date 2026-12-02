@@ -5,14 +5,14 @@
 run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its arguments after `--`:
 
     python3 bazel/bazel --bootstrap              # the one step outside the graph: the pinned bazelisk and `bazel`
-    bazel run //:init [-- --force]               # write this machine's dev config, install the pinned tools, wire hooks and the action-hook dispatcher
-    bazel run //:check                           # every value, tool, pin, lock and the build's limit this tree depends on; exit 1 on a red
-    bazel run //:dev_slice                       # under host.build_limit "machine": the build's slice, written, reloaded, started
-    bazel run //:show                            # every resolved setting and the file it came from
-    bazel run //:get -- <section.key>            # one value, for a person or a shell
-    bazel run //:clock -- --mhz 1665             # lock this host's SM clock once, prove the round trip, record it
-    bazel run //:dev_env                         # this checkout's venv over the graph's environment, its hooks' venv
-    bazel run //:worktree -- <name> <sha>        # a worktree under the machine's cap, its venv and gate, its extension
+    bazel run //:init [-- --force]               # write this machine's dev config, install the pinned tools, wire hooks and
+    the action-hook dispatcher bazel run //:check                           # every value, tool, pin, lock and the build's
+    limit this tree depends on; exit 1 on a red bazel run //:dev_slice                       # under host.build_limit
+    "machine": the build's slice, written, reloaded, started bazel run //:show                            # every resolved
+    setting and the file it came from bazel run //:get -- <section.key>            # one value, for a person or a shell bazel
+    run //:clock -- --mhz 1665             # lock this host's SM clock once, prove the round trip, record it bazel run
+    //:dev_env                         # this checkout's venv over the graph's environment, its hooks' venv bazel run
+    //:worktree -- <name> <sha>        # a worktree under the machine's cap, its venv and gate, its extension
 
 The settings live in the dev config directory (`tools/dev_config.py`). Docs: docs/guides/tools/dev.md.
 """
@@ -36,8 +36,8 @@ from toolchains import BUILT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DEVELOPER'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
-#: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`) and found by
-#: its pin, never recorded as a machine key -- see docs/guides/setup.md#the-tools
+#: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`)
+#: and found by its pin, never recorded as a machine key -- see docs/guides/setup.md#the-tools
 DEV_TOOLS = ("nsight_systems",)
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
 #: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/guides/setup.md#the-tools
@@ -290,9 +290,15 @@ def cmd_check(a) -> int:
         "bazel run //:dev_env" if readable and own is None else "bazel run //:init")
     if (Path.home() / ".claude").is_dir():
         current, wired, rooted = dispatcher_state()
-        row(current and wired and rooted, "action-hook dispatcher: " + ("installed and current" if current else "missing or stale")
-            + ("" if wired else ", not in the user's settings") + ("" if rooted else f", no listed root holds {ROOT}"),
-            f"bazel run //:init (it rewrites ~/.claude/{DISPATCHER_ROOTS} from workspace.hook_roots; set that key to cover {ROOT})")
+        row(
+            current and wired and rooted,
+            "action-hook dispatcher: "
+            + ("installed and current" if current else "missing or stale")
+            + ("" if wired else ", not in the user's settings")
+            + ("" if rooted else f", no listed root holds {ROOT}"),
+            f"bazel run //:init (it rewrites ~/.claude/{DISPATCHER_ROOTS} from workspace.hook_roots; set that key to cover "
+            f"{ROOT})",
+        )
     else:
         row(True, "action-hook dispatcher: no Claude Code configuration here")
     scratch = Path(dev_config.get("host.scratch"))
@@ -377,7 +383,9 @@ def _clock_wsl(mhz: int) -> dict:
         #: the launcher exits with nvidia-smi's own code, so the task's last result is the driver's answer
         vbs.write_text(f'WScript.Quit CreateObject("WScript.Shell").Run("C:\\Windows\\System32\\nvidia-smi.exe {arg}", 0, '
                        f'True)\r\n')
-        lines.append(f"schtasks /create /tn '{name}' /sc once /st 00:00 /rl highest /f /tr 'wscript.exe \"{to_windows(vbs)}\"'")
+        lines.append(
+            f"schtasks /create /tn '{name}' /sc once /st 00:00 /rl highest /f /tr 'wscript.exe \"{to_windows(vbs)}\"'"
+        )
     script = home / "register-gpu-clock-tasks.ps1"
     script.write_text("\r\n".join(lines) + "\r\n")
     print(f"registering the tasks (one administrator prompt): {to_windows(script)}")
@@ -477,8 +485,11 @@ def cmd_dev_env(a) -> int:
     want = {"fsla": checkout, "fsla_devtools": devtools(checkout),
             "torch": site_packages(Path(a.env))}
     #: a package of the environment is found under its site-packages (a link into its wheel's repository, unresolved)
-    wrong = [f"{name} from {origins[name]}, not {root}" for name, root in want.items()
-             if not Path(origins[name]).is_relative_to(root) and not Path(origins[name]).resolve().is_relative_to(root.resolve())]
+    wrong = [
+        f"{name} from {origins[name]}, not {root}"
+        for name, root in want.items()
+        if not Path(origins[name]).is_relative_to(root) and not Path(origins[name]).resolve().is_relative_to(root.resolve())
+    ]
     if wrong:
         raise SystemExit(f"{venv}: " + "; ".join(wrong))
     print(f"venv {venv}: fsla from {checkout}, the environment {a.env}; the commit hooks run from it")

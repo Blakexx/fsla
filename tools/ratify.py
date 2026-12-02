@@ -7,8 +7,8 @@ spilled, the register-side CTAs an SM, the local accesses inside a loop -- and e
 discarded (the checker's `launch_bound_discarded`: that entry compiled with no bound at all, so `ptxas` spent registers as it
 liked; the SASS gate refuses it too, and the census names it). It reads the graph's manifests (`--graph`, `--runfiles`: the
 target passes both), with warpline's reader of the manifest (`checked.checker().formats`). The scope is the build's parameters
-(`--//:archs`, `--//:contract`), never a flag of its own, and the tool compiles and disassembles nothing: a tool that can force a
-launch bound is a tool that can report a number nobody ships.
+(`--//:archs`, `--//:contract`), never a flag of its own, and the tool compiles and disassembles nothing: a tool that can force
+a launch bound is a tool that can report a number nobody ships.
 
     bazel run //:ratify -- --census                 # the per-kernel table of the build's instantiations
     bazel run //:ratify -- --census --json PATH     # the raw per-instantiation record, for arm-versus-arm diffing
@@ -50,7 +50,8 @@ def _graph_bin(name: str) -> str:
 
 def use_graph(census: Path, runfiles: Path) -> None:
     """Read the graph's census record, whose paths are relative to `runfiles`: this process's assembler and readers become the
-    graph's, its census reads the graph's manifests, and warpline is the record's (`FSLA_WARPLINE_PYTHON`, which `checked` reads)."""
+    graph's, its census reads the graph's manifests, and warpline is the record's (`FSLA_WARPLINE_PYTHON`, which `checked`
+    reads)."""
     global cuda_bin
     blob = json.loads(census.read_text())
 
@@ -83,9 +84,9 @@ def compiled_entries() -> list[str]:
 
 def measure_built() -> tuple[dict, list[str]]:
     """THE GRAPH'S CENSUS: each instantiation's figures, `{"sm_XX:mangled": {...}}`, from its architecture's static manifest --
-    the registers, the spill bytes `ptxas` reported (`spill_stores`, `spill_loads`: the SASS gate reads the build's notices, so a
-    kernel lacking them is refused), the local accesses inside a loop (`hot_locals`) and in all (`local_ops`) -- and the kernels
-    whose launch bound the assembler discarded."""
+    the registers, the spill bytes `ptxas` reported (`spill_stores`, `spill_loads`: the SASS gate reads the build's notices, so
+    a kernel lacking them is refused), the local accesses inside a loop (`hot_locals`) and in all (`local_ops`) -- and the
+    kernels whose launch bound the assembler discarded."""
     entries: dict[str, dict] = {}
     unhonored = []
     for arch, found in manifests().items():
@@ -199,9 +200,14 @@ def main() -> int:
     ap.add_argument("--census", action="store_true", required=True,
                     help="print the build's per-kernel register and spill table; exit 1 on a discarded launch bound")
     ap.add_argument("--json", metavar="PATH", help="also dump the raw per-instantiation record")
-    ap.add_argument("--graph", type=Path, metavar="CENSUS", required=True,
-                    help="THE GRAPH'S BUILD: its census record (bazel/defs.bzl's ratify_census) names each built architecture's "
-                         "static manifest, the graph's toolkit and the build's parameters")
+    ap.add_argument(
+        "--graph",
+        type=Path,
+        metavar="CENSUS",
+        required=True,
+        help="THE GRAPH'S BUILD: its census record (bazel/defs.bzl's ratify_census) names each built architecture's "
+        "static manifest, the graph's toolkit and the build's parameters",
+    )
     ap.add_argument("--runfiles", type=Path, metavar="DIR", required=True,
                     help="the directory the census record's paths are relative to")
     a = ap.parse_args()

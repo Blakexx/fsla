@@ -70,8 +70,8 @@ def test_node_exists(node: str) -> bool:
                                  re.M) is not None
 
 
-#: THE FLOOR GATES' PACKAGE: every `kernel_floor` and every perf-cell row (`perf_run`) is here, where `//measure/floors:floor` (a
-#: member of `//:gate`) runs each gate
+#: THE FLOOR GATES' PACKAGE: every `kernel_floor` and every perf-cell row (`perf_run`) is here, where `//measure/floors:floor`
+#: (a member of `//:gate`) runs each gate
 FLOORS = "measure/floors"
 #: THE OBLIGATIONS A KERNEL LANDS WITH: no `owed` entry, a pointer or an exemption with its reason (warpline's setup, Blake
 #: 2026-11-29: "each kernel, not just lab kernels, should have warpline setup")
@@ -83,7 +83,8 @@ CLOCK_GATE = ROOT / "bazel" / "clock_gate.py"
 
 
 def floor_test_exists(label: str) -> bool:
-    """`//measure/floors:<name>_floor` names the test of a `kernel_floor(name = "<name>"` call in the floor gates' BUILD.bazel."""
+    """`//measure/floors:<name>_floor` names the test of a `kernel_floor(name = "<name>"` call in the floor gates'
+    BUILD.bazel."""
     found = re.fullmatch(rf"//{FLOORS}:([\w.-]+)_floor", label)
     build = ROOT / FLOORS / "BUILD.bazel"
     return bool(found) and build.is_file() and \
@@ -99,7 +100,9 @@ def perf_row_exists(name: str) -> bool:
 def root_target_exists(label: str) -> bool:
     """`//:<name>` names a target of the root package's BUILD.bazel."""
     found = re.fullmatch(r"//:([\w.-]+)", label)
-    return bool(found) and re.search(rf'\bname = "{re.escape(found.group(1))}"', (ROOT / "BUILD.bazel").read_text()) is not None
+    return (
+        bool(found) and re.search(rf'\bname = "{re.escape(found.group(1))}"', (ROOT / "BUILD.bazel").read_text()) is not None
+    )
 
 
 def stamped_kernels(path: Path = CLOCK_GATE) -> tuple[str, ...]:
@@ -206,8 +209,8 @@ def _check(name: str, obligation: str, value, at: str, rows, family: str = "") -
                 f"{f' named for a {carries}' if carries else ''}, an existing `file::test`)"]
 
     if obligation == "floor":
-        #: THE FLOOR OBLIGATION'S POINTER IS THE GATE'S TEST (docs/guides/pipelining.md): `//measure/floors:<name>_floor`, the test
-        #: a `kernel_floor(name = "<name>", ...)` call of bazel/floor.bzl in the floor gates' package declares
+        #: THE FLOOR OBLIGATION'S POINTER IS THE GATE'S TEST (docs/guides/pipelining.md): `//measure/floors:<name>_floor`, the
+        #: test a `kernel_floor(name = "<name>", ...)` call of bazel/floor.bzl in the floor gates' package declares
         if isinstance(value, str) and floor_test_exists(value):
             return []
         return [f"{at}: `{name}`'s floor points at {value!r}, which is no `kernel_floor` test (`//{FLOORS}:<name>_floor`, a "
@@ -254,12 +257,14 @@ def _setup(name: str, obligation: str, value, at: str, rows) -> list[str]:
         return [f"{at}: `{name}`'s runs point at {value!r}, which is no perf-cell row (`//{FLOORS}:<row>.perf_run`, a "
                 f"`perf_run(name = \"<row>\"` call in {FLOORS}/BUILD.bazel: bazel/perf_run.bzl)"]
 
-    #: `stored`: THE RECORD'S LABEL is its producing target's, the perf-cell row's own (`perf_run`'s `workspace`, `@fsla`), which
-    #: the floor gate's `stored_runs` reads at the pinned data, refusing by name where no sample is held
+    #: `stored`: THE RECORD'S LABEL is its producing target's, the perf-cell row's own (`perf_run`'s `workspace`, `@fsla`),
+    #: which the floor gate's `stored_runs` reads at the pinned data, refusing by name where no sample is held
     found = re.fullmatch(rf"@fsla//{FLOORS}:([\w-]+)\.perf_run", value) if isinstance(value, str) else None
     if found and perf_row_exists(found.group(1)):
         return []
-    return [f"{at}: `{name}`'s stored record is {value!r}, which is no perf-cell row's label (`@fsla//{FLOORS}:<row>.perf_run`)"]
+    return [
+        f"{at}: `{name}`'s stored record is {value!r}, which is no perf-cell row's label (`@fsla//{FLOORS}:<row>.perf_run`)"
+    ]
 
 
 def owed() -> list[str]:

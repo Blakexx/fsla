@@ -20,10 +20,37 @@ from hardware import registry  # noqa: E402
 #: the largest B times H a decode step serves (docs/specs/interface/op.md)
 BATCH_HEADS_MAX = 536870911
 
-DECODE_CALL = ("d_v", "levels", "batch_heads", "group", "l2_fetch_grain", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
-               "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")
-PREFILL_CALL = ("d_v", "levels", "decay", "tokens", "batch_heads", "stateful", "width_bits_1", "width_bits_2", "width_bits_3", "width_bits_4",
-                "stored_level_1", "stored_level_2", "stored_level_3", "stored_level_4")
+DECODE_CALL = (
+    "d_v",
+    "levels",
+    "batch_heads",
+    "group",
+    "l2_fetch_grain",
+    "width_bits_1",
+    "width_bits_2",
+    "width_bits_3",
+    "width_bits_4",
+    "stored_level_1",
+    "stored_level_2",
+    "stored_level_3",
+    "stored_level_4",
+)
+PREFILL_CALL = (
+    "d_v",
+    "levels",
+    "decay",
+    "tokens",
+    "batch_heads",
+    "stateful",
+    "width_bits_1",
+    "width_bits_2",
+    "width_bits_3",
+    "width_bits_4",
+    "stored_level_1",
+    "stored_level_2",
+    "stored_level_3",
+    "stored_level_4",
+)
 
 
 @pytest.fixture()
@@ -106,7 +133,12 @@ def test_the_hopper_part_states_its_architecture_whole_and_the_registry_builds_i
     arch = registry.architecture("device/hopper_sm90a")
     assert (arch.name, arch.cc, arch.family, arch.regs_per_sm) == ("sm_90a", 900, "hopper", 65536)
     assert set(arch.instructions) == set(registry.part("device/hopper_sm90a")["facts"]["instructions"]["value"]["set"])
-    assert registry.built() == ["sm_90a"] and registry.arch_of(900) == "sm_90a" and registry.device_arch(9, 0) == "sm_90a" and registry.cc_of("sm_100a") == 1000
+    assert (
+        registry.built() == ["sm_90a"]
+        and registry.arch_of(900) == "sm_90a"
+        and registry.device_arch(9, 0) == "sm_90a"
+        and registry.cc_of("sm_100a") == 1000
+    )
     assert {c.arch for c in registry.contexts("decode")} == {"sm_90a"}
     with pytest.raises(SystemExit, match="no device part"):
         registry.arch_of(1000)
@@ -127,13 +159,23 @@ def test_the_architecture_header_is_the_device_parts_one_row_an_architecture():
     assert "enum class Family : int { kHopper };" in text and 'kFamilyNames[] = {"hopper"};' in text
     for gone in ("Mma", "kMmaRows", "smem_per_cta_max", "max_threads_per_sm", "reg_transpose_b16", "window"):
         assert gone not in text
-    for kept in ("cc", "regs_per_sm", "smem_per_sm", "smem_per_cta_optin", "bf16_cvt_packed", "bf16_simd_arith", "bf16_simd_fma"):
+    for kept in (
+        "cc",
+        "regs_per_sm",
+        "smem_per_sm",
+        "smem_per_cta_optin",
+        "bf16_cvt_packed",
+        "bf16_simd_arith",
+        "bf16_simd_fma",
+    ):
         assert f" {kept};" in text
     assert ".bf16_simd_fma = true" in text and ".regs_per_sm = 65536" in text
 
 
 def test_the_device_point_is_the_part_with_each_range_at_its_upper_end():
-    assert registry.device_point() == dict(cc=900, regs_per_sm=65536, smem_per_sm=233472, smem_per_cta_optin=232448, max_threads_per_sm=2048, sm_count=132)
+    assert registry.device_point() == dict(
+        cc=900, regs_per_sm=65536, smem_per_sm=233472, smem_per_cta_optin=232448, max_threads_per_sm=2048, sm_count=132
+    )
 
 
 def test_a_device_part_names_its_architecture_family_and_compute_capability_and_an_architecture_is_stated_once(tree):
@@ -168,7 +210,12 @@ def test_the_contexts_text_is_a_line_a_context_the_matchers_tool_reads():
     assert len(lines) == 16
     cells = lines[0].split("\t")
     assert cells[0] == "hopper_decode_d1 group=1"
-    assert "cc=900:900" in cells and "d_v=2:64" in cells and "sm_count=114:132" in cells and "tensor={hmma_bf16_f32,hmma_f16_f32,imma_u8_s8_k32}" in cells
+    assert (
+        "cc=900:900" in cells
+        and "d_v=2:64" in cells
+        and "sm_count=114:132" in cells
+        and "tensor={hmma_bf16_f32,hmma_f16_f32,imma_u8_s8_k32}" in cells
+    )
     assert not any(cell.startswith(("prefill=", "tokens=", "stateful=", "read_listed_")) for cell in cells)
 
 
@@ -184,7 +231,9 @@ def test_the_facts_header_has_a_member_for_each_fact_of_the_kernel(kernel):
 
 def test_the_facts_header_names_each_kernels_call_facts_in_its_schemas_order():
     for kernel, names in (("decode", DECODE_CALL), ("prefill", PREFILL_CALL)):
-        assert "kCallFactNames[] = {" + ", ".join(f'"{n}"' for n in names) + "}" in registry.facts_header(kernel, registry.facts(kernel))
+        assert "kCallFactNames[] = {" + ", ".join(f'"{n}"' for n in names) + "}" in registry.facts_header(
+            kernel, registry.facts(kernel)
+        )
 
 
 def test_the_contract_header_holds_each_context_and_the_kernels_definition():
@@ -197,15 +246,22 @@ def test_the_contract_header_holds_each_context_and_the_kernels_definition():
 
 
 def test_two_contexts_identical_in_every_fact_are_refused(tree):
-    _write(_decode(tree, "descriptors", "twin.json"), {"name": "twin", "gpus": "H100", "compose": ["device/hopper_sm90a", "call", "depth1"]})
+    _write(
+        _decode(tree, "descriptors", "twin.json"),
+        {"name": "twin", "gpus": "H100", "compose": ["device/hopper_sm90a", "call", "depth1"]},
+    )
     with pytest.raises(registry.RegistryError, match="identical in every fact"):
         registry.contexts("decode", tree)
 
 
 def test_a_fact_stated_by_two_parts_is_refused(tree):
-    _write(_decode(tree, "parts", "also_dv.json"), {"name": "also_dv", "facts": {"d_v": {"value": 128, "declared_by": "a test"}}})
-    _write(_decode(tree, "descriptors", "hopper_decode_d1.json"), {"name": "hopper_decode_d1", "gpus": "H100",
-                                                                   "compose": ["device/hopper_sm90a", "call", "depth1", "also_dv"]})
+    _write(
+        _decode(tree, "parts", "also_dv.json"), {"name": "also_dv", "facts": {"d_v": {"value": 128, "declared_by": "a test"}}}
+    )
+    _write(
+        _decode(tree, "descriptors", "hopper_decode_d1.json"),
+        {"name": "hopper_decode_d1", "gpus": "H100", "compose": ["device/hopper_sm90a", "call", "depth1", "also_dv"]},
+    )
     with pytest.raises(registry.RegistryError, match="d_v is stated by another part"):
         registry.contexts("decode", tree)
 
@@ -213,15 +269,23 @@ def test_a_fact_stated_by_two_parts_is_refused(tree):
 def test_a_part_of_the_wrong_side_is_refused(tree):
     """A device part states device facts and a kernel part its call's: a device fact in a kernel part is refused (a call
     fact in a device part is no fact of the device table)."""
-    _write(_decode(tree, "parts", "device_fact.json"), {"name": "device_fact", "facts": {"cc": {"value": 900, "declared_by": "a test"}}})
-    _write(_decode(tree, "descriptors", "hopper_decode_d1.json"), {"name": "hopper_decode_d1", "gpus": "H100",
-                                                                   "compose": ["device/hopper_sm90a", "call", "depth1", "device_fact"]})
+    _write(
+        _decode(tree, "parts", "device_fact.json"),
+        {"name": "device_fact", "facts": {"cc": {"value": 900, "declared_by": "a test"}}},
+    )
+    _write(
+        _decode(tree, "descriptors", "hopper_decode_d1.json"),
+        {"name": "hopper_decode_d1", "gpus": "H100", "compose": ["device/hopper_sm90a", "call", "depth1", "device_fact"]},
+    )
     with pytest.raises(registry.RegistryError, match="cc is a fact of the device, which a kernel part does not state"):
         registry.contexts("decode", tree)
 
 
 def test_a_descriptor_leaving_a_fact_out_is_refused(tree):
-    _write(_decode(tree, "descriptors", "hopper_decode_d1.json"), {"name": "hopper_decode_d1", "gpus": "H100", "compose": ["device/hopper_sm90a", "call"]})
+    _write(
+        _decode(tree, "descriptors", "hopper_decode_d1.json"),
+        {"name": "hopper_decode_d1", "gpus": "H100", "compose": ["device/hopper_sm90a", "call"]},
+    )
     with pytest.raises(registry.RegistryError, match="states no value for"):
         registry.contexts("decode", tree)
 
@@ -252,7 +316,10 @@ def test_a_malformed_device_part_is_refused(tree, edit, match):
     (lambda s: s["facts"][0].update(members=["a"]), "set<enum> fact names"),
 ])
 def test_a_malformed_schema_is_refused(tree, edit, match):
-    for path, read in ((tree / "schema.json", lambda: registry.schema(tree)), (_decode(tree, "schema.json"), lambda: registry.kernel_schema("decode", tree))):
+    for path, read in (
+        (tree / "schema.json", lambda: registry.schema(tree)),
+        (_decode(tree, "schema.json"), lambda: registry.kernel_schema("decode", tree)),
+    ):
         data = json.loads(path.read_text())
         edit(data)
         _write(path, data)
@@ -307,8 +374,15 @@ def test_a_candidate_file_is_refused_until_it_is_renamed_to_a_part(tree):
     and in `contexts`), and accepts the same file renamed."""
     admitted = tree
     hopper = json.loads((admitted / "parts" / "device" / "hopper_sm90a.json").read_text())
-    candidate = {**hopper, "name": "device/cc900_x", "arch": "sm_100a", "family": "blackwell", "model": {"cc": 1000, "name": "X"}, "unestablished": [],
-                 "facts": {**hopper["facts"], "cc": {"value": 1000, "measured_by": "a record"}}}
+    candidate = {
+        **hopper,
+        "name": "device/cc900_x",
+        "arch": "sm_100a",
+        "family": "blackwell",
+        "model": {"cc": 1000, "name": "X"},
+        "unestablished": [],
+        "facts": {**hopper["facts"], "cc": {"value": 1000, "measured_by": "a record"}},
+    }
     _write(admitted / "parts" / "device" / "cc900_x.candidate.json", candidate)
     for call in (registry.check, lambda root: registry.contexts("decode", root)):
         with pytest.raises(registry.RegistryError, match=r"CANDIDATE part.*renames it to device/cc900_x\.json"):
@@ -320,7 +394,10 @@ def test_a_candidate_file_is_refused_until_it_is_renamed_to_a_part(tree):
 
 
 def test_a_descriptor_composing_a_candidate_is_refused(tree):
-    _write(tree / "parts" / "device" / "cc900_x.candidate.json", {"name": "device/cc900_x", "facts": {"cc": {"value": 900, "measured_by": "a record"}}})
+    _write(
+        tree / "parts" / "device" / "cc900_x.candidate.json",
+        {"name": "device/cc900_x", "facts": {"cc": {"value": 900, "measured_by": "a record"}}},
+    )
     _write(_decode(tree, "descriptors", "hopper_decode_d1.json"), {"name": "hopper_decode_d1", "gpus": "H100",
                                                                    "compose": ["device/cc900_x.candidate", "call"]})
     with pytest.raises(registry.RegistryError, match="CANDIDATE part"):
@@ -342,15 +419,23 @@ def test_the_prefill_holds_its_built_value_width_and_owes_the_rest_to_the_carry(
     assert all(kernels == ("carry",) and c.kernel == "prefill" for c, kernels in owed)
     assert {c.facts["d_v"] for c, _ in owed} == {(2, 63), (65, 128)}
     assert all(c.facts["stateful"] == (0, 1) and c.facts["tokens"][0] == 1 for c, _ in owed)
-    assert not any(name.startswith(("read_listed_", "write_listed_", "read_density_", "write_density_")) for c, _ in owed for name in c.facts)
+    assert not any(
+        name.startswith(("read_listed_", "write_listed_", "read_density_", "write_density_"))
+        for c, _ in owed
+        for name in c.facts
+    )
     assert registry.owed("decode") == [] and not registry.descriptors(kernel="prefill", folder=registry.DEV)
     assert not any(name.startswith("hopper_prefill") for name in registry.descriptors(kernel="decode"))
 
 
 def test_the_owed_contexts_are_in_the_contract_header_beside_the_kernel_they_wait_on():
-    text = registry.contract_header("prefill", registry.contexts("prefill"), registry.owed("prefill"), registry.facts("prefill"))
+    text = registry.contract_header(
+        "prefill", registry.contexts("prefill"), registry.owed("prefill"), registry.facts("prefill")
+    )
     assert text.count("out.push_back({\"hopper_prefill_d") == 4 and text.count("{\"carry\"}}") == 8
-    assert "f.assign(\"tokens\", Interval{1, 2147483647});" in text and "OwedContext<Facts>" in text and "struct Kernel {" in text
+    assert (
+        'f.assign("tokens", Interval{1, 2147483647});' in text and "OwedContext<Facts>" in text and "struct Kernel {" in text
+    )
     assert "kContractNarrowed = false" in text
 
 
@@ -360,7 +445,10 @@ def test_an_owed_descriptor_reachable_from_the_full_contract_is_refused(tree):
     _write(_decode(tree, "descriptors", "owed", "hopper_decode_d1_again.json"),
            {"name": "hopper_decode_d1_again", "owed": ["decode"], "gpus": "H100",
             "compose": ["device/hopper_sm90a", "call", "depth1"]})
-    with pytest.raises(registry.RegistryError, match=r"owed descriptor hopper_decode_d1_again: .*reachable from the full contract's 'hopper_decode_d1"):
+    with pytest.raises(
+        registry.RegistryError,
+        match=r"owed descriptor hopper_decode_d1_again: .*reachable from the full contract's 'hopper_decode_d1",
+    ):
         registry.check(tree)
     with pytest.raises(registry.RegistryError, match="reachable from the full contract"):
         registry.owed("decode", tree)

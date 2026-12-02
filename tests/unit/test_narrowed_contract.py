@@ -1,8 +1,10 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A DEVELOPMENT BUILD'S NARROWED CONTRACT (`hardware/kernels/<kernel>/descriptors/dev/`, `--//:contract`, docs/guides/building.md#narrowed): a narrowed contract is a descriptor of its
-own, marked narrowed and inside the full contract; the arm generator built under it compiles exactly the arms it reaches (fewer than the full
-contract's thirty-two); the run time built under it refuses a call outside it, naming it; the full contract is the default. No GPU."""
+"""A DEVELOPMENT BUILD'S NARROWED CONTRACT (`hardware/kernels/<kernel>/descriptors/dev/`, `--//:contract`,
+docs/guides/building.md#narrowed): a narrowed contract is a descriptor of its own, marked narrowed and inside the full
+contract; the arm generator built under it compiles exactly the arms it reaches (fewer than the full contract's thirty-two);
+the run time built under it refuses a call outside it, naming it; the full contract is the default. No GPU."""
+
 from __future__ import annotations
 
 import json
@@ -24,13 +26,19 @@ PLAN = ROOT / "csrc" / "fsla" / "decode_plan_narrowed"
 FULL_PLAN = ROOT / "csrc" / "fsla" / "decode_plan"
 TOOL = ROOT / "csrc" / "fsla" / "plan_tool_narrowed" / "plan_tool"
 HOPPER = ",".join(f"{k}={v}" for k, v in registry.device_point().items())
-#: the call's facts beside `d_v` and `levels`: a decode step over one batch-head, and the widths and level order of a depth-2 call
+#: the call's facts beside `d_v` and `levels`: a decode step over one batch-head, and the widths and level order of a depth-2
+#: call
 REST = ("batch_heads=1,group=1,l2_fetch_grain=64,width_bits_1=4,width_bits_2=5,width_bits_3=0,width_bits_4=0,"
         "stored_level_1=1,stored_level_2=2,stored_level_3=0,stored_level_4=0")
 
 
 def _plan(call: str):
-    return subprocess.run([str(TOOL), "--kernel", KERNEL, "--device", HOPPER, "--call", f"{call},{REST}"], capture_output=True, text=True, timeout=60)
+    return subprocess.run(
+        [str(TOOL), "--kernel", KERNEL, "--device", HOPPER, "--call", f"{call},{REST}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
 
 
 @pytest.fixture()
@@ -45,7 +53,9 @@ def test_the_narrowed_contract_is_a_declared_descriptor_inside_the_full_one():
     full, narrowed = registry.contexts(KERNEL), registry.contexts(KERNEL, contract=NARROWED)
     assert len(narrowed) == 4 < len(full) == 16
     assert {c.descriptor for c in narrowed} == {NARROWED}
-    assert {c.descriptor for c in full} == {f"hopper_decode_d{depth}" for depth in (1, 2, 3, 4)}, "a narrowed contract is never part of the full one"
+    assert {c.descriptor for c in full} == {f"hopper_decode_d{depth}" for depth in (1, 2, 3, 4)}, (
+        "a narrowed contract is never part of the full one"
+    )
 
 
 def test_a_name_no_narrowed_contract_declares_is_refused_and_the_full_contract_is_the_default():
@@ -76,9 +86,13 @@ def test_the_contexts_file_and_the_header_name_the_contract_and_the_kernel():
     text = registry.contexts_text(KERNEL, registry.contexts(KERNEL, contract=NARROWED), NARROWED)
     assert text.splitlines()[:2] == [f"# contract: {NARROWED}", f"# kernel: {KERNEL}"]
     facts = registry.facts(KERNEL)
-    header = registry.contract_header(KERNEL, registry.contexts(KERNEL, contract=NARROWED), registry.owed(KERNEL), facts, NARROWED)
+    header = registry.contract_header(
+        KERNEL, registry.contexts(KERNEL, contract=NARROWED), registry.owed(KERNEL), facts, NARROWED
+    )
     assert f'kContractName = "{NARROWED}"' in header and "kContractNarrowed = true" in header
-    assert "kContractNarrowed = false" in registry.contract_header(KERNEL, registry.contexts(KERNEL), registry.owed(KERNEL), facts)
+    assert "kContractNarrowed = false" in registry.contract_header(
+        KERNEL, registry.contexts(KERNEL), registry.owed(KERNEL), facts
+    )
 
 
 def test_a_narrowed_contract_narrows_the_kernel_that_declares_it_and_no_other():

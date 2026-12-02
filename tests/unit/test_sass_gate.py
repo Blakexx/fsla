@@ -1,10 +1,10 @@
-"""The SASS gate on compiled probes, through the command the library's gate actions run (warpline's `check`: its manifest and its
-comparison) with the declarations fsla writes (`bazel/gate_declarations.py`): a clean kernel, one whose
-runtime-indexed local array must go to local memory, one whose division calls its slow path (a call that is not one), and two
-whose MMA loops convert on the conversion unit or read global memory (§29's step lints) beside one that converts on the FMA pipe
-and stages by `cp.async` -- the gate's refusals are what it reads, proven on a cubin that has them. The step lints are the
-checker's rules (`mma.sync` read as steps of kind `sync`), and their cases on the lines are the checker's tests. What is fsla's
-is the declarations: the ones beside the kernels (the checker's form, `kernel` regex, `rule`, `allow`, `reason`), each arm and each
+"""The SASS gate on compiled probes, through the command the library's gate actions run (warpline's `check`: its manifest and
+its comparison) with the declarations fsla writes (`bazel/gate_declarations.py`): a clean kernel, one whose runtime-indexed
+local array must go to local memory, one whose division calls its slow path (a call that is not one), and two whose MMA loops
+convert on the conversion unit or read global memory (§29's step lints) beside one that converts on the FMA pipe and stages by
+`cp.async` -- the gate's refusals are what it reads, proven on a cubin that has them. The step lints are the checker's rules
+(`mma.sync` read as steps of kind `sync`), and their cases on the lines are the checker's tests. What is fsla's is the
+declarations: the ones beside the kernels (the checker's form, `kernel` regex, `rule`, `allow`, `reason`), each arm and each
 source kernel as a presence, the notes, strict; the probes' are stated here.
 
 See docs/guides/ptxas-signatures.md, §29; docs/guides/ptxas-signatures.md.
@@ -51,7 +51,9 @@ def written(cubin, *stated, arms=(), source=()):
     #: the image's architecture, as `cuobjdump -xelf` names the cubin it writes (`<object>.<n>.sm_90a.cubin`)
     arch = re.search(r"sm_\d+a?", cubin.name).group()
     files = [{"declarations": [], "arms": [{"arch": arch, "family": f, "arm": i, "kernel": k} for f, i, k in arms]}]
-    return gate_declarations.declarations({"architectures": {arch: list(stated)}}, files, RULES, not source, list(source))[arch]
+    return gate_declarations.declarations({"architectures": {arch: list(stated)}}, files, RULES, not source, list(source))[
+        arch
+    ]
 
 
 def check(cubin, tmp_path, doc, notices=""):
@@ -79,7 +81,10 @@ def counts(manifest, name):
 
 def refused(text):
     """The (kernel, rule) of every refusal head line the comparison printed."""
-    return {(m.group(1).split("(")[0], m.group(2)) for m in re.finditer(r"^(\S[^\n]*?): ([a-z_]+): \d+ found, \d+ declared", text, re.M)}
+    return {
+        (m.group(1).split("(")[0], m.group(2))
+        for m in re.finditer(r"^(\S[^\n]*?): ([a-z_]+): \d+ found, \d+ declared", text, re.M)
+    }
 
 
 def test_the_gate_passes_the_clean_kernel_and_refuses_local_memory(cubin, tmp_path):
@@ -94,11 +99,13 @@ def test_the_gate_passes_the_clean_kernel_and_refuses_local_memory(cubin, tmp_pa
 
 
 def test_the_step_lints_refuse_the_conversion_unit_and_global_memory_in_an_mma_loop(cubin, tmp_path):
-    """§29: F2I inside an MMA loop and a global load inside one are refused; the FMA-pipe conversion over shared memory is clean of
-    both."""
+    """§29: F2I inside an MMA loop and a global load inside one are refused; the FMA-pipe conversion over shared memory is
+    clean of both."""
     code, text, manifest = check(cubin, tmp_path, written(cubin))
     found = refused(text)
-    assert counts(manifest, "step_xu_probe")["step_conversion"] > 0 and {r for k, r in found if k == "step_xu_probe"} == {"step_conversion"}
+    assert counts(manifest, "step_xu_probe")["step_conversion"] > 0 and {r for k, r in found if k == "step_xu_probe"} == {
+        "step_conversion"
+    }
     #: the probe's global load is read by the trip that issued it, which `load_in_trip` (applied with every rule) refuses too
     assert counts(manifest, "step_global_probe")["step_global"] > 0
     assert {r for k, r in found if k == "step_global_probe"} == {"step_global", "load_in_trip", "load_behind_load"}
@@ -107,15 +114,21 @@ def test_the_step_lints_refuse_the_conversion_unit_and_global_memory_in_an_mma_l
 
 
 def test_a_slow_path_call_is_not_refused(cubin, tmp_path):
-    """The division's slow path is a `CALL` the listing holds and the checker does not count: it is no convergence subroutine."""
+    """The division's slow path is a `CALL` the listing holds and the checker does not count: it is no convergence
+    subroutine."""
     _, text, manifest = check(cubin, tmp_path, written(cubin))
-    assert "slowpath" in checked.inline_listing(cubin), "the probe's division has no slow-path call: it no longer has the shape it tests"
-    assert counts(manifest, "divide_probe")["convergence_call"] == 0 and ("divide_probe", "convergence_call") not in refused(text)
+    assert "slowpath" in checked.inline_listing(cubin), (
+        "the probe's division has no slow-path call: it no longer has the shape it tests"
+    )
+    assert counts(manifest, "divide_probe")["convergence_call"] == 0 and ("divide_probe", "convergence_call") not in refused(
+        text
+    )
 
 
 def test_a_declaration_permits_the_step_signature_it_names(cubin, tmp_path):
     """A probe keeps a step signature on purpose where its declaration names it (docs/guides/ptxas-signatures.md): the
-    conversion probe is clean, the global-memory probe, undeclared, stays refused, and the permit, shown, is no strict refusal."""
+    conversion probe is clean, the global-memory probe, undeclared, stays refused, and the permit, shown, is no strict
+    refusal."""
     _, text, _ = check(cubin, tmp_path, written(cubin, declare("step_xu_probe", "step_conversion", checked.PERMIT)))
     found = refused(text)
     assert not any(k == "step_xu_probe" for k, _ in found) and ("step_global_probe", "step_global") in found
@@ -124,14 +137,22 @@ def test_a_declaration_permits_the_step_signature_it_names(cubin, tmp_path):
 
 def test_the_instructions_per_step_ceiling_is_the_checkers_density_bound(cubin, tmp_path):
     """A `step_density` declaration is the arm's ceiling: a kernel over it is refused, one under it is not."""
-    _, text, _ = check(cubin, tmp_path, written(cubin, declare("^step_clean_probe", "step_density", 1, "the arm's stated ceiling")))
-    assert "step_clean_probe(int *, const unsigned int *, int): step_density: 23 found, 1 declared (the arm's stated ceiling)" in text
-    _, text, _ = check(cubin, tmp_path, written(cubin, declare("^step_clean_probe", "step_density", 10**6, "the arm's stated ceiling")))
+    _, text, _ = check(
+        cubin, tmp_path, written(cubin, declare("^step_clean_probe", "step_density", 1, "the arm's stated ceiling"))
+    )
+    assert (
+        "step_clean_probe(int *, const unsigned int *, int): step_density: 23 found, 1 declared (the arm's stated ceiling)"
+        in text
+    )
+    _, text, _ = check(
+        cubin, tmp_path, written(cubin, declare("^step_clean_probe", "step_density", 10**6, "the arm's stated ceiling"))
+    )
     assert ("step_clean_probe", "step_density") not in refused(text)
 
 
 def test_the_figures_are_shown_where_no_bound_is_declared(cubin, tmp_path):
-    """The checker's bound rules are figures: a function's instructions (padding excluded) and the gap in a step, shown, not refused."""
+    """The checker's bound rules are figures: a function's instructions (padding excluded) and the gap in a step, shown, not
+    refused."""
     _, text, manifest = check(cubin, tmp_path, written(cubin))
     clean = counts(manifest, "step_clean_probe")
     assert clean["function_size"] > 0 and clean["step_gap"] > 0
@@ -139,13 +160,20 @@ def test_the_figures_are_shown_where_no_bound_is_declared(cubin, tmp_path):
 
 
 def test_a_declaration_the_sass_does_not_show_is_refused_and_so_is_an_arm_or_a_kernel_it_does_not_carry(cubin, tmp_path):
-    """The declarations say only what is so: an allowance no function it names has (strict), an arm whose exact pattern does not
-    name one function, and a source kernel no function carries (presences)."""
-    doc = written(cubin, declare("^clean_probe\\(", "step_conversion", 2), declare("^absent", "step_conversion", 1),
-                  declare("^clean_probe\\(", "stack_memory", 0, "tightened"), declare("^clean_probe\\(", "step_density", 9, "a bound"),
-                  arms=[("f", 0, "^clean_probe\\("), ("f", 1, "^no_probe\\("), ("f", 2, "_probe\\(")],
-                  source=[kernels.Kernel("clean_probe", "probe", kernels.SRC / "x.cu", 1, False),
-                          kernels.Kernel("ghost_kernel", "probe", kernels.SRC / "x.cu", 2, False)])
+    """The declarations say only what is so: an allowance no function it names has (strict), an arm whose exact pattern does
+    not name one function, and a source kernel no function carries (presences)."""
+    doc = written(
+        cubin,
+        declare("^clean_probe\\(", "step_conversion", 2),
+        declare("^absent", "step_conversion", 1),
+        declare("^clean_probe\\(", "stack_memory", 0, "tightened"),
+        declare("^clean_probe\\(", "step_density", 9, "a bound"),
+        arms=[("f", 0, "^clean_probe\\("), ("f", 1, "^no_probe\\("), ("f", 2, "_probe\\(")],
+        source=[
+            kernels.Kernel("clean_probe", "probe", kernels.SRC / "x.cu", 1, False),
+            kernels.Kernel("ghost_kernel", "probe", kernels.SRC / "x.cu", 2, False),
+        ],
+    )
     _, text, _ = check(cubin, tmp_path, doc)
     strict = [line for line in text.splitlines() if ": strict: " in line]
     present = [line for line in text.splitlines() if ": present: " in line]
@@ -159,8 +187,9 @@ def test_a_declaration_the_sass_does_not_show_is_refused_and_so_is_an_arm_or_a_k
 
 
 def test_the_declarations_file_holds_the_stated_then_the_arm_families_then_the_presences():
-    """The writer's order is the judgment's: the first declaration of a rule that names a kernel applies, so the stated come first;
-    an arm family's entries of another architecture are not this one's; the notes are the rules table's guidance and strict is on."""
+    """The writer's order is the judgment's: the first declaration of a rule that names a kernel applies, so the stated come
+    first; an arm family's entries of another architecture are not this one's; the notes are the rules table's guidance and
+    strict is on."""
     stated = {"architectures": {"sm_90a": [declare("^k\\(", "stack_memory", 8, "stated")]}}
     files = [{"declarations": [{"arch": "sm_90a", **declare("^k\\(", "stack_memory", 16, "the family's")},
                                {"arch": "sm_86", **declare("^k\\(", "stack_memory", 32, "another card's")}],
@@ -169,38 +198,62 @@ def test_the_declarations_file_holds_the_stated_then_the_arm_families_then_the_p
     source = [kernels.Kernel("k", "f", kernels.SRC / "f/k.cu", 7, True)]
     doc = gate_declarations.declarations(stated, files, RULES, False, source)["sm_90a"]
     assert [d.get("reason")[:6] for d in doc["declarations"][:2]] == ["stated", "the fa"]
-    assert doc["declarations"][2] == {"kernel": "^void k<3>\\(", "check": "present", "exactly": 1,
-                                      "reason": "arm f[3], which the build carries: its exact kernel pattern names one function"}
-    assert doc["declarations"][3]["check"] == "present" and doc["declarations"][3]["at_least"] == 1 and len(doc["declarations"]) == 4
+    assert doc["declarations"][2] == {
+        "kernel": "^void k<3>\\(",
+        "check": "present",
+        "exactly": 1,
+        "reason": "arm f[3], which the build carries: its exact kernel pattern names one function",
+    }
+    assert (
+        doc["declarations"][3]["check"] == "present"
+        and doc["declarations"][3]["at_least"] == 1
+        and len(doc["declarations"]) == 4
+    )
     assert doc["strict"] is True and doc["notes"] == {rule: e["guidance"] for rule, e in RULES["checker"].items()}
-    assert len(gate_declarations.declarations(stated, files, RULES, True, [])["sm_90a"]["declarations"]) == 3   # probes owe no kernel
+    assert (
+        len(gate_declarations.declarations(stated, files, RULES, True, [])["sm_90a"]["declarations"]) == 3
+    )  # probes owe no kernel
 
 
 def test_a_source_kernels_pattern_names_the_function_the_demangler_names():
-    """`source_pattern` names the functions `tools/kernels.py`'s `function_name` gives the kernel's name: namespaces, the return type
-    and template arguments around it, never a kernel whose name only holds it."""
+    """`source_pattern` names the functions `tools/kernels.py`'s `function_name` gives the kernel's name: namespaces, the
+    return type and template arguments around it, never a kernel whose name only holds it."""
     pattern = gate_declarations.source_pattern("step_kernel")
     for name in ("void fsla::decode::detail::step_kernel<fsla::arch::BuildTag<(int)900>, (int)32>(fsla::decode::DecodeParams)",
                  "fsla::step_kernel(long *)", "step_kernel"):
         assert re.search(pattern, name) and kernels.function_name(name) == "step_kernel", name
-    for name in ("void fsla::decode_step_kernel<1>(int)", "void fsla::other<fsla::step_kernel<1>>(int)", "void fsla::step_kernel_two(int)"):
+    for name in (
+        "void fsla::decode_step_kernel<1>(int)",
+        "void fsla::other<fsla::step_kernel<1>>(int)",
+        "void fsla::step_kernel_two(int)",
+    ):
         assert not re.search(pattern, name) and kernels.function_name(name) != "step_kernel", name
 
 
 def test_the_notices_of_a_functions_build_are_read_against_the_ledger_and_the_declarations(cubin, tmp_path):
-    """The units' ptxas reports are the gate's notices: a spill the toolkit warns of in a function is the rule `register_spill` at it,
-    refused as the library's gate refuses it and allowed by a declaration; the toolkit's per-function summaries are accepted by default."""
+    """The units' ptxas reports are the gate's notices: a spill the toolkit warns of in a function is the rule `register_spill`
+    at it, refused as the library's gate refuses it and allowed by a declaration; the toolkit's per-function summaries are
+    accepted by default."""
     summary = ("ptxas info    : Compiling entry function '_Z11clean_probePfPKf' for 'sm_90a'\n"
                "ptxas info    : Function properties for _Z11clean_probePfPKf\n"
                "    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\n"
                "ptxas info    : Used 8 registers, used 0 barriers\nptxas info    : Compile time = 1.0 ms\n")
-    spill = "ptxas warning : Registers are spilled to local memory in function '_Z11clean_probePfPKf', 8 bytes spill stores, 8 bytes spill loads\n"
+    spill = (
+        "ptxas warning : Registers are spilled to local memory in function '_Z11clean_probePfPKf', "
+        "8 bytes spill stores, 8 bytes spill loads\n"
+    )
     _, text, _ = check(cubin, tmp_path, written(cubin), summary)
     assert not any(k == "clean_probe" for k, _ in refused(text)) and "4 notice(s)" in text
     _, text, _ = check(cubin, tmp_path, written(cubin), summary + spill)
     assert {r for k, r in refused(text) if k == "clean_probe"} == {"register_spill"}
-    _, text, _ = check(cubin, tmp_path, written(cubin, declare("^clean_probe\\(", "register_spill", 1, "a probe that spills on purpose")),
-                       summary + spill)
+    _, text, _ = check(
+        cubin,
+        tmp_path,
+        written(cubin, declare("^clean_probe\\(", "register_spill", 1, "a probe that spills on purpose")),
+        summary + spill,
+    )
     assert not any(k == "clean_probe" for k, _ in refused(text))
-    _, text, _ = check(cubin, tmp_path, written(cubin, declare("^clean_probe\\(", "register_spill", 0, "tightened")), summary + spill)
+    _, text, _ = check(
+        cubin, tmp_path, written(cubin, declare("^clean_probe\\(", "register_spill", 0, "tightened")), summary + spill
+    )
     assert {r for k, r in refused(text) if k == "clean_probe"} == {"register_spill"}

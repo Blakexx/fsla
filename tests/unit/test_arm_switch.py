@@ -36,9 +36,10 @@ def _run(variant):
     import torch
 
     out = PROBES / f"arm_switch_probe_{variant}"
-    #: c10's library, which the probe's `TORCH_CHECK` resolves into, and the CUDA runtime that library links (`libcudart.so.13`, the
-    #: `nvidia-cuda-runtime` wheel's, merged beside torch in the pinned environment): the probe runs from a copy of the tree, so the
-    #: runpath the graph linked it with does not reach them, and a machine with no system CUDA toolkit has no other path to them
+    #: c10's library, which the probe's `TORCH_CHECK` resolves into, and the CUDA runtime that library links
+    #: (`libcudart.so.13`, the `nvidia-cuda-runtime` wheel's, merged beside torch in the pinned environment): the probe runs
+    #: from a copy of the tree, so the runpath the graph linked it with does not reach them, and a machine with no system CUDA
+    #: toolkit has no other path to them
     site = pathlib.Path(torch.__file__).parent.parent
     env = {"LD_LIBRARY_PATH": f"{site / 'torch' / 'lib'}:{site / 'nvidia' / 'cu13' / 'lib'}"}
     run = subprocess.run([str(out)], capture_output=True, text=True, timeout=120, env=env)

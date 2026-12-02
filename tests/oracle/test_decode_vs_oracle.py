@@ -240,8 +240,8 @@ def test_sixty_four_chained_steps_are_the_oracles_chain():
 
 @pytest.mark.parametrize("name", ["alternating 1/16 at (256, 256)", "sparse both sides at (64, 64)", "four levels"])
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output(name):
-    """THE RULE HAS TEETH on the decode step (docs/guides/testing.md#tolerance-discipline rule 2): the kernel's own y and stored
-    state pass, and the median slot wiped, the smallest allowances and each clause exceeded by half fail, the state's
+    """THE RULE HAS TEETH on the decode step (docs/guides/testing.md#tolerance-discipline rule 2): the kernel's own y and
+    stored state pass, and the median slot wiped, the smallest allowances and each clause exceeded by half fail, the state's
     through the same derived allowance the step's gate holds it to."""
     widths, write_live, read_live = CELLS[name]
     topology, routes, values, state = _cell(widths, write_live, read_live)

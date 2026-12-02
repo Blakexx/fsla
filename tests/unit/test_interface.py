@@ -83,7 +83,8 @@ def _tiny_routing(requires_grad: bool, device: str = "cpu"):
 def test_a_grad_bearing_prefill_is_refused_loudly():
     """The prefill has no reverse pass until the native backward is rebuilt, so a call that carries a gradient
     must RAISE, by name, before any launch -- never sever the graph silently (the layer-dispatch autograd gap).
-    The same bundle without a gradient is refused by the envelope's device clause, the CPU operands' (the descriptor's device clause)."""
+    The same bundle without a gradient is refused by the envelope's device clause, the CPU operands' (the descriptor's device
+    clause)."""
     v, routes, masks, density = _tiny_routing(requires_grad=True)
     values = v
     assert requires_backward(values, *routes.tensors()) is True

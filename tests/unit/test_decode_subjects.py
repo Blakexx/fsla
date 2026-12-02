@@ -77,9 +77,12 @@ def fixture(monkeypatch):
         states.append(State())
         return states[-1]
 
-    layer = SimpleNamespace(routing="routing", _weights=bound(FSLA._weights, lambda *a: "weights").__get__(object()),
-                            new_state=bound(FSLA.new_state.__get__(object()), new_state),
-                            _decode=bound(FSLA._decode.__get__(object()), lambda x, state: calls["layer"].append(state) or "y"))
+    layer = SimpleNamespace(
+        routing="routing",
+        _weights=bound(FSLA._weights, lambda *a: "weights").__get__(object()),
+        new_state=bound(FSLA.new_state.__get__(object()), new_state),
+        _decode=bound(FSLA._decode.__get__(object()), lambda x, state: calls["layer"].append(state) or "y"),
+    )
     fx = {"cell": SimpleNamespace(B=B, tokens=TOKENS), "layer": layer,
           "x": torch.zeros(B, TOKENS + 1, 8), "v": torch.zeros(B, TOKENS + 1, WRITE_HEADS, D_V)}
     return fx, calls, states

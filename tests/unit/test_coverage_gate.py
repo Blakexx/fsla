@@ -31,7 +31,7 @@ def test_a_test_node_that_is_gone_does_not_resolve():
 
 
 def test_a_floor_pointer_is_a_kernel_floor_test():
-    assert coverage.floor_test_exists("//measure/floors:wiring_floor")          # the gate's own test (measure/floors/BUILD.bazel)
+    assert coverage.floor_test_exists("//measure/floors:wiring_floor")  # the gate's own test (measure/floors/BUILD.bazel)
     assert not coverage.floor_test_exists("//measure/floors:renamed_floor")
     assert not coverage.floor_test_exists("//measure/floors:wiring_bound")
     assert not coverage.floor_test_exists("//tests:wiring_floor")            # a floor gate outside the gates' package
@@ -66,7 +66,9 @@ def test_a_kernels_stamps_are_its_place_in_the_stamped_variants_clock_gate(monke
     #: a stamped kernel the clock gate does not list is refused, so is a listed kernel the declaration does not point at
     monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel",))
     assert any("`carry_plan_kernel`'s stamps point at the stamped variant" in f for f in coverage.findings())
-    monkeypatch.setattr(coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel", "sm_clock_kernel"))
+    monkeypatch.setattr(
+        coverage, "stamped_kernels", lambda path=coverage.CLOCK_GATE: ("decode_step_kernel", "sm_clock_kernel")
+    )
     assert any("`sm_clock_kernel` is a stamped kernel of the clock gate" in f for f in coverage.findings())
 
 

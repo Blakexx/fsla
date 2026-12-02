@@ -7,17 +7,18 @@ executors its timing entries name (`timed`, `read_clock`; `measure/BUILD.bazel`)
 the routing and gain its layer is built with) or a central decode cell (one step's routing at a stated density, its
 values and the state it steps from) and returns a builder for every arm this checkout runs on it, or
 refuses the cell by raising, always by a FACT of the cell or the binary and never by the cell's name:
-- any cell, when the binary is an iteration build (its build record's `iteration` mark: a narrowed `--//:contract`, or architectures
-  other than the built set), or lacks an arm its tree declares (`arms.bzl`, as the graph generated its table): a narrowed binary
-  carries a subset of the tree, and its own generated table is that subset, so the record is what refuses it;
+- any cell, when the binary is an iteration build (its build record's `iteration` mark: a narrowed `--//:contract`, or
+architectures
+  other than the built set), or lacks an arm its tree declares (`arms.bzl`, as the graph generated its table): a narrowed
+  binary carries a subset of the tree, and its own generated table is that subset, so the record is what refuses it;
 - a cell of another kind.
 `timed`, the timing entries' executor, calls it on the cell an entry names, and builds the arm its `params` name.
 An arm is a subject that applies to the cell (`measure.subjects.applicable`, the cell's own facts) and whose kernel this
-binary carries at the cell's shape (the carry arm the prefill launch function selects for the cell's call for `prefill`, the decode arm for
-`decode_step`): its name is the subject's. Only the arm asked for is built.
-Building one proves, before anything is timed, from a fact the device produces, that this binary carries the subject's
-family (its stamp entry; a path or a hash cannot catch a stale binary), and refuses the arm by name when it does not.
-That `fsla` and the extension loaded from inside the entry's bundle is the session's check (the bundle's `binds`).
+binary carries at the cell's shape (the carry arm the prefill launch function selects for the cell's call for `prefill`, the
+decode arm for `decode_step`): its name is the subject's. Only the arm asked for is built. Building one proves, before anything
+is timed, from a fact the device produces, that this binary carries the subject's family (its stamp entry; a path or a hash
+cannot catch a stale binary), and refuses the arm by name when it does not. That `fsla` and the extension loaded from inside
+the entry's bundle is the session's check (the bundle's `binds`).
 
 A built arm is a `fsla_devtools.timing.Timed`: its call times one launch between two CUDA events (the canonical
 instrument, `cuda_events`) and returns milliseconds; its reset is the launch's (a carried state restored, a decode
@@ -115,16 +116,22 @@ def _refuse_an_iteration_binary(stamped: bool, decode_eight_warps: bool) -> None
     (a record from before the switch has no such field, and was none)."""
     record = _build_config()
     if not record:
-        raise RuntimeError("this binary carries no build record (fsla_cu13/_build_config.py), so it cannot state that it was built "
-                           "under the full contract; build the library (`bazel run //:library`)")
+        raise RuntimeError(
+            "this binary carries no build record (fsla_cu13/_build_config.py), so it cannot state that it was built "
+            "under the full contract; build the library (`bazel run //:library`)"
+        )
     if record.get("iteration", True):
-        raise RuntimeError("this binary is an iteration build (its build record's `iteration` is set: a narrowed --//:contract or "
-                           "other architectures than the built set), a subset of the tree; measure a build under the full contract "
-                           "(`bazel run //:library`, no --//:contract)")
+        raise RuntimeError(
+            "this binary is an iteration build (its build record's `iteration` is set: a narrowed --//:contract or "
+            "other architectures than the built set), a subset of the tree; measure a build under the full contract "
+            "(`bazel run //:library`, no --//:contract)"
+        )
     if record.get("stamped", True) != stamped:
-        raise RuntimeError(f"this binary is {'the stamped variant' if record.get('stamped', True) else 'the shipped build'} (its build "
-                           f"record's `stamped`), and {'a stamped run' if stamped else 'a timing entry'} times "
-                           f"{'the stamped variant (`--//:stamped`)' if stamped else 'the shipped build (no --//:stamped)'}")
+        raise RuntimeError(
+            f"this binary is {'the stamped variant' if record.get('stamped', True) else 'the shipped build'} (its build "
+            f"record's `stamped`), and {'a stamped run' if stamped else 'a timing entry'} times "
+            f"{'the stamped variant (`--//:stamped`)' if stamped else 'the shipped build (no --//:stamped)'}"
+        )
     built = record.get("decode_eight_warps", False)
     if built != decode_eight_warps:
         wanted = "it" if decode_eight_warps else "the shipped warps"
@@ -134,7 +141,8 @@ def _refuse_an_iteration_binary(stamped: bool, decode_eight_warps: bool) -> None
 
 
 def _carried(family: str) -> tuple:
-    """The arms THIS BINARY carries for `family`, as its own op reports them (`fsla_<family>_arms`, the op the build's arm gate asks)."""
+    """The arms THIS BINARY carries for `family`, as its own op reports them (`fsla_<family>_arms`, the op the build's arm gate
+    asks)."""
     from fsla.ops._ext import extension
 
     return tuple(tuple(int(x) for x in row) for row in getattr(extension(), f"fsla_{family}_arms")())

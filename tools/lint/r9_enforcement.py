@@ -15,8 +15,8 @@ generator.
 
 THE MARKER THIS LINT DEFINES (none exists in the tree yet): a comment `// R9-CASES: <case-set name>` on the line
 immediately above the `switch`/first `if` of a structure branch, naming the
-generated set of admissible cases it covers (e.g. a term-kind enumeration a generator emits). A structure branch with a trapping
-default AND this marker is COMPLIANT; either one missing is a finding.
+generated set of admissible cases it covers (e.g. a term-kind enumeration a generator emits). A structure branch with a
+trapping default AND this marker is COMPLIANT; either one missing is a finding.
 
 WHAT COUNTS AS A "STRUCTURE BRANCH" HERE (heuristic; two shapes):
   (a) `switch (x) { case A: ...; case B: ...; default: ...; }` in a
@@ -29,8 +29,8 @@ untaken arms never exist in the binary -- so it is already exactly the
 "branch on structure the declaration fixes" R9 asks for, with nothing left for
 a trap to guard (CUTE_NO_UNROLL-style metaprogramming, not a dispatch).
 
-MEASURED ON THIS TREE (2026-11-28): every `else if` chain under csrc/fsla/ is `if constexpr` (excluded) and no `switch` on a runtime
-value stands in a device function, so the baseline is empty.
+MEASURED ON THIS TREE (2026-11-28): every `else if` chain under csrc/fsla/ is `if constexpr` (excluded) and no `switch` on a
+runtime value stands in a device function, so the baseline is empty.
 """
 from __future__ import annotations
 

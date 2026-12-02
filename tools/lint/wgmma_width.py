@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""THE TENSOR STEP'S WIDTH LINT (gating, docs/specs/kernels/carry-execution-tile.md): no library kernel issues a `wgmma.mma_async` step wider than 64
-columns. A GROUP is a layout and its steps are shaped to it, narrow up to 64 columns and never wider: a layout wider than a
-step is several 64-column steps (warpline's H100 card: a 64-column step already runs the tensor pipe at its rate, `tensor`
-m64n64k16 bf16.f32 at four warp instructions in 32 cycles and the `wgmma.step` cost 32 cycles alone, so past 64 a wider step
-buys no tensor time; the card states no wider step's cost). Hopper's form: a step of another instruction family is not read (docs/specs/kernels/carry-execution-tile.md).
+"""THE TENSOR STEP'S WIDTH LINT (gating, docs/specs/kernels/carry-execution-tile.md): no library kernel issues a
+`wgmma.mma_async` step wider than 64 columns. A GROUP is a layout and its steps are shaped to it, narrow up to 64 columns and
+never wider: a layout wider than a step is several 64-column steps (warpline's H100 card: a 64-column step already runs the
+tensor pipe at its rate, `tensor` m64n64k16 bf16.f32 at four warp instructions in 32 cycles and the `wgmma.step` cost 32 cycles
+alone, so past 64 a wider step buys no tensor time; the card states no wider step's cost). Hopper's form: a step of another
+instruction family is not read (docs/specs/kernels/carry-execution-tile.md).
 
-Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored) and fails on a `wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64.
-Comments are text and pass. The mnemonic is read as written in the source: a shape spelled by a template argument or built from
-string pieces is not seen (the rule `docs/rules/kernels/mma.md` is reviewed for it).
+Reads every device and host source of `csrc/fsla` (the library's own; `csrc/third_party` is vendored) and fails on a
+`wgmma.mma_async` mnemonic of shape `m<M>n<N>k<K>` with N over 64. Comments are text and pass. The mnemonic is read as written
+in the source: a shape spelled by a template argument or built from string pieces is not seen (the rule
+`docs/rules/kernels/mma.md` is reviewed for it).
 
-`--test-fixtures` (the graph's `//tools/lint:wgmma_width_fixtures`): the wide fixture must fire on each of its wide steps and the
-narrow fixture on none.
+`--test-fixtures` (the graph's `//tools/lint:wgmma_width_fixtures`): the wide fixture must fire on each of its wide steps and
+the narrow fixture on none.
 """
 from __future__ import annotations
 
@@ -43,9 +45,12 @@ def findings(path: Path, text: str) -> list[str]:
         columns = int(m.group(2))
         if columns > MAX_COLUMNS:
             line = code.count("\n", 0, m.start()) + 1
-            out.append(f"{path}:{line}: `{m.group(0)}` is a step of {columns} columns; a library kernel's step is at most "
-                       f"{MAX_COLUMNS} (docs/specs/kernels/carry-execution-tile.md): lay the group out as {columns // MAX_COLUMNS} steps of {MAX_COLUMNS} columns "
-                       "on one A operand")
+            out.append(
+                f"{path}:{line}: `{m.group(0)}` is a step of {columns} columns; a library kernel's step is at most "
+                f"{MAX_COLUMNS} (docs/specs/kernels/carry-execution-tile.md): lay the group out as {columns // MAX_COLUMNS} "
+                f"steps of {MAX_COLUMNS} columns "
+                "on one A operand"
+            )
     return out
 
 

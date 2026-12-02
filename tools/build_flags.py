@@ -7,9 +7,9 @@ from a compile with a flag list of its own.
 
 **WHAT IS AND IS NOT HERE.** The CODEGEN-AFFECTING flags: optimization level,
 language standard, the `-gencode` targets, the preprocessor defines torch's
-`CUDAExtension` adds. Not here: `--threads` (the compile rule's: a unit's architecture count, bazel/cuda.bzl), link flags, the C++ host compiler's
-own flags, and include directories that only one of the two callers can know (torch's
-own header locations are resolved by `include_paths` at the call site).
+`CUDAExtension` adds. Not here: `--threads` (the compile rule's: a unit's architecture count, bazel/cuda.bzl), link flags, the
+C++ host compiler's own flags, and include directories that only one of the two callers can know (torch's own header locations
+are resolved by `include_paths` at the call site).
 
 `--ptxas-options=-v` is included and is MANDATORY: `tools/ratify.py`'s census parses exactly
 that report. It changes what the assembler PRINTS, not what it emits (as `--warn-on-spills` does).
@@ -66,23 +66,29 @@ def gencodes(archs) -> list[str]:
 
 def nvcc_flags(archs) -> list[str]:
     """The codegen flag list the compile of these sources passes."""
-    return ["-O3", "-std=c++20", "-lineinfo",
-            #: MANDATORY, not optional: `tools/ratify.py`'s census parses exactly this report.
-            "--ptxas-options=-v",
-            #: WARN WHERE A FUNCTION SPILLS REGISTERS: ptxas prints a notice naming the function and its bytes, which the gate reads
-            #: against the ledger (`register_spill`) like every notice of the build; it changes what the assembler PRINTS only
-            "--ptxas-options=--warn-on-spills",
-            #: COMPRESS EVERY IMAGE IN THE FATBIN, not just the PTX and debug ones
-            #: `fatbinary --compress` covers by default. Without it the packer applies
-            #: a SIZE HEURISTIC and leaves small cubins stored raw, which makes the
-            #: shipped artifact a function of the SHARD PARTITION: at 32 arms per
-            #: shard twelve of sixteen consumer cubins fall under the threshold
-            #: (measured: every stored-raw cubin <= 9,076,960 B, every compressed one
-            #: >= 10,075,232 B) and the `.so` is 141,919,496 B, against 73,743,608 B
-            #: for the same 256 arms in four shards. With this flag it is
-            #: 61,322,504 B at either partition, so shipped size stops being a
-            #: function of the shard count. Codegen is untouched (716 SASS bodies,
-            #: 0 differing) and the cost is +3.7 ms of decompression at the first
-            #: launch of a process, measured.
-            #: docs/guides/building.md#fatbin-compression
-            "-Xfatbin", "-compress-all"] + gencodes(archs)
+    return [
+        "-O3",
+        "-std=c++20",
+        "-lineinfo",
+        #: MANDATORY, not optional: `tools/ratify.py`'s census parses exactly this report.
+        "--ptxas-options=-v",
+        #: WARN WHERE A FUNCTION SPILLS REGISTERS: ptxas prints a notice naming the function and its bytes, which the gate
+        #: reads against the ledger (`register_spill`) like every notice of the build; it changes what the assembler PRINTS
+        #: only
+        "--ptxas-options=--warn-on-spills",
+        #: COMPRESS EVERY IMAGE IN THE FATBIN, not just the PTX and debug ones
+        #: `fatbinary --compress` covers by default. Without it the packer applies
+        #: a SIZE HEURISTIC and leaves small cubins stored raw, which makes the
+        #: shipped artifact a function of the SHARD PARTITION: at 32 arms per
+        #: shard twelve of sixteen consumer cubins fall under the threshold
+        #: (measured: every stored-raw cubin <= 9,076,960 B, every compressed one
+        #: >= 10,075,232 B) and the `.so` is 141,919,496 B, against 73,743,608 B
+        #: for the same 256 arms in four shards. With this flag it is
+        #: 61,322,504 B at either partition, so shipped size stops being a
+        #: function of the shard count. Codegen is untouched (716 SASS bodies,
+        #: 0 differing) and the cost is +3.7 ms of decompression at the first
+        #: launch of a process, measured.
+        #: docs/guides/building.md#fatbin-compression
+        "-Xfatbin",
+        "-compress-all",
+    ] + gencodes(archs)

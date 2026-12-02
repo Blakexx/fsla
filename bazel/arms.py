@@ -25,8 +25,9 @@ class Table:
 
 
 def is_iteration(contract: str, archs: list[str], built: list[str]) -> bool:
-    """A build whose contract is a narrowed one (`--//:contract=<name>`) or whose architectures are not the built set is an ITERATION build:
-    never a wheel, and self-identifying (docs/guides/building.md#iteration). The arms it carries are those its contract reaches."""
+    """A build whose contract is a narrowed one (`--//:contract=<name>`) or whose architectures are not the built set is an
+    ITERATION build: never a wheel, and self-identifying (docs/guides/building.md#iteration). The arms it carries are those its
+    contract reaches."""
     return contract != "full" or {f"sm_{a}" for a in archs} != set(built)
 
 
@@ -73,8 +74,9 @@ print(json.dumps([list(row) for row in getattr(torch.ops.fsla, f"fsla_{sys.argv[
 def sweep_binary(python: str, so: Path, family: str, want: list[int], table: Table, cwd: Path,
                  env: dict | None = None) -> int:
     """R9's fourth layer, host side: the binary is asked what it carries (`python`, an interpreter with torch, loads it
-    by path in `cwd`; the family's own op, `fsla_<family>_arms`), and the answer must be exactly the rows the build selected -- the table, the selection header and
-    the binary are three statements of one set. The count swept; raises on any difference."""
+    by path in `cwd`; the family's own op, `fsla_<family>_arms`), and the answer must be exactly the rows the build selected --
+    the table, the selection header and the binary are three statements of one set. The count swept; raises on any
+    difference."""
     import subprocess
 
     proc = subprocess.run([python, "-c", _ARM_SWEEP_PROBE, str(so), family], capture_output=True, text=True, cwd=str(cwd),

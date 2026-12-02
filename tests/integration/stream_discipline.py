@@ -161,8 +161,8 @@ def assert_capture_rejoins(body: str) -> None:
     stream and nothing else -- an event recorded or waited on the WRONG stream is
     invisible to it. A path that records its readiness event OUTSIDE any capture is
     not capture-legal: the capture rejects it as a cross-capture dependency before
-    the body runs. So this is the contract for paths that CAN be captured, and `test_stream_discipline_fixture.py` proves the detector
-    itself works on this driver in both directions.
+    the body runs. So this is the contract for paths that CAN be captured, and `test_stream_discipline_fixture.py` proves the
+    detector itself works on this driver in both directions.
 
     `body` must print OK on success.
     """

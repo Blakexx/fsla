@@ -1,6 +1,7 @@
-"""The pinned CUDA toolkit (fsla-devtools' pins/cuda_toolkit_pin.json, FSLA_DEVTOOLS the module's root) is the graph's one: the graph's CUDA compile (bazel/cuda.bzl) takes nvcc,
-its headers and the runtime from it (`@cuda_tools`), so the compile reads only the pin's own unpacked tree, and its compiler is
-a declared toolchain. The nvcc and ptxas outside the graph's rules are the graph's own. No CUDA, no GPU."""
+"""The pinned CUDA toolkit (fsla-devtools' pins/cuda_toolkit_pin.json, FSLA_DEVTOOLS the module's root) is the graph's one: the
+graph's CUDA compile (bazel/cuda.bzl) takes nvcc, its headers and the runtime from it (`@cuda_tools`), so the compile reads
+only the pin's own unpacked tree, and its compiler is a declared toolchain. The nvcc and ptxas outside the graph's rules are
+the graph's own. No CUDA, no GPU."""
 from __future__ import annotations
 
 import json

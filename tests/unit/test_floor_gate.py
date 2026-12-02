@@ -64,10 +64,18 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     #: Starlark's `type` names a value's type as a string; a rule, called, declares a target (here: records its arguments)
     native = type("native", (), {"module_name": staticmethod(lambda: "fsla"),
                                  "package_name": staticmethod(lambda: "measure/floors")})
-    namespace = {"CELLS": facts(), "fail": fail, "json": type("json", (), {"encode": staticmethod(json.dumps)}),
-                 "write_file": lambda **kw: cells.append(kw), "attr": _Attr(), "native": native,
-                 "rule": lambda **kw: (lambda **call: runs.append(call)), "VENV": "@fsla_env//:venv",
-                 "warpline_floor_bound": lambda **kw: bounds.append(kw), "warpline_compare_test": lambda **kw: tests.append(kw)}
+    namespace = {
+        "CELLS": facts(),
+        "fail": fail,
+        "json": type("json", (), {"encode": staticmethod(json.dumps)}),
+        "write_file": lambda **kw: cells.append(kw),
+        "attr": _Attr(),
+        "native": native,
+        "rule": lambda **kw: (lambda **call: runs.append(call)),
+        "VENV": "@fsla_env//:venv",
+        "warpline_floor_bound": lambda **kw: bounds.append(kw),
+        "warpline_compare_test": lambda **kw: tests.append(kw),
+    }
     source = "\n".join(line for line in MACROS.read_text().splitlines() if not line.startswith("load("))
     exec(compile(source, str(MACROS), "exec"), namespace)  # noqa: S102 -- the tree's own macro file
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
@@ -281,7 +289,10 @@ def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_run
     namespace, bounds, tests, cells = evaluate()
     for name, (cell, row, kernel) in GATES.items():
         bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
-        assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
+        assert (
+            bound["work_function"] == f"{name}_work:work"
+            and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
+        )
         assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
         assert test["manifests"] == [f"{name}.stamped.run.manifest.json", f"{name}.profiled.run.manifest.json"]
         assert test["tags"] == ["manual"]

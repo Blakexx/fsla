@@ -34,8 +34,12 @@ def main() -> int:
     ap.add_argument("--archs", required=True)
     ap.add_argument("--table", action="append", default=[], metavar="FAMILY=PATH", help="a family's generated table")
     ap.add_argument("--contract", default="full", help="the build's contract: `full`, or the narrowed contract it names")
-    ap.add_argument("--stamped", required=True, choices=("True", "False"),
-                    help="the stamped variant (`--//:stamped`): the library kernels' launch edges compiled in, for measurement alone")
+    ap.add_argument(
+        "--stamped",
+        required=True,
+        choices=("True", "False"),
+        help="the stamped variant (`--//:stamped`): the library kernels' launch edges compiled in, for measurement alone",
+    )
     ap.add_argument("--decode-eight-warps", required=True, choices=("True", "False"),
                     help="decode's measurement-only switch (`--//:decode_eight_warps`): every decode arm at eight warps")
     ap.add_argument("--torch", required=True, help="the environment's torch version")

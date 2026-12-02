@@ -61,8 +61,8 @@ def main() -> int:
         depfile = Path(scratch) / "unit.d"
         done = subprocess.run([*command, "-MD", "-MF", str(depfile)], stderr=subprocess.PIPE, text=True)
         a.report.write_text(report(done.stderr))
-        #: a compile that succeeds is silent: its notices are the report's, read against the ledger by the unit's checks (a notice
-        #: with no row refuses there, an accepted one is counted); only a compile that fails shows what nvcc said
+        #: a compile that succeeds is silent: its notices are the report's, read against the ledger by the unit's checks (a
+        #: notice with no row refuses there, an accepted one is counted); only a compile that fails shows what nvcc said
         if done.returncode:
             sys.stderr.write(done.stderr)
             return done.returncode

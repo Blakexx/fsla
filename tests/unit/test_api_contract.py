@@ -58,8 +58,8 @@ def _validate(routes, v) -> None:
 
 
 def _context(routes, values):
-    """The call's context: the bundle's own bits as the PREFILL-layout masks (validation reads the masks' shapes) (a non-bundle is the type
-    refusal's, which speaks before the masks are read)."""
+    """The call's context: the bundle's own bits as the PREFILL-layout masks (validation reads the masks' shapes) (a non-bundle
+    is the type refusal's, which speaks before the masks are read)."""
     from fsla.engine.prefill_call import PrefillContext
 
     if not isinstance(routes, RouteFactors) or not isinstance(values, torch.Tensor):
@@ -69,8 +69,8 @@ def _context(routes, values):
 
 
 def _admitted(routes, v) -> None:
-    """The engine's validation ACCEPTED this call: everything about the bundle passed and `validate_context` returned (a prefill is refused by name
-    where its descriptor is made, not here)."""
+    """The engine's validation ACCEPTED this call: everything about the bundle passed and `validate_context` returned (a
+    prefill is refused by name where its descriptor is made, not here)."""
     with torch.no_grad():
         _validate(routes, v)
 
@@ -205,8 +205,8 @@ def test_the_prefill_reads_groups():
 
 
 def test_the_factory_refuses_an_entry_its_form_does_not_hold():
-    """docs/specs/interface/operands.md: a routing form is nonnegative and finite, and the factory refuses what its form does not
-    hold -- a negative or non-finite routing level."""
+    """docs/specs/interface/operands.md: a routing form is nonnegative and finite, and the factory refuses what its form does
+    not hold -- a negative or non-finite routing level."""
     topology = _factors(_routes()).topology
     good = tuple(torch.rand(1, 2, 2, w, dtype=torch.float64) for w in topology.widths)
     for planted in (-1e-3, float("nan"), float("inf")):
@@ -228,8 +228,8 @@ def test_a_zero_digit_is_a_zero_at_every_level():
 
 
 def test_rows_are_u8_at_every_depth():
-    """The producer writes u8 rows at every depth, each against its own max (the bundle carries no flag); a row of any other type is refused,
-    and a deep bundle dequantizes to its levels within half a digit a row."""
+    """The producer writes u8 rows at every depth, each against its own max (the bundle carries no flag); a row of any other
+    type is refused, and a deep bundle dequantizes to its levels within half a digit a row."""
     from fsla.routing.types import Topology
 
     deep = Topology.opaque((4, 4, 4))
@@ -256,8 +256,8 @@ def test_the_op_refuses_anything_that_is_not_a_bundle():
 
 
 def test_the_op_takes_the_values_raw_and_refuses_a_block_in_their_place():
-    """The value stream is v_proj's output as it is (docs/specs/interface/operands.md): a floating ``[B, T, H_w, d_v]`` tensor is admitted, and a
-    routing level's block in its place is refused by name."""
+    """The value stream is v_proj's output as it is (docs/specs/interface/operands.md): a floating ``[B, T, H_w, d_v]`` tensor
+    is admitted, and a routing level's block in its place is refused by name."""
     from fsla.engine.prefill_call import validate_context
 
     factors = _factors(_routes())
@@ -429,7 +429,8 @@ def test_every_public_name_is_given_by_the_module_that_defines_it_when_first_ask
 
 def test_no_descriptor_builder_is_exported_and_there_is_no_expert_door():
     """The planner's own answers are HOW the op runs, not what the model is: the producer's descriptor rules and the envelope's
-    gradient predicate are the library's own, never one shelf below the model types, and no module of the package re-exports them."""
+    gradient predicate are the library's own, never one shelf below the model types, and no module of the package re-exports
+    them."""
     #: The set names what the top level does not export today; the RULE is what this row states
     #: and it does not move when the set does: launch geometry is never at the top level.
     internal = {"decode_descriptor", "prefill_descriptor", "requires_backward"}
@@ -461,8 +462,8 @@ def test_the_layer_takes_the_declaration_and_its_widths_and_nothing_spelled_out(
 
 
 def test_the_calls_carry_only_their_inputs_and_no_plan_object_exists():
-    """A call is `op(inputs...)`: the pinned parameter lists of the prefill and the decode step are the surface, the descriptor and the workspace are
-    not exported, and no plan object is reachable from the layer or the engine."""
+    """A call is `op(inputs...)`: the pinned parameter lists of the prefill and the decode step are the surface, the descriptor
+    and the workspace are not exported, and no plan object is reachable from the layer or the engine."""
     import inspect
 
     import fsla.engine as engine
@@ -475,7 +476,15 @@ def test_the_calls_carry_only_their_inputs_and_no_plan_object_exists():
     step = inspect.signature(fsla.decode_step).parameters
     assert list(step) == ["routes", "values", "state", "decay"]
     assert step["decay"].kind is inspect.Parameter.KEYWORD_ONLY and step["decay"].default is None
-    for gone in ("Descriptor", "descriptor", "workspace_bytes", "build_workspace", "prefill_descriptor", "decode_descriptor", "fsla_op"):
+    for gone in (
+        "Descriptor",
+        "descriptor",
+        "workspace_bytes",
+        "build_workspace",
+        "prefill_descriptor",
+        "decode_descriptor",
+        "fsla_op",
+    ):
         assert not hasattr(fsla, gone) and gone not in fsla.__all__
     for gone in ("growth_pending", "admit_growth", "pool_headroom", "refill_pool", "state"):
         assert not hasattr(fsla, gone) and gone not in fsla.__all__

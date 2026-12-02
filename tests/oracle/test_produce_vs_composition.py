@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/specs/kernels/producer.md): the one
 launch's every plane against the composition in fp64 on the same bf16 inputs, each graded per slot by its rule
-(`tests/oracle/tolerances.py`: PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS, PRODUCE_GAIN) -- each scale within 1e-3 of the exact solve's
-row max (write level 0's carrying the gain, a tied read head's copy not), each digit within one of ``rint(255 level / max)``, a
-mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, and with
-the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to exactly zero, the gain within 1e-3; a
-second launch writes the same. On a card.
+(`tests/oracle/tolerances.py`: PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS, PRODUCE_GAIN) -- each scale
+within 1e-3 of the exact solve's row max (write level 0's carrying the gain, a tied read head's copy not), each digit within
+one of ``rint(255 level / max)``, a mask bit set exactly where its stored digit is nonzero, the density the masks' own, the
+values within a bf16 step, and with the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to
+exactly zero, the gain within 1e-3; a second launch writes the same. On a card.
 
 Symbols: ``B`` sequences, ``T`` tokens, ``H_w`` write heads, ``G`` read heads a write head, ``d_v`` value channels.
 """
@@ -105,9 +105,9 @@ def _planes(made):
 
 @pytest.mark.parametrize("name, alpha, shape", CASES, ids=[f"{c[0]}-{c[1]}-T{c[2][1]}" for c in CASES])
 def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha, shape):
-    """With a gradient on the forward writes the lo byte, the signed residual at 254 (docs/specs/precision/formats.md): ``(hi + lo / 254)
-    max / 255`` is the exact level within 1e-3 of the row's max, an exact zero (an entmax digit off its support) rebuilds to
-    exactly zero, and the gain plane is the exact softplus of the gain's logit."""
+    """With a gradient on the forward writes the lo byte, the signed residual at 254 (docs/specs/precision/formats.md): ``(hi +
+    lo / 254) max / 255`` is the exact level within 1e-3 of the row's max, an exact zero (an entmax digit off its support)
+    rebuilds to exactly zero, and the gain plane is the exact softplus of the gain's logit."""
     layer, x = _layer(_routings(alpha)[name], shape)
     with torch.no_grad():
         weights, _ref, _v, wide, levels = _reference(layer, x)

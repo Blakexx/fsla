@@ -91,10 +91,10 @@ HASH_VERSION = 2
 
 def scan(lines: Iterable[str]) -> dict[str, str]:
     """`{"sm_XX:mangled" -> sha256 of its body}` over a `cuobjdump -sass` listing, one pass: every instruction line and every
-    encoding line of each function (warpline's `readers.INSTRUCTION`, `ENCODING`), whitespace-normalised, under the architecture
-    and the function the listing's headers name (`ARCH`, `FUNCTION`). A function listed twice in one architecture with DIFFERENT
-    bodies is refused rather than resolved last-writer-wins: the kernel is emitted by two objects, and hashing one copy would
-    hide it behind a green comparison."""
+    encoding line of each function (warpline's `readers.INSTRUCTION`, `ENCODING`), whitespace-normalised, under the
+    architecture and the function the listing's headers name (`ARCH`, `FUNCTION`). A function listed twice in one architecture
+    with DIFFERENT bodies is refused rather than resolved last-writer-wins: the kernel is emitted by two objects, and hashing
+    one copy would hide it behind a green comparison."""
     readers = checked.checker().readers
     report: dict[str, str] = {}
     arch = key = digest = None

@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CLOCK GATE on a linked library (bazel/private/extension.bzl's `_clock_gate`): which of its functions read the SM's clock or
-the global timer, by architecture, from the graph's disassembly (`cuobjdump -sass`; a read is an instruction that names
+"""THE CLOCK GATE on a linked library (bazel/private/extension.bzl's `_clock_gate`): which of its functions read the SM's clock
+or the global timer, by architecture, from the graph's disassembly (`cuobjdump -sass`; a read is an instruction that names
 `SR_CLOCKLO`, `SR_CLOCKHI`, `SR_GLOBALTIMERLO` or `SR_GLOBALTIMERHI`).
 
 - THE SHIPPED BUILD reads no clock but the clock instrument's (`CLOCK_KERNELS`: the SM clock's measurement, an op the library
-  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/specs/measurement/stamps.md), so a clock
-  read anywhere else is a stamp that leaked into the production build, or an instrument nobody declared.
-- THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`, csrc/fsla/src/common/stamp_rows.cuh):
+  serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/specs/measurement/stamps.md), so a
+  clock read anywhere else is a stamp that leaked into the production build, or an instrument nobody declared.
+- THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`,
+csrc/fsla/src/common/stamp_rows.cuh):
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary
   has is one, or the switch did not reach it.
 
@@ -35,7 +36,8 @@ import toolchains  # noqa: E402
 #: (csrc/fsla/src/common/sm_clock.cu), which `sm_clock_ghz` serves
 CLOCK_KERNELS = ("sm_clock_kernel",)
 
-#: THE STAMPED KERNELS, each stamping its launch's edges (warpline's `mark` on a `Cursor`, behind `FSLA_STAMPED`) in the stamped variant: decode's step, the carry's planning launch and the carry
+#: THE STAMPED KERNELS, each stamping its launch's edges (warpline's `mark` on a `Cursor`, behind `FSLA_STAMPED`) in the
+#: stamped variant: decode's step, the carry's planning launch and the carry
 STAMPED_KERNELS = (
     "decode_step_kernel",
     "carry_plan_kernel",
@@ -51,8 +53,8 @@ _READ = re.compile(r"\bSR_(CLOCKLO|CLOCKHI|GLOBALTIMERLO|GLOBALTIMERHI)\b")
 
 
 def reads(lines) -> dict[tuple[str, str], set[str]]:
-    """`{(arch, mangled name): {register, ...}}`: every function of the listing, and the clock registers it reads (empty for one
-    that reads none)."""
+    """`{(arch, mangled name): {register, ...}}`: every function of the listing, and the clock registers it reads (empty for
+    one that reads none)."""
     out: dict[tuple[str, str], set[str]] = {}
     arch = key = None
     for line in lines:

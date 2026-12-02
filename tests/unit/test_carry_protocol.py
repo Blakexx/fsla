@@ -1,29 +1,32 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY CTA'S SLOT AND BARRIER PROTOCOL, stepped on the CPU (csrc/fsla/src/carry/, docs/specs/kernels/carry.md): every wait of every role
-completes and every barrier is balanced at exit, on every plan the carve can hand the CTA.
+"""THE CARRY CTA'S SLOT AND BARRIER PROTOCOL, stepped on the CPU (csrc/fsla/src/carry/, docs/specs/kernels/carry.md): every
+wait of every role completes and every barrier is balanced at exit, on every plan the carve can hand the CTA.
 
-THE MODEL is the kernel's control flow transcribed, a role a generator: the two fold warpgroups (`fold_blocks`), the readout warpgroup
-(`read_windows`) and the supply's four warps (`supply_role`, `supply_ring`), each yielding the one thing that can block or hand over --
-an mbarrier's wait or arrival, a named barrier's sync or arrival. A scheduler steps whichever role can move, in a seeded random order,
-until every role returns (the CTA exits) or none can move (the CTA HANGS: the model names each role's stuck wait). Beside the waits it
-checks what a hang hides or follows from:
+THE MODEL is the kernel's control flow transcribed, a role a generator: the two fold warpgroups (`fold_blocks`), the readout
+warpgroup (`read_windows`) and the supply's four warps (`supply_role`, `supply_ring`), each yielding the one thing that can
+block or hand over -- an mbarrier's wait or arrival, a named barrier's sync or arrival. A scheduler steps whichever role can
+move, in a seeded random order, until every role returns (the CTA exits) or none can move (the CTA HANGS: the model names each
+role's stuck wait). Beside the waits it checks what a hang hides or follows from:
 
 * a slot's word is the one its consumer expects: the supply tags each slot with its (tile, window), and a consumer reading
   another window's slot, a tile out of its ring's order, or a tile with no live token (one is never visited:
   docs/specs/kernels/carry-execution-tile.md) is a desynchronized ring, reported as one; a window's slots end in the one
   its word ends;
-* a parity wait completes on the phase it means: an mbarrier's wait on parity `p` passes on any odd number of phases past it, so a
+* a parity wait completes on the phase it means: an mbarrier's wait on parity `p` passes on any odd number of phases past it,
+so a
   wait that passes with the barrier two phases ahead is an alias, reported as one;
 * at exit every mbarrier is between phases and every named barrier has no arrivals left over (an arrival no sync meets);
-* the fold warpgroups' blocks cover the box, every leaf held by one block of one fold (the image the readout reads is the box's, each row
+* the fold warpgroups' blocks cover the box, every leaf held by one block of one fold (the image the readout reads is the
+box's, each row
   written once).
 
-THE PLANS are every plan the carve can return for a depth-2 call at a 64-channel share: the box the call's leaves up to the leaf budget
-(512, `carry_box_leaves`), its storage-innermost level at least 16 digits or whole; the folds' half (`carry_fold_box`); a fold tile
-within it of at least 64 leaves or the whole half (`kCarryFoldFreeBits`) and at most the fold cap; a read tile within the box of at least
-16 leaves (`kCarryReadFreeBits`) -- every shape, a superset of the search's picks -- and the listing's counts a (tile, window, head): every
-tile empty, every tile full, a slot's edges (63, 64, 65, 128) and seeded draws.
+THE PLANS are every plan the carve can return for a depth-2 call at a 64-channel share: the box the call's leaves up to the
+leaf budget (512, `carry_box_leaves`), its storage-innermost level at least 16 digits or whole; the folds' half
+(`carry_fold_box`); a fold tile within it of at least 64 leaves or the whole half (`kCarryFoldFreeBits`) and at most the fold
+cap; a read tile within the box of at least 16 leaves (`kCarryReadFreeBits`) -- every shape, a superset of the search's picks
+-- and the listing's counts a (tile, window, head): every tile empty, every tile full, a slot's edges (63, 64, 65, 128) and
+seeded draws.
 
 The constants the protocol stands on (the arrivals a full barrier counts, a warpgroup's threads, the named barriers'
 ids) are read from
@@ -31,7 +34,8 @@ the kernel's headers, so a change there is a change here. The rings' depth is wh
 (`Layout::kSlots`, two at the
 design on Hopper): the protocol is stepped at two and at three.
 
-Symbols: ``fill`` a ring's count of slots filled, ``W`` windows, ``G`` read heads a write head, ``box`` a CTA's leaves as log2 a level.
+Symbols: ``fill`` a ring's count of slots filled, ``W`` windows, ``G`` read heads a write head, ``box`` a CTA's leaves as log2
+a level.
 """
 from __future__ import annotations
 
@@ -60,7 +64,9 @@ def _constant(header: str, name: str) -> int:
 DEPTHS = (2, 3)
 GROUP = _constant("carry_entry.cuh", "kGroup")
 FULL_ARRIVALS = 2 * 32
-assert re.search(r"kFullArrivals\s*=\s*2\s*\*\s*32", (CARRY / "carry_entry.cuh").read_text()), "a full barrier counts its warp's lanes twice"
+assert re.search(r"kFullArrivals\s*=\s*2\s*\*\s*32", (CARRY / "carry_entry.cuh").read_text()), (
+    "a full barrier counts its warp's lanes twice"
+)
 SLOT_TOKENS = _constant("carry_form.cuh", "kSlotTokens")
 FOLDS = _constant("carry_form.cuh", "kFolds")
 READ_ROLE = _constant("carry_form.cuh", "kReadRole")
@@ -126,7 +132,9 @@ def fold_share(t: Tiling, fold: int) -> FoldShare:
     shared = tile_blocks >= 2
     first, step = (0, 1) if shared else (fold, FOLDS)
     blocks = tile_blocks // 2 if shared else 1
-    return FoldShare(0 if shared else fold, first, step, len(range(first, t.tiles, step)), fold * blocks if shared else 0, blocks, shared)
+    return FoldShare(
+        0 if shared else fold, first, step, len(range(first, t.tiles, step)), fold * blocks if shared else 0, blocks, shared
+    )
 
 
 @dataclass(frozen=True)
@@ -151,7 +159,8 @@ def _shapes(leaves_bits: int, limits: tuple[int, ...]):
 
 
 def plans_of(widths: tuple[int, ...], inner: int = 1) -> list[Plan]:
-    """Every plan the carve can return for a depth-2 call of `widths` (see the module's docstring), both halvings of the box."""
+    """Every plan the carve can return for a depth-2 call of `widths` (see the module's docstring), both halvings of the
+    box."""
     wbits = tuple(w.bit_length() - 1 for w in widths)
     box_bits = min(sum(wbits), LEAF_BUDGET.bit_length() - 1)
     out = []
@@ -161,7 +170,9 @@ def plans_of(widths: tuple[int, ...], inner: int = 1) -> list[Plan]:
         for at in {l for l, b in enumerate(box) if b >= 1}:
             half = tuple(b - (l == at) for l, b in enumerate(box))
             fold_least = min(sum(half), 6)
-            for ft in itertools.chain.from_iterable(_shapes(n, half) for n in range(fold_least, min(sum(half), FOLD_CAP.bit_length() - 1) + 1)):
+            for ft in itertools.chain.from_iterable(
+                _shapes(n, half) for n in range(fold_least, min(sum(half), FOLD_CAP.bit_length() - 1) + 1)
+            ):
                 for rt in itertools.chain.from_iterable(_shapes(n, box) for n in range(min(4, box_bits), box_bits + 1)):
                     out.append(Plan(box, tiling_of(box, tuple(1 << b for b in ft)), tiling_of(box, tuple(1 << b for b in rt))))
     return out
@@ -196,13 +207,15 @@ class Mbar:
             self.pending = self.count
 
     def passes(self, parity: int) -> bool:
-        """`mbarrier.test_wait.parity`: the phase of parity `parity` has completed (the current phase's parity is the other)."""
+        """`mbarrier.test_wait.parity`: the phase of parity `parity` has completed (the current phase's parity is the
+        other)."""
         return self.phases % 2 != parity
 
 
 @dataclass
 class Named:
-    """A named barrier (`bar.sync` / `bar.arrive`): its thread count this generation, the threads arrived, the generations completed."""
+    """A named barrier (`bar.sync` / `bar.arrive`): its thread count this generation, the threads arrived, the generations
+    completed."""
 
     expect: int = 0
     arrived: int = 0
@@ -225,8 +238,8 @@ class Named:
 # ------------------------------------------------------------------------------------------------ the CTA
 @dataclass
 class Cta:
-    """A carry CTA's shared state: the slot barriers (`entry::barrier_at`: a full one a ring and slot, an empty one a consumer and slot), the
-    named barriers and the slots' words."""
+    """A carry CTA's shared state: the slot barriers (`entry::barrier_at`: a full one a ring and slot, an empty one a consumer
+    and slot), the named barriers and the slots' words."""
 
     plan: Plan
     windows: int
@@ -260,7 +273,8 @@ def parity_of(fill: int, slots: int) -> int:
     return (fill // slots) & 1
 
 
-# the ops a role yields: ("wait", mbar, parity, phases it means), ("arrive", mbar, n), ("sync" | "barrive", id, threads, expect)
+# the ops a role yields: ("wait", mbar, parity, phases it means), ("arrive", mbar, n), ("sync" | "barrive", id, threads,
+# expect)
 def fold_role(cta: Cta, fold: int):
     """`fold_blocks`: a window at a time, the image published behind the readout's read of the window before, then the
     window's slots as the
@@ -315,7 +329,8 @@ def fold_tiles(share: FoldShare) -> int:
 
 
 def held_leaves(p: Plan, fold: int) -> list[tuple[int, ...]]:
-    """The leaves a fold's published blocks hold (`fold_facts`' places: block `b` is tile `first + (b / blocks) step`'s share block)."""
+    """The leaves a fold's published blocks hold (`fold_facts`' places: block `b` is tile `first + (b / blocks) step`'s share
+    block)."""
     share = fold_share(p.fold, fold)
     out = []
     for b in range(fold_tiles(share) * share.blocks):
@@ -343,11 +358,10 @@ SKIP_EMPTY = True
 
 
 def supply_ring(cta: Cta, side: str, tiles: int, first_tile: int, tile_step: int, consumer: int, shared: bool, group: int):
-    """`supply_ring`: a ring's tiles a window, a slot at a time once its consumers released it; a (tile, window)'s list each head's live
-    tokens in turn, 64 a slot, closed full or at the last head's end -- none where the tile listed nothing; a tile's
-    last slot held until the
-    ring's next closes or the window ends, so its word can end the window; a window with no live tile ends in a lone
-    empty slot."""
+    """`supply_ring`: a ring's tiles a window, a slot at a time once its consumers released it; a (tile, window)'s list each
+    head's live tokens in turn, 64 a slot, closed full or at the last head's end -- none where the tile listed nothing; a
+    tile's last slot held until the ring's next closes or the window ends, so its word can end the window; a window with no
+    live tile ends in a lone empty slot."""
     fill = 0
     other = 1 if shared else consumer
     held = None
@@ -412,7 +426,8 @@ def supply_ring(cta: Cta, side: str, tiles: int, first_tile: int, tile_step: int
 
 
 def supply_role(cta: Cta, warp: int):
-    """`supply_role`: warp 0 fold ring 0 (both folds' where they share the tiles), warp 1 fold ring 1, warp 2 the readout's ring, warp 3 none."""
+    """`supply_role`: warp 0 fold ring 0 (both folds' where they share the tiles), warp 1 fold ring 1, warp 2 the readout's
+    ring, warp 3 none."""
     p = cta.plan
     if warp < FOLDS:
         share = fold_share(p.fold, warp)
@@ -484,13 +499,20 @@ def run(plan: Plan, windows: int, group: int, counts, seed: int = 0, slots: int 
                 raise Broken(f"the {kind} barrier {key} exits mid-phase, {bar.count - bar.pending} of {bar.count} arrived")
     for bar_id, bar in cta.named.items():
         if bar.arrived:
-            raise Broken(f"named barrier {bar_id} exits with {bar.arrived} of {bar.expect} threads arrived, no sync meets them")
+            raise Broken(
+                f"named barrier {bar_id} exits with {bar.arrived} of {bar.expect} threads arrived, no sync meets them"
+            )
     return cta
 
 
 def _describe(cta: Cta, op: tuple) -> str:
     if op[0] == "wait":
-        where = next(f"{kind}{key}" for kind, table in (("full", cta.full), ("empty", cta.empty)) for key, b in table.items() if b is op[1])
+        where = next(
+            f"{kind}{key}"
+            for kind, table in (("full", cta.full), ("empty", cta.empty))
+            for key, b in table.items()
+            if b is op[1]
+        )
         return f"mbar_wait({where}, parity {op[2]}) with {op[1].phases} phases done"
     return f"bar.sync({op[1]}, {op[3]})"
 
@@ -507,7 +529,13 @@ def drawn(seed: int, most: int):
     return counts
 
 
-COUNTS = {"empty": constant(0), "one": constant(1), "slot": constant(SLOT_TOKENS), "slot+1": constant(SLOT_TOKENS + 1), "two-slots": constant(128)}
+COUNTS = {
+    "empty": constant(0),
+    "one": constant(1),
+    "slot": constant(SLOT_TOKENS),
+    "slot+1": constant(SLOT_TOKENS + 1),
+    "two-slots": constant(128),
+}
 
 #: depth-2 calls: every width pair the oracle's built cells take, and the narrow and uneven ones the carve reaches
 WIDTHS = [(16, 16), (64, 64), (256, 256), (2, 256), (256, 2), (4, 16), (8, 8), (16, 64), (32, 16)]
@@ -517,7 +545,8 @@ PLANS = [(widths, plan) for widths in WIDTHS for plan in plans_of(widths)]
 
 
 def _protocol(plan: Plan) -> tuple:
-    """What the protocol reads of a plan: both folds' shares, the read tiles (a plan's other facts place rows, never a wait)."""
+    """What the protocol reads of a plan: both folds' shares, the read tiles (a plan's other facts place rows, never a
+    wait)."""
     return (*(fold_share(plan.fold, f) for f in range(FOLDS)), plan.read.tiles)
 
 
@@ -531,8 +560,9 @@ CASES = [
 # ------------------------------------------------------------------------------------------------ the tests
 @pytest.mark.parametrize("plan", CASES)
 def test_every_wait_completes_and_every_barrier_is_balanced(plan):
-    """Every plan of the carve, the listing's edge counts and seeded draws, one to three windows, one and four read heads: the CTA exits,
-    each consumer reads its own (tile, window)'s slots, each parity wait passes on the phase it means, no barrier is left mid-phase."""
+    """Every plan of the carve, the listing's edge counts and seeded draws, one to three windows, one and four read heads: the
+    CTA exits, each consumer reads its own (tile, window)'s slots, each parity wait passes on the phase it means, no barrier is
+    left mid-phase."""
     for windows, group in ((1, 1), (2, 1), (3, 4)):
         for name, counts in [*COUNTS.items(), *((f"drawn{s}", drawn(s, 200)) for s in range(3))]:
             for seed, slots in itertools.product(range(2), DEPTHS):
@@ -543,17 +573,21 @@ def test_every_wait_completes_and_every_barrier_is_balanced(plan):
 
 
 def test_the_folds_blocks_cover_the_box_once():
-    """On every plan of the carve, the two folds' published blocks hold every leaf of the box, each in one block of one fold, within the
-    fold's accumulators: the image the readout reads is the box's state, no block written over another's rows."""
+    """On every plan of the carve, the two folds' published blocks hold every leaf of the box, each in one block of one fold,
+    within the fold's accumulators: the image the readout reads is the box's state, no block written over another's rows."""
     for widths, plan in PLANS:
         box = set(itertools.product(*(range(1 << b) for b in plan.box)))
         owner: dict[tuple[int, ...], tuple[int, int]] = {}
         for fold in range(FOLDS):
             share = fold_share(plan.fold, fold)
-            assert fold_tiles(share) * share.blocks <= FOLD_BLOCKS, f"{widths} {plan.name}: fold {fold} holds {fold_tiles(share) * share.blocks} blocks"
+            assert fold_tiles(share) * share.blocks <= FOLD_BLOCKS, (
+                f"{widths} {plan.name}: fold {fold} holds {fold_tiles(share) * share.blocks} blocks"
+            )
             for i, leaf in enumerate(held_leaves(plan, fold)):
                 block = (fold, i // STEP_M)
-                assert owner.setdefault(leaf, block) == block, f"{widths} {plan.name}: leaf {leaf} in {owner[leaf]} and {block}"
+                assert owner.setdefault(leaf, block) == block, (
+                    f"{widths} {plan.name}: leaf {leaf} in {owner[leaf]} and {block}"
+                )
         assert set(owner) == box, f"{widths} {plan.name}"
 
 
@@ -592,7 +626,8 @@ def test_the_model_catches_a_trailing_image_arrival():
 
 
 def test_the_plans_reach_the_oracles_boxes():
-    """The plans hold the boxes the oracle's built cells run: a 16 x 16 call's whole 256 leaves, a 64 x 64 and a 256 x 256 call's 512."""
+    """The plans hold the boxes the oracle's built cells run: a 16 x 16 call's whole 256 leaves, a 64 x 64 and a 256 x 256
+    call's 512."""
     assert {sum(p.box) for p in plans_of((16, 16))} == {8}
     assert {sum(p.box) for p in plans_of((64, 64))} == {9}
     assert {sum(p.box) for p in plans_of((256, 256))} == {9}

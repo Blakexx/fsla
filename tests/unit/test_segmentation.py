@@ -36,18 +36,40 @@ _ON_A_CARD = pytest.mark.skipif(not torch.cuda.is_available(), reason="the libra
 def _planned(calls: list[tuple], window: int = W) -> list[SegmentPlan]:
     """The planner's plans of ``(length, max_tokens, max_heads, batch, heads)`` calls at ``window`` (a maximum ``None``: no
     limit); ``steps`` 0 where a call has none."""
-    text = ";".join(f"{length},{tokens or 0},{most or 0},{batch},{heads},{window}" for length, tokens, most, batch, heads in calls)
+    text = ";".join(
+        f"{length},{tokens or 0},{most or 0},{batch},{heads},{window}" for length, tokens, most, batch, heads in calls
+    )
     run = subprocess.run([str(TOOL), "--segments", text], capture_output=True, text=True, timeout=60)
     assert run.returncode == 0, run.stderr
     out = [json.loads(line) for line in run.stdout.splitlines()]
     assert len(out) == len(calls)
-    return [SegmentPlan(length=length, batch=batch, heads=heads, steps=o["steps"], tokens=o["tokens"], block_sequences=o["sequences"],
-                        block_heads=o["heads"]) for o, (length, _, _, batch, heads) in zip(out, calls, strict=True)]
+    return [
+        SegmentPlan(
+            length=length,
+            batch=batch,
+            heads=heads,
+            steps=o["steps"],
+            tokens=o["tokens"],
+            block_sequences=o["sequences"],
+            block_heads=o["heads"],
+        )
+        for o, (length, _, _, batch, heads) in zip(out, calls, strict=True)
+    ]
 
 
 def _context(**over) -> SegmentContext:
-    return SegmentContext(**{"widths": (256, 256), "masked": (3, 3), "batch": 2, "write_heads": 2, "query_heads": 2, "value_width": 64,
-                             "device": torch.device("cuda", 0), **over})
+    return SegmentContext(
+        **{
+            "widths": (256, 256),
+            "masked": (3, 3),
+            "batch": 2,
+            "write_heads": 2,
+            "query_heads": 2,
+            "value_width": 64,
+            "device": torch.device("cuda", 0),
+            **over,
+        }
+    )
 
 
 # --- the token axis -------------------------------------------------------------
@@ -123,11 +145,19 @@ def test_a_call_no_maximum_cuts_is_one_op_call_and_asks_no_card():
         assert fsla.segment_plan(300, policy, batch=2, heads=4) == SegmentPlan.whole(300, 2, 4)
 
 
-@pytest.mark.parametrize("call", [lambda: SegmentPolicy(max_tokens=0), lambda: SegmentPolicy(max_heads=True),
-                                  lambda: SegmentPolicy(max_heads=2.0), lambda: fsla.max_tokens(0), lambda: fsla.max_memory(-1),
-                                  lambda: fsla.segment_plan(0, SegmentPolicy(), batch=1, heads=1),
-                                  lambda: fsla.segment_plan(8, SegmentPolicy(), batch=0, heads=1),
-                                  lambda: fsla.segment_plan(8, SegmentPolicy(), batch=1, heads=1.0)])
+@pytest.mark.parametrize(
+    "call",
+    [
+        lambda: SegmentPolicy(max_tokens=0),
+        lambda: SegmentPolicy(max_heads=True),
+        lambda: SegmentPolicy(max_heads=2.0),
+        lambda: fsla.max_tokens(0),
+        lambda: fsla.max_memory(-1),
+        lambda: fsla.segment_plan(0, SegmentPolicy(), batch=1, heads=1),
+        lambda: fsla.segment_plan(8, SegmentPolicy(), batch=0, heads=1),
+        lambda: fsla.segment_plan(8, SegmentPolicy(), batch=1, heads=1.0),
+    ],
+)
 def test_a_maximum_a_length_a_batch_heads_and_a_limit_are_positive_exact_ints(call):
     with pytest.raises(ValueError, match="positive exact int"):
         call()
@@ -153,8 +183,8 @@ def _routing(sparse: tuple[str | None, str | None] = ("write", "read"), widths: 
 
 
 def _block_tensors(routes, values):
-    """The rows, scales and values a step holds as stored: the rows tile-major ``[B, H, ...]``, the scales ``[B, H, T]``, the raw values
-    ``[B, T, H_w, d_v]``."""
+    """The rows, scales and values a step holds as stored: the rows tile-major ``[B, H, ...]``, the scales ``[B, H, T]``, the
+    raw values ``[B, T, H_w, d_v]``."""
     return [*(b.data for b in routes.read), *(b.data for b in routes.write), *routes.scales("read"), *routes.scales("write"),
             values]
 
@@ -219,7 +249,9 @@ def test_a_steps_operand_bytes_are_the_bytes_of_the_tensors_a_producer_makes(spa
 
     torch.manual_seed(0)
     seen: list[SegmentContext] = []
-    layer = fsla.FSLA(_routing(sparse), hidden_size=64, num_heads=2, d_v=64, segments=lambda context: seen.append(context)).eval()
+    layer = fsla.FSLA(
+        _routing(sparse), hidden_size=64, num_heads=2, d_v=64, segments=lambda context: seen.append(context)
+    ).eval()
     x = torch.randn(3, 2 * W, 64)
     assert layer._segment_plan(x) == SegmentPlan.whole(2 * W, 3, 2)
     (context,) = seen
@@ -230,7 +262,11 @@ def test_a_steps_operand_bytes_are_the_bytes_of_the_tensors_a_producer_makes(spa
     write = tuple(mask is not None for mask in masks.write)
     assert context.masked == tuple(sum(1 << level for level, held in enumerate(side) if held) for side in (read, write))
     tensors = [*_block_tensors(routes, values), *(m for head in masks.read for m in head), *masks.write]
-    assert _step(context, 2)["operands"] == sum(t.numel() * t.element_size() for t in tensors if t is not None) == _operands(context, 2, W)
+    assert (
+        _step(context, 2)["operands"]
+        == sum(t.numel() * t.element_size() for t in tensors if t is not None)
+        == _operands(context, 2, W)
+    )
 
 
 #: THE WORKSPACE'S RECORD, a step's once (`plan::kPlanHeadBytes`)
@@ -348,7 +384,9 @@ _HOST_PLANS = [
 
 
 @pytest.mark.parametrize("length,tokens,most,batch,window", _HOST_PLANS)
-def test_the_layers_loop_runs_each_block_and_step_and_assembles_the_whole_calls_output(monkeypatch, length, tokens, most, batch, window):
+def test_the_layers_loop_runs_each_block_and_step_and_assembles_the_whole_calls_output(
+    monkeypatch, length, tokens, most, batch, window
+):
     calls: list = []
     monkeypatch.setattr("fsla.layer.prefill", _stand_in(calls))
     layer = _host_layer()
@@ -360,16 +398,22 @@ def test_the_layers_loop_runs_each_block_and_step_and_assembles_the_whole_calls_
         calls.clear()
         cut, state = layer._prefill(x, None, None)
     assert state is None, "a stateless call hands no state back, however it is cut"
-    assert calls == [(b1 - b0, h1 - h0, end - start) for block in plan.blocks() for (b0, b1), (h0, h1) in [(block.batch, block.heads)]
-                     for start, end in plan.bounds()], "each head block, then each token range in it"
+    assert calls == [
+        (b1 - b0, h1 - h0, end - start)
+        for block in plan.blocks()
+        for (b0, b1), (h0, h1) in [(block.batch, block.heads)]
+        for start, end in plan.bounds()
+    ], "each head block, then each token range in it"
     torch.testing.assert_close(cut, whole, rtol=2 ** -8, atol=0)
 
 
 @pytest.mark.parametrize("length,tokens,most,batch,window", _HOST_PLANS)
 @pytest.mark.parametrize("carrying", [False, True])
-def test_a_stateful_loop_lands_every_blocks_steps_in_the_callers_plane_in_place(monkeypatch, length, tokens, most, batch, window, carrying):
-    """The caller's state is constructed for the whole call (a zeroed plane where it carries nothing) and each block runs on a view
-    of its rows: every row of the caller's plane is advanced once a token step, and no row twice."""
+def test_a_stateful_loop_lands_every_blocks_steps_in_the_callers_plane_in_place(
+    monkeypatch, length, tokens, most, batch, window, carrying
+):
+    """The caller's state is constructed for the whole call (a zeroed plane where it carries nothing) and each block runs on a
+    view of its rows: every row of the caller's plane is advanced once a token step, and no row twice."""
     calls: list = []
     monkeypatch.setattr("fsla.layer.prefill", _stand_in(calls))
     layer = _host_layer()

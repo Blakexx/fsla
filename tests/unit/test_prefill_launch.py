@@ -1,9 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/specs/kernels/carry-carve.md): `plan_tool --launch json` prints what the host decides of a prefill call from its
-descriptor -- the levels' widths, the leaves of a batch-head, the arm's channel share and a write head's slices of it, the share's leaf budget, a CTA's box leaves, the CTAs a head, the state's storage-innermost level, the window
-and the windows -- with no GPU (the search split's host half). The densities are no fact of the descriptor: the host never reads them, and the box and the tiles are the device's search's (`plan_tool --carry-carve`, the same
-work function the planning launch runs)."""
+"""THE PREFILL LAUNCH FUNCTION'S HOST HALF (`csrc/fsla/src/common/plan/prefill_launch.h`, docs/specs/kernels/carry-carve.md):
+`plan_tool --launch json` prints what the host decides of a prefill call from its descriptor -- the levels' widths, the leaves
+of a batch-head, the arm's channel share and a write head's slices of it, the share's leaf budget, a CTA's box leaves, the CTAs
+a head, the state's storage-innermost level, the window and the windows -- with no GPU (the search split's host half). The
+densities are no fact of the descriptor: the host never reads them, and the box and the tiles are the device's search's
+(`plan_tool --carry-carve`, the same work function the planning launch runs)."""
 from __future__ import annotations
 
 import itertools
@@ -43,9 +45,9 @@ def _out(run) -> dict:
 
 
 def _searches(widths: list[int], inner: int, dv: int, calls: list[tuple[list[int], list[int]]]) -> list[dict]:
-    """The work function's searches (`plan_tool --carry-carve`, the planning launch's search on the host) of levels of `widths` bits under each (write densities,
-    read densities) in 256ths, one read head, the ruled form (the refined supply, the square mapping, the per-level range words, a fold cap of half the
-    budget), a hundred a process."""
+    """The work function's searches (`plan_tool --carry-carve`, the planning launch's search on the host) of levels of `widths`
+    bits under each (write densities, read densities) in 256ths, one read head, the ruled form (the refined supply, the square
+    mapping, the per-level range words, a fold cap of half the budget), a hundred a process."""
     join = lambda v: ",".join(map(str, v))  # noqa: E731
     budget = 2 * 128 * 128 // dv
     digits = [1 << w for w in widths]
@@ -62,7 +64,13 @@ def _searches(widths: list[int], inner: int, dv: int, calls: list[tuple[list[int
 
 def test_two_levels_of_256_digits_are_65536_leaves_a_cta_of_512_and_128_ctas_a_head():
     out = _out(_launch([8, 8]))
-    assert (out["levels"], out["width_bits"], out["leaves"], out["cta_leaves"], out["ctas_per_head"]) == (2, [8, 8], 65536, 512, 128)
+    assert (out["levels"], out["width_bits"], out["leaves"], out["cta_leaves"], out["ctas_per_head"]) == (
+        2,
+        [8, 8],
+        65536,
+        512,
+        128,
+    )
     assert (out["dv"], out["slices"], out["leaf_budget"], out["inner"]) == (64, 1, 512, 1)
     assert (out["window"], out["windows"]) == (1024, 64)
 
@@ -105,7 +113,8 @@ def test_a_call_is_cut_into_the_matchers_windows():
 
 
 def test_the_ctas_a_head_do_not_depend_on_how_the_box_falls_across_the_levels():
-    # ctas_per_head is the call's leaves over the CTA's leaves; every density pattern's search, whichever levels the box spans, takes a box of exactly them
+    # ctas_per_head is the call's leaves over the CTA's leaves; every density pattern's search, whichever levels the box spans,
+    # takes a box of exactly them
     for widths in ([8, 8], [4, 6, 8], [6, 6, 4], [4, 4, 4, 4], [3, 2], [8]):
         for d_v in (64, 32):
             launch = _out(_launch(widths, d_v=d_v))

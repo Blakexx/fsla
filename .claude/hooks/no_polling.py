@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 """Refuse a Bash command that waits by polling (a long build runs in the background with an exit marker,
-and the agent ends its turn): a shell loop (`until`, `while`, `for`) whose text sleeps, lists processes or probes a pid, a `watch`
-over such a command, and a bare `sleep` of 30 s or more. The wait the addendum allows is a bounded timer with early
-exit, `timeout <=600 tail --pid=$PID -f /dev/null`, after which the agent reads the exit marker. A sleep under 30 s
-outside a loop is allowed. Override: `POLL_OVERRIDE=<why>` in the command, the stated reason
-the rule allows (Blake, 2026-11-17). Fired by the repo's dispatcher
-(`.claude/hooks/repo_hooks.py`); docs: docs/guides/tools/dev.md#action-hooks."""
+and the agent ends its turn): a shell loop (`until`, `while`, `for`) whose text sleeps, lists processes or probes a pid, a
+`watch` over such a command, and a bare `sleep` of 30 s or more. The wait the addendum allows is a bounded timer with early
+exit, `timeout <=600 tail --pid=$PID -f /dev/null`, after which the agent reads the exit marker. A sleep under 30 s outside a
+loop is allowed. Override: `POLL_OVERRIDE=<why>` in the command, the stated reason the rule allows (Blake, 2026-11-17). Fired
+by the repo's dispatcher (`.claude/hooks/repo_hooks.py`); docs: docs/guides/tools/dev.md#action-hooks."""
 import json
 import re
 import sys

@@ -65,7 +65,6 @@ LINTS = {
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
     "named_tiles": [sys.executable, "tools/lint/device_discipline.py", "named_tiles"],
     "warp_primitives": [sys.executable, "tools/lint/device_discipline.py", "warp_primitives"],
-    "line_length": [sys.executable, "tools/lint/line_length.py"],
 }
 FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")
 
@@ -73,7 +72,9 @@ FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")
 def findings(lint: str) -> Counter:
     done = subprocess.run(LINTS[lint], cwd=ROOT, capture_output=True, text=True)
     if done.returncode:
-        raise SystemExit(f"ratchet {lint}: the lint did not run (exit {done.returncode}):\n{(done.stdout + done.stderr)[-1500:]}")
+        raise SystemExit(
+            f"ratchet {lint}: the lint did not run (exit {done.returncode}):\n{(done.stdout + done.stderr)[-1500:]}"
+        )
     found: Counter = Counter()
     for line in done.stdout.splitlines():
         match = FINDING.match(line)
@@ -256,7 +257,10 @@ def baselines_grown(lints: list[str]) -> int:
         compared += 1
         bad = follows_unproven(_head(path, _rekeys(blob)) or Counter(), _follows(blob))
         if bad:
-            print(f"ratchet {lint}: {len(bad)} follow(s) git does not bear out (a follow is derived by `--follow`, never written):")
+            print(
+                f"ratchet {lint}: {len(bad)} follow(s) git does not bear out (a follow is derived by `--follow`, never "
+                f"written):"
+            )
             grown_any = True
         grown = verdict(Counter(), _decode(path.read_text()), head)[2]
         if grown:
@@ -294,7 +298,10 @@ def main() -> int:
         current = _decode(path.read_text())
         moved, record = follow(current)
         path.write_text(_encode(a.lint, moved, _rekeys(path.read_text()), [*_follows(path.read_text()), *record]))
-        print(f"ratchet {a.lint}: {sum(current.values())} entr(ies) followed, {len(record)} digest(s) changed, the count unchanged")
+        print(
+            f"ratchet {a.lint}: {sum(current.values())} entr(ies) followed, {len(record)} digest(s) changed, the count "
+            f"unchanged"
+        )
         return 0
     found = findings(a.lint)
 
@@ -314,7 +321,9 @@ def main() -> int:
     if a.rekey:
         renamed, record = rekey(baseline, *a.rekey)
         path.write_text(_encode(a.lint, renamed, [*rekeys, record]))
-        print(f"ratchet {a.lint}: {record['count']} entr(ies) re-keyed, the baseline's count {sum(baseline.values())} unchanged")
+        print(
+            f"ratchet {a.lint}: {record['count']} entr(ies) re-keyed, the baseline's count {sum(baseline.values())} unchanged"
+        )
         return 0
     if a.shrink:
         kept = baseline & found

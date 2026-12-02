@@ -37,8 +37,10 @@ try:
     )
     from fsla_devtools.config import reload as reload_machine
 except ImportError as missing:
-    raise SystemExit("tools/dev_config.py: fsla_devtools is not importable -- run from the checkout's venv "
-                     "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/guides/setup.md)") from missing
+    raise SystemExit(
+        "tools/dev_config.py: fsla_devtools is not importable -- run from the checkout's venv "
+        "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/guides/setup.md)"
+    ) from missing
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DIRECTORY THE CHECKOUTS SHARE: a worktree's checkout sits in the worktrees folder, beside the others' parent
@@ -93,27 +95,31 @@ WSL_LIB = "/usr/lib/wsl/lib"
 #: the value (from this config or from its own state) and the child must use exactly that value.
 HANDOFFS = {
     POINTER: "which config directory a child reads (set by a check of the commit from the checkout's "
-             "`.bazel/dev-config`, the front door's link; by a test tier to the machine's or its platform's backend's "
-             "config, an input; or by a test; never by a setting)",
+    "`.bazel/dev-config`, the front door's link; by a test tier to the machine's or its platform's backend's "
+    "config, an input; or by a test; never by a setting)",
     "USER": "the login name printed into the sudoers rule `bazel run //:clock` suggests",
     "FSLA_SCRATCH": "the agent harness's campaign directory (.claude/settings.json), outside the repository",
-    "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' pytest_tier)",
-    "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's `repos`)",
-    "FSLA_WARPLINE_PYTHON": "the directory that holds the `warpline` package (its checker and the reader of a stamped run's records), "
-                            "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `checker_run`, "
-                            "a perf-cell row's action)",
-    "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package (`//:library_stamped`), "
-                            "which a perf-cell row's action hands its runs (bazel/perf_run.bzl's `perf_run`) and its stamped task imports",
+    "FSLA_CUDA_HOME": "the graph's copy of the pinned CUDA toolkit, which a test tier hands its tests (fsla-devtools' "
+                      "pytest_tier)",
+    "FSLA_DEVTOOLS": "the root of fsla-devtools' module in a test tier's runfiles, whose `pins/` a test reads (the tier's "
+                     "`repos`)",
+    "FSLA_WARPLINE_PYTHON": "the directory that holds the `warpline` package (its checker and the reader of a stamped run's "
+                            "records), "
+    "which the graph's actions that read compiled code hand it (bazel/defs.bzl's `checker_run`, "
+    "a perf-cell row's action)",
+    "FSLA_STAMPED_LIBRARY": "the directory that holds the library's stamped variant as the plugin's package "
+                            "(`//:library_stamped`), "
+    "which a perf-cell row's action hands its runs (bazel/perf_run.bzl's `perf_run`) and its stamped task imports",
     "PATH": "the search path bazelisk hands what it runs, the front door's directory first (`check` finds the user's "
-            "`bazel` past it)",
+    "`bazel` past it)",
     "FSLA_HOST_TOOLCHAIN": "the pinned C++ toolchain's root (@host_toolchain), whose `c++filt` a tool that demangles runs "
-                           "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
-                           "`ratify_run`, `checker_run`, a check's or a tier's `repos`: the CPU tier)",
+    "(tools/kernels.py's `demangle`), which the graph hands it (bazel/defs.bzl's `census_test`, "
+    "`ratify_run`, `checker_run`, a check's or a tier's `repos`: the CPU tier)",
     "TEST_UNDECLARED_OUTPUTS_DIR": "the directory Bazel's test runner hands a test for the files it keeps "
-                                   "(`bazel-testlogs/<target>/test.outputs`): a relative `--oracle-margins` file lands there "
-                                   "(tests/conftest.py)",
+    "(`bazel-testlogs/<target>/test.outputs`): a relative `--oracle-margins` file lands there "
+    "(tests/conftest.py)",
     "FSLA_DATA": "the pinned data's root (@fsla_data, MODULE.bazel's `environment.data`), which the graph hands what reads "
-                 "a stored record (bazel/defs.bzl's `checker_run`, a check's or a tier's `repos`; measure/data.py)",
+    "a stored record (bazel/defs.bzl's `checker_run`, a check's or a tier's `repos`; measure/data.py)",
 }
 
 
@@ -136,8 +142,8 @@ def get(dotted: str) -> Any:
 
 @cache
 def _graph_toolkit() -> str:
-    """The graph's own copy of the pinned toolkit (`@cuda_tools`, fsla-devtools' pins/cuda_toolkit_pin.json): the graph fetches its
-    repository and says where its nvcc is (`bazel query --output=location`)."""
+    """The graph's own copy of the pinned toolkit (`@cuda_tools`, fsla-devtools' pins/cuda_toolkit_pin.json): the graph fetches
+    its repository and says where its nvcc is (`bazel query --output=location`)."""
     import shutil
     import subprocess
 
@@ -154,17 +160,18 @@ def _graph_toolkit() -> str:
 
 def cuda_home() -> str:
     """The toolkit every compile, disassembly and assembler check outside the graph's own rules uses: the graph's
-    (`@cuda_tools`, pinned by fsla-devtools' pins/cuda_toolkit_pin.json) -- handed in as `FSLA_CUDA_HOME` by a test tier, else read
-    from the graph's repository."""
+    (`@cuda_tools`, pinned by fsla-devtools' pins/cuda_toolkit_pin.json) -- handed in as `FSLA_CUDA_HOME` by a test tier, else
+    read from the graph's repository."""
     if os.environ.get("FSLA_CUDA_HOME"):
         return os.environ["FSLA_CUDA_HOME"]
     return _graph_toolkit()
 
 
 def warpline_python() -> str | None:
-    """The directory that holds the `warpline` package, its checker and the reader of a stamped run's records: the pinned module's
-    (`@warpline//:warpline`), which a `checker_run` target hands in (`FSLA_WARPLINE_PYTHON`) and a test tier carries as
-    data, where it is the module's directory of the tier's runfiles. None where the process has none (a run outside Bazel: the binary writes the records, and nothing there reads them)."""
+    """The directory that holds the `warpline` package, its checker and the reader of a stamped run's records: the pinned
+    module's (`@warpline//:warpline`), which a `checker_run` target hands in (`FSLA_WARPLINE_PYTHON`) and a test tier carries
+    as data, where it is the module's directory of the tier's runfiles. None where the process has none (a run outside Bazel:
+    the binary writes the records, and nothing there reads them)."""
     found = os.environ.get("FSLA_WARPLINE_PYTHON")
     if not found and os.environ.get("TEST_SRCDIR"):
         found = str(Path(os.environ["TEST_SRCDIR"]) / "warpline+")

@@ -1,9 +1,10 @@
 """THE ROUTING PROJECTION: the packed router layout of a topology at a group, and the one GEMM that projects it.
 
-``route_W`` is ``[H_w, columns, hidden]`` (a linear's own layout, hidden contiguous), one slice a WRITE head: its write levels' columns first, in level order, then
-each of its ``G`` read heads' untied levels' columns (head 0's levels in order, then head 1's, ...), then the gain's
-span. A tied read entry has no columns: that head's level is the write side's rows. Every column is consumed, so the
-projection is ONE GEMM over the whole parameter and a side's logits are column spans of its output, never a gather.
+``route_W`` is ``[H_w, columns, hidden]`` (a linear's own layout, hidden contiguous), one slice a WRITE head: its write levels'
+columns first, in level order, then each of its ``G`` read heads' untied levels' columns (head 0's levels in order, then head
+1's, ...), then the gain's span. A tied read entry has no columns: that head's level is the write side's rows. Every column is
+consumed, so the projection is ONE GEMM over the whole parameter and a side's logits are column spans of its output, never a
+gather.
 """
 
 from __future__ import annotations

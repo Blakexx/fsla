@@ -4,16 +4,16 @@
 
     routes, values, masks, density = produce_prefill(x, routing, weights)     # or produce_decode: (routes, raw v), no masks
 
-The layer declares WHAT it routes (:class:`fsla.routing.producer.Routing`) and owns the weights; these two are the one primitive per
-consumer that computes the bundle from them, and the masks beside it in the layout of that consumer (:mod:`fsla.routing.masks`). The heads, the
-hidden width and the value width are read off the arguments, never declared twice. It is the whole job --
-the projection, every level's solve, the write gain (folded into write level 0's scale), the quantization into
-unit-max tile-major rows and the raw bf16 values -- because every step reads the same declaration, and it is one call so that one fused kernel stands
-behind it (docs/specs/interface/bundle.md): on CUDA with no gradient, the producer kernel's one launch (:func:`launch`). The torch
-composition is the reference -- fp64, the host -- and, until the
-native backward has the kernel write the levels a gradient reads, the path a gradient takes. The bundles it
-returns are the ones the ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` (the
-same format utilities) and hands its bf16 values as they are.
+The layer declares WHAT it routes (:class:`fsla.routing.producer.Routing`) and owns the weights; these two are the one
+primitive per consumer that computes the bundle from them, and the masks beside it in the layout of that consumer
+(:mod:`fsla.routing.masks`). The heads, the hidden width and the value width are read off the arguments, never declared twice.
+It is the whole job -- the projection, every level's solve, the write gain (folded into write level 0's scale), the
+quantization into unit-max tile-major rows and the raw bf16 values -- because every step reads the same declaration, and it is
+one call so that one fused kernel stands behind it (docs/specs/interface/bundle.md): on CUDA with no gradient, the producer
+kernel's one launch (:func:`launch`). The torch composition is the reference -- fp64, the host -- and, until the native
+backward has the kernel write the levels a gradient reads, the path a gradient takes. The bundles it returns are the ones the
+ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` (the same format utilities) and hands
+its bf16 values as they are.
 """
 from __future__ import annotations
 
@@ -54,8 +54,9 @@ class ProducerWeights:
     """The tensors a producer call reads, as the call reads them, a slice a WRITE head: ``route_W [H_w, columns,
     hidden]`` in the projection's dtype (``projection_dtype``; its columns the routing's,
     :meth:`~fsla.routing.producer.Routing.columns`), ``route_bias [H_w, routing columns]`` or ``None`` (the routing
-    columns' alone), ``gain_bias [H_w, gain columns]`` (the gain columns' one bias), and ``v_W [H_w * d_v, hidden]`` (a linear's weight) in bf16. Both weights are a linear's own layout, hidden
-    contiguous: the axis the kernel reads them along."""
+    columns' alone), ``gain_bias [H_w, gain columns]`` (the gain columns' one bias), and ``v_W [H_w * d_v, hidden]`` (a
+    linear's weight) in bf16. Both weights are a linear's own layout, hidden contiguous: the axis the kernel reads them
+    along."""
 
     route_W: torch.Tensor
     route_bias: torch.Tensor | None
@@ -152,10 +153,15 @@ class Produced:
 def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     """THE CALL'S TICKETS, its own (docs/specs/kernels/producer.md): the live counts and the launch's ticket,
     zeroed, which the launch leaves zero."""
-    return (torch.zeros(_MAX_ROWS * _MAX_LEVELS, dtype=torch.int64, device=device), torch.zeros(1, dtype=torch.int32, device=device))
+    return (
+        torch.zeros(_MAX_ROWS * _MAX_LEVELS, dtype=torch.int64, device=device),
+        torch.zeros(1, dtype=torch.int32, device=device),
+    )
 
 
-def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Produced:  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward kernels read it (docs/specs/precision/lo-plane.md)
+def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward reads it
+    x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False
+) -> Produced:
     """THE FUSED PRODUCER, one launch (``produce_forward``, csrc/fsla/src/produce/produce.cu): ``x [B, T, hidden]`` and the
     weights in, every plane the call's bundle is a view of out, the lo plane and the gain with ``lo`` (the training
     forward's variant). A routing the kernel does not solve, or a shape outside its plan, is refused by name."""
@@ -212,14 +218,17 @@ def launch(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: b
 
 
 def _geometry(x: torch.Tensor, weights: ProducerWeights) -> tuple[int, int]:
-    """``(write heads, d_v)`` as the arguments state them: the write heads are ``route_W``'s leading extent, ``hidden`` is ``x``'s last (and
-    ``route_W``'s middle), ``d_v`` is ``v_W``'s rows over the heads. A shape that does not state them is refused naming the shapes."""
+    """``(write heads, d_v)`` as the arguments state them: the write heads are ``route_W``'s leading extent, ``hidden`` is
+    ``x``'s last (and ``route_W``'s middle), ``d_v`` is ``v_W``'s rows over the heads. A shape that does not state them is
+    refused naming the shapes."""
     route_W, v_W = weights.route_W, weights.v_W
     if route_W.ndim != 3:
         raise ValueError(f"route_W must be [H, columns, hidden], got {tuple(route_W.shape)}")
     num_heads, hidden = route_W.shape[0], route_W.shape[2]
     if x.ndim != 3 or x.shape[-1] != hidden or hidden < 1:
-        raise ValueError(f"x must be [B, T, hidden] with hidden = route_W's {hidden} (route_W {tuple(route_W.shape)}), got {tuple(x.shape)}")
+        raise ValueError(
+            f"x must be [B, T, hidden] with hidden = route_W's {hidden} (route_W {tuple(route_W.shape)}), got {tuple(x.shape)}"
+        )
     if v_W.ndim != 2 or num_heads < 1 or v_W.shape[0] < num_heads or v_W.shape[0] % num_heads:
         raise ValueError(f"v_W must be [H * d_v, hidden] with H = route_W's {num_heads}, so a whole d_v of at least 1 a head; "
                          f"got v_W {tuple(v_W.shape)} against route_W {tuple(route_W.shape)}")
@@ -325,8 +334,10 @@ def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int
     call's own input, and decode ballots its own digits."""
     for level, width in enumerate(widths):
         if width < 1 or width & (width - 1):
-            raise ValueError(f"level {level + 1}'s width is {width}: a level's width is a power of two (the contract states it as "
-                             f"width_bits_{level + 1}, its log2)")
+            raise ValueError(
+                f"level {level + 1}'s width is {width}: a level's width is a power of two (the contract states it as "
+                f"width_bits_{level + 1}, its log2)"
+            )
     depth = sum(name.startswith("width_bits_") for name in call_facts(kernel))
     facts = {"levels": len(widths)}
     for level in range(depth):
@@ -353,5 +364,14 @@ def _decode_descriptor(topology, d_v: int, group: int, order: tuple[int, ...], b
 @cache
 def _prefill_descriptor(topology, d_v: int, decay: bool, tokens: int, batch_heads: int, stateful: bool, order,
                         device: int) -> Descriptor:
-    return descriptor(kernel="prefill", device=device, d_v=d_v, decay=int(decay), tokens=tokens, batch_heads=batch_heads, stateful=int(stateful),
-                      **level_facts("prefill", topology, tuple(topology.padded_widths)), **order_facts("prefill", order))
+    return descriptor(
+        kernel="prefill",
+        device=device,
+        d_v=d_v,
+        decay=int(decay),
+        tokens=tokens,
+        batch_heads=batch_heads,
+        stateful=int(stateful),
+        **level_facts("prefill", topology, tuple(topology.padded_widths)),
+        **order_facts("prefill", order),
+    )

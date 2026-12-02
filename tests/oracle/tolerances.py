@@ -127,7 +127,9 @@ DECODE_STATE = Rule("decode state", clauses=(Clause(atol=2.862e-6), Clause(atol=
 PROJECTION_LOGITS = Rule("projection logits", clauses=(Clause(atol=1.32e-1), Clause(atol=6.42e-2, rtol=1.0), Clause(rtol=1e1)),
                          derive=_derive_projection)
 ENTMAX_VALUES = Rule("entmax values", clauses=(Clause(atol=8.34e-2), Clause(atol=ENTMAX_ATOL, rtol=ENTMAX_RTOL)))
-ENTMAX_GRADIENTS = Rule("entmax gradients", clauses=(Clause(atol=5.96e-5), Clause(atol=ENTMAX_GRAD_ATOL, rtol=ENTMAX_GRAD_RTOL)))
+ENTMAX_GRADIENTS = Rule(
+    "entmax gradients", clauses=(Clause(atol=5.96e-5), Clause(atol=ENTMAX_GRAD_ATOL, rtol=ENTMAX_GRAD_RTOL))
+)
 STORED_LEVELS = Rule("stored bf16 levels", clauses=(Clause(atol=1.52e-1), Clause(atol=BF16_RTOL, rtol=BF16_RTOL)))
 #: THE SOLVE'S OWN bf16 STORED FORM against the reference's value rounded to bf16 (the CUDA solve writes bf16 and
 #: nothing else): one bf16 unit in the last place, `2^-7` of the value (a round to nearest moves a value by at most
@@ -140,8 +142,12 @@ ENTMAX_STORED_VALUES = Rule("entmax stored values", clauses=(Clause(atol=ENTMAX_
 #: the slot): the family budget `BF16_RTOL` on the result over the absolute floor this rule already carries
 #: (`ENTMAX_GRAD_ATOL`, the fp32 form's). Derived, not measured; the device run's margins (`--oracle-margins`) are to be
 #: recorded. The error against the oracle's gradient at the unrounded values is reported.
-ENTMAX_GRADIENTS_FROM_STORED = Rule("entmax gradients from stored values", clauses=(Clause(atol=ENTMAX_GRAD_ATOL, rtol=BF16_RTOL),))
-STORED_ROUTE = Rule("stored route", clauses=(Clause(atol=2 * STORED_ROUTE_ATOL), Clause(atol=STORED_ROUTE_ATOL, rtol=STORED_ROUTE_RTOL)))
+ENTMAX_GRADIENTS_FROM_STORED = Rule(
+    "entmax gradients from stored values", clauses=(Clause(atol=ENTMAX_GRAD_ATOL, rtol=BF16_RTOL),)
+)
+STORED_ROUTE = Rule(
+    "stored route", clauses=(Clause(atol=2 * STORED_ROUTE_ATOL), Clause(atol=STORED_ROUTE_ATOL, rtol=STORED_ROUTE_RTOL))
+)
 
 #: THE FUSED PRODUCER'S PLANES (tests/oracle/test_produce_vs_composition.py), each against the fp64 composition on the
 #: launch's own bf16 inputs, SEEDED from the clauses that test held before it graded per slot (2026-12-02): STATED, not
@@ -157,8 +163,12 @@ PRODUCE_VALUES = Rule("produce values", clauses=(),
 #: With the lo plane, each level rebuilt from its hi digit and lo byte within 1e-3 of ITS ROW's largest (the reference's
 #: last axis), an exact zero rebuilt to exactly zero (a slot whose level is zero has no allowance).
 PRODUCE_LO_LEVELS = Rule(
-    "produce lo-plane levels", clauses=(),
-    derive=lambda reference, cell: (Clause(atol=torch.where(reference == 0, 0.0, 1e-3 * reference.abs().amax(-1, keepdim=True))),))
+    "produce lo-plane levels",
+    clauses=(),
+    derive=lambda reference, cell: (
+        Clause(atol=torch.where(reference == 0, 0.0, 1e-3 * reference.abs().amax(-1, keepdim=True))),
+    ),
+)
 #: The gain plane, the exact softplus of the gain's logit, within 1e-3 over a 1e-6 floor.
 PRODUCE_GAIN = Rule("produce gain", clauses=(Clause(atol=1e-6, rtol=1e-3),))
 
@@ -241,9 +251,29 @@ CARRY_DEN = Rule("carry den", clauses=(), derive=_derive_carry)
 CARRY_STATE = Rule("carry state", clauses=(), derive=_derive_carry_state)
 
 #: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
-RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
-         ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE, PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS,
-         PRODUCE_GAIN, INTRA_NUM, INTRA_DEN, PREFILL_READOUT, PREFILL_STATE, CARRY_NUM, CARRY_DEN, CARRY_STATE)
+RULES = (
+    DECODE_Y,
+    DECODE_STATE,
+    PROJECTION_LOGITS,
+    ENTMAX_VALUES,
+    ENTMAX_GRADIENTS,
+    ENTMAX_STORED_VALUES,
+    ENTMAX_GRADIENTS_FROM_STORED,
+    STORED_LEVELS,
+    STORED_ROUTE,
+    PRODUCE_SCALE,
+    PRODUCE_DIGIT,
+    PRODUCE_VALUES,
+    PRODUCE_LO_LEVELS,
+    PRODUCE_GAIN,
+    INTRA_NUM,
+    INTRA_DEN,
+    PREFILL_READOUT,
+    PREFILL_STATE,
+    CARRY_NUM,
+    CARRY_DEN,
+    CARRY_STATE,
+)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

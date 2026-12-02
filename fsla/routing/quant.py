@@ -6,10 +6,10 @@ A SCALED BLOCK is unit-max rows in a storage FORM and each row's max as its fp32
 routing level's rows on either side -- one type, :class:`ScaledBlock`. A :class:`Form` states the storage type and
 whether an entry may be negative, and quantizing into it and dequantizing out of it are written once, on it. The form is
 ``ROWS`` (u8, the row max at 255, a zero a zero -- every routing level, dense or sparse); the values are raw bf16 and no
-block (docs/specs/interface/operands.md). A routing form is nonnegative, because the den, the liveness words and the decay's shares
-need it, and :meth:`Form.quantize` refuses an entry its form does not hold. THE ROWS ARE TILE-MAJOR
-(docs/specs/interface/bundle.md): u8 ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]``, a (sequence, head)'s 64-token tiles one
-after another, each tile its 16-digit blocks, each block its tokens' 16 bytes, the padding exact zeros.
+block (docs/specs/interface/operands.md). A routing form is nonnegative, because the den, the liveness words and the decay's
+shares need it, and :meth:`Form.quantize` refuses an entry its form does not hold. THE ROWS ARE TILE-MAJOR
+(docs/specs/interface/bundle.md): u8 ``[B, H, ceil(T / 64), ceil(width / 16), 64, 16]``, a (sequence, head)'s 64-token tiles
+one after another, each tile its 16-digit blocks, each block its tokens' 16 bytes, the padding exact zeros.
 ``straight_through`` hands a consumer the DEQUANTIZED values with an identity gradient, which is how the format trains
 (docs/specs/interface/bundle.md).
 """

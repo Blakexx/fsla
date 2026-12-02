@@ -5,12 +5,12 @@ pinned toolset on its own sysroot (MODULE.bazel's `host_toolchain`: PyTorch's ma
 AlmaLinux 8), and the extension it links loads wherever torch does.
 
 The probe (`tests/unit/fixtures/host_toolchain_probe.cpp`, compiled by that toolchain) prints the compiler's version
-and the C and C++ libraries its headers are; the pinned binutils' `readelf --version-info` lists every symbol version `_C.abi3.so`
-needs, by the library it needs it from. The check holds the compiler to the pin's release, the sysroot's C library to
-the pin's (glibc 2.28), the C++ ABI to torch's (the new `std::string`), and each needed version to its floor: glibc and
-libstdc++ to torch's own (`manylinux_2_28`: glibc 2.28 and the system libstdc++ of GCC 8, `GLIBCXX_3.4.25`,
-`CXXABI_1.3.11`, which the toolset's libstdc++ links, the newer symbols static) -- above a floor the library would fail
-to load where torch loads. Docs: docs/guides/build-graph.md#environment.
+and the C and C++ libraries its headers are; the pinned binutils' `readelf --version-info` lists every symbol version
+`_C.abi3.so` needs, by the library it needs it from. The check holds the compiler to the pin's release, the sysroot's C library
+to the pin's (glibc 2.28), the C++ ABI to torch's (the new `std::string`), and each needed version to its floor: glibc and
+libstdc++ to torch's own (`manylinux_2_28`: glibc 2.28 and the system libstdc++ of GCC 8, `GLIBCXX_3.4.25`, `CXXABI_1.3.11`,
+which the toolset's libstdc++ links, the newer symbols static) -- above a floor the library would fail to load where torch
+loads. Docs: docs/guides/build-graph.md#environment.
 
     host_abi.py --probe BIN --readelf BIN --library FILES... --compiler 13.3.1 --glibc 2.28 --floor GLIBC_2.28 ...
 """

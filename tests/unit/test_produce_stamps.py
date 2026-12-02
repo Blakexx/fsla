@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PRODUCER'S PHASE STAMPS (csrc/fsla/src/produce/produce.cu, produce_stamps.cuh; docs/specs/measurement/stamps.md): its stamped variant
-stamps each phase's begin by warpline's cursor, its declared row holds them, and a record names its warps and phases as the work
-function (measure/floors/produce_work.py) does. No GPU: the source is read."""
+"""THE PRODUCER'S PHASE STAMPS (csrc/fsla/src/produce/produce.cu, produce_stamps.cuh; docs/specs/measurement/stamps.md): its
+stamped variant stamps each phase's begin by warpline's cursor, its declared row holds them, and a record names its warps and
+phases as the work function (measure/floors/produce_work.py) does. No GPU: the source is read."""
 from __future__ import annotations
 
 import re
@@ -30,19 +30,27 @@ def test_the_stamped_kernel_stamps_each_phase_behind_the_switch():
     unit = (SRC / "produce_arm.cuh").read_text()
     stamped = unit[unit.index("#if FSLA_STAMPED"):]
     #: a stamp at each phase's begin, the loader's and a math warpgroup's three, through the cursor the launch's edges use
-    for site, phase in (("kSiteLoad", "kLoad"), ("kSiteWindow", "kWindow"), ("kSiteSolve", "kSolve"), ("kSiteEpilogue", "kEpilogue")):
+    for site, phase in (
+        ("kSiteLoad", "kLoad"),
+        ("kSiteWindow", "kWindow"),
+        ("kSiteSolve", "kSolve"),
+        ("kSiteEpilogue", "kEpilogue"),
+    ):
         assert f"site == {site}" in stamped and f"sites::{phase}" in stamped, site
     assert "cursor.stamp(warpline::id(warpline::kPhaseBegin, named))" in stamped
     assert "StampTrace<decltype(stamps)> tr{stamps, " in stamped and "NoTrace tr;" in stamped
     #: the shipped build keeps the library's tracer: the stamp tracer and the cursor are under the switch alone
-    assert unit.index("struct StampTrace") > unit.index("#if FSLA_STAMPED") and unit.index("struct StampTrace") < unit.index("#endif")
+    assert unit.index("struct StampTrace") > unit.index("#if FSLA_STAMPED") and unit.index("struct StampTrace") < unit.index(
+        "#endif"
+    )
     assert unit.index("#else\n  NoTrace tr;") > unit.index("StampTrace<decltype(stamps)>")
 
 
 def test_the_declared_row_holds_the_launch_edges_and_a_warps_stamps():
     unit = (SRC / "produce_arm.cuh").read_text()
     assert "kStampCap = 4 + 3 * kMaxJobs" in unit
-    #: a math warp stamps window, solve and epilogue a job (a value job two): at most 3 a job, `kMaxJobs` jobs, beside the edges' 4
+    #: a math warp stamps window, solve and epilogue a job (a value job two): at most 3 a job, `kMaxJobs` jobs, beside the
+    #: edges' 4
     cap = 4 + 3 * _constant("produce/produce.cuh", "kMaxJobs")
     assert cap >= 4 + 3 * 5
 

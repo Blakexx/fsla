@@ -276,8 +276,10 @@ class DenseState(FSLAState):
         (b0, b1), (h0, h1) = batch, heads
         B, H, N, cols = self._shape
         if not (0 <= b0 < b1 <= B and 0 <= h0 < h1 <= H) or (b1 - b0 > 1 and h1 - h0 < H):
-            raise ValueError(f"a view of a [{B}, {H}] state is whole sequences or a range of one sequence's heads, so its rows "
-                             f"are one contiguous run; got sequences {batch} and heads {heads}")
+            raise ValueError(
+                f"a view of a [{B}, {H}] state is whole sequences or a range of one sequence's heads, so its rows "
+                f"are one contiguous run; got sequences {batch} and heads {heads}"
+            )
         first, last = b0 * H + h0, (b1 - 1) * H + h1
         fmt = dataclasses.replace(self._format, ids=(last - first) * self._format.atoms_per_bh)
         return DenseState(fmt, (b1 - b0, h1 - h0, N, cols), self._plane[first:last])

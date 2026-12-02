@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """A perf-cell row's profiled run is read from each launch's run manifest (`perf_run.write_manifests`, warpline's reader of the
-profiler's export), and the counters it collects are the ones its kernel's floor expects (`perf_run.metrics`). A FIXTURE: a details
-page stands in for the profiler's export -- no device, no profiler; the reader is the pinned warpline's."""
+profiler's export), and the counters it collects are the ones its kernel's floor expects (`perf_run.metrics`). A FIXTURE: a
+details page stands in for the profiler's export -- no device, no profiler; the reader is the pinned warpline's."""
 import os
 import sys
 from pathlib import Path
@@ -25,9 +25,9 @@ PER_OPCODE = "sass__inst_executed_per_opcode"
 
 
 def details(path: Path) -> Path:
-    """A profiled run's details page as the pinned warpline exports it: three launches -- the kernel twice, another kernel once --
-    each with a count and the executed instructions by opcode. Metrics alone, no section: Nsight Compute prints no rule column
-    (warpline's fixture `tests/checker/fixtures/exports/metrics_only/`, a 2026.4 export)."""
+    """A profiled run's details page as the pinned warpline exports it: three launches -- the kernel twice, another kernel once
+    -- each with a count and the executed instructions by opcode. Metrics alone, no section: Nsight Compute prints no rule
+    column (warpline's fixture `tests/checker/fixtures/exports/metrics_only/`, a 2026.4 export)."""
     head = '"ID","Kernel Name","Section Name","Metric Name","Metric Unit","Metric Value"'
     rows = []
     for rid, kernel, cycles, imad in (("0", KERNEL, 1000, 64), ("1", OTHER, 400, 8), ("2", KERNEL, 3000, 192)):
