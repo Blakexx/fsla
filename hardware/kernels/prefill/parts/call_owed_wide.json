@@ -1,0 +1,38 @@
+{
+  "name": "call_owed_wide",
+  "doc": "the prefill call's facts at the value widths above the carry's one built share (64), OWED to the carry's slices: composed only by the owed descriptors (descriptors/owed), beside one depth part",
+  "facts": {
+    "d_v": {
+      "value": {
+        "lo": 65,
+        "hi": 128
+      },
+      "declared_by": "the value widths 65 to 128 the carry's cells are drawn at (the central carry cells' `dv` 32 and 128), OWED: the carry runs a head of 64 channels as one share and builds no other share and no slice (carry.cu); the padding seam (docs/specs/interface/two-contracts.md) serves the widths between"
+    },
+    "decay": {
+      "value": 0,
+      "declared_by": "docs/specs/interface/op.md: a prefill's decay is refused -- every call refuses decay in v1 (section 3), outside the first paper's scope"
+    },
+    "tokens": {
+      "value": {
+        "lo": 1,
+        "hi": 2147483647
+      },
+      "declared_by": "the widest a token index of the kernels holds (int32): the carry's places and the intra's grid refuse past it by name"
+    },
+    "batch_heads": {
+      "value": {
+        "lo": 1,
+        "hi": 536870911
+      },
+      "declared_by": "declared as wide as decode's (docs/specs/interface/op.md); the carry's and the intra's grids take 1 to 65535 sequences and write heads, refused past them by name"
+    },
+    "stateful": {
+      "value": {
+        "lo": 0,
+        "hi": 1
+      },
+      "declared_by": "docs/specs/interface/op.md: a prefill is stateless (None) or carries a state in and out; either is a lawful call"
+    }
+  }
+}

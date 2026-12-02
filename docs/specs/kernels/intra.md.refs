@@ -1,6 +1,8 @@
 {"python": "3.11"}
 {"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/intra/intra.cu"}
 {"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/two-contracts.md"}
+{"pinned_at": "07629f523c26", "reviewed": true, "sha256": "0b6621931450e0e7", "target": "docs/specs/kernels/carry.md#platform-features"}
 {"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "69b9fda1af73d249", "target": "docs/specs/kernels/intra.md#free-axes"}
-{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "f7a033b63ad97911", "target": "fsla/ops/intra.py::intra"}
-{"pinned_at": "ee9a58a87a5e", "reviewed": true, "sha256": "97b9bef004234e2d", "target": "fsla/ops/prefill.py::readout"}
+{"pinned_at": "07629f523c26", "reviewed": true, "sha256": "d5d1a697616401eb", "target": "fsla/ops/intra.py::intra"}
+{"pinned_at": "07629f523c26", "reviewed": true, "sha256": "", "target": "fsla/ops/prefill.py"}
+{"pinned_at": "07629f523c26", "reviewed": true, "sha256": "fafa1b270529a3c2", "target": "fsla/ops/prefill.py::readout"}
