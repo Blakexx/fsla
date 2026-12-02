@@ -43,9 +43,10 @@ def binary(monkeypatch):
 def test_a_cells_arms_are_the_subjects_it_takes(binary):
     names = set(provider.arms(by_name("carry-alt-k4-256x256-T1024")))
     assert all(name in SUBJECTS for name in names)
-    #: the intra is not built on this line: the op's prefill is offered on no cell; the carry's planning launch is, on every carry cell
+    #: the prefill's composition is not built on this line: the op's prefill is offered on no cell; the carry's planning
+    #: launch and the intra are, on every carry cell
     assert "prefill" not in names | set(provider.arms(by_name("carry-alt-k16-256x256-T1024")))
-    assert "carry_plan" in names
+    assert {"carry_plan", "intra"} <= names
 
 
 def test_a_layer_cells_arms_are_the_layer_subjects_its_facts_take(binary):
@@ -106,9 +107,10 @@ def test_a_subject_applies_by_the_cells_facts_never_its_name():
     assert "layer_decode" not in subjects.applicable(dataclasses.replace(layer, decode_steps=0))
     assert subjects.applicable(by_name(DECODE_CELL)) == ["decode_step"]
     assert not subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), backing="paged"))
-    #: the intra reads one or two levels of whole 16-digit granules: a depth-three cell takes no prefill
-    assert "prefill" in subjects.applicable(by_name("carry-alt-k4-256x256-T1024"))
-    assert "prefill" not in subjects.applicable(by_name("carry-alt-k4-16x16x16-T256"))
+    #: the intra reads one to four levels, each a power of two from 16 to 256, at a value width a multiple of 8: a cell
+    #: outside its law takes no prefill
+    assert "prefill" in subjects.applicable(by_name("carry-alt-k4-16x16x16-T256"))
+    assert "prefill" not in subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=36))
 
 
 def test_a_cell_is_refused_by_its_facts(binary):

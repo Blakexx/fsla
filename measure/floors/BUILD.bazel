@@ -123,6 +123,14 @@ perf_run(
     cell = "layer-alt-entmax1.5-256x256-T65536-h4",
 )
 
+#: - the intra on the same cell, warpline's standard counters: the card holds no row of its integer step yet (intra_work.py)
+perf_run(
+    name = "intra",
+    arm = "intra",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
+)
+
 #: - the carry's planning launch on the same cell, its metrics those its floor expects
 perf_run(
     name = "carry_plan",

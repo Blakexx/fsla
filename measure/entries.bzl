@@ -12,6 +12,7 @@ SUBJECTS = {
     "prefill": ("carry", False),
     "carry": ("carry", False),
     "carry_plan": ("carry", False),
+    "intra": ("carry", False),
     "produce": ("layer", False),
     "layer_prefill": ("layer", False),
     "layer_op": ("layer", False),
