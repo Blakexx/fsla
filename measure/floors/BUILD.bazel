@@ -190,6 +190,16 @@ perf_run(
     cell = "layer-alt-entmax1.5-256x256-T65536-h4",
 )
 
+#: - THE PRODUCER'S STALL CENSUS (T363): its one launch at its design cell, its profiled run collecting beside the floor's metrics the
+#:   profiler's source counters (each SASS line's stall samples by reason) and warp-state statistics.
+#:   `bazel build //measure/floors:produce_stalls.perf_run` (not stored)
+perf_run(
+    name = "produce_stalls",
+    arm = "produce",
+    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
+    sections = ["SourceCounters", "WarpStateStats"],
+)
+
 #: - THE PRODUCER'S RING CELLS: the same launch at hidden 256 and 128 (a job's stages the H100's whole ring, or half of it), each at
 #:   flat and sharp routing (logit gain 1 and 16: the solve's passes), warpline's standard counters: its work function's passes are
 #:   its design cell's alone (produce_work.py)
