@@ -214,6 +214,9 @@ enum Site : int {
 
 //: a ring barrier's number, as its tracer names it: a stage's FULL `slot`, its EMPTY `kMaxStages + slot`
 constexpr int kEmptyId = kMaxStages;
+//: a rendezvous' number, as its tracer names it: the CTA's setup's and its exit's `__syncthreads`, a math warpgroup `group`'s
+//: bias row's `kBiasId + group`
+constexpr int kStartId = 2 * kMaxStages, kExitId = kStartId + 1, kBiasId = kStartId + 2;
 
 //: A WARPGROUP'S SHARE: sequence `b`'s row tile `tile` (tokens `[t0, t1)`) and write head `w`; `none` where it holds
 //: no token, a vote's (warp-uniform, so a job's early exit leaves no warp partial before its collectives)
@@ -363,14 +366,16 @@ __device__ __forceinline__ float2 bias_pair(const Plan& p, const Job& job, int w
 
 //: A LEVEL ROW'S BIAS added behind the wait through the warpgroup's row for the job (a parity's: one rendezvous a job),
 //: a column pair a shared load at an immediate offset -- see docs/specs/kernels/producer.md
-template <int V>
+template <int V, class Tr>
 __device__ __forceinline__ void add_bias(const Plan& p, float2* row, const float2& own, int group,
-                                         int mine, float (&d)[2 * V]) {
+                                         int mine, float (&d)[2 * V], Tr& tr) {
   if (p.route_bias == nullptr) return;
   row[mine] = own;
   //: the row's stores ordered before the steps' proxy reads the ring (the row is never a step's operand)
   ops::async_fence();
+  tr.wait_begin(kBiasId + group);
   ops::rendezvous_group(1 + group, kGroupThreads);
+  tr.wait_end(kBiasId + group);
   const float2* const lane = row + (mine & 3);
 #pragma unroll
   for (int v = 0; v < V; v += 2) {
@@ -679,8 +684,11 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
   uniform_switch<kClasses>(class_of(job_rows(p, job)), [&](auto c) __attribute__((always_inline)) {
     constexpr int V = class_width(decltype(c)::value) / 4;
     float d[2 * V];
+    //: the cursor held through the window, whose waits and releases it stamps (a job's accumulators, under the solve's peak)
+    tr.resume();
     tr.phase(kSiteWindow);
     project<4 * V, STAGES>(d, k_steps(p), i, ring, full, empty, group, mine, z, tr);
+    tr.park();
     if (s.none) return;
     if (job.kind == kValueJob) {
       tr.phase(kSiteEpilogue);
@@ -689,7 +697,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
     }
 
     tr.phase(kSiteSolve);
-    add_bias<V>(p, bias_row, bias, group, mine, d);
+    add_bias<V>(p, bias_row, bias, group, mine, d, tr);
     pad<V>(d, p.widths[job.level], t);
     uniform_switch<kActivations>(job.activation, [&](auto a) __attribute__((always_inline)) {
       constexpr int A = decltype(a)::value;
@@ -819,7 +827,9 @@ __device__ __forceinline__ void produce_cta(const Plan& p, int cta, int ctas, in
     }
   //: the barriers', live words' and gain rows' stores seen by the copies' proxy before any copy or step
   ops::async_fence();
+  tr.wait_begin(kStartId);
   __syncthreads();
+  tr.wait_end(kStartId);
   //: the role as a vote: ptxas then knows each role's warps converged and guards no collective in them
   if (ops::lane_ballot(tid < kMathThreads) != 0u) {
     ops::registers_up<Registers<Bt, CTAS>::kMath>();
@@ -833,7 +843,9 @@ __device__ __forceinline__ void produce_cta(const Plan& p, int cta, int ctas, in
     load_role<kDepth>(p, it, ring, full, empty, tid - kMathThreads, tr);
   }
   tr.phase(kSiteTicket);
+  tr.wait_begin(kExitId);
   __syncthreads();
+  tr.wait_end(kExitId);
   tickets(p, live, tid, ctas);
   tr.phase(kSiteExit);
 }

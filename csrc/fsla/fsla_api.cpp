@@ -82,8 +82,8 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
       recorded,
-      [](warpline::host::Record& rec, const std::string& kernel) {
-        if (kernel == "decode_step_kernel") fsla::decode::sites::declare(rec);
+      [](warpline::host::Record& rec, const std::string& kernel, int64_t warps) {
+        if (kernel == "decode_step_kernel") fsla::decode::sites::declare(rec, warps);
         if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
         if (kernel == "carry_plan_kernel") fsla::carry_plan::sites::declare(rec);
         if (kernel == "carry_cta_kernel") fsla::carry::sites::declare(rec);

@@ -17,15 +17,26 @@ namespace fsla {
 namespace produce {
 namespace detail {
 
-//: FIXED by the stamps and the job count: the entries a warp's row holds beyond warpline's head (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + 3 * kMaxJobs;
+//: FIXED by the stamps: the entries a warp's row holds beyond warpline's head (docs/specs/measurement/stamps.md) -- the launch's
+//: edges (4) and the CTA's two rendezvous' waits (4), then at most 8 a stage: a job's phases and its bias row's wait (5) and a
+//: stage's wait and release, or the loader's wait and copies (3), a job at least one stage. `sites::kRowStages` stages a warp:
+//: a launch of more drops each warp's newest entries, counted (`dropped`)
+inline constexpr std::uint32_t kStampCap = 8 + 8 * sites::kRowStages;
 
 static_assert(kGroupThreads / 32 == sites::kGroupWarps
                   && kMathThreads / kGroupThreads == sites::kMathGroups,
               "the record's roles are the kernel's warpgroups");
+static_assert(kThreads / 32 == sites::kWarps, "the record's warps are the kernel's");
+static_assert(static_cast<std::uint32_t>(kMaxStages) == sites::kRingStages
+                  && static_cast<std::uint32_t>(kStartId) == sites::kStart
+                  && static_cast<std::uint32_t>(kExitId) == sites::kExit
+                  && static_cast<std::uint32_t>(kBiasId) == sites::kBias,
+              "the record's barriers are the kernel's");
 
 #if FSLA_STAMPED
-//: THE STAMPED VARIANT'S TRACER: a stamp at each phase's begin (the load, a job's window, solve and epilogue), by the warp's cursor
+//: THE STAMPED VARIANT'S TRACER: a stamp at each phase's begin (the load, a job's window, solve and epilogue), at each wait's
+//: begin and end (a stage's FULL and EMPTY, the CTA's two rendezvous, a bias row's) and each arrival (a math warp's release of a
+//: stage, the loader's copies of one), by the warp's cursor
 template <class Cursor>
 struct StampTrace {
   Cursor& cursor;
@@ -39,8 +50,9 @@ struct StampTrace {
 
   __device__ __forceinline__ Parked* slot() { return reinterpret_cast<Parked*>(&slots[warp]); }
 
-  //: a math warp's cursor to its slot in shared memory, and back (the whole warp, converged): between them the jobs hold none
-  //: of it in registers, and each of their stamps is the cursor back, the stamp and the cursor to its slot again
+  //: a math warp's cursor to its slot in shared memory, and back (the whole warp, converged): between them a job's solve and
+  //: epilogue hold none of it in registers, and each of their stamps is the cursor back, the stamp and the cursor to its slot
+  //: again; its window holds it (`run_job`), a job's accumulators under the solve's peak
   __device__ __forceinline__ void park() {
     cursor.park(slot());
     parked = true;
@@ -51,6 +63,17 @@ struct StampTrace {
     parked = false;
   }
 
+  //: a stamp where the cursor is: in its registers, or through its slot (the cursor back, the stamp, the cursor to its slot)
+  __device__ __forceinline__ void at(std::uint32_t kind, std::uint32_t site) {
+    if (parked) {
+      cursor.resume(slot());
+      cursor.stamp(warpline::id(kind, site));
+      cursor.park(slot());
+    } else {
+      cursor.stamp(warpline::id(kind, site));
+    }
+  }
+
   __device__ __forceinline__ void phase(int site) {
     const std::uint32_t named = site == kSiteLoad       ? sites::kLoad
                                 : site == kSiteWindow   ? sites::kWindow
@@ -58,20 +81,26 @@ struct StampTrace {
                                 : site == kSiteEpilogue ? sites::kEpilogue
                                                         : 0u;
     if (named == 0u) return;
-    if (parked) {
-      cursor.resume(slot());
-      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
-      cursor.park(slot());
-    } else {
-      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
-    }
+    at(warpline::kPhaseBegin, named);
   }
 
-  __device__ __forceinline__ void wait_begin(int) {}
+  __device__ __forceinline__ void wait_begin(int bar) {
+    at(warpline::kWaitBegin, sites::kBarriers + static_cast<std::uint32_t>(bar));
+  }
 
-  __device__ __forceinline__ void wait_end(int) {}
+  //: a rendezvous' end read after its `bar.sync` completes (warpline's `after_wait`); an mbarrier's wait loop exits at its release
+  __device__ __forceinline__ void wait_end(int bar) {
+    if (bar >= kStartId) warpline::after_wait();
+    at(warpline::kWaitEnd, sites::kBarriers + static_cast<std::uint32_t>(bar));
+  }
 
-  __device__ __forceinline__ void arrive(int) {}
+  //: a FULL barrier's arrival is the loader's, with its stage's copies: their issue; an EMPTY one's a math warp's release
+  __device__ __forceinline__ void arrive(int bar) {
+    if (bar < kEmptyId)
+      at(warpline::kIssue, sites::kCopies + static_cast<std::uint32_t>(bar));
+    else
+      at(warpline::kArrive, sites::kBarriers + static_cast<std::uint32_t>(bar));
+  }
 };
 #endif
 

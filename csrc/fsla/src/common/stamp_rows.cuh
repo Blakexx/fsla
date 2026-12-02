@@ -167,8 +167,8 @@ constexpr int64_t entries_for(int64_t blocks, int64_t warps, uint32_t cap) {
 //: ONE LAUNCH'S RECORD, written into the run `warpline run --stamps` started (false where none did): each warp's row from
 //: `entries` (the bound buffer's host copy), a lane a warp `cta<b>/warp<w>` that stamped (a warp that left at its entry
 //: stamps nothing, and a CTA none of whose warps stamped is refused), and its plain twin's time beside its own, in one unit.
-//: `declare(rec, kernel)` names the kernel's regions, barriers and operations on the record (warpline's `rec.name`, `barrier`,
-//: `operation`); a kernel that stamps its launch edges alone declares nothing. `role(kernel, cta, warp)` is a warp's lane's role
+//: `declare(rec, kernel, warps)` names the kernel's regions, barriers and operations on the record (warpline's `rec.name`, `barrier`,
+//: `operation`; a rendezvous counts the launch's `warps` a CTA); a kernel that stamps its launch edges alone declares nothing. `role(kernel, cta, warp)` is a warp's lane's role
 //: (its work function's, by warp or by CTA; `"warp"` for one role: docs/specs/measurement/stamps.md).
 template <class Declare, class Role>
 inline bool write_record(const warpline::Entry* entries, int64_t launch, const std::string& name,
@@ -182,7 +182,7 @@ inline bool write_record(const warpline::Entry* entries, int64_t launch, const s
   rec.variant("stamped");
   rec.twin(plain, recorded);
   rec.source("kernel", l.kernel);
-  declare(rec, l.kernel);
+  declare(rec, l.kernel, l.warps);
   for (int64_t cta = 0; cta < l.blocks; ++cta) {
     bool stamped = false;
     for (int64_t warp = 0; warp < l.warps; ++warp) {
