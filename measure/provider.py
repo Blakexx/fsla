@@ -164,10 +164,6 @@ def _kernel_carried(subject: str, spec) -> bool:
     from fsla.ops import decode
     from measure.subjects import SUBJECTS
 
-    #: the prefill's composition is not built on this line (`fsla.ops.prefill`), so the op's prefill is never offered
-    #: (the carry's and the intra's own subjects are)
-    if subject == "prefill":
-        return False
     if SUBJECTS[subject].stamp == "fsla_decode_build_stamp":
         rows = decode.arms()
         padded = [dv for dv, _d, _g in rows if dv >= spec.dv]

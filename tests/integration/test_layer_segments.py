@@ -10,8 +10,9 @@ range of one sequence's heads, stateless and on views of the caller's state, and
 A SEGMENTED CALL AGAINST THE WHOLE CALL IS A CONSISTENCY CHECK, not a measurement of the stored state's error: the two agree
 to `2^-20` of the largest output (fp32 ULPs of a different summation order) plus the store's rounding of each state the
 segmented call stores between its segments and the whole call does not, read through the readers' leaf weights where a
-readout is compared. That rounding is the declared store (`tests.oracle.fixtures.state_quantum`, twice an s24 quantum a
-store, `entry_rounding` read through the readers); its error against the fp64 recurrence is measured by the oracle tier
+readout is compared, and each readout's one rounding to bf16 (docs/specs/interface/op.md#bf16-output). The store's
+rounding is the declared store (`tests.oracle.fixtures.state_quantum`, twice an s24 quantum a store, `entry_rounding`
+read through the readers); its error against the fp64 recurrence is measured by the oracle tier
 (`tests/oracle/test_prefill_vs_oracle.py`: the handed-back state under PREFILL_STATE, the chained call's readout under
 PREFILL_READOUT, the worst error a rule allows recorded with `--oracle-margins`). A split sits on a window boundary: a
 boundary inside a window moves its pairs from the intra to the carry, a different arithmetic. """
@@ -100,8 +101,8 @@ _SPLITS = [(1,), (3,), (1, 2)]
 @pytest.mark.parametrize("splits", _SPLITS, ids=lambda splits: "-".join(map(str, splits)))
 def test_segments_carried_through_a_state_are_the_whole_call(splits):
     """The window grid is global, so a segment boundary on a window boundary moves no pair: segments through one state are
-    the whole call to fp32 ULPs and the store's rounding of each state handed between them, read by every later
-    segment through its readers' leaf weights (`entry_rounding`)."""
+    the whole call to fp32 ULPs, the store's rounding of each state handed between them, read by every later segment
+    through its readers' leaf weights (`entry_rounding`), and each readout's one rounding to bf16."""
     W = window_of()
     routes, values, masks = _bundles(4 * W)
     bounds = [0, *(k * W for k in splits), 4 * W]
@@ -124,7 +125,8 @@ def test_segments_carried_through_a_state_are_the_whole_call(splits):
         for i, (start, stop) in enumerate(zip(bounds[1:], bounds[2:]), start=1)], dim=1)
     rounding = prefill_readout_cell(routes, values, whole.double(), upstream=upstream).upstream_atol
     err = (torch.cat(parts, dim=1).double() - whole.double()).abs()
-    allowed = float(whole.abs().max()) * 2 ** -20 + rounding
+    #: each readout is rounded once to bf16 (half its unit in the last place, 2^-8 of it), the two calls' apart by both
+    allowed = float(whole.abs().max()) * 2 ** -20 + rounding + 2 ** -7 * whole.double().abs()
     assert bool((err <= allowed).all()), (f"{int((err > allowed).sum())} slots off the whole call; the worst is "
                                           f"{float((err - allowed).max()):.4g} past its allowance")
 

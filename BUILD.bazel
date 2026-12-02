@@ -97,6 +97,7 @@ fsla_extension(
         "//csrc/fsla:carry_plan_arm_set",
         "//csrc/fsla:intra_arm_set",
         "//csrc/fsla:produce_arm_set",
+        "//csrc/fsla:readout_arm_set",
         "//csrc/fsla:registration",
         "//csrc/fsla/src/carry:units",
         "//csrc/fsla/src/carry_plan:units",
@@ -107,6 +108,7 @@ fsla_extension(
         "//csrc/fsla/src/decode:units",
         "//csrc/fsla/src/intra:units",
         "//csrc/fsla/src/produce:units",
+        "//csrc/fsla/src/readout:units",
     ],
 )
 

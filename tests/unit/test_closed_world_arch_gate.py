@@ -64,6 +64,7 @@ _LAUNCHLESS = {
     "fsla_carry_plan_arms": "reads the built arm set out of compile-time constants",
     "fsla_produce_arms": "reads the built arm set out of compile-time constants",
     "fsla_intra_arms": "reads the built arm set out of compile-time constants",
+    "fsla_readout_arms": "reads the built arm set out of compile-time constants",
     "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace "
     "layout); it launches nothing",
     "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no "

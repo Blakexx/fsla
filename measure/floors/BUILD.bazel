@@ -29,6 +29,7 @@ exports_files(
         "prefill_work.py",
         "produce_solve.py",
         "produce_work.py",
+        "readout_work.py",
         "wiring.over.run.manifest.json",
         "wiring.profiled.run.manifest.json",
         "wiring.rates.json",

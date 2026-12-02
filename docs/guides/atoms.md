@@ -46,7 +46,9 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   subroutine whose calling convention spills a register-full body. `ex2.approx.ftz.f32` gives `2^x` within two ulps,
   `2^-inf = 0`. `rcp.approx.ftz.f32`, `rcp.approx.ftz.f64` and `rsqrt.approx.ftz.f64` are one special-function
   instruction each with no slow path: a double's approximations seed Newton steps (the carry's carve, which runs the same
-  text on the host, where the division and the root are the library's).
+  text on the host, where the division and the root are the library's). `rcp_rn_normal` is the approximation and one Newton
+  step in two fused multiply-adds, the IEEE reciprocal's fast path: rounded to nearest wherever the reciprocal is normal, the
+  range its caller states (the prefill's readout, whose denominator is at least the readout's eps).
 - A SUM PAST A BOUND (`sum_past_least`, `sum_past_greatest`) is one compare and its adds in one `asm`, each add predicated
   in the instruction on the compare: a value's count, sum, square and running extreme cost no select and no branch.
 - `prmt.b32` picks four of two words' eight bytes by a selector nibble each: an int8 operand row from four gathered words

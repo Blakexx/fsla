@@ -6,7 +6,7 @@ load("//bazel:cuda.bzl", "cuda_unit")
 load("//bazel:flags.bzl", "BUILT_ARCHS", "NVCC_FLAGS")
 
 #: the directories of `src/`, each its own package
-SRC_DIRS = ["carry", "carry_plan", "common", "common/atoms", "common/plan", "decode", "intra", "produce"]
+SRC_DIRS = ["carry", "carry_plan", "common", "common/atoms", "common/plan", "decode", "intra", "produce", "readout"]
 
 #: what every unit of the tree compiles against: the include roots (`//csrc/fsla:headers`, every directory's headers), the planner's headers, the vendored
 #: CUTLASS, the generated headers and the interpreters' and torch's headers

@@ -1,7 +1,7 @@
 """fsla's runner (measure/provider.py): it reads central cells, offers
 the arms this binary carries at the cell's shape, and refuses a cell by a fact -- an iteration build of a declared arm
-family, a cell of another kind -- while the unbuilt carry leaves `prefill` unoffered; a layer arm's fixture builds only
-the parts the arm reads. No GPU: nothing here builds an arm, and the binary's
+family, a cell of another kind -- and offers the composed `prefill` where the intra reads the cell; a layer arm's fixture
+builds only the parts the arm reads. No GPU: nothing here builds an arm, and the binary's
 arm tables are planted (the decode family's, and the declared tables the graph generates)."""
 from __future__ import annotations
 
@@ -43,10 +43,8 @@ def binary(monkeypatch):
 def test_a_cells_arms_are_the_subjects_it_takes(binary):
     names = set(provider.arms(by_name("carry-alt-k4-256x256-T1024")))
     assert all(name in SUBJECTS for name in names)
-    #: the prefill's composition is not built on this line: the op's prefill is offered on no cell; the carry's planning
-    #: launch and the intra are, on every carry cell
-    assert "prefill" not in names | set(provider.arms(by_name("carry-alt-k16-256x256-T1024")))
-    assert {"carry_plan", "intra"} <= names
+    #: the op's prefill, the carry's planning launch and the intra are offered on every carry cell the intra reads
+    assert {"prefill", "carry_plan", "intra"} <= names
 
 
 def test_a_layer_cells_arms_are_the_layer_subjects_its_facts_take(binary):
@@ -115,7 +113,9 @@ def test_a_subject_applies_by_the_cells_facts_never_its_name():
 
 
 def test_a_cell_is_refused_by_its_facts(binary):
-    assert "prefill" not in provider.arms(by_name("carry-dense-16x16x16-T256"))
+    import dataclasses
+
+    assert "prefill" not in provider.arms(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=36))
     with pytest.raises(TypeError, match="fsla's runner takes a central carry, layer or decode cell, got a qkv cell"):
         provider.arms(by_name("qkv-L1024-dv64"))
     binary.decode = []
