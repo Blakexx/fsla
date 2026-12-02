@@ -8,17 +8,19 @@
 
 #include "common/atoms/address.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: A STEP'S SHARED-MEMORY OPERAND, unswizzled -- see docs/guides/atoms.md
-__device__ __forceinline__ uint64_t step_operand_lines(uint32_t line, uint32_t lbo, uint32_t sbo) {
+__device__ __forceinline__ uint64_t step_operand_lines(uint32_t line, StepLines lbo,
+                                                       StepLines sbo) {
   //: FIXED by the instruction's descriptor: 14 bits a field, the two offsets at bits 16 and 32
   constexpr uint32_t kField = 0x3fffu;
-  return uint64_t(line & kField) | (uint64_t(lbo & kField) << 16) | (uint64_t(sbo & kField) << 32);
+  return uint64_t(line & kField) | (uint64_t(lbo.value & kField) << 16)
+         | (uint64_t(sbo.value & kField) << 32);
 }
 
-__device__ __forceinline__ uint64_t step_operand(SmemAddr a, uint32_t lbo, uint32_t sbo) {
+__device__ __forceinline__ uint64_t step_operand(SmemAddr a, StepLines lbo, StepLines sbo) {
   return step_operand_lines(a >> 4, lbo, sbo);
 }
 
@@ -27,14 +29,14 @@ __device__ __forceinline__ uint64_t step_operand_rows(SmemAddr a) {
   //: FIXED by the instruction's descriptor: 8 rows are 64 lines, and layout type 1 at bit 62 is the 128-byte swizzle
   constexpr uint32_t kHalf = 64;
   constexpr uint64_t kSwizzle128 = uint64_t{1} << 62;
-  return step_operand(a, kHalf, kHalf) | kSwizzle128;
+  return step_operand(a, StepLines{kHalf}, StepLines{kHalf}) | kSwizzle128;
 }
 
 //: A K-MAJOR STEP OPERAND THROUGH THE 128-BYTE SWIZZLE, a row 128 bytes -- see docs/guides/atoms.md
 __device__ __forceinline__ uint64_t step_operand_k128(SmemAddr a) {
   constexpr uint32_t kAtomLines = 64;
   constexpr uint64_t kSwizzle128 = uint64_t{1} << 62;
-  return step_operand(a, 1, kAtomLines) | kSwizzle128;
+  return step_operand(a, StepLines{1}, StepLines{kAtomLines}) | kSwizzle128;
 }
 
 //: WHERE A ROW'S PIECE LIES under that swizzle: piece `piece` of the row at `row` -- see docs/guides/atoms.md
@@ -188,4 +190,4 @@ __device__ __forceinline__ void registers_up() {
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

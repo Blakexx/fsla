@@ -129,9 +129,9 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
   arm_switch<CarryPlanArmSet>({{levels}}, [&](auto built) {
     constexpr int kLevels = decltype(built)::values[0];
     build_switch(card, [&](auto b) {
-      constexpr ::denseref::arch::Build kB = decltype(b)::build;
+      constexpr ::fsla::arch::Build kB = decltype(b)::build;
       if constexpr (in_image(kB)) {
-        using Bt = ::denseref::arch::BuildTag<kB>;
+        using Bt = ::fsla::arch::BuildTag<kB>;
         const Args a =
             args_of(levels, width_bits, static_cast<int>(inner), rows_masked, each, group, tokens,
                     static_cast<int>(dv), window, w, part_bytes<Bt>(), mask);

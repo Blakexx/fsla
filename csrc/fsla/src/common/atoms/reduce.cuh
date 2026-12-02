@@ -10,7 +10,7 @@
 
 #include "common/atoms/address.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: A SHARED COUNTER'S TAKE -- see docs/guides/atoms.md
@@ -84,4 +84,4 @@ __device__ __forceinline__ void fan_in_add(float* p, float x) {
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

@@ -166,7 +166,7 @@ def read_map(path: str) -> dict[str, str]:
 #: source edit by design, so a comparison reports it and never fails on it.
 STAMP_KERNELS = ("fsla::stampdet::csrc_stamp_kernel(long*)",)
 #: A BUILD ARGUMENT (docs/specs/platform/hardware-facts.md): `BuildTag<Build{cc}>` as c++filt prints it
-_BUILD_ARG = re.compile(r"denseref::arch::BuildTag<denseref::arch::Build\{(\d+)\}>(, )?")
+_BUILD_ARG = re.compile(r"fsla::arch::BuildTag<fsla::arch::Build\{(\d+)\}>(, )?")
 _EMPTY_ARGS = re.compile(r"<\s*>")
 
 

@@ -104,7 +104,7 @@ FSLA_CARRY_FN constexpr CarryRates carry_card_rates() {
 //: 1 / x for a positive normal x: on the device the approximation and two Newton steps, no slow path (no branch); on the host the division
 FSLA_CARRY_FN inline double carry_rcp(double x) {
 #if defined(__CUDA_ARCH__)
-  double y = denseref::ops::rcp_approx_f64(x);
+  double y = fsla::ops::rcp_approx_f64(x);
   y = fma(y, fma(-x, y, 1.0), y);
   return fma(y, fma(-x, y, 1.0), y);
 #else
@@ -115,7 +115,7 @@ FSLA_CARRY_FN inline double carry_rcp(double x) {
 //: sqrt(x) for a positive normal x: on the device the reciprocal root's approximation, two Newton steps and a correction, no slow path; on the host the library's
 FSLA_CARRY_FN inline double carry_sqrt(double x) {
 #if defined(__CUDA_ARCH__)
-  double y = denseref::ops::rsqrt_approx_f64(x);
+  double y = fsla::ops::rsqrt_approx_f64(x);
   const double h = 0.5 * x;
   y = fma(y, fma(-h * y, y, 0.5), y);
   y = fma(y, fma(-h * y, y, 0.5), y);
@@ -721,9 +721,9 @@ struct CarryCodes {
 //: made opaque (held, not taken again a digit); on the host the integer division -- both exact for every digit (docs/specs/kernels/carry-carve.md)
 FSLA_CARRY_FN inline unsigned carry_magic(int radix) {
 #if defined(__CUDA_ARCH__)
-  const float inverse = denseref::ops::rcp_approx(static_cast<float>(radix));
+  const float inverse = fsla::ops::rcp_approx(static_cast<float>(radix));
   const unsigned magic = __float2uint_ru(static_cast<float>(1 << kCarryMagicBits) * inverse);
-  return static_cast<unsigned>(denseref::ops::opaque(static_cast<int>(magic)));
+  return static_cast<unsigned>(fsla::ops::opaque(static_cast<int>(magic)));
 #else
   return ((1u << kCarryMagicBits) + static_cast<unsigned>(radix) - 1)
          / static_cast<unsigned>(radix);

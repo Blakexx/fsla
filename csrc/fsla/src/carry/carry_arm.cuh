@@ -48,9 +48,9 @@ template <int LEVELS, int SHARE, int WINDOW, int STATE>
 cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid, cudaStream_t stream) {
   cudaError_t done = cudaErrorInvalidDeviceFunction;
   build_switch(card, [&](auto b) {
-    constexpr ::denseref::arch::Build kB = decltype(b)::build;
+    constexpr ::fsla::arch::Build kB = decltype(b)::build;
     if constexpr (in_image(kB)) {
-      using Bt = ::denseref::arch::BuildTag<kB>;
+      using Bt = ::fsla::arch::BuildTag<kB>;
       const auto kernel = detail::carry_cta_kernel<Bt, LEVELS, SHARE, WINDOW, STATE>;
       constexpr auto kSmem =
           detail::Layout<Bt, detail::Form<LEVELS, SHARE, WINDOW, STATE>>::Smem::bytes;

@@ -20,7 +20,7 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 namespace ce = ::fsla::carry::entry;
 
 constexpr int kLevels = plan::kCarryMaxLevels;

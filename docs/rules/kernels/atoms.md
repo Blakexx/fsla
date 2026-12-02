@@ -3,7 +3,7 @@ id: kernels/atoms
 rule: Each primitive is wrapped once, in its concern's atom under common/atoms/, one primitive a job; call sites use the wrapper.
 applies-to:
   - "csrc/fsla/src/**"
-enforced-by: //tools/lint:primitives_census, //:ratchet_inline_ptx (no inline PTX outside the atoms), //:ratchet_warp_primitives (no raw warp intrinsic or `cub::Warp*` outside the atoms); review: a kernel-local copy of a primitive
+enforced-by: //tools/lint:primitives_census, //:inline_ptx (no inline PTX outside the atoms), //:ratchet_warp_primitives (no raw warp intrinsic or `cub::Warp*` outside the atoms); review: a kernel-local copy of a primitive
 guide: docs/guides/atoms.md
 ---
 An atom's contract is what the algorithm needs, never what an instruction does.

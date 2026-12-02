@@ -18,7 +18,7 @@ CARRY_DOMAINS = {"levels": [1, 2, 3, 4], "share": [64], "window": [1024], "state
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template arguments the key's fields (`@field@`) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
 #: (every arm carried once) and every declaration below is stated over
-CARRY_KERNEL = "fsla::carry::detail::carry_cta_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)@cc@}>, (int)@levels@, (int)@share@, (int)@window@, (int)@state@>"
+CARRY_KERNEL = "fsla::carry::detail::carry_cta_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)@cc@}>, (int)@levels@, (int)@share@, (int)@window@, (int)@state@>"
 
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why), each the largest count over the arms it covers
 #: (docs/specs/kernels/carry.md)

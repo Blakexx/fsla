@@ -16,7 +16,7 @@ namespace fsla {
 namespace carry {
 namespace entry {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 
 //: THE CARRY'S ARGUMENTS, what a carry CTA reads and writes -- see docs/specs/kernels/carry.md
 struct CarryArgs {

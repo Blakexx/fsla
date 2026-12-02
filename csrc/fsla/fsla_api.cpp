@@ -40,7 +40,7 @@ std::tuple<int64_t, std::string, int64_t> device_card_op(int64_t device) {
   const fsla::Card& c = fsla::card_of(static_cast<int>(device));
   fsla::plan::PrefillDescriptor facts;
   facts.assign("cc", fsla::plan::Interval{c.cc, c.cc});
-  return {c.cc, denseref::arch::kFamilyNames[static_cast<int>(c.traits.family)],
+  return {c.cc, fsla::arch::kFamilyNames[static_cast<int>(c.traits.family)],
           fsla::plan::prefill_window(facts)};
 }
 

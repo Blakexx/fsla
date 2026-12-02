@@ -18,7 +18,8 @@ import clock_gate  # noqa: E402
 import kernels  # noqa: E402
 import perf_run  # noqa: E402
 
-DECODE = "void fsla::decode::detail::decode_step_kernel<denseref::arch::BuildTag<denseref::arch::Build{(int)900}>, (int)32, (int)1, (bool)0, (int)1>(fsla::decode::DecodeParams)"
+DECODE = ("void fsla::decode::detail::decode_step_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)900}>, "
+          "(int)32, (int)1, (bool)0, (int)1>(fsla::decode::DecodeParams)")
 CLOCK = "fsla::clockdet::sm_clock_kernel(long long, unsigned long long *)"
 OTHER = "void fsla::intra::detail::intra_kernel<(int)4>(fsla::intra::Params)"
 

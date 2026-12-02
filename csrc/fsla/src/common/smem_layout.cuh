@@ -106,8 +106,8 @@ struct SmemLayout {
 
   //: one CTA's budget: the SM's shared memory over the CTAs that share it, less what the card keeps of each CTA's
   static constexpr std::int64_t kept =
-      Bt::traits.caps.smem_per_sm - Bt::traits.caps.smem_per_cta_optin;
-  static constexpr std::int64_t budget = Bt::traits.caps.smem_per_sm / CTAS - kept;
+      Bt::kTraits.caps.smem_per_sm - Bt::kTraits.caps.smem_per_cta_optin;
+  static constexpr std::int64_t kBudget = Bt::kTraits.caps.smem_per_sm / CTAS - kept;
 
   template <class Tile>
   static constexpr std::int64_t element = static_cast<std::int64_t>(sizeof(typename Tile::type));
@@ -125,14 +125,15 @@ struct SmemLayout {
 
   static constexpr std::int64_t least = (std::int64_t{0} + ... + least_bytes<Tiles>);
   static constexpr std::int64_t weights = (std::int64_t{0} + ... + Tiles::weight);
-  static_assert(least <= budget, "SmemLayout: the least sizes do not fit this card");
+  static_assert(least <= kBudget, "SmemLayout: the least sizes do not fit this card");
 
   //: what the budget leaves, dealt to the shares by weight in whole aligned bytes
-  static constexpr std::int64_t spare = budget - least;
+  static constexpr std::int64_t kSpare = kBudget - least;
 
   template <class Tile>
   static constexpr std::int64_t extra_bytes =
-      Tile::weight == 0 ? 0 : (spare * Tile::weight / (weights == 0 ? 1 : weights)) & ~(kAlign - 1);
+      Tile::weight == 0 ? 0
+                        : (kSpare * Tile::weight / (weights == 0 ? 1 : weights)) & ~(kAlign - 1);
 
   template <class Tile>
   static constexpr std::int64_t tile_bytes = least_bytes<Tile> + extra_bytes<Tile>;
@@ -247,13 +248,13 @@ namespace smem_proof {
 
 //: two cards that differ in shared memory alone: the layout below must fit both, and give the larger card more
 struct Large {
-  static constexpr ::denseref::arch::Traits traits = {
-      {}, ::denseref::arch::Caps{.smem_per_sm = 66560, .smem_per_cta_optin = 65536}};
+  static constexpr ::fsla::arch::Traits kTraits = {
+      {}, ::fsla::arch::Caps{.smem_per_sm = 66560, .smem_per_cta_optin = 65536}};
 };
 
 struct Small {
-  static constexpr ::denseref::arch::Traits traits = {
-      {}, ::denseref::arch::Caps{.smem_per_sm = 33280, .smem_per_cta_optin = 32256}};
+  static constexpr ::fsla::arch::Traits kTraits = {
+      {}, ::fsla::arch::Caps{.smem_per_sm = 33280, .smem_per_cta_optin = 32256}};
 };
 
 struct Table;
@@ -268,13 +269,13 @@ using Proof = SmemLayout<Bt, CTAS, Fixed<Table, std::int32_t, 100>, RingTile,
 
 using L = Proof<Large, 1>;
 using S = Proof<Small, 1>;
-static_assert(L::bytes + L::own_bytes <= L::budget, "a layout fits the larger card");
-static_assert(S::bytes + S::own_bytes <= S::budget, "a layout fits the smaller card");
+static_assert(L::bytes + L::own_bytes <= L::kBudget, "a layout fits the larger card");
+static_assert(S::bytes + S::own_bytes <= S::kBudget, "a layout fits the smaller card");
 static_assert(L::count<Table> == 100 && S::count<Table> == 100, "a fixed tile is the same");
 static_assert(L::count<Ring> > S::count<Ring>, "a share is larger on the larger card");
 static_assert(S::count<Ring> > 2 && S::count<Panel> > 8, "a share is above its least");
-static_assert(L::budget == 65536 && S::budget == 32256, "a lone CTA reserves the card's limit");
-static_assert(2 * (Proof<Large, 2>::budget + 1024) == 66560, "two CTAs' budgets fill the SM");
+static_assert(L::kBudget == 65536 && S::kBudget == 32256, "a lone CTA reserves the card's limit");
+static_assert(2 * (Proof<Large, 2>::kBudget + 1024) == 66560, "two CTAs' budgets fill the SM");
 static_assert(S::own_bytes == 400 && S::offset<Ring>() == 0, "a fixed tile is its own object");
 static_assert(S::offset<Panel>() == S::tile_bytes<RingTile>, "shares follow shares");
 static_assert(S::reserved_to<Panel>(9) == S::offset<Panel>() + 32, "a call reserves what it uses");

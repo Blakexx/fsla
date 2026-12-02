@@ -11,7 +11,7 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 
 //: A (TILE, WINDOW) AS A WARP HOLDS IT, a lane a token word -- see docs/specs/kernels/carry-supply.md
 struct Listing {
