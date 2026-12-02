@@ -123,6 +123,20 @@ perf_run(
     cell = "decode-alt-k4-256x256-carried-h4",
 )
 
+#: - THE 8-AGAINST-16-WARPS COMPARISON (decode.md#the-launch): decode's step at `G` 1 and `G` 4 on the perf cell's geometry, each a row that
+#:   runs the shipped build (16 warps) and the measurement-only eight-warps build (`--//:decode_eight_warps`, plain and stamped) in
+#:   one session, the twins' times interleaved; the shipped sample is stored at the row's label, the eight-warps sample beside it at
+#:   `<label>.decode_eight_warps`. `bazel build //measure/floors:decode_step_g1.perf_run.store` and `...decode_step_g4...`
+[perf_run(
+    name = name,
+    arm = "decode_step",
+    cell = cell,
+    variants = ["decode_eight_warps"],
+) for name, cell in [
+    ("decode_step_g1", "decode-alt-k4-256x256-carried-h4"),
+    ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
+]]
+
 #: - the carry (its planning launch and the carry dependent on it) on the long alternating carry cell (the design's (256, 256), 4
 #:   live digits a side, 64K tokens), its metrics those the carry's floor expects (its warpgroup steps among them)
 perf_run(

@@ -114,7 +114,10 @@ ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None)
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None),
-        "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard")}
+        "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard"),
+        #: the 8-against-16-warps comparison's rows (each also names `variants`: tests/unit/test_perf_run_variants.py)
+        "decode_step_g1": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
+        "decode_step_g4": ("decode_step", "decode-alt-k4-256x256-q4-carried-h4", None)}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():

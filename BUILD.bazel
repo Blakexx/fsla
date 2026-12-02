@@ -11,7 +11,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "st
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TORCH", "TORCH_CUDA")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
-load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "measurement_switch_test", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
+load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "measurement_switch_test", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test", "variant_library", "VARIANT_SWITCHES")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test", "stub_test")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 
@@ -104,6 +104,37 @@ stamped_library(
     library = ":library",
     visibility = ["//measure/floors:__pkg__"],
 )
+
+#: THE BUILD VARIANTS a perf-cell row may name beside the shipped build and the stamped variant (`perf_run`'s `variants`, bazel/perf_run.bzl):
+#: `//:library` as a measurement-only switch builds it, plain and stamped, laid out as the plugin's package each, and the static manifests of
+#: each (judged by the SASS gate under the switch's own declarations), which a variant's sample stores beside its runs
+[(
+    variant_library(
+        name = "library_" + variant,
+        library = ":library",
+        variant = variant,
+        visibility = ["//measure/floors:__pkg__"],
+    ),
+    variant_library(
+        name = "library_stamped_" + variant,
+        library = ":library",
+        stamped = True,
+        variant = variant,
+        visibility = ["//measure/floors:__pkg__"],
+    ),
+    filegroup(
+        name = "static_manifest_" + variant,
+        srcs = [":library_" + variant],
+        output_group = "manifest",
+        visibility = ["//measure:__subpackages__"],
+    ),
+    filegroup(
+        name = "static_manifest_stamped_" + variant,
+        srcs = [":library_stamped_" + variant],
+        output_group = "manifest",
+        visibility = ["//measure:__subpackages__"],
+    ),
+) for variant in VARIANT_SWITCHES]
 
 #: the `fsla` package and the plugin package's source half (`fsla_cu13/__init__.py`; the library is its built half), as
 #: a timing entry's bundle carries them (`//measure:bundle`)
