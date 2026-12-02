@@ -284,28 +284,26 @@ def check_no_torch_in_arm_tus() -> list[str]:
     return findings
 
 
-#: a hand-written unit's launch of a kernel: a `<<<` launch or a launch call; and a kernel's definition, which belongs to the arm header
+#: a hand-written unit's launch of a kernel (`<<<` or a launch call), and a kernel's definition (the arm header's)
 _LAUNCH_RE = re.compile(r"<<<|\bcudaLaunchKernel(?:Ex)?\s*\(|\bcuLaunchKernel(?:Ex)?\s*\(")
 _GLOBAL_RE = re.compile(r"__global__[^;{]*?\b(\w+)\s*\(", re.DOTALL)
 _BOUNDS_RE = re.compile(r"__launch_bounds__\s*\([^()]*(?:\([^()]*\)[^()]*)*\)")
-#: an explicit instantiation of a template: `template` at a line's start, then a declaration (never `template <...>`, a definition)
+#: an explicit instantiation: `template` at a line's start, then a declaration (never `template <...>`, a definition)
 _INSTANTIATION_RE = re.compile(r"^\s*template\s+(?!<)\S", re.MULTILINE)
 
-
-#: THE FAMILIES NOT YET GENERATED PER ARM, each with why: decode's rows are the contract's contexts evaluated by `arms_gen` at build time, and a
-#: family's units are made at load time from literal rows (bazel/arms.bzl's `arm_family`); until its arms are known at load time its one unit
-#: stays, named here and nowhere else
+#: THE FAMILIES NOT YET GENERATED PER ARM, each with why: a family's units are made at load time from literal rows
+#: (bazel/arms.bzl's `arm_family`), and decode's rows are the contract's contexts evaluated by `arms_gen` at build time
 _HAND_INSTANTIATED = {
     "decode": "its arm rows come from the contract at build time (`arms_file`), which the per-arm units need at load time",
 }
 
 
 def check_arm_units_are_generated(root: Path = ROOT) -> list[str]:
-    """ONE ARM A UNIT, FROM THE ARM LIST (docs/rules/build/one-arm-per-unit.md, the instantiation half): every kernel family under
-    csrc/fsla/src (a directory that defines a `__global__` kernel, `common/` the runtime's excepted) has an arm list (its `arms.bzl`
-    with a `<FAMILY>_KEY`), and its kernels are instantiated only in the generated arm units: a hand-written `.cu` of the family
-    defines no kernel, launches none (`<<<`, `cudaLaunchKernel`) and instantiates no template explicitly, so a family compiled by hand
-    in one unit (the producer's before its arms) is a finding."""
+    """ONE ARM A UNIT, FROM THE ARM LIST (docs/rules/build/one-arm-per-unit.md, the instantiation half): every kernel family
+    under csrc/fsla/src (a directory that defines a `__global__` kernel, `common/` the runtime's excepted) has an arm list
+    (its `arms.bzl` with a `<FAMILY>_KEY`), and its kernels are instantiated only in the generated arm units: a hand-written
+    `.cu` of the family defines no kernel, launches none (`<<<`, `cudaLaunchKernel`) and instantiates no template
+    explicitly, so a family compiled by hand in one unit (the producer's before its arms) is a finding."""
     findings = []
     src = root / "csrc" / "fsla" / "src"
     for directory in sorted(p for p in src.iterdir() if p.is_dir() and p.name != "common"):
@@ -316,16 +314,15 @@ def check_arm_units_are_generated(root: Path = ROOT) -> list[str]:
         arms = directory / "arms.bzl"
         family = directory.name.upper()
         if not arms.is_file() or not re.search(rf"^{family}_KEY\s*=", arms.read_text(), re.MULTILINE):
-            findings.append(f"one-arm-per-unit: {directory.relative_to(root)} defines kernels ({', '.join(sorted(kernels))}) and has no arm "
-                            f"list: its arms.bzl declares `{family}_KEY` and the arms, each a generated unit")
+            findings.append(f"one-arm-per-unit: {directory.relative_to(root)} defines kernels ({', '.join(sorted(kernels))}) "
+                            f"and has no arm list: its arms.bzl declares `{family}_KEY` and the arms, each a generated unit")
         for path in (p for p in files if p.suffix == ".cu" and directory.name not in _HAND_INSTANTIATED):
             rel = path.relative_to(root)
-            text = path.read_text()
-            for idx, line in enumerate(text.splitlines(), start=1):
+            for idx, line in enumerate(path.read_text().splitlines(), start=1):
                 if _LAUNCH_RE.search(line) or _GLOBAL_RE.search(line) or _INSTANTIATION_RE.match(line) or any(
                         re.search(rf"\b{name}\s*<", line) for name in kernels):
-                    findings.append(f"one-arm-per-unit: {rel}:{idx}: a family's hand-written unit defines, launches or instantiates a kernel "
-                                    f"-- {line.strip()!r}; the arm header does, in a generated unit")
+                    findings.append(f"one-arm-per-unit: {rel}:{idx}: a family's hand-written unit defines, launches or "
+                                    f"instantiates a kernel -- {line.strip()!r}; the arm header does, in a generated unit")
     return findings
 
 

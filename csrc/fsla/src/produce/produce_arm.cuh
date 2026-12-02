@@ -17,6 +17,9 @@ namespace fsla {
 namespace produce {
 namespace detail {
 
+//: FIXED by the stamps and the job count: the entries a warp's row holds beyond warpline's head (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + 3 * kMaxJobs;
+
 static_assert(kGroupThreads / 32 == sites::kGroupWarps
                   && kMathThreads / kGroupThreads == sites::kMathGroups,
               "the record's roles are the kernel's warpgroups");

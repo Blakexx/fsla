@@ -1,6 +1,6 @@
-"""THE ARM UNITS' INSTANTIATION HALF (docs/rules/build/one-arm-per-unit.md): a family's kernels are instantiated only in generated arm units, so
-the check refuses a family a hand-written unit instantiates (the producer's one unit before its arms) and passes the same family with its arm list
-and a host half that only dispatches. Over a made tree; no device."""
+"""THE ARM UNITS' INSTANTIATION HALF (docs/rules/build/one-arm-per-unit.md): a family's kernels are instantiated only in
+generated arm units, so the check refuses a family a hand-written unit instantiates (the producer's one unit before its arms)
+and passes the same family with its arm list and a host half that only dispatches. Over a made tree; no device."""
 from __future__ import annotations
 
 import sys
