@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE ARM GATE FOR THE GRAPH'S LIBRARY, ONE FAMILY AT A TIME: the family's built arm table against its declared arms, and the coverage
-sweep (`bazel/arms.py`'s `check_built_arm_table` and `sweep_binary`) -- the binary asked
+"""THE ARM GATE FOR THE GRAPH'S LIBRARY, ONE FAMILY AT A TIME: the family's built arm table against its declared arms, and
+the coverage sweep (`bazel/arms.py`'s `check_built_arm_table` and `sweep_binary`) -- the binary asked
 what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
 binary's on any machine, GPU or none. Run by `bazel/defs.bzl`'s `fsla_extension` once a family, the families in parallel and
 their verdicts merged; writes its verdict to `--out`.
