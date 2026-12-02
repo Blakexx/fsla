@@ -54,7 +54,7 @@ template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build, GROUP>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  auto stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
 #endif
   const Step<Bt, D_V, LEVELS, GROUP> step(p, static_cast<int>(threadIdx.x),

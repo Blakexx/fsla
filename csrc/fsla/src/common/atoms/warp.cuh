@@ -85,25 +85,44 @@ __device__ __forceinline__ int first_set(uint32_t x) {
 //: THE OTHER END OF THE SAME VOTE, for a caller consuming its lanes from the top -- see docs/guides/atoms.md
 __device__ __forceinline__ int last_set(uint32_t x) { return 31 - __clz((int)x); }
 
+//: THE LANE `delta` BELOW THIS ONE (lane 0's own value when none is), within each `width` lanes, every lane exchanging at once
+template <class T>
+__device__ __forceinline__ T lane_up(T x, int delta, int width = kBallotLanes) {
+  return __shfl_up_sync(0xFFFFFFFFu, x, delta, width);
+}
+
 //: THE UNIT'S OWN RUNNING TOTAL. -- see docs/guides/atoms.md
 template <int N>
 __device__ __forceinline__ int lane_prefix_incl(int x) {
 #pragma unroll
   for (int d = 1; d < N; d <<= 1) {
-    const int up = __shfl_up_sync(0xFFFFFFFFu, x, d);
+    const int up = lane_up(x, d);
     if ((int)(threadIdx.x & (kBallotLanes - 1)) >= d) x += up;
   }
   return x;
 }
 
 //: one lane's value, read by all of them.
-__device__ __forceinline__ int lane_broadcast(int x, int src) {
+template <class T>
+__device__ __forceinline__ T lane_broadcast(T x, int src) {
   return __shfl_sync(0xFFFFFFFFu, x, src);
 }
 
 //: the value of the lane `mask` apart (the lane's index XOR `mask`), every lane exchanging at once.
-__device__ __forceinline__ float lane_xor(float x, int mask) {
+template <class T>
+__device__ __forceinline__ T lane_xor(T x, int mask) {
   return __shfl_xor_sync(0xFFFFFFFFu, x, mask);
+}
+
+//: WHETHER ANY LANE'S PREDICATE HOLDS, one answer for every lane: the vote that makes a branch on data warp-uniform
+__device__ __forceinline__ bool lane_any(bool pred) { return __any_sync(0xFFFFFFFFu, pred); }
+
+//: WHETHER EVERY LANE'S PREDICATE HOLDS, one answer for every lane
+__device__ __forceinline__ bool lane_all(bool pred) { return __all_sync(0xFFFFFFFFu, pred); }
+
+//: THE SUM OF EVERY LANE'S VALUE, one total for every lane (one reduction instruction, never a shuffle tree)
+__device__ __forceinline__ uint32_t lane_sum(uint32_t x) {
+  return __reduce_add_sync(0xFFFFFFFFu, x);
 }
 
 }  // namespace ops

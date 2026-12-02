@@ -79,14 +79,15 @@ struct StampTrace {
 template <class Bt, bool LO>
 __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_constant__ Plan p) {
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  auto stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
   StampTrace<decltype(stamps)> tr{stamps, Smem<Bt, 1>::template get<CursorSlots>(),
                                   static_cast<int>(threadIdx.x / 32)};
 #else
   NoTrace tr;
 #endif
-  produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(threadIdx.x), tr);
+  produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(gridDim.x),
+                         static_cast<int>(threadIdx.x), tr);
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
   stamps.close();

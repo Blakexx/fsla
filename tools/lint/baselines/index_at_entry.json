@@ -24,12 +24,6 @@
    "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
    "line_sha256": "10e3cecdc05ba004",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/produce/produce.cuh",
-   "message": "`gridDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "515882db4c1acd30",
-   "count": 1
   }
  ]
 }

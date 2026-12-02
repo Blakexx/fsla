@@ -17,7 +17,7 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
 | `copy.cuh` | global to shared without the issuing thread, the copies' groups and waits, the tensor copy (TMA) |
 | `tensor.cuh` | the Hopper tensor step, its operands and edges, a warpgroup's registers |
 | `barrier.cuh` | the CTA's and named rendezvous, the mbarrier's phases, the warp's edge, the publish fence |
-| `warp.cuh` | lane votes and their readings, the warp-uniform index, the lane prefix and broadcast, the controls ptxas cannot see through |
+| `warp.cuh` | lane votes and their readings, the warp-uniform index, the lane prefix, broadcast, exchanges and reductions (every warp intrinsic, wrapped here), the controls ptxas cannot see through |
 | `memory.cuh` | shared and global accesses addressed rather than indexed, plain and predicated in the instruction |
 | `reduce.cuh` | contributions into an accumulator others also add into |
 | `clock.cuh` | the SM's cycle counter |
