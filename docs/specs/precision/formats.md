@@ -23,9 +23,9 @@ applies-to:
 A u8 byte is exact in bf16, so a row costs no rounding as an operand; a scale, coefficient or power of two is multiplied
 in fp32 where the byte is expanded. THE OUTPUT LINE IS FP32: a CTA's partials and its adds across CTAs are fp32, with no
 per-channel bound, no state-carried maximum and no line choice on the device; an f16 line is taken only if a measurement
-shows the output's adds bind. THE COMPUTE IS NOT TIED TO INTEGER MMAS: a kernel's MMA form for the u8 digits -- an integer
+shows the output's adds bind. <a id="mma-form"></a>THE COMPUTE IS NOT TIED TO INTEGER MMAS: a kernel's MMA form for the u8 digits -- an integer
 MMA, or a bf16 MMA on the digits widened exactly at staging with fp32 accumulation -- is chosen per card from the device's
-facts in its descriptor, by measurement, where the primitive is defined; both are exact. Hopper and B200 build the intra's
+facts in its descriptor, by measurement, where the primitive is defined; both are exact. <a id="cut-int8"></a>Hopper and B200 build the intra's
 u8 Grams at the full INT8 rate; a card whose INT8 rate is cut gets its form when it is a target, widening on chip inside the
 intra's Gram step only. Each component has one form across densities and cards unless measurements show none wins
 everywhere. The family's error class is the bf16 output store's own, accepted on every card.

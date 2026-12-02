@@ -8,14 +8,14 @@ applies-to:
 ---
 ## What
 
-At `T = 1` every tiling decision is degenerate. An arm is `(d_v, D, G)` (`csrc/fsla/src/decode/arms.bzl`); the widths, the
+At `T = 1` every tiling decision is degenerate. <a id="arm"></a>An arm is `(d_v, D, G)` (`csrc/fsla/src/decode/arms.bzl`); the widths, the
 state's level order and the operand storage types are run-time addressing. Its operands are read from the bundle's own
-views by the step itself; it takes no mask and no density: the step ballots its digits. One wave of resident CTAs VISITS
-write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, enumerates the touched set
+views by the step itself; <a id="no-masks"></a>it takes no mask and no density: the step ballots its digits. One wave of resident CTAs VISITS
+write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, <a id="touched-set"></a>enumerates the touched set
 (the union of the write and the read supports) over the state's level order as an exact mixed radix, and walks the touched
 pages update-then-read -- the deposit lands before the readout reads the row, which is the semantics -- and a head's
 finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls the hi plane alone.
-The step updates the state's plane in place. Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
+The step updates the state's plane in place. <a id="launch-shape"></a>Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
 registers a lane.
 
 ## Why

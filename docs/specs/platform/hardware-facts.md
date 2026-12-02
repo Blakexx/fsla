@@ -20,9 +20,15 @@ not tabulated. A card's measured RATES and COSTS are not facts a kernel selects 
 a cycle an SM, the device's a nanosecond -- and read by the floors through `warpline.facts`. A model the build compiles
 (the carry's carve) reads the card the floors price with (`bazel/floor.bzl`'s `CARD`) through the card header
 `plan/card.h`, generated from warpline's card file at the floors' SM clock (`//hardware:card`, `hardware/emit.py
---card-header`) and checked in nowhere. fsla keeps no rate table.
+--card-header`) and checked in nowhere. fsla keeps no rate table. <a id="a-descriptor-a-card"></a>Each card
+supported (an SXM and a PCIe part are two) has its own facts, warpline's measurements of it; at run time the descriptor
+is built from the true device and the matchers take it from there.
 
 ## Why
 
 Blake (2026-11-22): "isnt the descritpr a thing we will want to reuse for other kernels, not just carry? each kernel just
 matahces on the fields it cares about on these immutable glboal hardware facts".
+
+Blake (2026-12-02): "the whole point of the descriptor is its a hypothetical runtime context, so we should have one for sxm,
+pcie, etc, with warpline measurements, if we want to support both cards, and then at runtime you just construct the
+descriptor from the true information, and the matcher will take it from there".

@@ -12,9 +12,14 @@ state out to its readers and folds its writes, the intra takes the pairs inside 
 window's fixed work (the hand-off of the state into the image, the staging of the next window's inputs, the barriers); a
 card with more shared memory amortizes it over more tokens. W is the matcher's: `prefill_window` derives it from the
 device's facts as it derives the arm; it is no registry fact and no build trait. The card reports it to Python from the
-same function (`fsla.ops.window.window_of`), and Python reads no window to shape a call. On Hopper it is 1,024.
+same function (`fsla.ops.window.window_of`), and Python reads no window to shape a call. <a id="hopper-window"></a>On Hopper it is 1,024.
+<a id="compiled-form"></a>W is a parameter of the compiled form, so another card may take another W; it moves with the
+card's tensor rates, since the window balances the carry against the intra.
 
 ## Why
 
 Blake (2026-11-23): "why? shouldnt the matchers be mapping the hardware facts etc to the arm with the correct window. where
 else would we derive window".
+
+Blake (2026-11-24): "1,024, provisional"; (2026-12-02) "A compiled form parameter so a future card can use another W ... window
+will at least change based on tensor rates because the point of window is balence between carry and intra".
