@@ -78,7 +78,7 @@ __global__ void expand_probe(const ExpandCase* cases, std::uint32_t* out) {
       }
     }
     if (thread < kDepth) {
-      std::memcpy(&slot.staged[row * kStagedRow + kStagedScalesAt + 4 * thread],
+      std::memcpy(&slot.staged[row * kStagedRow + kStagedScalesField + 4 * thread],
                   &c.scales[place][thread], 4);
     }
   }
