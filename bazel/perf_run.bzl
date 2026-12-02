@@ -2,6 +2,7 @@
 needs, its runs a sample directory the store step stores, the static manifests of both builds beside them -- the record a kernel's
 floor gate (`bazel/floor.bzl`'s `kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
 
+load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "store_samples")
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
@@ -79,7 +80,7 @@ def _perf_run_impl(ctx):
         executable = env.tool,
         arguments = [args],
         inputs = depset([ctx.file._tool, files_list, ctx.file.stamp, ctx.file._ncu, env.key] + warpline + ctx.files._ncu_files +
-                        ctx.files._facts + own.inputs + tables + static, transitive = [files]),
+                        ctx.files._facts + [ctx.file._pricing] + own.inputs + tables + static, transitive = [files]),
         outputs = [out],
         env = own.env | {"FSLA_WARPLINE_PYTHON": package.dirname.removesuffix("/warpline")},
         exec_group = DEVICE,
@@ -104,9 +105,12 @@ _perf_run = rule(
         "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
         #: what the runs import, laid out as the tree they run in: the library and its package, the tree's Python the arm is built
         #: by, the work functions and the planner's host tool the carry's run (measure/floors/carry_work.py), and the tools the
-        #: runs read
+        #: runs read; and the data the work functions read in the floor's step (`py_library`'s `data` is runfiles, which a tree's
+        #: files do not take): the producer's solve passes beside produce_work.py and the carry's planning budget
         "_tree": attr.label_list(default = ["//:library", "//:package", "//measure:bundle_code", "//measure/floors:works",
-                                            "//csrc/fsla:plan_tool", "//tools:perf_run_sources"]),
+                                            "//csrc/fsla:plan_tool", "//tools:perf_run_sources",
+                                            "//measure/floors:produce_passes", "//tools:budgets/carry_plan.json"],
+                                 allow_files = True),
         "_stamped": attr.label(default = "//:library_stamped"),
         #: the two builds' static manifests, by the variant each is stored as (`static/<variant>/` of the sample)
         "_static": attr.label_keyed_string_dict(default = {"//:static_manifest": "shipped", "//:static_manifest_stamped": "stamped"}),
@@ -117,6 +121,8 @@ _perf_run = rule(
         ),
         "_warpline": attr.label(default = "@warpline//:warpline"),
         "_facts": attr.label(default = "@warpline//:facts_files"),
+        #: the pricing primitive the floor prices through (warpline's Python binds it from its package's directory: `warpline/pricing.py`)
+        "_pricing": attr.label(default = "@warpline//:warpline/_pricing.so", allow_single_file = True),
         "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = config.exec(DEVICE)),
         "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = config.exec(DEVICE)),
         "_venv": attr.label(default = VENV),
@@ -150,3 +156,19 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], time
         **device_routing(name + ".perf_run", _PERF_RUN_NEEDS, timeout_s)
     )
     store_samples(name = name + ".perf_run.store", samples = [":%s.perf_run" % name], venv = VENV)
+
+def _perf_run_inputs_impl(ctx):
+    env = analysistest.begin(ctx)
+    actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "PerfRun"]
+    asserts.equals(env, 1, len(actions), "the row has one PerfRun action")
+    inputs = {f.short_path: True for f in actions[0].inputs.to_list()}
+    for want in ctx.attr.inputs:
+        asserts.true(env, [p for p in inputs if p.endswith("/" + want) or p == want], "the perf_run action's inputs lack %s" % want)
+    return analysistest.end(env)
+
+_perf_run_inputs_test = analysistest.make(_perf_run_inputs_impl, attrs = {"inputs": attr.string_list()})
+
+def perf_run_inputs_test(name, row, inputs, **kwargs):
+    """THE ROW'S ACTION CARRIES WHAT ITS FLOOR STEP READS (`inputs`, file names): the pricing primitive (`_pricing.so`), the producer's
+    solve passes (`produce.passes.json`) and the carry's planning budget, none of which a tree's files carry on their own."""
+    _perf_run_inputs_test(name = name, target_under_test = row, inputs = inputs, **kwargs)

@@ -11,7 +11,7 @@ floor, or counting work the function does not declare is refused."""
 load("@rules_python//python:defs.bzl", "py_library")
 load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
 load("//bazel:floor.bzl", "CARD", "kernel_floor")
-load("//bazel:perf_run.bzl", "perf_run")
+load("//bazel:perf_run.bzl", "perf_run", "perf_run_inputs_test")
 load("@fsla_env//:flags.bzl", "VENV")
 
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
@@ -169,3 +169,12 @@ perf_run(
     cell = "carry-alt-k4-256x256-T65536",
     work = "carry_plan",
 )
+
+#: THE ROWS' ACTION CARRIES THE FLOOR STEP'S DATA (a platform runs the row with its inputs alone): warpline's pricing primitive, the producer's
+#: solve passes beside produce_work.py and the carry's planning budget -- each refused the first card session without them
+[perf_run_inputs_test(
+    name = row + "_inputs",
+    inputs = ["_pricing.so", "produce.passes.json", "carry_plan.json", "perf_run.py"],
+    row = ":%s.perf_run" % row,
+    size = "small",
+) for row in ["decode_step", "produce", "carry", "decode_step_g4"]]
