@@ -235,6 +235,18 @@ perf_run(
     standard = True,
 )
 
+#: - THE INTRA STALL CENSUS (T365): the intra alone on the same cell, its profiled run collecting beside warpline's standard counters the
+#:   profiler's source counters (each SASS line's stall samples by reason, `profiled/source.<i>.csv` of the intra's launch, after the
+#:   planes' fills) and warp-state statistics: which instruction its producer and consumer warps wait on, and why; stored at its own
+#:   label (`bazel build //measure/floors:intra_stalls.perf_run.store`)
+perf_run(
+    name = "intra_stalls",
+    arm = "intra",
+    cell = "carry-alt-k4-256x256-T65536",
+    standard = True,
+    sections = ["SourceCounters", "WarpStateStats"],
+)
+
 #: - the composed prefill on the same cell (`fsla.prefill`, stateless: the planning launch, the carry and the intra dependent on it), each
 #:   launch's stamps recorded on its own rows, warpline's standard counters: its work (prefill_work.py, the carry and the intra as two CTA
 #:   classes) prices the intra's integer step, which the card holds no row of yet

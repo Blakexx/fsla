@@ -1,5 +1,5 @@
 {"python": "3.11"}
-{"pinned_at": "973ae57d4b01", "reviewed": true, "sha256": "05e663b992688cdf", "target": "docs/guides/floors.md#the-runs"}
+{"pinned_at": "8cc1e1572cef", "reviewed": true, "sha256": "d867fd9aa659e8c5", "target": "docs/guides/floors.md#the-runs"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/warp-collectives.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/testing/first-run.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/testing/sanitizer.md"}
