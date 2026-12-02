@@ -374,7 +374,7 @@ def test_the_planning_launchs_work_is_a_searcher_and_its_writers_each_their_shar
     assert count * (stage["shared"]["write"] + write["shared"]["write"]) == pytest.approx(rows)
     assert count * write["shared"]["read"] == pytest.approx(rows)
     entries = next(p["work"] for p in searcher["phases"] if p["phase"] == "phase.entries")
-    assert entries["shared"]["write"] == found["search"]["entries"] * 8 * 8
+    assert entries["shared"]["write"] == found["search"]["entries"] * carry_plan_work.ENTRY * 8
     assert set(writer["serial"]) == {"writers/phase.write", "writers/phase.wait"}
     result = floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
     assert result.ns > 0 and result.schedule.ctas == 1 + count
