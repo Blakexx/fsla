@@ -12,7 +12,7 @@ kernel's launch edges and its components' regions through `FSLA_STAMPED`, which 
 build has none, and its clock gate refuses any clock read but the clock instrument's. The switch is the build's, never a
 run-time flag: a stamp switched off by a run-time branch costs more than the stamp. The stamped variant is for measurement
 alone -- a perf-cell row's stamped run, timed beside the shipped build in the same session; wheels and timing entries
-refuse it. Each variant is gated against its own declarations.
+refuse it. <a id="own-declarations"></a>Each variant is gated against its own declarations.
 
 ## The API
 

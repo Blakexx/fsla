@@ -10,14 +10,14 @@ applies-to:
 
 `RouteFactors(topology, read, write)` holds one `ScaledBlock` a level-side; `RouteFactors.from_levels(topology, read,
 write)` is the framework's epilogue, floating levels in and the blocks out. The read side is the `H` query heads', the write
-side the `H_w` write heads'; `H_w` divides `H`, and query head `h` reads write head `h // G` (query head `w G + g` is read head
+side the `H_w` write heads'; <a id="grouped-queries"></a>`H_w` divides `H`, and query head `h` reads write head `h // G` (query head `w G + g` is read head
 `g` of write head `w`, produced by the routing's `g`-th read tuple).
 
-THE ROWS ARE TILE-MAJOR: a level-side's `data` is u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` -- a (sequence,
+<a id="tile-major"></a>THE ROWS ARE TILE-MAJOR: a level-side's `data` is u8 `[B, H, ceil(T / 64), ceil(width / 16), 64, 16]` -- a (sequence,
 head)'s 64-token tiles one after another, each tile its 16-digit blocks, each block its 64 tokens' 16 bytes, a token a line.
 A stream's last tile is whole, its tokens past `T` zero rows; a row's digits past `width` are zero to its block's end. THE
-SCALES ARE HEAD-MAJOR, fp32 `[B, H, T]`. A token-major view (`RouteFactors.rows(level, side)`) is a copy for the references.
-The order of a plane's bytes follows its readers' access: the values stay token-major.
+<a id="scales-layout"></a>SCALES ARE HEAD-MAJOR, fp32 `[B, H, T]`. A token-major view (`RouteFactors.rows(level, side)`) is a copy for the references.
+<a id="layout-follows-readers"></a>The order of a plane's bytes follows its readers' access: the values stay token-major.
 
 Nothing floating is stored. `RouteFactors.dequantized()` computes the levels at a call for a consumer that computes on
 floating levels; a block's `source` (the producer's floating level) is held only when it requires a gradient. The bundle

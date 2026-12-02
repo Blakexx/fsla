@@ -16,12 +16,12 @@ decode_step(routes: RouteFactors, values: Tensor, state, *, decay=None) -> (y, s
 
 `routes` is the bundle ([bundle](bundle.md)); `values` the `[B, T, H_w, d_v]` bf16 projection as `v_proj` writes it;
 `masks` and `density` the prefill's own inputs ([masks](masks.md), [density](density.md)); decode takes neither. `decay`
-is the recurrence's dial, in the interface and refused at run time by every call ([decay](decay.md)). `y` is `[B, T, H,
+is the recurrence's dial, in the interface and refused at run time by every call ([decay](decay.md)). <a id="bf16-output"></a>`y` is `[B, T, H,
 d_v]` in bf16: `num` and `den` are summed in fp32 and a finish step divides and writes `y` once.
 
 A call carries ALL ITS INPUTS and nothing else -- the rows, the values, the masks, the density, the state and the decay
 dial, which is what changes the mathematics. Each call builds its own descriptor and workspace internally
-([descriptors](descriptors.md)); the state is its own argument, in and out. There is no plan object, no configuration
+([descriptors](descriptors.md)); <a id="state-argument"></a>the state is its own argument, in and out. There is no plan object, no configuration
 argument and no statistics argument.
 
 `decode_step` has no host participation after a sequence's first step and is capturable in a CUDA graph: it reads and
