@@ -129,7 +129,7 @@ __device__ __forceinline__ ReadTile<F> read_tile_of(const ReadPlan<F>& plan, int
   return f;
 }
 
-//: A READER'S SLOT FACTS, a thread's two readers' (rows `g`, `g + 8`, one turn): its scales' product and its bias
+//: A READER'S SLOT FACTS, a thread's two readers' (rows `g`, `g + 8`): its factor and its bias
 struct ReadFacts {
   float s[2], bias[2];
 };
@@ -137,14 +137,17 @@ struct ReadFacts {
 //: FIXED by the read slot: a thread's second reader is 8 staged rows on
 constexpr int kSecondReader = kHalfRows * kStagedRow;
 
+//: a reader's factor is the digits' `unit` alone, its scales left out of the sums (docs/specs/kernels/carry-readout.md#scales); a reader at or past
+//: the slot's `count` (a pad the supply lists) zero, so its sums are zero
 template <class F>
-__device__ __forceinline__ ReadFacts read_facts(const ReadTile<F>& f, ops::SmemAddr slot) {
-  static_assert(kStagedScales == 16, "a staged row's scales are one 16-byte piece, turned whole");
+__device__ __forceinline__ ReadFacts read_facts(const ReadTile<F>& f, float unit, int count) {
   ReadFacts r{};
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
-    r.s[k] =
-        scales_product<F::kDepth>(slot + f.row + (kStagedScalesAt ^ f.turn) + k * kSecondReader);
+    r.s[k] = f.row + static_cast<std::uint32_t>(k * kSecondReader)
+                     < static_cast<std::uint32_t>(count * kStagedRow)
+                 ? unit
+                 : 0.0f;
     r.bias[k] = -kMagic * r.s[k];
   }
   return r;
@@ -254,7 +257,7 @@ __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a
                                           const ce::Who& who, const ReadTile<F>& f, int window,
                                           ops::SmemAddr slot, const SlotWord& word) {
   if (word.count == 0) return;
-  const ReadFacts r = read_facts(f, slot);
+  const ReadFacts r = read_facts(f, a.unit, word.count);
   std::uint32_t x[2][4];
   read_expand(f, r, slot, 0, x[0]);
   if (f.steps == 1) {

@@ -33,6 +33,8 @@ _STATE = ("a stateful form's load of its box at entry and store at exit (a block
           "fold's setup and exit, once a call, beside the fold's state (docs/specs/kernels/carry.md)")
 _STATE_WIDE = ("the state's pages' addresses (`gather_wide`, a 32-by-32 multiply onto a 64-bit base), a row's page a block at entry and exit " +
                "(docs/specs/state/page.md)")
+_TABLE_WIDE = ("the supply's level table, once a call: a masked level's range words' address (`gather_wide`, a 32-by-32 multiply onto the " +
+               "workspace's 64-bit base), its add scheduled apart from the multiply at depth 3 and 4 (docs/specs/kernels/carry-supply.md)")
 _MARKS = "; the stamped variant's marks change the compiler's code (docs/specs/measurement/stamps.md)"
 
 
@@ -51,13 +53,15 @@ CARRY_DECLARATIONS = [
     arm_declaration("step_branches", 86, _STEPS, where = {"levels": [1, 2]}, arch = "sm_90a"),
     arm_declaration("step_branches", 90, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
     arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
-] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (160, 136, 128, 192), _STATE + "; " + _SPILL, 1) + \
-    _by_depth("expansion_wide_integer", (6, 5, 11, 7), _STATE_WIDE, 1)
+] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (160, 136, 136, 184), _STATE + "; " + _SPILL, 1) + \
+    _by_depth("expansion_wide_integer", (6, 5, 11, 7), _STATE_WIDE, 1) + _by_depth("expansion_wide_integer", (0, 0, 1, 1), _TABLE_WIDE, 0)
 
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks and
 #: each role's phase stamp (the cursor parked across the role's body) change the compiler's code -- the stack frames and the 64-bit multiplies differ
 #: (measured)
 _STAMP_STATE = "the stamped variant's, a stateful form's: see CARRY_DECLARATIONS"
 CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (152, 144, 128, 200), _STATE + _MARKS, 1) + _by_depth("stack_memory", (0, 0, 0, 120), _SPILL + _MARKS, 0) + \
-    _by_depth("expansion_wide_integer", (14, 1, 8, 8), _STATE_WIDE + _MARKS, 1) + \
-    _by_depth("expansion_wide_integer", (0, 0, 0, 2), "the stamped variant's depth-4 stateless form: the generic expansion's per-level offsets (a 64-bit multiply of two 32-bit places) move with the stamps" + _MARKS, 0)
+    _by_depth("expansion_wide_integer", (14, 4, 8, 9), _STATE_WIDE + _MARKS, 1) + \
+    _by_depth("expansion_wide_integer", (0, 0, 0, 2), "the stamped variant's depth-4 stateless form: the generic expansion's per-level offsets (a 64-bit multiply of two 32-bit places) move with the stamps" + _MARKS, 0) + \
+    [arm_declaration("expansion_wide_integer", 0, "the stamped variant's depth-3 stateless form keeps the level table's address one wide multiply-add" + _MARKS,
+                     where = {"levels": [3], "state": [0]}, arch = "sm_90a")]

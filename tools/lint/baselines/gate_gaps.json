@@ -10,7 +10,7 @@
   {
    "path": "csrc/fsla/src/carry/arms.bzl",
    "message": "a shipped arm declares `stack_memory`: a stack frame or a spill in a shipped function is refused, not declared (docs/rules/kernels/linting.md)",
-   "line_sha256": "8d6ea414f45effba",
+   "line_sha256": "d7973d30d235e1e8",
    "count": 2
   },
   {
@@ -240,6 +240,14 @@
    "message": "the byte tile `Ring`'s address is offset by arithmetic: name a tile for each tenant (docs/rules/kernels/memory-layout.md)",
    "line_sha256": "fa9f489f0fe20d55",
    "count": 1
+  }
+ ],
+ "follows": [
+  {
+   "path": "csrc/fsla/src/carry/arms.bzl",
+   "from_sha256": "8d6ea414f45effba",
+   "to_sha256": "d7973d30d235e1e8",
+   "count": 2
   }
  ]
 }

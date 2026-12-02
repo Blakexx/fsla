@@ -79,12 +79,15 @@ fsla_extension(
     torch = TORCH,
     torch_cuda = TORCH_CUDA,
     shared_libraries = ["//bazel:torch_libraries"],
-    #: the unit lints read the units it links; the test tiers import it; a timing entry's bundle carries it
+    #: the unit lints read the units it links; the test tiers import it (a target a test file, in its tier's package); a timing entry's bundle carries it
     visibility = [
         "//csrc/fsla:__pkg__",
         "//measure:__pkg__",
         "//measure/floors:__pkg__",
         "//tests:__pkg__",
+        "//tests/integration:__pkg__",
+        "//tests/oracle:__pkg__",
+        "//tests/unit:__pkg__",
     ],
     deps = [
         "//csrc/fsla:%s_declarations" % family

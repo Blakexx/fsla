@@ -22,11 +22,15 @@ applies-to:
    the producer, each scale formed inside the job that holds its row, invisible to every kernel and the oracle; the write
    gain rides write level 0's scale. A caller's own levels reach the format through the factory, quantized against their
    max and nothing else.
-5. A consumer that needs a scale-free quantity (the decay's shares) computes it from the rows itself. The read scales are
-   kept for the floor: a kernel applies each read row's scale where it expands the row, so its `num` and `den` carry the
-   reader's factor and its readout is `num / (den + eps)` exactly as the reference's `num' / (den' + eps / r)`.
+5. A consumer that needs a scale-free quantity (the decay's shares) computes it from the rows itself. <a id="reader-factor"></a>THE
+   READER FACTOR `r`, a reading token's read scales' product, is left out of every kernel's `num` and `den` (a read row
+   is expanded in its digits' unit alone) and applied once, by the readout: `y = num / (den + eps / r)`
+   (`fsla.ops.prefill.readout`), the reference's readout exactly. A token that reads nothing (`r = 0`) reads zero.
 
 ## Why
+
+Blake (2026-12-02), on the reader factor: "leave it out of the math for now i guess, in the future if we add non normalized we might need to change, but for now
+finre".
 
 Blake (2026-11-07): "why cant it just take in keys with their shared scale and per-slot coefficients, queries with
 per-slot coefficients and a shared scale too ... and just use them? ... our producers just natively do that form"; (2026-
