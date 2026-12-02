@@ -181,7 +181,7 @@ struct Step {
   static constexpr uint32_t kHiLine = 2 * DV, kLoLine = DV, kExpLeaf = DV / 32;
   static constexpr int kLineChunks = static_cast<int>(kHiLine / 16);
   //: A SCATTERED LEAF'S PIECE of a slot: its hi line, its lo line (written), its exponents' and its mass's 16-byte
-  //: chunks, strided 64 past a multiple of 128 so two lane groups' lines share no bank (decode_ring's PIECES rows)
+  //: chunks, strided 64 past a multiple of 128 so two lane groups' lines share no bank (the walk's scattered pieces)
   static constexpr uint32_t kPieceBytes = 3 * DV + 32;
   static constexpr uint32_t kPiece = (kPieceBytes + 63) / 128 * 128 + 64;
   //: a written atom's chunks (its page) and a read atom's (its hi plane, then its tail of exponents and masses)
@@ -224,11 +224,11 @@ struct Step {
                  Fixed<Terms, Term<LEVELS>, kTerms>, One<Ctl, Control<LEVELS>>,
                  Fixed<Cursors, float, kWarps * kGroups * kCursor>, Rest<Ring, RingSlot>>;
 
-  //: A RING a warp of the slots the budget leaves: its depth is their share, at most 8
+  //: A RING a warp of the slots the budget leaves: its depth is their share, whatever the card's shared memory leaves after the
+  //: tables (ruling 2026-12-02, "Ring depth is not fixed": the depth scales by card from the descriptor and the args)
   static constexpr int64_t kRingBytes = Smem::template count<Ring> * kSlot;
   static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
-  //: FIXED by the walk's measured form: at most 8 slots a ring (data:records/fsla/measure/lab/decode_ring.run/20261128T101237Z-308146-858cf01b/output.json)
-  static constexpr int K = kFit < 8 ? kFit : 8;
+  static constexpr int K = kFit;
   static_assert(K >= 2, "a ring holds two slots at least");
   static_assert(kWarps * GROUP * kCols * 4 <= kRingBytes, "the fold's rows fit the rings' bytes");
 

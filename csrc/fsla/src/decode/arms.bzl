@@ -22,3 +22,12 @@ DECODE_DECLARATIONS = [
                                             "the arms of G 1, 2 and 4; 6 to 10 at G 8, whose walk is a stub"),
     arm_declaration("load_in_trip", 2, "once a head, its last visit: the finish reads its query heads' sums after the join, one round trip"),
 ]
+
+#: THE STAMPED VARIANT'S declarations, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the visit's three stamps (warpline's
+#: cursor, one lane's predicated store) and the launch's marks change the compiler's code, and the arms of G 4 at 2, 3 and 4 levels keep 2 to 4 more loop convergence regions
+#: than shipped (16, 18 and 16, measured; every other arm keeps its shipped count or fewer)
+DECODE_STAMPED_DECLARATIONS = [
+    arm_declaration("loop_convergence", 18, "the shipped sites (above) and, in the arms of G 4 at 2 to 4 levels, 2 to 4 more the stamped variant's visit stamps make: " +
+                                            "cause not read on the desk: the count is the build's, measured (docs/specs/measurement/stamps.md); " +
+                                            "the largest count over the 32 arms, 18 at G 4 and 3 levels"),
+]
