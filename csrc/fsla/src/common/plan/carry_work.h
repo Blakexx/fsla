@@ -1,7 +1,7 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
 // THE CARRY'S WORK FUNCTION AND ITS CARVE (docs/specs/kernels/carry-carve.md): a side's execution tile priced by stream on the card's rates, the tile rule, the box
-// search over every budget-filling shape, the call's floor with its wave tail. One text for the host and the device; the desk model it reproduces is measure/floors/carry_model.
+// search over every budget-filling shape, the call's floor with its wave tail. One text for the host and the device.
 #pragma once
 
 #include <math.h>
@@ -284,7 +284,7 @@ FSLA_CARRY_FN inline double carry_p_key(const double* factors, const int* key, i
   return out;
 }
 
-//: the terms `lo .. hi` of a Binomial(n, p)'s sum: eight deviations a side and seven terms more above (a small mean's skew), never past the desk's twelve
+//: the terms `lo .. hi` of a Binomial(n, p)'s sum: eight deviations a side and seven terms more above (a small mean's skew), never past twelve
 FSLA_CARRY_FN inline void carry_e_ceil_span(std::int64_t n, double p, std::int64_t* lo,
                                             std::int64_t* hi) {
   const double mean = n * p, sd = carry_sqrt(n * p * (1 - p));

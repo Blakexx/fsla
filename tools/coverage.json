@@ -28,7 +28,7 @@
     "owed": "no sample of its perf-cell row is stored at the pinned data: one H100 hold (`bazel build //measure/floors:carry.perf_run.store`), then the data pin moves to the commit that holds it"
    },
    "floor": {
-    "owed": "its work function is the desk model's (measure/floors/carry_model's refine.py), not a measure/floors/<name>_work.py the floor gate prices; its row `//measure/floors:carry.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536 until it is"
+    "owed": "no work function: its row `//measure/floors:carry.perf_run` takes warpline's standard counters on carry-alt-k4-256x256-T65536 until one prices it"
    }
   },
   "carry_plan_kernel": {

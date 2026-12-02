@@ -19,4 +19,3 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/conftest.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle/sides.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3656b17373efec17", "target": "tests/oracle/tolerances.py::CARRY_NUM"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_carry_floor.py"}

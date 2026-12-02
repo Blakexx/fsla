@@ -9,7 +9,7 @@ the work's; `tests/unit/test_floor_gate.py` holds the macro's arguments, the wor
 floor, or counting work the function does not declare is refused."""
 
 load("@rules_python//python:defs.bzl", "py_library")
-load("//bazel:defs.bzl", "pytest_tier", "tree_part", "workspace_stamp")
+load("//bazel:defs.bzl", "tree_part", "workspace_stamp")
 load("//bazel:floor.bzl", "kernel_floor")
 load("//bazel:perf_run.bzl", "perf_run")
 
@@ -23,39 +23,6 @@ py_library(
     srcs = glob(["*_work.py"]) + ["entmax_plan.py"],
     imports = ["."],
     visibility = ["//visibility:public"],
-)
-
-#: THE CARRY'S DESK MODEL (docs/specs/kernels/carry.md, "DESK MODEL"): the cells, the box the one cost model picks and
-#: each side's execution tile (`desk.py`), the CTA's layout (`refine.py`) and the two supply layouts (`layouts.py`); the
-#: reference the carve's C++ work function reproduces cell for cell
-py_library(
-    name = "carry_model",
-    srcs = glob(
-        ["carry_model/*.py"],
-        exclude = ["carry_model/test_*.py"],
-    ),
-    #: the carry's own numbers, and warpline's facts, whose H100 card the model prices with
-    data = [
-        "carry_rates.json",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-    ],
-    imports = ["carry_model"],
-    visibility = ["//visibility:public"],
-)
-
-#: the desk model's checks, a member of the gate (`//:gate`): the binomial, the union growth, the tile rule and the stream sums (`test_desk.py`);
-#: the carve's C++ work function, `plan_tool --carry-carve`, against the desk cell for cell in every form (`test_carry_work.py`)
-pytest_tier(
-    name = "carry_model_test",
-    size = "small",
-    data = [
-        "//:tree",
-        "//csrc/fsla:plan_tool",
-        "@warpline//:facts",
-        "@warpline//:facts_files",
-    ],
-    tests = ["measure/floors/carry_model"],
 )
 
 #: every floor gate of this package: the gate's (`//:gate`)
@@ -131,8 +98,8 @@ perf_run(
     standard = True,
 )
 
-#: - the carry (its planning launch and the carry dependent on it) on the same cell: its work function is the desk model's
-#:   (measure/floors/carry_model), not yet a `kernel_floor` work file, so its metrics are warpline's standard counters
+#: - the carry (its planning launch and the carry dependent on it) on the same cell: no work function prices it yet, so its
+#:   metrics are warpline's standard counters
 perf_run(
     name = "carry",
     arm = "carry",

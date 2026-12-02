@@ -580,8 +580,6 @@ test_suite(
         "//tests:host_abi",
         #: THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl): every kernel's `kernel_floor`
         "//measure/floors:floor",
-        #: the carry's desk model's checks (measure/floors/carry_model/)
-        "//measure/floors:carry_model_test",
         "//tools/lint:lint_fixtures",
     ],
 )

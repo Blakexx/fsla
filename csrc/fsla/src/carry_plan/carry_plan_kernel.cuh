@@ -477,7 +477,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const int chunks = claimed[0], keyed = claimed[1], boxes = claimed[2];
 
   //: THE CHUNKS AND THE JOINS, a batch of keys at a time: from the first key not yet joined, the most keys whose chunks fit the room (one batch where they
-  //: all do: the desk's cells), found by the same search in every thread
+  //: all do: the design's cells), found by the same search in every thread
   const int top_step = 31 - __clz(keyed | 1);
   int k0 = 0;
 #pragma unroll 1
