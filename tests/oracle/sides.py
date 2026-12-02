@@ -14,7 +14,7 @@ here compares anything or states a tolerance -- the rule is the diff node's (`bi
 THE OLD SIDE IS A SECOND COMMIT, not an import alias: each side runs in its own commit's bundle, and the side declares
 the library it must be running (`binds`: `fsla`), which the side proves rather than arranges for.
 The oracle pair's sides are CPU and fp64 -- pure torch, no build and no device. The carry's pair is fsla's own
-kernel-vs-oracle diff: the kernel's ``num`` in the recurrence's units against the fp64 inter term and its envelope.
+kernel-vs-oracle diff: the kernel's ``num`` in the recurrence's units against the fp64 inter term.
 
     producer    the routing reference: the solve's amplitudes, its SUPPORT SET, tau, and the VJP through the public
                 entry point. The support set is the claim with teeth: a threshold that moves by one entry is a routing
@@ -22,7 +22,7 @@ kernel-vs-oracle diff: the kernel's ``num`` in the recurrence's units against th
     oracle      `naive_fsla` itself, FORWARD AND BACKWARD, on a carry cell's own draw. Compared BY BIT-IDENTITY: both
                 sides run fp64 on identical inputs, so a rewrite that only nearly reproduces the old one has changed
                 the definition.
-    carry-kernel the carry over a whole call against the fp64 inter term, per slot under the output kind's clauses
+    carry-kernel the carry over a whole call against the fp64 inter term, per slot under the carry's tolerance rule
                 (once its clauses are measured); across commits, per slot at twice the reassociation measured.
 
 THE BACKWARD HALF IS NOT OPTIONAL. A seeded VJP per cell over every operand, with "no gradient" recorded as an EMPTY
@@ -123,15 +123,14 @@ def carry_kernel(record: dict, **_params) -> dict:
 
 
 def carry_reference(record: dict, **_params) -> dict:
-    """THE fp64 INTER TERM on the same cell, with each slot's ENVELOPE beside it: the reference run again on `|v|` and
-    `|entry|`, the sum of the sizes of the terms each slot adds up (`tests.oracle.fixtures`)."""
+    """THE fp64 INTER TERM on the same cell: the right side of fsla's own kernel-vs-oracle diff."""
     from measure.cells import realize
     from measure.subjects import bundle_of
     from tests.oracle.test_carry_vs_oracle import ref
 
     spec = build_cell(record)
     routes, values, _masks, _density = bundle_of(spec, realize(spec))
-    return {"num": ref(spec, routes, values)[0], "num_envelope": ref(spec, routes, values, magnitudes=True)[0]}
+    return {"num": ref(spec, routes, values)[0]}
 
 
 __all__ = ["NO_GRAD", "carry_kernel", "carry_reference", "oracle", "producer"]

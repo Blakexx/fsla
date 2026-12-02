@@ -1,33 +1,29 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE ORACLE RULE ITSELF, on planted numbers rather than a kernel: a slot passes within every clause of its output kind
-and, where the kind is multilinear, within its envelope; the failure names the term that bound; a derived absolute term
-the caller states moves every clause's atol; and every declared output kind carries clauses with a measurement behind
-them, none of them tighter than the budget the kind itself declares; and the decode state's declared store, mirrored
+"""THE ORACLE RULE ITSELF, on planted numbers rather than a kernel: a slot passes a clause when its absolute error is
+within the clause's atol OR its relative error within its rtol, and must pass every clause; the failure names the clause
+that bound; the cell's upstream atol moves every clause's atol; a rule may derive a clause from its cell; and every declared
+rule carries clauses with a measurement behind them; and the decode state's declared store, mirrored
 (`fixtures.state_rounded`, the codec in fp64) with its derived allowance (`fixtures.stored_step`) holding a host model
 of the kernel's fp32 deposit, one step and a chain. No CUDA: nothing here launches anything.
 """
 from __future__ import annotations
-
-import dataclasses
 
 import pytest
 import torch
 
 from fsla.ops.paging import bytes_equal, decode_pages, encode_pages
 from tests.oracle.fixtures import (
-    OracleRun,
     allowances,
     assert_planted_errors_fail,
     assert_slots_close,
     state_rounded,
     stored_step,
 )
-from tests.oracle.tolerances import DECODE_STATE, DECODE_Y, OUTPUTS, Output
+from tests.oracle.tolerances import DECODE_STATE, DECODE_Y, PROJECTION_LOGITS, RULES, Cell, Clause, Owed, Rule
 
-ONE_CLAUSE = Output("one clause", clauses=((1e-2, 1e-3),))
-TWO_CLAUSES = Output("two clauses", clauses=((0.0, 1e-1), (1.0, 1e-3)))
-WITH_ENVELOPE = Output("with envelope", clauses=((1e-2, 1e-3),), rtol=1e-2)
+ONE_CLAUSE = Rule("one clause", clauses=(Clause(atol=1e-3, rtol=1e-2),))
+TWO_CLAUSES = Rule("two clauses", clauses=(Clause(atol=1e-1), Clause(atol=1e-3, rtol=1.0)))
 
 
 def test_a_clause_is_a_hinge_in_the_allowance_and_the_smallest_clause_binds():
@@ -42,48 +38,67 @@ def test_a_clause_is_a_hinge_in_the_allowance_and_the_smallest_clause_binds():
     assert binding.tolist() == [1, 1, 0, 0]
 
 
-def test_the_envelope_binds_where_it_is_tighter_and_a_derived_atol_moves_every_clause():
+def test_a_clause_with_one_bound_is_just_that_bound():
+    reference = torch.tensor([0.0, 2.0], dtype=torch.float64)
+    assert allowances(reference, Rule("atol only", clauses=(Clause(atol=0.5),)))[0].tolist() == [0.5, 0.5]
+    assert allowances(reference, Rule("rtol only", clauses=(Clause(rtol=0.5),)))[0].tolist() == [0.0, 1.0]
+
+
+def test_the_cells_upstream_atol_moves_every_clause_and_a_rule_can_derive_a_clause_from_its_cell():
     reference = torch.tensor([1.0], dtype=torch.float64)
-    envelope = torch.tensor([0.5], dtype=torch.float64)
-    allowance, binding = allowances(reference, WITH_ENVELOPE, envelope)
-    assert (float(allowance), int(binding)) == (5e-3, 1)
-    allowance, _ = allowances(reference, ONE_CLAUSE, derived_atol=0.25)
+    allowance, _ = allowances(reference, ONE_CLAUSE, Cell(upstream_atol=0.25))
     assert float(allowance) == pytest.approx(0.25 + 1e-3)
-    #: and it adds to the envelope's budget too: a declared upstream error is owed whichever budget binds
-    allowance, binding = allowances(100 * reference, WITH_ENVELOPE, envelope, derived_atol=0.25)
-    assert (float(allowance), int(binding)) == (pytest.approx(0.25 + 5e-3), 1)
+    #: a clause that sets only an rtol gains the atol too: a declared upstream error is owed under every clause
+    allowance, _ = allowances(100 * reference, Rule("rtol", clauses=(Clause(rtol=1e-2),)), Cell(upstream_atol=0.25))
+    assert float(allowance) == pytest.approx(1.0)
+    allowance, _ = allowances(0.5 * reference, Rule("rtol", clauses=(Clause(rtol=1e-2),)),
+                              Cell(upstream_atol=torch.tensor([0.25], dtype=torch.float64)))
+    assert float(allowance) == pytest.approx(0.25)
+    magnitudes = torch.tensor([0.5], dtype=torch.float64)
+    allowance, _ = allowances(reference, PROJECTION_LOGITS, Cell(magnitudes=magnitudes))
+    assert float(allowance) == pytest.approx(2.0 ** -8 * (2 * 0.5 + 1.0))
 
 
 def test_a_slot_outside_its_allowance_fails_and_the_message_names_what_bound_it():
     reference = torch.tensor([1.0, 1.0])
-    assert_slots_close(reference + torch.tensor([0.0, 9e-3]), reference, output=ONE_CLAUSE, what="inside")
-    with pytest.raises(AssertionError, match=r"clause \(0.01, 0.001\)"):
-        assert_slots_close(reference + torch.tensor([0.0, 2e-2]), reference, output=ONE_CLAUSE, what="past its clause")
-    with pytest.raises(AssertionError, match="the envelope"):
-        assert_slots_close(reference + torch.tensor([0.0, 9e-3]), reference, output=WITH_ENVELOPE,
-                           envelope=torch.tensor([1.0, 0.5]), what="past its envelope")
+    assert_slots_close(reference + torch.tensor([0.0, 9e-3]), reference, rule=ONE_CLAUSE, what="inside")
+    with pytest.raises(AssertionError, match=r"clause \(atol 0.001, rtol 0.01\)"):
+        assert_slots_close(reference + torch.tensor([0.0, 2e-2]), reference, rule=ONE_CLAUSE, what="past its clause")
+
+
+def test_a_slot_must_pass_every_clause():
+    reference = torch.tensor([1.0])
+    assert_slots_close(reference + 0.05, reference, rule=TWO_CLAUSES, what="inside both")
+    with pytest.raises(AssertionError):
+        assert_slots_close(reference + 0.0105, reference, rule=Rule("two", clauses=(Clause(atol=1.0), Clause(rtol=1e-2))),
+                           what="past the second")
 
 
 def test_a_slot_whose_allowance_is_zero_must_be_exact_and_a_non_finite_slot_fails():
-    zero = Output("exact above a tenth", clauses=((1e-1, 0.0),))
-    reference = torch.tensor([1.0])
-    assert_slots_close(reference * 1.05, reference, output=zero, what="inside the tenth")
+    zero = Rule("exact above a tenth", clauses=(Clause(rtol=1e-1),))
+    reference = torch.tensor([1.0, 0.0])
+    assert_slots_close(reference * 1.05, reference, rule=zero, what="inside the tenth")
     with pytest.raises(AssertionError):
-        assert_slots_close(reference * 1.5, reference, output=zero, what="past the tenth")
+        assert_slots_close(reference * 1.5, reference, rule=zero, what="past the tenth")
     with pytest.raises(AssertionError):
-        assert_slots_close(torch.tensor([float("nan")]), reference, output=DECODE_Y,
-                           envelope=torch.tensor([1.0]), what="not finite")
+        assert_slots_close(reference + torch.tensor([0.0, 1e-9]), reference, rule=zero, what="a zero slot is exact")
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(AssertionError):
+            assert_slots_close(torch.tensor([bad]), torch.tensor([1.0]), rule=DECODE_Y, what="not finite")
 
 
-def test_every_output_kind_declares_measured_clauses_no_tighter_than_its_own_budget():
-    assert len({output.name for output in OUTPUTS}) == len(OUTPUTS)
-    for output in OUTPUTS:
-        assert output.clauses, f"{output.name} declares no clause"
-        for rtol, atol in output.clauses:
-            assert atol >= 0.0 and rtol >= 0.0, f"{output.name}: a clause is a pair of non-negative numbers"
-            #: a clause below the kind's own declared relative budget would fail a draw that reached the budget
-            assert rtol == 0.0 or output.rtol is None or rtol >= output.rtol, (
-                f"{output.name}: clause ({rtol}, {atol}) is tighter than its declared budget {output.rtol}")
+def test_every_rule_declares_measured_clauses_and_an_owed_one_refuses():
+    assert len({rule.name for rule in RULES}) == len(RULES)
+    for rule in RULES:
+        assert rule.clauses, f"{rule.name} declares no clause"
+        for clause in rule.clauses:
+            assert clause.atol is not None or clause.rtol is not None
+            assert (clause.rtol or 0.0) >= 0.0 and not isinstance(clause.atol, torch.Tensor), f"{rule.name}: a number"
+            assert clause.atol is None or clause.atol >= 0.0
+    from fsla.ops._ext import KernelNotBuilt
+
+    with pytest.raises(KernelNotBuilt):
+        Owed("x", kernel="carry")(torch.zeros(1))
 
 
 def _stored(logical):
@@ -126,9 +141,9 @@ def test_the_declared_store_is_the_codec_in_fp64_and_the_identity_on_a_stored_st
 def _gate(gen, steps, leaves=256, d_v=64):
     """``steps`` writes, each of about a quarter of the leaves, the model and the fp64 oracle from one entry; the last
     step's entry planted with slots about ``-w v`` of their write, so they land near zero by cancellation. Returns the
-    model's state, the mirrored oracle's run and allowance (`stored_step`), and the oracle unrounded."""
+    model's state, the mirrored oracle's state and allowance (`stored_step`), and the oracle unrounded."""
     kernel = _entry(gen, leaves, d_v)
-    state, envelope, raw, allowance = kernel.double(), kernel.double().abs(), kernel.double(), None
+    state, raw, allowance = kernel.double(), kernel.double(), None
     for t in range(steps):
         w = (torch.rand(leaves, generator=gen) < 0.25).float() * torch.rand(leaves, generator=gen) * 0.3
         v = torch.randn(d_v, generator=gen).to(torch.bfloat16).float()
@@ -140,12 +155,10 @@ def _gate(gen, steps, leaves=256, d_v=64):
             state[near, 0] = raw[near, 0] = kernel[near, 0].double()
         wv = w.double()[:, None] * v.double()[None, :]
         add = torch.cat([wv, w.double()[:, None]], -1)
-        size = torch.cat([wv.abs(), w.double()[:, None]], -1)
-        before = OracleRun(None, state, None, envelope)
-        run, allowance = stored_step(OracleRun(None, state + add, None, envelope + size), before, 1, allowance)
-        state, envelope, raw = run.state, run.state_envelope, raw + add
+        state, allowance = stored_step(state + add, state, 1, allowance)
+        raw = raw + add
         kernel = _deposit(kernel, w, v)
-    return kernel, run, allowance, raw
+    return kernel, state, allowance, raw
 
 
 @pytest.mark.parametrize("steps", [1, 64])
@@ -154,14 +167,14 @@ def test_a_written_leaf_is_inside_the_derived_allowance_and_an_unwritten_one_exa
     over one step and a chain, while against the UNROUNDED oracle the store's half quantum alone outgrows the clauses'
     own allowance on a near-zero slot."""
     gen = torch.Generator().manual_seed(steps)
-    kernel, run, allowance, raw = _gate(gen, steps)
-    err = (kernel.double() - run.state).abs()[:, :-1]
+    kernel, state, allowance, raw = _gate(gen, steps)
+    err = (kernel.double() - state).abs()[:, :-1]
     held = allowance[:, :-1]
     assert bool((err <= held).all()), float((err - held).max())
     assert bool((err[held == 0] == 0).all()), "a leaf no step wrote keeps its stored value exactly"
-    assert_planted_errors_fail(kernel, run.state, output=DECODE_STATE, envelope=run.state_envelope,
-                               derived_atol=allowance, what="the deposit model, mirrored")
+    assert_planted_errors_fail(kernel, state, rule=DECODE_STATE, cell=Cell(upstream_atol=allowance),
+                               what="the deposit model, mirrored")
     #: graded against the unrounded oracle by the clauses alone, the store's rounding fails a near-zero slot
-    clauses, _ = allowances(raw, dataclasses.replace(DECODE_STATE, rtol=None))
+    clauses, _ = allowances(raw, DECODE_STATE)
     tiny = raw.abs() < 1e-6
     assert bool(((kernel.double() - raw).abs() > clauses)[tiny].any()), "the draw reaches the near-zero class"

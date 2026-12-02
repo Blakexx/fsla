@@ -223,11 +223,11 @@ __device__ __forceinline__ Place place_of(const ce::CarryArgs& a, const ce::Read
   return p;
 }
 
-//: THE FOLDS' SHARE OF THE TILES (ruled 2026-11-29, the two fold warpgroups share one execution carve): a tile of two blocks or more is split by its blocks
-//: between them, one list read by both from fold ring 0; a tile of one block alternates the tiles, each fold its own ring
+//: THE FOLDS' SHARE OF THE TILES (ruled 2026-11-29): a tile of two blocks or more split by its blocks between them, one list both read from fold ring 0;
+//: a tile of one block alternates the tiles, each fold its own ring. `tiles` a window are the plan's box's, its supply's; a fold holds `tiles * blocks`
 struct FoldShare {
   int ring;
-  int first_tile, tile_step;
+  int first_tile, tile_step, tiles;
   int first_block, blocks;
   bool shared;
 };
@@ -245,6 +245,7 @@ __device__ __forceinline__ FoldShare fold_share(const Tiling& t, int fold) {
   s.ring = shared ? 0 : fold;
   s.first_tile = share_first(shared, fold);
   s.tile_step = share_step(shared);
+  s.tiles = shared ? t.tiles : (t.tiles - fold + kFolds - 1) / kFolds;
   s.blocks = shared ? tile_blocks / 2 : 1;
   s.first_block = shared ? fold * s.blocks : 0;
   return s;

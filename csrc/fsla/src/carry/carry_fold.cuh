@@ -265,10 +265,10 @@ __device__ __forceinline__ void publish_block(const FoldState& s, std::uint32_t 
   ops::store_shared_u16_if(at, ops::pack_bf16x2(lane & 8 ? hi : lo, 0.0f) & 0xFFFFu, lane < 16);
 }
 
-//: THE IMAGE: a fold warpgroup's blocks of the state as of the window's start, bf16, into the image's rows and den plane in the readout's order, a
-//: block's rows its places' part ORed with the lane's
+//: THE IMAGE: a fold warpgroup's `blocks` held blocks of the state as of the window's start, bf16, into the image's rows and den plane in the readout's
+//: order, a block's rows its places' part ORed with the lane's
 __device__ __forceinline__ void publish(const FoldState& s, ops::SmemAddr facts,
-                                        ops::SmemAddr image, ops::SmemAddr den) {
+                                        ops::SmemAddr image, ops::SmemAddr den, int blocks) {
   const int thread = static_cast<int>(threadIdx.x) & (kGroup - 1);
   const std::uint32_t lane_place = ops::load_shared_u16(
       facts
@@ -276,9 +276,9 @@ __device__ __forceinline__ void publish(const FoldState& s, ops::SmemAddr facts,
           kLanePlaces + 2 * (kWarpRows * (thread / ops::kBallotLanes) + (thread & 15))));
   const uint4 at = ops::load_shared_u128(facts + kBlockPlaces);
   publish_block<0>(s, at.x | lane_place, image, den);
-  publish_block<1>(s, at.y | lane_place, image, den);
-  publish_block<2>(s, at.z | lane_place, image, den);
-  publish_block<3>(s, at.w | lane_place, image, den);
+  if (blocks > 1) publish_block<1>(s, at.y | lane_place, image, den);
+  if (blocks > 2) publish_block<2>(s, at.z | lane_place, image, den);
+  if (blocks > 3) publish_block<3>(s, at.w | lane_place, image, den);
 }
 
 //: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order -- see
@@ -302,15 +302,15 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
     if (w > 0) ops::rendezvous_group(kImageReadId, kImageThreads);
-    publish(s, facts, base + kImageAt, base + kDenAt);
+    publish(s, facts, base + kImageAt, base + kDenAt, share.tiles * kMB);
     //: the image the readout's steps read through their asynchronous proxy
     ops::publish_fence();
     ops::async_fence();
     ops::rendezvous_arrive(kImageReadyId, kImageThreads);
 
-    //: a fold's tiles a window are its four blocks' over `kMB`: the box's 512 leaves are 8 blocks, half a fold's
+    //: a fold's tiles a window are its share's of the plan's box, as its supply closes them: `kMB` blocks each
 #pragma unroll 1
-    for (int block = 0; block < kFoldBlocks; block += kMB) {
+    for (int block = 0; block < share.tiles * kMB; block += kMB) {
       //: the tile's narrow levels' shift onto the offsets and, after its last slot, off them (none where every level is 4 digits or more)
       const ops::SmemAddr moved = facts + static_cast<ops::SmemAddr>(kTileShift + 4 * block);
       if (ops::load_shared_u32(moved) != 0) shift_by(f, ops::load_shared_u32(moved), 1);
@@ -350,10 +350,12 @@ __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p
                                           ops::SmemAddr base, ops::SmemAddr bars) {
   static_assert(kDepth == 2, "the second block's level: depth 2's (depth 1 and 3 and 4 NOT BUILT)");
   const FoldShare share = fold_share(p.fold, fold);
-  //: a tile's row bit 6 is its inner level's digit's where that level holds more than 6 bits; a share past two blocks takes the trap
-  const int form = share.blocks == 1   ? 0
-                   : share.blocks == 2 ? (p.fold.bits[1] > 6 ? 1 : 2)
-                                       : kFoldForms;
+  //: a tile's row bit 6 is its inner level's digit's where that level holds more than 6 bits; a share past two blocks, or a box past the fold's
+  //: accumulators, takes the trap
+  const int form = share.tiles * share.blocks > kFoldBlocks ? kFoldForms
+                   : share.blocks == 1                      ? 0
+                   : share.blocks == 2                      ? (p.fold.bits[1] > 6 ? 1 : 2)
+                                                            : kFoldForms;
   uniform_switch<kFoldForms>(form, [&](auto f) __attribute__((always_inline)) {
     constexpr int kForm = decltype(f)::value;
     fold_blocks<kDepth, kForm == 0 ? 1 : 2, kForm == 1 ? 1 : 0>(a, p, share, fold, base, bars);
