@@ -39,7 +39,7 @@ constexpr int kWordTokens = 32;
 __device__ __forceinline__ void lay(std::uint32_t& rest, int& rank, int from, int to, int place,
                                     std::uint32_t high, ops::SmemAddr list, int lane) {
   const int mine = max(0, min(__popc(rest), to - rank));
-  const int trips = __reduce_max_sync(0xFFFFFFFFu, mine);
+  const int trips = ops::lane_max(mine);
   //: the word bit-reversed, so its lowest token is the highest bit: a token is the lane's last token less that bit's place, and a lane's places run
   //: on from its first, a trip a place
   std::uint32_t left = __brev(rest);

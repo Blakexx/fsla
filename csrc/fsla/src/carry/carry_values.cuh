@@ -45,7 +45,7 @@ __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32
       const ops::SmemAddr to = ops::step_group_piece<CHANNELS>(at, static_cast<std::uint32_t>(m))
                                + static_cast<ops::SmemAddr>(h * kHalf);
       const auto line = static_cast<std::uint32_t>(
-          __shfl_sync(0xFFFFFFFFu, static_cast<int>(lines[h]), m, kGroupLanes));
+          ops::lane_broadcast(static_cast<int>(lines[h]), m, kGroupLanes));
       ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, row_bytes), copied, stream);
     }
   }

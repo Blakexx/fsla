@@ -16,6 +16,7 @@
 #include "common/atoms/memory.cuh"
 #include "common/atoms/reduce.cuh"
 #include "common/atoms/tensor.cuh"
+#include "common/atoms/warp.cuh"
 
 namespace fsla {
 namespace carry {
@@ -241,7 +242,7 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
 #pragma unroll
   for (int k = 0; k < 2; ++k) {
     const int first = kWarpRows * (in_group / 32) + kHalfRows * k, m = first + (lane >> 2);
-    if (__any_sync(0xFFFFFFFFu, first < count)) {
+    if (ops::lane_any(first < count)) {
       const std::uint32_t place = ops::load_shared_u16(
           slot + static_cast<ops::SmemAddr>(offsetof(ReadSlot, places) + 2 * m));
       const std::uint32_t reader =
