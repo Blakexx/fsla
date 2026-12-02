@@ -8,8 +8,8 @@ message: >-
   `part && lane_broadcast(x)` hung and survived removing every explicit wait.
   Hoist the collective out of the `&&`/`||`/`?:`; predicate its RESULT instead.
 note: >-
-  Fires on __shfl_sync / __ballot_sync / __syncwarp / __all_sync / __any_sync
-  appearing as (or inside) an operand of `&&`, `||`, or a `?:` branch.
+  Fires on __syncwarp and the atoms' warp wrappers (common/atoms/warp.cuh: lane_ballot, lane_broadcast, lane_xor,
+  lane_up, lane_any, lane_all, lane_sum) appearing as (or inside) an operand of `&&`, `||`, or a `?:` branch.
 files:
   - "csrc/**"
   - "tools/lint/fixtures/**"
@@ -24,16 +24,16 @@ rule:
                 field: left
                 stopBy: end
                 kind: call_expression
-                regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync'
+                regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync|lane_(?:ballot|broadcast|xor|up|any|all|sum)'
             - has:
                 field: right
                 stopBy: end
                 kind: call_expression
-                regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync'
+                regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync|lane_(?:ballot|broadcast|xor|up|any|all|sum)'
     # cond ? A : B, collective in either branch (or the condition itself).
     - all:
         - kind: conditional_expression
         - has:
             stopBy: end
             kind: call_expression
-            regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync'
+            regex: '__shfl_sync|__ballot_sync|__syncwarp|__all_sync|__any_sync|lane_(?:ballot|broadcast|xor|up|any|all|sum)'

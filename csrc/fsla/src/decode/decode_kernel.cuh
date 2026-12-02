@@ -12,6 +12,7 @@
 #include "common/atoms/copy.cuh"
 #include "common/atoms/memory.cuh"
 #include "common/atoms/reduce.cuh"
+#include "common/atoms/warp.cuh"
 #include "common/smem_layout.cuh"
 #include "common/state_page.cuh"
 #include "decode.cuh"
@@ -354,7 +355,7 @@ struct Step {
             (__uint_as_float(0x4B000000u | digit) - 8388608.0f) * (raw[r][l] * (1.0f / 255.0f));
         ops::store_shared_f32_if(ops::smem_addr(amps + side * kRows + p.row_offsets[l] + d), amp,
                                  live);
-        const uint32_t word = __ballot_sync(0xffffffffu, digit != 0u);
+        const uint32_t word = ops::lane_ballot(digit != 0u);
         ops::store_shared_u32_if(ops::smem_addr(masks + side * kWords + words + c), word,
                                  mine && lane == 0);
         words += n;
@@ -419,11 +420,11 @@ struct Step {
       const bool run = lane < runs;
       const uint32_t word = kind_word(km, first + (run ? lane / 2 : 0));
       const uint32_t m16 = run ? (word >> (16 * (lane & 1))) & 0xffffu : 0u;
-      const uint32_t set = __ballot_sync(0xffffffffu, m16 != 0u);
+      const uint32_t set = ops::lane_ballot(m16 != 0u);
       ops::store_shared_u32_if(out + 4 * __popc(set & below),
                                static_cast<uint32_t>(lane) << 16 | m16, m16 != 0u);
       n = __popc(set);
-      const bool full = __all_sync(0xffffffffu, m16 == 0u || m16 == 0xffffu);
+      const bool full = ops::lane_all(m16 == 0u || m16 == 0xffffu);
       ctl->full[kind] = full ? 1 : 0;
     }
     //: every lane holds the length (and the fullness): every lane stores the word
@@ -465,7 +466,7 @@ struct Step {
     int first = real ? positions : 0;
 #pragma unroll
     for (int x = 1; x < 32; x <<= 1) {
-      const int up = __shfl_up_sync(0xffffffffu, first, x);
+      const int up = ops::lane_up(first, x);
       first += lane >= x ? up : 0;
     }
     term.units = units;
@@ -477,7 +478,7 @@ struct Step {
 
     //: A TAKE'S BLOCK: 4 positions where the head's warps take 8 blocks each or more, 2 where 8 of 2, else 1; the
     //: head's last two positions a warp are taken one at a time, so its warps end within a trip or two (#claim)
-    const int total = __shfl_sync(0xffffffffu, first, kTerms - 1), warps = p.visits * kWarps;
+    const int total = ops::lane_broadcast(first, kTerms - 1), warps = p.visits * kWarps;
     const int shift = total >= 32 * warps ? 2 : total >= 16 * warps ? 1 : 0;
     ctl->block = 1 << shift;
     ctl->blocks = total > 2 * warps ? (total - 2 * warps) >> shift : 0;
@@ -559,14 +560,14 @@ struct Step {
 
   //: position `pos` opened: its term (the terms before it counted), its unit for this lane group
   __device__ __forceinline__ void open(Cursor& c, int pos, int head) const {
-    c.valid = __any_sync(0xffffffffu, pos < ctl->end[kTerms - 1]);
+    c.valid = ops::lane_any(pos < ctl->end[kTerms - 1]);
     if (!c.valid) return;
     int t = 0;
 #pragma unroll
     for (int x = 0; x < kEarlierTerms; ++x) t += pos >= ctl->end[x];
     const Term<LEVELS>& term = terms[t];
-    c.whole = __any_sync(0xffffffffu, term.whole != 0);
-    c.written = __any_sync(0xffffffffu, t == 0);
+    c.whole = ops::lane_any(term.whole != 0);
+    c.written = ops::lane_any(t == 0);
     const int q = pos - term.first;
     const uint32_t u = static_cast<uint32_t>(c.whole ? q : q * kGroups + k);
     const bool held = u < static_cast<uint32_t>(term.units);
@@ -585,10 +586,10 @@ struct Step {
   //: each lane group's next live leaf's pieces; and the slot's header -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void issue(Cursor& c, uint32_t at) const {
     //: the modes as votes (the warp's branches); every lane of a unit stores its header entry, the same words
-    if (__any_sync(0xffffffffu, c.whole)) {
+    if (ops::lane_any(c.whole)) {
       const float* const cw = unit_row();
       uint8_t* const page = page_at(reinterpret_cast<const uint32_t*>(cw)[GROUP + 2]);
-      const bool written = __any_sync(0xffffffffu, c.written);
+      const bool written = ops::lane_any(c.written);
       if (written) {
         //: unpredicated: past the page a lane copies its last chunk again (the same bytes to the same place)
 #pragma unroll
@@ -621,7 +622,7 @@ struct Step {
       return;
     }
 
-    const bool written = __any_sync(0xffffffffu, c.written);
+    const bool written = ops::lane_any(c.written);
     const bool live = c.live != 0u;
     const int row = live ? __ffs(static_cast<int>(c.live)) - 1 : 0;
     c.live &= c.live - 1u;
@@ -685,8 +686,8 @@ struct Step {
       sv[ch] = fmaf(static_cast<float>(sp::mantissa8(s.hi, s.lo, ch)), kept, w * value[8 * j + ch]);
       amax = fmaxf(amax, fabsf(sv[ch]));
     }
-    amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, 1));
-    amax = fmaxf(amax, __shfl_xor_sync(0xffffffffu, amax, 2));
+    amax = fmaxf(amax, ops::lane_xor(amax, 1));
+    amax = fmaxf(amax, ops::lane_xor(amax, 2));
     const int en = sp::group_exponent(amax);
     int m[8];
 #pragma unroll
@@ -726,11 +727,11 @@ struct Step {
   //: see docs/specs/kernels/decode.md
   __device__ __forceinline__ void consume(uint32_t at, Sums& acc) const {
     const uint32_t word = ops::load_shared_u32(at + kKindAt);
-    if (!__any_sync(0xffffffffu, (word & kPresent) != 0u)) return;
-    const bool written = __any_sync(0xffffffffu, (word & kWritten) != 0u);
+    if (!ops::lane_any((word & kPresent) != 0u)) return;
+    const bool written = ops::lane_any((word & kWritten) != 0u);
     //: a whole atom, a lane group a leaf a trip: a written atom's loop and a read atom's (no trip branches)
     const uint32_t atom = at + kEntriesAt;
-    if (__any_sync(0xffffffffu, (word & kWhole) != 0u && (word & kWritten) != 0u)) {
+    if (ops::lane_any((word & kWhole) != 0u && (word & kWritten) != 0u)) {
       uint8_t* const page = page_at(ops::load_shared_u32(atom + kEntryPage));
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
 #pragma unroll 1
@@ -746,14 +747,13 @@ struct Step {
       }
       return;
     }
-    if (__any_sync(0xffffffffu, (word & kWhole) != 0u)) {
+    if (ops::lane_any((word & kWhole) != 0u)) {
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
 #pragma unroll 1
       for (int tr = 0; tr < 16 / kGroups; ++tr) {
         //: a trip of no live leaf skipped
         if constexpr (GROUP > 1)
-          if (!__any_sync(0xffffffffu,
-                          ((word >> (16 + tr * kGroups)) & ((1u << kGroups) - 1u)) != 0u))
+          if (!ops::lane_any(((word >> (16 + tr * kGroups)) & ((1u << kGroups) - 1u)) != 0u))
             continue;
         const int row = tr * kGroups + k;
         const auto r = [&](int g) {
@@ -806,25 +806,25 @@ struct Step {
     for (;;) {
       const int ci = si == K - 1 ? 0 : si + 1;
       const uint32_t slot = ring + si * kSlot;
-      if (__any_sync(0xffffffffu, next)) {
-        if (__any_sync(0xffffffffu, left == 0)) {
+      if (ops::lane_any(next)) {
+        if (ops::lane_any(left == 0)) {
           const int block = ctl->block, blocks = ctl->blocks, end = ctl->end[kTerms - 1];
-          const int t = __shfl_sync(0xffffffffu, taken, 0);
+          const int t = ops::lane_broadcast(taken, 0);
           const bool whole_block = t < blocks;
           pos = whole_block ? t * block : blocks * (block - 1) + t;
           left = whole_block ? block : 1;
           //: a head of no more positions than its warps: their first takes are its every take (#claim)
-          const bool more = end > p.visits * kWarps && __any_sync(0xffffffffu, pos + left < end);
+          const bool more = end > p.visits * kWarps && ops::lane_any(pos + left < end);
           taken = take(p.queue + head, more ? taken : end, more);
         }
         open(c, pos, head);
         ++pos;
         --left;
       }
-      if (__any_sync(0xffffffffu, c.valid)) {
+      if (ops::lane_any(c.valid)) {
         issue(c, slot);
         //: the next item: this position's next leaves, or the next position
-        next = !__any_sync(0xffffffffu, !c.whole && c.live != 0u);
+        next = !ops::lane_any(!c.whole && c.live != 0u);
       } else {
         //: the claims ran out: no later claim is a position
         issue_none(slot);
@@ -832,7 +832,7 @@ struct Step {
         ++idle;
       }
       ops::stage_commit();
-      if (__any_sync(0xffffffffu, n >= K - 1)) {
+      if (ops::lane_any(n >= K - 1)) {
         ops::stage_wait<K - 1>();
         __syncwarp();
         consume(ring + ci * kSlot, acc);
@@ -840,7 +840,7 @@ struct Step {
       }
       si = si == K - 1 ? 0 : si + 1;
       ++n;
-      if (__all_sync(0xffffffffu, idle >= K - 1)) break;
+      if (ops::lane_all(idle >= K - 1)) break;
     }
   }
 
@@ -856,11 +856,10 @@ struct Step {
 #pragma unroll
       for (int g = 0; g < GROUP; ++g) {
 #pragma unroll
-        for (int ch = 0; ch < 8; ++ch)
-          acc.ch[g][ch] += __shfl_xor_sync(0xffffffffu, acc.ch[g][ch], x);
+        for (int ch = 0; ch < 8; ++ch) acc.ch[g][ch] += ops::lane_xor(acc.ch[g][ch], x);
       }
 #pragma unroll
-      for (int m = 0; m < kMasses; ++m) acc.m[m] += __shfl_xor_sync(0xffffffffu, acc.m[m], x);
+      for (int m = 0; m < kMasses; ++m) acc.m[m] += ops::lane_xor(acc.m[m], x);
     }
 
     //: every warp's walk is done: the ring tile passes from its slots to the fold rows (the handoff barrier)
@@ -1005,7 +1004,7 @@ struct Step {
       __syncthreads();
       //: every thread reads the one ticket: the exit is a vote, so the visit loop's branch is the warp's
       ticket = ctl->ticket;
-      if (__all_sync(0xffffffffu, ticket >= visits)) break;
+      if (ops::lane_all(ticket >= visits)) break;
     }
     if (!queued) return;
 
