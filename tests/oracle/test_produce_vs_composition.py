@@ -42,14 +42,14 @@ SHAPES = [(3, 40, 2, 96, 32), (2, 300, 3, 64, 64)]
 CASES = [(name, alpha, shape) for alpha in (1.5, 2.0) for name in _routings(alpha) for shape in SHAPES]
 
 
-def _layer(routing: fsla.Routing, shape) -> tuple[fsla.FSLA, torch.Tensor]:
+def _layer(routing: fsla.Routing, shape, device: str = "cuda") -> tuple[fsla.FSLA, torch.Tensor]:
     B, T, H_w, hidden, d_v = shape
     torch.manual_seed(7)
-    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=H_w, d_v=d_v).cuda().eval()
+    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=H_w, d_v=d_v).to(device).eval()
     with torch.no_grad():
         layer.route_bias.normal_(std=0.5)
         layer.gain_bias.normal_(std=0.5)
-    return layer, torch.randn(B, T, hidden, device="cuda").bfloat16()
+    return layer, torch.randn(B, T, hidden, device=device).bfloat16()
 
 
 def _reference(layer, x):
@@ -70,11 +70,17 @@ def test_every_plane_of_the_launch_is_the_compositions(name, alpha, shape):
         weights, ref, v_ref, _wide, _levels = _reference(layer, x)
         made = launch(x, layer.routing, weights)
         again = launch(x, layer.routing, weights)
+    assert_planes_are_the_compositions(made, again, ref, v_ref)
+
+
+def assert_planes_are_the_compositions(made, again, ref, v_ref) -> None:
+    """Every plane of ``made`` against the composition's ``ref`` and ``v_ref``, each side widened to fp64 (a stored scale
+    is fp32 on both), and ``again`` the same bytes; tests/unit/test_produce_oracle_compare.py runs it on the host."""
     routes = made.routes
     for side in ("read", "write"):
         for level in range(routes.topology.D):
             got, want = routes.side(side)[level], ref.side(side)[level]
-            torch.testing.assert_close(got.scale.double(), want.scale, rtol=1e-3, atol=1e-30)
+            torch.testing.assert_close(got.scale.double(), want.scale.double(), rtol=1e-3, atol=1e-30)
             digits = (got.rows().int() - want.rows().int()).abs()
             assert int(digits.max()) <= 1, f"{side} level {level}: a digit more than one from the exact solve's"
             assert int((got.data != 0).sum()) == int((got.rows() != 0).sum()), \

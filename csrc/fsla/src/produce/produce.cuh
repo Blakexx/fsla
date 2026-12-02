@@ -761,16 +761,15 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
   *p.ticket = 0u;
 }
 
-//: ONE CTA: a sequence's token tile and a write head, tiles fastest -- see
-//: docs/specs/kernels/producer.md
+//: ONE CTA, `cta` of the grid and `tid` its thread (the entry's indices): a sequence's token tile and a write head,
+//: tiles fastest -- see docs/specs/kernels/producer.md
 template <class Bt, int CTAS, bool LO, class Tr>
-__device__ __forceinline__ void produce_cta(const Plan& p, Tr& tr) {
+__device__ __forceinline__ void produce_cta(const Plan& p, int cta, int tid, Tr& tr) {
   using S = Smem<Bt, CTAS>;
   constexpr int kDepth = kStages<Bt, CTAS>;
   static_assert(kDepth >= 2, "the ring holds two stages on every card");
   tr.phase(kSiteEntry);
-  const int tid = static_cast<int>(threadIdx.x);
-  const Item it = item_of(p, static_cast<int>(blockIdx.x));
+  const Item it = item_of(p, cta);
   unsigned* const live = S::template get<Live>();
   const ops::SmemAddr full = ops::smem_addr(S::template get<Bars>()), empty = full + 8 * kMaxStages;
   const ops::SmemAddr ring =

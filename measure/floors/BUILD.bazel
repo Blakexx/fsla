@@ -16,12 +16,11 @@ load("//bazel:perf_run.bzl", "perf_run")
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()
 
-#: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action, and the
-#: entmax family's launches on a cell (`entmax_plan.py`), its four work functions' common part; the carry's and its planning
-#: launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`)
+#: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
+#: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`)
 py_library(
     name = "works",
-    srcs = glob(["*_work.py"]) + ["entmax_plan.py"],
+    srcs = glob(["*_work.py"]),
     data = ["//csrc/fsla:plan_tool"],
     imports = ["."],
     visibility = ["//visibility:public"],
@@ -50,22 +49,16 @@ kernel_floor(
 #: (tools/coverage.json's `stored` and `floor` rows). Its bound builds now: `bazel build //measure/floors:<name>_bound`.
 H100 = CARD
 
-#: the entmax family on the timing session's cell (measure/BUILD.bazel's `session_entmax`): the forward solves' launches from the
-#: solve's row, the backward's from the backward's row, each kernel's first launch of a call
-[kernel_floor(
-    name = name,
+#: the producer on its design cell, its one launch a call from the producer's row
+kernel_floor(
+    name = "produce",
     size = "small",
-    cell = "layer-alt-entmax1.5-64x64-T2048",
-    kernel = name + "_kernel",
+    cell = "layer-alt-entmax1.5-256x256-T65536-h4",
+    kernel = "produce_kernel",
     rates = H100,
-    row = row,
+    row = "produce",
     tags = ["manual"],
-) for name, row in [
-    ("factor_forward", "entmax_solve"),
-    ("factor_backward", "entmax_backward"),
-    ("softmax_forward", "entmax_solve"),
-    ("softmax_backward", "entmax_backward"),
-]]
+)
 
 #: the carry and its planning launch on the long alternating carry cell, each kernel's first launch of a call from its own row (the
 #: carry's row launches both): their work is the carve's C++ on the cell (carry_work.py, carry_plan_work.py); the planning
@@ -89,23 +82,6 @@ workspace_stamp(name = "stamp")
 #: THE PERF-CELL ROWS: `bazel build //measure/floors:<row>.perf_run.store` runs a row on a platform its needs route it to and stores
 #: its sample at the row's label (docs/guides/floors.md#the-runs): its runs, a run manifest a launch, and the static
 #: manifests of both builds beside them, which the gates above read once the data pin holds it.
-#: - the solve's launches on the timing session's cell, its metrics those the forward factor's floor expects
-perf_run(
-    name = "entmax_solve",
-    arm = "entmax_solve",
-    cell = "layer-alt-entmax1.5-64x64-T2048",
-    work = "factor_forward",
-)
-
-#: - the solve and its backward on the same cell (`entmax_backward`: the Jacobian action a level-side), its metrics those the
-#:   backward factor's floor expects
-perf_run(
-    name = "entmax_backward",
-    arm = "entmax_backward",
-    cell = "layer-alt-entmax1.5-64x64-T2048",
-    work = "factor_backward",
-)
-
 #: - decode's step at its measured geometry (a bf16 layer cell of (256, 256), 4 heads, 64K tokens and one decoded token): its work
 #:   function prices a routing of fixed live digits and the cell's is entmax's, so its metrics are warpline's standard counters
 #:   and no gate judges it until a cell both hold exists (docs/guides/floors.md#the-obligation)
@@ -125,14 +101,12 @@ perf_run(
     work = "carry",
 )
 
-#: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`): its work is declared
-#:   (produce.work.json) but no work function prices the cell's counters yet, so its metrics are warpline's standard
-#:   counters, the counts its floor gate is written against once the row's sample is stored
+#: - the producer's one launch at its design cell (`layer-alt-entmax1.5-256x256-T65536-h4`), its metrics those its floor
+#:   expects (produce_work.py)
 perf_run(
     name = "produce",
     arm = "produce",
     cell = "layer-alt-entmax1.5-256x256-T65536-h4",
-    standard = True,
 )
 
 #: - the carry's planning launch on the same cell, its metrics those its floor expects

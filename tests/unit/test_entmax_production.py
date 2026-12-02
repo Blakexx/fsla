@@ -1,12 +1,11 @@
-"""Focused tests for the production entmax solve: its width limit's refusal, the packed-projection read, the dense
-levels' complete write, the batched solve against the per-level loop and the plan's launch count. The CUDA solve takes
-bf16 logits and writes bf16 route values."""
+"""Focused tests for the production entmax solve: its width limit's refusal and the refusals of the deleted standalone
+kernels' scaffolding (the forward Function and the two backward seams), which fire on the host."""
 
 import pytest
 import torch
 
 from fsla.routing.projection import RouterLayout
-from fsla.routing.types import Topology, entmax, softmax, tied
+from fsla.routing.types import Topology, entmax, softmax
 
 
 def _layout(widths, write, read):
@@ -18,179 +17,37 @@ def test_production_routing_width_limit_rejects_at_the_level():
         Topology(widths=(257,), write=(softmax(),), read=((softmax(),),))
 
 
-@pytest.mark.cuda
+def _cpu_layout(alpha=1.5):
+    return _layout((8, 8), (softmax(), softmax()), ((entmax(alpha), softmax()),))
+
+
 @pytest.mark.parametrize("alpha", [1.5, 2.0])
-def test_the_solve_reads_a_packed_projections_routing_slice_where_it_lies(alpha):
-    """Every solve entry takes an explicit stride triple, so the logits need not be
-    contiguous (P73 S4, inventory §B3).
+def test_the_factor_backward_seam_refuses_by_name_as_unbuilt(alpha):
+    """The standalone factor backward kernel is deleted; its seam keeps its signature and refuses by name."""
+    from fsla.ops._ext import KernelNotBuilt
+    from fsla.routing.entmax.production import _launch_factor_backward_into_logits
 
-    The projection returns the routing columns as a slice of one GEMM output whose trailing columns are the gain's,
-    and the claim is that the entries address it AS IT LIES: the levels off the slice
-    must be the levels off a materialized copy of it BIT FOR BIT, forward and backward
-    alike. A row that only checked closeness would pass on a stride bug that read the
-    wrong columns of a symmetric fixture.
-    """
-    from fsla.routing.entmax.production import production_routing_levels
-
-    torch.manual_seed(5)
-    layout = _layout((8, 8), (softmax(), softmax()), ((entmax(alpha), softmax()),))
-    both = torch.randn(4, 64, layout.packed_router_width + 3, device="cuda", dtype=torch.bfloat16,
-                       requires_grad=True)
-    routed = both[:, :, :layout.packed_router_width]
-    assert not routed.is_contiguous()
-
-    def run(logits):
-        levels = production_routing_levels(logits, layout)[:2]
-        out = sum(level.square().sum() for side in levels for level in side)
-        return levels, torch.autograd.grad(out, both, retain_graph=True)[0]
-
-    strided, d_strided = run(routed)
-    packed, d_packed = run(routed.contiguous())
-    for side_a, side_b in zip(strided, packed):
-        for level_a, level_b in zip(side_a, side_b):
-            assert torch.equal(level_a, level_b)
-    assert torch.equal(d_strided, d_packed)
+    values = torch.zeros(2, 4, 8)
+    with pytest.raises(KernelNotBuilt, match="entmax_factor_backward kernel is not built"):
+        _launch_factor_backward_into_logits(values, values, None, torch.zeros(2, 1, 8, dtype=torch.int32), values, alpha)
 
 
-@pytest.mark.cuda
-@pytest.mark.parametrize("width", [3, 8, 64])
-def test_every_solve_writes_every_element_of_a_dense_level(width):
-    """The licence for allocating a dense level UNINITIALIZED (P73 S4, inventory §B5).
+def test_the_softmax_backward_seam_refuses_by_name_as_unbuilt():
+    from fsla.ops._ext import KernelNotBuilt
+    from fsla.routing.entmax.production import _launch_softmax_backward_into_logits
 
-    A dense level is exactly `[BH, T, width]` -- no tile padding, unlike the
-    tile-major arena whose tail lanes past `T` no kernel touches -- so nothing may
-    survive a solve. Each shipped solve writes into a buffer poisoned two different
-    ways; if any element were left alone the two results would differ there. Widths
-    that are not powers of two are the ones a masked lane could hide in.
-    """
-    from fsla.routing.entmax.production import _Plan
-
-    torch.manual_seed(6)
-    BH, T = 4, 96
-    logits = torch.randn(BH, T, width, device="cuda", dtype=torch.bfloat16)
-    words = torch.empty((BH, (T + 31) // 32, width), dtype=torch.int32, device="cuda")
-
-    def buffers(fill, count, dtype=torch.bfloat16):
-        return [torch.full((BH, T, width), fill, device="cuda", dtype=dtype) for _ in range(count)]
-
-    def solves(fill, alpha):
-        factor, soft = buffers(fill, 2), buffers(fill, 2)
-        plan = _Plan()
-        plan.add("entmax", alpha, (logits, factor[0], factor[1], words), width, logit_off=0)
-        plan.add("softmax", 0.0, (logits, soft[0], soft[1]), width, logit_off=0)
-        plan.issue()
-        return factor + soft
-
-    for alpha in (1.5, 2.0):
-        for cold, hot in zip(solves(0.0, alpha), solves(7.0, alpha)):
-            assert torch.equal(cold, hot), (
-                "a solve left an element of its dense output alone")
+    values = torch.zeros(2, 4, 8)
+    with pytest.raises(KernelNotBuilt, match="routing_softmax_backward kernel is not built"):
+        _launch_softmax_backward_into_logits(values, values, None, values)
 
 
-@pytest.mark.cuda
-@pytest.mark.parametrize("alpha", [1.5, 2.0])
-@pytest.mark.parametrize("kind", ["entmax", "softmax"])
-def test_the_batched_solve_is_the_per_level_loop_bit_for_bit(alpha, kind):
-    """P73 the STOP CLAUSE, as a gate: batching may change the launch SHAPE and nothing
-    else.
+def test_the_standalone_solve_functions_forward_refuses_by_name():
+    """The standalone forward kernels are deleted with the backward's: the autograd Function's forward refuses, and
+    the fused producer is the one forward."""
+    from fsla.ops._ext import KernelNotBuilt
+    from fsla.routing.entmax.production import _ProductionLevelsFn
 
-    One launch over four levels of one width class, against four launches of one level
-    each, on the same inputs and into the same layout -- asserted with `torch.equal`,
-    because the claim is that each row performs the arithmetic it performed before, not
-    that it lands nearby. A tolerance here would pass on the failure this gate exists to
-    catch: a level silently run in a WIDER arm, where `LW`/`IPT` change how the sort
-    permutes and how the prefix scan associates, moving `tau` by an ulp and with it a
-    support boundary.
-
-    Widths differ INSIDE the class (3 and 4 both pad to 4) because a table that carried
-    only equal widths would not exercise the per-level `width` the kernel reads.
-    """
-    from fsla.routing.entmax.production import _Plan
-
-    torch.manual_seed(11)
-    BH, T = 3, 70
-    widths = [3, 4, 4, 3]
-    offsets = [0, 3, 7, 11]
-    total = 14
-    read = torch.randn(BH, T, total, device="cuda", dtype=torch.bfloat16)
-    n_words = (T + 31) // 32
-
-    def run(batched):
-        values = torch.zeros(BH, T, total, device="cuda", dtype=torch.bfloat16)
-        second = torch.zeros_like(values)
-        words = torch.zeros((BH, n_words, total), dtype=torch.int32, device="cuda")
-        plans = [_Plan()] if batched else [_Plan() for _ in widths]
-        for index, (width, offset) in enumerate(zip(widths, offsets)):
-            plan = plans[0] if batched else plans[index]
-            if kind == "entmax":
-                plan.add("entmax", alpha, (read, values, second, words), width,
-                         logit_off=offset, value_off=offset, support_off=offset)
-            else:
-                plan.add("softmax", 0.0, (read, values, second), width,
-                         logit_off=offset, value_off=offset)
-        launches = sum(plan.issue() for plan in plans)
-        return launches, values, second, words
-
-    batched_count, *batched = run(True)
-    loop_count, *loop = run(False)
-    assert batched_count == 1 and loop_count == len(widths), (
-        f"the shapes under comparison are wrong: batched issued {batched_count} launch(es) "
-        f"and the loop {loop_count}; the point of the gate is 1 against {len(widths)}")
-    for name, got, want in zip(("values", "second", "support"), batched, loop):
-        assert torch.equal(got, want), (
-            f"the batched solve's {name} differs from the per-level loop's in "
-            f"{int((got != want).sum())} elements -- batching changed the arithmetic, "
-            "not just the launch shape")
-
-    # THE TOOTH. The equality above is only worth reading if the class rule it rests on
-    # is ENFORCED rather than assumed, and the enforcement is not in this file: a table
-    # carrying two width classes is refused at the entry, so the failure the `torch.equal`
-    # could never see (a narrow level silently padded into a wider arm) cannot be built
-    # in the first place. `_Plan` is what keeps such a table from being assembled; this
-    # asserts the layer under it refuses one anyway.
-    from fsla.ops._ext import extension
-
-    values = torch.zeros(BH, T, 68, device="cuda", dtype=torch.bfloat16)
-    with pytest.raises(RuntimeError, match="one width class"):
-        extension().routing_softmax_forward(
-            torch.randn(BH, T, 68, device="cuda", dtype=torch.bfloat16), values, None, [0, 4], [0, 4], [4, 64], 1)
-
-
-@pytest.mark.cuda
-def test_a_uniform_plan_solves_all_its_levels_in_one_launch():
-    """`producer.py` has claimed "one packed projection and one batched solve" since it
-    was written, and until P73 S5 the second half was false -- a python `for` over
-    `routing.levels`, one launch and three allocations per level. This is the claim made
-    checkable.
-
-    A level joins a launch only when it selects the same template arm, so the gate also
-    pins the NEGATIVE: two levels of different width CLASSES (4 and 64) stay two
-    launches, because running the narrow one in the wide arm would not be the loop it
-    replaces.
-    """
-    from fsla.routing.entmax.production import _Plan, _ProductionLevelsFn
-
-    def launches(layout):
-        counted = []
-        original = _Plan.issue
-
-        def counting(self):
-            counted.append(len(self._issued))
-            return original(self)
-
-        _Plan.issue = counting
-        try:
-            logits = torch.randn(2, 64, layout.packed_router_width, device="cuda", dtype=torch.bfloat16)
-            _ProductionLevelsFn.apply(logits, layout)
-        finally:
-            _Plan.issue = original
-        return counted[0]
-
-    uniform = _layout((4, 4, 4), (entmax(1.5),) * 3, ((tied(),) * 3,))
-    assert launches(uniform) == 1, (
-        "three entmax levels of one width class must solve in ONE launch")
-
-    mixed = _layout((4, 64), (entmax(1.5),) * 2, ((tied(),) * 2,))
-    assert launches(mixed) == 2, (
-        "levels of different width classes must NOT share a launch: the sort and the "
-        "prefix scan associate differently per class")
+    layout = _cpu_layout()
+    logits = torch.zeros(2, 4, layout.packed_router_width, dtype=torch.bfloat16, requires_grad=True)
+    with pytest.raises(KernelNotBuilt, match="standalone entmax and softmax solve kernel is not built"):
+        _ProductionLevelsFn.apply(logits, layout)

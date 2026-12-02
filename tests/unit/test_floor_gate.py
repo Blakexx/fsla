@@ -26,11 +26,6 @@ sys.path.insert(0, str(ROOT / "measure" / "floors"))
 import carry_plan_work  # noqa: E402
 import carry_work  # noqa: E402
 import decode_step_work  # noqa: E402
-import entmax_plan  # noqa: E402
-import factor_backward_work  # noqa: E402
-import factor_forward_work  # noqa: E402
-import softmax_backward_work  # noqa: E402
-import softmax_forward_work  # noqa: E402
 import wiring_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
@@ -108,20 +103,15 @@ def named(calls: list[dict], name: str) -> dict:
 
 #: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are stored by and
 #: the kernel its launches are read of; their runs are owed, so each is manual
-GATES = {"factor_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve", "factor_forward_kernel"),
-         "factor_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward", "factor_backward_kernel"),
-         "softmax_forward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_solve", "softmax_forward_kernel"),
-         "softmax_backward": ("layer-alt-entmax1.5-64x64-T2048", "entmax_backward", "softmax_backward_kernel"),
+GATES = {"produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
          "carry": ("carry-alt-k4-256x256-T65536", "carry", "carry_cta_kernel"),
          "carry_plan": ("carry-alt-k4-256x256-T65536", "carry_plan", "carry_plan_kernel")}
-#: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (`standard`: warpline's
-#: standard counters, a kernel no work function prices yet)
-ROWS = {"entmax_solve": ("entmax_solve", "layer-alt-entmax1.5-64x64-T2048", "factor_forward"),
-        "entmax_backward": ("entmax_backward", "layer-alt-entmax1.5-64x64-T2048", "factor_backward"),
-        "decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
+#: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (None: the arm's own;
+#: `standard`: warpline's standard counters, a kernel no work function prices yet)
+ROWS = {"decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
-        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", "standard")}
+        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -143,37 +133,44 @@ def _cell(name: str, **changed) -> dict:
     return {**json.loads(json.dumps(facts()[name])), **changed}
 
 
-def test_the_decode_steps_work_is_its_routings_sides_by_grain(warpline):
+def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline):
+    """The step's work loads as warpline's (a visit's prologue, walk and finish); its walk reads more at a coarser grain
+    and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; a routing of no
+    fixed live digits, the walk at G 8 and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
-    #: docs/specs/kernels/decode.md's table at k_w = k_r = 16 on (256, 256)
-    assert decode_step_work.counts(_cell("carry-alt-k16-256x256-T1024")) == {
-        "atoms_written": 256, "leaves_written": 0, "atoms_read": 0, "leaves_read": 3840}
-    g8 = _cell("carry-alt-k16-256x256-T1024", group=8)
-    assert decode_step_work.counts(g8) == {"atoms_written": 0, "leaves_written": 4096, "atoms_read": 256, "leaves_read": 0}
-    work = floor.load_work(decode_step_work.work(g8))
-    assert [p.key for p in work.phases] == ["walker/phase.write_leaves", "walker/phase.read_atoms"]
-    with pytest.raises(ValueError, match="entmax routing"):
-        decode_step_work.counts(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
-    with pytest.raises(ValueError, match="d_v 128"):
-        decode_step_work.counts(_cell("carry-alt-k4-256x256-T1024-dv128"))
+    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    work = floor.load_work(decode_step_work.work(g4))
+    assert [p.key for p in work.phases] == ["visit/phase.prologue", "visit/phase.walk", "visit/phase.finish"]
+    walks = {grain: decode_step_work.walk({**g4, "l2_fetch_grain": grain}) for grain in decode_step_work.GRAINS}
+    assert walks[32][0] < walks[64][0] < walks[128][0]
+    assert walks[32][1] == walks[64][1] == walks[128][1]
+    assert decode_step_work.walk(g4) == walks[64]
+    with pytest.raises(ValueError, match="fixed live digits"):
+        decode_step_work.work(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
+    with pytest.raises(ValueError, match="G = 8"):
+        decode_step_work.work({**g4, "group": 8})
+    with pytest.raises(ValueError, match="grain 256"):
+        decode_step_work.work({**g4, "l2_fetch_grain": 256})
 
 
-def test_the_decode_steps_work_is_priced_at_the_cells_l2_fetch_grain():
-    """A cell that states no grain runs at the device's 64 bytes; at the caller's 32 a scattered leaf moves its sectors
-    alone and a whole atom what it moved; a grain no record measured is refused."""
-    def hbm(cell):
-        return {p["phase"]: p["work"]["hbm"] for p in decode_step_work.work(cell)["phases"]}
+def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
+    """With no digit dropped, one dense level read and written by every party touches every page whole: at the 32-byte
+    grain it reads and writes the sectors its pages cover, at either value width."""
+    monkeypatch.setattr(decode_step_work, "DROP", 0.0)
+    for dv in (32, 64):
+        cell = _cell("carry-alt-k4-256x256-T1024", dv=dv, l2_fetch_grain=32,
+                     routing={"topology": [256], "write": ["dense"], "read": [["dense"]]})
+        page = decode_step_work.Page(dv)
+        covered = sum(len(decode_step_work.blocks({0: [(0, page.bytes)]}, base, 32)) for base in page.bases())
+        sectors = 16 * 32 * covered / len(page.bases())
+        assert decode_step_work.walk(cell) == pytest.approx((sectors, sectors))
+        assert sectors >= 16 * page.bytes
 
-    g1 = _cell("carry-alt-k16-256x256-T1024")
-    streams = g1["B"] * g1["H"]
-    assert hbm(g1) == hbm({**g1, "l2_fetch_grain": 64})
-    at32 = hbm({**g1, "l2_fetch_grain": 32})
-    assert at32["phase.write_atoms"] == hbm(g1)["phase.write_atoms"]
-    assert at32["phase.read_leaves"] == {"read": streams * 3840 * 192}
-    g8 = _cell("carry-alt-k16-256x256-T1024", group=8, l2_fetch_grain=32)
-    assert hbm(g8)["phase.write_leaves"] == {"read": streams * 4096 * 316, "write": streams * 4096 * 249}
-    with pytest.raises(ValueError, match="grain 128"):
-        decode_step_work.work({**g1, "l2_fetch_grain": 128})
+
+def test_independent_read_heads_read_more_pages_than_a_cohorts():
+    """Four read heads drawing their digits on their own read the union of four supports; a cohort's share one."""
+    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    assert decode_step_work.walk(g4)[0] > 1.5 * decode_step_work.walk({**g4, "draw": "cohort"})[0]
 
 
 def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(warpline, hardware):
@@ -240,58 +237,6 @@ def test_a_gate_takes_a_tests_files_or_a_rows_record_and_a_row_names_its_kernel(
     with pytest.raises(Failed, match="`kernel` names the one judged"):
         namespace["kernel_floor"](name="k", cell="carry-alt-k4-16x16-T64", rates="r", row="x")
     assert namespace["_label_path"]("@fsla//measure/floors:x.perf_run") == "fsla/measure/floors/x.perf_run"
-
-
-#: THE PERF CELL BY HAND (layer-alt-entmax1.5-64x64-T2048): B 2, H 8 -> 16 streams; T 2048 -> 64 support words; one level of
-#: width 64 a launch (class 64: lw 32, ipt 2, 8 trips a warp); 64 x 16 = 1,024 CTAs of 4 warps
-STREAMS, TOKENS, WIDTH, WORDS, CTAS = 16, 2048, 64, 64, 1024
-PLANE = STREAMS * TOKENS * WIDTH * 2
-
-
-def test_the_perf_cells_plan_is_two_like_launches_of_each_kernel():
-    cell = _cell("layer-alt-entmax1.5-64x64-T2048")
-    forward = entmax_plan.forward_launches(cell)
-    assert [(l.kind, l.side, l.widths, l.columns, l.second) for l in forward] == [
-        ("entmax", "write", (64,), (0,), False), ("softmax", 0, (64,), (128,), False),
-        ("softmax", "write", (64,), (64,), False), ("entmax", 0, (64,), (192,), False)]
-    assert len(entmax_plan.backward_launches(cell)) == 4
-    assert entmax_plan.arm_of(64) == (32, 2) and entmax_plan.trips(32) == 8 and entmax_plan.arm_of(3) == (4, 1)
-    tied = _cell("layer-alt-entmax1.5-64x64-T2048", routing={"topology": [64, 64], "write": ["entmax1.5", "softmax"],
-                                                             "read": [["tied", "entmax1.5"]]})
-    with pytest.raises(ValueError, match="launches differ"):
-        factor_forward_work.work(tied)
-    with pytest.raises(ValueError, match="no activation"):
-        factor_forward_work.work(_cell("carry-alt-k4-256x256-T65536"))
-    with pytest.raises(ValueError, match="no counted path"):
-        factor_forward_work.work(_cell("layer-alt-entmax1.5-256x256-T65536-h4"))
-
-
-def _issue(work: dict) -> int:
-    return sum(work["phases"][0]["work"]["issue"].values())
-
-
-def test_the_entmax_familys_work_on_the_perf_cell_by_hand(warpline, hardware):
-    _checkers, _declare, floor, _manifest = warpline
-    cell = _cell("layer-alt-entmax1.5-64x64-T2048")
-    forward = factor_forward_work.work(cell)
-    #: a warp: 95 + 8 trips of 644; warp 0 also 29 and two support columns of 15
-    assert _issue(forward) == CTAS * (4 * (95 + 8 * 644) + 29 + 2 * 15) == 21_552_128
-    assert forward["phases"][0]["work"]["hbm"] == {"read": PLANE, "write": PLANE + STREAMS * WORDS * WIDTH * 4}
-    assert forward["phases"][0]["work"]["shared"] == {"read": CTAS * 2 * 4 * 128, "write": CTAS * 4 * 2 * 128}
-    softmax = softmax_forward_work.work(cell)
-    assert _issue(softmax) == CTAS * 4 * (76 + 8 * 210) and softmax["phases"][0]["work"]["hbm"] == {"read": PLANE, "write": PLANE}
-    backward = factor_backward_work.work(cell)
-    assert _issue(backward) == CTAS * 4 * (288 + 8 * 128 + 7 * 49)
-    assert backward["phases"][0]["work"]["hbm"] == {"read": 2 * PLANE + STREAMS * WORDS * WIDTH * 4, "write": PLANE}
-    softmax_back = softmax_backward_work.work(cell)
-    assert _issue(softmax_back) == CTAS * 4 * (255 + 8 * 54 + 7 * 49)
-    assert softmax_back["phases"][0]["work"]["hbm"] == {"read": 2 * PLANE, "write": PLANE}
-    rates = hardware.rates_of("h100-80gb-hbm3")
-    for module in (factor_forward_work, softmax_forward_work, factor_backward_work, softmax_backward_work):
-        result = floor.floor(floor.load_work(module.work(cell)), rates, cell, CLOCK_GHZ)
-        #: issue binds each: its warp instructions over the card's issue row, every SM, at the card's clock
-        assert result.ns == pytest.approx(_issue(module.work(cell)) / (rates.row("issue").rate * rates.sms * CLOCK_GHZ),
-                                          rel=1e-4)
 
 
 #: THE CARRY'S PERF CELL (carry-alt-k4-256x256-T65536): (256, 256), the write side 4 live digits of level 0, the read head 4 of level
@@ -387,28 +332,28 @@ def _stored_runs(tmp_path, files, *extra):
     return done, out
 
 
-LABEL = "@fsla//measure/floors:entmax_backward.perf_run"
+LABEL = "@fsla//measure/floors:decode_step.perf_run"
 
 
 def test_a_gate_reads_its_kernels_launch_of_the_newest_ok_sample(tmp_path):
-    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["factor_forward_kernel", "factor_backward_kernel"])
-    files += _store(tmp_path, LABEL, "20261202T000000Z-2-bb", ["factor_forward_kernel", "softmax_backward_kernel",
-                                                              "factor_backward_kernel", "factor_backward_kernel"])
-    files += _store(tmp_path, LABEL, "20261203T000000Z-3-cc", ["factor_backward_kernel"], ok=False)
-    done, (stamped, profiled) = _stored_runs(tmp_path, files, "--kernel", "factor_backward_kernel", "--ordinal", "1")
+    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["carry_cta_kernel", "carry_plan_kernel"])
+    files += _store(tmp_path, LABEL, "20261202T000000Z-2-bb", ["carry_cta_kernel", "carry_kernel",
+                                                              "carry_plan_kernel", "carry_plan_kernel"])
+    files += _store(tmp_path, LABEL, "20261203T000000Z-3-cc", ["carry_plan_kernel"], ok=False)
+    done, (stamped, profiled) = _stored_runs(tmp_path, files, "--kernel", "carry_plan_kernel", "--ordinal", "1")
     assert done.returncode == 0, done.stderr
     assert "20261202T000000Z-2-bb" in done.stdout
-    newest = tmp_path / "records" / "fsla/measure/floors/entmax_backward.perf_run" / "20261202T000000Z-2-bb"
+    newest = tmp_path / "records" / "fsla/measure/floors/decode_step.perf_run" / "20261202T000000Z-2-bb"
     assert stamped.read_text() == (newest / "stamped" / "launch3.run.manifest.json").read_text()
     assert profiled.read_text() == (newest / "profiled" / "launch3.run.manifest.json").read_text()
 
 
 def test_a_record_the_data_does_not_hold_or_a_kernel_its_arm_does_not_launch_is_refused(tmp_path):
-    done, _ = _stored_runs(tmp_path, [], "--kernel", "factor_backward_kernel")
+    done, _ = _stored_runs(tmp_path, [], "--kernel", "carry_plan_kernel")
     assert done.returncode and "holds no sample of " + LABEL in done.stderr
-    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["factor_forward_kernel"])
-    done, _ = _stored_runs(tmp_path, files, "--kernel", "factor_backward_kernel")
-    assert done.returncode and "0 launch(es) of factor_backward_kernel" in done.stderr
+    files = _store(tmp_path, LABEL, "20261201T000000Z-1-aa", ["carry_cta_kernel"])
+    done, _ = _stored_runs(tmp_path, files, "--kernel", "carry_plan_kernel")
+    assert done.returncode and "0 launch(es) of carry_plan_kernel" in done.stderr
 
 
 def test_a_perf_rows_sample_keeps_both_builds_static_manifests():

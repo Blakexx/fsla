@@ -72,7 +72,7 @@ timing_bundle(
     ],
 )
 
-#: EVERY ARM ON EVERY CELL IT TAKES (`entries.bzl`): `entmax_solve_<cell>`, `decode_step_<cell>`, ...; an arm whose kernel
+#: EVERY ARM ON EVERY CELL IT TAKES (`entries.bzl`): `produce_<cell>`, `decode_step_<cell>`, ...; an arm whose kernel
 #: this line does not build records its refusal when a session sets it up
 ENTRIES = timing_entries()
 
@@ -90,16 +90,15 @@ TIMING_NEEDS = ["sm_90a", "gpu_exclusive"]
 device_session(
     name = "session_entmax",
     clock = ":clock",
-    entries = [":" + entry_name("entmax_solve", "layer-alt-entmax1.5-64x64-T2048")],
+    entries = [":" + entry_name("produce", "layer-alt-entmax1.5-64x64-T2048")],
     needs = TIMING_NEEDS,
 )
 
-#: THE SORTED SOLVE AT 256 COLUMNS (the producer's Newton form's reference, data:records/fsla/measure/lab/newton_row.run/20261129T191118Z-830687-1bc3a34c/output.json): the production
-#: solve on the 65,536-token, four-head cell whose levels are 256 wide, entmax 1.5 and softmax on each side
+#: THE PRODUCER AT 256 COLUMNS: its one launch on the 65,536-token, four-head cell whose levels are 256 wide, entmax 1.5 and softmax on each side
 device_session(
     name = "session_entmax_256",
     clock = ":clock",
-    entries = [":" + entry_name("entmax_solve", "layer-alt-entmax1.5-256x256-T65536-h4")],
+    entries = [":" + entry_name("produce", "layer-alt-entmax1.5-256x256-T65536-h4")],
     needs = TIMING_NEEDS,
 )
 

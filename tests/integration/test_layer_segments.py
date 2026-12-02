@@ -16,9 +16,10 @@ import torch
 from conftest import reference_produce
 
 import fsla
+from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from fsla.routing.quant import ScaledBlock, tile_major
-from tests.oracle.fixtures import assert_slots_close, oracle_run
+from tests.oracle.fixtures import assert_slots_close
 from tests.oracle.tolerances import PREFILL_READOUT
 
 pytestmark = [pytest.mark.cuda,
@@ -76,8 +77,9 @@ def test_the_op_matches_the_fp64_oracle_per_slot():
         y, state = fsla.prefill(routes, values, masks, fsla.density_of_masks(routes, masks))
     assert state is None and tuple(y.shape) == (1, 2 * window_of(), 2, 64)
     _, write = routes.dequantized()
-    ref = oracle_run(values.double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology)
-    assert_slots_close(y.double(), ref.y, output=PREFILL_READOUT, envelope=ref.y_envelope, what="prefill readout")
+    ref = naive_fsla(values.double(), tuple(r.double() for r in routes.dequantized()[0]), tuple(w.double() for w in write), routes.topology,
+                      None)[0]
+    assert_slots_close(y.double(), ref, rule=PREFILL_READOUT, what="prefill readout")
 
 
 @_OP_PREFILL

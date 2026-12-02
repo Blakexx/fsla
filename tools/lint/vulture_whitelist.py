@@ -82,6 +82,11 @@ class _Whitelist:
     commenters = None
     dont_write_bytecode = None  # sys's flag, set by the front door (bazel/front_door.py): a store vulture reads as unused
 
+    # the routing solve's backward seams (`fsla/routing/entmax/production.py`) keep the signature of the kernel call a later
+    # backward design fills, and each refuses by name as not built: their operands are read by that kernel, not here.
+    d_output_second = None
+    support_words = None
+
 
 _ = _Whitelist()
 _referenced = (_.pytestmark, _.pytest_addoption, _.pytest_configure,
@@ -90,4 +95,5 @@ _referenced = (_.pytestmark, _.pytest_addoption, _.pytest_configure,
                _.forward, _.poison_torch_memory,
                _.union_table, _.v_row_bytes, _.y_dtype, _.token_bit, _.Activation, _.state_size, _.sequence_length,
                _.external_attr, _.compress_type, _.whitespace_split, _.commenters, _.assert_fresh_binary,
+               _.d_output_second, _.support_words,
                _.build_wheel, _.build_sdist, _.build_editable, _.dont_write_bytecode)

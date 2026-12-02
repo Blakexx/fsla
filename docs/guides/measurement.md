@@ -42,7 +42,7 @@ A session is a device action (`device_session`, fsla-devtools' README.md#timing)
 builds every bundle and runs the session program (`fsla_devtools.timing.session`) on the platform its needs route it
 to (`TIMING_NEEDS`: the timing architecture and the device to itself), and its store step stores the sample; nothing
 outlives the run. Its entries --
-a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `entmax_solve`, `entmax_backward`,
+a tree's arm on a central cell, one of fsla's subjects (`prefill`, `carry_plan`, `produce`,
 `layer_prefill`, `layer_op`, `decode_step`, `layer_decode`) or fsla-bench's `flash` -- are set up in worker processes, `processes_per_bundle` a bundle (one unless the session says more), each on the bundle's interpreter
 with the bundle as its whole import path, behind a barrier: nothing is timed until every entry has set up. A worker that
 draws a cell with other code than the cell's description names, or loads a bound module from outside its bundle, fails
@@ -126,14 +126,13 @@ kernels; a KERNEL runs its own launches and nothing around them. Every subject s
 A comparison between this library and another is therefore a LAYER comparison: FSLA's
 own layer against attention's, because FSLA's number includes the state its capacity buys.
 
-What this line declares (`measure/subjects.py`): the KERNEL level (`entmax_solve`; `entmax_backward`, the solve and its
-backward, the Jacobian action a level-side; `carry_plan`, the carry's planning launch on a carry cell's bundle;
+What this line declares (`measure/subjects.py`): the KERNEL level (`carry_plan`, the carry's planning launch on a carry cell's bundle;
 `produce`, the producer's one launch at a layer cell: the arms the library kernels' perf-cell rows run, [`internals/tools/floor.md`](floors.md#the-runs)), the OP level (`prefill`, `layer_op`,
 and `decode_step` through the engine's decode step) and the LAYER level (`layer_prefill`; `layer_decode`, a decoded
 token's producer and step, the output projection outside it as it is outside attention's: the entry fsla-bench's decode
 comparison pairs with FlashAttention's decode of one token over its cache). A prefill call is refused by name until its kernels are built,
 so every subject that reaches the prefill refuses by name and is recorded as that entry's failure; a layer arm's fixture builds only what the arm reads
-(`measure/cells/layer.py`'s `Fixture`), so `entmax_solve` sets up without the producer and is the entry
+(`measure/cells/layer.py`'s `Fixture`), so `produce` is the entry
 `//measure:session_entmax` times. The flash reference is a layer entry, and until a FSLA layer runs beside it, a
 session that holds both is two levels measured in one place, not a comparison.
 
@@ -315,7 +314,7 @@ its front door (`bazel --bundle NAME [PATH]` in the bench, which a run naming th
 checked out under the machine's bundle cache and built by its own pins, the machine's fsla-devtools override dropped;
 a checkout in place, with it, its lockfile held as it is -- and what `//measure:all` holds of `_timing_entry` targets
 (entries, the clock reader, diff sides) is kept by content in the bundle cache with this tree's environment lock
-(`requirements.lock`) and its fsla_devtools, and read into a repository of the bench: `@reference//:entmax_solve_<cell>`
+(`requirements.lock`) and its fsla_devtools, and read into a repository of the bench: `@reference//:produce_<cell>`
 is this tree's entry of that commit, its bundle the commit's own, on an environment the bench composes from that lock. A record names each member by that label and by its bundle's digest and stamp. A
 commit older than the `timing_entry` rule is no bundle, and a commit predating an arm contributes none of it to a
 session; the candidate must have every arm the bench's groups name, or the bench's analysis fails.

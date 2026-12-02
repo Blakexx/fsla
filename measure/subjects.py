@@ -150,52 +150,6 @@ def carry_plan(fx) -> Launch:
 
 # ------------------------------------------------------------------ layer cells
 
-def entmax_solve(fx) -> Launch:
-    """The producer's batched multi-level solve, on this cell's own routing.
-
-    The logits are drawn once from the cell's seed and held: what is priced is the
-    SOLVE, not the projection that produced them.
-    """
-    from fsla.routing.entmax.production import production_routing_levels
-
-    spec, layer = fx["cell"], fx["layer"]
-    layout = layer.routing.layout()
-    gen = torch.Generator(device="cuda").manual_seed(spec.seed + 900)
-    shape = (spec.B * spec.H, spec.tokens, layout.packed_router_width)
-    logits = torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=gen)
-
-    def run():
-        return production_routing_levels(logits, layout)
-
-    return Launch(call=run)
-
-
-def entmax_backward(fx) -> Launch:
-    """THE PRODUCER'S SOLVE AND ITS BACKWARD, on this cell's own routing: the solve's launches, then the Jacobian action's
-    (`factor_backward_kernel` a level-side an entmax level, `softmax_backward_kernel` a softmax one,
-    fsla/routing/entmax/production.py's `backward`) on a cotangent drawn once from the cell's seed. The logits are drawn once
-    and held, as `entmax_solve`'s are; the backward needs the forward's saved support, so a call is both, and a kernel's run
-    is read by its own launches (bazel/floor.bzl's `stored_runs`)."""
-    from fsla.routing.entmax.production import production_routing_levels
-
-    spec, layer = fx["cell"], fx["layer"]
-    layout = layer.routing.layout()
-    gen = torch.Generator(device="cuda").manual_seed(spec.seed + 900)
-    shape = (spec.B * spec.H, spec.tokens, layout.packed_router_width)
-    logits = torch.randn(shape, device="cuda", dtype=torch.bfloat16, generator=gen).requires_grad_(True)
-    with torch.no_grad():
-        read, write, _words = production_routing_levels(logits.detach(), layout)
-    cotangents = [torch.randn(t.shape, device="cuda", dtype=t.dtype, generator=gen) for t in (*read, *write)]
-
-    def run():
-        logits.grad = None
-        read, write, _words = production_routing_levels(logits, layout)
-        torch.autograd.backward([*read, *write], cotangents)
-        return logits.grad
-
-    return Launch(call=run)
-
-
 def layer_prefill(fx) -> Launch:
     """THE LAYER'S STATELESS PREFILL, one segment: the hidden states to the op's output -- the producer (every
     projection in) and the op. The output projection is the same GEMM as attention's and is outside both entries."""
@@ -313,10 +267,6 @@ SUBJECTS = {
     "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's one launch: the projection, the solves, the format, the masks and the values
     "produce": Subject("produce", "layer", produce, level="kernel", stamp="csrc_build_stamp"),
-    #: the producer's batched multi-level solve
-    "entmax_solve": Subject("entmax_solve", "layer", entmax_solve, level="kernel", stamp="csrc_build_stamp"),
-    #: the producer's solve and its backward, the Jacobian action a level-side
-    "entmax_backward": Subject("entmax_backward", "layer", entmax_backward, level="kernel", stamp="csrc_build_stamp"),
     #: the layer's stateless prefill, one segment: the producer and the op, the output projection outside it as it is
     #: outside attention's
     "layer_prefill": Subject("layer_prefill", "layer", layer_prefill, level="layer", stamp="csrc_build_stamp"),

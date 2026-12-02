@@ -432,63 +432,11 @@ void print_carry_carve(const std::string& text) {
       agree ? "true" : "false");
 }
 
-//: ONE ENTMAX KERNEL ON A DEVICE AND A CALL: the descriptor, the arm and the launch; `widths` (the levels' widths of the launch) are held to the launch's one width class
-template <typename K>
-void print_entmax(const Named& device_facts, const Named& call_facts, const std::string& model,
-                  const std::string& widths_text) {
-  using Family = fsla::plan::ArmFamily<K>;
-  const auto device = fsla::plan::device_descriptor<K>(device_facts, model);
-  if (!device.ok()) refuse(device.refusal);
-  const auto call = fsla::plan::describe<K>(device.descriptor, call_facts, model);
-  if (!call.ok()) refuse(call.refusal);
-  const auto launch = fsla::plan::entmax_launch<K>(call.descriptor);
-  const auto key = Family::key(launch.arm);
-
-  std::printf("descriptor: %s\n", fsla::plan::spell<K>(call.descriptor).c_str());
-  std::string arm;
-  for (std::size_t i = 0; i < key.size(); ++i) {
-    arm += (i ? " " : "") + std::string(Family::fields[i]) + "=" + std::to_string(key[i]);
-  }
-  std::printf("arm: %s\n", arm.c_str());
-  std::printf("launch: klass=%d levels=%d\n", launch.klass, launch.levels);
-  if (!widths_text.empty()) {
-    const std::string refusal =
-        fsla::plan::entmax_class_refusal(parse_widths(widths_text), launch.klass);
-    if (!refusal.empty()) refuse(refusal);
-    std::printf("class: one\n");
-  }
-}
-
-//: THE FOUR ENTMAX KERNELS: `run` is called with the definition of the one named `kernel`, if it is one of them
-template <typename Run>
-bool with_entmax_kernel(const std::string& kernel, Run run) {
-  using namespace fsla::plan;
-  const auto each = [&](auto k) {
-    if (kernel != decltype(k)::name) return false;
-    run(k);
-    return true;
-  };
-  return each(factor_forward::Kernel{}) || each(factor_backward::Kernel{})
-         || each(softmax_forward::Kernel{}) || each(softmax_backward::Kernel{});
-}
-
-bool kernel_is_entmax(const std::string& kernel) {
-  return with_entmax_kernel(kernel, [](auto) {});
-}
-
-void print_entmax_kernel(const std::string& kernel, const Named& device_facts,
-                         const Named& call_facts, const std::string& model,
-                         const std::string& widths_text) {
-  with_entmax_kernel(kernel, [&](auto k) {
-    print_entmax<decltype(k)>(device_facts, call_facts, model, widths_text);
-  });
-}
-
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string kernel, device_text, call_text, model, launch_text, widths_text, segments_text,
-      step_text, policy_text, carry_text, carry_plan_text;
+  std::string kernel, device_text, call_text, model, launch_text, segments_text, step_text,
+      policy_text, carry_text, carry_plan_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
     if (flag == "--carry-carve") {
@@ -511,8 +459,6 @@ int main(int argc, char** argv) {
       model = argv[i + 1];
     } else if (flag == "--launch") {
       launch_text = argv[i + 1];
-    } else if (flag == "--widths") {
-      widths_text = argv[i + 1];
     } else {
       refuse("unknown argument " + flag);
     }
@@ -524,9 +470,8 @@ int main(int argc, char** argv) {
   const bool alone = planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
-        "usage: plan_tool --kernel decode|prefill|<entmax kernel> --device name=v,... --call name=v,... [--model text] "
-        "[--launch json] (prefill: the descriptor, or the launch's host half) | [--widths w,...] (an entmax kernel: the launch's "
-        "levels' widths; --call takes several calls, `;` between them) | "
+        "usage: plan_tool --kernel decode|prefill --device name=v,... --call name=v,... [--model text] "
+        "[--launch json] (prefill: the descriptor, or the launch's host half) | "
         "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner/mapping,fold_cap[/box[/fold_tile/read_tile]];... "
         "(the carry's carve of a call by its work function, no device) | "
         "plan_tool --carry-plan widths/masked/heads/tokens/window;... (the planning launch's workspace of a call, no device) | "
@@ -580,20 +525,6 @@ int main(int argc, char** argv) {
   std::vector<std::string> keep;
   keep.reserve(64);
   const Named device_facts = parse(device_text, keep);
-  const std::size_t device_names = keep.size();
-  if (kernel_is_entmax(kernel)) {
-    //: an entmax kernel's calls, `;` between them: each printed in turn, the first refused ends the run
-    std::size_t at = 0;
-    while (at <= call_text.size()) {
-      std::size_t end = call_text.find(';', at);
-      if (end == std::string::npos) end = call_text.size();
-      keep.resize(device_names);
-      print_entmax_kernel(kernel, device_facts, parse(call_text.substr(at, end - at), keep), model,
-                          widths_text);
-      at = end + 1;
-    }
-    return 0;
-  }
 
   const Named call_facts = parse(call_text, keep);
   if (kernel == "decode") {
@@ -611,7 +542,7 @@ int main(int argc, char** argv) {
     if (!call.ok()) refuse(call.refusal);
     std::printf("descriptor: %s\n", fsla::plan::spell<Prefill>(call.descriptor).c_str());
   } else {
-    refuse("no kernel '" + kernel + "': the kernels are decode, prefill and the entmax kernels");
+    refuse("no kernel '" + kernel + "': the kernels are decode and prefill");
   }
   return 0;
 }

@@ -73,9 +73,8 @@ at kink-free interior points (the support stable under the perturbation); a gap 
 running the production gradient in fp64 against the fp64 oracle, where it collapses to ~1e-6.
 
 **A backward that reads STORED values is graded against the gradient evaluated at those same stored values**
-(`tests/oracle/stored_vjp.py`; its kind is `ENTMAX_GRADIENTS_FROM_STORED` in `tests/oracle/tolerances.py`). A gradient is
-no multilinear output -- its coefficients are a nonlinear function of the bf16 values the forward stored -- so it takes
-the family budget `BF16_RTOL` on its result over the output's own absolute floor and no envelope, and the reference
+(`tests/oracle/stored_vjp.py`; its rule is `ENTMAX_GRADIENTS_FROM_STORED` in `tests/oracle/tolerances.py`). Its coefficients are a nonlinear function of the bf16 values the forward stored, so its rule is
+the family budget `BF16_RTOL` on its result over the rule's own absolute floor, and the reference
 evaluates the operator's closed form (softmax and alpha-entmax with `s = p^(2 - alpha)` on the support, published) in
 fp64 at the kernel's own stored outputs, widened. `tests/unit/test_stored_vjp.py` holds each form to the fp64 oracle's
 autograd at unrounded values (random, near-boundary, large-magnitude, exact-tie and collapsed rows, both alphas), and the
@@ -135,17 +134,22 @@ performance-only under drifting realized routing.
 
 ### Tolerance discipline
 
-1. **Every kernel-vs-oracle comparison is PER SLOT** (`tests.oracle.fixtures.assert_slots_close`) and names the OUTPUT
-   KIND it grades (`tests/oracle/tolerances.py`). A kind holds each slot to its CLAUSES -- `(rtol, atol)` pairs, one of
-   which fails a slot whose relative and absolute errors both exceed it, measured with their frontier and never tighter
-   than the kind's own budget -- and, where the output is multilinear, to `rtol` times that slot's envelope, the sum of
-   the sizes of the terms it adds up, which the same fp64 reference computes on `|v|` (`fixtures.oracle_run`). The
-   tightest binds and the failure says which. Never a global max: the readout is a ratio whose denominator is
-   accumulated write mass, so `|y|` at the cold start exceeds the rest of the sequence by orders of magnitude, and a
-   single normalizer set by that token was measured BIT-IDENTICAL between two arms it was supposed to separate.
+1. **Every kernel-vs-oracle comparison is the kernel's output against the oracle's, SLOT BY SLOT**
+   (`tests.oracle.fixtures.assert_slots_close`), and nothing else. What a slot may be off by is its kernel's tolerance
+   RULE (`tests/oracle/tolerances.py`: `Rule`), a function of the oracle's output and the cell that returns, per slot,
+   a tuple of CLAUSES; a clause is an `(atol, rtol)` pair, either optional, and a slot passes it when its absolute
+   error is within `atol` OR its relative error within `rtol` (it may be off by `max(rtol * |oracle|, atol)`). A slot
+   must pass EVERY clause, so the tightest binds and the failure names which; a slot with zero allowance is exact, a
+   non-finite slot fails. The test consumes the rule blindly: no envelope, no second oracle run, no term of its own
+   beside the rule -- what the cell derives (an upstream seam's declared error, the decode store's step allowance, the
+   projection's operand sizes) is in the rule's cell (`tolerances.Cell`). Clauses are measured with their frontier and
+   never tighter than the precision the kernel's contract states. Never a global max: the readout is a ratio whose
+   denominator is accumulated write mass, so `|y|` at the cold start exceeds the rest of the sequence by orders of
+   magnitude, and a single normalizer set by that token was measured BIT-IDENTICAL between two arms it was supposed to
+   separate.
 2. **A rule that cannot fail is the same defect as a tolerance that cannot fail**, so each gate plants errors on the
    kernel's own output that must fail (`fixtures.assert_planted_errors_fail`), and `tests/unit/test_oracle_rule.py`
-   holds the rule itself. `tests/oracle/tolerances.py` records the measured margins.
+   holds the comparison itself. `tests/oracle/tolerances.py` records the measured margins.
 3. **A kernel whose arithmetic is declared is graded against a reference that mirrors it** (the decode
    state's declared store, rounded once a leaf-channel at its group's quantum: `tests.oracle.fixtures.stored_step`,
    which derives each write's allowance, two quanta and the fp32 deposit's rounding, and adds nothing to a leaf no
@@ -365,7 +369,7 @@ publication read before its join, an inner join standing in for an outer one, a 
 (`@cuda_tools`, the release the library is built by; the script refuses any whose `--version` is not the toolchain
 record's `sanitizer`, and takes none from PATH) and the built library's extension (`//:library`'s `_C.abi3.so`, an
 input, whose toolchain the script holds to the pin's, and which it refuses to run without: never the checkout's
-`.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (decode and the entmax solves), each pair in its own process;
+`.bazel/bin`, which a remote executor's input root has not) over ONE named oracle cell per family (the carry's whole call, the decode step's), each pair in its own process;
 a family declared ABSENT (a kernel not built on this line) runs its cell bare and must still
 fail, so the row flips the day its kernel lands,
 with a timeout, its worker holding the card's GPU lock; `--test_arg=--tool --test_arg=racecheck` or `--family` narrows or widens it. It is

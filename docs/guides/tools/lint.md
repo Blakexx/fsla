@@ -108,7 +108,7 @@ tell a real finding from a false one, so a human decides each, and the decision 
 | `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |
 | `facts_in_template.py` | 38 over 3 rules (2026-11-28) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
 | `r9_enforcement.py` | 0 (2026-11-28) | nothing: no `switch` on a runtime value stands in a device function |
-| `coverage.py` | 0 (2026-09-29) | nothing: it gates the undeclared gaps (a kernel not in `tools/coverage.json`, a pointer to nothing); the owed obligations -- budgets, phase ledgers, sanitizer rows and oracle tests for the entmax solves, three kernels -- are the backlog it prints ([`coverage.md`](coverage.md)) |
+| `coverage.py` | 0 (2026-09-29) | nothing: it gates the undeclared gaps (a kernel not in `tools/coverage.json`, a pointer to nothing); the owed obligations -- budgets, phase ledgers, sanitizer rows and oracle tests for the kernels that owe them -- are the backlog it prints ([`coverage.md`](coverage.md)) |
 | `burst_tier.py` | 0 (2026-11-09) | `docs/guides/ilp.md`: an MMA issued outside a `//: @burst` function or a vote, sync, barrier, `while`, data `if` or `unroll 1` inside one, over every device function (a `static` or `__host__` one among them); `//: @burst-exempt <reason>` names a debt (the dense fold's and the dense readout's loops over a chunk's slots, `steps_dense`, `read_dense`, `dense_den`). It reads only a function that issues an MMA itself: a loop above a burst function that hand-rolls what `Burst` units do is a debt it cannot see, named on that kernel's page (owed with the kernel) |
 
 <a id="drift-guards"></a>
@@ -218,7 +218,7 @@ profiles were validated against planted findings, so a clean pass is the tool ru
 
 Two settings keep a unit's time on its own code. THE ANALYZER RUNS WITHOUT INLINING (`-analyzer-config ipa=none`): the
 profile's one analyzer check, `deadcode.DeadStores`, reads each function's own liveness, so inlining callees adds
-nothing to it -- it was ~80% of a template-heavy unit's time (`entmax/factor.cu`: 69 s without, 389 s with, the same
+nothing to it -- it was ~80% of a template-heavy unit's time (a solve unit: 69 s without, 389 s with, the same
 findings), and the self-test's fixture plants a dead store the check must still find. THE LINT READS ITS ONE
 ARCHITECTURE'S BUILD SET: the host pass has every carried build in the image (`common/select.cuh`'s `in_image`), so a
 `build_switch` would instantiate every kernel once a carried build; each architecture is the lint's own
