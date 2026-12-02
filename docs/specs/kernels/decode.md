@@ -14,7 +14,8 @@ views by the step itself; <a id="no-masks"></a>it takes no mask and no density: 
 write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, <a id="touched-set"></a>enumerates the touched set
 (the union of the write and the read supports) over the state's level order as an exact mixed radix, and walks the touched
 pages update-then-read -- the deposit lands before the readout reads the row, which is the semantics -- and a head's
-finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls the hi plane alone.
+finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls its record alone (its read window: its hi line and its pair's
+tails, [`format.md`](../state/format.md#value-layout)), a written one its lo line too.
 The step updates the state's plane in place. <a id="launch-shape"></a><a id="the-launch"></a>Its launch shape is one CTA a multiprocessor
 of the warps the card's register file holds at the arm's registers a lane (`decode_threads(regs_per_sm, group)`,
 `csrc/fsla/src/common/plan/decode_launch.h`: the one function the compiled plan, the launch arguments and the grid read,
