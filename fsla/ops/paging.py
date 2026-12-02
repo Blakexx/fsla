@@ -6,34 +6,67 @@ The host codec is the oracle and test seam: a measured path never rejoins a page
 """
 from __future__ import annotations
 
-from typing import NamedTuple
+from dataclasses import dataclass
 
 import torch
 
 from fsla.engine.types import MMA_K_QUANTUM
 
+#: a channel group's channels; a record's tail bytes, and where its mass and its exponents sit in it (state_page.cuh)
+CHANNEL_GROUP = 32
+TAIL = 8
+MASS_AT = 0
+EXP_AT = 4
 
-class PageLayout(NamedTuple):
-    """THE STATE PAGE'S BYTE GEOMETRY, the mirror of `csrc/fsla/src/common/state_page.cuh`'s `Blocks<DV>`: 16 leaves as
-    ``[16 x DV hi s16][16 x DV lo u8][16 x DV/32 exponent s8][16 mass fp32]``, the mass 16-byte aligned
-    (docs/specs/state/page.md)."""
 
-    hi: int
-    lo: int
-    exp: int
-    mass: int
-    bytes: int
-    groups: int
+@dataclass(frozen=True)
+class PageLayout:
+    """THE STATE PAGE'S BYTE GEOMETRY, the mirror of `csrc/fsla/src/common/state_page.cuh`'s `Geometry` (the one accessor;
+    tests/unit/test_state_page_layout.py holds this mirror to it): THE MIRRORED RECORD
+    (docs/specs/state/format.md#value-layout).
+    A leaf's record is its hi mantissas (``2 d_v`` bytes, s16) and an 8-byte TAIL (the fp32 mass at +0, a 32-channel
+    group's exponent byte at +4 on), packed at 8 bytes, an even leaf ``[hi][tail]`` and an odd one ``[tail][hi]``; a page
+    is its 16 records, then its lo plane (``d_v`` bytes, u8, a leaf)."""
+
+    dv: int
+
+    def __post_init__(self) -> None:
+        if self.dv % CHANNEL_GROUP or not CHANNEL_GROUP <= self.dv <= 4 * CHANNEL_GROUP:
+            raise ValueError(f"a channel group is 32 channels and a record's tail holds at most four exponents, so d_v "
+                             f"is a multiple of 32 from 32 to 128; got {self.dv}")
+
+    @property
+    def groups(self) -> int:
+        return self.dv // CHANNEL_GROUP
+
+    @property
+    def record(self) -> int:
+        return 2 * self.dv + TAIL
+
+    @property
+    def records(self) -> int:
+        return MMA_K_QUANTUM * self.record
+
+    @property
+    def bytes(self) -> int:
+        return self.records + MMA_K_QUANTUM * self.dv
+
+    def hi(self, r: int) -> int:
+        return r * self.record + 8 * (r & 1)
+
+    def tail(self, r: int) -> int:
+        return r * self.record + (0 if r & 1 else 2 * self.dv)
+
+    def lo(self, r: int) -> int:
+        return self.records + r * self.dv
+
+    def window(self, r: int) -> int:
+        """Leaf ``r``'s read window's first byte: ``2 d_v + 16`` bytes, 16-byte aligned, its pair-mate's tail inside."""
+        return r * self.record - 8 * (r & 1)
 
 
 def page_layout(d_v: int) -> PageLayout:
-    if d_v % 32:
-        raise ValueError(f"a channel group is 32 channels, so d_v is a multiple of 32; got {d_v}")
-    groups, rows = d_v // 32, MMA_K_QUANTUM
-    lo = rows * d_v * 2
-    exp = lo + rows * d_v
-    mass = (exp + rows * groups + 15) & ~15
-    return PageLayout(hi=0, lo=lo, exp=exp, mass=mass, bytes=mass + rows * 4, groups=groups)
+    return PageLayout(d_v)
 
 
 #: The s24 mantissa's bound and the smallest group exponent, the kernel's own (`state_page.cuh`).
@@ -46,13 +79,14 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
 
     Per leaf and 32-channel group: the exponent ``e = max(k - 23, -126)`` from the group's largest magnitude
     ``f * 2^k``, the value rounded once to the s24 mantissa ``m = round(v / 2^e)`` held inside s24, stored as its
-    high s16 (``m >> 8``) and low u8 (``m & 255``) bytes; the mass as fp32. The kernel's arithmetic, bit for bit
-    (docs/specs/state/page.md).
+    high s16 (``m >> 8``, the record's hi) and low u8 (``m & 255``, the lo plane) bytes; the exponent and the fp32 mass
+    in the record's tail. The kernel's arithmetic, bit for bit (docs/specs/state/page.md).
     """
     _refuse_ragged(logical)
     d_v = logical.shape[-1] - 1
     layout = page_layout(d_v)
     pages = logical.reshape(-1, MMA_K_QUANTUM, d_v + 1).float()
+    count = pages.shape[0]
     values = pages[..., :d_v].reshape(-1, MMA_K_QUANTUM, layout.groups, 32)
     amax = values.abs().amax(-1)
     _, k = torch.frexp(amax)
@@ -60,19 +94,23 @@ def encode_pages(logical: torch.Tensor) -> torch.Tensor:
     e = torch.where(amax == 0, torch.zeros_like(k), (k - 23).clamp_min(_EXP_MIN))
     m = torch.round(torch.ldexp(values, -e.unsqueeze(-1))).clamp(-_MANTISSA_MAX, _MANTISSA_MAX)
     m = m.to(torch.int32).reshape(-1, MMA_K_QUANTUM, d_v)
-    out = torch.zeros((pages.shape[0], layout.bytes), dtype=torch.uint8, device=pages.device)
-    out[:, layout.hi:layout.lo] = (m >> 8).to(torch.int16).reshape(pages.shape[0], -1).view(torch.uint8)
-    out[:, layout.lo:layout.exp] = (m & 0xFF).to(torch.uint8).reshape(pages.shape[0], -1)
-    out[:, layout.exp:layout.exp + MMA_K_QUANTUM * layout.groups] = (
-        e.to(torch.int8).reshape(pages.shape[0], -1).view(torch.uint8))
-    out[:, layout.mass:] = pages[..., d_v].contiguous().view(torch.uint8).reshape(pages.shape[0], -1)
+    hi = (m >> 8).to(torch.int16).contiguous().view(torch.uint8)
+    tail = torch.zeros((count, MMA_K_QUANTUM, TAIL), dtype=torch.uint8, device=pages.device)
+    tail[..., MASS_AT:MASS_AT + 4] = pages[..., d_v].contiguous().view(torch.uint8).reshape(count, MMA_K_QUANTUM, 4)
+    tail[..., EXP_AT:EXP_AT + layout.groups] = e.to(torch.int8).view(torch.uint8)
+    out = torch.zeros((count, layout.bytes), dtype=torch.uint8, device=pages.device)
+    records = out[:, :layout.records].view(count, MMA_K_QUANTUM // 2, 2, layout.record)
+    hi, tail = hi.view(count, MMA_K_QUANTUM // 2, 2, 2 * d_v), tail.view(count, MMA_K_QUANTUM // 2, 2, TAIL)
+    records[:, :, 0, :2 * d_v], records[:, :, 0, 2 * d_v:] = hi[:, :, 0], tail[:, :, 0]
+    records[:, :, 1, :TAIL], records[:, :, 1, TAIL:] = tail[:, :, 1], hi[:, :, 1]
+    out[:, layout.records:] = (m & 0xFF).to(torch.uint8).reshape(count, -1)
     return out.reshape(*logical.shape[:-2], layout.bytes)
 
 
 def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> torch.Tensor:  #: reserved: hi_only is the gates' read-only reconstruction (the decode walk's gates, owed: docs/specs/kernels/decode.md)
     """The inverse view: stored ``[..., page_bytes]`` uint8 pages as the logical ``[..., 16, d_v + 1]`` fp32 -- every
-    leaf-channel ``(hi << 8 | lo) * 2^e`` and the mass; ``hi_only`` reads what a READ-ONLY load reconstructs, the hi
-    plane alone (``lo`` taken as zero). ORACLE AND BRIDGE ONLY: a measured path never rejoins a page on the host
+    leaf-channel ``(hi << 8 | lo) * 2^e`` and the mass; ``hi_only`` reads what a READ-ONLY load reconstructs, the records
+    alone (``lo`` taken as zero). ORACLE AND BRIDGE ONLY: a measured path never rejoins a page on the host
     (docs/specs/state/page.md)."""
     layout = page_layout(d_v)
     if stored.dtype is not torch.uint8 or stored.shape[-1] != layout.bytes:
@@ -80,15 +118,18 @@ def decode_pages(stored: torch.Tensor, d_v: int, *, hi_only: bool = False) -> to
                          f"{tuple(stored.shape)}")
     pages = stored.reshape(-1, layout.bytes)
     count = pages.shape[0]
-    hi = pages[:, layout.hi:layout.lo].contiguous().view(torch.int16).to(torch.int32)
-    lo = pages[:, layout.lo:layout.exp].to(torch.int32) * (0 if hi_only else 1)
-    e = pages[:, layout.exp:layout.exp + MMA_K_QUANTUM * layout.groups].contiguous().view(torch.int8)
+    records = pages[:, :layout.records].reshape(count, MMA_K_QUANTUM // 2, 2, layout.record)
+    hi = torch.stack((records[:, :, 0, :2 * d_v], records[:, :, 1, TAIL:]), 2)
+    tail = torch.stack((records[:, :, 0, 2 * d_v:], records[:, :, 1, :TAIL]), 2).reshape(count, MMA_K_QUANTUM, TAIL)
+    hi = hi.contiguous().view(torch.int16).to(torch.int32).reshape(count, MMA_K_QUANTUM, d_v)
+    lo = pages[:, layout.records:].to(torch.int32).reshape(count, MMA_K_QUANTUM, d_v) * (0 if hi_only else 1)
+    e = tail[..., EXP_AT:EXP_AT + layout.groups].contiguous().view(torch.int8)
     #: an s24 mantissa and a power of two are both exact in fp32, and so is their product above the subnormals.
     m = ((hi << 8) | lo).reshape(count, MMA_K_QUANTUM, layout.groups, 32).float()
     values = torch.ldexp(m, e.to(torch.int32).reshape(count, MMA_K_QUANTUM, layout.groups, 1))
     out = torch.empty((count, MMA_K_QUANTUM, d_v + 1), dtype=torch.float32, device=stored.device)
     out[..., :d_v] = values.reshape(count, MMA_K_QUANTUM, d_v)
-    out[..., d_v] = pages[:, layout.mass:].contiguous().view(torch.float32)
+    out[..., d_v] = tail[..., MASS_AT:MASS_AT + 4].contiguous().view(torch.float32).reshape(count, MMA_K_QUANTUM)
     return out.reshape(*stored.shape[:-1], MMA_K_QUANTUM, d_v + 1)
 
 
