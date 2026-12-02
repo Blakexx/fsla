@@ -64,7 +64,6 @@ LINTS = {
     "index_at_entry": [sys.executable, "tools/lint/device_discipline.py", "index_at_entry"],
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
     "named_tiles": [sys.executable, "tools/lint/device_discipline.py", "named_tiles"],
-    "warp_primitives": [sys.executable, "tools/lint/device_discipline.py", "warp_primitives"],
 }
 FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")
 

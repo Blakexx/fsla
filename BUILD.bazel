@@ -448,6 +448,13 @@ tree_test(
 )
 
 tree_test(
+    name = "warp_primitives",
+    size = "small",
+    cmd = ["python3", "tools/lint/device_discipline.py", "warp_primitives"],
+    data = [":tree"],
+)
+
+tree_test(
     name = "line_length",
     size = "small",
     cmd = ["python3", "tools/lint/line_length.py"],
@@ -558,14 +565,6 @@ tree_test(
     git = True,
 )
 
-tree_test(
-    name = "ratchet_warp_primitives",
-    size = "small",
-    cmd = ["python3", "tools/lint/ratchet.py", "warp_primitives"],
-    data = [":tree"],
-    git = True,
-)
-
 checkout_test(
     name = "ratchet_baselines",
     size = "small",
@@ -636,7 +635,7 @@ test_suite(
         ":line_length",
         ":ratchet_strong_types",
         ":ratchet_named_tiles",
-        ":ratchet_warp_primitives",
+        ":warp_primitives",
         ":ratchet_r9_enforcement",
         ":stray_files",
         ":ratchet_vulture",

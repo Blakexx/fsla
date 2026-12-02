@@ -15,6 +15,7 @@
 #include "common/atoms/math.cuh"
 #include "common/atoms/memory.cuh"
 #include "common/atoms/tensor.cuh"
+#include "common/atoms/warp.cuh"
 
 namespace fsla {
 namespace carry {
@@ -297,13 +298,12 @@ __device__ __forceinline__ void publish_den(const FoldState<F>& s, std::uint32_t
   float sum[2] = {s.den[kB][0], s.den[kB][1]};
 #pragma unroll
   for (int r = 0; r < 2; ++r) {
-    sum[r] += __shfl_xor_sync(0xFFFFFFFFu, sum[r], 1);
-    sum[r] += __shfl_xor_sync(0xFFFFFFFFu, sum[r], 2);
+    sum[r] += ops::lane_xor(sum[r], 1);
+    sum[r] += ops::lane_xor(sum[r], 2);
   }
   //: lane `i` < 16 stores row `i`'s: row `i % 8`'s threads' first or second sum
   const int from = 4 * (lane & 7);
-  const float lo = __shfl_sync(0xFFFFFFFFu, sum[0], from),
-              hi = __shfl_sync(0xFFFFFFFFu, sum[1], from);
+  const float lo = ops::lane_broadcast(sum[0], from), hi = ops::lane_broadcast(sum[1], from);
   const ops::SmemAddr at =
       den
       + static_cast<ops::SmemAddr>((place >> 4) * kDenStep + ((place >> 3) & 1u) * kDenCore

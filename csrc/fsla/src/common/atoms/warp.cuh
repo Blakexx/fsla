@@ -102,10 +102,10 @@ __device__ __forceinline__ int lane_prefix_incl(int x) {
   return x;
 }
 
-//: one lane's value, read by all of them.
+//: one lane's value, read by all of the lanes of its `width` group (`src` an index within the group).
 template <class T>
-__device__ __forceinline__ T lane_broadcast(T x, int src) {
-  return __shfl_sync(0xFFFFFFFFu, x, src);
+__device__ __forceinline__ T lane_broadcast(T x, int src, int width = kBallotLanes) {
+  return __shfl_sync(0xFFFFFFFFu, x, src, width);
 }
 
 //: the value of the lane `mask` apart (the lane's index XOR `mask`), every lane exchanging at once.
@@ -120,10 +120,12 @@ __device__ __forceinline__ bool lane_any(bool pred) { return __any_sync(0xFFFFFF
 //: WHETHER EVERY LANE'S PREDICATE HOLDS, one answer for every lane
 __device__ __forceinline__ bool lane_all(bool pred) { return __all_sync(0xFFFFFFFFu, pred); }
 
-//: THE SUM OF EVERY LANE'S VALUE, one total for every lane (one reduction instruction, never a shuffle tree)
+//: THE SUM, AND THE LARGEST, OF EVERY LANE'S VALUE, one result for every lane (one reduction instruction each, never a shuffle tree)
 __device__ __forceinline__ uint32_t lane_sum(uint32_t x) {
   return __reduce_add_sync(0xFFFFFFFFu, x);
 }
+
+__device__ __forceinline__ int lane_max(int x) { return __reduce_max_sync(0xFFFFFFFFu, x); }
 
 }  // namespace ops
 }  // namespace fsla
