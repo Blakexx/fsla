@@ -106,3 +106,35 @@ def test_a_cell_outside_the_law_is_refused_and_the_law_is_the_ops():
     assert intra.reads((256, 256), 64) and intra.reads((16, 16, 16, 16), 8) and intra.reads((64,), 128)
     assert not intra.reads((256, 256), 36) and not intra.reads((24, 256), 64) and not intra.reads((16,) * 5, 64)
     assert not intra.reads((512,), 64) and not intra.reads((256,), 136)
+
+
+def test_the_weight_is_in_the_operands_units():
+    """THE DIGITS' UNIT (docs/specs/kernels/intra.md#trip): the kernel's weight -- each level's u8 Gram exact in s32,
+    the levels multiplied, the unit ``kRowTop^-2`` a level its host forms, the writer's factor -- is the dequantized
+    operands' weight the reference contracts (`tests/oracle/reference.py`'s leaf product), on a bundle's own rows at
+    depth 1 to 4, over the reader's factor, to the dequantized blocks' fp32 rounding. Without the unit it is ``255^(2 depth)``
+    times it."""
+    import torch
+
+    from fsla.routing import quant
+
+    levels_h = (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "levels.h").read_text()
+    top = int(re.search(r"\bkRowTop = (\d+);", levels_h).group(1))
+    assert top == quant.AMP_LEVELS, "the kernels' digit top is the format's"
+    assert "w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;" in KERNEL, "the unit at the first level's conversion"
+    host = (ROOT / "csrc" / "fsla" / "src" / "intra" / "intra.cu").read_text()
+    assert "a.unit = 1.0f;" in host, "the host forms the unit"
+    assert "a.unit *= 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);" in host, "a level's unit kRowTop^-2"
+
+    torch.manual_seed(0)
+    for widths in ((16,), (64, 16), (16, 32, 16), (16, 16, 16, 16)):
+        read = [quant.ScaledBlock.quantize(torch.rand(1, 8, 1, w), quant.ROWS) for w in widths]
+        write = [quant.ScaledBlock.quantize(torch.rand(1, 8, 1, w), quant.ROWS) for w in widths]
+        weight = torch.full((8, 8), float(top) ** (-2 * len(widths)), dtype=torch.float64)
+        truth = torch.ones(8, 8, dtype=torch.float64)
+        for r, w in zip(read, write):
+            gram = r.rows()[0, :, 0].long() @ w.rows()[0, :, 0].long().T
+            weight = weight * gram.double() * w.scale[0, 0].double()
+            truth = truth * (r.dequantized()[0, :, 0].double() @ w.dequantized()[0, :, 0].double().T)
+        reader = torch.stack([r.scale[0, 0].double() for r in read]).prod(0)
+        assert torch.allclose(weight * reader.unsqueeze(-1), truth, rtol=1e-6, atol=0.0), widths

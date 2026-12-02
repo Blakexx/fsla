@@ -84,6 +84,7 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
   a.levels = levels;
   a.d_v = static_cast<int>(d_v);
   a.tiles = static_cast<int>(tiles);
+  a.unit = 1.0f;
   for (int l = 0; l < levels; ++l) {
     const int64_t width = widths[static_cast<size_t>(l)];
     STD_TORCH_CHECK(
@@ -100,6 +101,7 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
     check(write_scales[static_cast<size_t>(l)], Dtype::Float, device, {B, H_w, T},
           "a level's write scales");
     a.blocks[l] = static_cast<int>(blocks);
+    a.unit *= 1.0f / static_cast<float>(plan::kRowTop * plan::kRowTop);
     a.read_rows[l] = static_cast<const uint8_t*>(read_rows[static_cast<size_t>(l)].data_ptr());
     a.write_rows[l] = static_cast<const uint8_t*>(write_rows[static_cast<size_t>(l)].data_ptr());
     a.write_scales[l] = static_cast<const float*>(write_scales[static_cast<size_t>(l)].data_ptr());
