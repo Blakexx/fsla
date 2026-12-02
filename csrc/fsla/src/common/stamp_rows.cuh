@@ -216,15 +216,6 @@ __device__ __forceinline__ warpline::Cursor<Cap> warp_cursor(uint3 block, dim3 g
   c.bind(unit_rows, cta * ((block_dim.x + 31) / 32) + thread.x / 32);
   return c;
 }
-
-//: THE SAME CURSOR reading the indices itself: the carry's entry until its pass takes the indices as arguments
-template <uint32_t Cap>
-__device__ __forceinline__ warpline::Cursor<Cap> warp_cursor() {
-  const uint32_t cta = blockIdx.x + gridDim.x * (blockIdx.y + gridDim.y * blockIdx.z);
-  warpline::Cursor<Cap> c;
-  c.bind(unit_rows, cta * ((blockDim.x + 31) / 32) + threadIdx.x / 32);
-  return c;
-}
 #endif
 
 //: THE LAUNCH'S ROWS, bound on its stream before it or before its held call's first launch (`reach`): whether its site launches

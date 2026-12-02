@@ -462,6 +462,13 @@ tree_test(
 )
 
 tree_test(
+    name = "index_at_entry",
+    size = "small",
+    cmd = ["python3", "tools/lint/device_discipline.py", "index_at_entry"],
+    data = [":tree"],
+)
+
+tree_test(
     name = "line_length",
     size = "small",
     cmd = ["python3", "tools/lint/line_length.py"],
@@ -549,14 +556,6 @@ tree_test(
 )
 
 tree_test(
-    name = "ratchet_index_at_entry",
-    size = "small",
-    cmd = ["python3", "tools/lint/ratchet.py", "index_at_entry"],
-    data = [":tree"],
-    git = True,
-)
-
-tree_test(
     name = "ratchet_strong_types",
     size = "small",
     cmd = ["python3", "tools/lint/ratchet.py", "strong_types"],
@@ -629,7 +628,7 @@ test_suite(
         ":ratchet_facts_in_template",
         ":ratchet_gate_gaps",
         ":inline_ptx",
-        ":ratchet_index_at_entry",
+        ":index_at_entry",
         ":launch_bounds",
         ":line_length",
         ":ratchet_strong_types",

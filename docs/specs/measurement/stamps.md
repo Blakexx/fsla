@@ -26,7 +26,7 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
 - a kernel DECLARES ITS ROW: `inline constexpr std::uint32_t kStampCap`, the entries a warp's row holds past warpline's head (a
   mark is two entries, a stamp one; the launch's two edges are 4, a region adds what its stamps do). A warp's row is `kHead + kStampCap`
   entries, so a launch's rows are sized from what its kernel declares, never from a fixed row;
-- in the kernel: `auto stamps = stamp_rows::warp_cursor<kStampCap>();` (this warp's cursor over its row of the running launch), then
+- in the kernel: `auto stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);` (this warp's cursor over its row of the running launch), then
   `stamps.mark(warpline::id(warpline::kLaunchBegin, 0))`, its regions' `stamps.stamp(warpline::id(kind, site))`, and at its exit
   `stamps.mark(kLaunchEnd)` then `stamps.close()` (the count and capacity at the row's head). A warp that never closes its row
   stamped nothing;
