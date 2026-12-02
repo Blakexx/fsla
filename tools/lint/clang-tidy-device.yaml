@@ -15,10 +15,8 @@ Checks: >
   readability-redundant-smartptr-get,
   readability-identifier-naming
 # NAMES FOLLOW CUTLASS'S FORM (docs/rules/style/cpp.md): PascalCase types and template type parameters, snake_case functions,
-# kConstants (globals, statics, class constants, enum constants), snake_case namespaces. The tree carried findings when the check
-# began gating, so `readability-identifier-naming`'s findings are a ratchet: tools/lint/unit_lints.py's BASELINED_CHECKS compares
-# them with tools/lint/baselines/clang_tidy_naming_<profile>.json, which only shrinks. A macro's prefix and a local's or a parameter's
-# case are not checked: dimension names (B, T, H) are the math's.
+# kConstants (globals, statics, class constants, enum constants), snake_case namespaces. The check is hard: any finding fails
+# the unit lint. A macro's prefix and a local's or a parameter's case are not checked: dimension names (B, T, H) are the math's.
 CheckOptions:
   readability-identifier-naming.ClassCase: CamelCase
   readability-identifier-naming.StructCase: CamelCase

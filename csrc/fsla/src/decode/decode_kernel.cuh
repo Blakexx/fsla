@@ -226,8 +226,8 @@ struct Step {
 
   //: A RING a warp of the slots the budget leaves: its depth is their share, whatever the card's shared memory leaves after the
   //: tables (ruling 2026-12-02, "Ring depth is not fixed": the depth scales by card from the descriptor and the args)
-  static constexpr int64_t kRingBytes = Smem::template count<Ring> * kSlot;
-  static constexpr int kFit = static_cast<int>(Smem::template count<Ring> / kWarps);
+  static constexpr int64_t kRingBytes = Smem::template kCount<Ring> * kSlot;
+  static constexpr int kFit = static_cast<int>(Smem::template kCount<Ring> / kWarps);
   static constexpr int kRingDepth = kFit;
   static_assert(kRingDepth >= 2, "a ring holds two slots at least");
   //: THE RING TILE'S TWO TENANTS, in turn over its one allocation (`Ring`: what the descriptor's budget leaves after the tables,

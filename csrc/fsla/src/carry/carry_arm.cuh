@@ -68,7 +68,7 @@ cudaError_t launch_arm(const Card& card, const entry::CarryArgs& a, dim3 grid,
       using Bt = ::fsla::arch::BuildTag<kB>;
       const auto kernel = detail::carry_cta_kernel<Bt, LEVELS, SHARE, WINDOW, STATE>;
       constexpr auto kSmem =
-          detail::Layout<Bt, detail::Form<LEVELS, SHARE, WINDOW, STATE>>::Smem::bytes;
+          detail::Layout<Bt, detail::Form<LEVELS, SHARE, WINDOW, STATE>>::Smem::kBytes;
       static const cudaError_t kReserved = cudaFuncSetAttribute(
           kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, static_cast<int>(kSmem));
       done = kReserved;

@@ -929,7 +929,7 @@ template <class Bt, int LEVELS>
 __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_constant__ Args a,
                                                                  const std::uint8_t* density,
                                                                  std::uint8_t* workspace) {
-  static_assert(WriterSmem<Bt>::template count<Stage> >= 1, "a writer's stage fits its part");
+  static_assert(WriterSmem<Bt>::template kCount<Stage> >= 1, "a writer's stage fits its part");
 #if FSLA_STAMPED
   Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));

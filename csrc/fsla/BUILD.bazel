@@ -360,7 +360,6 @@ census_test(
 unit_lint_test(
     name = "clang_tidy_device",
     size = "small",
-    baseline = "//tools/lint:baselines/clang_tidy_naming_device.json",
     lint = "device",
     units = ["//:library"],
 )
@@ -368,7 +367,6 @@ unit_lint_test(
 unit_lint_test(
     name = "clang_tidy_host",
     size = "small",
-    baseline = "//tools/lint:baselines/clang_tidy_naming_host.json",
     lint = "host",
     units = ["//:library"],
 )

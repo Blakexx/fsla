@@ -127,7 +127,7 @@ struct SmemLayout {
       kLeast - (std::int64_t{0} + ... + kReservedLeast<Tiles>);
 
   //: the bytes the launch reserves: the shares'
-  static constexpr std::int64_t bytes = (std::int64_t{0} + ... + kReservedBytes<Tiles>);
+  static constexpr std::int64_t kBytes = (std::int64_t{0} + ... + kReservedBytes<Tiles>);
 
   //: the place of the tile named `Tag` among the tiles, -1 where no tile or more than one has the name
   template <class Tag>
@@ -161,7 +161,7 @@ struct SmemLayout {
   }
 
   template <class Tag>
-  static constexpr std::int64_t count = counted<Tag>();
+  static constexpr std::int64_t kCount = counted<Tag>();
 
   //: where a tile with a share starts in what the launch reserves
   template <class Tag>
@@ -176,7 +176,7 @@ struct SmemLayout {
   template <class Tag>
   static constexpr std::int64_t reserved_to(std::int64_t used) {
     constexpr std::int64_t each[kTiles] = {kReservedBytes<Tiles>...};
-    static_assert(offset<Tag>() + each[place<Tag>()] == bytes,
+    static_assert(offset<Tag>() + each[place<Tag>()] == kBytes,
                   "SmemLayout: only the last tile with a share is reserved in part");
     const std::int64_t held = used * static_cast<std::int64_t>(sizeof(Type<Tag>));
     return offset<Tag>() + ((held + kAlign - 1) & ~(kAlign - 1));
@@ -247,11 +247,11 @@ using Proof = SmemLayout<Bt, CTAS, Fixed<Table, std::int32_t, 100>, RingTile,
 
 using L = Proof<Large, 1>;
 using S = Proof<Small, 1>;
-static_assert(L::bytes + L::kOwnBytes <= L::kBudget, "a layout fits the larger card");
-static_assert(S::bytes + S::kOwnBytes <= S::kBudget, "a layout fits the smaller card");
-static_assert(L::count<Table> == 100 && S::count<Table> == 100, "a fixed tile is the same");
-static_assert(L::count<Ring> > S::count<Ring>, "a share is larger on the larger card");
-static_assert(S::count<Ring> > 2 && S::count<Panel> > 8, "a share is above its least");
+static_assert(L::kBytes + L::kOwnBytes <= L::kBudget, "a layout fits the larger card");
+static_assert(S::kBytes + S::kOwnBytes <= S::kBudget, "a layout fits the smaller card");
+static_assert(L::kCount<Table> == 100 && S::kCount<Table> == 100, "a fixed tile is the same");
+static_assert(L::kCount<Ring> > S::kCount<Ring>, "a share is larger on the larger card");
+static_assert(S::kCount<Ring> > 2 && S::kCount<Panel> > 8, "a share is above its least");
 static_assert(L::kBudget == 65536 && S::kBudget == 32256, "a lone CTA reserves the card's limit");
 static_assert(2 * (Proof<Large, 2>::kBudget + 1024) == 66560, "two CTAs' budgets fill the SM");
 static_assert(S::kOwnBytes == 400 && S::offset<Ring>() == 0, "a fixed tile is its own object");

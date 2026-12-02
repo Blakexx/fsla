@@ -123,7 +123,7 @@ static_assert(kHeld % 128 == 0,
 //: THE RING'S DEPTH: the slots the budget leaves past the readers and the slack (docs/rules/kernels/pipelines.md#depth)
 template <class Bt, int CTAS>
 constexpr int kFitSlots =
-    static_cast<int>((Smem<Bt, CTAS>::template count<Ring> - kReadersAlign - kHeld)
+    static_cast<int>((Smem<Bt, CTAS>::template kCount<Ring> - kReadersAlign - kHeld)
                      / static_cast<long long>(kPieceBytes));
 template <class Bt, int CTAS>
 constexpr int kSlots = kFitSlots<Bt, CTAS> < kMaxSlots ? kFitSlots<Bt, CTAS> : kMaxSlots;

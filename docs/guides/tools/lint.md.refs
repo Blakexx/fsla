@@ -42,7 +42,6 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/hermetic.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint"}
-{"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "", "target": "tools/lint/baselines/clang_tidy_naming_device.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/baselines/facts_in_template.json"}
 {"pinned_at": "9acb4850c85a", "reviewed": true, "sha256": "", "target": "tools/lint/baselines/gate_gaps.json"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f3e17f855ba6ac41", "target": "tools/lint/drift_guards.py::_walk"}
@@ -53,4 +52,3 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/portable_claude.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/primitives_census_probe.cu"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/unit_lints.py"}
-{"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "f05e7be771f4c826", "target": "tools/lint/unit_lints.py::BASELINED_CHECKS"}
