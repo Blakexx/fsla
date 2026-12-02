@@ -51,6 +51,9 @@ _WIDE_COUNTS = {(1, 32, 1): 24, (1, 64, 0): 3, (1, 64, 1): 8, (2, 32, 1): 30, (2
                 (3, 64, 1): 30, (4, 32, 0): 6, (4, 32, 1): 34, (4, 64, 0): 3, (4, 64, 1): 23}
 
 
+#: the arms' steps' branches
+_SHIPPED_BRANCHES = {(l, s, st): (268 if s == 32 else 172) + 8 * (l // 3) for l, s, _w, st in CARRY_ARMS}
+
 def _by_arm(rule, counts, reason):
     """A declaration an arm of `counts` (`{(levels, share, state): count}`), each its kernel's count as the build reads it (its unit's static
     manifest); an arm of count 0, or absent, declares none (the gate refuses a declaration no place it names has). `reason` a string, or a pair
@@ -72,22 +75,28 @@ def _by_arm(rule, counts, reason):
 #: an arm's own where the arms differ (above: the counts)
 CARRY_DECLARATIONS = [
     arm_declaration("loop_convergence", 372, _LOOPS, arch = "sm_90a"),
-] + _by_arm("step_branches", {(l, s, st): (268 if s == 32 else 172) + 8 * (l // 3) for l, s, _w, st in CARRY_ARMS}, _STEPS) + \
+] + _by_arm("step_branches", _SHIPPED_BRANCHES, _STEPS) + \
     _by_arm("expansion_wide_integer", _WIDE_COUNTS, _WIDE) + \
     _by_arm("register_spill", {(levels, share, state): 1 for levels, share, state in _SPILLED}, _SPILL) + \
     _by_arm("stack_memory", {(2, 32, 1): 8, (3, 32, 0): 16, (3, 32, 1): 24, (3, 64, 0): 16}, _SPILL) + _by_arm("stack_memory", {(3, 64, 1): 24,
         (4, 32, 0): 32, (4, 32, 1): 32, (4, 64, 0): 32, (4, 64, 1): 32}, _SPILL)
 
-#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arm (docs/specs/measurement/stamps.md): the launch's two marks and
-#: each role's phase stamp (the cursor parked across the role's body) change the compiler's code -- the stack frames and the 64-bit multiplies differ
-#: (its units' static manifests); an arm whose count differs from the shipped one's is declared again, 0 where the variant has none
+#: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arm (docs/specs/measurement/stamps.md): the launch's two marks, each
+#: role's phase stamp and its probe's groups inside the role (the cursor taken back from its slot and parked again: a warp collective each, a
+#: branch on the row's room) change the compiler's code -- the stack frames, the spills, the 64-bit multiplies, the loops' collectives and the
+#: steps' branches differ (its units' static manifests); an arm whose count differs from the shipped one's is declared again, 0 where it has none
 _MARKS = "; the stamped variant's marks change the compiler's code (docs/specs/measurement/stamps.md)"
 #: the shipped arms' stack frames, as declared above
 _SHIPPED_STACK = {(2, 32, 1): 8, (3, 32, 0): 16, (3, 32, 1): 24, (3, 64, 0): 16, (3, 64, 1): 24, (4, 32, 0): 32, (4, 32, 1): 32, (4, 64, 0): 32,
                   (4, 64, 1): 32}
-_STAMPED_STACK = {(3, 32, 0): 16, (3, 32, 1): 16, (3, 64, 0): 16, (3, 64, 1): 24, (4, 32, 0): 32, (4, 32, 1): 40, (4, 64, 0): 40, (4, 64, 1): 40}
-_STAMPED_WIDE = {(1, 32, 0): 1, (1, 32, 1): 41, (1, 64, 0): 6, (1, 64, 1): 4, (2, 32, 1): 41, (2, 64, 0): 3, (2, 64, 1): 14, (3, 32, 0): 2,
-                 (3, 32, 1): 17, (3, 64, 0): 5, (3, 64, 1): 28, (4, 32, 0): 3, (4, 32, 1): 57, (4, 64, 0): 4, (4, 64, 1): 35}
+_STAMPED_STACK = {(1, 32, 0): 8, (1, 32, 1): 8, (1, 64, 0): 8, (1, 64, 1): 8, (2, 32, 0): 16, (2, 32, 1): 16, (2, 64, 0): 16, (2, 64, 1): 24,
+                  (3, 32, 0): 40, (3, 32, 1): 32, (3, 64, 0): 40, (3, 64, 1): 48, (4, 32, 0): 48, (4, 32, 1): 48, (4, 64, 0): 48, (4, 64, 1): 56}
+_STAMPED_WIDE = {(1, 32, 0): 2, (1, 32, 1): 41, (1, 64, 0): 6, (1, 64, 1): 10, (2, 32, 0): 2, (2, 32, 1): 41, (2, 64, 0): 3, (2, 64, 1): 14,
+                 (3, 32, 0): 4, (3, 32, 1): 50, (3, 64, 0): 5, (3, 64, 1): 30, (4, 32, 0): 19, (4, 32, 1): 57, (4, 64, 0): 4, (4, 64, 1): 57}
+#: the stamped variant's steps' branches: the probe's room branch in each fold slot's loop, both forms
+_STAMPED_BRANCHES = {arm: n + 24 for arm, n in _SHIPPED_BRANCHES.items()}
+#: the loops' unproven convergence, every arm's: the shipped arms' 372 and the stamped variant's, its probe's collectives in the roles' loops
+_STAMPED_CONVERGENCE = 1020
 
 def _in_place(rule, shipped, stamped, reason):
     """The stamped variant's declarations of `rule`: an arm whose count in `stamped` differs from `shipped`'s, at the stamped count (0: none)."""
@@ -105,4 +114,6 @@ def _in_place(rule, shipped, stamped, reason):
 
 CARRY_STAMPED_DECLARATIONS = _in_place("stack_memory", _SHIPPED_STACK, _STAMPED_STACK, _SPILL) + \
     _in_place("register_spill", {k: 1 for k in _SPILLED}, {k: 1 for k in _STAMPED_STACK}, _SPILL) + \
-    _in_place("expansion_wide_integer", _WIDE_COUNTS, _STAMPED_WIDE, _WIDE)
+    _in_place("expansion_wide_integer", _WIDE_COUNTS, _STAMPED_WIDE, _WIDE) + \
+    _in_place("step_branches", _SHIPPED_BRANCHES, _STAMPED_BRANCHES, _STEPS) + \
+    [arm_declaration("loop_convergence", _STAMPED_CONVERGENCE, _LOOPS + _MARKS, arch = "sm_90a")]

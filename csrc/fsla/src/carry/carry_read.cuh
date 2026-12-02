@@ -9,6 +9,7 @@
 #include "carry/carry_entry.cuh"
 #include "carry/carry_form.cuh"
 #include "carry/carry_fold.cuh"
+#include "carry/carry_stamps.cuh"
 #include "carry/carry_supply.cuh"
 #include "common/structure_switch.cuh"
 #include "common/atoms/barrier.cuh"
@@ -275,14 +276,13 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
   }
 }
 
-//: A READ SLOT'S STEPS AND ADDS: the tile's k-steps on its readers (A a ring of two: an issue's A written after the wait that retires the issue
-//: before it, the loop rolled by pairs and a one-step tile apart), its sums whole at the first step, added after the last -- see
+//: A READ SLOT'S STEPS: the tile's k-steps on its readers (A a ring of two: an issue's A written after the wait that retires the issue before it,
+//: the loop rolled by pairs and a one-step tile apart), its sums whole at the first step; its adds (`read_adds`) after the last -- see
 //: docs/specs/kernels/carry-readout.md
 template <class F, bool kDen>
 __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a,
-                                          const ce::Who& who, const ReadTile<F>& f, int window,
-                                          ops::SmemAddr slot, const SlotWord& word) {
-  if (word.count == 0) return;
+                                          const ReadTile<F>& f, ops::SmemAddr slot,
+                                          const SlotWord& word) {
   const ReadFacts r = read_facts(f, a.unit, word.count);
   std::uint32_t x[2][4];
   read_expand(f, r, slot, 0, x[0]);
@@ -302,22 +302,27 @@ __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a
   }
   ops::steps_wait<0>();
   hold<F, kDen>(s);
-  read_adds<F, kDen>(s, a, who, slot, window, word.count);
 }
 
 //: THE READOUT'S WARPGROUP: a window at a time, behind the folds' image, its slots in order; the image released after its last, but
-//: the call's last (no fold publishes after it: every arrival meets the folds' sync), its line fp32 (ruled 2026-11-30) -- see
-//: docs/specs/kernels/carry-readout.md
+//: the call's last (no fold publishes after it: every arrival meets the folds' sync), its line fp32 (ruled 2026-11-30); its regions and waits on
+//: its probe (carry_stamps.cuh) -- see docs/specs/kernels/carry-readout.md
 template <class F, int kSlots, bool kDen>
 __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who& who,
                                           const Place& p, const Tiles& t) {
+  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, who.thread)};
   const ReadPlan<F> plan = read_plan_of<F>(p);
   ReadSums<F> s{};
   hold<F, kDen>(s);
+
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
+    FSLA_CARRY_STAMP(
+        probe.at(sites::arrive(sites::kImageReady), sites::wait_begin(sites::kImageReady)));
     ops::rendezvous_group(kImageReadyId, kImageThreads);
+    FSLA_CARRY_STAMP(probe.after_barrier());
+    FSLA_CARRY_STAMP(probe.at(sites::wait_end(sites::kImageReady)));
     //: the window's slots as the supply closes them: the read tiles with a live reader, the slot's word naming its tile, the window's last
     //: saying so; a tile's facts formed at its first slot
     SlotWord word{};
@@ -326,17 +331,33 @@ __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who&
     do {
       const int slot = slot_of(fill, kSlots);
       const ops::SmemAddr at = slot_at<F>(t, kReadRole, slot);
+      FSLA_CARRY_STAMP(
+          probe.at(sites::wait_begin(sites::kFull + static_cast<std::uint32_t>(kReadRole))));
       ops::mbar_wait(full_of<F>(t, kReadRole, slot), parity_of(fill, kSlots));
+      FSLA_CARRY_STAMP(
+          probe.at(sites::wait_end(sites::kFull + static_cast<std::uint32_t>(kReadRole)),
+                   sites::begin(sites::kSlot)));
       word = read_slot_word(at + word_in<F>(kReadRole));
       if (word.tile != kNoTile) {
         if (fresh) f = read_tile_of<F>(plan, word.tile, t, who.thread);
-        read_slot<F, kDen>(s, a, who, f, w, at, word);
+        if (word.count > 0) {
+          read_slot<F, kDen>(s, a, f, at, word);
+          FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kAdds)));
+          read_adds<F, kDen>(s, a, who, at, w, word.count);
+          FSLA_CARRY_STAMP(probe.at(sites::end(sites::kAdds)));
+        }
         fresh = word.last;
       }
       ops::mbar_arrive(empty_of<F>(t, kReadRole, slot));
+      FSLA_CARRY_STAMP(
+          probe.at(sites::arrive(sites::kEmpty + static_cast<std::uint32_t>(kReadRole)),
+                   sites::end(sites::kSlot)));
       ++fill;
     } while (!word.end);
-    if (w + 1 < a.windows) ops::rendezvous_arrive(kImageReadId, kImageThreads);
+    if (w + 1 < a.windows) {
+      ops::rendezvous_arrive(kImageReadId, kImageThreads);
+      FSLA_CARRY_STAMP(probe.at(sites::arrive(sites::kImageRead)));
+    }
   }
 }
 

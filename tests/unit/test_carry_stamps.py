@@ -1,10 +1,11 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE CARRY'S PHASE STAMPS (csrc/fsla/src/carry/carry_kernel.cuh, carry_arm.cuh, carry_stamps.cuh;
-docs/specs/measurement/stamps.md): every warp stamps its role's phase by warpline's cursor after the plan is read, parks
-the cursor in the tables' slack across its role's body (the shipped build's cursor stamps and parks nothing), its
-declared row holds the launch's edges and the one stamp, and a record names its warps' roles and phases as the work
-function (measure/floors/carry_work.py) does. No GPU: the source is read."""
+"""THE CARRY'S STAMPS (csrc/fsla/src/carry/carry_kernel.cuh, carry_arm.cuh, carry_stamps.cuh and the roles' headers;
+docs/specs/measurement/stamps.md, docs/specs/kernels/carry.md#the-stamps): every warp stamps its role's phase by warpline's
+cursor after the plan is read, parks the cursor in the tables' slack across its role's body (the shipped build's cursor
+stamps and parks nothing) and stamps its regions and waits inside it through its probe, each group the cursor taken back
+and parked again; its declared row holds them; a record names its warps' roles and phases as the work function
+(measure/floors/carry_work.py) does, and its regions and barriers by the sites. No GPU: the source is read."""
 from __future__ import annotations
 
 import re
@@ -38,6 +39,11 @@ def test_the_shipped_cursor_stamps_and_parks_nothing_and_the_slots_are_the_stamp
     unstamped = kernel[kernel.index("struct Unstamped"):kernel.index("//: A PHASE'S BEGINNING")]
     for member in ("void stamp(std::uint32_t) const {}", "void park(Parked*) const {}", "void resume(const Parked*) const {}"):
         assert member in unstamped, member
+    #: the shipped build compiles no probe call: a call that does nothing still moves ptxas's allocation
+    stamps = (SRC / "carry_stamps.cuh").read_text()
+    gate = stamps[stamps.index("#if FSLA_STAMPED\n#define FSLA_CARRY_STAMP"):]
+    assert gate.index("#define FSLA_CARRY_STAMP(...) __VA_ARGS__") < gate.index("#else") < gate.index(
+        "#define FSLA_CARRY_STAMP(...) static_cast<void>(0)")
     form = (SRC / "carry_form.cuh").read_text()
     tables = form[form.index("struct Tables"):form.index("struct Ring;")]
     assert tables.index("#if FSLA_STAMPED") < tables.index("StampSlot stamp_slots[kCtaWarps];") < tables.index("#endif")
@@ -52,7 +58,7 @@ def test_the_launch_edges_are_the_kernels_and_its_row_holds_them_and_the_phase_s
     arm = (SRC / "carry_arm.cuh").read_text()
     cursor = "Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);"
     assert cursor in arm and "stamps.close();" in arm
-    assert "kStampCap = 4 + 1;" in arm
+    assert "kStampCap = sites::kStampCap;" in arm and "kStampCap = 6144;" in (SRC / "carry_stamps.cuh").read_text()
     assert 'if (!stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap))' in arm
 
 
@@ -60,8 +66,7 @@ def test_a_record_names_its_roles_and_phases_as_the_work_function_does():
     stamps = (SRC / "carry_stamps.cuh").read_text()
     for name, site in ROLES:
         assert f'rec.name({site}, "{name}");' in stamps, name
-    sites = re.search(r"enum Site : std::uint32_t \{(.*?)\};", stamps, re.S).group(1)
-    assert [s.split("=")[0].strip() for s in sites.split(",") if s.strip()] == [site for _, site in ROLES]
+    assert _sites(stamps)[:3] == [site for _, site in ROLES]
     for role in ("fold", "readout", "supply"):
         assert f'"{role}"' in stamps, role
     work = carry_work.work({}, _cell())
@@ -72,6 +77,42 @@ def test_a_record_names_its_roles_and_phases_as_the_work_function_does():
     assert int(re.search(r"kGroup = (\d+);", entry).group(1)) // 32 == int(re.search(r"kGroupWarps = (\d+)", stamps).group(1))
     groups = int(re.search(r"kThreads = (\d) \* kGroup;", entry).group(1))
     assert groups == int(re.search(r"kFoldGroups = (\d+)", stamps).group(1)) + 2
+
+
+def _sites(stamps: str) -> list[str]:
+    """The sites of carry_stamps.cuh's `Site`, in order."""
+    body = re.search(r"enum Site : std::uint32_t \{(.*?)\};", stamps, re.S).group(1)
+    body = "\n".join(line.split("//")[0] for line in body.splitlines())
+    return [s.split("=")[0].strip() for s in body.split(",") if s.strip()]
+
+
+def test_inside_its_phase_each_role_stamps_its_waits_and_regions_through_its_probe():
+    """Every wait a role's body stamps has its end, a named barrier's after the fence that orders the clock read with it;
+    every region it begins it ends; each site is named in the record, a ring's barriers a ring each; a group of stamps
+    resumes the cursor, stamps where the row holds a group and the launch's end, and parks it."""
+    stamps = (SRC / "carry_stamps.cuh").read_text()
+    roles = {name: (SRC / f"carry_{name}.cuh").read_text() for name in ("fold", "read", "supply")}
+    for name, text in roles.items():
+        assert text.count("probe.at(") == len(re.findall(r"FSLA_CARRY_STAMP\(\s*probe\.at\(", text)) > 0, name
+        assert text.count("sites::wait_begin(") == text.count("sites::wait_end(") > 0, name
+        assert text.count("ops::mbar_wait(") <= text.count("sites::wait_begin(") * 2, name
+        for site in re.findall(r"sites::begin\(sites::(k\w+)\)", text):
+            assert f"sites::end(sites::{site})" in text, (name, site)
+    for name in ("fold", "read"):
+        named = roles[name].count("ops::rendezvous_group(kImage")
+        assert named == len(re.findall(r"FSLA_CARRY_STAMP\(\s*probe\.after_barrier\(\)\);", roles[name])) == 1, name
+    probe = stamps[stamps.index("struct Probe {"):stamps.index("#define FSLA_CARRY_STAMP")]
+    order = [probe.index(x) for x in ("cursor.resume(parked);", "if (cursor.n + kRoom <= kStampCap)", "cursor.park(parked);")]
+    assert order == sorted(order)
+    names = re.findall(r'\{(k\w+), "(\w+)"\}', stamps)
+    regions = {site for site, _ in names}
+    assert regions == {"kPrologue", "kSetup", "kEntry", "kExit", "kPublish", "kSlot", "kAdds", "kClose"}
+    barriers = {"kImageReady", "kImageRead", "kFull", "kEmpty", "kCopies"}
+    assert set(_sites(stamps)) == {site for _, site in ROLES} | regions | barriers
+    for barrier in ("image_ready", "image_read"):
+        assert f'rec.barrier("{barrier}", kImageWarps);' in stamps, barrier
+    for ring in ("full", "empty", "copies"):
+        assert f'rec.name(k{ring.capitalize()} + r, "{ring}." + ring);' in stamps, ring
 
 
 def _cell() -> dict:

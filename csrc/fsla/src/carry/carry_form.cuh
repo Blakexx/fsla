@@ -290,6 +290,20 @@ __device__ __forceinline__ ops::SmemAddr tables_of(const Tiles& t) {
   return t.base + static_cast<ops::SmemAddr>(sizeof(Image<F>));
 }
 
+//: A WARP'S SLOT for its parked cursor, a slot of the tables' slack in the stamped variant; the shipped build's tables hold none and its slot is no
+//: address
+template <class F>
+__device__ __forceinline__ ops::SmemAddr stamp_at([[maybe_unused]] const Tiles& t,
+                                                  [[maybe_unused]] int thread) {
+#if FSLA_STAMPED
+  return tables_of<F>(t)
+         + static_cast<ops::SmemAddr>(offsetof(Tables<F>, stamp_slots)
+                                      + sizeof(StampSlot) * (thread / 32));
+#else
+  return 0;
+#endif
+}
+
 template <class F>
 __device__ __forceinline__ ops::SmemAddr ring_of(const Tiles& t) {
   return t.base + static_cast<ops::SmemAddr>(sizeof(Image<F>) + sizeof(Tables<F>));

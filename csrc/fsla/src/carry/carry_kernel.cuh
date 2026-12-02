@@ -87,10 +87,7 @@ __device__ __forceinline__ typename S::Parked* stamp_slot([[maybe_unused]] const
   static_assert(sizeof(typename S::Parked) == sizeof(StampSlot)
                     && alignof(typename S::Parked) == alignof(StampSlot),
                 "warpline's parked cursor is the slot's 16 bytes");
-  const auto at = tables_of<F>(t)
-                  + static_cast<ops::SmemAddr>(offsetof(Tables<F>, stamp_slots)
-                                               + sizeof(StampSlot) * (thread / 32));
-  return reinterpret_cast<typename S::Parked*>(__cvta_shared_to_generic(at));
+  return reinterpret_cast<typename S::Parked*>(__cvta_shared_to_generic(stamp_at<F>(t, thread)));
 #else
   return nullptr;
 #endif
@@ -98,7 +95,8 @@ __device__ __forceinline__ typename S::Parked* stamp_slot([[maybe_unused]] const
 
 //: THE CTA AT FORM `F`, its den the head's first slice's alone (`kDen`, ruled 2026-12-02: the kernel's entry switches on the slice): the
 //: prologue, then each role's head (its registers, the wait for the plan's grid, the plan read), its phase's stamp and its whole body, the cursor
-//: parked in the tables' slack across it (its registers are the role's) and resumed for the launch's edge (carry_arm.cuh's) -- see
+//: parked in the tables' slack across it (its registers are the role's; the body's probe takes it back a group at a time) and resumed for the
+//: launch's edge (carry_arm.cuh's) -- see
 //: docs/specs/kernels/carry.md
 template <class Bt, class F, bool kDen, class S>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who& who, S& stamps) {
@@ -107,8 +105,10 @@ __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who&
                 "the roles' registers fit the multiprocessor's file, the card's");
   constexpr int kSlots = Layout<Bt, F>::kSlots;
   const Tiles t = tiles_of<Bt, F>();
+  stamps.stamp(sites::begin(sites::kPrologue));
   zero_values<F, kSlots>(t, who.thread);
   prologue<F, kSlots>(t, who.thread);
+  stamps.stamp(sites::end(sites::kPrologue));
   //: inlined at each role's call (`roles`): an outlined body is a call the steps' pipeline crosses (ptxas C7510)
   auto body = [&](const ce::Read& r, int role) __attribute__((always_inline)) {
     const Place p = place_of(a, who, r);

@@ -19,9 +19,8 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries each) and the one
-//: phase stamp a warp makes; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + 1;
+//: the entries a warp's row holds beyond warpline's head (carry_stamps.cuh's)
+inline constexpr std::uint32_t kStampCap = sites::kStampCap;
 
 //: A WARP'S STAMPS: warpline's cursor over its row in the stamped variant, a cursor that stamps nothing in the shipped build (carry_kernel.cuh's)
 #if FSLA_STAMPED

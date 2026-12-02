@@ -63,8 +63,9 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
 
 A kernel at its register cap keeps its cursor out of the peak: `cursor.park(slot)` before a role's body and `cursor.resume(slot)` after it
 (warpline's, its stamping guide's park and resume; the slot a warp's own 16 bytes in shared memory the stamped variant alone carries, in a tile's
-slack so its tiles and rings are the shipped build's). The carry stamps each warp's role phase (`fold`, `read`, `supply`, after the plan is read) and
-parks the cursor across the role's body: its sites, names and roles in `csrc/fsla/src/carry/carry_stamps.cuh`. The producer stamps
+slack so its tiles and rings are the shipped build's). The carry stamps each warp's role phase (`fold`, `read`, `supply`, after the plan is read) and,
+inside it, its regions, waits and arrivals a window, the cursor parked across the role's body and each group of stamps taking it back and parking it
+again ([carry](../kernels/carry.md#the-stamps)): its sites, names, barriers and roles in `csrc/fsla/src/carry/carry_stamps.cuh`. The producer stamps
 each warp's phases (`load`; a job's `window`, `solve`, `epilogue`) and every wait and arrival beside them: a stage's FULL wait
 and EMPTY release by the math warps, the loader's EMPTY wait and the copies it issues (an operation each stage, its landing
 the FULL wait's end), the CTA's two `__syncthreads` and a bias row's rendezvous (each a rendezvous, its end after
