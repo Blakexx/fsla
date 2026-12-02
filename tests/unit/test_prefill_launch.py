@@ -67,9 +67,13 @@ def test_two_levels_of_256_digits_are_65536_leaves_a_cta_of_512_and_128_ctas_a_h
     assert (out["window"], out["windows"]) == (1024, 64)
 
 
-@pytest.mark.parametrize("d_v, dv, slices, budget", [(64, 64, 1, 512), (32, 32, 1, 1024), (128, 64, 2, 512), (48, 16, 3, 2048), (40, 8, 5, 4096), (12, 0, 0, 0)])
-def test_the_arm_is_the_widest_step_share_that_divides_the_value_width_and_its_budget_the_cta(d_v, dv, slices, budget):
-    # the host's half of the search split: the channel share (the step's N) and the leaves it leaves a CTA; a value width no share divides has no carry launch
+@pytest.mark.parametrize("d_v, dv, slices, budget", [
+    (64, 64, 1, 512), (32, 32, 1, 1024), (8, 32, 1, 1024), (40, 64, 1, 512), (48, 64, 1, 512), (96, 64, 2, 512),
+    (128, 64, 2, 512), (12, 0, 0, 0)])
+def test_the_arm_is_the_padded_heads_share_and_its_budget_the_cta(d_v, dv, slices, budget):
+    # the host's half of the search split (ruled 2026-12-02, initially simple): the head padded to its 32-channel
+    # group matched 1:1 by the share, 32 up to 32 and 64 up to 64, a wider head in slices of 64; the leaves the share
+    # leaves a CTA; a value width of no 16-byte pieces has no launch
     out = _out(_launch([8, 8], d_v=d_v))
     assert (out["dv"], out["slices"], out["leaf_budget"]) == (dv, slices, budget)
     assert out["cta_leaves"] == min(budget, 65536) and out["ctas_per_head"] == (65536 // budget if budget else 0)

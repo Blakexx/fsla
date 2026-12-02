@@ -73,4 +73,5 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   lines, K-major or M|N-major as the step's form says. An operand of 16 rows, each one K entry's 64 values in 128
   contiguous bytes (a token's value line as it lies in global memory), is read through the descriptor's 128-byte swizzle
   (piece `j` of a row at `j ^ ((row >> 7) & 7)`), and starts on a 1,024-byte boundary; a step computes from such rows what
-  it computes from bricks, in the same cycles.
+  it computes from bricks, in the same cycles. A row of 32 values, 64 bytes, is read through the 64-byte swizzle the same way
+  (piece `j` at `j ^ ((row >> 7) & 3)`, an 8-row group 512 bytes): `RowsForm<32>`.

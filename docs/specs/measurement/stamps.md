@@ -50,7 +50,7 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
 - a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with
   `fsla_trace_launches()` (one `kernel first blocks warps cap` line each, `first` in entries) and writes a launch's record with
   `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
-  `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). <a id="across-launches"></a>A call of several launches (the prefill's
+  `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A stamped task's build binds scratch rows first (`perf_run._built`): a subject's build calls its launch once, and the stamped variant refuses a launch with no rows bound. <a id="across-launches"></a>A call of several launches (the prefill's
   planning launch, carry and intra) is placed on the device's one nanosecond timer from its rows (`perf_run.call_spans`, the stamped
   run's `stamped.call.json`): each launch from its warps' earliest launch-begin mark to their latest launch-end mark, the call from its
   first launch's begin, and each launch's time under the one before it -- what a launch's own record cannot say, its nanosecond axis

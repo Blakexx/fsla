@@ -15,6 +15,7 @@
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
 #include "common/atoms/tensor.cuh"
+#include "common/structure_switch.cuh"
 
 namespace fsla {
 namespace carry {
@@ -55,6 +56,9 @@ __device__ __forceinline__ void prologue(const Tiles& t, int thread) {
   __syncthreads();
 }
 
+//: FIXED by the slices: the den's slice and the others, a uniform switch at the kernel's entry (carry_arm.cuh)
+constexpr int kDenForms = 2;
+
 //: A WARP'S STAMPS in the shipped build: a cursor that stamps and parks nothing, so a phase's `stamps.stamp(...)`, its `park` and its `resume` are the one
 //: text in both builds (the stamped variant's is warpline's cursor, `Stamps` of carry_arm.cuh)
 struct Unstamped {
@@ -92,24 +96,26 @@ __device__ __forceinline__ typename S::Parked* stamp_slot([[maybe_unused]] const
 #endif
 }
 
-//: THE CTA AT FORM `F`: the prologue, then each role's head (its registers, the wait for the plan's grid, the plan read), its phase's stamp and its
-//: whole body, the cursor parked in the tables' slack across it (its registers are the role's) and resumed for the launch's edge (carry_arm.cuh's) --
-//: see docs/specs/kernels/carry.md
-template <class Bt, class F, class S>
+//: THE CTA AT FORM `F`, its den the head's first slice's alone (`kDen`, ruled 2026-12-02: the kernel's entry switches on the slice): the
+//: prologue, then each role's head (its registers, the wait for the plan's grid, the plan read), its phase's stamp and its whole body, the cursor
+//: parked in the tables' slack across it (its registers are the role's) and resumed for the launch's edge (carry_arm.cuh's) -- see
+//: docs/specs/kernels/carry.md
+template <class Bt, class F, bool kDen, class S>
 __device__ __forceinline__ void carry_cta(const ce::CarryArgs& a, const ce::Who& who, S& stamps) {
   constexpr int kSlots = Layout<Bt, F>::kSlots;
   const Tiles t = tiles_of<Bt, F>();
   zero_values<F, kSlots>(t, who.thread);
   prologue<F, kSlots>(t, who.thread);
-  auto body = [&](const ce::Read& r, int role) {
+  //: inlined at each role's call (`roles`): an outlined body is a call the steps' pipeline crosses (ptxas C7510)
+  auto body = [&](const ce::Read& r, int role) __attribute__((always_inline)) {
     const Place p = place_of(a, who, r);
     phase(stamps, role < kFolds ? sites::kFold : role == kReadRole ? sites::kRead : sites::kSupply);
     auto* const slot = stamp_slot<F, S>(t, who.thread);
     stamps.park(slot);
     if (role < kFolds) {
-      fold_role<F, kSlots>(a, p, role, t, who.thread);
+      fold_role<F, kSlots, kDen>(a, p, role, who.slice, t, who.thread);
     } else if (role == kReadRole) {
-      read_role<F, kSlots>(a, who, p, t);
+      read_role<F, kSlots, kDen>(a, who, p, t);
     } else {
       supply_role<F, kSlots>(a, who, p, t);
     }
@@ -127,6 +133,11 @@ namespace carry_proof {
 using Design = Form<2, 64, 1024, 0>;
 static_assert(Design::kBoxLeaves == 512 && Design::kFoldBlocks == 4,
               "at 64 channels the box is 512 leaves, four blocks a fold");
+using Narrow = Form<2, 32, 1024, 0>;
+//: FIXED by the folds' 2 x 128 x 128 accumulators at 32 channels: 1,024 leaves, a 64-byte row each, 16 bytes a leaf of den
+static_assert(
+    Narrow::kBoxLeaves == 1024 && Narrow::kFoldBlocks == 8 && sizeof(Image<Narrow>) == 80 * 1024,
+    "at 32 channels the box is 1,024 leaves, eight blocks a fold, its image 64 KB and its den plane 16 KB");
 static_assert(kStagedBytes == 288 && kStagedRow == 288,
               "a staged row: the widest level's 256 bytes, three words, the scales, to 16 bytes");
 static_assert(sizeof(FoldSlot<Design>) == 27 * 1024 && sizeof(ReadSlot) == 19 * 1024

@@ -1,6 +1,6 @@
 ---
 id: kernels/carry-carve
-spec: A carry CTA's box is chosen by one cost model: the host's matcher picks the arm -- the channel share among the compiled shares -- and the grid, and an exhaustive search over the budget-filling box shapes inside that arm runs on the device once a call.
+spec: A carry CTA's box is chosen by one cost model: the host's matcher picks the arm -- the channel share, the head padded to its 32-channel group matched 1:1 up to 64 and split into slices of 64 above -- and the grid, and an exhaustive search over the budget-filling box shapes inside that arm runs on the device once a call.
 applies-to:
   - "csrc/fsla/src/common/plan/carry_work.h"
   - "csrc/fsla/src/carry_plan/**"
@@ -11,16 +11,20 @@ applies-to:
 THE BOX: each CTA owns a carve of the state -- an extent a level and a channel share -- in its fold warpgroups' accumulator
 registers for the call. The state is leaves x channels, so THE LEAF BUDGET IS THE ACCUMULATORS OVER THE CTA'S CHANNEL
 SHARE, and the leaves a CTA owns adjust with `d_v`: at a 64-channel share the two folds' 2 x 128 threads x 128 accumulator
-registers are 512 leaves, at 32 channels 1,024. <a id="channels-on-n"></a>The value width is on the step's N, whose granule is 8, so `d_v` is any
-multiple of 8 with no zeroed channels. The storage-innermost level gets at least 16 digits, so a CTA's leaves are whole
-pages.
+registers are 512 leaves, at 32 channels 1,024. <a id="channels-on-n"></a>The value width is on the step's N: the kernel takes the stored
+width `DV` (`d_v` to its 32-channel group, the state's, [format](../state/format.md#stored-width)), the op's seam padding the values with zero
+channels to it ([two contracts](../interface/two-contracts.md)); a slice past `DV` (the second of a 96-channel head) is padded in shared
+memory, its channels past `DV` never copied, added or stored. The storage-innermost level gets at least 16 digits, so a CTA's leaves are
+whole pages.
 
 <a id="cost-model"></a>THE CARVE IS THE CARRY'S ONE COST MODEL, split by what each decision needs.
-<a id="channel-share"></a>THE MATCHER (the host) maps the descriptor -- the hardware facts and the user's shape -- with
-each arm's compiled facts (its register split, shared-memory footprint and least ring depth) to the arm: THE CHANNEL
-SHARE, one of the compiled shares 8, 16, 32 and 64 (at most 64 to start: a head wider than the share runs as slices of
-it; a 128-channel arm is a later compiled form the matcher then picks where it wins), with a CTA's leaves and the grid,
-infeasible arms excluded. THE DEVICE then runs an exhaustive search inside that arm over the budget-filling box shapes
+<a id="channel-share"></a>THE MATCHER (the host) maps the descriptor -- the hardware facts and the user's shape -- to the arm and
+THE CHANNEL SHARE, initially simple (ruled 2026-12-02): `d_v` padded to the 32-channel group is matched 1:1 -- share 32 up
+to 32 channels, share 64 up to 64 -- and a head above 64 is split into slices of 64 (a 96-channel head padded to 128, two
+slices); one width a launch, the grid's x a head's boxes of slice 0, then of slice 1 (a shift and a mask at the entry); only slice 0 computes
+and adds the den (a uniform switch on the slice index: the folds' den, its image plane, the readout's den step and add, the
+state's mass), with a CTA's leaves and the grid. The compiled shares are 32 and 64; a share chosen among more by the arms'
+compiled facts (register split, shared-memory footprint, least ring depth) is a later form. THE DEVICE then runs an exhaustive search inside that arm over the budget-filling box shapes
 -- the extents' product the leaf budget, the storage-innermost level at least 16 digits -- each shape priced with its
 sides' execution tiles by the carry's WORK FUNCTION on the card's facts, the least floor taken, the wave tail included.
 The work function is one C++ text compiled for host and device (`csrc/fsla/src/common/plan/carry_work.h`); the search
@@ -47,6 +51,9 @@ staging, the tile sizes -- and a smaller box is the last resort, the registers i
 is. A card short of shared memory gives way in that order and is never refused short of the degenerate floor.
 
 ## Why
+
+Blake (2026-12-02), on the channel share: "what about just keeping it simple, and saying initially we will just match the
+padded d_v 1:1, or split if its bigger (128) ... ok".
 
 Blake (2026-11-29): "that sounds good to me, and the floor tests also keep us honest and ensure our model is actually
 accurate, which makes the carve work better"; "then its fine for us to use those in our descriptor system"; (2026-11-28)

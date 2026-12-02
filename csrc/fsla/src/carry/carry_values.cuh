@@ -18,37 +18,33 @@ namespace ops = ::fsla::ops;
 //: FIXED by the step's operand: a row's piece is 16 bytes, 8 channels
 constexpr int kPieceChannels = 8;
 constexpr int kPieceBytes = 2 * kPieceChannels;
-//: A ROUND'S TILE: its 32 tokens' value lines, a row each as they lie in global memory -- see docs/specs/kernels/carry-supply.md
-template <int CHANNELS>
-constexpr int kRowBytes = 2 * CHANNELS;
 
-template <int CHANNELS>
-constexpr int kRoundBytes = ops::kBallotLanes * kRowBytes<CHANNELS>;
-
-//: A SLOT'S VALUE LINES: its listed tokens' 128-byte lines (`lines` a lane's two tokens' lines of `values`, the list's at the lane and 32 on, a pad past
-//: the count a real line; the second where `kTwo`, the count past 32) copied by 8 lanes a line, 4 lines an instruction, each a row of `rows` in the rows form:
-//: instruction `m` of a half copies its places `8 g + m` (`g` an 8-lane group), each line its own group's lane's by a shuffle within the group, so a
-//: copy's row turns its piece by `m` alone; uncommitted copies of the warp -- see docs/specs/kernels/carry-supply.md
-template <bool kTwo>
+//: A SLOT'S VALUE LINES: its listed tokens' lines of the slice (`lines` a lane's two tokens' rows, `row_bytes` apart from `values`), a group of a
+//: line's pieces' lanes a line, instruction `m` of a half its places `P g + m`; a piece past the slice's `live` channels is never copied (the slot's
+//: zeros from the CTA's start). Uncommitted copies of the warp -- see docs/specs/kernels/carry-supply.md
+template <int CHANNELS, bool kTwo>
 __device__ __forceinline__ void copy_lines(ops::SmemAddr rows, const std::uint32_t (&lines)[2],
-                                           const void* values, int lane) {
-  constexpr int kLanes = ops::kBallotLanes, kGroupLanes = 8, kHalves = kTwo ? 2 : 1;
-  constexpr int kRowBytes64 = kRowBytes<64>, kHalf = kLanes * kRowBytes64;
+                                           const void* values, std::uint32_t row_bytes, int live,
+                                           int lane) {
+  using R = ops::RowsForm<CHANNELS>;
+  constexpr int kLanes = ops::kBallotLanes, kGroupLanes = static_cast<int>(R::kPieces),
+                kHalves = kTwo ? 2 : 1;
+  constexpr int kRowBytes = static_cast<int>(R::kRowBytes), kHalf = kLanes * kRowBytes;
   const int piece = lane & (kGroupLanes - 1), group = lane / kGroupLanes;
+  const bool copied = piece * kPieceChannels < live;
   const void* const from = ops::gather_ptr(values, static_cast<std::uint32_t>(piece * kPieceBytes));
-  //: the group's first row and the lane's piece in it: a row's swizzle is its place's low 3 bits, `m`
-  const ops::SmemAddr at =
-      ops::step_row_piece(rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes64),
-                          static_cast<std::uint32_t>(piece));
+  const ops::SmemAddr at = ops::step_row_piece<CHANNELS>(
+      rows + static_cast<ops::SmemAddr>(group * kGroupLanes * kRowBytes),
+      static_cast<std::uint32_t>(piece));
 #pragma unroll
   for (int h = 0; h < kHalves; ++h) {
 #pragma unroll
     for (int m = 0; m < kGroupLanes; ++m) {
-      const ops::SmemAddr to = ops::step_group_piece(at, static_cast<std::uint32_t>(m))
+      const ops::SmemAddr to = ops::step_group_piece<CHANNELS>(at, static_cast<std::uint32_t>(m))
                                + static_cast<ops::SmemAddr>(h * kHalf);
       const auto line = static_cast<std::uint32_t>(
           __shfl_sync(0xFFFFFFFFu, static_cast<int>(lines[h]), m, kGroupLanes));
-      ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, kRowBytes64), true);
+      ops::stage_run_lanes<16>(to, ops::gather_wide(from, line, row_bytes), copied);
     }
   }
 }

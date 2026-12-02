@@ -116,7 +116,7 @@ def test_the_kernel_text_is_the_model():
     assert "float v = fmaf(__uint_as_float(pair[0] + kMagicBits), s, bias);" in fold
     assert "if constexpr (kDepth >= 3) v *= __uint_as_float(pair[1] + kMagicBits) - kMagic;" in fold
     assert "scales_product<F::kDepth>(row + f.scales, unit)" in fold, "the fold's factor"
-    assert "fold_slot(s, f, block, at, word, a.unit);" in fold, "the fold's unit the host's"
+    assert "fold_slot<F, kMB, kDen>(s, f, block, at, word, a.unit);" in fold, "the fold's unit the host's"
     assert "read_facts(f, a.unit, word.count)" in read, "the readout's factor, the host's unit"
     assert "? unit\n                 : 0.0f;" in read, "a reader's factor the unit alone, a pad's zero"
     assert "scales_product" not in read, "the readout reads no scale: its sums leave the reader factor out"

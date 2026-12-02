@@ -25,7 +25,8 @@ coefficient being its bytes times the digits' unit alone, and a reader at or pas
 lists) zero; the supply copies no read scale. The per-token scale is never moved onto the values: the supply lays them tensor-ready and the step reads them as they
 land, where a scale on them would cost a shared-memory round trip. <a id="den"></a>THE DEN:
 each fold thread sums its A fragment's bf16-rounded coefficients (the values the step uses), reduced across the threads
-sharing a row: one form at every depth, no accumulator register.
+sharing a row: one form at every depth, no accumulator register. A head in slices computes and adds it in slice 0 alone
+([channel share](carry-carve.md#channel-share)).
 
 <a id="output-adds"></a>THE OUTPUT'S ADDS are issued by the readout: its warps add their sums straight from registers at the readers' output lines,
 each warp owning whole channel spans so an add is a full 32-byte sector, by the widest vector reduction the span allows

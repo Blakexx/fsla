@@ -40,7 +40,9 @@ struct CarryArgs {
   std::int64_t tokens;
   int windows;
   int write_heads, read_heads, group;
+  //: the head's channels, the share's and its slices (docs/specs/kernels/carry-carve.md#channel-share)
   int d_v, dv, slices;
+  int box_bits;
   int levels;
   int width_bits[plan::kCarryMaxLevels];
   int cta_leaves;
@@ -59,11 +61,18 @@ static_assert(2 * kGroup * kFoldRegisters + kGroup * kReadRegisters + kGroup * k
 constexpr int kFullArrivals = 2 * 32;
 constexpr int kLevels = plan::kCarryMaxLevels;
 
-//: THE CTA'S INDICES, read once at the kernel's entry: its thread, and its box (the grid's x), write head (y) and batch (z)
+//: THE CTA'S INDICES, read once at the kernel's entry: its thread, its box and its slice of the head's channels (the grid's x, a slice's boxes
+//: in a run), write head (y) and batch (z)
 struct Who {
   int thread;
   int box, head, batch;
+  int slice;
 };
+
+//: the indices from the entry's reads: the grid's x a slice's `2^box_bits` boxes, then the next slice's
+__device__ __forceinline__ Who who_of(const CarryArgs& a, int thread, int x, int y, int z) {
+  return {thread, x & ((1 << a.box_bits) - 1), y, z, x >> a.box_bits};
+}
 
 //: THE PLAN AS A ROLE READS IT, after the wait: the record's box and tiles, a 16-byte word at a time
 struct Read {

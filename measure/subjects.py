@@ -88,6 +88,7 @@ def prefill_op(fx) -> Launch:
     def run():
         return prefill(routes, values, masks, density)
 
+    run()
     return Launch(call=run)
 
 

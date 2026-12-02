@@ -36,8 +36,8 @@ using Stamps = Unstamped;
 template <class Bt, int LEVELS, int SHARE, int WINDOW, int STATE>
 __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
     const __grid_constant__ ce::CarryArgs a) {
-  const ce::Who who{static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
-                    static_cast<int>(blockIdx.y), static_cast<int>(blockIdx.z)};
+  const ce::Who who = ce::who_of(a, static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
+                                 static_cast<int>(blockIdx.y), static_cast<int>(blockIdx.z));
 #if FSLA_STAMPED
   Stamps stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
@@ -45,7 +45,9 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
   Stamps stamps;
 #endif
   ops::dependents_launch();
-  carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>>(a, who, stamps);
+  uniform_switch<kDenForms>(who.slice == 0 ? 0 : 1, [&](auto k) __attribute__((always_inline)) {
+    carry_cta<Bt, Form<LEVELS, SHARE, WINDOW, STATE>, decltype(k)::value == 0>(a, who, stamps);
+  });
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
   stamps.close();

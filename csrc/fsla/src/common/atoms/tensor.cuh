@@ -24,12 +24,25 @@ __device__ __forceinline__ uint64_t step_operand(SmemAddr a, StepLines lbo, Step
   return step_operand_lines(a >> 4, lbo, sbo);
 }
 
-//: A STEP'S OPERAND OF 16 ROWS, each one K entry's 64 values in 128 bytes, read through the 128-byte swizzle; `a` is on a 1,024-byte boundary -- see docs/guides/atoms.md
+//: THE ROWS FORM's swizzle at a row of `Channels` bf16 (32 or 64): a row 64 or 128 bytes, its 16-byte pieces turned by the address's bits 7 on
+//: (the 64- or 128-byte swizzle), its operand's 8-row groups 512 or 1,024 bytes -- see docs/guides/atoms.md
+template <int Channels>
+struct RowsForm {
+  //: FIXED by the swizzles: the 64-byte one holds a row of 32 bf16, the 128-byte one a row of 64
+  static_assert(Channels == 32 || Channels == 64, "the rows form holds a row of 32 or 64 channels");
+  static constexpr uint32_t kRowBytes = 2 * Channels, kPieces = kRowBytes / 16;
+  //: FIXED by the instruction's descriptor: layout type 1 at bit 62 is the 128-byte swizzle, 2 the 64-byte
+  static constexpr uint64_t kSwizzle = uint64_t{Channels == 64 ? 1u : 2u} << 62;
+  //: an 8-row group's 16-byte lines: the step's K 8-15 that many lines on
+  static constexpr uint32_t kGroupLines = 8 * kRowBytes / 16;
+};
+
+//: A STEP'S OPERAND OF 16 ROWS, each one K entry's `Channels` values in a row of the rows form, read through its swizzle; `a` is on the swizzle's
+//: 8-row boundary -- see docs/guides/atoms.md
+template <int Channels>
 __device__ __forceinline__ uint64_t step_operand_rows(SmemAddr a) {
-  //: FIXED by the instruction's descriptor: 8 rows are 64 lines, and layout type 1 at bit 62 is the 128-byte swizzle
-  constexpr uint32_t kHalf = 64;
-  constexpr uint64_t kSwizzle128 = uint64_t{1} << 62;
-  return step_operand(a, StepLines{kHalf}, StepLines{kHalf}) | kSwizzle128;
+  using R = RowsForm<Channels>;
+  return step_operand(a, StepLines{R::kGroupLines}, StepLines{R::kGroupLines}) | R::kSwizzle;
 }
 
 //: A K-MAJOR STEP OPERAND THROUGH THE 128-BYTE SWIZZLE, a row 128 bytes -- see docs/guides/atoms.md
@@ -39,17 +52,20 @@ __device__ __forceinline__ uint64_t step_operand_k128(SmemAddr a) {
   return step_operand(a, StepLines{1}, StepLines{kAtomLines}) | kSwizzle128;
 }
 
-//: WHERE A ROW'S PIECE LIES under that swizzle: piece `piece` of the row at `row` -- see docs/guides/atoms.md
+//: WHERE A ROW'S PIECE LIES in the rows form: piece `piece` of the row at `row`, its place turned by the row address's bits 7 on -- see
+//: docs/guides/atoms.md
+template <int Channels>
 __device__ __forceinline__ SmemAddr step_row_piece(SmemAddr row, uint32_t piece) {
-  //: FIXED by the swizzle: a row is 128 bytes of 8 pieces, and a piece's place is turned by the row's own three bits
-  return row + ((piece ^ ((row >> 7) & 7u)) << 4);
+  using R = RowsForm<Channels>;
+  return row + ((piece ^ ((row >> 7) & (R::kPieces - 1))) << 4);
 }
 
-//: A PIECE'S PLACE IN ROW `m` OF AN 8-ROW GROUP under that swizzle, `at` the group's first row's piece (`step_row_piece` of a row on an 8-row
-//: boundary): the turn is `m`'s alone, so a constant `m` is an XOR and a displacement -- see docs/guides/atoms.md
+//: A PIECE'S PLACE IN ROW `m` OF A GROUP OF `kPieces` ROWS in the rows form, `at` the group's first row's piece (`step_row_piece` of a row on a
+//: group's boundary): the turn is `m`'s alone, so a constant `m` is an XOR and a displacement -- see docs/guides/atoms.md
+template <int Channels>
 __device__ __forceinline__ SmemAddr step_group_piece(SmemAddr at, uint32_t m) {
-  constexpr uint32_t kPieceBytes = 16, kRowBytes = 128;
-  return (at ^ (m * kPieceBytes)) + m * kRowBytes;
+  using R = RowsForm<Channels>;
+  return (at ^ ((((m * R::kRowBytes) >> 7) & (R::kPieces - 1)) << 4)) + m * R::kRowBytes;
 }
 
 //: THE EDGES OF A GROUP OF STEPS -- see docs/guides/atoms.md
@@ -148,11 +164,28 @@ __device__ __forceinline__ void step_k<64>(float (&d)[32], uint64_t a, uint64_t 
       : "l"(a), "l"(b), "r"(static_cast<int>(add)));
 }
 
-//: 64 BY 64 BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B M|N-major rows (`step_operand_rows`): a thread's 8 bf16 of A as 4 words in an
-//: accumulator's layout (word 0 row g columns 2t, 2t + 1; word 1 row g + 8; words 2, 3 the same at columns 8 on); `d` += A B, or `d` = A B -- see
-//: docs/guides/atoms.md
-__device__ __forceinline__ void step_ra_rows(float (&d)[32], const uint32_t (&a)[4], uint64_t b,
-                                             bool add) {
+//: 64 BY N BY 16 WITH A FROM THE WARPGROUP'S REGISTERS and B M|N-major rows (`step_operand_rows<N>`), `N` 32 or 64: a thread's 8 bf16 of A as 4
+//: words in an accumulator's layout (word 0 row g columns 2t, 2t + 1; word 1 row g + 8; words 2, 3 the same at columns 8 on); `d` += A B, or
+//: `d` = A B -- see docs/guides/atoms.md
+template <int N>
+__device__ __forceinline__ void step_ra_rows(float (&d)[N / 2], const uint32_t (&a)[4], uint64_t b,
+                                             bool add);
+
+template <>
+__device__ __forceinline__ void step_ra_rows<32>(float (&d)[16], const uint32_t (&a)[4], uint64_t b,
+                                                 bool add) {
+  asm volatile(
+      "{ .reg .pred p; setp.ne.b32 p, %21, 0;\n"
+      "wgmma.mma_async.sync.aligned.m64n32k16.f32.bf16.bf16 {"
+      "%0, %1, %2, %3, %4, %5, %6, %7, %8, %9, %10, %11, %12, %13, %14, %15"
+      "}, {%16, %17, %18, %19}, %20, p, 1, 1, 1; }"
+      : FSLA_STEP_D8_AT(d, 0), FSLA_STEP_D8_AT(d, 8)
+      : "r"(a[0]), "r"(a[1]), "r"(a[2]), "r"(a[3]), "l"(b), "r"(static_cast<int>(add)));
+}
+
+template <>
+__device__ __forceinline__ void step_ra_rows<64>(float (&d)[32], const uint32_t (&a)[4], uint64_t b,
+                                                 bool add) {
   asm volatile(
       "{ .reg .pred p; setp.ne.b32 p, %37, 0;\n"
       "wgmma.mma_async.sync.aligned.m64n64k16.f32.bf16.bf16 {"
