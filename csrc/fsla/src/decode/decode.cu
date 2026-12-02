@@ -229,8 +229,7 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
   }
   p.v = detail::span_of(v, B, H_w, d_v, "v");
 
-  const int64_t page_bytes =
-      launch.arm.d_v == 32 ? state_page::Blocks<32>::kBytes : state_page::Blocks<64>::kBytes;
+  const int64_t page_bytes = state_page::Geometry{static_cast<uint32_t>(launch.arm.d_v)}.atom();
   STD_TORCH_CHECK(state.is_cuda() && state.scalar_type() == Dtype::Byte && state.is_contiguous()
                       && state.dim() == 3 && state.size(0) == bh_w
                       && state.size(1) == launch.layout.atoms && state.size(2) == page_bytes,

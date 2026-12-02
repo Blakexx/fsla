@@ -115,6 +115,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "int[] write, int[] read, int[] masked, Tensor(a!)[] rows, Tensor(b!)[] scales, Tensor(c!)[] lo, "
       "Tensor(d!)[] masks, int[] mask_slots, Tensor(e!) values, Tensor(f!)? gain, Tensor(g!) counts, "
       "Tensor(h!) ticket, Tensor(i!) density) -> ()");
+  m.def("fsla_produce_arms() -> int[][]");
 
   // ---- the carry's planning launch -------------------------------------------
   m.def(
@@ -183,6 +184,7 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
   m.impl("l2_fetch_grain", TORCH_BOX(&fsla::l2_fetch_grain));
   m.impl("set_l2_fetch_grain", TORCH_BOX(&fsla::set_l2_fetch_grain));
   m.impl("produce_forward", TORCH_BOX(&fsla::produce::produce_forward));
+  m.impl("fsla_produce_arms", TORCH_BOX(&fsla::produce::fsla_produce_arms));
   m.impl("carry_plan", TORCH_BOX(&fsla::carry_plan::carry_plan));
   m.impl("carry_plan_bytes", TORCH_BOX(&fsla::carry_plan::carry_plan_bytes));
   m.impl("fsla_carry_plan_arms", TORCH_BOX(&fsla::carry_plan::fsla_carry_plan_arms));

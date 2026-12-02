@@ -15,34 +15,24 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-//: FIXED by the page (docs/specs/state/page.md): 16 leaves a page, a channel group 32 channels
-constexpr std::uint32_t kPageLeaves = 16, kChannelGroup = 32;
+//: the page's leaves and a channel group's channels, the state's (state_page.cuh)
+constexpr std::uint32_t kPageLeaves = state_page::kLeaves,
+                        kChannelGroup = state_page::kChannelGroup;
 
-//: A PAGE'S PLANES at the state's stored width `dv`: its lo plane, its exponents, its mass and its bytes -- state_page.cuh's `Blocks` at a width the
-//: call states
-struct PagePlanes {
-  std::uint32_t lo, exp, mass, bytes;
-};
-
-__device__ __forceinline__ PagePlanes page_planes(int dv) {
-  const auto d = static_cast<std::uint32_t>(dv);
-  PagePlanes g{};
-  g.lo = kPageLeaves * d * 2;
-  g.exp = g.lo + kPageLeaves * d;
-  g.mass = (g.exp + kPageLeaves * (d / kChannelGroup) + 15u) & ~15u;
-  g.bytes = g.mass + kPageLeaves * 4;
-  return g;
+//: THE PAGE'S LAYOUT at the state's stored width `dv`, a width the call states: state_page.cuh's one accessor
+__device__ __forceinline__ state_page::Geometry page_planes(int dv) {
+  return state_page::Geometry{static_cast<std::uint32_t>(dv)};
 }
 
 //: a leaf's page in a write head's planes (`plane` its first page): 32-bit indices, the address one wide multiply-add
 __device__ __forceinline__ const std::uint8_t* page_in(const void* plane, std::uint32_t leaf,
-                                                       const PagePlanes& g) {
-  return static_cast<const std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.bytes));
+                                                       const state_page::Geometry& g) {
+  return static_cast<const std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.atom()));
 }
 
 __device__ __forceinline__ std::uint8_t* page_in(void* plane, std::uint32_t leaf,
-                                                 const PagePlanes& g) {
-  return static_cast<std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.bytes));
+                                                 const state_page::Geometry& g) {
+  return static_cast<std::uint8_t*>(ops::gather_wide(plane, leaf / kPageLeaves, g.atom()));
 }
 
 //: A FOLD THREAD'S ROW `r` OF ITS BLOCK `b`, its leaf in the state's order: the block's first row's (the fold's facts) and the row's within the block
@@ -57,8 +47,8 @@ __device__ __forceinline__ std::uint32_t state_leaf(ops::SmemAddr facts, int b, 
              facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, row_leaf) + 4 * m));
 }
 
-//: THE BLOCKS FROM `kB` ON LOADED into a fold's state `s` (`FoldState`): a thread's two rows' channel pairs `8 j + 2 t` from the hi and lo planes at
-//: their group's exponent, its rows' mass into the first quad thread's den (the den is a sum over the row's four threads). Every block's
+//: THE BLOCKS FROM `kB` ON LOADED into a fold's state `s` (`FoldState`): a thread's two rows' channel pairs `8 j + 2 t` from the record's hi line and
+//: the lo plane at their group's exponent (the record's tail), its rows' mass into the first quad thread's den (the den is a sum over the row's four threads). Every block's
 //: accumulators are written, a block past the fold's `blocks` zero by a select, so no branch stands
 //: around them -- a branch there makes the toolkit serialize the CTA's steps (C7515); `plane` the write head's
 template <class F, int kB, class State>
@@ -67,9 +57,8 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
   if constexpr (kB < F::kFoldBlocks) {
     constexpr int kColumnGroups = F::kChannels / 8, kAccumulators = F::kBlockAccumulators;
     const bool live = kB < blocks;
-    const PagePlanes g = page_planes(a.state_dv);
-    const auto t = static_cast<std::uint32_t>(thread & 3),
-               dv = static_cast<std::uint32_t>(a.state_dv);
+    const state_page::Geometry g = page_planes(a.state_dv);
+    const auto t = static_cast<std::uint32_t>(thread & 3);
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
@@ -78,11 +67,11 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
       for (int j = 0; j < kColumnGroups; ++j) {
         const std::uint32_t c = static_cast<std::uint32_t>(8 * j) + 2 * t;
         const std::uint32_t hi =
-            live ? *reinterpret_cast<const std::uint32_t*>(page + 2 * (row * dv + c)) : 0u;
+            live ? *reinterpret_cast<const std::uint32_t*>(page + g.hi(row) + 2 * c) : 0u;
         const std::uint32_t lo =
-            live ? *reinterpret_cast<const std::uint16_t*>(page + g.lo + row * dv + c) : 0u;
+            live ? *reinterpret_cast<const std::uint16_t*>(page + g.lo(row) + c) : 0u;
         const int e = live ? static_cast<std::int8_t>(
-                                 page[g.exp + row * (dv / kChannelGroup) + c / kChannelGroup])
+                                 page[g.tail(row) + state_page::kExpAt + c / kChannelGroup])
                            : 0;
 #pragma unroll
         for (int k = 0; k < 2; ++k) {
@@ -91,10 +80,9 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
           s.d[kB][4 * j + 2 * r + k] = static_cast<float>(mantissa) * state_page::pow2(e);
         }
       }
-      const float mass =
-          live && t == 0
-              ? __uint_as_float(*reinterpret_cast<const std::uint32_t*>(page + g.mass + 4 * row))
-              : 0.0f;
+      const float mass = live && t == 0 ? __uint_as_float(*reinterpret_cast<const std::uint32_t*>(
+                                              page + g.tail(row) + state_page::kMassAt))
+                                        : 0.0f;
       s.den[kB][r] = mass;
     }
     //: the block's values held before the next block's loads issue, so a block's loads are in flight at once and no more
@@ -105,7 +93,7 @@ __device__ __forceinline__ void load_from(State& s, const ce::CarryArgs& a, cons
 }
 
 //: THE BLOCKS FROM `kB` ON STORED into the write head's planes `plane`, those under `blocks`: a row's group's largest magnitude over its four threads, its exponent, each channel's s24
-//: mantissa at it as the hi and lo planes' bytes; the exponent and the row's den (summed over its four threads) by the first quad thread
+//: mantissa at it as the record's hi line's and the lo plane's bytes; the exponent and the row's den (summed over its four threads) by the first quad thread
 template <class F, int kB, class State>
 __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& a, void* plane,
                                            ops::SmemAddr facts, int blocks, int thread) {
@@ -115,9 +103,8 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
   constexpr int kGroups = F::kChannels / static_cast<int>(kChannelGroup), kGroupColumns = 4;
   if constexpr (kB < F::kFoldBlocks) {
     if (kB >= blocks) return;
-    const PagePlanes g = page_planes(a.state_dv);
-    const auto t = static_cast<std::uint32_t>(thread & 3),
-               dv = static_cast<std::uint32_t>(a.state_dv);
+    const state_page::Geometry g = page_planes(a.state_dv);
+    const auto t = static_cast<std::uint32_t>(thread & 3);
 #pragma unroll
     for (int r = 0; r < 2; ++r) {
       const std::uint32_t leaf = state_leaf<F>(facts, kB, r, thread), row = leaf % kPageLeaves;
@@ -140,14 +127,14 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
           const std::uint32_t c = static_cast<std::uint32_t>(8 * j) + 2 * t;
           const int m0 = state_page::mantissa(s.d[kB][4 * j + 2 * r], e),
                     m1 = state_page::mantissa(s.d[kB][4 * j + 2 * r + 1], e);
-          *reinterpret_cast<std::uint32_t*>(page + 2 * (row * dv + c)) =
+          *reinterpret_cast<std::uint32_t*>(page + g.hi(row) + 2 * c) =
               (static_cast<std::uint32_t>(m0 >> 8) & 0xFFFFu)
               | (static_cast<std::uint32_t>(m1 >> 8) << 16);
-          *reinterpret_cast<std::uint16_t*>(page + g.lo + row * dv + c) =
+          *reinterpret_cast<std::uint16_t*>(page + g.lo(row) + c) =
               static_cast<std::uint16_t>((m0 & 0xFF) | ((m1 & 0xFF) << 8));
         }
         if (t == 0) {
-          page[g.exp + row * (dv / kChannelGroup) + static_cast<std::uint32_t>(group)] =
+          page[g.tail(row) + state_page::kExpAt + static_cast<std::uint32_t>(group)] =
               static_cast<std::uint8_t>(e);
         }
       }
@@ -155,7 +142,9 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
       float den = s.den[kB][r];
       den += ops::lane_xor(den, 1);
       den += ops::lane_xor(den, 2);
-      if (t == 0) *reinterpret_cast<std::uint32_t*>(page + g.mass + 4 * row) = __float_as_uint(den);
+      if (t == 0)
+        *reinterpret_cast<std::uint32_t*>(page + g.tail(row) + state_page::kMassAt) =
+            __float_as_uint(den);
     }
     store_from<F, kB + 1>(s, a, plane, facts, blocks, thread);
   }
@@ -164,9 +153,9 @@ __device__ __forceinline__ void store_from(const State& s, const ce::CarryArgs& 
 //: A WRITE HEAD'S PLANES: its first page in the state's plane `state` (a head's pages' bytes under 2^32, the host's check)
 template <class T>
 __device__ __forceinline__ T* head_planes(T* state, const ce::CarryArgs& a, int head) {
-  const PagePlanes g = page_planes(a.state_dv);
+  const state_page::Geometry g = page_planes(a.state_dv);
   return static_cast<T*>(ops::gather_wide(state, static_cast<std::uint32_t>(head),
-                                          static_cast<std::uint32_t>(a.state_pages) * g.bytes));
+                                          static_cast<std::uint32_t>(a.state_pages) * g.atom()));
 }
 
 }  // namespace detail

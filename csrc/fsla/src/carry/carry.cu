@@ -14,6 +14,7 @@
 #include "common/arch_runtime.cuh"
 #include "common/arm_switch.cuh"
 #include "common/select.cuh"
+#include "common/state_page.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 #include "plan/levels.h"
@@ -81,8 +82,11 @@ void check_state(entry::CarryArgs& a, const std::vector<int64_t>& widths,
   }
   STD_TORCH_CHECK(stride < kRows, "the state's leaves a write head are under 2^32");
   const std::int64_t dv = (d_v + 31) / 32 * 32, pages = stride / 16;
-  //: the page's bytes: the hi, lo and exponent planes, the mass on a 16-byte boundary (state_page.cuh's `Blocks`)
-  const std::int64_t bytes = ((16 * dv * 3 + 16 * (dv / 32) + 15) / 16 * 16) + 16 * 4;
+  STD_TORCH_CHECK(
+      dv <= 128,
+      "the state's stored width is at most 128: a record's tail holds the mass and four exponents");
+  //: the page's bytes: its 16 mirrored records and its lo plane (state_page.cuh's one accessor)
+  const std::int64_t bytes = state_page::Geometry{static_cast<std::uint32_t>(dv)}.atom();
   STD_TORCH_CHECK(pages * bytes < kRows, "a write head's pages are under 2^32 bytes");
   a.state_dv = static_cast<int>(dv);
   a.state_pages = pages;
