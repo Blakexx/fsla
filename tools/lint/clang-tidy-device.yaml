@@ -12,6 +12,29 @@ Checks: >
   readability-redundant-control-flow,
   readability-redundant-string-init,
   readability-redundant-member-init,
-  readability-redundant-smartptr-get
-WarningsAsErrors: ''
-FormatStyle: none
+  readability-redundant-smartptr-get,
+  readability-identifier-naming
+# NAMES FOLLOW CUTLASS'S FORM (docs/rules/style/cpp.md): PascalCase types and template type parameters, snake_case functions,
+# kConstants (globals, statics, class constants, enum constants), snake_case namespaces. The tree carried findings when the check
+# began gating, so `readability-identifier-naming`'s findings are a ratchet: tools/lint/unit_lints.py's BASELINED_CHECKS compares
+# them with tools/lint/baselines/clang_tidy_naming_<profile>.json, which only shrinks. A macro's prefix and a local's or a parameter's
+# case are not checked: dimension names (B, T, H) are the math's.
+CheckOptions:
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: k
+  readability-identifier-naming.StaticConstantCase: CamelCase
+  readability-identifier-naming.StaticConstantPrefix: k
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: k
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: k
+  readability-identifier-naming.NamespaceCase: lower_case

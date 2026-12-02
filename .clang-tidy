@@ -3,10 +3,10 @@
 # tools/lint/clang-tidy-device.yaml. Every finding fails the gate (WarningsAsErrors).
 #
 # The check set is deliberately narrow: bugprone (real correctness classes)
-# plus a small readability set, with nothing opinionated about naming or
-# braces (this codebase's own style rules -- docs/rules/style/, the
-# comments-to-docs mandate -- already govern that, and a second, disagreeing
-# style opinion here would just be noise a contributor learns to ignore).
+# plus a small readability set, with nothing opinionated about braces (this codebase's own style
+# rules -- docs/rules/style/, the comments-to-docs mandate -- already govern that, and a second,
+# disagreeing style opinion here would just be noise a contributor learns to ignore). Naming is the
+# one style the rules state (docs/rules/style/cpp.md), and it is checked, as a ratchet (below).
 #
 # Two exclusions carry their reason: `bugprone-throwing-static-initialization` fires on torch's op registration
 # (STABLE_TORCH_LIBRARY), which is a static initializer by design; and `PyInit__C` is the name the Python
@@ -20,10 +20,36 @@ Checks: >
   readability-misleading-indentation,
   readability-redundant-declaration,
   readability-simplify-boolean-expr,
-  readability-container-size-empty
+  readability-container-size-empty,
+  readability-identifier-naming
 
+# NAMES FOLLOW CUTLASS'S FORM (docs/rules/style/cpp.md): PascalCase types and template type parameters, snake_case functions,
+# kConstants (globals, statics, class constants, enum constants), snake_case namespaces. The tree carried findings when the check
+# began gating, so `readability-identifier-naming`'s findings are a ratchet: tools/lint/unit_lints.py's BASELINED_CHECKS compares
+# them with tools/lint/baselines/clang_tidy_naming_<profile>.json, which only shrinks. A macro's prefix and a local's or a parameter's
+# case are not checked: dimension names (B, T, H) are the math's.
 WarningsAsErrors: '*'
 CheckOptions:
   bugprone-reserved-identifier.AllowedIdentifiers: 'PyInit__C'
+  readability-identifier-naming.ClassCase: CamelCase
+  readability-identifier-naming.StructCase: CamelCase
+  readability-identifier-naming.UnionCase: CamelCase
+  readability-identifier-naming.EnumCase: CamelCase
+  readability-identifier-naming.TypeAliasCase: CamelCase
+  readability-identifier-naming.TypedefCase: CamelCase
+  readability-identifier-naming.TypeTemplateParameterCase: CamelCase
+  readability-identifier-naming.FunctionCase: lower_case
+  readability-identifier-naming.MethodCase: lower_case
+  readability-identifier-naming.GlobalConstantCase: CamelCase
+  readability-identifier-naming.GlobalConstantPrefix: k
+  readability-identifier-naming.StaticConstantCase: CamelCase
+  readability-identifier-naming.StaticConstantPrefix: k
+  readability-identifier-naming.ClassConstantCase: CamelCase
+  readability-identifier-naming.ClassConstantPrefix: k
+  readability-identifier-naming.EnumConstantCase: CamelCase
+  readability-identifier-naming.EnumConstantPrefix: k
+  readability-identifier-naming.NamespaceCase: lower_case
+  # the Python C-extension ABI's required name for the module `_C` (as `bugprone-reserved-identifier` allows it above)
+  readability-identifier-naming.FunctionIgnoredRegexp: '^PyInit__C$'
 HeaderFilterRegex: ''
 FormatStyle: none
