@@ -174,7 +174,7 @@ perf_run(
 #: solve passes beside produce_work.py and the carry's planning budget -- each refused the first card session without them
 [perf_run_inputs_test(
     name = row + "_inputs",
-    inputs = ["_pricing.so", "produce.passes.json", "carry_plan.json", "perf_run.py"],
+    inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/perf_run.py"],
     row = ":%s.perf_run" % row,
     size = "small",
-) for row in ["decode_step", "produce", "carry", "decode_step_g4"]]
+) for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]]

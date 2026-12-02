@@ -27,7 +27,7 @@ def _perf_run_impl(ctx):
     if len(ctx.attr.variant_libs) != 4 * len(variants):
         fail("%s: %d variants name %d targets, not four each" % (ctx.label, len(variants), len(ctx.attr.variant_libs)))
     built = [ctx.attr.variant_libs[4 * i:4 * i + 4] for i in range(len(variants))]
-    files = depset(transitive = [t[DefaultInfo].files for t in ctx.attr._tree] + [ctx.attr._stamped[DefaultInfo].files] +
+    files = depset(transitive = [t[DefaultInfo].files for t in ctx.attr._tree] + [ctx.attr._works_data[DefaultInfo].default_runfiles.files] + [ctx.attr._stamped[DefaultInfo].files] +
                                 [t[DefaultInfo].files for four in built for t in four[:2]])
     listing = ctx.actions.args()
     listing.set_param_file_format("multiline")
@@ -105,12 +105,12 @@ _perf_run = rule(
         "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
         #: what the runs import, laid out as the tree they run in: the library and its package, the tree's Python the arm is built
         #: by, the work functions and the planner's host tool the carry's run (measure/floors/carry_work.py), and the tools the
-        #: runs read; and the data the work functions read in the floor's step (`py_library`'s `data` is runfiles, which a tree's
-        #: files do not take): the producer's solve passes beside produce_work.py and the carry's planning budget
+        #: runs read
         "_tree": attr.label_list(default = ["//:library", "//:package", "//measure:bundle_code", "//measure/floors:works",
-                                            "//csrc/fsla:plan_tool", "//tools:perf_run_sources",
-                                            "//measure/floors:produce_passes", "//tools:budgets/carry_plan.json"],
-                                 allow_files = True),
+                                            "//csrc/fsla:plan_tool", "//tools:perf_run_sources"]),
+        #: the work functions' DATA (`py_library`'s `data` is runfiles, which a tree's files do not take): every file they read -- the
+        #: producer's solve passes beside produce_work.py, the carry's planning budget, the planner's tool -- staged at its path
+        "_works_data": attr.label(default = "//measure/floors:works"),
         "_stamped": attr.label(default = "//:library_stamped"),
         #: the two builds' static manifests, by the variant each is stored as (`static/<variant>/` of the sample)
         "_static": attr.label_keyed_string_dict(default = {"//:static_manifest": "shipped", "//:static_manifest_stamped": "stamped"}),

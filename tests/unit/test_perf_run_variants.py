@@ -246,3 +246,21 @@ def test_the_decode_comparison_rows_name_the_eight_warps_variant_on_g1_and_g4_ce
         ("decode_step_g4", "decode-alt-k4-256x256-q4-carried-h4"),
     ]
     assert 'variants = ["decode_eight_warps"]' in block
+
+
+def test_the_inputs_test_names_every_data_file_a_work_function_reads_and_every_row():
+    """THE CLASS (T293): a file a work function reads is staged in every perf_run tree. `works`' data is what the tree takes
+    (bazel/perf_run.bzl's `_works_data`), and the row inputs' test (`perf_run_inputs_test`) names the files the work functions
+    read at a path of their own (`with_name(...)`, `tools/budgets/...json`) for each of the four rows' arms."""
+    floors = ROOT / "measure" / "floors"
+    read = set()
+    for work in floors.glob("*_work.py"):
+        text = work.read_text()
+        read |= set(re.findall(r'with_name\("([^"]+\.json)"\)', text))
+        read |= set(re.findall(r'"budgets" / "([^"]+\.json)"', text))
+    assert read == {"produce.passes.json", "carry_plan.json"}, read
+    build = (floors / "BUILD.bazel").read_text()
+    block = build[build.index("perf_run_inputs_test("):]
+    assert all(name in block for name in read | {"_pricing.so"})
+    assert 'for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]' in block
+    assert "default_runfiles.files" in (ROOT / "bazel" / "perf_run.bzl").read_text()
