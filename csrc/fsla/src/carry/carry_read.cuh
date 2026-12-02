@@ -21,16 +21,15 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-//: THE READOUT'S STEP AT FORM `F`: its sums a thread and its step on the image's rows -- see docs/specs/kernels/carry-readout.md
+//: THE READOUT'S STEP AT FORM `F`: its sums a thread and its step on the image's rows, N the share's channels -- see
+//: docs/specs/kernels/carry-readout.md
 template <class F>
 struct ReadStep {
-  static_assert(F::kChannels == 64,
-                "the image's rows form holds a 64-channel row: other channel shares NOT BUILT");
   static constexpr int kSums = F::kReadAccumulators;
 
   __device__ __forceinline__ static void step(float (&d)[kSums], const std::uint32_t (&a)[4],
                                               std::uint64_t b, bool add) {
-    ops::step_ra_rows(d, a, b, add);
+    ops::step_ra_rows<F::kChannels>(d, a, b, add);
   }
 };
 
@@ -41,13 +40,15 @@ struct ReadSums {
   float den[kDenAccumulators];
 };
 
-template <class F>
+template <class F, bool kDen>
 __device__ __forceinline__ void hold(ReadSums<F>& s) {
   constexpr int kSums = ReadStep<F>::kSums;
 #pragma unroll
   for (int i = 0; i < kSums; ++i) ops::step_hold(s.d[i]);
+  if constexpr (kDen) {
 #pragma unroll
-  for (int i = 0; i < kDenAccumulators; ++i) ops::step_hold(s.den[i]);
+    for (int i = 0; i < kDenAccumulators; ++i) ops::step_hold(s.den[i]);
+  }
 }
 
 //: A READ TILE AS A READOUT THREAD HOLDS IT: its first reader's staged row in a slot and that row's turn; a level's byte of the lane's first leaf
@@ -121,8 +122,8 @@ __device__ __forceinline__ ReadTile<F> read_tile_of(const ReadPlan<F>& plan, int
   }
   f.steps = 1 << (plan.leaf_bits - 4);
   const int first = tile << plan.leaf_bits;
-  f.image =
-      ops::step_operand_rows(image_of<F>(t) + static_cast<ops::SmemAddr>(first * F::kLineBytes));
+  f.image = ops::step_operand_rows<F::kChannels>(
+      image_of<F>(t) + static_cast<ops::SmemAddr>(first * F::kLineBytes));
   //: the den plane K-major: a k-step's 8-leaf cores 128 bytes (8 lines) apart, the one core along N
   f.den = ops::step_operand(den_of<F>(t) + static_cast<ops::SmemAddr>((first / kStepK) * kDenStep),
                             ops::StepLines{kDenCore / 16}, ops::StepLines{kDenStep / 16});
@@ -200,22 +201,26 @@ __device__ __forceinline__ void read_expand(const ReadTile<F>& f, const ReadFact
   a[3] = ops::pack_bf16x2(v[1][2], v[1][3]);
 }
 
-//: AN ISSUE of k-step `k16 / 16`: its fence, the step on the image's rows and the den step on its plane, one commit group
-template <class F>
+//: AN ISSUE of k-step `k16 / 16`: its fence, the step on the image's rows and, where the CTA's slice computes the den (`kDen`), the den step on its
+//: plane, one commit group
+template <class F, bool kDen>
 __device__ __forceinline__ void read_issue(ReadSums<F>& s, const std::uint32_t (&a)[4],
                                            const ReadTile<F>& f, int k16, bool add) {
   ops::steps_fence();
   ReadStep<F>::step(s.d, a, f.image + static_cast<std::uint64_t>(k16 * (F::kLineBytes / 16)), add);
-  ops::step_ra_n8(s.den, a, f.den + static_cast<std::uint64_t>(k16 * (kDenStep / kStepK / 16)),
-                  add);
+  if constexpr (kDen) {
+    ops::step_ra_n8(s.den, a, f.den + static_cast<std::uint64_t>(k16 * (kDenStep / kStepK / 16)),
+                    add);
+  }
   ops::steps_commit();
 }
 
 //: THE ADDS (hopper-carry.md#output-adds, the fp32 line): a thread's two readers' sums from registers at their output lines (`num` fp32
-//: `[B, T, H_r, d_v]`, `den` fp32 `[B, T, H_r]`), a vector add a row's 8-channel group and the den step's column a thread (column 0 the den, the
-//: others' exact zeros), a warp's 8 rows none where all are at or past the slot's count; a row past it within a warp's 8 adds its zero sums at the
-//: place the supply padded -- see docs/specs/kernels/carry-readout.md
-template <class F>
+//: `[B, T, H_r, d_v]`, `den` fp32 `[B, T, H_r]`), a vector add a row's 8-channel group of the CTA's slice (a group past the head's `d_v`, its pad
+//: to the share, adds nothing) and, where the slice is the head's first (`kDen`), the den step's column a thread (column 0 the den, the others'
+//: exact zeros), a warp's 8 rows none where all are at or past the slot's count; a row past it within a warp's 8 adds its zero sums at the place
+//: the supply padded -- see docs/specs/kernels/carry-readout.md
+template <class F, bool kDen>
 __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryArgs& a,
                                           const ce::Who& who, ops::SmemAddr slot, int window,
                                           int count) {
@@ -235,16 +240,30 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
           slot + static_cast<ops::SmemAddr>(offsetof(ReadSlot, places) + 2 * m));
       const std::uint32_t reader =
           (row0 + (place & (F::kWindow - 1))) * heads + head0 + (place >> F::kPlaceHeadShift);
+
+      //: the slice's channels: its first 32-channel group lies within the stored width, its second (at a 64-channel share) where the width holds it
+      //: -- one predicate, the stored width a whole number of groups; the head's first slice (`kDen`) is at channel 0 and whole (a 64-channel
+      //: share is matched to a head of 64 channels or more), both known at compile time
+      const int first_channel = kDen ? 0 : who.slice * F::kChannels;
+      const bool second = kDen || first_channel + static_cast<int>(kChannelGroup) < a.d_v;
       float* const line = static_cast<float*>(ops::gather_wide(
                               a.num, reader, 4 * static_cast<std::uint32_t>(a.d_v)))
-                          + 2 * t;
-      constexpr int kGroups = F::kChannels / 8;
+                          + first_channel + 2 * t;
+      constexpr int kGroups = F::kChannels / 8, kGroupColumns = static_cast<int>(kChannelGroup) / 8;
 #pragma unroll
       for (int q = 0; q < kGroups; ++q) {
-        ops::red_global_add_v2_f32(line + 8 * q, s.d[4 * q + 2 * k], s.d[4 * q + 2 * k + 1]);
+        if constexpr (kDen) {
+          ops::red_global_add_v2_f32(line + 8 * q, s.d[4 * q + 2 * k], s.d[4 * q + 2 * k + 1]);
+        } else {
+          ops::red_global_add_v2_f32_if(line + 8 * q, s.d[4 * q + 2 * k], s.d[4 * q + 2 * k + 1],
+                                        q < kGroupColumns || second);
+        }
       }
-      ops::red_global_add_f32(static_cast<float*>(ops::gather_wide(a.den, reader, 4)),
-                              s.den[2 * k]);
+
+      if constexpr (kDen) {
+        ops::red_global_add_f32(static_cast<float*>(ops::gather_wide(a.den, reader, 4)),
+                                s.den[2 * k]);
+      }
     }
   }
 }
@@ -252,7 +271,7 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
 //: A READ SLOT'S STEPS AND ADDS: the tile's k-steps on its readers (A a ring of two: an issue's A written after the wait that retires the issue
 //: before it, the loop rolled by pairs and a one-step tile apart), its sums whole at the first step, added after the last -- see
 //: docs/specs/kernels/carry-readout.md
-template <class F>
+template <class F, bool kDen>
 __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a,
                                           const ce::Who& who, const ReadTile<F>& f, int window,
                                           ops::SmemAddr slot, const SlotWord& word) {
@@ -261,33 +280,33 @@ __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a
   std::uint32_t x[2][4];
   read_expand(f, r, slot, 0, x[0]);
   if (f.steps == 1) {
-    read_issue(s, x[0], f, 0, false);
+    read_issue<F, kDen>(s, x[0], f, 0, false);
   } else {
     //: the last pair's next A is formed past the tile and unread (its bytes inside the slot)
 #pragma unroll 1
     for (int k16 = 0; k16 < kStepK * f.steps; k16 += 2 * kStepK) {
-      read_issue(s, x[0], f, k16, k16 != 0);
+      read_issue<F, kDen>(s, x[0], f, k16, k16 != 0);
       ops::steps_wait<1>();
       read_expand(f, r, slot, k16 + kStepK, x[1]);
-      read_issue(s, x[1], f, k16 + kStepK, true);
+      read_issue<F, kDen>(s, x[1], f, k16 + kStepK, true);
       ops::steps_wait<1>();
       read_expand(f, r, slot, k16 + 2 * kStepK, x[0]);
     }
   }
   ops::steps_wait<0>();
-  hold(s);
-  read_adds(s, a, who, slot, window, word.count);
+  hold<F, kDen>(s);
+  read_adds<F, kDen>(s, a, who, slot, window, word.count);
 }
 
 //: THE READOUT'S WARPGROUP: a window at a time, behind the folds' image, its slots in order; the image released after its last, but
 //: the call's last (no fold publishes after it: every arrival meets the folds' sync), its line fp32 (ruled 2026-11-30) -- see
 //: docs/specs/kernels/carry-readout.md
-template <class F, int kSlots>
+template <class F, int kSlots, bool kDen>
 __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who& who,
                                           const Place& p, const Tiles& t) {
   const ReadPlan<F> plan = read_plan_of<F>(p);
   ReadSums<F> s{};
-  hold(s);
+  hold<F, kDen>(s);
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
@@ -304,7 +323,7 @@ __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who&
       word = read_slot_word(at + word_in<F>(kReadRole));
       if (word.tile != kNoTile) {
         if (fresh) f = read_tile_of<F>(plan, word.tile, t, who.thread);
-        read_slot(s, a, who, f, w, at, word);
+        read_slot<F, kDen>(s, a, who, f, w, at, word);
         fresh = word.last;
       }
       ops::mbar_arrive(empty_of<F>(t, kReadRole, slot));

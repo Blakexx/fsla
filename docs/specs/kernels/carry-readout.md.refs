@@ -1,3 +1,4 @@
 {"python": "3.11"}
 {"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "962ee8b73cf3878f", "target": "docs/specs/interface/operands.md#reader-factor"}
+{"pinned_at": "97284622213c", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}
 {"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "8e85c9a4774ae220", "target": "docs/specs/kernels/carry.md#expansion-form"}

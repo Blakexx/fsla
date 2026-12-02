@@ -14,7 +14,7 @@ leaf group, a set or a least set; a CTA owns a BOX and each side executes it by 
 ([execution tile](carry-execution-tile.md)). Each side has its own loop order over the levels, by its own densities: the
 fold's by the write side's, the readout's by the read side's, and the image a fold publishes is laid in the readout's.
 
-<a id="launch-shape"></a>THE LAUNCH SHAPE: one CTA a multiprocessor, a CTA a (box, batch-head), its registers the multiprocessor's whole file:
+<a id="launch-shape"></a>THE LAUNCH SHAPE: one CTA a multiprocessor, a CTA a (box, slice of the head's channels, batch-head: [channel share](carry-carve.md#channel-share)), its registers the multiprocessor's whole file:
 two FOLD warpgroups each holding half the box's fp32 state in its accumulators for the call; one READOUT warpgroup over
 both halves' images; a light SUPPLY of four warps ([supply](carry-supply.md)). A warpgroup's registers are set once, at
 its role's head: <a id="register-split"></a>184 a thread for each fold, 80 for the readout and 64 for the supply, adjustable

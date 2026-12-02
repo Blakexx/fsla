@@ -28,16 +28,19 @@ struct FoldState {
   float den[F::kFoldBlocks][2];
 };
 
-//: every accumulator held live where the steps' asynchronous writes would land: what reads them stands behind it
-template <class F>
+//: every accumulator held live where the steps' asynchronous writes would land, the den's where the CTA's slice computes it (`kDen`): what reads
+//: them stands behind it
+template <class F, bool kDen>
 __device__ __forceinline__ void hold(FoldState<F>& s) {
   constexpr int kBlocks = F::kFoldBlocks, kAccumulators = F::kBlockAccumulators;
 #pragma unroll
   for (int b = 0; b < kBlocks; ++b) {
 #pragma unroll
     for (int i = 0; i < kAccumulators; ++i) ops::step_hold(s.d[b][i]);
-    ops::step_hold(s.den[b][0]);
-    ops::step_hold(s.den[b][1]);
+    if constexpr (kDen) {
+      ops::step_hold(s.den[b][0]);
+      ops::step_hold(s.den[b][1]);
+    }
   }
 }
 
@@ -237,73 +240,55 @@ __device__ __forceinline__ void den_add(float (&den)[2], const std::uint32_t (&a
   den[1] += (ops::pair_lo(a[1]) + ops::pair_hi(a[1])) + (ops::pair_lo(a[3]) + ops::pair_hi(a[3]));
 }
 
-//: AN ISSUE on block `kB` of the fold's state: its fence, its step, its commit, its den -- one member of `issue_on`'s uniform switch, so no accumulator is
-//: indexed at run time and no step's edge stands outside its case (a fence outside it, ptxas inserts its own and serializes: C7519)
-template <class F, int kB>
+//: AN ISSUE on block `kB` of the fold's state: its fence, its step (N the share's channels), its commit, its den where the CTA's slice computes it
+//: (`kDen`, slice 0's) -- one member of `issue_on`'s uniform switch, so no accumulator is indexed at run time and no step's edge stands outside
+//: its case (a fence outside it, ptxas inserts its own and serializes: C7519)
+template <class F, int kB, bool kDen>
 __device__ __forceinline__ void issue_at(FoldState<F>& s, const std::uint32_t (&a)[4],
                                          std::uint64_t b) {
-  static_assert(F::kChannels == 64,
-                "the fold's step at a 64-channel share: other shares NOT BUILT");
   ops::steps_fence();
-  ops::step_ra_rows(s.d[kB], a, b, true);
+  ops::step_ra_rows<F::kChannels>(s.d[kB], a, b, true);
   ops::steps_commit();
-  den_add(s.den[kB], a);
+  if constexpr (kDen) den_add(s.den[kB], a);
 }
 
-template <class F>
+template <class F, bool kDen>
 __device__ __forceinline__ void issue_on(FoldState<F>& s, int block, const std::uint32_t (&a)[4],
                                          std::uint64_t b) {
   uniform_switch<F::kFoldBlocks>(block, [&](auto k) __attribute__((always_inline)) {
-    issue_at<F, decltype(k)::value>(s, a, b);
+    issue_at<F, decltype(k)::value, kDen>(s, a, b);
   });
 }
 
 //: A FOLD SLOT'S STEPS: the slot's listed tokens' steps (its count to 16, the pads' coefficients zero), each of the share's `kMB` blocks of the tile
 //: (the fold's `block` on), A a ring of two -- an issue's A written after the wait that retires the issue before it -- see
 //: docs/specs/kernels/carry-readout.md
-template <class F, int kMB>
+template <class F, int kMB, bool kDen>
 __device__ __forceinline__ void fold_slot(FoldState<F>& s, const FoldLanes<F, kMB>& f, int block,
                                           ops::SmemAddr slot, const SlotWord& word, float unit) {
   const int issues = ((word.count + kStepK - 1) / kStepK) * kMB;
   if (issues == 0) return;
   std::uint32_t a[2][4];
   //: a step's value rows `kStepRowsBytes` on, its descriptor's address field that many 16-byte lines on (the field holds the slot's lines, under 2^14)
-  const std::uint64_t values =
-      ops::step_operand_rows(slot + static_cast<ops::SmemAddr>(offsetof(FoldSlot<F>, values)));
+  const std::uint64_t values = ops::step_operand_rows<F::kChannels>(
+      slot + static_cast<ops::SmemAddr>(offsetof(FoldSlot<F>, values)));
   expand(f, slot, 0, 0, unit, a[0]);
   constexpr int kMostIssues = (kSlotTokens / kStepK) * kMB;
 #pragma unroll
   for (int i = 0; i < kMostIssues; ++i) {
     if (i >= issues) break;
-    issue_on(s, block + i % kMB, a[i & 1],
-             values + static_cast<std::uint64_t>((i / kMB) * (F::kStepRowsBytes / 16)));
+    issue_on<F, kDen>(s, block + i % kMB, a[i & 1],
+                      values + static_cast<std::uint64_t>((i / kMB) * (F::kStepRowsBytes / 16)));
     ops::steps_wait<1>();
     if (i + 1 < issues) expand(f, slot, (i + 1) / kMB, (i + 1) % kMB, unit, a[(i + 1) & 1]);
   }
   ops::steps_wait<0>();
 }
 
-//: A BLOCK'S IMAGE: its accumulators narrowed to bf16 and stored by four matrix stores into its rows of the image (a lane's row its `place`, the
-//: rows form's turn by the place's low bits), and its rows' den reduced over the row's four threads and stored bf16 at the den plane by lanes 0 to
-//: 15 -- see docs/specs/kernels/carry-readout.md
+//: A BLOCK'S DEN: its rows' den reduced over the row's four threads and stored bf16 at the den plane by lanes 0 to 15
 template <class F, int kB>
-__device__ __forceinline__ void publish_block(const FoldState<F>& s, std::uint32_t place,
-                                              ops::SmemAddr image, ops::SmemAddr den, int lane) {
-  static_assert(F::kChannels == 64,
-                "the image's rows form at a 64-channel share: other shares NOT BUILT");
-  //: the lane's row and its piece of a store's two: matrix `lane / 8`, pieces `2 q` and `2 q + 1` by the lane's fifth bit
-  const ops::SmemAddr row =
-      image
-      + static_cast<ops::SmemAddr>(place * F::kLineBytes
-                                   + ((static_cast<std::uint32_t>(lane >> 4) ^ (place & 7u)) << 4));
-  constexpr int kStores = F::kChannels / 16;
-#pragma unroll
-  for (int q = 0; q < kStores; ++q) {
-    const float* d = s.d[kB] + 8 * q;
-    ops::store_matrix_x4(row ^ static_cast<ops::SmemAddr>(q << 5), ops::pack_bf16x2(d[0], d[1]),
-                         ops::pack_bf16x2(d[2], d[3]), ops::pack_bf16x2(d[4], d[5]),
-                         ops::pack_bf16x2(d[6], d[7]));
-  }
+__device__ __forceinline__ void publish_den(const FoldState<F>& s, std::uint32_t place,
+                                            ops::SmemAddr den, int lane) {
   float sum[2] = {s.den[kB][0], s.den[kB][1]};
 #pragma unroll
   for (int r = 0; r < 2; ++r) {
@@ -321,8 +306,29 @@ __device__ __forceinline__ void publish_block(const FoldState<F>& s, std::uint32
   ops::store_shared_u16_if(at, ops::pack_bf16x2(lane & 8 ? hi : lo, 0.0f) & 0xFFFFu, lane < 16);
 }
 
+//: A BLOCK'S IMAGE: its accumulators narrowed to bf16 and stored by matrix stores of four, a store a 16 channels, into its rows of the image (a
+//: lane's row its `place`, the rows form's turn by its address), and its den where the CTA's slice computes it (`kDen`) -- see
+//: docs/specs/kernels/carry-readout.md
+template <class F, int kB, bool kDen>
+__device__ __forceinline__ void publish_block(const FoldState<F>& s, std::uint32_t place,
+                                              ops::SmemAddr image, ops::SmemAddr den, int lane) {
+  //: the lane's row and its piece of a store's two: matrix `lane / 8`, pieces `2 q` and `2 q + 1` by the lane's fifth bit
+  const ops::SmemAddr row =
+      ops::step_row_piece<F::kChannels>(image + static_cast<ops::SmemAddr>(place * F::kLineBytes),
+                                        static_cast<std::uint32_t>(lane >> 4));
+  constexpr int kStores = F::kChannels / 16;
+#pragma unroll
+  for (int q = 0; q < kStores; ++q) {
+    const float* d = s.d[kB] + 8 * q;
+    ops::store_matrix_x4(row ^ static_cast<ops::SmemAddr>(q << 5), ops::pack_bf16x2(d[0], d[1]),
+                         ops::pack_bf16x2(d[2], d[3]), ops::pack_bf16x2(d[4], d[5]),
+                         ops::pack_bf16x2(d[6], d[7]));
+  }
+  if constexpr (kDen) publish_den<F, kB>(s, place, den, lane);
+}
+
 //: the blocks from `kB` on of a publish, those under `blocks`
-template <class F, int kB>
+template <class F, int kB, bool kDen>
 __device__ __forceinline__ void publish_from(const FoldState<F>& s, ops::SmemAddr facts,
                                              std::uint32_t lane_place, ops::SmemAddr image,
                                              ops::SmemAddr den, int blocks, int lane) {
@@ -330,14 +336,14 @@ __device__ __forceinline__ void publish_from(const FoldState<F>& s, ops::SmemAdd
     if (kB >= blocks) return;
     const std::uint32_t at = ops::load_shared_u32(
         facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, block_place) + 4 * kB));
-    publish_block<F, kB>(s, at | lane_place, image, den, lane);
-    publish_from<F, kB + 1>(s, facts, lane_place, image, den, blocks, lane);
+    publish_block<F, kB, kDen>(s, at | lane_place, image, den, lane);
+    publish_from<F, kB + 1, kDen>(s, facts, lane_place, image, den, blocks, lane);
   }
 }
 
 //: THE IMAGE: a fold warpgroup's `blocks` held blocks of the state as of the window's start, bf16, into the image's rows and den plane in the readout's
 //: order, a block's rows its places' part ORed with the lane's
-template <class F>
+template <class F, bool kDen>
 __device__ __forceinline__ void publish(const FoldState<F>& s, ops::SmemAddr facts, const Tiles& t,
                                         int blocks, int thread) {
   const int in_group = thread & (kGroup - 1);
@@ -346,15 +352,15 @@ __device__ __forceinline__ void publish(const FoldState<F>& s, ops::SmemAddr fac
       + static_cast<ops::SmemAddr>(
           offsetof(FoldFacts<F>, lane_place)
           + 2 * (kWarpRows * (in_group / ops::kBallotLanes) + (in_group & 15))));
-  publish_from<F, 0>(s, facts, lane_place, image_of<F>(t), den_of<F>(t), blocks, thread & 31);
+  publish_from<F, 0, kDen>(s, facts, lane_place, image_of<F>(t), den_of<F>(t), blocks, thread & 31);
 }
 
-//: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order -- see
-//: docs/specs/kernels/carry-readout.md
-template <class F, int kSlots, int kMB>
+//: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order; its
+//: den computed, published, loaded and stored where the CTA's slice is the head's first (`kDen`) -- see docs/specs/kernels/carry-readout.md
+template <class F, int kSlots, int kMB, bool kDen>
 __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place& p,
-                                            const FoldShare& share, int fold, const Tiles& t,
-                                            int thread) {
+                                            const FoldShare& share, int fold, int slice,
+                                            const Tiles& t, int thread) {
   //: the lanes' facts and the fold's from the place first, the state after: the place's registers are free before the accumulators are set
   FoldLanes<F, kMB> f = fold_lanes<F, kMB>(p, share, thread);
   const ops::SmemAddr facts = facts_of<F>(t, fold);
@@ -363,14 +369,15 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
   //: THE STATE AT ENTRY: the box's blocks from the state's plane in a form that carries one, else zero (hopper-carry.md#entry-and-exit)
   FoldState<F> s{};
   if constexpr (F::kState)
-    load_from<F, 0>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, thread);
-  hold(s);
+    load_from<F, 0, kDen>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, slice,
+                          thread);
+  hold<F, kDen>(s);
 
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
     if (w > 0) ops::rendezvous_group(kImageReadId, kImageThreads);
-    publish(s, facts, t, share.tiles * kMB, thread);
+    publish<F, kDen>(s, facts, t, share.tiles * kMB, thread);
     //: the image the readout's steps read through their asynchronous proxy
     ops::publish_fence();
     ops::async_fence();
@@ -397,18 +404,19 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
               facts + static_cast<ops::SmemAddr>(offsetof(FoldFacts<F>, tile_shift) + 4 * block));
           if (moved != 0) shift_by(f, moved, 1);
         }
-        fold_slot(s, f, block, at, word, a.unit);
+        fold_slot<F, kMB, kDen>(s, f, block, at, word, a.unit);
         if (word.last && moved != 0) shift_by(f, moved, -1);
         fresh = word.last;
       }
       ops::mbar_arrive(empty_of<F>(t, fold, slot));
       ++fill;
     } while (!word.end);
-    hold(s);
+    hold<F, kDen>(s);
   }
   //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one
   if constexpr (F::kState)
-    store_from<F, 0>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB, thread);
+    store_from<F, 0, kDen>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB,
+                           slice, thread);
 }
 
 //: FIXED by the fold's compiled forms, no card's fact: the share's blocks a tile, one (two folds alternating tiles of one block) or two (a tile of four
@@ -418,16 +426,16 @@ constexpr int kFoldForms = 2;
 static_assert(kFolds * kFoldForms * kStepM == plan::kCarryFoldTileMost,
               "the plan's largest fold tile is the fold's compiled forms' largest");
 
-template <class F, int kSlots>
+template <class F, int kSlots, bool kDen>
 __device__ __forceinline__ void fold_role(const ce::CarryArgs& a, const Place& p, int fold,
-                                          const Tiles& t, int thread) {
+                                          int slice, const Tiles& t, int thread) {
   const FoldShare share = fold_share(p.fold, fold);
   //: a share past two blocks, or a box past the fold's accumulators, takes the switch's trap
   const int form = share.tiles * share.blocks > F::kFoldBlocks || share.blocks > kFoldForms
                        ? kFoldForms
                        : share.blocks - 1;
   uniform_switch<kFoldForms>(form, [&](auto k) __attribute__((always_inline)) {
-    fold_blocks<F, kSlots, decltype(k)::value + 1>(a, p, share, fold, t, thread);
+    fold_blocks<F, kSlots, decltype(k)::value + 1, kDen>(a, p, share, fold, slice, t, thread);
   });
 }
 

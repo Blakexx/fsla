@@ -131,11 +131,13 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(values.is_contiguous(), "the carry's values are contiguous");
   const std::int64_t B = values.size(0), T = values.size(1), H_w = values.size(2),
                      d_v = values.size(3), H = read_rows[0].dim() == 6 ? read_rows[0].size(1) : 0;
-  //: the arm's channel share, the matcher's (`prefill_channel_share`); a share the build carries no arm of is refused by the arm switch
+  //: the arm's channel share, the matcher's (`prefill_channel_share`: the head padded to its 32-channel group, 32 or 64, a wider head in slices of
+  //: 64); a share the build carries no arm of is refused by the arm switch
   const int share = plan::prefill_channel_share(static_cast<int>(d_v));
-  STD_TORCH_CHECK(share > 0, "the carry's value width is a multiple of 8, got ", d_v);
-  STD_TORCH_CHECK(share == d_v, "the carry runs a head of ", d_v,
-                  " channels as one share; its slices are not built");
+  STD_TORCH_CHECK(
+      share > 0 && d_v % plan::kCarryChannelGroup == 0,
+      "the carry takes the stored value width, d_v padded to its 32-channel group (the op pads it), got ",
+      d_v);
   STD_TORCH_CHECK(
       T >= 1 && H_w >= 1 && H >= H_w && H % H_w == 0,
       "the carry takes a call of a token or more, its query heads a multiple of its write heads");
@@ -177,9 +179,10 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   const DeviceGuard guard(device);
   //: the planning launch's record and range words, and the layout it wrote them by (the supply reads the words by it)
   const plan::CarryPlanLayout layout = carry_plan::carry_plan_launch(
-      masks, slots, widths, {B * H, B * H_w}, T, inner, d_v, -1, density, workspace);
+      masks, slots, widths, {B * H, B * H_w}, T, inner, share, -1, density, workspace);
 
-  //: the launch's host half: the CTA's box leaves, the CTAs a head and the slices, the prefill launch function's (one derivation)
+  //: the launch's host half: the CTA's box leaves, the CTAs a head and the slices, the prefill launch function's (one derivation); the grid's x a
+  //: head's boxes of slice 0, then of slice 1
   const plan::PrefillLaunch launch_of =
       plan::prefill_launch_of(width_bits, levels, static_cast<int>(d_v));
   a.workspace = static_cast<const std::uint8_t*>(workspace.data_ptr());
@@ -197,9 +200,15 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   a.slices = launch_of.slices;
   a.levels = levels;
   a.cta_leaves = launch_of.cta_leaves;
+  a.box_bits = 0;
+  while ((std::int64_t{1} << a.box_bits) < launch_of.ctas_per_head) ++a.box_bits;
+  STD_TORCH_CHECK(std::int64_t{1} << a.box_bits == launch_of.ctas_per_head,
+                  "the carry's CTAs a head are a power of two");
   check_state(a, widths, order, state_in, state_out, B * H_w, d_v, device);
-  const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head), static_cast<unsigned>(H_w),
-                  static_cast<unsigned>(B));
+  STD_TORCH_CHECK(launch_of.ctas_per_head * launch_of.slices < (std::int64_t{1} << 31),
+                  "the carry's CTAs a head are under the grid's 2^31");
+  const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head * launch_of.slices),
+                  static_cast<unsigned>(H_w), static_cast<unsigned>(B));
   //: the call's arm, refused by name where the build carries none
   const int stateful = a.state_in != nullptr ? 1 : 0;
   arm_switch<CarryArmSet>({{levels, share, window, stateful}}, [&](auto built) {

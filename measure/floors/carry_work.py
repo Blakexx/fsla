@@ -45,8 +45,9 @@ from pathlib import Path
 
 #: the planner's host tool (`//csrc/fsla:plan_tool`, in this package's `works` data): the work function's C++ on the host
 TOOL = Path(__file__).resolve().parents[2] / "csrc" / "fsla" / "plan_tool"
-#: FIXED by the step's N: a channel share is a step width of 8 to 64
-SHARES = (8, 16, 32, 64)
+#: FIXED by the state's page and the arms: a head's channels padded to the 32-channel group, matched 1:1 by a compiled
+#: share up to the widest (`prefill_channel_share`), a wider head in slices of it
+CHANNEL_GROUP, WIDEST_SHARE = 32, 64
 #: FIXED by the fold's accumulators: two fold warpgroups' 128 threads' 128 registers hold the box's leaves at a channel share
 ACCUMULATORS = 2 * 128 * 128
 #: the density's unit: a level-side's live share in 256ths (`carry_density`)
@@ -83,9 +84,10 @@ def _256ths(live: list[int], widths: list[int], heads: int, what: str) -> list[i
 
 def call_of(cell: dict) -> dict:
     """The carve's call on a carry cell: its widths, each side's density a level, its read heads a write head, its tokens, the
-    channel share (the widest step dividing d_v: `prefill_channel_share`) and its leaf budget, the write heads, the state's
-    storage-innermost level (its level order's last: the level the most parties read dense, the later on a tie) and whether
-    the call carries a state (the cell binds one, `fresh` or `carried`: the stateful form; `none`: the stateless)."""
+    channel share (the head padded to its 32-channel group, 32 or 64, a wider head in slices of 64:
+    `prefill_channel_share`) and its leaf budget, the write heads, the state's storage-innermost level (its level order's
+    last: the level the most parties read dense, the later on a tie) and whether the call carries a state (the cell binds
+    one, `fresh` or `carried`: the stateful form; `none`: the stateless)."""
     if cell.get("kind") != "carry":
         raise ValueError(f"carry_work: a carry cell's work, not a {cell.get('kind')!r} cell's")
     routing = cell["routing"]
@@ -101,9 +103,10 @@ def call_of(cell: dict) -> dict:
     if cell.get("state", "fresh") not in STATES:
         raise ValueError(f"carry_work: a carry cell's state is one of {STATES}, not {cell.get('state')!r}")
     dv = int(cell["dv"])
-    share = max((n for n in SHARES if dv % n == 0), default=0)
-    if share == 0:
-        raise ValueError(f"carry_work: d_v {dv} has no channel share (a step width of {SHARES} dividing it)")
+    if dv <= 0 or dv % 8:
+        raise ValueError(f"carry_work: d_v {dv} has no channel share (a positive multiple of 8, a value line's "
+                         "16-byte pieces)")
+    share = min(-(-dv // CHANNEL_GROUP) * CHANNEL_GROUP, WIDEST_SHARE)
     return {"widths": widths, "write": _256ths(write, widths, 1, "the write side"),
             "read": _256ths(read, widths, group, "the read heads"), "heads": group, "tokens": int(cell["tokens"]),
             "share": share, "budget": ACCUMULATORS // share, "head_dv": dv, "write_heads": int(cell["B"]) * int(cell["H"]),

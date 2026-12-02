@@ -22,13 +22,32 @@ constexpr int prefill_window(const PrefillDescriptor& d) {
   return window;
 }
 
-//: THE ARM'S CHANNEL SHARE of `d_v` channels: the widest step N with rates (64 to 8) that divides it, 0 where none -- see
-//: docs/specs/kernels/carry-carve.md
+//: FIXED by the state's page: a head's channels padded to its 32-channel group; FIXED by the arms: the compiled shares 32 and 64, a wider head
+//: split into slices of the widest
+inline constexpr int kCarryChannelGroup = 32, kCarryWidestShare = 64;
+
+//: THE ARM'S CHANNEL SHARE of `d_v` channels (ruled 2026-12-02, initially simple): the head padded to the 32-channel group matched 1:1 -- 32 up to
+//: 32, 64 up to 64 -- and a wider head split into slices of 64; 0 where `d_v` is no positive multiple of 8 (a value line's 16-byte pieces) -- see
+//: docs/specs/kernels/carry-carve.md#channel-share
 constexpr int prefill_channel_share(int d_v) {
-  int share = 0;
-  for (int n = 8; n <= 64; n *= 2) share = d_v % n == 0 ? n : share;
-  return share;
+  if (d_v <= 0 || d_v % 8 != 0) return 0;
+  const int padded = (d_v + kCarryChannelGroup - 1) / kCarryChannelGroup * kCarryChannelGroup;
+  return padded < kCarryWidestShare ? padded : kCarryWidestShare;
 }
+
+//: THE SLICES of a head of `d_v` channels at its share: one where the padded head is the share, else the 64-channel slices that cover it
+constexpr int prefill_slices(int d_v) {
+  const int share = prefill_channel_share(d_v);
+  return share > 0 ? (d_v + share - 1) / share : 0;
+}
+
+//: FIXED by the ruling's examples (2026-12-02): 8 and 32 channels a share of 32, 40 to 64 a share of 64, 96 and 128 two slices of 64, 12 none
+static_assert(prefill_channel_share(8) == 32 && prefill_channel_share(32) == 32
+                  && prefill_channel_share(40) == 64 && prefill_channel_share(64) == 64
+                  && prefill_channel_share(96) == 64 && prefill_channel_share(12) == 0
+                  && prefill_slices(40) == 1 && prefill_slices(96) == 2 && prefill_slices(128) == 2
+                  && prefill_slices(160) == 3,
+              "the share is the padded head's up to 64, a wider head's slices of 64");
 
 //: THE LAUNCH'S HOST HALF: the leaves a batch-head, the arm, a CTA's box leaves, the CTAs a head, the innermost level, the windows -- see
 //: docs/specs/kernels/carry-carve.md
@@ -56,7 +75,7 @@ constexpr PrefillLaunch prefill_launch_of(const int* width_bits, int levels, int
     p.leaves <<= width_bits[l];
   }
   p.dv = prefill_channel_share(d_v);
-  p.slices = p.dv > 0 ? d_v / p.dv : 0;
+  p.slices = prefill_slices(d_v);
   p.leaf_budget = p.dv > 0 ? carry_leaf_budget(p.dv) : 0;
   p.cta_leaves = p.leaves < p.leaf_budget ? static_cast<int>(p.leaves) : p.leaf_budget;
   p.ctas_per_head = p.cta_leaves > 0 ? p.leaves / p.cta_leaves : 0;
