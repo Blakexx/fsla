@@ -1,3 +1,4 @@
 {"python": "3.11"}
 {"pinned_at": "571f736565c4", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/carry/carry_stamps.cuh"}
 {"pinned_at": "b6d2d46cc14c", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/produce/produce_stamps.cuh"}
+{"pinned_at": "973ae57d4b01", "reviewed": true, "sha256": "f907740c67e2a239", "target": "docs/specs/kernels/carry.md#the-stamps"}

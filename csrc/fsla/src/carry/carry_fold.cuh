@@ -9,6 +9,7 @@
 
 #include "carry/carry_entry.cuh"
 #include "carry/carry_form.cuh"
+#include "carry/carry_stamps.cuh"
 #include "carry/carry_state.cuh"
 #include "common/structure_switch.cuh"
 #include "common/atoms/barrier.cuh"
@@ -361,32 +362,46 @@ __device__ __forceinline__ void publish(const FoldState<F>& s, ops::SmemAddr fac
 }
 
 //: A FOLD WARPGROUP: a window at a time, its image published behind the readout's read of the window before, then its tiles' slots in order; its
-//: den computed, published, loaded and stored where the CTA's slice is the head's first (`kDen`) -- see docs/specs/kernels/carry-readout.md
+//: den computed, published, loaded and stored where the CTA's slice is the head's first (`kDen`); its regions and waits on its probe (carry_stamps.cuh)
+//: -- see docs/specs/kernels/carry-readout.md
 template <class F, int kSlots, int kMB, bool kDen>
 __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place& p,
                                             const FoldShare& share, int fold, int slice,
                                             const Tiles& t, int thread) {
+  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, thread)};
   //: the lanes' facts and the fold's from the place first, the state after: the place's registers are free before the accumulators are set
+  FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kSetup)));
   FoldLanes<F, kMB> f = fold_lanes<F, kMB>(p, share, thread);
   const ops::SmemAddr facts = facts_of<F>(t, fold);
   fold_facts<F, kMB>(a, p, share, facts, thread);
   ops::rendezvous_group(kFoldPlacesId + fold, kGroup);
+  FSLA_CARRY_STAMP(probe.at(sites::end(sites::kSetup), sites::begin(sites::kEntry)));
   //: THE STATE AT ENTRY: the box's blocks from the state's plane in a form that carries one, else zero (hopper-carry.md#entry-and-exit)
   FoldState<F> s{};
   if constexpr (F::kState)
     load_from<F, 0, kDen>(s, a, head_planes(a.state_in, a, p.head), facts, share.tiles * kMB, slice,
                           thread);
   hold<F, kDen>(s);
+  FSLA_CARRY_STAMP(probe.at(sites::end(sites::kEntry)));
 
+  const std::uint32_t ring = static_cast<std::uint32_t>(share.ring);
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
-    if (w > 0) ops::rendezvous_group(kImageReadId, kImageThreads);
+    if (w > 0) {
+      FSLA_CARRY_STAMP(
+          probe.at(sites::arrive(sites::kImageRead), sites::wait_begin(sites::kImageRead)));
+      ops::rendezvous_group(kImageReadId, kImageThreads);
+      FSLA_CARRY_STAMP(probe.after_barrier());
+      FSLA_CARRY_STAMP(probe.at(sites::wait_end(sites::kImageRead)));
+    }
+    FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kPublish)));
     publish<F, kDen>(s, facts, t, share.tiles * kMB, thread);
     //: the image the readout's steps read through their asynchronous proxy
     ops::publish_fence();
     ops::async_fence();
     ops::rendezvous_arrive(kImageReadyId, kImageThreads);
+    FSLA_CARRY_STAMP(probe.at(sites::arrive(sites::kImageReady), sites::end(sites::kPublish)));
 
     //: a fold's slots a window, as its supply closes them: the tiles of its share with a live token, `kMB` blocks each, the slot's word naming
     //: its tile, the window's last saying so; a tile's narrow levels' shift onto the offsets at its first slot and off them after its last (none
@@ -398,7 +413,9 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
     do {
       const int slot = slot_of(fill, kSlots);
       const ops::SmemAddr at = slot_at<F>(t, share.ring, slot);
+      FSLA_CARRY_STAMP(probe.at(sites::wait_begin(sites::kFull + ring)));
       ops::mbar_wait(full_of<F>(t, share.ring, slot), parity_of(fill, kSlots));
+      FSLA_CARRY_STAMP(probe.at(sites::wait_end(sites::kFull + ring), sites::begin(sites::kSlot)));
       //: the value rows the copies landed, read by the steps' asynchronous proxy
       ops::async_fence();
       word = read_slot_word(at + word_in<F>(share.ring));
@@ -414,14 +431,18 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
         fresh = word.last;
       }
       ops::mbar_arrive(empty_of<F>(t, fold, slot));
+      FSLA_CARRY_STAMP(probe.at(sites::arrive(sites::kEmpty + static_cast<std::uint32_t>(fold)),
+                                sites::end(sites::kSlot)));
       ++fill;
     } while (!word.end);
     hold<F, kDen>(s);
   }
   //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one
+  FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kExit)));
   if constexpr (F::kState)
     store_from<F, 0, kDen>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB,
                            slice, thread);
+  FSLA_CARRY_STAMP(probe.at(sites::end(sites::kExit)));
 }
 
 //: FIXED by the fold's compiled forms, no card's fact: the share's blocks a tile, one (two folds alternating tiles of one block) or two (a tile of four

@@ -9,6 +9,7 @@
 #include "carry/carry_entry.cuh"
 #include "carry/carry_form.cuh"
 #include "carry/carry_list.cuh"
+#include "carry/carry_stamps.cuh"
 #include "carry/carry_values.cuh"
 #include "common/atoms/barrier.cuh"
 #include "common/atoms/copy.cuh"
@@ -359,10 +360,11 @@ __device__ __forceinline__ void hand_over(ops::SmemAddr word_at, ops::SmemAddr f
 constexpr int kSharedBit = 4;
 
 //: A SUPPLY WARP'S RING: its consumer's tiles a window, a slot at a time once its consumers released it; a (tile, window)'s list is each read head's
-//: live tokens in turn, 64 a slot -- see docs/specs/kernels/carry-supply.md
+//: live tokens in turn, 64 a slot; its regions, waits and hand-overs on its probe (carry_stamps.cuh) -- see docs/specs/kernels/carry-supply.md
 template <class F, int kSlots, bool kFold>
 __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Who& who, int tiles,
                                             int ring, bool shared, const Tiles& t) {
+  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, who.thread)};
   //: THE RING'S FORM, one word, its facts formed where used: its tiles (carry_form.md#share), every tile where the folds share them or on the
   //: read side, else every other from its fold's; the second consumer of a fold ring the folds share, fold 1's empty barrier
   const int form = ring | (kFold && shared ? kSharedBit : 0);
@@ -401,10 +403,15 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
   //: the held slot by its fill (-1 where none), its word's bits: its addresses re-derived at its release
   int held = -1;
   std::uint32_t held_bits = 0;
+  //: the ring's sites: its slots' full and empty barriers, its copies
+  const auto full = [&] { return sites::kFull + static_cast<std::uint32_t>(ring); };
+  const auto empty = [&] { return sites::kEmpty + static_cast<std::uint32_t>(ring); };
+  const auto copies = [&] { return sites::kCopies + static_cast<std::uint32_t>(ring); };
   const auto release = [&](std::uint32_t end) {
     if (held >= 0) {
       hand_over(slot_at<F>(t, ring, slot_of(held, kSlots)) + word_in<F>(ring),
                 full_of<F>(t, ring, slot_of(held, kSlots)), held_bits | end, lane);
+      FSLA_CARRY_STAMP(probe.at(sites::arrive(full())));
     }
     held = -1;
   };
@@ -436,12 +443,16 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
       };
       int g = 0, filled = 0, done = 0;
       bool closed = false;
+      FSLA_CARRY_STAMP(probe.at(sites::wait_begin(copies())));
       Listing k = listing_of<ops::kBallotLanes>(tile_word(words, lane_tail(a, at), lane));
+      FSLA_CARRY_STAMP(probe.at(sites::wait_end(copies())));
       next_words(g);
       std::uint32_t rest = k.word;
       int rank = k.before;
+      FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
       ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
       ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
+      FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty())));
 
       //: a trip lays what fits of the head's tokens; a full slot or the last head's end closes it (none where the tile listed nothing), and a
       //: head's end lists the next head
@@ -455,29 +466,36 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
         filled += take;
         const bool head_end = done == k.total, last = head_end && g + 1 == group_of<kFold>(a);
         if (filled == kSlotTokens || (last && (filled > 0 || closed))) {
-          const ops::SmemAddr full = full_of<F>(t, ring, slot_of(fill, kSlots));
-          close_slot<F, kFold>(a, who, table, w, slot, full, ring, filled);
+          const ops::SmemAddr full_at = full_of<F>(t, ring, slot_of(fill, kSlots));
+          FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kClose)));
+          close_slot<F, kFold>(a, who, table, w, slot, full_at, ring, filled);
+          FSLA_CARRY_STAMP(probe.at(sites::end(sites::kClose)));
           release(0u);
           const std::uint32_t bits = slot_word(filled, last, place);
           if (last) {
             held = fill;
             held_bits = bits;
           } else {
-            hand_over(slot + word_in<F>(ring), full, bits, lane);
+            hand_over(slot + word_in<F>(ring), full_at, bits, lane);
+            FSLA_CARRY_STAMP(probe.at(sites::arrive(full())));
           }
           closed = listed = true;
           ++fill;
           if (last) break;
           filled = 0;
+          FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
           ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
           ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)),
                          parity_of(fill, kSlots) ^ 1u);
+          FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty())));
         } else if (last) {
           break;
         }
         if (head_end) {
           ++g;
+          FSLA_CARRY_STAMP(probe.at(sites::wait_begin(copies())));
           k = listing_of<ops::kBallotLanes>(tile_word(words, lane_tail(a, at), lane));
+          FSLA_CARRY_STAMP(probe.at(sites::wait_end(copies())));
           next_words(g);
           rest = k.word;
           rank = k.before;
@@ -490,11 +508,14 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
       release(kEndBit);
     } else {
       const ops::SmemAddr slot = slot_at<F>(t, ring, slot_of(fill, kSlots)),
-                          full = full_of<F>(t, ring, slot_of(fill, kSlots));
+                          full_at = full_of<F>(t, ring, slot_of(fill, kSlots));
+      FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
       ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
       ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
-      close_slot<F, kFold>(a, who, table, w, slot, full, ring, 0);
-      hand_over(slot + word_in<F>(ring), full, slot_word(0, false, kNoTile) | kEndBit, lane);
+      FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty()), sites::begin(sites::kClose)));
+      close_slot<F, kFold>(a, who, table, w, slot, full_at, ring, 0);
+      hand_over(slot + word_in<F>(ring), full_at, slot_word(0, false, kNoTile) | kEndBit, lane);
+      FSLA_CARRY_STAMP(probe.at(sites::end(sites::kClose), sites::arrive(full())));
       ++fill;
     }
   }

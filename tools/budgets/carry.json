@@ -66,7 +66,7 @@
  "arms": {
   "1/32/1024/0": {
    "close_slot": {
-    "integer_address": 519,
+    "integer_address": 376,
     "other": 58,
     "select_compare": 38,
     "shared_store": 4,
@@ -77,7 +77,7 @@
    },
    "copy_staged": {
     "integer_address": 98,
-    "control": 96,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -117,7 +117,7 @@
    },
    "glue": {
     "integer_address": 99,
-    "select_compare": 3,
+    "select_compare": 8,
     "other": 1,
     "control": 4
    },
@@ -129,9 +129,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -144,8 +144,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -157,16 +156,16 @@
     "other": 4
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 324,
+    "select_compare": 110,
+    "integer_address": 334,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 374,
-    "select_compare": 384,
-    "other": 11
+    "integer_address": 373,
+    "select_compare": 382,
+    "other": 8
    },
    "prologue": {
     "control": 12,
@@ -213,16 +212,16 @@
     "tensor": 9
    },
    "read_role": {
-    "integer_address": 233,
-    "select_compare": 21,
-    "control": 18,
+    "integer_address": 235,
+    "select_compare": 23,
+    "control": 20,
     "other": 10,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
    },
    "roles": {
     "select_compare": 6,
@@ -232,25 +231,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 518,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 396,
-    "select_compare": 312,
-    "other": 33,
-    "control": 22,
+    "integer_address": 392,
+    "select_compare": 309,
+    "other": 36,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -264,7 +263,7 @@
   "1/32/1024/1": {
    "close_slot": {
     "other": 54,
-    "integer_address": 511,
+    "integer_address": 373,
     "select_compare": 38,
     "shared_store": 4,
     "control": 138,
@@ -273,9 +272,9 @@
     "global": 44
    },
    "copy_staged": {
-    "integer_address": 97,
-    "control": 96,
-    "other": 20,
+    "integer_address": 98,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -295,7 +294,7 @@
     "other": 18
    },
    "fold_role": {
-    "integer_address": 1072,
+    "integer_address": 1065,
     "select_compare": 150,
     "control": 461,
     "other": 91,
@@ -313,8 +312,8 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 101,
-    "select_compare": 9,
+    "integer_address": 97,
+    "select_compare": 6,
     "other": 1,
     "control": 4
    },
@@ -326,9 +325,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -341,8 +340,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -354,14 +352,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 332,
+    "select_compare": 110,
+    "integer_address": 336,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 3699,
+    "integer_address": 3698,
     "select_compare": 103,
     "shared_load": 96,
     "other": 36,
@@ -371,8 +369,8 @@
    },
    "place_of": {
     "integer_address": 377,
-    "select_compare": 378,
-    "other": 8
+    "select_compare": 381,
+    "other": 10
    },
    "prologue": {
     "control": 12,
@@ -419,16 +417,16 @@
     "tensor": 9
    },
    "read_role": {
-    "integer_address": 233,
-    "select_compare": 20,
-    "control": 18,
+    "integer_address": 235,
+    "select_compare": 22,
+    "control": 20,
     "other": 10,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
    },
    "roles": {
     "select_compare": 7,
@@ -438,7 +436,7 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -456,19 +454,19 @@
     "global": 916
    },
    "supply_ring": {
-    "integer_address": 523,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 408,
+    "integer_address": 400,
     "select_compare": 315,
-    "other": 36,
-    "control": 22,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -482,7 +480,7 @@
   "1/64/1024/0": {
    "close_slot": {
     "other": 82,
-    "integer_address": 859,
+    "integer_address": 644,
     "select_compare": 38,
     "shared_store": 4,
     "control": 175,
@@ -491,8 +489,8 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 99,
-    "control": 96,
+    "integer_address": 100,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -531,8 +529,8 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 110,
-    "select_compare": 7,
+    "integer_address": 107,
+    "select_compare": 3,
     "other": 3,
     "control": 4
    },
@@ -544,9 +542,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -559,8 +557,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -572,15 +569,15 @@
     "other": 4
    },
    "listing_of": {
-    "integer_address": 324,
-    "select_compare": 108,
+    "integer_address": 332,
+    "select_compare": 110,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
     "integer_address": 375,
-    "select_compare": 380,
+    "select_compare": 382,
     "other": 10
    },
    "prologue": {
@@ -614,7 +611,8 @@
     "select_compare": 62,
     "other": 58,
     "float": 48,
-    "pack": 24
+    "pack": 24,
+    "tensor": 1
    },
    "read_facts": {
     "integer_address": 8,
@@ -625,19 +623,20 @@
    "read_issue": {
     "integer_address": 21,
     "control": 6,
-    "tensor": 9
+    "tensor": 7
    },
    "read_role": {
-    "integer_address": 250,
-    "select_compare": 23,
-    "control": 18,
+    "integer_address": 252,
+    "select_compare": 25,
+    "control": 20,
     "other": 10,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
+    "tensor": 1
    },
    "roles": {
     "select_compare": 6,
@@ -647,15 +646,15 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 520,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
@@ -663,9 +662,9 @@
    },
    "supply_role": {
     "integer_address": 405,
-    "select_compare": 311,
+    "select_compare": 313,
     "other": 34,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -679,7 +678,7 @@
   "1/64/1024/1": {
    "close_slot": {
     "other": 78,
-    "integer_address": 815,
+    "integer_address": 630,
     "select_compare": 38,
     "shared_store": 4,
     "control": 162,
@@ -688,9 +687,9 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 98,
-    "control": 96,
-    "other": 20,
+    "integer_address": 100,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -710,8 +709,8 @@
     "other": 18
    },
    "fold_role": {
-    "integer_address": 708,
-    "select_compare": 101,
+    "integer_address": 699,
+    "select_compare": 100,
     "control": 269,
     "other": 91,
     "shared_load": 8,
@@ -728,8 +727,8 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 109,
-    "select_compare": 8,
+    "integer_address": 98,
+    "select_compare": 3,
     "other": 3,
     "control": 4
    },
@@ -741,9 +740,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -756,8 +755,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -769,25 +767,25 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 322,
+    "select_compare": 110,
+    "integer_address": 330,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 2925,
+    "integer_address": 2933,
     "shared_load": 48,
     "other": 20,
-    "select_compare": 63,
+    "select_compare": 62,
     "global": 592,
     "conversion_unit": 524,
     "float": 896
    },
    "place_of": {
-    "integer_address": 378,
-    "select_compare": 380,
-    "other": 9
+    "integer_address": 377,
+    "select_compare": 379,
+    "other": 10
    },
    "prologue": {
     "control": 12,
@@ -834,26 +832,26 @@
     "tensor": 9
    },
    "read_role": {
-    "integer_address": 250,
-    "select_compare": 22,
-    "control": 18,
+    "integer_address": 252,
+    "select_compare": 24,
+    "control": 20,
     "other": 10,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
    },
    "roles": {
-    "select_compare": 7,
+    "select_compare": 8,
     "integer_address": 86,
     "control": 18,
     "other": 6,
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -862,7 +860,7 @@
     "select_compare": 182,
     "control": 368,
     "shared_load": 60,
-    "integer_address": 3512,
+    "integer_address": 3511,
     "float": 1856,
     "shuffle": 320,
     "other": 1830,
@@ -871,19 +869,19 @@
     "global": 890
    },
    "supply_ring": {
-    "integer_address": 522,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 418,
-    "select_compare": 313,
+    "integer_address": 417,
+    "select_compare": 320,
     "other": 35,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -896,7 +894,7 @@
   },
   "2/32/1024/0": {
    "close_slot": {
-    "integer_address": 519,
+    "integer_address": 376,
     "other": 58,
     "select_compare": 38,
     "shared_store": 4,
@@ -907,7 +905,7 @@
    },
    "copy_staged": {
     "integer_address": 98,
-    "control": 96,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -945,8 +943,8 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 105,
-    "select_compare": 7,
+    "integer_address": 103,
+    "select_compare": 9,
     "other": 1,
     "control": 4
    },
@@ -958,9 +956,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -973,8 +971,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -986,14 +983,14 @@
     "other": 4
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 324,
+    "select_compare": 110,
+    "integer_address": 334,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 391,
+    "integer_address": 390,
     "select_compare": 402,
     "other": 7
    },
@@ -1043,17 +1040,17 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 309,
-    "select_compare": 30,
-    "control": 18,
+    "integer_address": 311,
+    "select_compare": 32,
+    "control": 20,
     "other": 14,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
    },
    "roles": {
     "select_compare": 8,
@@ -1063,25 +1060,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 518,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 406,
-    "select_compare": 312,
+    "integer_address": 400,
+    "select_compare": 310,
     "other": 36,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -1095,7 +1092,7 @@
   "2/32/1024/1": {
    "close_slot": {
     "other": 54,
-    "integer_address": 511,
+    "integer_address": 373,
     "select_compare": 38,
     "shared_store": 4,
     "control": 138,
@@ -1104,9 +1101,9 @@
     "global": 44
    },
    "copy_staged": {
-    "integer_address": 97,
-    "control": 96,
-    "other": 20,
+    "integer_address": 98,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -1143,9 +1140,9 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 102,
+    "integer_address": 98,
     "other": 2,
-    "select_compare": 9,
+    "select_compare": 6,
     "control": 4
    },
    "hand_over": {
@@ -1156,9 +1153,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -1171,8 +1168,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -1184,14 +1180,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 332,
+    "select_compare": 110,
+    "integer_address": 336,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 3700,
+    "integer_address": 3698,
     "select_compare": 101,
     "shared_load": 96,
     "other": 36,
@@ -1201,8 +1197,8 @@
    },
    "place_of": {
     "integer_address": 393,
-    "select_compare": 398,
-    "other": 7
+    "select_compare": 401,
+    "other": 9
    },
    "prologue": {
     "control": 12,
@@ -1250,17 +1246,17 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 309,
-    "select_compare": 28,
-    "control": 18,
+    "integer_address": 311,
+    "select_compare": 30,
+    "control": 20,
     "other": 14,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
    },
    "roles": {
     "select_compare": 8,
@@ -1270,7 +1266,7 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -1279,7 +1275,7 @@
     "select_compare": 231,
     "control": 436,
     "shared_load": 120,
-    "integer_address": 4668,
+    "integer_address": 4659,
     "float": 1896,
     "shuffle": 384,
     "other": 1895,
@@ -1288,19 +1284,19 @@
     "global": 916
    },
    "supply_ring": {
-    "integer_address": 523,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 406,
+    "integer_address": 398,
     "select_compare": 314,
-    "other": 36,
-    "control": 22,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -1314,7 +1310,7 @@
   "2/64/1024/0": {
    "close_slot": {
     "other": 82,
-    "integer_address": 859,
+    "integer_address": 644,
     "select_compare": 38,
     "shared_store": 4,
     "control": 175,
@@ -1323,8 +1319,8 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 99,
-    "control": 96,
+    "integer_address": 100,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -1344,8 +1340,8 @@
     "other": 18
    },
    "fold_role": {
-    "integer_address": 956,
-    "select_compare": 99,
+    "integer_address": 957,
+    "select_compare": 98,
     "control": 272,
     "other": 93,
     "shared_load": 8,
@@ -1362,8 +1358,8 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 114,
-    "select_compare": 9,
+    "integer_address": 112,
+    "select_compare": 6,
     "other": 3,
     "control": 4
    },
@@ -1375,9 +1371,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -1390,8 +1386,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -1403,16 +1398,16 @@
     "other": 4
    },
    "listing_of": {
-    "integer_address": 324,
-    "select_compare": 108,
+    "integer_address": 332,
+    "select_compare": 110,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
     "integer_address": 391,
-    "select_compare": 404,
-    "other": 7
+    "select_compare": 411,
+    "other": 8
    },
    "prologue": {
     "control": 12,
@@ -1460,35 +1455,35 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 326,
+    "integer_address": 328,
     "select_compare": 31,
-    "control": 18,
+    "control": 20,
     "other": 14,
-    "shared_load": 2
-   },
-   "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
+    "shared_load": 2,
     "pack": 1
    },
-   "roles": {
+   "read_slot": {
     "select_compare": 8,
+    "control": 14,
+    "integer_address": 8
+   },
+   "roles": {
+    "select_compare": 7,
     "integer_address": 84,
     "control": 18,
     "other": 6,
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 520,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
@@ -1497,8 +1492,8 @@
    "supply_role": {
     "integer_address": 412,
     "select_compare": 308,
-    "other": 36,
-    "control": 22,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -1512,7 +1507,7 @@
   "2/64/1024/1": {
    "close_slot": {
     "other": 78,
-    "integer_address": 815,
+    "integer_address": 630,
     "select_compare": 38,
     "shared_store": 4,
     "control": 162,
@@ -1521,9 +1516,9 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 98,
-    "control": 96,
-    "other": 20,
+    "integer_address": 100,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -1542,7 +1537,7 @@
     "other": 18
    },
    "fold_role": {
-    "integer_address": 825,
+    "integer_address": 827,
     "select_compare": 100,
     "control": 269,
     "other": 95,
@@ -1560,8 +1555,8 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 122,
-    "select_compare": 8,
+    "integer_address": 111,
+    "select_compare": 3,
     "other": 3,
     "control": 4
    },
@@ -1573,9 +1568,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -1588,8 +1583,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -1601,25 +1595,25 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 322,
+    "select_compare": 110,
+    "integer_address": 330,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 2919,
+    "integer_address": 2921,
     "shared_load": 48,
     "other": 20,
-    "select_compare": 62,
+    "select_compare": 61,
     "global": 592,
     "conversion_unit": 524,
     "float": 896
    },
    "place_of": {
-    "integer_address": 394,
-    "select_compare": 400,
-    "other": 8
+    "integer_address": 393,
+    "select_compare": 399,
+    "other": 9
    },
    "prologue": {
     "control": 12,
@@ -1667,27 +1661,27 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 326,
-    "select_compare": 31,
-    "control": 18,
+    "integer_address": 328,
+    "select_compare": 33,
+    "control": 20,
     "other": 14,
-    "shared_load": 2
-   },
-   "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
+    "shared_load": 2,
     "pack": 1
    },
-   "roles": {
+   "read_slot": {
     "select_compare": 8,
-    "integer_address": 86,
+    "control": 14,
+    "integer_address": 8
+   },
+   "roles": {
+    "select_compare": 9,
+    "integer_address": 87,
     "control": 18,
     "other": 6,
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -1696,7 +1690,7 @@
     "select_compare": 182,
     "control": 368,
     "shared_load": 60,
-    "integer_address": 3496,
+    "integer_address": 3495,
     "float": 1856,
     "shuffle": 320,
     "other": 1830,
@@ -1705,19 +1699,19 @@
     "global": 890
    },
    "supply_ring": {
-    "integer_address": 522,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 420,
-    "select_compare": 314,
+    "integer_address": 419,
+    "select_compare": 320,
     "other": 35,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -1730,7 +1724,7 @@
   },
   "3/32/1024/0": {
    "close_slot": {
-    "integer_address": 519,
+    "integer_address": 376,
     "other": 58,
     "select_compare": 38,
     "shared_store": 4,
@@ -1741,7 +1735,7 @@
    },
    "copy_staged": {
     "integer_address": 98,
-    "control": 96,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -1782,7 +1776,7 @@
    "glue": {
     "integer_address": 112,
     "other": 2,
-    "select_compare": 6,
+    "select_compare": 9,
     "control": 4
    },
    "hand_over": {
@@ -1793,9 +1787,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -1808,8 +1802,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -1821,16 +1814,16 @@
     "other": 4
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 324,
+    "select_compare": 110,
+    "integer_address": 334,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 399,
-    "select_compare": 414,
-    "other": 13
+    "integer_address": 398,
+    "select_compare": 410,
+    "other": 11
    },
    "prologue": {
     "control": 12,
@@ -1878,18 +1871,18 @@
     "tensor": 6
    },
    "read_role": {
-    "integer_address": 381,
-    "select_compare": 43,
-    "control": 18,
+    "integer_address": 383,
+    "select_compare": 44,
+    "control": 20,
     "other": 18,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "tensor": 2,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
+    "tensor": 2
    },
    "roles": {
     "select_compare": 7,
@@ -1899,25 +1892,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 518,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 401,
-    "select_compare": 312,
-    "other": 33,
-    "control": 22,
+    "integer_address": 397,
+    "select_compare": 314,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -1931,7 +1924,7 @@
   "3/32/1024/1": {
    "close_slot": {
     "other": 54,
-    "integer_address": 511,
+    "integer_address": 373,
     "select_compare": 38,
     "shared_store": 4,
     "control": 138,
@@ -1940,9 +1933,9 @@
     "global": 44
    },
    "copy_staged": {
-    "integer_address": 97,
-    "control": 96,
-    "other": 20,
+    "integer_address": 98,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -1962,7 +1955,7 @@
     "other": 27
    },
    "fold_role": {
-    "integer_address": 1285,
+    "integer_address": 1287,
     "select_compare": 152,
     "control": 469,
     "other": 107,
@@ -1980,9 +1973,9 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 122,
+    "integer_address": 118,
     "other": 2,
-    "select_compare": 9,
+    "select_compare": 6,
     "control": 4
    },
    "hand_over": {
@@ -1993,9 +1986,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -2008,8 +2001,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -2021,14 +2013,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 332,
+    "select_compare": 110,
+    "integer_address": 336,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 3710,
+    "integer_address": 3709,
     "select_compare": 102,
     "shared_load": 96,
     "other": 36,
@@ -2038,8 +2030,8 @@
    },
    "place_of": {
     "integer_address": 404,
-    "select_compare": 407,
-    "other": 9
+    "select_compare": 411,
+    "other": 11
    },
    "prologue": {
     "control": 12,
@@ -2087,18 +2079,18 @@
     "tensor": 6
    },
    "read_role": {
-    "integer_address": 381,
-    "select_compare": 43,
-    "control": 18,
+    "integer_address": 383,
+    "select_compare": 45,
+    "control": 20,
     "other": 18,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "tensor": 2,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
+    "tensor": 2
    },
    "roles": {
     "select_compare": 7,
@@ -2108,7 +2100,7 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -2117,7 +2109,7 @@
     "select_compare": 231,
     "control": 436,
     "shared_load": 120,
-    "integer_address": 4669,
+    "integer_address": 4689,
     "float": 1896,
     "shuffle": 384,
     "other": 1897,
@@ -2126,19 +2118,19 @@
     "global": 916
    },
    "supply_ring": {
-    "integer_address": 523,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 429,
-    "select_compare": 316,
-    "other": 36,
-    "control": 22,
+    "integer_address": 421,
+    "select_compare": 315,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -2152,7 +2144,7 @@
   "3/64/1024/0": {
    "close_slot": {
     "other": 82,
-    "integer_address": 859,
+    "integer_address": 644,
     "select_compare": 38,
     "shared_store": 4,
     "control": 175,
@@ -2161,8 +2153,8 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 99,
-    "control": 96,
+    "integer_address": 100,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -2201,9 +2193,9 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 118,
+    "integer_address": 121,
     "other": 4,
-    "select_compare": 3,
+    "select_compare": 5,
     "control": 4
    },
    "hand_over": {
@@ -2214,9 +2206,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -2229,8 +2221,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -2242,15 +2233,15 @@
     "other": 4
    },
    "listing_of": {
-    "integer_address": 324,
-    "select_compare": 108,
+    "integer_address": 332,
+    "select_compare": 110,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 398,
-    "select_compare": 417,
+    "integer_address": 399,
+    "select_compare": 415,
     "other": 12
    },
    "prologue": {
@@ -2299,18 +2290,18 @@
     "tensor": 7
    },
    "read_role": {
-    "integer_address": 398,
-    "select_compare": 43,
-    "control": 18,
+    "integer_address": 400,
+    "select_compare": 45,
+    "control": 20,
     "other": 18,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "tensor": 1,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
+    "tensor": 1
    },
    "roles": {
     "select_compare": 7,
@@ -2320,25 +2311,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 520,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 407,
+    "integer_address": 406,
     "select_compare": 313,
     "other": 34,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -2352,7 +2343,7 @@
   "3/64/1024/1": {
    "close_slot": {
     "other": 78,
-    "integer_address": 815,
+    "integer_address": 630,
     "select_compare": 38,
     "shared_store": 4,
     "control": 162,
@@ -2361,9 +2352,9 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 98,
-    "control": 96,
-    "other": 20,
+    "integer_address": 100,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -2383,7 +2374,7 @@
     "other": 22
    },
    "fold_role": {
-    "integer_address": 920,
+    "integer_address": 932,
     "select_compare": 103,
     "control": 277,
     "other": 104,
@@ -2401,9 +2392,9 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 135,
+    "integer_address": 124,
     "other": 4,
-    "select_compare": 9,
+    "select_compare": 4,
     "control": 4
    },
    "hand_over": {
@@ -2414,9 +2405,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -2429,8 +2420,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -2442,14 +2432,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 322,
+    "select_compare": 110,
+    "integer_address": 330,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 2933,
+    "integer_address": 2926,
     "shared_load": 48,
     "other": 20,
     "select_compare": 60,
@@ -2458,9 +2448,9 @@
     "float": 896
    },
    "place_of": {
-    "integer_address": 405,
+    "integer_address": 404,
     "select_compare": 411,
-    "other": 10
+    "other": 11
    },
    "prologue": {
     "control": 12,
@@ -2508,18 +2498,18 @@
     "tensor": 7
    },
    "read_role": {
-    "integer_address": 398,
-    "select_compare": 43,
-    "control": 18,
+    "integer_address": 400,
+    "select_compare": 45,
+    "control": 20,
     "other": 18,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
-    "tensor": 1,
-    "pack": 1
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
+    "tensor": 1
    },
    "roles": {
     "select_compare": 7,
@@ -2529,7 +2519,7 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -2537,7 +2527,7 @@
    "store_from": {
     "select_compare": 182,
     "control": 368,
-    "integer_address": 3492,
+    "integer_address": 3487,
     "shared_load": 60,
     "float": 1856,
     "shuffle": 320,
@@ -2547,19 +2537,19 @@
     "global": 890
    },
    "supply_ring": {
-    "integer_address": 522,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 518,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 435,
-    "select_compare": 315,
+    "integer_address": 434,
+    "select_compare": 320,
     "other": 35,
-    "control": 22,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -2572,8 +2562,8 @@
   },
   "4/32/1024/0": {
    "close_slot": {
-    "integer_address": 510,
     "other": 58,
+    "integer_address": 375,
     "select_compare": 38,
     "shared_store": 4,
     "control": 151,
@@ -2583,10 +2573,10 @@
    },
    "copy_staged": {
     "integer_address": 98,
-    "control": 96,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
-    "select_compare": 36
+    "select_compare": 38
    },
    "expand": {
     "integer_address": 670,
@@ -2622,9 +2612,9 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 114,
+    "integer_address": 109,
     "other": 2,
-    "select_compare": 8,
+    "select_compare": 9,
     "control": 4
    },
    "hand_over": {
@@ -2635,9 +2625,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -2650,8 +2640,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -2663,16 +2652,16 @@
     "other": 4
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 324,
+    "select_compare": 110,
+    "integer_address": 346,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 419,
+    "integer_address": 421,
     "select_compare": 431,
-    "other": 13
+    "other": 12
    },
    "prologue": {
     "control": 12,
@@ -2718,16 +2707,16 @@
     "tensor": 7
    },
    "read_role": {
-    "integer_address": 454,
-    "select_compare": 56,
-    "control": 18,
+    "integer_address": 456,
+    "select_compare": 58,
+    "control": 20,
     "other": 32,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
     "tensor": 2
    },
    "roles": {
@@ -2738,25 +2727,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 518,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 407,
-    "select_compare": 313,
-    "other": 32,
-    "control": 22,
+    "integer_address": 403,
+    "select_compare": 310,
+    "other": 33,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -2770,7 +2759,7 @@
   "4/32/1024/1": {
    "close_slot": {
     "other": 54,
-    "integer_address": 511,
+    "integer_address": 373,
     "select_compare": 38,
     "shared_store": 4,
     "control": 138,
@@ -2779,14 +2768,14 @@
     "global": 44
    },
    "copy_staged": {
-    "integer_address": 97,
-    "control": 96,
-    "other": 20,
+    "integer_address": 98,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
    "expand": {
-    "integer_address": 665,
+    "integer_address": 664,
     "shared_load": 864,
     "float": 1056,
     "pack": 96,
@@ -2801,7 +2790,7 @@
     "other": 19
    },
    "fold_role": {
-    "integer_address": 1361,
+    "integer_address": 1364,
     "select_compare": 145,
     "control": 468,
     "other": 111,
@@ -2819,9 +2808,9 @@
     "float": 256
    },
    "glue": {
-    "integer_address": 127,
+    "integer_address": 129,
     "other": 2,
-    "select_compare": 7,
+    "select_compare": 8,
     "control": 4
    },
    "hand_over": {
@@ -2832,9 +2821,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -2847,8 +2836,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -2860,14 +2848,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 332,
+    "select_compare": 110,
+    "integer_address": 336,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 3702,
+    "integer_address": 3698,
     "select_compare": 102,
     "shared_load": 96,
     "other": 37,
@@ -2876,8 +2864,8 @@
     "float": 960
    },
    "place_of": {
-    "integer_address": 438,
-    "select_compare": 462,
+    "integer_address": 436,
+    "select_compare": 460,
     "other": 11
    },
    "prologue": {
@@ -2889,9 +2877,9 @@
    "publish": {
     "control": 48,
     "shared_load": 36,
-    "pack": 276,
+    "pack": 274,
     "select_compare": 26,
-    "integer_address": 313,
+    "integer_address": 312,
     "shared_store": 80,
     "other": 3,
     "shuffle": 96,
@@ -2925,28 +2913,28 @@
     "tensor": 7
    },
    "read_role": {
-    "integer_address": 455,
-    "select_compare": 55,
-    "control": 18,
+    "integer_address": 457,
+    "select_compare": 57,
+    "control": 20,
     "other": 28,
-    "shared_load": 2
+    "shared_load": 2,
+    "pack": 1
    },
    "read_slot": {
-    "select_compare": 13,
-    "integer_address": 10,
-    "pack": 1,
-    "control": 16,
+    "select_compare": 11,
+    "control": 14,
+    "integer_address": 8,
     "tensor": 2
    },
    "roles": {
     "select_compare": 7,
-    "integer_address": 71,
+    "integer_address": 72,
     "control": 18,
     "other": 6,
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -2955,7 +2943,7 @@
     "select_compare": 231,
     "control": 436,
     "shared_load": 120,
-    "integer_address": 4667,
+    "integer_address": 4666,
     "float": 1896,
     "shuffle": 384,
     "other": 1897,
@@ -2964,19 +2952,19 @@
     "global": 916
    },
    "supply_ring": {
-    "integer_address": 521,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 420,
-    "select_compare": 303,
-    "other": 38,
-    "control": 22,
+    "integer_address": 415,
+    "select_compare": 304,
+    "other": 39,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -2989,8 +2977,8 @@
   },
   "4/64/1024/0": {
    "close_slot": {
-    "integer_address": 807,
     "other": 82,
+    "integer_address": 628,
     "select_compare": 38,
     "shared_store": 4,
     "control": 175,
@@ -2999,8 +2987,8 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 99,
-    "control": 96,
+    "integer_address": 100,
+    "control": 104,
     "other": 20,
     "shared_load": 16,
     "select_compare": 38
@@ -3039,9 +3027,9 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 127,
-    "other": 5,
-    "select_compare": 10,
+    "integer_address": 125,
+    "other": 4,
+    "select_compare": 9,
     "control": 4
    },
    "hand_over": {
@@ -3052,9 +3040,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -3067,8 +3055,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -3080,16 +3067,16 @@
     "other": 4
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 324,
+    "integer_address": 332,
+    "select_compare": 110,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "place_of": {
-    "integer_address": 422,
-    "select_compare": 431,
-    "other": 11
+    "integer_address": 424,
+    "select_compare": 430,
+    "other": 10
    },
    "prologue": {
     "control": 12,
@@ -3135,16 +3122,16 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 470,
-    "select_compare": 60,
-    "control": 18,
+    "integer_address": 472,
+    "select_compare": 62,
+    "control": 20,
     "other": 30,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 10,
-    "integer_address": 10,
-    "control": 16,
+    "select_compare": 8,
+    "control": 14,
+    "integer_address": 8,
     "tensor": 1
    },
    "roles": {
@@ -3155,25 +3142,25 @@
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
    },
    "supply_ring": {
-    "integer_address": 520,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 411,
-    "select_compare": 306,
-    "other": 33,
-    "control": 22,
+    "integer_address": 408,
+    "select_compare": 308,
+    "other": 35,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {
@@ -3187,7 +3174,7 @@
   "4/64/1024/1": {
    "close_slot": {
     "other": 78,
-    "integer_address": 815,
+    "integer_address": 630,
     "select_compare": 38,
     "shared_store": 4,
     "control": 162,
@@ -3196,9 +3183,9 @@
     "global": 92
    },
    "copy_staged": {
-    "integer_address": 98,
-    "control": 96,
-    "other": 20,
+    "integer_address": 100,
+    "control": 104,
+    "other": 19,
     "shared_load": 16,
     "select_compare": 38
    },
@@ -3219,7 +3206,7 @@
    },
    "fold_role": {
     "integer_address": 1005,
-    "select_compare": 95,
+    "select_compare": 97,
     "control": 275,
     "other": 109,
     "shared_load": 8,
@@ -3236,9 +3223,9 @@
     "float": 128
    },
    "glue": {
-    "integer_address": 138,
+    "integer_address": 130,
     "other": 4,
-    "select_compare": 9,
+    "select_compare": 3,
     "control": 4
    },
    "hand_over": {
@@ -3249,9 +3236,9 @@
    },
    "issue_words": {
     "shared_load": 36,
-    "select_compare": 38,
-    "control": 86,
-    "integer_address": 178,
+    "select_compare": 32,
+    "control": 82,
+    "integer_address": 66,
     "global": 12,
     "other": 18
    },
@@ -3264,8 +3251,7 @@
     "shared_store": 4
    },
    "level_copies": {
-    "integer_address": 324,
-    "control": 8,
+    "integer_address": 104,
     "global": 36
    },
    "level_tile": {
@@ -3277,14 +3263,14 @@
     "other": 8
    },
    "listing_of": {
-    "select_compare": 108,
-    "integer_address": 322,
+    "select_compare": 110,
+    "integer_address": 330,
     "shuffle": 96,
     "control": 68,
     "other": 48
    },
    "load_from": {
-    "integer_address": 2938,
+    "integer_address": 2933,
     "shared_load": 48,
     "other": 19,
     "select_compare": 59,
@@ -3294,7 +3280,7 @@
    },
    "place_of": {
     "integer_address": 437,
-    "select_compare": 463,
+    "select_compare": 459,
     "other": 11
    },
    "prologue": {
@@ -3342,27 +3328,27 @@
     "tensor": 8
    },
    "read_role": {
-    "integer_address": 473,
-    "select_compare": 57,
-    "control": 18,
+    "integer_address": 475,
+    "select_compare": 60,
+    "control": 20,
     "other": 28,
     "shared_load": 2
    },
    "read_slot": {
-    "select_compare": 13,
-    "integer_address": 10,
-    "control": 16,
+    "select_compare": 11,
+    "control": 14,
+    "integer_address": 8,
     "tensor": 1
    },
    "roles": {
-    "select_compare": 8,
-    "integer_address": 71,
+    "select_compare": 7,
+    "integer_address": 72,
     "control": 18,
     "other": 6,
     "global": 64
    },
    "scale_copies": {
-    "integer_address": 24,
+    "integer_address": 12,
     "control": 14,
     "global": 6,
     "shared_store": 6
@@ -3370,7 +3356,7 @@
    "store_from": {
     "select_compare": 182,
     "control": 368,
-    "integer_address": 3506,
+    "integer_address": 3501,
     "shared_load": 60,
     "float": 1856,
     "shuffle": 320,
@@ -3380,19 +3366,19 @@
     "global": 890
    },
    "supply_ring": {
-    "integer_address": 520,
-    "select_compare": 188,
-    "control": 257,
+    "integer_address": 516,
+    "select_compare": 192,
+    "control": 259,
     "shared_store": 32,
     "pack": 12,
     "other": 98,
     "shared_load": 48
    },
    "supply_role": {
-    "integer_address": 425,
-    "select_compare": 300,
-    "other": 38,
-    "control": 22,
+    "integer_address": 423,
+    "select_compare": 308,
+    "other": 39,
+    "control": 24,
     "shared_store": 30
    },
    "zero_values": {

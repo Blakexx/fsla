@@ -135,11 +135,12 @@ ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None)
         #: the 8-against-16-warps comparison's rows (each also names `variants`: tests/unit/test_perf_run_variants.py)
         "decode_step_g1": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
         "decode_step_g4": ("decode_step", "decode-alt-k4-256x256-q4-carried-h4", None),
-        #: the stall census's rows, decode's and the producer's (each also names its profiler `sections`:
+        #: the stall census's rows, decode's, the producer's and the carry's (each also names its profiler `sections`:
         #: tests/unit/test_perf_run_tree.py)
         "decode_step_stalls": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
         "decode_step_g4_stalls": ("decode_step", "decode-alt-k4-256x256-q4-carried-h4", None),
-        "produce_stalls": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
+        "produce_stalls": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None),
+        "carry_stalls": ("carry", "carry-alt-k4-256x256-T65536", "carry")}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
