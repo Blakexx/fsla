@@ -177,6 +177,20 @@ perf_run(
     cell = "layer-alt-entmax1.5-256x256-T65536-h4",
 )
 
+#: - THE PRODUCER'S RING CELLS: the same launch at hidden 256 and 128 (a job's stages the H100's whole ring, or half of it), each at
+#:   flat and sharp routing (logit gain 1 and 16: the solve's passes), warpline's standard counters: its work function's passes are
+#:   its design cell's alone (produce_work.py)
+[perf_run(
+    name = name,
+    arm = "produce",
+    cell = cell,
+    standard = True,
+) for name, cell in [
+    ("produce_g16", "layer-alt-entmax1.5-256x256-T65536-h4-g16"),
+    ("produce_dv32", "layer-alt-entmax1.5-256x256-T65536-dv32-h4"),
+    ("produce_dv32_g16", "layer-alt-entmax1.5-256x256-T65536-dv32-h4-g16"),
+]]
+
 #: - the intra on the same cell, warpline's standard counters: the card holds no row of its integer step yet (intra_work.py)
 perf_run(
     name = "intra",

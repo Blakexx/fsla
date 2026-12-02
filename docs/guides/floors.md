@@ -72,6 +72,12 @@ static manifests of its own builds (`static/<variant>/`, `static/stamped_<varian
 the floor gate's newest sample at the row's label is still the shipped build's. The decode comparison's rows are
 `decode_step_g1` and `decode_step_g4` (`measure/floors/BUILD.bazel`).
 
+EACH TASK IMPORTS ITS OWN LIBRARY: the tree's `fsla_cu13/__init__.py` is a regular package that extends its `__path__`, and the
+shipped `_C.abi3.so` and build record sit beside it, so a library directory that held no `__init__.py` of its own would be a
+namespace portion the shipped package outranks whatever the `PYTHONPATH` order. `stamped_library` and `variant_library` therefore
+lay out `__init__.py` too (`<name>/fsla_cu13/`), and `tests/unit/test_perf_run_tree.py` asks every row's every task, on a CPU
+(`perf_run.py sample --records-only`), which build record it loads: `stamped` and `decode_eight_warps` as the task needs.
+
 ## <a id="the-stored-record"></a>The stored record
 
 A gate judges what the store holds, so no gate reruns the GPU. The gate names its row: its runs are the kernel's launch in

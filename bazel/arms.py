@@ -24,17 +24,6 @@ class Table:
         self.arms: tuple = module.ARMS
 
 
-def by_family(values: list[str], knob: str) -> dict[str, str]:
-    """`family=value` arguments (`--table decode=<path>`), by family."""
-    out: dict[str, str] = {}
-    for value in values:
-        family, sep, rest = value.partition("=")
-        if not sep or not family:
-            raise SystemExit(f"{knob}: {value!r} is not <family>=<value>")
-        out[family] = rest
-    return out
-
-
 def is_iteration(contract: str, archs: list[str], built: list[str]) -> bool:
     """A build whose contract is a narrowed one (`--//:contract=<name>`) or whose architectures are not the built set is an ITERATION build:
     never a wheel, and self-identifying (docs/guides/building.md#iteration). The arms it carries are those its contract reaches."""

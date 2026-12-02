@@ -11,5 +11,5 @@ from pkgutil import extend_path
 
 #: the package is one directory of the source tree (this file) and one of the build's output (`_C.abi3.so`, the record
 #: `_build_config.py`): the output is never written into the tree, so the wheel's single directory and a checkout's two
-#: are the one package
-__path__ = extend_path(__path__, __name__)
+#: are the one package; its directories in the import path's order, so a build placed first (a stamped run's) is the one loaded
+__path__ = [*extend_path([], __name__), *(d for d in __path__ if d not in extend_path([], __name__))]

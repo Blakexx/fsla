@@ -183,6 +183,7 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
             "stamped": "library_stamped",
             "pricing": "warpline_lib/_pricing.so",
             "floor_only": False,
+            "records_only": False,
             "label": LABEL,
             "stamp": stamp,
             "ncu": "ncu",

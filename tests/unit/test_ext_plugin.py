@@ -66,3 +66,28 @@ def test_importing_fsla_loads_no_extension_until_a_kernel_is_called():
     root = Path(__file__).resolve().parents[2]
     done = subprocess.run([sys.executable, "-c", probe], cwd=root, capture_output=True, text=True)
     assert done.returncode == 0, done.stderr
+
+
+def test_the_plugin_build_first_on_the_import_path_is_the_one_loaded(tmp_path):
+    """The plugin's package spans the source tree's directory and each build's output: a build whose directory comes first
+    on the import path (a stamped run's variant, ahead of the tree that also holds the shipped build) is the one its modules
+    load from."""
+    import os
+    import shutil
+    import subprocess
+    import sys
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    first, tree = tmp_path / "first" / "fsla_cu13", tmp_path / "tree" / "fsla_cu13"
+    for place, name in ((first, "first"), (tree, "tree")):
+        place.mkdir(parents=True)
+        (place / "_build_config.py").write_text(f"BUILD_CONFIG = {{'from': {name!r}}}\n")
+    #: the tree holds the package's source half and a build beside it; the first directory holds a build alone
+    shutil.copy(root / "fsla_cu13" / "__init__.py", tree / "__init__.py")
+    probe = "from fsla_cu13._build_config import BUILD_CONFIG; print(BUILD_CONFIG['from'])"
+    path = os.pathsep.join([str(first.parent), str(tree.parent)])
+    done = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True,
+                          env={**os.environ, "PYTHONPATH": path})
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == "first"

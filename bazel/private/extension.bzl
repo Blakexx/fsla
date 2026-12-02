@@ -259,25 +259,39 @@ def _extension_impl(ctx):
     arm_verdict = ctx.actions.declare_file("fsla_cu13/arm_gate.txt")
     headers = {family: [f for f in ctx.files._headers if f.basename == "%s_selection.inc" % family][0] for family in ARM_FAMILIES}
     stub = [f for f in ctx.files._runtime_libs if f.path.endswith("stubs/libcuda.so")][0]
-    arm_args = ctx.actions.args()
-    arm_args.add(ctx.file._arm_gate)
-    arm_args.add("--so", so)
-    for family in ARM_FAMILIES:
-        arm_args.add("--header", "%s=%s" % (family, headers[family].path))
-        arm_args.add("--table", "%s=%s" % (family, tables[family].path))
     #: the environment's interpreter: its launcher, a tool of the action, its runfiles staged beside it
     env = _environment(ctx, ctx.attr._venv)
-    arm_args.add("--python", env.launcher)
-    arm_args.add("--driver-stub", stub)
-    arm_args.add("--out", arm_verdict)
-    ctx.actions.run(
-        executable = ctx.file._python,
-        arguments = [arm_args],
-        inputs = python_inputs(ctx.attr._python, ctx.files._sources + [so, stub, ctx.file._arm_gate] + headers.values() + [tables[family] for family in ARM_FAMILIES] + [env.key]),
-        tools = [env.tool],
+    family_verdicts = []
+    for family in ARM_FAMILIES:
+        verdict = ctx.actions.declare_file("fsla_cu13/arm_gate.families/%s.txt" % family)
+        arm_args = ctx.actions.args()
+        arm_args.add(ctx.file._arm_gate)
+        arm_args.add("--so", so)
+        arm_args.add("--family", family)
+        arm_args.add("--header", headers[family])
+        arm_args.add("--table", tables[family])
+        arm_args.add("--python", env.launcher)
+        arm_args.add("--driver-stub", stub)
+        arm_args.add("--out", verdict)
+        ctx.actions.run(
+            executable = ctx.file._python,
+            arguments = [arm_args],
+            inputs = python_inputs(ctx.attr._python, ctx.files._sources + [so, stub, ctx.file._arm_gate, headers[family], tables[family], env.key]),
+            tools = [env.tool],
+            outputs = [verdict],
+            mnemonic = "FslaArmGate",
+            progress_message = "The %s arm table and its coverage sweep on %%{label}'s library" % family,
+        )
+        family_verdicts.append(verdict)
+
+    #: the families' verdicts, the one cheap merge (`arm_gate.txt`), in the families' order
+    ctx.actions.run_shell(
+        inputs = family_verdicts,
         outputs = [arm_verdict],
-        mnemonic = "FslaArmGate",
-        progress_message = "The arm table and its coverage sweep on %{label}'s library",
+        arguments = [arm_verdict.path] + [v.path for v in family_verdicts],
+        command = 'out="$1"; shift; cat "$@" > "$out"',
+        mnemonic = "FslaArmGateMerge",
+        progress_message = "The arm gate's verdicts on %{label}'s library",
     )
 
     verdicts = sass_verdicts + [ptx_verdict, clock_verdict, arm_verdict]

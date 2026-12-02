@@ -10,7 +10,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "95b1b5a882b04edb", "target": "docs/guides/build-graph.md#census"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "e9b52704891e28d0", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3db6238cce2f6f69", "target": "docs/guides/build-graph.md#front-door"}
-{"pinned_at": "d1e803ee7a96", "reviewed": true, "sha256": "41d7596619857032", "target": "docs/guides/build-graph.md#gates"}
+{"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}
 {"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "49d115c4ffd1a540", "target": "docs/guides/building.md#compile-ledger"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/census.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "2cdab0d33b32afc1", "target": "docs/guides/census.md#arm-switch"}
