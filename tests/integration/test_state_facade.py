@@ -35,7 +35,12 @@ def _producer(seed=0, widths=_WIDTHS):
     layer = build_layer(hidden_size=_HIDDEN, num_heads=_H, widths=widths, d_v=_DV,
                         routing=alternating_routing(len(widths))).cuda().eval()
     #: the shipped producer (the fused kernel): the torch composition's solve is not a kernel every line builds
-    return lambda x: layer._produce(x)[0]
+    #: under no_grad: a gradient to carry takes the composition (produce.py `_fused`)
+    def produce(x):
+        with torch.no_grad():
+            return layer._produce(x)[0]
+
+    return produce
 
 
 def _inputs(seed=0, T=_T, B=2):
