@@ -26,6 +26,7 @@
 #include "src/common/plan/plan_api.cuh"
 #include "src/decode/decode_api.cuh"
 #include "src/produce/produce_api.cuh"
+#include "src/produce/produce_stamps.cuh"
 
 using fsla::check_arch_table;
 using fsla::Tensor;
@@ -65,7 +66,14 @@ bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double
                   fsla::stamp_rows::bound().capacity, ", 2]");
   return fsla::stamp_rows::write_record(
       reinterpret_cast<const warpline::Entry*>(rows.const_data_ptr()), launch, name, plain,
-      recorded, [](warpline::host::Record&, const std::string&) {});
+      recorded,
+      [](warpline::host::Record& rec, const std::string& kernel) {
+        if (kernel == "produce_kernel") fsla::produce::sites::declare(rec);
+      },
+      [](const std::string& kernel, int64_t warp) {
+        return kernel == "produce_kernel" ? fsla::produce::sites::role_of(warp)
+                                          : std::string("warp");
+      });
 }
 #endif
 

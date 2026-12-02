@@ -126,9 +126,7 @@
   "produce_kernel": {
    "oracle": "tests/oracle/test_produce_vs_composition.py",
    "budget": "tools/budgets/produce.json",
-   "phases": {
-    "owed": "the library kernel books no phase ledger: its phases (each warp's window and steps, solve and epilogue) are owed as stamps of its stamped variant, read by its perf-cell row's stamped run; the library's NoTrace keeps none"
-   },
+   "phases": "tests/unit/test_produce_stamps.py::test_the_stamped_kernel_stamps_each_phase_behind_the_switch",
    "sanitizer": {
     "owed": "no sanitizer row launches it: memcheck, racecheck and synccheck of the producer's launch owed to an H100"
    },

@@ -16,6 +16,14 @@ readers want (the rows tile-major, the scales head-major, the values token-major
 With a gradient on it also writes the lo plane ([lo plane](../precision/lo-plane.md)). The torch composition behind the
 same call (`fsla.ops.produce.produce_prefill`, `produce_decode`) is the fp64 reference.
 
+## Owed
+
+- THE SOLVE'S REAL PASS COUNT. The producer's floor (`measure/floors/produce_work.py`) prices the solve's issue from a stated pass count,
+  the cap `kCap` of `solve.cuh` (16 passes an entmax job), not from the passes its data takes. Compute the count the launch
+  takes (the jump's passes a row, from the logits' distribution, or read from a stamped run's solve phase) and state it in the
+  work function in place of the cap; until then its issue stream is the most the solve can take, and the other width classes and
+  entmax 2 are priced from the 256-wide class's entmax 1.5 SASS.
+
 ## Why
 
 Blake (2026-11-27): one fused forward for inference and training; (2026-11-13) the order of a plane's bytes follows its

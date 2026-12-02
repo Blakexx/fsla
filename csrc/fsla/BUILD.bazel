@@ -143,8 +143,10 @@ _PRODUCE_KERNEL = "^void fsla::produce::detail::produce_kernel<"
 _PRODUCE_ITEM = "a CTA's item, once: its tile, sequence and write head by two divisions of its index (docs/specs/kernels/producer.md)"
 _PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes (docs/specs/kernels/producer.md)"
 #: THE STAMPED VARIANT's count of the same finding in the LO kernel: warpline's cursor stamps in the kernel change the compiler's code, and
-#: three more of the tile address's products are expanded (measured: 36, against 33 shipped)
-_PRODUCE_WIDE_STAMPED = _PRODUCE_WIDE + "; the stamped variant's cursor stamps change the compiler's code: three more of the same products (docs/specs/measurement/stamps.md)"
+#: more of the tile address's products are expanded (measured: 48, against 33 shipped), and the kernel spills one 24-byte frame
+#: (the shipped kernel holds none): the phase stamps' cursor and sites add live state to a kernel at the register budget
+_PRODUCE_WIDE_STAMPED = _PRODUCE_WIDE + "; the stamped variant's phase stamps change the compiler's code: more of the same products (docs/specs/measurement/stamps.md)"
+_PRODUCE_SPILL_STAMPED = "the stamped variant's phase stamps (the cursor and the sites' ids live across the roles) push the LO kernel over its register budget: one 24-byte frame, a spill of one value (docs/specs/measurement/stamps.md)"
 _PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line words, one round trip a tied head a job, and the tickets read the counts once a launch (docs/specs/kernels/producer.md)"
 _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/specs/kernels/producer.md)"
 
@@ -170,7 +172,9 @@ cuda_unit(
         declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "expansion_wide_integer", 33, _PRODUCE_WIDE, arch = "sm_90a"),
     ],
     stamped_declarations = _UNITS_DECLARATIONS + [
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "expansion_wide_integer", 36, _PRODUCE_WIDE_STAMPED, arch = "sm_90a"),
+        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "expansion_wide_integer", 48, _PRODUCE_WIDE_STAMPED, arch = "sm_90a"),
+        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "stack_memory", 24, _PRODUCE_SPILL_STAMPED, arch = "sm_90a"),
+        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "register_spill", 1, _PRODUCE_SPILL_STAMPED, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,
     deps = _DEPS,
