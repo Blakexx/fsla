@@ -117,6 +117,10 @@ ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None)
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None),
+        #: the producer's ring cells: hidden 256 and 128, flat and sharp routing
+        "produce_g16": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4-g16", "standard"),
+        "produce_dv32": ("produce", "layer-alt-entmax1.5-256x256-T65536-dv32-h4", "standard"),
+        "produce_dv32_g16": ("produce", "layer-alt-entmax1.5-256x256-T65536-dv32-h4-g16", "standard"),
         "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard"),
         "prefill": ("prefill", "carry-alt-k4-256x256-T65536", "standard"),
         #: the 8-against-16-warps comparison's rows (each also names `variants`: tests/unit/test_perf_run_variants.py)

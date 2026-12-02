@@ -418,8 +418,10 @@ def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int,
 def _built(arm: str, cell: str, stamped: bool, variant: str | None = None):
     """The arm on the cell as the provider builds it (`measure.provider.timed`); `variant` names the build variant the binary
     must be
-    (its switch's `params` key, true), which the provider refuses any other binary for."""
-    sys.path.insert(0, str(ROOT))
+    (its switch's `params` key, true), which the provider refuses any other binary for. The tree goes after the import path the
+    task was given: it holds the shipped build, which a stamped or variant task's binary placed first stays ahead of."""
+    if str(ROOT) not in sys.path:
+        sys.path.append(str(ROOT))
     from fsla_devtools.cells import build, central
 
     from measure.provider import timed
