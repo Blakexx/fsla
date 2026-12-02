@@ -98,9 +98,15 @@ fsla_extension(
         "//csrc/fsla:intra_arm_set",
         "//csrc/fsla:produce_arm_set",
         "//csrc/fsla:registration",
-        "//csrc/fsla:runtime",
-        "//csrc/fsla:stamp_unit",
-        "//csrc/fsla:units",
+        "//csrc/fsla/src/carry:units",
+        "//csrc/fsla/src/carry_plan:units",
+        "//csrc/fsla/src/common:runtime",
+        "//csrc/fsla/src/common:stamp_unit",
+        "//csrc/fsla/src/common:units",
+        "//csrc/fsla/src/common/plan:runtime",
+        "//csrc/fsla/src/decode:units",
+        "//csrc/fsla/src/intra:units",
+        "//csrc/fsla/src/produce:units",
     ],
 )
 
@@ -393,7 +399,7 @@ tree_test(
     data = [
         "//tools/lint:tracked",
         ":tree_python",
-        "//csrc/fsla:tracked",
+        "//csrc/fsla:tracked_tree",
     ],
 )
 
@@ -404,7 +410,7 @@ tree_test(
     cmd = ["python3", "tools/lint/wgmma_width.py"],
     data = [
         "//tools/lint:tracked",
-        "//csrc/fsla:tracked",
+        "//csrc/fsla:tracked_tree",
     ],
 )
 

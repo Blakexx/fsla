@@ -22,10 +22,10 @@ BITS = 60
 
 
 def digest(src: Path = SRC) -> str:
-    """The digest of every file under `src` but its markdown, paths and contents: a renamed file moves it."""
+    """The digest of every file under `src` but its markdown and BUILD files, paths and contents: a renamed file moves it."""
     h = hashlib.sha256()
     for path in sorted(src.rglob("*")):
-        if path.is_file() and path.suffix != ".md":
+        if path.is_file() and path.suffix != ".md" and path.name != "BUILD.bazel":
             h.update(str(path.relative_to(src)).encode())
             h.update(path.read_bytes())
     return h.hexdigest()

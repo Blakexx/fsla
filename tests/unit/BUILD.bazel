@@ -135,7 +135,7 @@ cpu_test(
     data = [
         "//:pyproject.toml",
         "//csrc/fsla:plan_tool",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry_plan:sources",
         "//measure/floors:carry_plan_work.py",
         "//measure/floors:carry_work.py",
         "//tests:conftest.py",
@@ -154,7 +154,8 @@ cpu_test(
     name = "test_carry_protocol",
     data = [
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry:sources",
+        "//csrc/fsla/src/common/plan:sources",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
     ],
@@ -165,7 +166,7 @@ cpu_test(
     data = [
         "//:pyproject.toml",
         "//csrc/fsla:plan_tool",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/carry:sources",
         "//measure/floors:carry_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
@@ -575,7 +576,7 @@ cpu_test(
     name = "test_intra_stamps",
     data = [
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/intra:sources",
         "//measure/floors:intra_work.py",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
@@ -981,7 +982,7 @@ cpu_test(
         "@warpline//:shared",
         "@warpline//:warpline/_pricing.so",
         "//:pyproject.toml",
-        "//csrc/fsla:sources",
+        "//csrc/fsla/src/common/atoms:sources",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
         "//tools:checked.py",
