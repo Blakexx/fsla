@@ -12,13 +12,16 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary
   has is one, or the switch did not reach it.
 
-    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --so LIB --stamped True|False --out VERDICT
+    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --unit OBJECT --out READS      # one unit's reads, its own action
+    clock_gate.py --merge READS... --stamped True|False --out VERDICT                      # the verdict over every unit's, the cheap merge
+    clock_gate.py --cuobjdump C --nvdisasm N --cuxxfilt F --so LIB --stamped True|False --out VERDICT   # a linked library, whole
 
 Docs: docs/specs/measurement/stamps.md.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import sys
@@ -93,20 +96,32 @@ def _demangle(cuxxfilt: str, mangled: list[str]) -> dict[str, str]:
     return dict(zip(mangled, out))
 
 
-def main() -> int:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--cuobjdump", required=True)
-    ap.add_argument("--nvdisasm", required=True, help="the disassembler cuobjdump runs, put first on its search path")
-    ap.add_argument("--cuxxfilt", required=True)
-    ap.add_argument("--so", required=True, type=Path)
-    ap.add_argument("--stamped", required=True, choices=("True", "False"))
-    ap.add_argument("--out", required=True, type=Path)
-    a = ap.parse_args()
-    proc = toolchains.sass(a.cuobjdump, a.nvdisasm, a.so, stream=True)
+def unit_reads(a) -> int:
+    """`--unit`: one object's functions and the clock registers each reads, as JSON for the merge."""
+    proc = toolchains.sass(a.cuobjdump, a.nvdisasm, a.unit, stream=True)
     found = reads(proc.stdout)
-    if proc.wait() != 0 or not found:
-        raise SystemExit(f"clock gate: cuobjdump -sass read no function of {a.so}")
-    names = _demangle(a.cuxxfilt, sorted({m for _, m in found}))
+    if proc.wait() != 0:
+        raise SystemExit(f"clock gate: cuobjdump -sass failed on {a.unit}")
+    names = _demangle(a.cuxxfilt, sorted({m for _, m in found})) if found else {}
+    rows = [[arch, mangled, names[mangled], sorted(regs)] for (arch, mangled), regs in sorted(found.items())]
+    a.out.write_text(json.dumps(rows) + "\n")
+    return 0
+
+
+def merged_verdict(a) -> int:
+    """`--merge`: the gate's verdict over every unit's reads (a function of the library is in one unit)."""
+    found: dict[tuple[str, str], set[str]] = {}
+    names: dict[str, str] = {}
+    for path in a.merge:
+        for arch, mangled, demangled, regs in json.loads(path.read_text()):
+            found.setdefault((arch, mangled), set()).update(regs)
+            names[mangled] = demangled
+    if not found:
+        raise SystemExit("clock gate: no unit carries a function")
+    return finish(found, names, a)
+
+
+def finish(found, names, a) -> int:
     refusals = verdict(found, names, a.stamped == "True")
     if refusals:
         print("RED  the clock gate (docs/specs/measurement/stamps.md):", *refusals, sep="\n  ", file=sys.stderr)
@@ -115,6 +130,28 @@ def main() -> int:
     a.out.write_text(f"OK  the clock gate, {'the stamped variant' if a.stamped == 'True' else 'the shipped build'}: "
                      f"{len(found)} functions, {len(readers)} read a clock\n" + "".join(f"  {n}\n" for n in readers))
     return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--cuobjdump")
+    ap.add_argument("--nvdisasm", help="the disassembler cuobjdump runs, put first on its search path")
+    ap.add_argument("--cuxxfilt")
+    ap.add_argument("--so", type=Path)
+    ap.add_argument("--unit", type=Path, help="one unit's object: write its reads (JSON) to --out")
+    ap.add_argument("--merge", nargs="+", type=Path, help="the units' reads: write the verdict to --out")
+    ap.add_argument("--stamped", choices=("True", "False"))
+    ap.add_argument("--out", required=True, type=Path)
+    a = ap.parse_args()
+    if a.unit:
+        return unit_reads(a)
+    if a.merge:
+        return merged_verdict(a)
+    proc = toolchains.sass(a.cuobjdump, a.nvdisasm, a.so, stream=True)
+    found = reads(proc.stdout)
+    if proc.wait() != 0 or not found:
+        raise SystemExit(f"clock gate: cuobjdump -sass read no function of {a.so}")
+    return finish(found, _demangle(a.cuxxfilt, sorted({m for _, m in found})), a)
 
 
 if __name__ == "__main__":
