@@ -1,7 +1,7 @@
 # `measure/` — fsla's reading of the central cells, and the timing entries and diff sides over them
 
-The methodology, the instruments and the record are `docs/measurement.md`; the lock rule
-is `docs/testing.md`. This file is the map.
+The methodology, the instruments and the record are `docs/guides/measurement.md`; the lock rule
+is `docs/guides/testing.md`. This file is the map.
 
 **THE CELLS ARE FSLA-DEVTOOLS' (`fsla_devtools.cells`), and there is one registry for every package.** A cell is an
 input -- a carry cell's routing amplitudes, gain, values and the state it enters with; a layer cell's hidden states and
@@ -26,10 +26,10 @@ tree's bundle (`bundle`: the Python below, the library, the arm tables laid out 
 bundle. `clock` is the clock reader (`provider.py`'s `read_clock`). Each `device_session` is a session over entries,
 measured and stored by `bazel build`, a device action (`bazel build //measure:session_entmax`: the entmax solve on the pinned layer cell),
 and `memory` is every entry's memory pass. fsla-bench consumes these entries and sides of two commits as bundles
-(docs/measurement.md#bundles). `oracle_tier` is an instrument on the device (`oracle_tier.py`: the oracle battery's
+(docs/guides/measurement.md#bundles). `oracle_tier` is an instrument on the device (`oracle_tier.py`: the oracle battery's
 counts, failed cases and margins), and each `results_store` records a build output or an instrument:
 `store_static_manifest` the library's static manifests (`//:static_manifest`), `store_oracle_tier` the oracle tier, a
-device action, each stored by `bazel build` through the store step (docs/measurement.md#instruments).
+device action, each stored by `bazel build` through the store step (docs/guides/measurement.md#instruments).
 
 **THE RECORDS.** A rule about the machine (`docs/rules/measurement/machine-claims.md`) cites a warpline fact or a stored record, a sample's output by its
 path in the data repository; the experiments whose records lie under `records/fsla/measure/lab/` are deleted,
@@ -48,7 +48,7 @@ fact of the cell or the binary, never by its name; each entry runs in its bundle
 
 **A timing session** interleaves timing entries of fsla checkouts, and of other libraries, call by call under one
 stopwatch, a device action whose worker holds the card, at the card's own clocks, which it records
-(`fsla_devtools.timing.session`, `docs/measurement.md`), and stores the raw
+(`fsla_devtools.timing.session`, `docs/guides/measurement.md`), and stores the raw
 ordered samples; whether a stored difference is a regression is `bazel run //:results -- verdict`.
 
 ```bash

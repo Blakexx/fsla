@@ -1,4 +1,4 @@
-# THE GRAPH ON A FRESH RUNNER: what a machine supplies before `bazel` can run, as docs/setup.md's loop has it --
+# THE GRAPH ON A FRESH RUNNER: what a machine supplies before `bazel` can run, as docs/guides/setup.md's loop has it --
 # room for the graph's environment and the pinned bazelisk on PATH (the stub, bazel/bazel, fetches the pinned
 # fsla-devtools itself). Both workflows start here.
 name: the graph on a fresh runner

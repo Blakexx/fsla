@@ -1,5 +1,5 @@
 """THE EXTENSION'S UNITS: every hand-written unit under src/, each arm family's units for each built architecture
-(`bazel/arms.bzl`), the registration unit, the generated headers and the device stamp (docs/build-graph.md#compile)."""
+(`bazel/arms.bzl`), the registration unit, the generated headers and the device stamp (docs/guides/build-graph.md#compile)."""
 
 load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
@@ -60,7 +60,7 @@ include_root(
     ],
 )
 
-#: each arm family's selection header and Python table (docs/build-graph.md#arms)
+#: each arm family's selection header and Python table (docs/guides/build-graph.md#arms)
 fsla_headers(
     name = "generated",
     arm_families = [":%s_%s" % (family, part) for family in ARM_FAMILIES for part in ("selection", "table")],
@@ -272,7 +272,7 @@ cc_library(
     deps = _DEPS + ["//bazel:cuda_headers"],
 )
 
-#: EVERY HEADER COMPILES ALONE (tools/header_selfcheck.py, docs/testing.md#headers): one unit per header, containing the header
+#: EVERY HEADER COMPILES ALONE (tools/header_selfcheck.py, docs/guides/testing.md#headers): one unit per header, containing the header
 #: twice and nothing else, compiled by the graph's CUDA rule with the library's own flags and include roots, so a unit is cached
 #: by the headers it read and an edit recompiles only the units that read it. The units are named by the header they hold.
 _SELFCHECK_HEADERS = glob(["src/**/*.cuh"])
@@ -325,7 +325,7 @@ filegroup(
 #: this package's part of the tree the checks read
 tree_part()
 
-#: THIS PACKAGE'S LINTS (docs/build-graph.md#checks): its sources' format and standards rules, its template kernels
+#: THIS PACKAGE'S LINTS (docs/guides/build-graph.md#checks): its sources' format and standards rules, its template kernels
 #: against the build's instantiations, and each unit's own compile linted for each built architecture
 
 tree_test(

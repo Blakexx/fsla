@@ -1,0 +1,21 @@
+{"python": "3.11"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "571cae575e1b3a3b", "target": "bazel/arms.py::check_built_arm_table"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/gates.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "b6c72322593594c1", "target": "csrc/fsla/src/common/arch_runtime.cu::check_arch_table"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arm_switch.cuh"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/build_stamp.cu"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/third_party"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "5dcee5ad063a44b4", "target": "docs/guides/build-graph.md#arms"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "256f87450cca57a4", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "8a9e8bdc345e366c", "target": "docs/guides/building.md#wheels"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f3a2f65d3dfb2fd7", "target": "docs/guides/census.md#the-closed-world-rules"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/uniform-switch.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/families.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/hardware-facts.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla_cu13/_build_config.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_build_stamp.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_sass_bodies.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/build_record.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/csrc_stamp.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/toolchains.py"}

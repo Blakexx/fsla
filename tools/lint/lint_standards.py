@@ -76,7 +76,7 @@ CSRC_FSLA = ROOT / "csrc" / "fsla"
 TORCH_RULE = ROOT / "tools" / "lint" / "rules" / "torch_include_in_arm_tu.yml"
 TESTS_ROOT = ROOT / "tests"
 
-#: docs/testing.md: "there is no fourth tier". A test answers one of exactly three
+#: docs/guides/testing.md: "there is no fourth tier". A test answers one of exactly three
 #: questions (oracle/integration/unit), so it lives in exactly one of these three
 #: directories -- never a fourth bucket, campaign-named or otherwise (`tests/k31/`
 #: was exactly that, folded into the tier each of its tests actually answered).
@@ -301,7 +301,7 @@ def check_barrier_free_regions() -> list[str]:
                     findings.append(f"the barrier-free law: {rel}:{idx}: `@barrier-free-end` closes no region")
                 opened = None
             elif opened is not None and not COMMENT_LINE_RE.match(line) and SYNC_RE.search(line):
-                findings.append(f"the barrier-free law (docs/internals/tools/lint.md): {rel}:{idx}: a CTA barrier in "
+                findings.append(f"the barrier-free law (docs/guides/tools/lint.md): {rel}:{idx}: a CTA barrier in "
                                 f"the region declared at line {opened} -- {line.strip()!r}")
         if opened is not None:
             findings.append(f"the barrier-free law: {rel}:{opened}: the region opened here never closes")
@@ -412,7 +412,7 @@ def check_no_long_comment_blocks() -> list[str]:
 
 
 def check_tests_tier_directories() -> list[str]:
-    """docs/testing.md "there is no fourth tier": no directory directly under
+    """docs/guides/testing.md "there is no fourth tier": no directory directly under
     `tests/` other than `unit/`, `integration/` or `oracle/` (a campaign name --
     `tests/k31/` was one -- is exactly the shape of the violation this catches).
     Hidden directories (e.g. `__pycache__`, `.pytest_cache`) are not test tiers
@@ -427,7 +427,7 @@ def check_tests_tier_directories() -> list[str]:
             continue
         if child.name not in TESTS_ALLOWED_TIERS:
             findings.append(
-                f"docs/testing.md 'there is no fourth tier': tests/{child.name}/ is a "
+                f"docs/guides/testing.md 'there is no fourth tier': tests/{child.name}/ is a "
                 f"directory under tests/ that is none of {sorted(TESTS_ALLOWED_TIERS)} -- "
                 f"fold its tests into the tier each one answers, by question, not by "
                 f"campaign name."
@@ -446,6 +446,22 @@ _DOCS_STUB = re.compile(r"//:\s*HAZARD\s+([A-Za-z0-9_-]+)\s+--\s+(docs/[A-Za-z0-
 
 def _docs_sources() -> list[Path]:
     return sorted(p for p in _DOCS_SRC.rglob("*") if p.suffix in _DOCS_SOURCE_SUFFIXES and "third_party" not in p.parts)
+
+
+#: THE DOCS' LAYOUT (docs/rules/documentation/layout.md): docs/ holds README.md, guides/, rules/ and specs/, each page with
+#: its docrefs lock beside it, and nothing else
+_DOCS_HOMES = ("docs/guides/", "docs/rules/", "docs/specs/")
+
+
+def check_docs_layout() -> list[str]:
+    """Every tracked file under docs/ is docs/README.md, one of the three kinds' folders' files, or a lock beside one."""
+    findings = []
+    for path in _tracked_files():
+        rel = path.relative_to(ROOT).as_posix()
+        if not rel.startswith("docs/") or rel.startswith(_DOCS_HOMES) or rel in ("docs/README.md", "docs/README.md.refs"):
+            continue
+        findings.append(f"docs layout (docs/rules/documentation/layout.md): {rel} is in no kind's folder (guides/, rules/, specs/)")
+    return findings
 
 
 def check_docs_cited() -> list[str]:
@@ -817,7 +833,7 @@ def check_vendored_pin() -> list[str]:
 _PORTABILITY_LINT_SELF = Path(__file__).resolve()
 HOME_PATH_RE = re.compile("/" + "home/" + r"[\w.\-]+(?:/[\w.\-]+)*")
 OUT_OF_REPO_JOURNAL_RE = re.compile("fsla" + "-scratch")
-#: `/path/to/...` is this repo's OWN documented placeholder convention (docs/setup.md)
+#: `/path/to/...` is this repo's OWN documented placeholder convention (docs/guides/setup.md)
 #: for "substitute your own location" -- it names nothing ad hoc, so that prefix
 #: exempts what follows; a real absolute path under a home directory is already
 #: caught by HOME_PATH_RE above.
@@ -970,6 +986,7 @@ def main() -> int:
     gating_findings += check_barrier_free_regions()
     gating_findings += check_tests_tier_directories()
     gating_findings += check_docs_cited()
+    gating_findings += check_docs_layout()
     gating_findings += check_no_bare_flock_on_gpu_lock()
     gating_findings += check_facts_reader_confined()
     gating_findings += check_vendored_pin()

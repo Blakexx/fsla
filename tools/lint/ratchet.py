@@ -35,7 +35,7 @@ rewritten beyond a one-for-one swap keeps its entry, which then reads NEW and fi
 (and re-derives from git, so a hand-written follow is refused); `--shrink` drops a follow whose `to_sha256` is not held.
 
 A lint that cannot run (a missing tool, a crash) fails the gate; it never reads as zero findings.
-Docs: docs/internals/tools/lint.md#ratchets.
+Docs: docs/guides/tools/lint.md#ratchets.
 """
 from __future__ import annotations
 

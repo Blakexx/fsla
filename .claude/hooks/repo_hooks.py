@@ -7,7 +7,7 @@ checkout>"}]}` -- and runs each matching hook with the call on stdin, in the che
 A hook's refusal is returned at once; hooks' added context is joined. Only checkouts under a root listed in
 `~/.claude/repo_hooks_roots.json` (or `--roots FILE`) run code: a cloned stranger's manifest is never executed.
 This file is the repo's copy: `bazel run //:init` installs it as the user's `~/.claude/hooks/repo_hooks.py`
-(docs/internals/tools/dev.md#action-hooks)."""
+(docs/guides/tools/dev.md#action-hooks)."""
 import json
 import os
 import re

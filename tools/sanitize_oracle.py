@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """The compute-sanitizer NAMED gate on the entmax oracle cell (the decode step's row returns with its integration test).
 
-`docs/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
+`docs/guides/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
 over a named subset, never a PR gate -- the tools cost one to two orders of
 magnitude -- `--error-exitcode=1`, a committed skip-list whose entries carry a
 reason) and its one measurement so far: memcheck/initcheck/synccheck/racecheck all
@@ -98,12 +98,12 @@ _FAMILY_TESTS = {name: row.test for name, row in _FAMILIES.items()}
 #: THE TOOLS (docs/rules/testing/sanitizer.md): memcheck, synccheck and initcheck by default.
 _TOOLS = ("memcheck", "racecheck", "synccheck", "initcheck")
 #: RACECHECK IS DEFERRED (Blake, 2026-10-01): out of the default run for every kernel, runnable only by an explicit
-#: `--tool racecheck`, until it is taken up again (docs/testing.md#the-sanitizer-lane).
+#: `--tool racecheck`, until it is taken up again (docs/guides/testing.md#the-sanitizer-lane).
 _DEFAULT_TOOLS = ("memcheck", "synccheck", "initcheck")
 
 #: entries here are (family, tool) pairs with a recorded reason, mirroring
-#: `docs/testing.md`'s "committed suppressions file, and an explicit skip-list
-#: whose entries carry their reason" -- empty by design (docs/testing.md: "An
+#: `docs/guides/testing.md`'s "committed suppressions file, and an explicit skip-list
+#: whose entries carry their reason" -- empty by design (docs/guides/testing.md: "An
 #: empty skip-list is the standard the successor lane inherits").
 SKIP: dict[tuple[str, str], str] = {}
 

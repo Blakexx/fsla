@@ -1,4 +1,4 @@
-"""THE VENDORED LIBRARIES AS THE GRAPH'S INPUTS (their pins: each tree's PIN.json; docs/build.md)."""
+"""THE VENDORED LIBRARIES AS THE GRAPH'S INPUTS (their pins: each tree's PIN.json; docs/guides/building.md)."""
 
 load("//bazel:defs.bzl", "include_root", "tree_part")
 

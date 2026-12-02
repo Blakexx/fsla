@@ -20,7 +20,7 @@ THIRD-PARTY
 Portions of this package were extracted from a fork of flash-linear-attention
 (https://github.com/fla-org/flash-linear-attention), which is distributed under
 the MIT License. Its copyright and permission notice, as they stood at the
-extraction (docs/provenance.md):
+extraction (docs/guides/provenance.md):
 
     MIT License
 

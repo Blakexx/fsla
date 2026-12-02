@@ -1,6 +1,6 @@
 """THE CENSUS TAKES THE BUILD'S PARAMETERS AND NOTHING ELSE.
 
-`tools/ratify.py` reads the static manifests of the graph's library (docs/internals/tools/ratify.md#graph) and runs one mode,
+`tools/ratify.py` reads the static manifests of the graph's library (docs/guides/tools/ratify.md#graph) and runs one mode,
 the census; its scope is the census record's, so it has no flag that names an architecture, a shard or an arm, and it holds no
 launch bound of its own to report.
 """

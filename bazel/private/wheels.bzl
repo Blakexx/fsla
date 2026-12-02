@@ -28,6 +28,6 @@ fsla_wheels = rule(
     attrs = VENV_ATTRS | {
         "library": attr.label(mandatory = True, doc = "the extension (`fsla_extension`), its library and record"),
     },
-    doc = "`bazel run` the two wheels of the graph's library into the checkout's dist/ (docs/build.md#wheels): a " +
+    doc = "`bazel run` the two wheels of the graph's library into the checkout's dist/ (docs/guides/building.md#wheels): a " +
           "clean commit, the record a shippable build's.",
 )

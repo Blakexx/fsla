@@ -3,7 +3,7 @@ CUDA toolkit pin (`pins/cuda_toolkit_pin.json`, `@fsla_devtools//pins:cuda_toolk
 are each tool's whole `--version` output, `cuda_major` the CUDA release torch must be built for and `torch_index` the
 index that serves it. The build takes no toolchain parameter: rule 1 holds the graph's tools to the pin byte for byte
 (whitespace-normalized), and the toolchain's name (`cu<major>`, the binary plugin's `fsla_<name>`) is the pin's.
-Docs: docs/internals/tools/toolchains.md.
+Docs: docs/guides/tools/toolchains.md.
 """
 from __future__ import annotations
 
@@ -102,7 +102,7 @@ def rule1(toolchain: Toolchain, ptxas: str, torch_cuda: str | None, readers: dic
         raise ToolchainError(f"CLOSED-WORLD RULE 1: this assembler is not toolchain {toolchain.name}'s.\n  pin : "
                              f"{toolchain.ptxas}\n  here: {here}\n"
                              "The graph's toolkit is fsla-devtools' pin (@cuda_tools); bring up a toolchain by moving "
-                             "the pin (docs/bringup.md).")
+                             "the pin (docs/guides/bringup.md).")
     check_readers(toolchain, readers)
     torch_pairing(toolchain, torch_cuda)
     return here

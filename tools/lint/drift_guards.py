@@ -106,7 +106,7 @@ def rule_arm_axes(files=None) -> list[str]:
 
     THE KEY GOVERNS THE FAMILY THAT DECLARES IT: each family's kernels (`<family>*_kernel`) are read against that
     family's `<FAMILY>_KEY`, in every family an `arms.bzl` declares. The producer's solves key on their own axes,
-    and whether those fold into a family's key is an open question in `docs/open-work.md`, not a finding here.
+    and whether those fold into a family's key is not a finding here.
     """
     findings = []
     for family, declared in arm_keys().items():
@@ -270,7 +270,7 @@ def rule_second_arm_table(files=None) -> list[str]:
             m = decl.match(line)
             if m and not line.rstrip().endswith(("()", "[]", "{}")):
                 #: the first sentence is the ratchet's key for the baseline's entries: a change to it is a re-key
-                #: (docs/internals/tools/lint.md#ratchets), never an edit of the baseline's entries
+                #: (docs/guides/tools/lint.md#ratchets), never an edit of the baseline's entries
                 findings.append(f"{rel}:{i + 1}: '{m.group(1)}' is a literal arm table outside an `arms.bzl`. "
                                 f"The arm list is declared once, in an `arms.bzl`, and the graph generates every "
                                 f"table a Python reader sees")

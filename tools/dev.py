@@ -14,7 +14,7 @@ run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its a
     bazel run //:dev_env                         # this checkout's venv over the graph's environment, its hooks' venv
     bazel run //:worktree -- <name> <sha>        # a worktree under the machine's cap, its venv and gate, its extension
 
-The settings live in the dev config directory (`tools/dev_config.py`). Docs: docs/internals/tools/dev.md.
+The settings live in the dev config directory (`tools/dev_config.py`). Docs: docs/guides/tools/dev.md.
 """
 from __future__ import annotations
 
@@ -37,10 +37,10 @@ from toolchains import BUILT  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DEVELOPER'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
 #: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`) and found by
-#: its pin, never recorded as a machine key -- see docs/setup.md#the-tools
+#: its pin, never recorded as a machine key -- see docs/guides/setup.md#the-tools
 DEV_TOOLS = ("nsight_systems",)
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
-#: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/setup.md#the-tools
+#: (fsla-devtools' `pins/cuda_toolkit_pin.json`), which `check` holds the graph's nvcc to -- see docs/guides/setup.md#the-tools
 TOOLKIT = "cuda_toolkit"
 
 
@@ -306,13 +306,13 @@ def cmd_check(a) -> int:
     for ok, what, fix in agent.checks():
         row(ok, what, fix)
     #: the build's limit (fsla-devtools' `build_limit`, `host.build_limit`): under "machine" systemd, the user manager, the
-    #: delegated controllers, the slice and every live server inside it (docs/setup.md#the-build-limit)
+    #: delegated controllers, the slice and every live server inside it (docs/guides/setup.md#the-build-limit)
     from fsla_devtools.graph import build_limit
 
     for ok, what, fix in build_limit.checks():
         row(ok, what, fix)
     #: the machine's devices (fsla-devtools' `devices`, `host.devices`): the config's are the driver's, or the line to set
-    #: (docs/setup.md#the-devices)
+    #: (docs/guides/setup.md#the-devices)
     from fsla_devtools.graph import devices
 
     for ok, what, fix in devices.checks():

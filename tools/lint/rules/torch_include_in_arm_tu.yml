@@ -2,7 +2,7 @@ id: torch-include-in-arm-tu
 language: cpp
 severity: error
 message: >-
-  docs/build.md#compile-ledger: a torch header in a per-arm
+  docs/guides/building.md#compile-ledger: a torch header in a per-arm
   instantiation TU repays the ~34s / 2.86 GB `torch/extension.h` parse once
   per arm (measured ~12 minutes of redundant parsing across the arm set) --
   an arm family's translation units take no torch include. This is the belt half; lint_standards.py's textual check on

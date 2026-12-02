@@ -1,5 +1,5 @@
 """THE GRAPH'S CUDA COMPILE: nvcc from the pinned toolkit (`@cuda_tools`), its command line written here, run by the graph's own
-action, which drops the headers a unit did not read from its cache key and keeps ptxas's report (docs/build-graph.md#compile)."""
+action, which drops the headers a unit did not read from its cache key and keeps ptxas's report (docs/guides/build-graph.md#compile)."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@bazel_skylib//lib:paths.bzl", "paths")
@@ -21,7 +21,7 @@ CudaUnitInfo = provider(
     },
 )
 
-#: THE COMPILE'S DECLARED SIZE (docs/build.md#compile-ledger), which the server's scheduler reads (`resource_set`): a cicc's measured
+#: THE COMPILE'S DECLARED SIZE (docs/guides/building.md#compile-ledger), which the server's scheduler reads (`resource_set`): a cicc's measured
 #: peak by what its unit parses -- torch's extension header (2.86-2.92 GB) or no torch header (0.19-0.33 GB), rounded up -- one cicc, and one CPU,
 #: a `-gencode` target (`--threads` the architecture count), and the compile's driver beside them
 CICC_PEAK_MB = {"torch": 3000, "torch_free": 400}
@@ -71,7 +71,7 @@ _RESOURCE_SETS = {
 }
 
 #: THE SAME SIZE TO A REMOTE EXECUTOR: an exec group a size (`_RESOURCE_SETS`'s keys), whose exec properties every unit
-#: carries (`cuda_unit`) -- `EstimatedCPU` and `EstimatedMemory` (docs/build-graph.md#remote), from
+#: carries (`cuda_unit`) -- `EstimatedCPU` and `EstimatedMemory` (docs/guides/build-graph.md#remote), from
 #: `compile_size` as the local scheduler's are -- and a compile runs in its own size's group, so one declaration sizes it
 #: on a desk and on an executor
 def _group(parses_torch, archs):
@@ -220,7 +220,7 @@ def _cuda_unit_impl(ctx):
         command += ["-D" + define for define in context.defines.to_list()]
         command += [_check_opt(opt) for opt in ctx.attr.copts]
 
-        #: the object a function of the unit's inputs alone, never of where it compiles (docs/build-graph.md#compile)
+        #: the object a function of the unit's inputs alone, never of where it compiles (docs/guides/build-graph.md#compile)
         command += ["-Xcudafe", "--orig_src_path_name=" + src.path, "-frandom-seed=" + obj.path, "--objdir-as-tempdir"]
         command += ["-c", src.path, "-o", obj.path]
         args = ctx.actions.args()
@@ -270,7 +270,7 @@ def _cuda_unit_impl(ctx):
         actions = ctx.actions,
         feature_configuration = cc_features,
         cc_toolchain = cc_toolchain,
-        #: nvcc's objects are position-independent: the unit's objects in both forms (docs/build-graph.md#compile)
+        #: nvcc's objects are position-independent: the unit's objects in both forms (docs/guides/build-graph.md#compile)
         compilation_outputs = cc_common.create_compilation_outputs(objects = depset(objects), pic_objects = depset(objects)),
         alwayslink = True,
         linking_contexts = [merged.linking_context],

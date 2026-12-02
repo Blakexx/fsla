@@ -475,7 +475,7 @@ def production_routing_levels(
                 raise NotImplementedError(
                     f"the solve's backward adds two cotangents a level, and level(s) {several} are tied by several "
                     "read heads, whose gradients are each one more: the gradient of such a level is not built "
-                    "(docs/open-work.md row A-m). The forward, without a gradient, is.")
+                    "The forward, without a gradient, is.")
         #: NOT `.contiguous()`: every solve entry below reads the logits through an
         #: explicit stride tuple, so the projection's routing slice -- and its head
         #: axis -- are addressable as they stand, and materializing either is a whole

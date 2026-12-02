@@ -1,5 +1,5 @@
 // The fixture arm family's arm header (tests/BUILD.bazel's `fixture` family): one kernel instantiation an arm, defined by
-// the macro bazel/arms.bzl's generated unit calls under the arm's selection guard. See docs/build-graph.md#arms and
+// the macro bazel/arms.bzl's generated unit calls under the arm's selection guard. See docs/guides/build-graph.md#arms and
 // tests/unit/test_arm_family.py.
 #pragma once
 

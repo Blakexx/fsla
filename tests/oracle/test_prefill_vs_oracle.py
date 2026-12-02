@@ -7,7 +7,7 @@ compares on the same quantized inputs the kernels read (ruling 2026-09-26). The 
 the intra and the epilogue run as one call and the whole answer is compared against the recurrence itself, so a
 window-grid disagreement, a double-counted diagonal or a dropped tile pair has nowhere to hide.
 
-OWED BY STRICT XFAIL (docs/testing.md): no prefill kernel is built on this line, so each test that calls the op carries
+OWED BY STRICT XFAIL (docs/guides/testing.md): no prefill kernel is built on this line, so each test that calls the op carries
 `requires_kernel("prefill")` (`tests/conftest.py`): the refusal `fsla.ops._ext.KernelNotBuilt` is the expected failure,
 a pass is a failure, and the marker comes off in the commit that builds the kernel. The rule's own teeth and the
 decomposition's non-vacuity run no kernel.
@@ -99,7 +99,7 @@ def test_a_chained_call_equals_one_long_call():
 
 @pytest.mark.requires_kernel("prefill")
 def test_the_per_slot_rule_fails_what_a_global_max_passes():
-    """The rule the cells are graded in can fail (docs/testing.md): a small slot moved by a hundredth of the readout's
+    """The rule the cells are graded in can fail (docs/guides/testing.md): a small slot moved by a hundredth of the readout's
     largest magnitude passes a global max-relative test at 2% and fails per slot."""
     routes, values, _masks, _density = operands(by_name("carry-alt-k4-256x256-T1024"))
     want = oracle(routes, values)

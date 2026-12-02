@@ -27,7 +27,7 @@ runs is text and passes.
     bazel test //:graph_only                       # the gate
     bazel run //tools/lint:graph_only              # the findings (and the allowlist's stale entries)
     bazel test //tools/lint:graph_only_fixtures    # a new subprocess `nvcc` fails it; the same in a comment or a test string passes
-Docs: docs/internals/tools/lint.md#graph-only.
+Docs: docs/guides/tools/lint.md#graph-only.
 """
 from __future__ import annotations
 
@@ -434,8 +434,8 @@ ALLOWLIST: dict[tuple[str, str, str], tuple[str, str, str]] = {
     ("tools/sanitize_oracle.py", "run_absent", "pytest"): _SANITIZER,
     ("measure/oracle_tier.py", "tier", "pytest"): _ORACLE_TIER,
     ("measure/oracle_tier.py", "tier", "temporary directory"): _ORACLE_TIER,
-    ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
-    ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/build.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
+    ("tools/wheels.py", "check", "pip install"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
+    ("tools/wheels.py", "check", "temporary directory"): rule("//:wheels (`fsla_wheels`), whose install check this is (docs/guides/building.md#wheels)", "**The wheels package the graph's library.** `bazel run //:wheels` refuses a tree with changes"),
 }
 
 

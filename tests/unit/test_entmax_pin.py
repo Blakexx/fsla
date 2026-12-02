@@ -20,7 +20,7 @@ exercised rather than assumed from the fact that collection succeeded.
 
 It is a test, not a lint: it EXECUTES real code (`pin.gate()`, monkeypatched refusal
 shapes) rather than reading files -- a check that executes the code under test is a
-test (docs/testing.md), and a lint's run holds no built `fsla`.
+test (docs/guides/testing.md), and a lint's run holds no built `fsla`.
 """
 from __future__ import annotations
 

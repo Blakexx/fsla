@@ -1,4 +1,4 @@
-"""A KERNEL'S ARMS, DECLARED IN STARLARK AND INSTANTIATED BY THE GRAPH (docs/build-graph.md#arms).
+"""A KERNEL'S ARMS, DECLARED IN STARLARK AND INSTANTIATED BY THE GRAPH (docs/guides/build-graph.md#arms).
 
 A kernel declares its arm family in a `.bzl` beside it: the arm's key (`<FAMILY>_KEY`, the fields that make one
 instantiation) and its kernel and declarations. The arms are either literal rows (`arms`, with each field's domain, in canonical order: a
@@ -9,11 +9,11 @@ the family's launch function's arm half into over the contract (docs/specs/inter
   (`unit`), whose source is the family's arm header and one `<NAME>_ARM_DEFINE(i, key...)` under the arm's own selection
   guard -- an arm the build does not select is a unit that compiles to nothing, and a unit the build never compiles;
 - the selection header of the build (`<name>_selection.inc`): the arms this build carries -- every row of the list, which is the arms the
-  build's CONTRACT reaches (`--//:contract`, docs/build.md#narrowed) -- with the arm set the host dispatches over;
+  build's CONTRACT reaches (`--//:contract`, docs/guides/building.md#narrowed) -- with the arm set the host dispatches over;
 - the Python table (`<name>_arms.py`): the key and the rows, which the build's gates and the measurement read;
 - when the family states its kernel (`kernel`), its declarations (`<name>_declarations`): each arm's exact kernel-name pattern, generated from the
   arm's template arguments, and the declarations of `declarations` for the arms they select, on each architecture the build carries
-  (docs/build-graph.md#declarations).
+  (docs/guides/build-graph.md#declarations).
 
 A family with no rows makes no unit and a selection naming none.
 

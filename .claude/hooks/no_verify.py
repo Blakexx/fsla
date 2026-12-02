@@ -3,7 +3,7 @@
 only with an explicit per-commit authorization; red hooks are fixed, never routed around): `git commit` or `git push`
 with `--no-verify`, `git commit` with `-n` (alone or in a cluster such as `-nm`), and any `git -c core.hooksPath=...`.
 Override: `NO_VERIFY_AUTHORIZED=<the owner's words>` in the command. Fired by the repo's dispatcher
-(`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/dev.md#action-hooks."""
+(`.claude/hooks/repo_hooks.py`); docs: docs/guides/tools/dev.md#action-hooks."""
 import json
 import re
 import sys

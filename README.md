@@ -16,33 +16,11 @@ construction is factored sparse linear attention, not a router.
 
 Paper: *(link on publication)* · Citation: [below](#citation)
 
-## Status today
+## Building on it
 
-The library is architecture-generic by design: kernels are built per architecture, and a new architecture or arm slots
-in through the architecture table and the arm registry ([`docs/bringup.md`](docs/bringup.md) for an architecture,
-[`docs/build-graph.md`](docs/build-graph.md#arms) for an arm). **Hopper (`sm_90a`) is the one architecture built
-today**; one that is not built refuses to build and refuses to load. Kernels are added one at a time, each designed
-against warpline's hardware facts and measured in its own stamped run.
-
-| piece | state |
-|---|---|
-| fp64 oracle, routing declaration, activations, the layer's modules | built, tested against the oracle |
-| decode (the `T = 1` step, over the dense fixed-size state) | its skeleton: every arm launches and writes `y = 0`, the fold, the lists and the walk not yet built |
-| entmax / softmax row solves, the dense state | built |
-| prefill: the carry's planning launch | built (a kernel and its op, `fsla.ops.carry_plan.plan_carry`): the carve's search and the range words; run on an H100, its record stored (`data:records/fsla/measure/lab/carry_plan.run/20261129T184120Z-011567-0540838d/output.json`) |
-| prefill: the carry | built, not run on a device: its op (`fsla.ops.carry.carry`) from a zero state, the planning launch and the carry launched dependent on it, each unbuilt form refused by name ([`docs/specs/kernels/carry.md`](docs/specs/kernels/carry.md)) |
-| prefill: the producer kernel | built (one launch, `fsla.ops.produce.launch`): the projection, the solves, the format, the masks, the gain and the raw values; graded on a card against the composition in fp64 (`tests/oracle/test_produce_vs_composition.py`, written, its run owed to an H100) |
-| prefill: the intra | **not built.** Designed in [`docs/specs/kernels/intra.md`](docs/specs/kernels/intra.md); `fsla.prefill` refuses every prefill call by name until the intra exists |
-| backward | **not built.** `fsla.prefill` refuses any call that carries a gradient; there is no training path yet |
-| depth three and four, state in and out of a prefill | **not built** (owed: [`docs/open-work.md`](docs/open-work.md)) |
-
-[`docs/open-work.md`](docs/open-work.md) is the full list of what is owed, with where each item's contract lives.
-Nothing here is a speed claim: no end-to-end performance number is stated for the built decode kernel. The measured
-facts the designs rest on are stored records; for example the intra's window as a kernel of its own costs 176 SM-cycles a
-token at 1,024 tokens with the levels tile-major (`intra_window`, record `data:records/fsla/measure/lab/intra_window.run/20261113T210155Z-df0ea0ad/output.json`), and a carry,
-its denominator and an intra together run 0.392 ms a head on two streams against 0.401 on one at 65,536 tokens, one
-cell, tables cached (`call_pair`, record `data:records/fsla/measure/lab/call_pair.run/20261113T204552Z-81793e6c/output.json`). Those are measurements of experiment kernels on one
-H100, not of the library.
+Hopper (`sm_90a`) is the one architecture built; an architecture that is not built refuses to build and refuses to load
+([`docs/specs/platform/targets.md`](docs/specs/platform/targets.md)). What each kernel accepts is the generated table
+below. A prefill call is refused by name until its kernels are all built, and no call carrying a gradient runs.
 
 ## What the interface looks like
 
@@ -107,7 +85,7 @@ shapes with no checkout. The contract in full is [`docs/specs/interface/op.md`](
 ## Building and testing
 
 Bazel is the one entry point: there is no source install (`pip install .` refuses), and no tool is run by hand.
-Setup of a machine and a checkout is [`docs/setup.md`](docs/setup.md).
+Setup of a machine and a checkout is [`docs/guides/setup.md`](docs/guides/setup.md).
 
 ```bash
 bazel run //:init                      # set up the machine, wire the commit hooks
@@ -125,9 +103,9 @@ bazel run  //:ratify -- --census       # every instantiation's registers and spi
 ```
 
 The build is ahead-of-time and closed-world: a pinned assembler, `code=sm_XX` only (no PTX, so nothing is
-JIT-compiled for a device nobody measured), and gates on every build ([`docs/build.md`](docs/build.md),
-[`docs/ratification.md`](docs/ratification.md)). The three test tiers (oracle, integration, unit) are described in
-[`docs/testing.md`](docs/testing.md); never run `pytest tests/` unscoped.
+JIT-compiled for a device nobody measured), and gates on every build ([`docs/guides/building.md`](docs/guides/building.md),
+[`docs/guides/census.md`](docs/guides/census.md)). The three test tiers (oracle, integration, unit) are described in
+[`docs/guides/testing.md`](docs/guides/testing.md); never run `pytest tests/` unscoped.
 
 Requirements: Python 3.10 or newer, torch 2.13 or newer built for the toolchain's CUDA major, a GPU of a built architecture (Hopper today).
 
@@ -135,7 +113,7 @@ Requirements: Python 3.10 or newer, torch 2.13 or newer built for the toolchain'
 
 This table is **generated** by `tools/supported.py` from the contract (`hardware/`: every run-time context FSLA accepts, which the build
 guarantees an arm for) and the architectures the build produces; the gate fails if it drifts. Change the contract, not the table.
-Every fact of every kernel's contract, value by value, is [`docs/support.md`](docs/support.md).
+Every fact of every kernel's contract, value by value, is [`docs/specs/platform/support.md`](docs/specs/platform/support.md).
 
 <!-- BEGIN GENERATED: tools/supported.py -->
 | Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |
@@ -149,7 +127,7 @@ Every fact of every kernel's contract, value by value, is [`docs/support.md`](do
 <!-- END GENERATED: tools/supported.py -->
 
 An architecture that is not built refuses to load. Bringing one up is a measurement:
-[`docs/bringup.md`](docs/bringup.md).
+[`docs/guides/bringup.md`](docs/guides/bringup.md).
 
 ## Repository layout
 
@@ -159,13 +137,13 @@ An architecture that is not built refuses to load. Bringing one up is a measurem
 | `csrc/fsla/` | the CUDA kernels (decode, the entmax solves) and the code they share |
 | `tests/` | `oracle/`, `integration/`, `unit/` |
 | `measure/` | the cells, the timing subjects, the floors and the perf-cell rows |
-| `tools/` | the gates, the census, the toolchain pins and the generators (`tools/supported.py` writes this README's support summary and docs/support.md's contract tables) |
+| `tools/` | the gates, the census, the toolchain pins and the generators (`tools/supported.py` writes this README's support summary and docs/specs/platform/support.md's contract tables) |
 | `bazel/`, `BUILD.bazel`, `MODULE.bazel` | the build graph |
-| `docs/` | the documents, one owner per topic ([`docs/README.md`](docs/README.md)) |
+| `docs/` | the documents: `rules/`, `specs/` and `guides/` ([`docs/README.md`](docs/README.md)) |
 
 Start with [`docs/README.md`](docs/README.md) (the map of the rules, specs and guides),
-[`docs/specs/interface/op.md`](docs/specs/interface/op.md), [`docs/open-work.md`](docs/open-work.md), and
-[`docs/measurement.md`](docs/measurement.md) for how anything here is measured. A contribution that changes a kernel
+[`docs/specs/interface/op.md`](docs/specs/interface/op.md), and
+[`docs/guides/measurement.md`](docs/guides/measurement.md) for how anything here is measured. A contribution that changes a kernel
 starts from [the rules](docs/rules/kernels/process.md) and warpline's hardware facts.
 
 ## Related repositories

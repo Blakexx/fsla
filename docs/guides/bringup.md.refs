@@ -1,0 +1,8 @@
+{"python": "3.11"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arch_runtime.cu"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/toolchains.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/families.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/contract.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/hardware-facts.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "hardware/schema.json"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/unit/test_cuda_toolkit_pin.py"}

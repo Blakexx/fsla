@@ -1,4 +1,4 @@
-# THE NIGHTLY REPRODUCIBILITY BUILD (docs/build-graph.md#checks): the gate's targets (`bazel build --config=gate //...`: the whole CPU graph, the gate's own command) built twice on a fresh public
+# THE NIGHTLY REPRODUCIBILITY BUILD (docs/guides/build-graph.md#checks): the gate's targets (`bazel build --config=gate //...`: the whole CPU graph, the gate's own command) built twice on a fresh public
 # runner, each on a fresh output base with no disk or remote cache, and every executed spawn's outputs compared by path
 # and digest (fsla-devtools' `fsla_devtools.graph.repro`): a difference names the mnemonic and the path, and fails the
 # run. Every input of the two builds is public and pinned by the graph (its toolchain, its downloads by digest); the

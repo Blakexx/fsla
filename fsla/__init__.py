@@ -103,7 +103,7 @@ __all__ = [
     # the L2 fetch grain: the caller's process-wide opt-in, read into decode's descriptor (fsla/l2_grain.py)
     "set_l2_fetch_grain",
     "l2_fetch_grain",
-    # oracle — ships in the wheel; it is the definition (docs/testing.md)
+    # oracle — ships in the wheel; it is the definition (docs/guides/testing.md)
     "naive_fsla",
     # configuration
     "Topology",

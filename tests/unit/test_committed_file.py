@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A COMMITTED FILE THE GRAPH WRITES (docs/build-graph.md#committed-files): the check fails when the committed file
+"""A COMMITTED FILE THE GRAPH WRITES (docs/guides/build-graph.md#committed-files): the check fails when the committed file
 differs from what the graph's action writes, and names the run target that writes it."""
 from __future__ import annotations
 

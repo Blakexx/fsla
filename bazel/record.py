@@ -6,7 +6,7 @@ nvdisasm are fsla-devtools' toolkit pin's version texts byte for byte -- the tie
 and the pin that names them -- and the environment's torch is the toolchain's CUDA major), rule 3 (every architecture is a
 built one) and rule 5 (the vendored tree is its pin's), then `fsla_cu13/_build_config.py` for one build's parameters
 (`tools/build_record.py`'s writer). Run by `bazel/defs.bzl`'s `fsla_extension`.
-Docs: docs/build-graph.md#gates.
+Docs: docs/guides/build-graph.md#gates.
 """
 from __future__ import annotations
 

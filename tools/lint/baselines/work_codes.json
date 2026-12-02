@@ -2,7 +2,7 @@
  "lint": "work_codes",
  "findings": [
   {
-   "path": "docs/provenance.md",
+   "path": "docs/guides/provenance.md",
    "message": "names the work code 'V2'",
    "line_sha256": "35eb35d58c20eb3d",
    "count": 1

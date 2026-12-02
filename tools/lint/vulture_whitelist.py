@@ -46,7 +46,7 @@ class _Whitelist:
     # THE DIFF SIDES (`tests/oracle/sides.py`) are executors a `diff_side` names by `module:function` string
     # (`measure/entries.bzl`'s SURFACES), called by the side's program and never by name in code.
     # THE CARRY ORACLE'S GUARDS (`tests/oracle/fixtures.py`): the device-side freshness stamp
-    # every carry oracle test asks first (docs/build.md: the extension trap); the tests that call them
+    # every carry oracle test asks first (docs/guides/building.md: the extension trap); the tests that call them
     # land with the carry's components, and the guards are kept rather than re-derived then.
     assert_fresh_binary = None
 

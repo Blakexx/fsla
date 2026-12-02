@@ -1,4 +1,4 @@
-"""THE TEST TIERS (docs/testing.md#running-it): each tier one target, as pytest runs it (bazel/defs.bzl's
+"""THE TEST TIERS (docs/guides/testing.md#running-it): each tier one target, as pytest runs it (bazel/defs.bzl's
 `pytest_tier`). Each test is in one tier: the CPU tier is tests/unit's rows that launch nothing, run with no device
 visible; a device tier takes the server's GPU. Every tier takes the library: collecting a tier reaches the plugin."""
 
@@ -23,7 +23,7 @@ filegroup(
     visibility = ["//measure:__pkg__"],
 )
 
-#: THE PROBES THE UNIT TESTS READ, compiled by the graph (docs/testing.md#probes): each test takes what it needs as data and
+#: THE PROBES THE UNIT TESTS READ, compiled by the graph (docs/guides/testing.md#probes): each test takes what it needs as data and
 #: runs no compiler. The device probes are built for the build's architectures (`BUILT_ARCHS`), the CUDA rule's flags
 #: being the probes' own (`-O3`, relaxed constexpr)
 _PROBE_ARCHS = ["compute_%s:sm_%s" % (arch, arch) for arch in BUILT_ARCHS]
@@ -135,7 +135,7 @@ arm_rows(
     ],
 ) for variant in ["built", "empty"]]
 
-#: THE HOST TOOLCHAIN AND THE LIBRARY'S ABI (tools/host_abi.py, docs/build-graph.md#environment): the probe the one C++
+#: THE HOST TOOLCHAIN AND THE LIBRARY'S ABI (tools/host_abi.py, docs/guides/build-graph.md#environment): the probe the one C++
 #: toolchain compiled names the pinned toolset's GCC and its sysroot's C library, and the pinned binutils' readelf reads
 #: every symbol version `_C.abi3.so` needs, each held to its floor: glibc and libstdc++ to torch's (manylinux_2_28: glibc
 #: 2.28, the system libstdc++ of GCC 8, which the toolset's links)
@@ -278,7 +278,7 @@ test_suite(
     ],
 )
 
-#: THE SANITIZER LANE (docs/testing.md#the-sanitizer-lane): compute-sanitizer, the toolkit's own, over one oracle cell a
+#: THE SANITIZER LANE (docs/guides/testing.md#the-sanitizer-lane): compute-sanitizer, the toolkit's own, over one oracle cell a
 #: family; run when a component lands, before a census and on a schedule, never by a commit's suite
 device_lane(
     name = "sanitizer",

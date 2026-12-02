@@ -9,7 +9,7 @@ chained steps against one oracle run; a step at G = 8 refused by name. The read-
 are read from the hi plane and the written ones from the stored value, which the declared bands hold
 (`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE). The state is graded against the oracle's through the declared
 store, each leaf a step writes allowed the store's derived rounding and an unwritten one the clauses alone
-(`fixtures.stored_step`, docs/testing.md#tolerance-discipline); an unwritten leaf's bytes are held exact by
+(`fixtures.stored_step`, docs/guides/testing.md#tolerance-discipline); an unwritten leaf's bytes are held exact by
 `test_a_leaf_not_written_keeps_its_bytes`; the rule's teeth are planted on the kernel's own y and state
 (`test_the_rule_fails_planted_errors_on_the_kernels_own_output`)."""
 from __future__ import annotations
@@ -239,7 +239,7 @@ def test_sixty_four_chained_steps_are_the_oracles_chain():
 
 @pytest.mark.parametrize("name", ["alternating 1/16 at (256, 256)", "sparse both sides at (64, 64)", "four levels"])
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output(name):
-    """THE RULE HAS TEETH on the decode step (docs/testing.md#tolerance-discipline rule 2): the kernel's own y and stored
+    """THE RULE HAS TEETH on the decode step (docs/guides/testing.md#tolerance-discipline rule 2): the kernel's own y and stored
     state pass, and the median slot wiped, the smallest allowances and each clause exceeded by half fail, the state's
     through the same derived allowance the step's gate holds it to."""
     widths, write_live, read_live = CELLS[name]

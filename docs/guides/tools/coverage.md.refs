@@ -1,0 +1,11 @@
+{"python": "3.11"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/floors.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "8dcd56e356ec713c", "target": "docs/guides/floors.md#the-runs"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "1b0493c4b37daa2f", "target": "docs/guides/floors.md#the-stored-record"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/ptxas-signatures.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/kernels.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/development-order.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/coverage.json"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/coverage.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/sanitize_oracle.py"}

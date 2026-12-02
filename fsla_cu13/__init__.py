@@ -4,7 +4,7 @@
 
 ``fsla`` is pure Python and loads this package when a kernel is first called (``fsla.ops._ext``); nothing else imports
 it. It installs as ``pip install "fsla[cu13]"``, at exactly ``fsla``'s version. A checkout's in-place build lays out the
-same package, so an installed wheel and a checkout load the binary by one path (docs/build.md#wheels).
+same package, so an installed wheel and a checkout load the binary by one path (docs/guides/building.md#wheels).
 """
 
 from pkgutil import extend_path

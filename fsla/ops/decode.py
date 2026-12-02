@@ -32,7 +32,7 @@ __all__ = ["DecodeScratch", "arms", "fold_levels", "guard_no_grad", "step"]
 
 def arms() -> tuple[tuple[int, int, int], ...]:
     """The decode arms THIS BINARY carries, as ``(d_v, D, group)`` rows: the whole declared matrix (``2 x 4 x 4`` = 32
-    rows) for a full build, the arms a narrowed contract reaches for an iteration build (``docs/build.md#narrowed``)."""
+    rows) for a full build, the arms a narrowed contract reaches for an iteration build (``docs/guides/building.md#narrowed``)."""
     return tuple((int(dv), int(d), int(g)) for dv, d, g in extension().fsla_decode_arms())
 
 

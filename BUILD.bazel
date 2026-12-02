@@ -1,10 +1,10 @@
-"""THE ROOT PACKAGE: the build's parameters and the extension (docs/build-graph.md#compile).
+"""THE ROOT PACKAGE: the build's parameters and the extension (docs/guides/build-graph.md#compile).
 
     bazel build //:library                      # fsla_cu13/_C.abi3.so and its build record, the shipped build, in .bazel/bin
     bazel run //:library                        # the same, with the build's generated headers in build/generated
     bazel run //:library --//:archs=90a --//:contract=decode_d32_l2    # an iteration build
-    bazel run //:readme_update                  # write the README's generated block (docs/build-graph.md#committed-files)
-    bazel run //:ratify -- --census             # every shipped instantiation's registers and spills (docs/ratification.md)
+    bazel run //:readme_update                  # write the README's generated block (docs/guides/build-graph.md#committed-files)
+    bazel run //:ratify -- --census             # every shipped instantiation's registers and spills (docs/guides/census.md)
 """
 
 load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "string_list_flag")
@@ -120,7 +120,7 @@ filegroup(
     visibility = ["//measure:__subpackages__"],
 )
 
-#: THE MACHINE'S SETUP AS RUN TARGETS: each a tools/dev.py command, its arguments after `--` (docs/build-graph.md#use)
+#: THE MACHINE'S SETUP AS RUN TARGETS: each a tools/dev.py command, its arguments after `--` (docs/guides/build-graph.md#use)
 [dev_run(
     name = name,
     command = [command],
@@ -133,11 +133,11 @@ filegroup(
     ("worktree", "worktree"),
 ]]
 
-#: THE ENVIRONMENT'S LOCK (docs/build-graph.md#environment): `bazel run //:lock_update` compiles requirements.in into
+#: THE ENVIRONMENT'S LOCK (docs/guides/build-graph.md#environment): `bazel run //:lock_update` compiles requirements.in into
 #: requirements.lock with the pinned uv
 lock_update(name = "lock_update")
 
-#: THE BUILD'S SLICE (docs/setup.md#the-build-limit): fsla-devtools' `build_limit`, `bazel run //:dev_slice` under
+#: THE BUILD'S SLICE (docs/guides/setup.md#the-build-limit): fsla-devtools' `build_limit`, `bazel run //:dev_slice` under
 #: `host.build_limit` "machine" -- the slice's unit sized from the machine, the user's systemd manager reloaded, the slice started
 tool_run(
     name = "dev_slice",
@@ -145,7 +145,7 @@ tool_run(
     module = "fsla_devtools.graph.build_limit",
 )
 
-#: THE CHECKOUT'S VENV over the graph's environment, which its commit hooks then run from (docs/build-graph.md#use)
+#: THE CHECKOUT'S VENV over the graph's environment, which its commit hooks then run from (docs/guides/build-graph.md#use)
 dev_run(
     name = "dev_env",
     checkout = True,
@@ -157,7 +157,7 @@ dev_run(
     },
 )
 
-#: THE CENSUS: the library's static manifests, warpline's, one a built architecture (docs/ratification.md), reported by
+#: THE CENSUS: the library's static manifests, warpline's, one a built architecture (docs/guides/census.md), reported by
 #: `bazel run //:ratify -- --census`
 ratify_census(
     name = "census",
@@ -166,8 +166,8 @@ ratify_census(
     visibility = ["//csrc/fsla:__pkg__"],
 )
 
-#: THE COMMITTED FILES THE GRAPH WRITES (docs/build-graph.md#committed-files): each a test that the committed file is what
-#: the graph's action writes, and a `bazel run //:<name>_update` that writes it. The README's and docs/support.md's generated blocks (`tools/supported.py`, from the contract in `hardware/`)
+#: THE COMMITTED FILES THE GRAPH WRITES (docs/guides/build-graph.md#committed-files): each a test that the committed file is what
+#: the graph's action writes, and a `bazel run //:<name>_update` that writes it. The README's and docs/specs/platform/support.md's generated blocks (`tools/supported.py`, from the contract in `hardware/`)
 #: on the environment's interpreter by its execution-root path, through the environment repository's link to the store
 #: venv, which the sandbox does not hold; the environment (`VENV`, its key among its files) is an input
 genrule(
@@ -187,7 +187,7 @@ genrule(
     ],
 )
 
-#: THE GRAPH'S FLAGS AND TORCH'S FACTS (docs/build-graph.md#compile): bazel/flags.py on the environment's interpreter,
+#: THE GRAPH'S FLAGS AND TORCH'S FACTS (docs/guides/build-graph.md#compile): bazel/flags.py on the environment's interpreter,
 #: from tools/build_flags.py (the one source of the flag list), the registry's built architectures and the lock's torch;
 #: committed as bazel/flags.bzl, which the BUILD files load, so the flags are source a review reads
 genrule(
@@ -216,18 +216,18 @@ committed_file(
     generated = ":readme_generated",
 )
 
-#: docs/support.md's block: the contract, a kernel a table, every fact
+#: docs/specs/platform/support.md's block: the contract, a kernel a table, every fact
 genrule(
     name = "support_generated",
     srcs = [
-        "docs/support.md",
+        "docs/specs/platform/support.md",
         "//hardware:registry",
         "//tools:toolchains.py",
         "@fsla_devtools//pins:cuda_toolkit_pin.json",
     ],
     outs = ["support/support.md"],
     cmd = "$(execpath @fsla_env//:venv) $(execpath //tools:supported.py) --pin $(execpath @fsla_devtools//pins:cuda_toolkit_pin.json) " +
-          "--readme $(execpath docs/support.md) --out $@",
+          "--readme $(execpath docs/specs/platform/support.md) --out $@",
     tools = [
         "//tools:supported.py",
         VENV,
@@ -236,25 +236,25 @@ genrule(
 
 committed_file(
     name = "support",
-    committed = "docs/support.md",
+    committed = "docs/specs/platform/support.md",
     generated = ":support_generated",
 )
 
-#: THE WHEELS (docs/build.md#wheels): `fsla` and its plugin `fsla-cu13` from this library, on a clean commit;
+#: THE WHEELS (docs/guides/building.md#wheels): `fsla` and its plugin `fsla-cu13` from this library, on a clean commit;
 #: `bazel run //:wheels` writes dist/
 fsla_wheels(
     name = "wheels",
     library = ":library",
 )
 
-#: THE MEASUREMENTS' RECORD (docs/measurement.md): the store's own command line, in the checkout on its own venv
+#: THE MEASUREMENTS' RECORD (docs/guides/measurement.md): the store's own command line, in the checkout on its own venv
 tool_run(
     name = "results",
     module = "fsla_devtools.results",
 )
 
 #: the content checks over a staged diff or a pushed range (`--staged`, `--range A..B`): the pre-commit and pre-push
-#: hooks run it, so a line a public repository must not carry never enters history (docs/build-graph.md#checks)
+#: hooks run it, so a line a public repository must not carry never enters history (docs/guides/build-graph.md#checks)
 tool_run(
     name = "tripwire",
     environment = True,
@@ -283,13 +283,13 @@ filegroup(
 )
 
 #: THE EDITOR'S COMPILE DATABASE: `bazel build //:compile_commands` is .bazel/bin/compile_commands.json, each unit's clang
-#: command for the first ratified architecture, which the tracked `.clangd` names (docs/build-graph.md#checks)
+#: command for the first ratified architecture, which the tracked `.clangd` names (docs/guides/build-graph.md#checks)
 compile_database(
     name = "compile_commands",
     units = [":library"],
 )
 
-#: THE REPO'S CHECKS (docs/build-graph.md#checks): the policies over the whole tree -- the Python's lints, the
+#: THE REPO'S CHECKS (docs/guides/build-graph.md#checks): the policies over the whole tree -- the Python's lints, the
 #: standards, the agent files and the declarations, each ratchet against its baseline -- and the checks of the commit, run in
 #: the checkout: what git knows
 
@@ -438,14 +438,11 @@ checkout_test(
     cmd = ["python3", "tools/lint/ratchet.py", "--grown"],
 )
 
-#: every doc reference pinned and read, under this tree's configuration -- see docs/testing.md (the doc references)
+#: every doc reference pinned and read, under this tree's configuration -- see docs/guides/testing.md (the doc references)
 docrefs_test(
     name = "docrefs",
     size = "small",
     data = "@fsla_data//:root",
-    mirrors = {
-        "docs/internals/tools/": "tools/",
-    },
     packages = {
         "bench": "measure",
         "fsla": "",
@@ -519,7 +516,7 @@ test_suite(
     ],
 )
 
-#: THE STARLARK LAYOUT LINT (fsla-devtools' `starlark_layout_test`, docs/build-graph.md#rules): the tree's .bzl keep the
+#: THE STARLARK LAYOUT LINT (fsla-devtools' `starlark_layout_test`, docs/guides/build-graph.md#rules): the tree's .bzl keep the
 #: standard layout -- bazel/defs.bzl only re-exports, each rule family a file of bazel/private/
 starlark_layout_test(
     name = "starlark_layout",
@@ -527,13 +524,13 @@ starlark_layout_test(
     venv = VENV,
 )
 
-#: the gate's refusal of a narrowed contract: it fails, naming it, under any `--//:contract` but `full` (docs/build.md#narrowed)
+#: the gate's refusal of a narrowed contract: it fails, naming it, under any `--//:contract` but `full` (docs/guides/building.md#narrowed)
 full_contract_test(
     name = "full_contract",
     size = "small",
 )
 
-#: THE HERMETIC CHECK (docs/build-graph.md#hermetic): every action under the gate's checks, the library, the CPU tier and
+#: THE HERMETIC CHECK (docs/guides/build-graph.md#hermetic): every action under the gate's checks, the library, the CPU tier and
 #: the host measurements read whole -- no machine path, no machine tool but the allowlists' (fsla-devtools' default,
 #: then `tools/hermetic.json`) -- with the lockfile, `.bazelrc` and the repository rules' Starlark. A target that needs
 #: a device (a device tier, an instrument on the device) is not among them: the gate runs where no device is; nor is a
@@ -572,7 +569,7 @@ hermetic_test(
     ],
 )
 
-#: THE GATE: every check the graph holds (docs/build-graph.md#checks)
+#: THE GATE: every check the graph holds (docs/guides/build-graph.md#checks)
 test_suite(
     name = "gate",
     tests = [
@@ -589,7 +586,7 @@ test_suite(
     ],
 )
 
-#: THE TEST LANE: every tier (docs/testing.md#running-it)
+#: THE TEST LANE: every tier (docs/guides/testing.md#running-it)
 test_suite(
     name = "lane",
     tests = ["//tests:lane"],

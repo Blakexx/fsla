@@ -1,5 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "csrc/third_party/cutlass/LICENSE.txt"}
-{"pinned_at": "c26168184133", "reviewed": true, "sha256": "", "target": "csrc/third_party/cutlass/PIN.json"}
-{"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "fsla_cu13/_build_config.py"}
-{"pinned_at": "6649fa06b870", "reviewed": true, "sha256": "", "target": "tools/build_record.py"}

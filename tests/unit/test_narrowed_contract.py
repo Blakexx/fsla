@@ -1,6 +1,6 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""A DEVELOPMENT BUILD'S NARROWED CONTRACT (`hardware/kernels/<kernel>/descriptors/dev/`, `--//:contract`, docs/build.md#narrowed): a narrowed contract is a descriptor of its
+"""A DEVELOPMENT BUILD'S NARROWED CONTRACT (`hardware/kernels/<kernel>/descriptors/dev/`, `--//:contract`, docs/guides/building.md#narrowed): a narrowed contract is a descriptor of its
 own, marked narrowed and inside the full contract; the arm generator built under it compiles exactly the arms it reaches (fewer than the full
 contract's thirty-two); the run time built under it refuses a call outside it, naming it; the full contract is the default. No GPU."""
 from __future__ import annotations

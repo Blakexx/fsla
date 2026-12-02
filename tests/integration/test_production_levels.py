@@ -775,7 +775,7 @@ def test_production_imports_nothing_from_the_reference_package():
 def test_the_package_imports_no_triton_and_declares_none():
     """P73 the RECEIPT, as a static fact about the tree rather than a claim in a doc.
 
-    `docs/build.md` says the dependencies are "`torch` and `einops`. Not
+    `docs/guides/building.md` says the dependencies are "`torch` and `einops`. Not
     `transformers`, not `fla`, not `triton` -- the kernels are CUDA." That sentence
     was FALSE for every level whose two sides were two solves, from the module that owned
     the four Triton kernels this stage ported to `csrc/fsla/src/entmax/factor.cu`.
@@ -803,7 +803,7 @@ def test_the_package_imports_no_triton_and_declares_none():
                 if name == "triton" or name.startswith("triton."):
                     offending.append(f"{path.relative_to(root)}:{node.lineno} imports {name}")
     assert not offending, (
-        "the package still imports Triton, so `docs/build.md`'s no-triton claim is "
+        "the package still imports Triton, so `docs/guides/building.md`'s no-triton claim is "
         f"false: {offending}")
 
     text = (root / "pyproject.toml").read_text()
@@ -816,7 +816,7 @@ def test_the_package_imports_no_triton_and_declares_none():
 def test_a_level_several_read_heads_tie_runs_forward_and_refuses_its_gradient():
     """Heads 0 and 2 tie level 0: the forward gives each its write head's rows (the solve's second output, and a copy);
     a call that requires the gradient is refused by name, because the backward adds two cotangents and this level has
-    three (docs/open-work.md row A-m)."""
+    three."""
     layout = _layout((4, 5), (entmax(1.5), softmax()), ((tied(), softmax()), (softmax(), softmax()), (tied(), softmax())))
     torch.manual_seed(0)
     logits = torch.randn(2, 40, layout.packed_router_width, device="cuda").to(torch.bfloat16)

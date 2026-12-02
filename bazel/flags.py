@@ -8,7 +8,7 @@ list -- so the graph states no flag of its own; `//:flags` fails when the commit
 
 `NVCC_FLAGS` are the codegen flags without the `-gencode` targets, which the compile rule writes from the build's
 architectures; `BUILT_ARCHS` are the registry's built architectures (`hardware.registry.built`), the build's
-default; `TORCH` and `CXX11_ABI` are the environment's torch, for the build record. Docs: docs/build-graph.md#compile.
+default; `TORCH` and `CXX11_ABI` are the environment's torch, for the build record. Docs: docs/guides/build-graph.md#compile.
 """
 from __future__ import annotations
 

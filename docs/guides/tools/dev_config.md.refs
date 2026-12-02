@@ -1,0 +1,12 @@
+{"python": "3.11"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/front_door.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "256f87450cca57a4", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/dev.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f0f680d8e0c03a63", "target": "docs/guides/tools/dev_config.md#bootstrap"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/dev_config.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "48f58e5655db92e8", "target": "tools/kernels.py::demangle"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/lint_standards.py"}

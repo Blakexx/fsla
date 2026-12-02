@@ -22,7 +22,7 @@ of the declaration.
 Usage:
 
     bazel run //tools/lint:coverage          # the inventory: every gap, then a per-obligation count
-Docs: docs/internals/tools/coverage.md
+Docs: docs/guides/tools/coverage.md
 """
 from __future__ import annotations
 
@@ -165,7 +165,7 @@ def _check(name: str, obligation: str, value, at: str, rows) -> list[str]:
     return []
 
 
-#: THE WARPLINE SETUP's pointers checked here (docs/internals/tools/coverage.md#warpline-setup); the floor's is the gate's test
+#: THE WARPLINE SETUP's pointers checked here (docs/guides/tools/coverage.md#warpline-setup); the floor's is the gate's test
 SETUP = ("manifest", "stamps", "runs", "stored")
 
 
