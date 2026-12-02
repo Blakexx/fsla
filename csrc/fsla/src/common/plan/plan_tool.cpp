@@ -427,8 +427,8 @@ void print_carry_carve(const std::string& text) {
 }  // namespace
 
 int main(int argc, char** argv) {
-  std::string kernel, device_text, call_text, model, launch_text, segments_text,
-      step_text, policy_text, carry_text, carry_plan_text;
+  std::string kernel, device_text, call_text, model, launch_text, segments_text, step_text,
+      policy_text, carry_text, carry_plan_text;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
     if (flag == "--carry-carve") {
@@ -517,7 +517,6 @@ int main(int argc, char** argv) {
   std::vector<std::string> keep;
   keep.reserve(64);
   const Named device_facts = parse(device_text, keep);
-  const std::size_t device_names = keep.size();
 
   const Named call_facts = parse(call_text, keep);
   if (kernel == "decode") {

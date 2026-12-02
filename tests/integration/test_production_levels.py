@@ -204,34 +204,6 @@ def _assert_support_identical(actual: torch.Tensor, expected: torch.Tensor, labe
     assert torch.equal(actual != 0, expected != 0), f"{label}: support sets differ"
 
 
-def _count_exact_ties(logits: torch.Tensor, alpha: float) -> int:
-    """Count elements landing exactly on the sorted-solve threshold ``z == tau``.
-
-    Independent reimplementation of `_sorted_solve`'s tau (production.py), not an
-    import of it: the point is to positively confirm the "exact_tie" fixture actually
-    produces the tied-digit case `test_the_two_lowerings_agree_on_exact_ties` claims to
-    exercise, so it must not share a bug with the code it is checking.
-    """
-    z = logits - logits.amax(dim=-1, keepdim=True)
-    width = z.shape[-1]
-    sorted_z, _ = torch.sort(z, dim=-1, descending=True)
-    prefix = sorted_z.cumsum(dim=-1)
-    k = torch.arange(1, width + 1, device=z.device, dtype=z.dtype)
-    if alpha == 2.0:
-        tau_candidates = (prefix - 1.0) / k
-        candidate = sorted_z > tau_candidates
-    else:
-        prefix_sq = (sorted_z * sorted_z).cumsum(dim=-1)
-        discriminant = prefix * prefix - k * (prefix_sq - 4.0)
-        tau_candidates = (prefix - discriminant.clamp(min=0.0).sqrt()) / k
-        candidate = (discriminant >= 0.0) & (sorted_z > tau_candidates)
-    columns = torch.arange(width, device=z.device)
-    chosen = torch.where(candidate, columns, torch.full_like(columns, -1)).amax(dim=-1, keepdim=True)
-    tau = torch.gather(tau_candidates, -1, chosen.clamp(min=0))
-    tau = torch.where(chosen >= 0, tau, torch.zeros_like(tau))
-    return int((z == tau).sum().item())
-
-
 def _check_against_oracle(layout: RouterLayout, logits, *, label: str, exact_support: bool = True, capsys=None):
     cuda = logits.is_cuda
     if cuda:
@@ -302,8 +274,6 @@ def test_tied_routing_read_factor_is_the_write_factor_on_both_lowerings(alpha):
     assert prod_reads[0] is prod_writes[0]
 
 
-
-
 @pytest.mark.parametrize("alpha", [1.5, 2.0])
 @pytest.mark.parametrize("shape", SHAPES)
 @pytest.mark.parametrize(
@@ -312,12 +282,6 @@ def test_torch_lowering_matches_the_fp64_oracle(alpha, shape, kind):
     """CPU/fp64 lowering: exact same support, amplitudes and VJP as the closed-form oracle."""
     layout = _routings(alpha)[shape]
     _check_against_oracle(layout, _stress_logits(layout, kind, device="cpu", seed=17), label=f"cpu/{shape}/{kind}/{alpha}")
-
-
-
-
-
-
 
 
 def _forbid_every_reference_entry_point(monkeypatch) -> None:
@@ -333,8 +297,6 @@ def _forbid_every_reference_entry_point(monkeypatch) -> None:
 
     for name in entmax_reference.__all__:
         monkeypatch.setattr(entmax_reference, name, _forbidden)
-
-
 
 
 def test_the_solve_never_reaches_the_reference_cpu(monkeypatch):
@@ -423,8 +385,6 @@ def test_the_projection_lands_inside_its_bf16_output_envelope():
     terms = _production_logits(topology, magnitudes)
     assert_planted_errors_fail(_flat64(logits), logits64, output=PROJECTION_LOGITS, envelope=2.0 * terms + logits64.abs(),
                                what="the routing logits")
-
-
 
 
 def _logit_floor(params, logits64) -> float:
@@ -544,8 +504,6 @@ def test_producer_production_path_matches_its_oracle_path(monkeypatch, alpha, ca
 # ---------------------------------------------------------------------------
 
 
-
-
 def test_production_imports_nothing_from_the_reference_package():
     """The STRONGER, STATIC claim, checked directly rather than inferred from a
     monkeypatch. `fsla/routing/entmax/reference.py` and this module's own docstring say production
@@ -618,7 +576,5 @@ def test_the_package_imports_no_triton_and_declares_none():
     declared = text.split("dependencies    = ", 1)[1].split("\n", 1)[0]
     assert "triton" not in declared, (
         f"pyproject.toml still declares a triton dependency: {declared}")
-
-
 
 

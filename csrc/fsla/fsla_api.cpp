@@ -96,7 +96,6 @@ STABLE_TORCH_LIBRARY(fsla, m) {
       "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, Tensor(a!) workspace, Tensor(b!) num, "
       "Tensor(c!) den) -> ()");
 
-
   // ---- the T=1 decode path -------------------------------------------------
   m.def(
       "fsla_decode_forward(Tensor[] read, Tensor[] write, Tensor[] read_scale, Tensor[] write_scale, "

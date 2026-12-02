@@ -7,16 +7,13 @@
 #include <array>
 #include <cstdint>
 #include <string>
-#include <string_view>
 
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
 
 namespace fsla::plan {
 
-//: a family of kernel `K` (its generated definition): `Facts`, `Arm`, `Reach`, the key's `fields` and `key(arm)`, the matcher's `reach` over a context's
-//: facts and `arm` over a point's, the matcher's file (named where a context reaches no arm), `read` (the call's facts as text) and `launch_reflects`
-//: (whether the launch of a point answers that point's facts)
+//: a family of kernel `K`: its `Facts`, `Arm`, `Reach`, key, matcher's `reach` and `arm`, `read` and `launch_reflects`
 template <typename K>
 struct ArmFamily;
 

@@ -44,6 +44,7 @@ def test_the_softmax_backward_seam_refuses_by_name_as_unbuilt():
 def test_the_standalone_solve_functions_forward_refuses_by_name():
     """The standalone forward kernels are deleted with the backward's: the autograd Function's forward refuses, and
     the fused producer is the one forward."""
+    from fsla.ops._ext import KernelNotBuilt
     from fsla.routing.entmax.production import _ProductionLevelsFn
 
     layout = _cpu_layout()

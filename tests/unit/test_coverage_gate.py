@@ -42,7 +42,7 @@ def test_a_floor_pointer_is_a_kernel_floor_test():
 def test_every_sanitizer_row_the_declaration_names_launches_a_real_test():
     rows = coverage.sanitizer_rows()
     assert "decode" not in rows, "the decode step's row returns with a test that launches its kernel"
-    assert rows["entmax"][1] and coverage.test_node_exists(rows["entmax"][0])
+    assert rows["carry_call"][1] and coverage.test_node_exists(rows["carry_call"][0])
 
 
 def test_an_owed_obligation_is_backlog_and_not_a_finding():
