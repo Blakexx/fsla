@@ -173,9 +173,28 @@ ENTMAX_STORED_VALUES = Rule("entmax stored values", clauses=(Clause(atol=ENTMAX_
 ENTMAX_GRADIENTS_FROM_STORED = Rule("entmax gradients from stored values", clauses=(Clause(atol=ENTMAX_GRAD_ATOL, rtol=BF16_RTOL),))
 STORED_ROUTE = Rule("stored route", clauses=(Clause(atol=2 * STORED_ROUTE_ATOL), Clause(atol=STORED_ROUTE_ATOL, rtol=STORED_ROUTE_RTOL)))
 
+#: THE FUSED PRODUCER'S PLANES (tests/oracle/test_produce_vs_composition.py), each against the fp64 composition on the launch's own bf16
+#: inputs, SEEDED from the clauses that test held before it graded per slot (2026-12-02): STATED, not yet measured; the device run's
+#: margins (`--oracle-margins`, read with `fixtures.frontier_rtols`) are owed and tighten them.
+#: A stored fp32 scale within 1e-3 of the exact solve's row max (relative to the slot; the 1e-30 floor is the assert's own).
+PRODUCE_SCALE = Rule("produce scale", clauses=(Clause(atol=1e-30, rtol=1e-3),))
+#: A u8 digit within one of ``rint(255 level / max)`` (a digit is an integer, so one digit is an absolute clause).
+PRODUCE_DIGIT = Rule("produce digit", clauses=(Clause(atol=1.0),))
+#: The value plane within a bf16 step of the composition's: ``2^-7`` of the slot, over the plane's own ``2^-7`` of its largest.
+PRODUCE_VALUES = Rule("produce values", clauses=(),
+                      derive=lambda reference, cell: (Clause(atol=2.0 ** -7 * float(reference.abs().max()), rtol=2.0 ** -7),))
+#: With the lo plane, each level rebuilt from its hi digit and lo byte within 1e-3 of ITS ROW's largest (the reference's last axis),
+#: an exact zero rebuilt to exactly zero (a slot whose level is zero has no allowance).
+PRODUCE_LO_LEVELS = Rule(
+    "produce lo-plane levels", clauses=(),
+    derive=lambda reference, cell: (Clause(atol=torch.where(reference == 0, 0.0, 1e-3 * reference.abs().amax(-1, keepdim=True))),))
+#: The gain plane, the exact softplus of the gain's logit, within 1e-3 over a 1e-6 floor.
+PRODUCE_GAIN = Rule("produce gain", clauses=(Clause(atol=1e-6, rtol=1e-3),))
+
 #: EVERY RULE, for the test that holds each to declaring its clauses and their measurement.
 RULES = (DECODE_Y, DECODE_STATE, PROJECTION_LOGITS, ENTMAX_VALUES, ENTMAX_GRADIENTS, ENTMAX_STORED_VALUES,
-         ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE)
+         ENTMAX_GRADIENTS_FROM_STORED, STORED_LEVELS, STORED_ROUTE, PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS,
+         PRODUCE_GAIN)
 
 #: Where the per-slot check records its margins: `--oracle-margins`, set by `tests/conftest.py`; None records nothing.
 MARGINS_FILE = None

@@ -20,7 +20,20 @@ from tests.oracle.fixtures import (
     state_rounded,
     stored_step,
 )
-from tests.oracle.tolerances import DECODE_STATE, DECODE_Y, PROJECTION_LOGITS, RULES, Cell, Clause, Owed, Rule
+from tests.oracle.tolerances import (
+    DECODE_STATE,
+    DECODE_Y,
+    PRODUCE_DIGIT,
+    PRODUCE_LO_LEVELS,
+    PRODUCE_SCALE,
+    PRODUCE_VALUES,
+    PROJECTION_LOGITS,
+    RULES,
+    Cell,
+    Clause,
+    Owed,
+    Rule,
+)
 
 ONE_CLAUSE = Rule("one clause", clauses=(Clause(atol=1e-3, rtol=1e-2),))
 TWO_CLAUSES = Rule("two clauses", clauses=(Clause(atol=1e-1), Clause(atol=1e-3, rtol=1.0)))
@@ -90,7 +103,7 @@ def test_a_slot_whose_allowance_is_zero_must_be_exact_and_a_non_finite_slot_fail
 def test_every_rule_declares_measured_clauses_and_an_owed_one_refuses():
     assert len({rule.name for rule in RULES}) == len(RULES)
     for rule in RULES:
-        assert rule.clauses, f"{rule.name} declares no clause"
+        assert rule.clauses or rule.derive, f"{rule.name} declares no clause"
         for clause in rule.clauses:
             assert clause.atol is not None or clause.rtol is not None
             assert (clause.rtol or 0.0) >= 0.0 and not isinstance(clause.atol, torch.Tensor), f"{rule.name}: a number"
@@ -190,3 +203,26 @@ def test_every_derived_term_is_moved_to_the_references_device():
     allowance, binding = allowances(reference, rule, Cell(upstream_atol=host_term))
     assert allowance.device.type == "meta" and allowance.dtype is torch.float64
     assert binding.device.type == "meta"
+
+
+def test_the_producers_rules_grade_each_plane_by_its_own_slot():
+    """The producer's plane rules on planted numbers: a scale 0.1% off passes and 1% off fails; a digit one off passes and two off
+    fails; a value inside a bf16 step passes and 5% off fails; a lo-plane level inside 1e-3 of its row's largest passes, past it
+    fails, and an exact zero must rebuild to exactly zero."""
+    scale = torch.tensor([2.0, 1e-3], dtype=torch.float64)
+    assert_slots_close(scale * 1.0005, scale, rule=PRODUCE_SCALE, what="a scale inside")
+    with pytest.raises(AssertionError):
+        assert_slots_close(scale * 1.01, scale, rule=PRODUCE_SCALE, what="a scale past")
+    digits = torch.tensor([0.0, 7.0, 255.0], dtype=torch.float64)
+    assert_slots_close(digits + 1, digits, rule=PRODUCE_DIGIT, what="a digit one off")
+    with pytest.raises(AssertionError):
+        assert_slots_close(digits + 2, digits, rule=PRODUCE_DIGIT, what="a digit two off")
+    values = torch.tensor([1.0, -0.5, 0.25], dtype=torch.float64)
+    assert_slots_close(values * (1 + 2.0 ** -8), values, rule=PRODUCE_VALUES, what="a value inside a bf16 step")
+    with pytest.raises(AssertionError):
+        assert_slots_close(values * 1.05, values, rule=PRODUCE_VALUES, what="a value past")
+    levels = torch.tensor([[0.0, 0.5, 0.25]], dtype=torch.float64)
+    assert_slots_close(levels + torch.tensor([[0.0, 4e-4, -4e-4]]), levels, rule=PRODUCE_LO_LEVELS, what="inside the row's 1e-3")
+    for wrong in (torch.tensor([[0.0, 2e-3, 0.0]]), torch.tensor([[1e-9, 0.0, 0.0]])):
+        with pytest.raises(AssertionError):
+            assert_slots_close(levels + wrong, levels, rule=PRODUCE_LO_LEVELS, what="past it, or a zero not exact")

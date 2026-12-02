@@ -21,7 +21,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/conftest.py"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "afc78dfc5734a0c7", "target": "tests/conftest.py::reference_produce"}
+{"pinned_at": "dd3ebbcb3668", "reviewed": true, "sha256": "a5178262d3cfc868", "target": "tests/conftest.py::reference_produce"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/integration"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/integration/stream_discipline.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tests/oracle"}

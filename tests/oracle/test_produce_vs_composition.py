@@ -1,7 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE FUSED PRODUCER'S DEVICE ORACLE TIER (csrc/fsla/src/produce/produce.cu, docs/specs/kernels/producer.md): the one
-launch's every plane against the composition in fp64 on the same bf16 inputs -- each scale within 1e-3 of the exact solve's
+launch's every plane against the composition in fp64 on the same bf16 inputs, each graded per slot by its rule
+(`tests/oracle/tolerances.py`: PRODUCE_SCALE, PRODUCE_DIGIT, PRODUCE_VALUES, PRODUCE_LO_LEVELS, PRODUCE_GAIN) -- each scale within 1e-3 of the exact solve's
 row max (write level 0's carrying the gain, a tied read head's copy not), each digit within one of ``rint(255 level / max)``, a
 mask bit set exactly where its stored digit is nonzero, the density the masks' own, the values within a bf16 step, and with
 the lo plane each rebuilt level within 1e-3 of the row's max, an exact zero rebuilt to exactly zero, the gain within 1e-3; a
@@ -19,6 +20,8 @@ from fsla.ops.produce import _composition, launch
 from fsla.routing.masks import density_of_masks, head_rows
 from fsla.routing.side_gain import WRITE_GAIN, softplus_side_gain
 from fsla.routing.types import entmax, softmax, tied
+from tests.oracle.fixtures import assert_slots_close
+from tests.oracle.tolerances import PRODUCE_DIGIT, PRODUCE_GAIN, PRODUCE_LO_LEVELS, PRODUCE_SCALE, PRODUCE_VALUES
 
 pytestmark = [pytest.mark.cuda,
               pytest.mark.skipif(not torch.cuda.is_available(), reason="the producer's launch is on a card")]
@@ -80,9 +83,8 @@ def assert_planes_are_the_compositions(made, again, ref, v_ref) -> None:
     for side in ("read", "write"):
         for level in range(routes.topology.D):
             got, want = routes.side(side)[level], ref.side(side)[level]
-            torch.testing.assert_close(got.scale.double(), want.scale.double(), rtol=1e-3, atol=1e-30)
-            digits = (got.rows().int() - want.rows().int()).abs()
-            assert int(digits.max()) <= 1, f"{side} level {level}: a digit more than one from the exact solve's"
+            assert_slots_close(got.scale, want.scale, rule=PRODUCE_SCALE, what=f"{side} level {level}: the scale")
+            assert_slots_close(got.rows(), want.rows(), rule=PRODUCE_DIGIT, what=f"{side} level {level}: the digits")
             assert int((got.data != 0).sum()) == int((got.rows() != 0).sum()), \
                 f"{side} level {level}: a padded token or digit is not zero"
     for row in range(made.masks.G + 1):
@@ -91,7 +93,7 @@ def assert_planes_are_the_compositions(made, again, ref, v_ref) -> None:
             if made.masks.entry(row, level) is not None:
                 assert torch.equal(live, head_rows(routes, row, level) != 0), f"row {row} level {level}: a bit is its digit's"
     assert torch.equal(made.density, density_of_masks(routes, made.masks))
-    torch.testing.assert_close(made.values.double(), v_ref, rtol=2.0 ** -7, atol=2.0 ** -7 * float(v_ref.abs().max()))
+    assert_slots_close(made.values, v_ref, rule=PRODUCE_VALUES, what="the values")
     for first, second in zip(_planes(made), _planes(again), strict=True):
         assert torch.equal(first, second), "a second launch writes the same"
 
@@ -118,12 +120,9 @@ def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha,
             bytes_ = type(got)(data=lo, scale=got.scale, form=got.form, width=got.width).rows().contiguous()
             residual = bytes_.view(torch.int8).double()
             rebuilt = (hi + residual / 254) / 255 * got.scale.double().transpose(1, 2).unsqueeze(-1)
-            top = exact.abs().amax(-1, keepdim=True)
-            assert bool(((rebuilt - exact).abs() <= 1e-3 * top + 1e-30).all()), f"{side} level {level}: a rebuilt level"
-            zero = exact == 0
-            assert bool((rebuilt[zero] == 0).all()), f"{side} level {level}: an exact zero rebuilds to zero"
+            assert_slots_close(rebuilt, exact, rule=PRODUCE_LO_LEVELS, what=f"{side} level {level}: the rebuilt level")
     logits = torch.einsum("bth,wh->bwt", x.double(), wide.route_W[:, -1].double()) + wide.gain_bias[:, WRITE_GAIN, None]
-    torch.testing.assert_close(made.gain.double(), softplus_side_gain(logits), rtol=1e-3, atol=1e-6)
+    assert_slots_close(made.gain, softplus_side_gain(logits), rule=PRODUCE_GAIN, what="the gain plane")
 
 
 @pytest.mark.parametrize("hidden, d_v, words", [(60, 32, "a multiple of 8"), (64, 31, "even and at most 256")])

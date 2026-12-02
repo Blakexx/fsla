@@ -11,19 +11,16 @@ import dataclasses
 import pytest
 import torch
 
-from fsla.ops.produce import Produced, _masks, produce_prefill
-from fsla.routing.masks import density_of_masks
+from fsla.ops.produce import Produced, produce_prefill
 from fsla.routing.quant import ScaledBlock
 from tests.oracle.test_produce_vs_composition import SHAPES, _layer, _reference, _routings, assert_planes_are_the_compositions
 
 
 def _host_made(layer, x) -> Produced:
     """The planes the launch writes, in its storage dtypes: the host composition's on the launch's own bf16 inputs, its
-    masks a bit where a stored digit is nonzero (the launch's law; the host's own masks take the floating level's)."""
-    routes, values, _masks_of_levels, _density = produce_prefill(x, layer.routing, layer._weights(x))
-    masks = _masks(layer.routing.layout(), tuple(b.rows() for b in routes.read), tuple(b.rows() for b in routes.write),
-                   None, B=x.shape[0], H_w=routes.write_heads)
-    return Produced(routes=routes, values=values, masks=masks, density=density_of_masks(routes, masks), lo=None, gain=None)
+    masks a bit where a stored digit is nonzero (the ruled law, the launch's and the composition's)."""
+    routes, values, masks, density = produce_prefill(x, layer.routing, layer._weights(x))
+    return Produced(routes=routes, values=values, masks=masks, density=density, lo=None, gain=None)
 
 
 @pytest.mark.parametrize("name", ("tied", "both_sparse", "grouped"))

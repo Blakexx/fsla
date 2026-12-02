@@ -65,8 +65,8 @@ def reference_produce(layer, x):
     from fsla.ops.produce import _composition, _masks
 
     layout = layer.routing.layout()
-    routes, v, read_levels, write_levels, support = _composition(x, layer.routing, layout, layer._weights(x))
-    masks = _masks(layout, read_levels, write_levels, support, B=x.shape[0], H_w=routes.write_heads)
+    routes, v, _read, _write, support = _composition(x, layer.routing, layout, layer._weights(x))
+    masks = _masks(layout, routes, support, B=x.shape[0], H_w=routes.write_heads)
     return routes, v, masks
 
 
