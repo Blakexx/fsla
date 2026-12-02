@@ -1,13 +1,20 @@
 #pragma once
 
 // THE STATE PAGE: an atom of 16 leaves as the MIRRORED RECORD, 16 records then the atom's lo plane, and its one accessor.
-// See docs/specs/state/page.md, docs/specs/state/format.md#value-layout
-
-#include <cuda_runtime.h>
+// The geometry is one text for the host and the device (the carry's work function prices a page's bytes by it, plan/carry_work.h);
+// the lane's reads and writes are the device's. See docs/specs/state/page.md, docs/specs/state/format.md#value-layout
 
 #include <cstdint>
 
+#if defined(__CUDACC__)
+#include <cuda_runtime.h>
+
 #include "common/ops.cuh"
+
+#define FSLA_PAGE_FN __host__ __device__
+#else
+#define FSLA_PAGE_FN
+#endif
 
 namespace fsla::state_page {
 
@@ -21,42 +28,42 @@ struct Geometry {
   uint32_t dv;
 
   //: a record's bytes, the 16 records' (the lo plane's offset) and the atom's
-  __host__ __device__ constexpr uint32_t record() const { return 2u * dv + kTail; }
+  FSLA_PAGE_FN constexpr uint32_t record() const { return 2u * dv + kTail; }
 
-  __host__ __device__ constexpr uint32_t records() const { return kLeaves * record(); }
+  FSLA_PAGE_FN constexpr uint32_t records() const { return kLeaves * record(); }
 
-  __host__ __device__ constexpr uint32_t atom() const { return records() + kLeaves * dv; }
+  FSLA_PAGE_FN constexpr uint32_t atom() const { return records() + kLeaves * dv; }
 
   //: leaf `r`'s hi line, its tail and its lo line, from the atom's first byte
-  __host__ __device__ constexpr uint32_t hi(uint32_t r) const {
+  FSLA_PAGE_FN constexpr uint32_t hi(uint32_t r) const {
     return r * record() + 8u * (r & 1u);
   }
 
-  __host__ __device__ constexpr uint32_t tail(uint32_t r) const {
+  FSLA_PAGE_FN constexpr uint32_t tail(uint32_t r) const {
     return r * record() + ((r & 1u) ? 0u : 2u * dv);
   }
 
-  __host__ __device__ constexpr uint32_t lo(uint32_t r) const { return records() + r * dv; }
+  FSLA_PAGE_FN constexpr uint32_t lo(uint32_t r) const { return records() + r * dv; }
 
   //: leaf `r`'s read window: its first byte, its bytes, and its hi and tail inside it
-  __host__ __device__ constexpr uint32_t window(uint32_t r) const {
+  FSLA_PAGE_FN constexpr uint32_t window(uint32_t r) const {
     return r * record() - 8u * (r & 1u);
   }
 
-  __host__ __device__ constexpr uint32_t window_bytes() const { return 2u * dv + 2u * kTail; }
+  FSLA_PAGE_FN constexpr uint32_t window_bytes() const { return 2u * dv + 2u * kTail; }
 
-  __host__ __device__ constexpr uint32_t window_hi(uint32_t r) const {
+  FSLA_PAGE_FN constexpr uint32_t window_hi(uint32_t r) const {
     return 2u * kTail * (r & 1u);
   }
 
-  __host__ __device__ constexpr uint32_t window_tail(uint32_t r) const {
+  FSLA_PAGE_FN constexpr uint32_t window_tail(uint32_t r) const {
     return (r & 1u) ? kTail : 2u * dv;
   }
 
   //: a pair's chunks (`[hi even][tails][hi odd]`), and the leaves whose records chunk `c` touches, as bits of the atom's 16
-  __host__ __device__ constexpr uint32_t pair_chunks() const { return 2u * record() / kChunk; }
+  FSLA_PAGE_FN constexpr uint32_t pair_chunks() const { return 2u * record() / kChunk; }
 
-  __host__ __device__ constexpr uint32_t chunk_leaves(uint32_t c) const {
+  FSLA_PAGE_FN constexpr uint32_t chunk_leaves(uint32_t c) const {
     const uint32_t pair = c / pair_chunks(), q = c - pair * pair_chunks(), tails = 2u * dv / kChunk;
     return (q < tails ? 1u : q == tails ? 3u : 2u) << (2u * pair);
   }
@@ -70,7 +77,7 @@ struct Layout {
       "a channel group is 32 channels, and a tail holds the mass and at most four exponents");
 
   //: the geometry at this width, made where it is used (a class-typed static is no device constant)
-  __host__ __device__ static constexpr Geometry at() { return Geometry{static_cast<uint32_t>(DV)}; }
+  FSLA_PAGE_FN static constexpr Geometry at() { return Geometry{static_cast<uint32_t>(DV)}; }
 
   static constexpr uint32_t kRecord = at().record(), kRecords = at().records(), kAtom = at().atom(),
                             kWindowBytes = at().window_bytes();
@@ -82,35 +89,36 @@ struct Layout {
   static_assert(kRecord % kChunk == 8 && kRecords % kChunk == 0 && kAtom % 64 == 0,
                 "records are 8 past a chunk, an atom whole 64-byte blocks");
 
-  __host__ __device__ static constexpr uint32_t hi(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t hi(int r) {
     return at().hi(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t tail(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t tail(int r) {
     return at().tail(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t lo(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t lo(int r) {
     return at().lo(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t window(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t window(int r) {
     return at().window(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t window_hi(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t window_hi(int r) {
     return at().window_hi(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t window_tail(int r) {
+  FSLA_PAGE_FN static constexpr uint32_t window_tail(int r) {
     return at().window_tail(static_cast<uint32_t>(r));
   }
 
-  __host__ __device__ static constexpr uint32_t chunk_leaves(int c) {
+  FSLA_PAGE_FN static constexpr uint32_t chunk_leaves(int c) {
     return at().chunk_leaves(static_cast<uint32_t>(c));
   }
 };
 
+#if defined(__CUDACC__)
 //: A TAIL AS A LANE READS IT: the leaf's mass, and the exponent of its group `g`
 struct Tail {
   float mass;
@@ -183,5 +191,7 @@ __device__ __forceinline__ uint2 pack_lo8(const int (&m)[8]) {
   return make_uint2(pack_byte4(m[0], m[1], m[2], m[3], 0x0040u),
                     pack_byte4(m[4], m[5], m[6], m[7], 0x0040u));
 }
+
+#endif  // __CUDACC__
 
 }  // namespace fsla::state_page

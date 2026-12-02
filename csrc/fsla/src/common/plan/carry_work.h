@@ -11,6 +11,7 @@
 
 #include "plan/card.h"
 #include "plan/levels.h"
+#include "state_page.cuh"
 
 #if defined(__CUDACC__)
 #include "common/atoms/math.cuh"
@@ -1405,12 +1406,76 @@ FSLA_CARRY_FN inline double carry_hbm_read_bytes(const CarryCell& c, int head_dv
   return static_cast<double>(write_heads) * (T * (2 * head_dv + rows) + c.heads * T * rows);
 }
 
+//: FIXED by the page's writes and reads: a DRAM sector's bytes, the grain a page's bytes move in
+inline constexpr std::uint32_t kCarryStateSector = 32;
+
+//: A PAGE'S BYTES the box moves each way, at the state's stored width `dv` (`head_dv` to the 32-channel group): the 32-byte sectors its sixteen
+//: leaves' reads at entry and stores at exit cover (carry_state.cuh `load_from`, `store_from`: a leaf's hi line, its lo line, its tail's exponents and
+//: mass), by the page's one accessor (state_page.cuh `Geometry`); a box loads and stores every leaf it holds and the boxes tile a write head's leaves,
+//: so every page's sectors move once each way
+FSLA_CARRY_FN inline double carry_state_page_bytes(int head_dv) {
+  const state_page::Geometry g{static_cast<std::uint32_t>((head_dv + 31) / 32 * 32)};
+  constexpr std::uint32_t kMost = (48u * 128u + 128u) / kCarryStateSector;
+  bool covered[kMost] = {};
+  const auto cover = [&](std::uint32_t lo, std::uint32_t bytes) {
+    for (std::uint32_t s = lo / kCarryStateSector; s <= (lo + bytes - 1) / kCarryStateSector; ++s) covered[s] = true;
+  };
+  for (std::uint32_t r = 0; r < state_page::kLeaves; ++r) {
+    cover(g.hi(r), 2 * g.dv);
+    cover(g.lo(r), g.dv);
+    cover(g.tail(r) + state_page::kExpAt, g.dv / state_page::kChannelGroup);
+    cover(g.tail(r) + state_page::kMassAt, 4);
+  }
+  double bytes = 0;
+  for (std::uint32_t s = 0; s < kMost; ++s) bytes += covered[s] ? kCarryStateSector : 0;
+  return bytes;
+}
+
+//: the 32-byte sectors the bytes `[at, at + bytes)` of a page span
+FSLA_CARRY_FN inline double carry_state_sectors(std::uint32_t at, std::uint32_t bytes) {
+  return static_cast<double>((at + bytes - 1) / kCarryStateSector - at / kCarryStateSector + 1);
+}
+
+//: A LEAF'S STORES' SECTORS at exit, at the share `share` of the stored width (`store_from`): a warp's store instruction holds a row's four threads' two
+//: channels each, so a row's hi words (16 bytes) and lo bytes (8 bytes) an 8-channel column `j`, a 32-channel group's exponent byte, and the mass, each
+//: instruction's sectors at the leaf's offsets in its page (state_page.cuh `Geometry`): the bytes the L2 takes from the SM, a sector a store a row
+FSLA_CARRY_FN inline double carry_state_store_sectors(int share, int head_dv) {
+  const state_page::Geometry g{static_cast<std::uint32_t>((head_dv + 31) / 32 * 32)};
+  double sectors = 0;
+  for (std::uint32_t r = 0; r < state_page::kLeaves; ++r) {
+    for (std::uint32_t c = 0; c < static_cast<std::uint32_t>(share); c += 8) {
+      sectors += carry_state_sectors(g.hi(r) + 2 * c, 16) + carry_state_sectors(g.lo(r) + c, 8);
+    }
+    for (std::uint32_t c = 0; c < static_cast<std::uint32_t>(share); c += state_page::kChannelGroup)
+      sectors += carry_state_sectors(g.tail(r) + state_page::kExpAt + c / state_page::kChannelGroup, 1);
+    sectors += carry_state_sectors(g.tail(r) + state_page::kMassAt, 4);
+  }
+  return sectors / state_page::kLeaves;
+}
+
+//: THE CALL'S STATE BYTES each way: a stateful call's write heads' pages read at entry and written at exit (`carry_state_page_bytes` a page, a page
+//: 16 leaves), none where the call carries no state (a stateless form compiles no state I/O, docs/specs/state/format.md)
+FSLA_CARRY_FN inline double carry_state_bytes(const CarryCell& c, int head_dv, std::int64_t write_heads,
+                                              bool state) {
+  const double pages = static_cast<double>((carry_leaves(c) + state_page::kLeaves - 1) / state_page::kLeaves);
+  return state ? static_cast<double>(write_heads) * pages * carry_state_page_bytes(head_dv) : 0.0;
+}
+
+//: THE BYTES THE STATE'S STORES HAND THE L2 a stateful call: every leaf's stores' sectors at exit (`carry_state_store_sectors`), each channel slice its own
+FSLA_CARRY_FN inline double carry_state_store_bytes(const CarryCell& c, int head_dv, std::int64_t write_heads,
+                                                    bool state) {
+  const std::int64_t slices = (head_dv + c.dv - 1) / c.dv;
+  return state ? static_cast<double>(write_heads * slices) * static_cast<double>(carry_leaves(c))
+                     * carry_state_store_sectors(c.dv, head_dv) * kCarryStateSector
+               : 0.0;
+}
+
 //: THE CALL'S FLOOR in microseconds, on the host: the SMs' side, a CTA's cycles on each of its SM's own streams over the call's windows and waves (the wave
-//: tail: every wave takes a CTA's time); the L2 streams, whose rows are the device's, over every CTA and window at once; HBM's read bytes priced by warpline
-//: on the call's SMs
+//: tail: every wave takes a CTA's time); the L2 streams, whose rows are the device's, over every CTA and window at once; HBM's bytes priced by warpline
+//: on the call's SMs: the operands' and a stateful call's state read, the state written
 FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const CarryCard& r,
                                                  const CarryWork& total, int head_dv,
-                                                 std::int64_t write_heads) {
+                                                 std::int64_t write_heads, bool state) {
   CarryFloor out{};
   out.windows = (c.tokens + r.window - 1) / r.window;
   const std::int64_t slices = (head_dv + c.dv - 1) / c.dv;
@@ -1422,15 +1487,13 @@ FSLA_CARRY_FN inline CarryFloor carry_call_floor(const CarryCell& c, const Carry
                                 : static_cast<double>(out.windows * out.waves);
     out.rows[s] = total.cost[s] * times / r.clock_ghz / 1e3;
   }
-  const pricing::Usage hbm{pricing::kUseHbmRead,
-                           nullptr,
-                           nullptr,
-                           nullptr,
-                           0,
-                           pricing::any_situation(),
-                           carry_hbm_read_bytes(c, head_dv, write_heads)};
+  const double state_bytes = carry_state_bytes(c, head_dv, write_heads, state);
+  const pricing::Usage hbm[2] = {
+      {pricing::kUseHbmRead, nullptr, nullptr, nullptr, 0, pricing::any_situation(),
+       carry_hbm_read_bytes(c, head_dv, write_heads) + state_bytes},
+      {pricing::kUseHbmWrite, nullptr, nullptr, nullptr, 0, pricing::any_situation(), state_bytes}};
   out.rows[kCarryStreams] =
-      pricing::price(card::facts.view(), &hbm, 1, r.sms, r.sms, r.clock_ghz).ns / 1e3;
+      pricing::price(card::facts.view(), hbm, state ? 2 : 1, r.sms, r.sms, r.clock_ghz).ns / 1e3;
   out.row = 0;
   for (int i = 1; i < kCarryStreams + 1; ++i)
     out.row = out.rows[i] > out.rows[out.row] ? i : out.row;

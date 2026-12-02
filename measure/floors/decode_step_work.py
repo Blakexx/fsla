@@ -1,8 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """Decode's step's work function (`decode_step_kernel`, csrc/fsla/src/decode/; docs/specs/kernels/decode.md): a cell's
-facts to the step's HBM bytes, from the state page's geometry (csrc/fsla/src/common/state_page.cuh, the mirrored record) and
-the L2 fetch grain, at every value width and depth, in expectation over the cell's draw of the token's routing.
+facts to the step's work by phase -- its HBM bytes from the state page's geometry (csrc/fsla/src/common/state_page.cuh, the
+mirrored record) and the L2 fetch grain, its L2 bytes past them, its shared bytes and copies, its instructions by class from its
+budget (tools/budgets/decode.json) -- at every value width and depth, in expectation over the cell's draw of the token's routing.
 
 THE CELL is a central decode cell (fsla-devtools' `decode.json`, docs/specs/kernels/decode.md#its-cells), or any central
 cell whose routing states each level-side's live digits as a count (`dense` or `k<N>`): ``B`` sequences, ``H`` write heads
@@ -30,15 +31,26 @@ one simplification: pages are taken spread evenly over the alignments of their b
 The prologue reads every level-side's rows (a 16-byte line of a 1,024-byte block a block of 16 digits: a grain each),
 the scales and the values; the finish writes the outputs. The queue's words and the heads' sums stay in L2.
 
-OWED, so a gate on this work refuses the counters it does not declare: the step's L2 sectors, shared-memory wavefronts
-and instructions by class (read from its SASS with its budget, tools/budgets/decode.json), and the per-visit share of
-the prologue and the sums, whose visits are the grid's (`plan::decode_grid`: a function of the card's SMs, which a work
-function is not handed)."""
+THE GRID is `decode_grid`'s (decode_launch.h) on the card the planner is compiled for (`plan_tool --card`): each write head
+visited by the wave's CTAs beyond one a head, so a visit's prologue (the stage, the lists, the terms) and its finish run once a
+visit, the operands' sectors read from the L2 every visit and from HBM once. THE INSTRUCTIONS are the budget's: a line a
+component's SASS a warp's trip by class (a path-split component's mode a line), times its trips on the cell (`trips`); THE
+SHARED BYTES the lines' wavefronts (a warp's every lane, conflict-free) times their trips, a wavefront 128 bytes; THE COPIES
+the bytes the walk's `cp.async.cg` land (`landed`: a written whole atom's page, a read whole atom's chunks real where a leaf
+they touch is live, a scattered leaf's window and, written, its lo line); THE L2 BYTES past the HBM bytes the SMs' own: the
+copies' and the stores' sectors (a store a lane group's line a field) past the pages' grains, the operands' sectors every visit
+past their one HBM read, a take's word a block, and a head of more visits' sums read and zeroed at its join; THE SUMS the
+CTA's `G (d_v + 1)` fp32 reductions a visit into lines its head's visits share. A scattered position's items are counted as its
+units' mean live leaves (a lower bound on their most); the walk's drain (`issue_none`, `K - 1` slots a warp) and the head's
+queue words are not counted."""
 from __future__ import annotations
 
+import json
 import math
 import re
+import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 #: an atom: the page's 16 leaves along the innermost level; a 32-channel group a leaf's exponent
 ATOM_LEAVES = 16
@@ -62,6 +74,25 @@ BF16 = 2
 #: the read heads a write head the step's arms are built at (decode_launch.h `kDecodeGroups`, the carry's set)
 GROUPS = (1, 2, 4, 8)
 _ENTRY = re.compile(r"^(dense|k([1-9][0-9]*))$")
+#: the stored widths the step's arms are built at (arms.bzl's `d_v`: a lane eight channels, a leaf's lanes 4 or 8)
+ARMS_DV = (32, 64)
+#: FIXED by the step's launch shape (docs/specs/kernels/decode.md#launch-shape, decode_launch.h `decode_threads` at the card's
+#: 65,536 registers a multiprocessor): 16 warps at G 1 to 4, 8 at G 8
+WARPS = {1: 16, 2: 16, 4: 16, 8: 8}
+LANES = 32
+#: a shared wavefront's bytes
+WAVEFRONT = 128
+#: the budget's lines (docs/guides/budgets.md): a component's SASS a warp's trip by class and its shared wavefronts, each arm's
+BUDGET = Path(__file__).resolve().parents[2] / "tools" / "budgets" / "decode.json"
+#: the planner's host tool (`//csrc/fsla:plan_tool`, in this package's `works` data): the card its grid is on
+TOOL = Path(__file__).resolve().parents[2] / "csrc" / "fsla" / "plan_tool"
+#: the budget's lines a phase's: the prologue's (with a CTA's glue and geometry), the walk's, the finish's
+PROLOGUE = ("glue", "geometry", "visits", "visits.queued", "stage", "lists", "list", "terms")
+WALK = ("take", "open", "resolve", "walk", "consume", "issue.whole", "issue.whole_written", "issue.whole_read",
+        "issue.scattered", "consume.whole_written", "consume.whole_read", "consume.scattered", "consume.scattered_written",
+        "consume.scattered_read", "leaf_at.whole_written", "leaf_at.whole_read", "leaf_at.scattered_written",
+        "leaf_at.scattered_read", "write_leaf.whole", "write_leaf.scattered", "read_leaf.whole", "read_leaf.scattered")
+FINISH = ("finish", "finish.lone", "finish.joined", "finish.outputs")
 
 
 @dataclass(frozen=True)
@@ -106,6 +137,12 @@ class Page:
         exp = tail + EXP_AT
         return [(hi, hi + 2 * self.dv), (lo, lo + self.dv), (exp, exp + self.dv // CHANNEL_GROUP),
                 (tail + MASS_AT, tail + MASS_AT + SCALE)]
+
+    def chunk_leaves(self, chunk: int) -> set[int]:
+        """The leaves whose records chunk ``chunk`` of the records touches (`chunk_leaves`): a whole read atom's copy of it is
+        real where one of them is live."""
+        lo, hi = 16 * chunk, 16 * (chunk + 1)
+        return {r for r in range(ATOM_LEAVES) if r * self.record < hi and lo < (r + 1) * self.record}
 
     def bases(self) -> list[int]:
         """The page's base against the widest grain, over a period of consecutive pages: each alignment once."""
@@ -273,28 +310,224 @@ def walk(cell: dict) -> tuple[float, float]:
     return total_read, total_written
 
 
+def _sectors(at: int, size: int) -> int:
+    """The 32-byte sectors the bytes ``[at, at + size)`` span."""
+    return (at + size - 1) // SECTOR - at // SECTOR + 1
+
+
+@dataclass(frozen=True)
+class Walk:
+    """A stream's walk in expectation, its units by mode (decode_kernel.cuh `open`, `issue`, `consume`): a WHOLE atom is one
+    position and one item, its leaves a lane group's a trip (`16 / groups` trips); a SCATTERED unit is a lane group's of a
+    position's `groups`, an item each lane group's next live leaf, so a position's items are its units' most (counted as their
+    mean, a lower bound). ``written``/``read`` the written atoms' and the read-only units' counts, ``*_leaves`` their live
+    leaves, ``*_whole`` the probability the term walks its atoms whole (its innermost list's every run full), ``read_on_written``
+    a written page's read-only leaves' units and leaves (the last read term, always scattered)."""
+
+    written: float
+    written_leaves: float
+    written_whole: float
+    read: float
+    read_leaves: float
+    read_whole: float
+    read_on_written: float
+    read_on_written_leaves: float
+
+
+def walk_units(cell: dict) -> Walk:
+    """A stream's walk's units and live leaves by mode, in expectation over the cell's draw (the page categories of `walk`)."""
+    _grain, widths, write, read = _check(cell)
+    group, shared = cell["group"], cell.get("draw", "iid") == "cohort"
+    levels = order(write, read, group)
+    inner, outer = levels[-1], levels[:-1]
+    runs = widths[inner] // ATOM_LEAVES
+    w, r = write[inner], read[inner]
+    out = dict.fromkeys(Walk.__dataclass_fields__, 0.0)
+    for (written, a), count in tuples(outer, write, read, group, shared).items():
+        pages = count * runs
+        if not pages:
+            continue
+        seen = 1 - r.dead(1, a, shared) if a else 0.0
+        if written:
+            out["written"] += pages * (1 - w.dead(ATOM_LEAVES))
+            out["written_leaves"] += pages * ATOM_LEAVES * w.live()
+            q, at = seen * (1 - w.live()), "read_on_written"
+        else:
+            q, at = seen, "read"
+        if q:
+            out[at] += pages * (1 - (1 - q) ** ATOM_LEAVES)
+            out[f"{at}_leaves"] += pages * ATOM_LEAVES * q
+    #: the write term walks whole where its innermost row's every digit is live (the largest never dropped); a read term where
+    #: every innermost digit is live for one of the G heads
+    out["written_whole"] = (1 - DROP) ** (w.n - 1) if w.k is None else 0.0
+    out["read_whole"] = (1 - r.dead(1, group, shared)) ** r.n if r.k is None else 0.0
+    return Walk(**out)
+
+
+def trips(cell: dict, units: Walk, visits: int, ctas: int) -> dict[str, float]:
+    """Each budget line's warp trips on the call (tools/budgets/decode.json's `trips`): a visit's prologue and finish every warp
+    once, `terms` warp 0 once, a CTA's glue every warp once, the next ticket's where the grid is queued (fewer CTAs than visits), and the walk's lines by its positions, items and leaf trips over every
+    stream (`walk_units`), the take a block of positions (`make_terms`' block) and each warp's first; a head of one visit's
+    outputs from its fold rows, a head of more's sums and join every visit and its outputs once."""
+    G, dv = cell["group"], _stored(cell["dv"])
+    warps, groups = WARPS[G], LANES // (dv // 8)
+    streams = cell["B"] * cell["H"]
+    every = visits * streams
+    per_trip = ATOM_LEAVES / groups
+    u = units
+    ww = u.written * u.written_whole
+    ws_units, ws_leaves = (1 - u.written_whole) * u.written, (1 - u.written_whole) * u.written_leaves
+    rw = u.read * u.read_whole
+    rs_units = (1 - u.read_whole) * u.read + u.read_on_written
+    rs_leaves = (1 - u.read_whole) * u.read_leaves + u.read_on_written_leaves
+    ws = max(ws_units / groups, ws_leaves / groups)
+    rs = max(rs_units / groups, rs_leaves / groups)
+    #: a read whole atom's trips at G 1 every one; past G 1 a trip of no live leaf is skipped
+    live = u.read_leaves / (ATOM_LEAVES * u.read) if u.read else 0.0
+    rw_trips = rw * per_trip * (1.0 if G == 1 else 1 - (1 - live) ** groups)
+    positions = (ww + ws_units / groups + rw + rs_units / groups) * streams
+    items = (ww + ws + rw + rs) * streams
+    head = positions / streams
+    block = 4 if head >= 32 * warps * visits else 2 if head >= 16 * warps * visits else 1
+    return {k: v for k, v in {
+        "glue": warps * ctas, "geometry": warps * ctas,
+        "visits": warps * every, "visits.queued": warps * every if ctas < every else 0, "stage": warps * every, "lists": warps * every, "list": warps * every, "terms": every,
+        "take": positions / block + warps * every, "open": positions, "resolve": positions,
+        "walk": items, "consume": items,
+        "issue.whole": (ww + rw) * streams, "issue.whole_written": ww * streams, "issue.whole_read": rw * streams,
+        "issue.scattered": (ws + rs) * streams,
+        "consume.whole_written": ww * streams, "consume.whole_read": rw * streams,
+        "consume.scattered": (ws + rs) * streams, "consume.scattered_written": ws * streams,
+        "consume.scattered_read": rs * streams,
+        "leaf_at.whole_written": ww * per_trip * streams, "write_leaf.whole": ww * per_trip * streams,
+        "leaf_at.whole_read": rw_trips * streams, "read_leaf.whole": rw_trips * streams,
+        "leaf_at.scattered_written": ws * streams, "write_leaf.scattered": ws * streams,
+        "leaf_at.scattered_read": rs * streams, "read_leaf.scattered": rs * streams,
+        "finish": warps * every, "finish.lone": warps * every if visits == 1 else 0,
+        "finish.joined": warps * every if visits > 1 else 0, "finish.outputs": warps * streams if visits > 1 else 0}.items() if v}
+
+
+def landed(cell: dict, units: Walk) -> tuple[float, float, float]:
+    """A stream's walk's copies and stores by the page's geometry (`Page`, the accessor's mirror): the bytes its copies land in
+    shared memory (a written whole atom's page, a read whole atom's chunks real where a leaf they touch is live -- every record's
+    at G 1 --, a scattered leaf's window and, written, its lo line), the L2 sectors the copies read (each copy's 16-byte chunks'
+    sectors) and the sectors its stores hand the L2 (a written leaf's lane group's hi line, lo line, exponents and mass, each a
+    store's), all in bytes."""
+    G, dv = cell["group"], _stored(cell["dv"])
+    page = Page(dv)
+    u = units
+    rows = range(ATOM_LEAVES)
+    window = 2 * dv + 2 * TAIL
+    #: a row's scattered copies' sectors (its window; its lo line) and its stores' sectors, the rows' mean
+    reads = sum(_sectors(page.window(r), window) for r in rows) * SECTOR / ATOM_LEAVES
+    lo = sum(_sectors(page.lo + dv * r, dv) for r in rows) * SECTOR / ATOM_LEAVES
+    stores = sum(sum(_sectors(a, b - a) for a, b in page.stored(r)) for r in rows) * SECTOR / ATOM_LEAVES
+    ww = u.written * u.written_whole
+    ws = (1 - u.written_whole) * u.written_leaves
+    rw = u.read * u.read_whole
+    rs = (1 - u.read_whole) * u.read_leaves + u.read_on_written_leaves
+    live = u.read_leaves / (ATOM_LEAVES * u.read) if u.read else 0.0
+    chunks = page.lo // 16
+    real = chunks if G == 1 else sum(1 - (1 - live) ** len(page.chunk_leaves(c)) for c in range(chunks))
+    port = ww * page.bytes + rw * 16 * real + ws * (window + dv) + rs * window
+    l2_read = ww * page.bytes + rw * 16 * real + ws * (reads + lo) + rs * reads
+    l2_write = (ww * ATOM_LEAVES + ws) * stores
+    return port, l2_read, l2_write
+
+
+def _stored(dv: int) -> int:
+    return -(-dv // CHANNEL_GROUP) * CHANNEL_GROUP
+
+
 def _grains(size: int, grain: int) -> int:
     return -(-size // grain) * grain
 
 
+def card() -> dict:
+    """The card the planner is compiled for (`plan_tool --card`): its SMs, the wave a step's grid fills."""
+    run = subprocess.run([str(TOOL), "--card"], capture_output=True, text=True, timeout=60, check=False)
+    if run.returncode != 0:
+        raise ValueError(f"decode_step: plan_tool refused --card: {run.stderr.strip()}")
+    return json.loads(run.stdout)
+
+
+def grid(cell: dict, sms: int) -> tuple[int, int]:
+    """``(ctas, visits)``: the step's grid on ``sms`` SMs (decode_launch.h `decode_grid`): each write head visited by the wave's
+    CTAs beyond one a head, at most a visit for every position's atoms a visit's warps hold at once."""
+    G, dv = cell["group"], _stored(cell["dv"])
+    streams = cell["B"] * cell["H"]
+    atoms = math.prod(cell["routing"]["topology"]) // ATOM_LEAVES
+    held = WARPS[G] * (LANES // (dv // 8))
+    visits = min(max(sms // streams, 1), max(atoms // held, 1))
+    return max(min(sms, streams * visits), 1), visits
+
+
+def issue(lines: dict, trips: dict, names) -> dict:
+    """Warp instructions by class: each line's classes times its trips."""
+    out: dict = {}
+    for name in names:
+        for kind, count in lines.get(name, {}).items():
+            out[kind] = out.get(kind, 0) + count * trips.get(name, 0)
+    return {k: v for k, v in sorted(out.items()) if v}
+
+
+def shared(waves: dict, trips: dict, names) -> dict:
+    """A phase's shared bytes: each line's wavefronts (its loads', its stores') times its trips, a wavefront 128 bytes."""
+    out = {"read": 0.0, "write": 0.0}
+    for name in names:
+        for way, key in (("read", "ld"), ("write", "st")):
+            out[way] += waves.get(name, {}).get(key, 0) * trips.get(name, 0) * WAVEFRONT
+    return {k: v for k, v in out.items() if v}
+
+
 def work(descriptor: dict, cell: dict) -> dict:
     """The step's work on `cell` (a central cell's facts): `warpline-work/1`, a visit's prologue (the operands), walk (the
-    state's pages) and finish (the outputs), their HBM bytes in expectation over the cell's draw. The descriptor (the kernel's,
-    `{}` where none is given) names nothing the cell does not."""
+    state's pages) and finish (the outputs): their HBM bytes, their L2 bytes past them, their shared bytes and copies, their
+    instructions by class and the finish's sums, in expectation over the cell's draw. The descriptor (the kernel's, `{}` where
+    none is given) names nothing the cell does not."""
     del descriptor
     grain, widths, _write, _read = _check(cell)
     B, H_w, G, dv = cell["B"], cell["H"], cell["group"], cell["dv"]
+    stored = _stored(dv)
+    if stored not in ARMS_DV:
+        raise ValueError(f"decode_step: d_v {dv}: the step's arms are built at the stored widths {ARMS_DV}")
     streams, queries = B * H_w, B * H_w * G
     rows = sum((streams + queries) * -(-w // BLOCK_DIGITS) * grain for w in widths)
     scales = sum(_grains(streams * SCALE, grain) + _grains(queries * SCALE, grain) for _ in widths)
+    values = _grains(streams * dv * BF16, grain)
     read, written = walk(cell)
+    ctas, visits = grid(cell, card()["sms"])
+    units = walk_units(cell)
+    n = trips(cell, units, visits, ctas)
+    budget = json.loads(BUDGET.read_text())
+    key = f"{stored}/{len(widths)}/{G}"
+    lines, waves = budget["arms"][key], budget["wavefronts"][key]
+    port, l2_read, l2_write = landed(cell, units)
+    every = streams * visits
+    #: a visit's operands' sectors: a party's 16-digit line a block a level, its scale a level, the stream's values
+    staged = SECTOR * ((1 + G) * sum(-(-w // BLOCK_DIGITS) + 1 for w in widths) + _sectors(0, dv * BF16))
+    prologue_hbm = rows + scales + values
+    sums = G * (stored + 1) * SCALE
+    joined = visits > 1
+    finish = {"hbm": {"write": _grains(queries * dv * BF16, SECTOR)},
+              "shared": shared(waves, n, FINISH), "issue": issue(lines, n, FINISH)}
+    if joined:
+        finish["reduce"] = [{"op": "red.global.add.f32", "rows": "spread", "bytes": every * sums}]
+        finish["l2"] = [{"pattern": "own", "bytes": 2 * streams * sums}]
+    walk_l2 = max(0.0, streams * l2_read - streams * read) + max(0.0, streams * l2_write - streams * written)
     return {"format": "warpline-work/1", "kernel": "decode_step_kernel<",
-            "about": f"decode's step at d_v {dv}, G {G}, levels {list(widths)}, its HBM bytes at the L2 fetch grain {grain} "
-                     "(measure/floors/decode_step_work.py)",
+            "about": f"decode's step at d_v {dv}, G {G}, levels {list(widths)}: {ctas} CTAs, {visits} visit(s) a head; its HBM bytes "
+                     f"at the L2 fetch grain {grain}, its L2, shared and instructions (measure/floors/decode_step_work.py, "
+                     "tools/budgets/decode.json)",
             "phases": [{"role": "visit", "phase": "phase.prologue",
-                        "work": {"hbm": {"read": rows + scales + _grains(streams * dv * BF16, grain)}}},
+                        "work": {"hbm": {"read": prologue_hbm},
+                                 "l2": [{"pattern": "own", "bytes": max(0.0, every * staged - prologue_hbm)}],
+                                 "shared": shared(waves, n, PROLOGUE), "issue": issue(lines, n, PROLOGUE)}},
                        {"role": "visit", "phase": "phase.walk",
-                        "work": {"hbm": {"read": streams * read, "write": streams * written}}},
-                       {"role": "visit", "phase": "phase.finish",
-                        "work": {"hbm": {"write": _grains(queries * dv * BF16, SECTOR)}}}],
+                        "work": {"hbm": {"read": streams * read, "write": streams * written},
+                                 "l2": [{"pattern": "own", "bytes": walk_l2 + SECTOR * n.get("take", 0)}],
+                                 "shared": shared(waves, n, WALK),
+                                 "shared_port": [{"op": "cp.async.cg", "bytes": streams * port}],
+                                 "issue": issue(lines, n, WALK)}},
+                       {"role": "visit", "phase": "phase.finish", "work": finish}],
             "overlap": [], "serial": {}}

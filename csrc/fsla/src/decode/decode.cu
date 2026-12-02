@@ -13,6 +13,7 @@
 #include "decode.cuh"
 #include "decode_kernel.cuh"
 #include "decode_api.cuh"
+#include "decode_stamps.cuh"
 #include "decode_selection.inc"
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
@@ -28,6 +29,11 @@ inline constexpr std::uint32_t kStampVisits = 16;
 //: and the entries a warp's row holds beyond warpline's head: the launch's two marks (two entries each) and the visits' stamps
 //: (docs/specs/measurement/stamps.md)
 inline constexpr std::uint32_t kStampCap = 4 + 3 * kStampVisits;
+
+static_assert(static_cast<int>(decode::sites::kPrologue) == kPhaseStage
+                  && static_cast<int>(decode::sites::kWalk) == kPhaseWalk
+                  && static_cast<int>(decode::sites::kFinish) == kPhaseFold,
+              "a record names the sites the step's tracer stamps (decode_stamps.cuh)");
 
 #if FSLA_STAMPED
 //: THE VISIT'S STAMPS: the step's tracer in the stamped variant, a stamp where the prologue, the walk and the finish begin (a
