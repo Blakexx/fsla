@@ -16,8 +16,8 @@ materialized. It reads no state. Its ruled form:
 
 - <a id="own-kernel"></a>ITS OWN KERNEL, AFTER THE PRODUCER, LAUNCHED DEPENDENT ON THE CARRY ON ONE STREAM (programmatic dependent
   launch, [the carry's platform features](carry.md#platform-features)): the call's launches are the planning launch, the carry
-  dependent on it and the intra dependent on the carry, in that order on the caller's stream with nothing between them
-  (`fsla/ops/prefill.py`). Every carry CTA lets the intra launch at its entry, so the intra's CTAs start once every carry CTA
+  dependent on it, the intra dependent on the carry and the readout after them ([readout](#readout)), in that order on
+  the caller's stream with nothing between them (`fsla/ops/prefill.py`). Every carry CTA lets the intra launch at its entry, so the intra's CTAs start once every carry CTA
   has started, on the SMs the carry leaves, and wait on no grid: the intra reads nothing the carry writes, its sums
   reductions into the planes beside the carry's (`fsla.ops.intra.intra`'s `dependent`). Never two literal streams: a second
   stream would let the intra start during the planning launch and take SMs the carry needs. The prefill is never timed
