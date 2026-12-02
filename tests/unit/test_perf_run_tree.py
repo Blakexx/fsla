@@ -71,7 +71,7 @@ def start(root: Path, blob: dict, out: Path, pricing: str | None = None) -> subp
 
 
 def test_every_row_has_its_tree():
-    assert set(manifests()) == rows() and len(rows()) == 10
+    assert set(manifests()) == rows() and len(rows()) == 11
 
 
 @pytest.mark.parametrize("row", sorted(rows()))
