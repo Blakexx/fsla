@@ -33,7 +33,9 @@ shipped
    `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several,
    on the cell's facts at the card's rates; a cell the work function does not price is refused in
    its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a kernel no work
-   function prices on its cell); then each launch the region captured is written as its run manifest,
+   function prices on its cell), and a STALL CENSUS row's profiler sections beside them (`--section`: `SourceCounters`, whose
+   source page a launch, `profiled/source.<i>.csv`, holds each SASS line's stall samples by reason, and `WarpStateStats`);
+   then each launch the region captured is written as its run manifest,
    `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by
    warpline's run-manifest code as its kernel's only launch, named by the kernel as the profiler printed it and its ordinal
    among that kernel's launches).
@@ -455,17 +457,20 @@ def chosen_metrics(arm: str, cell: str, rates: str, work: str | None) -> list[st
     return standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
 
 
-def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict, rounds: int) -> int:
+def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict, rounds: int,
+        sections: list[str]) -> int:
     """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of
-    each run. `variants` (`--variant NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped
-    libraries) runs each beside the shipped build in the same session -- `out/shipped` and `out/<name>` each -- the
-    profiled runs one after another and the twins' times INTERLEAVED in `rounds` rounds (`_timed`), then the stamped
-    runs; with none, `out` itself is the one run."""
+    each run. `sections` (`--section NAME`: a STALL CENSUS row's, `SourceCounters` and `WarpStateStats`) are profiler sections
+    the profiled run collects beside the floor's metrics, its source page a launch (`profiled/source.<i>.csv`: each SASS line's
+    instructions and stall samples by reason) where `SourceCounters` is one of them. `variants` (`--variant
+    NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped libraries) runs each beside the
+    shipped build in the same session -- `out/shipped` and `out/<name>` each -- the profiled runs one after another and the
+    twins' times INTERLEAVED in `rounds` rounds (`_timed`), then the stamped runs; with none, `out` itself is the one run."""
     out.mkdir(parents=True, exist_ok=False)
     me = str(Path(__file__).absolute())
     libraries: dict = {None: (None, None), **(variants or {})}
     outs = {name: (out if not variants else out / (name or "shipped")) for name in libraries}
-    chosen = chosen_metrics(arm, cell, rates, work)
+    chosen = [*chosen_metrics(arm, cell, rates, work), *sections]
     found = {}
     for name, where in outs.items():
         where.mkdir(parents=True, exist_ok=True)
@@ -747,7 +752,7 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
                   (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else []) + \
                   [x for name, (plain, stamped) in variants.items()
                    for x in ("--variant", f"{name}={tree / plain},{tree / stamped}")] + \
-                  (["--rounds", str(ROUNDS)] if variants else [])
+                  (["--rounds", str(ROUNDS)] if variants else []) + [x for s in a.section for x in ("--section", s)]
         done = subprocess.run(command, env=base, cwd=tree)
         if done.returncode:
             return done.returncode
@@ -800,6 +805,9 @@ def main() -> int:
                         "its libraries' directories")
     r.add_argument("--rounds", type=int, default=1,
                    help="the rounds the builds' twin times alternate in (default 1: no interleave)")
+    r.add_argument("--section", action="append", default=[],
+                   help="a profiler section the profiled run collects beside the floor's metrics (a stall census: "
+                        "`SourceCounters`, `WarpStateStats`)")
 
     w = sub.add_parser("sample", help="a perf-cell row's device action: `run` in the handed tree, its runs a sample directory")
     w.add_argument("arm")
@@ -825,6 +833,7 @@ def main() -> int:
                    help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant run beside the shipped build, "
                    "its libraries' directories in the tree")
     w.add_argument("--reps", type=int, default=REPS)
+    w.add_argument("--section", action="append", default=[], help="as `run`'s: a profiler section the profiled run collects")
 
     k = sub.add_parser("records", help="the build record each task of a row imports, in this tree (`sample --records-only`)")
     k.add_argument("--variant", action="append", default=[], help="NAME=PLAIN_DIR,STAMPED_DIR, as `sample`'s")
@@ -863,7 +872,7 @@ def main() -> int:
     if a.cmd == "run":
         NCU.append(a.ncu)
         return run(a.arm, a.cell, a.out, a.rates, STANDARD if a.standard else a.work, a.reps, variant_builds(a.variant),
-                   a.rounds)
+                   a.rounds, a.section)
     if a.cmd == "launch":
         return launch(a.arm, a.cell, a.variant)
     if a.cmd == "time":

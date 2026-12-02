@@ -195,6 +195,7 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
             "reps": 20,
             "variant": ["v=library_v,library_stamped_v"] if with_variant else [],
             "static": [f"{b}={f}" for b, f in statics.items()],
+            "section": [],
         },
     )()
     return args, started
