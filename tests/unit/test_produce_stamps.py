@@ -9,15 +9,19 @@ import re
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "measure" / "floors"))
 
+import dev_config  # noqa: E402
 import produce_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
 
 from tests.unit.test_produce_plan_facts import _constant  # noqa: E402
+from tests.unit.test_produce_work import stated  # noqa: E402
 
 SRC = ROOT / "csrc" / "fsla" / "src" / "produce"
 
@@ -29,7 +33,7 @@ def test_the_stamped_kernel_stamps_each_phase_behind_the_switch():
     for site, phase in (("kSiteLoad", "kLoad"), ("kSiteWindow", "kWindow"), ("kSiteSolve", "kSolve"), ("kSiteEpilogue", "kEpilogue")):
         assert f"site == {site}" in stamped and f"sites::{phase}" in stamped, site
     assert "cursor.stamp(warpline::id(warpline::kPhaseBegin, named))" in stamped
-    assert "StampTrace<decltype(stamps)> tr{stamps}" in stamped and "NoTrace tr;" in stamped
+    assert "StampTrace<decltype(stamps)> tr{stamps, " in stamped and "NoTrace tr;" in stamped
     #: the shipped build keeps the library's tracer: the stamp tracer and the cursor are under the switch alone
     assert unit.index("struct StampTrace") > unit.index("#if FSLA_STAMPED") and unit.index("struct StampTrace") < unit.index("#endif")
     assert unit.index("#else\n  NoTrace tr;") > unit.index("StampTrace<decltype(stamps)>")
@@ -47,7 +51,14 @@ def test_a_record_names_its_warps_and_phases_as_the_work_function_does():
     stamps = (SRC / "produce_stamps.cuh").read_text()
     for name in ("load", "window", "solve", "epilogue"):
         assert f'rec.name(k{name.capitalize()}, "{name}")' in stamps
-    work = produce_work.work({}, json_cell())
+    root = dev_config.warpline_python()
+    if root is None:
+        pytest.fail("warpline is handed in by the graph (bazel test //tests:cpu)")
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    cell = json_cell()
+    #: the phases are the passes' whatever they are: every warp's at one
+    work = produce_work.composition(cell, stated(cell, 1))
     roles = {p["role"] for p in work["phases"]}
     assert roles == {"loader", "math 0", "math 1"}
     assert {p["phase"] for p in work["phases"]} == {"phase.load", "phase.window", "phase.solve", "phase.epilogue"}

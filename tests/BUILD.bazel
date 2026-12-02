@@ -80,6 +80,23 @@ cc_binary(
     ],
 )
 
+#: the producer's solve body on given logits, each row's settled pass written out (tests/unit/test_produce_solve_device.py)
+cuda_unit(
+    name = "solve_passes_unit",
+    srcs = ["unit/fixtures/solve_passes_probe.cu"],
+    archs = _PROBE_ARCHS,
+    copts = _PROBE_COPTS + ["-std=c++20"],
+    deps = ["//csrc/fsla:headers"],
+)
+
+cc_binary(
+    name = "solve_passes_probe",
+    deps = [
+        ":solve_passes_unit",
+        "@cuda_tools//:cuda_runtime_static",
+    ],
+)
+
 #: the fixture's key and the domain of each field, the decode family's shape
 _FIXTURE_KEY = ["d_v", "levels", "decay"]
 _FIXTURE_DOMAINS = {
@@ -242,8 +259,9 @@ pytest_tier(
 pytest_tier(
     name = "unit_cuda",
     size = "large",
-    #: about three times its measured run on an H100 (11 s, 2026-11-30) or more: Bazel's shortest
-    timeout = "short",
+    #: about three times its measured run on an H100 (11 s, 2026-11-30) with the solve's check on the producer's floor cell (its
+    #: host model ~25 s on this box's CPU, unmeasured on the H100's host) or more
+    timeout = "moderate",
     data = [
         "//:library",
         "//:tree",
@@ -256,6 +274,7 @@ pytest_tier(
         "@warpline//:recorder",
         ":structure_switch_probe",
         ":carry_components_probe",
+        ":solve_passes_probe",
         #: the planner on a synthetic environment, which tests/unit/test_planner.py (and the tier's other planner tests) run as `tree/csrc/fsla/plan_tool`
         "//csrc/fsla:plan_tool",
     ],

@@ -101,6 +101,12 @@ struct Bars;
 struct Live;
 struct Biases;
 struct Ring;
+struct CursorSlots;
+
+//: a parked cursor: warpline's 16 bytes (a static_assert in produce.cu holds the size)
+struct alignas(16) StampSlot {
+  uint64_t words[2];
+};
 
 //: THE BIAS ROWS: a math warpgroup's two, a job's in the one its parity names, a column pair a thread
 constexpr int kBiasRows = 2 * 2;
@@ -109,11 +115,19 @@ constexpr int kBiasRows = 2 * 2;
 constexpr int kLiveWords = kMaxRows * kMaxLevels;
 
 //: THE CTA'S SHARED MEMORY on the build `Bt`, `CTAS` CTAs an SM: the ring takes what the card leaves -- see
-//: docs/specs/kernels/producer.md
+//: docs/specs/kernels/producer.md. The stamped variant adds the `CursorSlots` tile (docs/specs/measurement/stamps.md)
+#if FSLA_STAMPED
+template <class Bt, int CTAS>
+using Smem =
+    SmemLayout<Bt, CTAS, Fixed<Bars, uint64_t, 2 * kMaxStages>, Fixed<Live, unsigned, kLiveWords>,
+               Fixed<Biases, float2, kBiasRows * kGroupThreads>,
+               Fixed<CursorSlots, StampSlot, kMathWarps>, Rest<Ring, uint8_t>>;
+#else
 template <class Bt, int CTAS>
 using Smem =
     SmemLayout<Bt, CTAS, Fixed<Bars, uint64_t, 2 * kMaxStages>, Fixed<Live, unsigned, kLiveWords>,
                Fixed<Biases, float2, kBiasRows * kGroupThreads>, Rest<Ring, uint8_t>>;
+#endif
 
 //: the ring's stages on the build: what its bytes hold past the swizzle atom's slack
 template <class Bt, int CTAS>
@@ -168,6 +182,10 @@ struct Plan {
 //: THE LIBRARY'S TRACER: nothing -- see docs/specs/kernels/producer.md
 struct NoTrace {
   __device__ __forceinline__ void phase(int) {}
+
+  __device__ __forceinline__ void park() {}
+
+  __device__ __forceinline__ void resume() {}
 
   __device__ __forceinline__ void wait_begin(int) {}
 
@@ -700,6 +718,8 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
                                           ops::SmemAddr full, ops::SmemAddr empty, int group,
                                           int mine, float2* bias_rows, unsigned* live, Tr& tr) {
   uint32_t i = 0;
+  //: the warp's cursor parked between its stamps, so the jobs' working sets hold none of it
+  tr.park();
 #pragma unroll 1
   for (int j = 0; j < p.jobs; ++j) {
     const Job& job = p.job[j];
@@ -713,6 +733,7 @@ __device__ __forceinline__ void math_role(const Plan& p, const Share& s, ops::Sm
     }
     epilogue(p, job, s, mine, scale, gain);
   }
+  tr.resume();
 }
 
 //: the row whose count is `row`'s on level `l`: a read head the level's write job ties takes the write side's mask, so its

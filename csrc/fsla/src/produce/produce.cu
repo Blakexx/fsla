@@ -38,6 +38,27 @@ static_assert(kGroupThreads / 32 == sites::kGroupWarps
 template <class Cursor>
 struct StampTrace {
   Cursor& cursor;
+  StampSlot* slots;
+  int warp;
+  bool parked = false;
+
+  using Parked = typename Cursor::Parked;
+  static_assert(sizeof(Parked) == sizeof(StampSlot) && alignof(Parked) <= alignof(StampSlot),
+                "the slot holds a parked cursor");
+
+  __device__ __forceinline__ Parked* slot() { return reinterpret_cast<Parked*>(&slots[warp]); }
+
+  //: a math warp's cursor to its slot in shared memory, and back (the whole warp, converged): between them the jobs hold none
+  //: of it in registers, and each of their stamps is the cursor back, the stamp and the cursor to its slot again
+  __device__ __forceinline__ void park() {
+    cursor.park(slot());
+    parked = true;
+  }
+
+  __device__ __forceinline__ void resume() {
+    cursor.resume(slot());
+    parked = false;
+  }
 
   __device__ __forceinline__ void phase(int site) {
     const std::uint32_t named = site == kSiteLoad       ? sites::kLoad
@@ -45,7 +66,14 @@ struct StampTrace {
                                 : site == kSiteSolve    ? sites::kSolve
                                 : site == kSiteEpilogue ? sites::kEpilogue
                                                         : 0u;
-    if (named != 0u) cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+    if (named == 0u) return;
+    if (parked) {
+      cursor.resume(slot());
+      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+      cursor.park(slot());
+    } else {
+      cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+    }
   }
 
   __device__ __forceinline__ void wait_begin(int) {}
@@ -62,7 +90,8 @@ __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_const
 #if FSLA_STAMPED
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
-  StampTrace<decltype(stamps)> tr{stamps};
+  StampTrace<decltype(stamps)> tr{stamps, Smem<Bt, 1>::template get<CursorSlots>(),
+                                  static_cast<int>(threadIdx.x / 32)};
 #else
   NoTrace tr;
 #endif

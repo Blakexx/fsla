@@ -1568,60 +1568,6 @@
    "count": 1
   },
   {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "1a110f74eb8d080f",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "2efb9b52f38cd1f8",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "4a9250e36e82c5fd",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "5fbb0977033639b8",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "6c7c9010d8c7dcd4",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "84d6a76926f0c573",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "a6e637cb15d3f605",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "ead5124b5a1c5825",
-   "count": 1
-  },
-  {
-   "path": "measure/floors/produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "edb34e0e0fd1a811",
-   "count": 1
-  },
-  {
    "path": "measure/provider.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "6df1b0fb2217cdf7",
@@ -3311,36 +3257,6 @@
    "path": "tests/unit/test_produce_stamps.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "f5ba2dc2d78f1405",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "1c50c1c52e2bc996",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "493c069e22cdf821",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "52d9dbbdfa2d16c7",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "e111b9d8f1e54db2",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_produce_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "f8d5b224570372ff",
    "count": 1
   },
   {

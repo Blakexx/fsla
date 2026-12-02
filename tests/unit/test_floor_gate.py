@@ -71,6 +71,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
          {"kernel_floor": namespace["kernel_floor"], "CARD": namespace["CARD"], "test_suite": lambda **_: None,
           "tree_part": lambda **_: None,
           "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "workspace_stamp": lambda **_: None,
+          "genrule": lambda **_: None, "VENV": "@fsla_env//:venv",
           "perf_run": lambda **kw: rows.append(kw),
           "glob": lambda _, **__: []})
     namespace["RUNS"], namespace["ROWS"] = runs, rows
