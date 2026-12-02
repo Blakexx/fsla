@@ -146,6 +146,7 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
     sources = []
     for name in [
         "tools/perf_run.py",
+        "warpline_lib/_pricing.so",
         "library_stamped/fsla_cu13/_C.abi3.so",
         "library_v/fsla_cu13/_C.abi3.so",
         "library_stamped_v/fsla_cu13/_C.abi3.so",
@@ -180,6 +181,8 @@ def fake_run(tmp_path, monkeypatch, with_variant: bool):
         {
             "files": files,
             "stamped": "library_stamped",
+            "pricing": "warpline_lib/_pricing.so",
+            "floor_only": False,
             "label": LABEL,
             "stamp": stamp,
             "ncu": "ncu",
