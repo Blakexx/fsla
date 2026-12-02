@@ -59,7 +59,7 @@
    },
    "first_run": "//tests:unit_cuda",
    "layout": {
-    "owed": "the search table's carve (carry_plan_kernel.cuh `layout_of`) has no round-trip test"
+    "exempt": "no swizzled tile: the search's arrays and the writers' stage are read where they are written, element by element, unswizzled"
    }
   },
   "csrc_stamp_kernel": {
@@ -154,7 +154,7 @@
    "integration": "tests/integration/test_state_facade.py",
    "first_run": "//tests:oracle",
    "layout": {
-    "owed": "the ring tile's tenants (the walk's slots, the finish's fold rows) have no round-trip test"
+    "exempt": "no swizzled tile: the ring tile's tenants (the walk's slots, the finish's fold rows) are written and read unswizzled at their named offsets, so no swizzle has a writer and a reader to disagree (docs/rules/kernels/memory-layout.md); its tenants and hand-off barriers are the ring's declaration"
    }
   },
   "intra_kernel": {
@@ -181,7 +181,7 @@
     "owed": "the intra has not run on a device: `bazel test //tests:oracle --test_filter=test_intra_vs_oracle` is its first run, under the tier's timeout"
    },
    "layout": {
-    "owed": "the intra's ring and ones tiles have no round-trip test"
+    "exempt": "no swizzled tile: the ring's and the ones' tiles are the integer and value steps' operands K-major unswizzled (atoms/tensor.cuh `step_operand`), written by the copies at the same offsets the descriptors read"
    }
   },
   "produce_kernel": {
@@ -201,9 +201,7 @@
    "unit": "tests/unit/test_produce_solve_device.py",
    "integration": "tests/integration/test_producer_sweep.py",
    "first_run": "//tests:oracle",
-   "layout": {
-    "owed": "the producer's ring has no round-trip test"
-   }
+   "layout": "tests/unit/test_produce_ring_layout.py::test_the_producers_ring_round_trips_its_swizzle"
   },
   "readout_kernel": {
    "oracle": "tests/oracle/test_prefill_vs_oracle.py",

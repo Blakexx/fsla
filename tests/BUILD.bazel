@@ -74,6 +74,24 @@ cc_binary(
     ],
 )
 
+#: THE PRODUCER'S RING AS DATA (produce/produce.cuh's stage and `ring_chunk`): host code that prints every tenant's place and every row's chunks,
+#: which tests/unit/test_produce_ring_layout.py holds to the copies' 128-byte swizzle
+cuda_unit(
+    name = "produce_ring_unit",
+    srcs = ["//tests/unit/fixtures:produce_ring_probe.cu"],
+    archs = _PROBE_ARCHS,
+    copts = _PROBE_COPTS + ["-std=c++20"],
+    deps = ["//csrc/fsla:headers"],
+)
+
+cc_binary(
+    name = "produce_ring_probe",
+    deps = [
+        ":produce_ring_unit",
+        "@cuda_tools//:cuda_runtime_static",
+    ],
+)
+
 cc_binary(
     name = "structure_switch_probe",
     deps = [

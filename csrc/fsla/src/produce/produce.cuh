@@ -86,6 +86,12 @@ static_assert(kWideBox == 1 << 6 && kNarrowBox == 1 << 4, "a job's box count is 
 //: FIXED by the stage's form: the gain's 16-row box after the widest class's weights, on a swizzle atom's boundary
 constexpr int kGainRow = kTileTokens + kMostColumns;
 
+//: A SWIZZLED ROW'S 16-BYTE CHUNK `c` of a stage's row `row`, where the copies' 128-byte swizzle lands it and the gain's reads
+//: take it: tests/unit/test_produce_ring_layout.py holds it to the tensor map's swizzle -- see docs/specs/kernels/producer.md
+__host__ __device__ constexpr uint32_t ring_chunk(int row, int c) {
+  return static_cast<uint32_t>(row * kLine + 16 * (c ^ (row & 7)));
+}
+
 //: A RING STAGE: `x` [128 x 64], a job's weights [256 x 64], the gain's box [16 x 64]: bf16 128-byte swizzled lines
 struct Stage {
   uint8_t bytes[(kGainRow + kNarrowBox) * kLine];
@@ -426,12 +432,11 @@ constexpr int kHalfChunks = kLine / 32;
 __device__ __forceinline__ void gain_part(ops::SmemAddr stage, int group, int mine, float& z) {
   const int t = mine & 3;
   const int row = group * kGroupTokens + 16 * (mine >> 5) + ((mine & 31) >> 2) + 8 * (t & 1);
-  const ops::SmemAddr x = stage + row * kLine, w = stage + kGainRow * kLine;
 #pragma unroll
   for (int q = 0; q < kHalfChunks; ++q) {
     const int c = kHalfChunks * (t >> 1) + (q ^ (2 * (t & 1)));
-    const uint4 a = ops::load_shared_vec16(x + 16 * (c ^ (row & 7))),
-                b = ops::load_shared_vec16(w + 16 * c);
+    const uint4 a = ops::load_shared_vec16(stage + ring_chunk(row, c)),
+                b = ops::load_shared_vec16(stage + ring_chunk(kGainRow, c));
     const uint32_t av[4] = {a.x, a.y, a.z, a.w}, bv[4] = {b.x, b.y, b.z, b.w};
 #pragma unroll
     for (int u = 0; u < 4; ++u) {
