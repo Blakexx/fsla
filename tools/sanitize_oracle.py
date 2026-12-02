@@ -86,11 +86,6 @@ _FAMILIES = {
         test="tests/oracle/test_carry_vs_oracle.py::"
              "test_the_inter_numerator_is_the_fp64_reference[carry-cohort-k4-c64-256x256-T1024]",
         kernel="fsla::carry::detail::carry_cta_kernel", present=True),
-    #: THE PRODUCER'S SOLVES: their own block-wide reductions, on the routing path.
-    "entmax": Family(
-        test="tests/integration/test_production_levels.py::"
-             "test_cuda_tied_routing_read_factor_is_the_write_factor[1.5]",
-        kernel="fsla::entmax::factor_forward", present=True),
 }
 
 _FAMILY_TESTS = {name: row.test for name, row in _FAMILIES.items()}

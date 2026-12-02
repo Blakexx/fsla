@@ -10,14 +10,10 @@
 
 #include "plan/decode/contract.h"
 #include "plan/environment.h"
-#include "plan/factor_backward/contract.h"
-#include "plan/factor_forward/contract.h"
 #include "plan/levels.h"
 #include "plan/plan_api.cuh"
 #include "plan/prefill/contract.h"
 #include "plan/segments.h"
-#include "plan/softmax_backward/contract.h"
-#include "plan/softmax_forward/contract.h"
 
 namespace fsla::plan {
 
@@ -48,10 +44,6 @@ DeviceFacts read_device(int device) {
   DeviceFacts facts{std::move(read), model, cc, prop.multiProcessorCount};
   settle_device<decode::Kernel>(facts);
   settle_device<prefill::Kernel>(facts);
-  settle_device<factor_forward::Kernel>(facts);
-  settle_device<factor_backward::Kernel>(facts);
-  settle_device<softmax_forward::Kernel>(facts);
-  settle_device<softmax_backward::Kernel>(facts);
   return facts;
 }
 
@@ -135,14 +127,6 @@ template decode::Kernel::Descriptor checked_descriptor<decode::Kernel>(
 template prefill::Kernel::Descriptor descriptor_of<prefill::Kernel>(int, const Named&);
 template prefill::Kernel::Descriptor checked_descriptor<prefill::Kernel>(
     const std::vector<std::int64_t>&, int);
-template factor_forward::Kernel::Descriptor descriptor_of<factor_forward::Kernel>(int,
-                                                                                  const Named&);
-template factor_backward::Kernel::Descriptor descriptor_of<factor_backward::Kernel>(int,
-                                                                                    const Named&);
-template softmax_forward::Kernel::Descriptor descriptor_of<softmax_forward::Kernel>(int,
-                                                                                    const Named&);
-template softmax_backward::Kernel::Descriptor descriptor_of<softmax_backward::Kernel>(int,
-                                                                                      const Named&);
 
 namespace {
 

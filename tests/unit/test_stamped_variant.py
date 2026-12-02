@@ -86,12 +86,12 @@ def test_the_switch_is_the_builds_flag_and_every_unit_compiles_with_it():
 
 
 def test_a_stamped_launch_is_placed_at_the_profiled_launch_of_its_function_and_ordinal():
-    profiled = [f"void fsla::entmax::detail::factor_forward_kernel<(int){w}>(P)" for w in (16, 32)] + [OTHER, DECODE]
-    stamped = perf_run.by_function(["factor_forward_kernel", "factor_forward_kernel", "decode_step_kernel"])
-    assert stamped == [("factor_forward_kernel", 0), ("factor_forward_kernel", 1), ("decode_step_kernel", 0)]
+    profiled = [f"void fsla::carry::detail::carry_cta_kernel<(int){w}>(P)" for w in (16, 32)] + [OTHER, DECODE]
+    stamped = perf_run.by_function(["carry_cta_kernel", "carry_cta_kernel", "decode_step_kernel"])
+    assert stamped == [("carry_cta_kernel", 0), ("carry_cta_kernel", 1), ("decode_step_kernel", 0)]
     assert perf_run.placed(stamped, profiled) == [profiled[0], profiled[1], DECODE]
     with pytest.raises(SystemExit, match="not the profiled run's"):
-        perf_run.placed([("softmax_forward_kernel", 0)], profiled)
+        perf_run.placed([("carry_plan_kernel", 0)], profiled)
 
 
 def test_a_twin_is_the_two_binaries_medians_of_one_launch():

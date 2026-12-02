@@ -40,7 +40,6 @@ import pytest
 import torch
 
 from hardware import registry
-from tests.oracle.tolerances import ENTMAX_STORED_VALUES
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SRC = REPO / "csrc" / "fsla" / "src"
@@ -61,13 +60,7 @@ DEVICE_TUS = tuple(sorted(SRC.glob("*/*.cu")))
 _LAUNCHLESS = {
     "intra_footprint": "a host derivation over the widths; no device work",
     "fsla_decode_arms": "reads the built arm set out of compile-time constants",
-    "fsla_factor_forward_arms": "reads the built arm set out of compile-time constants",
-    "fsla_factor_backward_arms": "reads the built arm set out of compile-time constants",
-    "fsla_softmax_forward_arms": "reads the built arm set out of compile-time constants",
-    "fsla_softmax_backward_arms": "reads the built arm set out of compile-time constants",
     "carry_plan_bytes": "a host derivation over the call's shape and the device's card (the planning launch's workspace layout); it launches nothing",
-    "entmax_max_levels": "returns the matcher's compile-time level bound",
-    "entmax_width_class": "a host derivation over a width (the matcher's padded width); no device work",
     "fsla_decode_launch": "a host derivation over a descriptor, which was made against the contract (the device's read); no device work",
     "fsla_descriptor": "reads the device's facts once and checks them against a kernel's contract (common/plan/environment.cu); no device work",
     "fsla_owed_kernels": "reads the device's facts once and names the kernels an owed call waits on (common/plan/environment.cu); no device work",
@@ -180,16 +173,20 @@ def test_this_device_is_tabulated_and_the_gate_admits_it():
 
     A gate that only ever refuses is indistinguishable from a gate that is never
     reached, so the admitted case is asserted too -- and asserted through a real entry,
-    because the entry is where the call site is. The routing softmax is that entry: its
-    launch takes no arm and no state, so what this cell exercises is the gate and
-    nothing else.
+    because the entry is where the call site is. The producer's one launch is that entry.
     """
-    from fsla.ops._ext import extension
+    from fsla import Routing
+    from fsla.ops.produce import ProducerWeights, produce_prefill
+    from fsla.routing.types import softmax
     #: refuses by name where no device part of the registry states this device's architecture: the part is then the one to add
     registry.device_arch(*torch.cuda.get_device_capability())
     L, width = 32, 16
-    values = torch.zeros(1, L, width, device="cuda", dtype=torch.bfloat16)
-    extension().routing_softmax_forward(torch.randn(1, L, width, device="cuda", dtype=torch.bfloat16), values, None, [0], [0], [width], 1)
+    routing = Routing(topology=(width,), write=(softmax(),), read=((softmax(),),), gain=False)
+    weights = ProducerWeights(
+        route_W=torch.randn(1, width, 16, device="cuda", dtype=torch.bfloat16), route_bias=None,
+        gain_bias=torch.zeros(1, 0, device="cuda"), v_W=torch.zeros(64, 16, device="cuda", dtype=torch.bfloat16))
+    routes, _values, _masks, _density = produce_prefill(torch.randn(1, L, 16, device="cuda", dtype=torch.bfloat16), routing, weights)
     torch.cuda.synchronize()
-    #: the stored values are bf16: their sum is one within one bf16 unit in the last place
-    assert torch.allclose(values.float().sum(-1), torch.ones(1, L, device="cuda"), rtol=ENTMAX_STORED_VALUES.clauses[0].rtol)
+    read_levels, _write_levels = routes.dequantized()
+    #: the stored rows are quantized to unit-max bytes: a softmax row's sum is one within the format's own error
+    assert torch.allclose(read_levels[0].float().sum(-1), torch.ones(1, L, 1, device="cuda"), rtol=5e-2)

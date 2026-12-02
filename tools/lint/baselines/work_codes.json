@@ -9,12 +9,6 @@
   },
   {
    "path": "tests/integration/test_production_levels.py",
-   "message": "names the work code 'P65'",
-   "line_sha256": "31aae8e06220a846",
-   "count": 1
-  },
-  {
-   "path": "tests/integration/test_production_levels.py",
    "message": "names the work code 'P73'",
    "line_sha256": "e06d2445feb3d52d",
    "count": 1
@@ -24,12 +18,6 @@
    "message": "names the work code 'V3'",
    "line_sha256": "f9fe99ccb8bb958a",
    "count": 2
-  },
-  {
-   "path": "tests/integration/test_production_levels.py",
-   "message": "names the work code 'V9'",
-   "line_sha256": "0eb33334d42c0f46",
-   "count": 1
   },
   {
    "path": "tests/integration/test_production_levels.py",
@@ -137,54 +125,6 @@
    "path": "tests/unit/test_definition_constants.py",
    "message": "names the work code 'F6'",
    "line_sha256": "dd6c3d1add5391ff",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'P73'",
-   "line_sha256": "4eaa295cedd6f8c1",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'P73'",
-   "line_sha256": "602279e9e41b093d",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'P73'",
-   "line_sha256": "605ae59659ede5c5",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'P73'",
-   "line_sha256": "7090d5c46f46e8bc",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'S4'",
-   "line_sha256": "4eaa295cedd6f8c1",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'S4'",
-   "line_sha256": "602279e9e41b093d",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_production.py",
-   "message": "names the work code 'S5'",
-   "line_sha256": "7090d5c46f46e8bc",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_entmax_row_sort.py",
-   "message": "names the work code 'P74'",
-   "line_sha256": "afc4e9d8cb7adc24",
    "count": 1
   },
   {

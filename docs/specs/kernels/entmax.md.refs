@@ -1,2 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "bd22530afadf", "reviewed": true, "sha256": "", "target": "hardware/kernels"}
+{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/produce"}
+{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
+{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "", "target": "fsla/routing/entmax/production.py"}

@@ -13,8 +13,6 @@ SUBJECTS = {
     "carry": ("carry", False),
     "carry_plan": ("carry", False),
     "produce": ("layer", False),
-    "entmax_solve": ("layer", False),
-    "entmax_backward": ("layer", False),
     "layer_prefill": ("layer", False),
     "layer_op": ("layer", False),
     "decode_step": ("layer", True),

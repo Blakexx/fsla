@@ -30,8 +30,8 @@ def routing(cell):
 
 
 class Fixture(dict):
-    """A fixture whose parts are each built on first read: an arm builds only what its launch reads, so the solve sets up
-    without the producer, and only the arm that reads the produced routes asks for it."""
+    """A fixture whose parts are each built on first read: an arm builds only what its launch reads, and only the arm
+    that reads the produced routes asks for them."""
 
     def __init__(self, parts: dict, **given) -> None:
         super().__init__(**given)
