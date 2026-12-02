@@ -26,14 +26,7 @@ cuda_src_units(
 )
 
 header_units(
-    headers = [
-        "produce.cuh",
-        "produce_api.cuh",
-        "produce_arm.cuh",
-        "produce_launch.cuh",
-        "produce_stamps.cuh",
-        "solve.cuh",
-    ],
+    headers = glob(["*.cuh"], allow_empty = True),
 )
 
 #: this package's part of the tree the checks read

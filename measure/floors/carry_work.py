@@ -12,7 +12,11 @@ primitive
 THE ROLES run at once (one overlap set), as the carve's binding sums every part a stream:
 - `fold/phase.fold`, the two fold warpgroups: their steps (`m64n<share>k16`, four warp instructions a step), their B and the
   staged rows' reads (a wavefront 128 bytes), the image's stores, and their instructions (the expansion, the den, the
-  staged loads, a slot's wait and release, the image's packs);
+  staged loads, a slot's wait and release, the image's packs); and A CALL'S STATE where its cell binds one (`fresh` or
+  `carried`; a `none` cell's stateless form moves none): the box's pages read at entry and written at exit, the 32-byte
+  sectors its leaves' reads and stores cover by the page's one accessor (state_page.cuh `Geometry`, `carry_state_bytes`),
+  every page of every write head once each way -- a fresh state's zero pages move as a carried one's -- and the stores'
+  sectors past them, the L2's own bytes (`state_work`);
 - `readout/phase.read`, the readout warpgroup: its steps over the image, its B and staged reads, its instructions, and the
   output's fp32 reductions, the card's `global.reduce` cost by the instruction that issues them (`red.global.add.v2.f32`: a
   reader's channels, `red.global.add.f32`: its den, 4 bytes a reader) into lines of the
@@ -29,7 +33,9 @@ THE OPEN GAPS a profiled run reads (docs/guides/floors.md#the-counters): warplin
 MMA's B reads from shared memory; the range words' loads are plain loads priced in the L2's bytes (the card's `ld.global.cg`
 port cost is no load the carry issues); the reduce drain's bytes are counted with the `l2` counter's, a copy's landing at the
 port counts nothing of its own; the output's lines are not declared as HBM writes (the carve declares none); a call of fewer
-CTAs than the card's SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor)."""
+CTAs than the card's SMs spreads its work over every SM, the only count the card's rows are measured on (a lower floor); a
+state's sector its exit's stores leave partly unwritten (a tail's pad bytes) may be read back from HBM to merge at its
+eviction, which is not declared."""
 from __future__ import annotations
 
 import json
@@ -49,6 +55,8 @@ DENSITY_UNIT = 256
 WAVEFRONT = 128
 #: a warpgroup's warps, each issuing a step
 WARPGROUP_WARPS = 4
+#: a carry cell's states: none bound (the stateless form), an empty one or a drawn one (the stateful form)
+STATES = ("none", "fresh", "carried")
 #: the roles' phases, run at once
 FOLD, READ, SUPPLY = "fold/phase.fold", "readout/phase.read", "supply/phase.supply"
 
@@ -75,8 +83,9 @@ def _256ths(live: list[int], widths: list[int], heads: int, what: str) -> list[i
 
 def call_of(cell: dict) -> dict:
     """The carve's call on a carry cell: its widths, each side's density a level, its read heads a write head, its tokens, the
-    channel share (the widest step dividing d_v: `prefill_channel_share`) and its leaf budget, the write heads and the state's
-    storage-innermost level (its level order's last: the level the most parties read dense, the later on a tie)."""
+    channel share (the widest step dividing d_v: `prefill_channel_share`) and its leaf budget, the write heads, the state's
+    storage-innermost level (its level order's last: the level the most parties read dense, the later on a tie) and whether
+    the call carries a state (the cell binds one, `fresh` or `carried`: the stateful form; `none`: the stateless)."""
     if cell.get("kind") != "carry":
         raise ValueError(f"carry_work: a carry cell's work, not a {cell.get('kind')!r} cell's")
     routing = cell["routing"]
@@ -89,6 +98,8 @@ def call_of(cell: dict) -> dict:
     write = [_live(k, w, "the write side") for k, w in zip(routing["write"], widths)]
     read = [sum(_live(head[l], w, "a read head") for head in reads) for l, w in enumerate(widths)]
     dense = [int(routing["write"][l] == "dense") + sum(head[l] == "dense" for head in reads) for l in range(len(widths))]
+    if cell.get("state", "fresh") not in STATES:
+        raise ValueError(f"carry_work: a carry cell's state is one of {STATES}, not {cell.get('state')!r}")
     dv = int(cell["dv"])
     share = max((n for n in SHARES if dv % n == 0), default=0)
     if share == 0:
@@ -96,20 +107,34 @@ def call_of(cell: dict) -> dict:
     return {"widths": widths, "write": _256ths(write, widths, 1, "the write side"),
             "read": _256ths(read, widths, group, "the read heads"), "heads": group, "tokens": int(cell["tokens"]),
             "share": share, "budget": ACCUMULATORS // share, "head_dv": dv, "write_heads": int(cell["B"]) * int(cell["H"]),
-            "inner": max(range(len(widths)), key=lambda level: (dense[level], level))}
+            "inner": max(range(len(widths)), key=lambda level: (dense[level], level)),
+            "state": int(cell.get("state", "fresh") != "none")}
 
 
 def carve(call: dict) -> dict:
     """`plan_tool --carry-carve` on the call at the built form (the square mapping, a fold tile within half the budget): the
-    search's box and tiles, each part's work a (CTA, window), the call's CTAs, windows and HBM bytes, the card's SMs."""
+    search's box and tiles, each part's work a (CTA, window), the call's CTAs, windows and HBM bytes (the operands' read, the
+    state's each way), the card's SMs."""
     j = lambda v: ",".join(map(str, v))  # noqa: E731
     numbers = [call["heads"], call["tokens"], call["share"], call["budget"], call["head_dv"], call["write_heads"],
-               call["inner"]]
+               call["inner"], call["state"]]
     spec = "/".join([j(call["widths"]), j(call["write"]), j(call["read"]), j(numbers), j([0, call["budget"] // 2])])
     run = subprocess.run([str(TOOL), "--carry-carve", spec], capture_output=True, text=True, timeout=600, check=False)
     if run.returncode != 0:
         raise ValueError(f"carry_work: plan_tool refused the call {spec}: {run.stderr.strip()}")
     return json.loads(run.stdout)
+
+
+def state_work(launch: dict) -> dict:
+    """A stateful call's state: its pages' sectors read from HBM at entry and written at exit, and the sectors its stores hand
+    the L2 beyond them (a store a row's 16 hi bytes, 8 lo bytes, an exponent, a mass: each its own sector) as the SMs' own L2
+    bytes; the entry's loads are L1-cached, so the L2 serves them the pages' sectors once."""
+    extra = launch["state_store_bytes"] - launch["state_bytes"]
+    if extra < 0:
+        raise ValueError(f"carry_work: the state's stores hand the L2 {launch['state_store_bytes']} bytes, fewer than its "
+                         f"pages' {launch['state_bytes']}")
+    return {"hbm": {"read": launch["state_bytes"], "write": launch["state_bytes"]},
+            "l2": [{"pattern": "own", "bytes": extra}]}
 
 
 def work(descriptor: dict, cell: dict) -> dict:
@@ -134,15 +159,18 @@ def work(descriptor: dict, cell: dict) -> dict:
 
     shared_l2 = (fold["l2_bytes"] + read["l2_bytes"]) * units - launch["hbm_read_bytes"]
     if shared_l2 < 0:
-        raise ValueError(f"carry_work: the call reads {launch['hbm_read_bytes']} bytes from HBM, more than its CTAs read from the L2")
+        raise ValueError(f"carry_work: the call reads {launch['hbm_read_bytes']} bytes from HBM, more than its CTAs read "
+                         "from the L2")
     return {"format": "warpline-work/1", "kernel": r"carry_cta_kernel<",
             "about": f"the carry on {call['widths']}, {call['tokens']} tokens, {call['write_heads']} write head(s) of "
                      f"{call['heads']} read head(s), d_v {call['head_dv']} at a share of {call['share']}: box {found['box']}, "
                      f"fold tile {found['fold_tile']}, read tile {found['read_tile']}, {launch['ctas']} CTAs x "
-                     f"{launch['windows']} windows (measure/floors/carry_work.py, csrc/fsla/src/common/plan/carry_work.h)",
+                     f"{launch['windows']} windows, {'a state' if call['state'] else 'no state'} "
+                     "(measure/floors/carry_work.py, csrc/fsla/src/common/plan/carry_work.h)",
             "phases": [
                 {"role": "fold", "phase": "phase.fold",
-                 "work": {"tensor": steps(fold),
+                 "work": {**(state_work(launch) if launch["state_bytes"] else {}),
+                          "tensor": steps(fold),
                           "shared": {"read": reads(fold), "write": image["image_bytes"] * units},
                           "issue": {"other": (fold["issue"] + image["issue"]) * units}}},
                 {"role": "readout", "phase": "phase.read",

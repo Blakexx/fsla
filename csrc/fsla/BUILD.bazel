@@ -118,7 +118,11 @@ cc_library(
 #: THE PLANNER'S HEADERS: the rule language, the launch functions and the host half of the planner (`common/plan/`), with each kernel's `Facts` class, contract and owed contexts generated from the registry (`//hardware:<kernel>_facts`, `//hardware:<kernel>_contract`)
 cc_library(
     name = "plan_headers",
-    hdrs = ["//csrc/fsla/src/common/plan:headers"],
+    #: with the state page's one accessor, whose geometry the carry's work function prices a page's bytes by
+    hdrs = [
+        "//csrc/fsla/src/common/plan:headers",
+        "//csrc/fsla/src/common:state_page.cuh",
+    ],
     includes = ["src/common"],
     deps = [
         ":decode_warps_switch",

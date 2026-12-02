@@ -26,21 +26,7 @@ cuda_src_units(
 )
 
 header_units(
-    headers = [
-        "carry.cuh",
-        "carry_arm.cuh",
-        "carry_entry.cuh",
-        "carry_fold.cuh",
-        "carry_form.cuh",
-        "carry_kernel.cuh",
-        "carry_launch.cuh",
-        "carry_list.cuh",
-        "carry_read.cuh",
-        "carry_stamps.cuh",
-        "carry_state.cuh",
-        "carry_supply.cuh",
-        "carry_values.cuh",
-    ],
+    headers = glob(["*.cuh"], allow_empty = True),
 )
 
 #: this package's part of the tree the checks read

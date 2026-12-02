@@ -26,13 +26,7 @@ cuda_src_units(
 )
 
 header_units(
-    headers = [
-        "intra.cuh",
-        "intra_arm.cuh",
-        "intra_kernel.cuh",
-        "intra_launch.cuh",
-        "intra_stamps.cuh",
-    ],
+    headers = glob(["*.cuh"], allow_empty = True),
 )
 
 #: this package's part of the tree the checks read

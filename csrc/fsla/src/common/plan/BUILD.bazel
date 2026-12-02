@@ -26,9 +26,7 @@ cuda_src_units(
 )
 
 header_units(
-    headers = [
-        "plan_api.cuh",
-    ],
+    headers = glob(["*.cuh"], allow_empty = True),
 )
 
 #: this package's part of the tree the checks read

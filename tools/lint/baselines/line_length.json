@@ -686,18 +686,6 @@
    "count": 1
   },
   {
-   "path": "fsla/ops/state_format.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "052fd6d52ff861a6",
-   "count": 1
-  },
-  {
-   "path": "fsla/ops/state_format.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "db218262e6e2231f",
-   "count": 1
-  },
-  {
    "path": "fsla/ops/produce.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "00727129df27d1c6",
@@ -767,6 +755,18 @@
    "path": "fsla/ops/produce.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "ffe4c9a9eae2d5cb",
+   "count": 1
+  },
+  {
+   "path": "fsla/ops/state_format.py",
+   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
+   "line_sha256": "052fd6d52ff861a6",
+   "count": 1
+  },
+  {
+   "path": "fsla/ops/state_format.py",
+   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
+   "line_sha256": "db218262e6e2231f",
    "count": 1
   },
   {
@@ -1370,12 +1370,6 @@
    "count": 1
   },
   {
-   "path": "measure/floors/carry_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "ddc14b3bb15e0160",
-   "count": 1
-  },
-  {
    "path": "measure/provider.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "6df1b0fb2217cdf7",
@@ -1445,12 +1439,6 @@
    "path": "measure/subjects.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "f4f871577e54a9cb",
-   "count": 1
-  },
-  {
-   "path": "measure/subjects.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "f5712c4c8d1c0164",
    "count": 1
   },
   {
@@ -2735,12 +2723,6 @@
    "path": "tests/unit/test_prefill_launch.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "df5e514214cee13a",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_prefill_launch.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "eb5bf942393da4e1",
    "count": 1
   },
   {
