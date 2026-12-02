@@ -490,8 +490,8 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
     store_if(&s.chunk_c[z.room], 0.0, lane == 0);
   }
   __syncthreads();
-  const CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, *densities,
-                                         a.read_heads, a.tokens, a.dv, a.budget);
+  const CarryCell cell = carry_plan_cell(LEVELS, a.width_bits, a.inner, *densities, a.read_heads,
+                                         a.tokens, a.dv, a.budget);
 
   //: THE FACTORS: a thread a side's extent, its levels' live shares
   if (__any_sync(kFull, tid < 2 * kCarryFactors)) {
@@ -996,9 +996,9 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   std::uint8_t whole[kPlanRows * kCarryMaxLevels];
   int none[kPlanRows] = {};
   for (std::uint8_t& byte : whole) byte = 255;
-  const CarryCell shape =
-      carry_plan_cell(levels, a.width_bits, inner, carry_plan_densities(levels, none, whole, read_heads),
-                      read_heads, tokens, dv, a.budget);
+  const CarryCell shape = carry_plan_cell(levels, a.width_bits, inner,
+                                          carry_plan_densities(levels, none, whole, read_heads),
+                                          read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);
   a.form = carry_ruled_form(shape.budget);
   int boxes = 0;

@@ -43,8 +43,7 @@ ENTRY = 7
 DOUBLE = 8
 #: the record's line (`kPlanRecordBytes`)
 RECORD = 128
-#: FIXED by the launch's CTA (`kThreads`, `kWarps`): 512 threads, 16 warps; a writer's item is 32 token words of a batch-head
-THREADS = 512
+#: FIXED by the launch's CTA (`kWarps`): 16 warps of 32 lanes; a writer's item is 32 token words of a batch-head
 WARPS = 16
 LANES = 32
 #: FIXED by the writers' split (`kWarpBits`): an item's digits a share a warp, 16 warps
@@ -134,18 +133,18 @@ def work(cell: dict) -> dict:
     trips = search_trips(search)
     first = staged * writers // items if items else 0
 
-    def of(*names: str) -> dict:
+    def lines_of(*names: str) -> dict:
         return issue(lines, {n: trips[n] for n in names})
 
     write_trips = {"item": WARPS * items, "next_item": WARPS * (items - writers)} | ors
     phases = [
-        ("search", "cell", {"hbm": {"read": (call["heads"] + 1) * levels}, "issue": of("search_head", "densities")}),
-        ("search", "keys", {"issue": of("keys")}),
-        ("search", "chunks", {"issue": of("between", "batch", "batch_step", "chunks", "chunk_step", "joins", "join_trip")}),
+        ("search", "cell", {"hbm": {"read": (call["heads"] + 1) * levels}, "issue": lines_of("search_head", "densities")}),
+        ("search", "keys", {"issue": lines_of("keys")}),
+        ("search", "chunks", {"issue": lines_of("between", "batch", "batch_step", "chunks", "chunk_step", "joins", "join_trip")}),
         ("search", "entries", {"shared": {"write": search["entries"] * ENTRY * DOUBLE},
-                               "issue": of("entries_fold", "entries_read")}),
-        ("search", "boxes", {"issue": of("box", "grow", "grow_slot")}),
-        ("search", "least", {"hbm": {"write": RECORD}, "issue": of("least", "tail")}),
+                               "issue": lines_of("entries_fold", "entries_read")}),
+        ("search", "boxes", {"issue": lines_of("box", "grow", "grow_slot")}),
+        ("search", "least", {"hbm": {"write": RECORD}, "issue": lines_of("least", "tail")}),
         ("writers", "stage", {"hbm": {"read": first}, "shared": {"write": first},
                               "issue": issue(lines, {"writer_head": WARPS * writers, "prefetch": items})}),
         ("writers", "write", {"hbm": {"read": staged - first, "write": written},

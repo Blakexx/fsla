@@ -47,6 +47,7 @@ static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 ==
               "the record is whole 16-byte words within its line");
 //: THE FLAG WORDS, the line after the record, zero between calls -- see docs/specs/kernels/planning-launch.md
 inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
+
 //: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
 //: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
 //: see docs/specs/kernels/planning-launch.md
@@ -70,8 +71,10 @@ enum CarryPlanSite : std::uint32_t {
   kSiteWrite,
   kCarryPlanSites
 };
+
 inline constexpr const char* kCarryPlanSiteNames[kCarryPlanSites] = {
     "", "cell", "keys", "chunks", "entries", "boxes", "least", "stage", "wait", "write"};
+
 //: A CTA'S ROLE in the launch's record: CTA 0 the search, every other a writer
 inline const char* carry_plan_role(std::int64_t cta) { return cta == 0 ? "search" : "writers"; }
 

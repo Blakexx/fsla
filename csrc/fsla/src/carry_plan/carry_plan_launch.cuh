@@ -23,7 +23,7 @@ constexpr int part_bytes() {
 template <class Bt>
 constexpr int reserved_bytes() {
   return static_cast<int>(SearchSmem<Bt>::bytes > WriterSmem<Bt>::bytes ? SearchSmem<Bt>::bytes
-                                                                          : WriterSmem<Bt>::bytes);
+                                                                        : WriterSmem<Bt>::bytes);
 }
 
 //: THE LAUNCH: 1 + writers CTAs, cooperative (every CTA resident at once, so a writer's wait for the search's CTA cannot hold it out), the kernel compiled for
