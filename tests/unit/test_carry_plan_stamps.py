@@ -1,9 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE PLANNING LAUNCH'S PHASE STAMPS (csrc/fsla/src/carry_plan/carry_plan_kernel.cuh, carry_plan_stamps.cuh;
-docs/specs/measurement/stamps.md): every warp stamps each phase's begin by warpline's cursor (the shipped build's cursor stamps
-nothing), its declared row holds the search's six beside the launch's edges, and a record names its CTAs' roles and phases as the
-work function (measure/floors/carry_plan_work.py) does. No GPU: the source is read."""
+docs/specs/measurement/stamps.md): every warp stamps each phase's begin by warpline's cursor (the shipped build's cursor
+stamps nothing), its declared row holds the search's six beside the launch's edges, and a record names its CTAs' roles and
+phases as the work function (measure/floors/carry_plan_work.py) does. No GPU: the source is read."""
 from __future__ import annotations
 
 import re

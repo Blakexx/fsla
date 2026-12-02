@@ -1628,12 +1628,6 @@
    "count": 1
   },
   {
-   "path": "measure/floors/carry_plan_work.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "1dfc3d9d0fad4aa1",
-   "count": 1
-  },
-  {
    "path": "measure/floors/carry_work.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "05085abd5782b257",
@@ -4763,12 +4757,6 @@
    "path": "tools/sanitize_oracle.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "4769264a918935a4",
-   "count": 1
-  },
-  {
-   "path": "tools/sanitize_oracle.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "8c3875ac50bd57fb",
    "count": 1
   },
   {

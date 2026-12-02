@@ -164,18 +164,6 @@
    "count": 1
   },
   {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
-   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "3e7c78260840bae7",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/carry_plan/carry_plan_kernel.cuh",
-   "message": "`threadIdx` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
-   "line_sha256": "54d0f7683526af34",
-   "count": 1
-  },
-  {
    "path": "csrc/fsla/src/carry_plan/carry_plan_launch.cuh",
    "message": "`blockDim` is read below a kernel's entry: pass the index as an argument (docs/rules/style/cuda.md)",
    "line_sha256": "e3b30b6bba913ef3",

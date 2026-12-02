@@ -17,10 +17,10 @@ The writers' staging runs beside the search (on other SMs; a role's phases run i
 first), the writing after the flag.
 
 THE INSTRUCTIONS are the budget's (tools/budgets/carry_plan.json): a component's warp instructions a trip of one warp by class,
-read from the arm's SASS, times its trips on the cell -- the search's from its counts (`plan_tool --carry-carve`'s `search`: the
-codes, the keys with a sum, the chunks, the boxes, the grows and their lattices' nodes), the writers' from the workspace's items and the plan's tiles (a
-level's share of digits a warp, its range's extent: the ORs' runs). The spin on the search's flag and a walk's crossing of a
-batch-head are not counted (a few hundred instructions a call).
+read from the arm's SASS, times its trips on the cell -- the search's from its counts (`plan_tool --carry-carve`'s `search`:
+the codes, the keys with a sum, the chunks, the boxes, the grows and their lattices' nodes), the writers' from the workspace's
+items and the plan's tiles (a level's share of digits a warp, its range's extent: the ORs' runs). The spin on the search's
+flag and a walk's crossing of a batch-head are not counted (a few hundred instructions a call).
 
 THE SEARCH RUNS ON ONE SM: warpline's work states the SMs a launch occupies, not a phase's, so the search's issue spreads over
 the launch's SMs in its floor, a lower bound below the search's own (its 16 warps on one SM's four schedulers); its counted
@@ -69,8 +69,8 @@ def _ceil(n: float, d: int) -> int:
 
 
 def search_trips(search: dict) -> dict:
-    """The search's trips a component on a call (the budget's `trips`), from the carve's counts: one batch of keys at a central cell,
-    and every grow's lattice at the most nodes a lattice holds (an upper bound)."""
+    """The search's trips a component on a call (the budget's `trips`), from the carve's counts: one batch of keys at a central
+    cell, and every grow's lattice at the most nodes a lattice holds (an upper bound)."""
     codes, sums, chunks, boxes = search["codes"], search["sums"], search["chunks"], search["boxes"]
     steps = max(sums, 1).bit_length()
     return {"search_head": WARPS, "densities": 1, "between": WARPS, "tail": 1,
@@ -84,7 +84,8 @@ def search_trips(search: dict) -> dict:
 
 def or_trips(width: int, extent: int) -> dict:
     """An item's OR trips of all its warps on a level of `width` digits at a range of `extent` (or_item, or_run, or_narrow,
-    combine_item): a warp a share of `2^share` digits, a range within a share stored by its warp, a wider one's partials combined."""
+    combine_item): a warp a share of `2^share` digits, a range within a share stored by its warp, a wider one's partials
+    combined."""
     bits, ebits = width.bit_length() - 1, extent.bit_length() - 1
     share = max(bits - WARP_BITS, 0)
     direct = ebits <= share
@@ -140,7 +141,8 @@ def work(cell: dict) -> dict:
     phases = [
         ("search", "cell", {"hbm": {"read": (call["heads"] + 1) * levels}, "issue": lines_of("search_head", "densities")}),
         ("search", "keys", {"issue": lines_of("keys")}),
-        ("search", "chunks", {"issue": lines_of("between", "batch", "batch_step", "chunks", "chunk_step", "joins", "join_trip")}),
+        ("search", "chunks",
+         {"issue": lines_of("between", "batch", "batch_step", "chunks", "chunk_step", "joins", "join_trip")}),
         ("search", "entries", {"shared": {"write": search["entries"] * ENTRY * DOUBLE},
                                "issue": lines_of("entries_fold", "entries_read")}),
         ("search", "boxes", {"issue": lines_of("box", "grow", "grow_slot")}),
@@ -152,8 +154,9 @@ def work(cell: dict) -> dict:
                               "issue": issue(lines, write_trips)})]
     return {"format": "warpline-work/1", "kernel": r"carry_plan_kernel<",
             "about": f"the planning launch on {call['widths']}, {call['tokens']} tokens: {search['boxes']} boxes of "
-                     f"{search['codes']} codes, {search['entries']} entries, {search['chunks']} chunks, {search['grows']} grows; "
-                     f"{items} writer items on {writers} writers (measure/floors/carry_plan_work.py, tools/budgets/carry_plan.json)",
+                     f"{search['codes']} codes, {search['entries']} entries, {search['chunks']} chunks, "
+                     f"{search['grows']} grows; {items} writer items on {writers} writers "
+                     "(measure/floors/carry_plan_work.py, tools/budgets/carry_plan.json)",
             "phases": [{"role": role, "phase": f"phase.{name}", "work": w} for role, name, w in phases]
                       + [{"role": "writers", "phase": "phase.wait", "work": {}}],
             "overlap": [["search/phase.cell", "writers/phase.stage"]],

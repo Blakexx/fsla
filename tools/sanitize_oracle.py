@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The compute-sanitizer NAMED gate on one oracle cell a family (the carry's whole call, the planning launch, the decode step, the producer's launch).
+"""The compute-sanitizer NAMED gate on one oracle cell a family (the carry's whole call, the planning launch, the decode step,
+the producer's launch).
 
 `docs/guides/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
 over a named subset, never a PR gate -- the tools cost one to two orders of

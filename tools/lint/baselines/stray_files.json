@@ -1,11 +1,4 @@
 {
  "lint": "stray_files",
- "findings": [
-  {
-   "path": "tools/budgets/produce.json",
-   "message": "a tracked file no Bazel target names and no exemption lists (docs/rules/structure/layout.md)",
-   "line_sha256": "021fb596db81e6d0",
-   "count": 1
-  }
- ]
+ "findings": []
 }
