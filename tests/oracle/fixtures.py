@@ -14,7 +14,7 @@ import math
 import torch
 
 from fsla.ops import carry as carry_ops
-from fsla.ops.paging import _EXP_MIN, _MANTISSA_MAX
+from fsla.ops.state_format import _EXP_MIN, _MANTISSA_MAX
 from tests.oracle import reference, tolerances
 
 
@@ -117,7 +117,7 @@ def deposit_rounding(levels):
 def state_quantum(state):
     """Each slot's storage quantum in the int8 state format, ``2^e`` with ``e = max(k - 23, -126)`` from its (leaf,
     32-channel group)'s largest magnitude ``f * 2^k``, the channels past ``d_v`` zero; zero on the mass column and on an
-    all-zero group (`fsla.ops.paging.encode_pages`)."""
+    all-zero group (`fsla.ops.state_format.encode_pages`)."""
     d_v = state.shape[-1] - 1
     DV = -(-d_v // 32) * 32
     values = torch.nn.functional.pad(state[..., :d_v].double(), (0, DV - d_v))
@@ -191,18 +191,26 @@ def prefill_readout_cell(routes, values, y_ref, entry=None, upstream=0.0):
     return tolerances.Cell(magnitudes=(M + y_ref.double().abs() * den) / over, upstream_atol=upstream / over)
 
 
-def prefill_state_cell(routes, values, state_ref, entry=None):
-    """THE HANDED-BACK STATE'S CELL (`tolerances.PREFILL_STATE`): its ``magnitudes`` the fold's sums on the values'
-    magnitudes (from ``|entry|``), its ``upstream_atol`` the store's rounding, twice the s24 quantum of the oracle's
-    state (:func:`state_quantum`)."""
+def carry_rule_cells(routes, values, state_ref, entry=None):
+    """THE CARRY'S CELLS ``(num, den, state)`` (`tolerances.CARRY_NUM`, `CARRY_DEN`, `CARRY_STATE`): each one's
+    ``magnitudes`` the inter term on the values' magnitudes ``|v|`` and ``|entry|`` -- every weight is nonnegative, so
+    this is each output's OPERAND MAGNITUDE -- and the state's ``upstream_atol`` the store's rounding, twice the s24
+    quantum of the oracle's state ``state_ref`` (:func:`state_quantum`)."""
     from fsla.ops.window import window_of
 
     read, write = routes.dequantized()
     read, write = tuple(x.double() for x in read), tuple(x.double() for x in write)
     state_in = None if entry is None else entry.double().abs()
-    _num, _den, magnitude = reference.inter_reference(read, write, values.double().abs(), routes.topology.widths, window_of(),
-                                                      state_in=state_in)
-    return tolerances.Cell(magnitudes=magnitude, upstream_atol=2.0 * state_quantum(state_rounded(state_ref)))
+    num, den, state = reference.inter_reference(read, write, values.double().abs(), routes.topology.widths, window_of(),
+                                                state_in=state_in)
+    return (tolerances.Cell(magnitudes=num), tolerances.Cell(magnitudes=den),
+            tolerances.Cell(magnitudes=state, upstream_atol=2.0 * state_quantum(state_rounded(state_ref))))
+
+
+def prefill_state_cell(routes, values, state_ref, entry=None):
+    """THE HANDED-BACK STATE'S CELL (`tolerances.PREFILL_STATE`): the carry's exit state's (:func:`carry_rule_cells`),
+    the state the call hands back."""
+    return carry_rule_cells(routes, values, state_ref, entry)[2]
 
 
 def entry_rounding(routes, state_ref):

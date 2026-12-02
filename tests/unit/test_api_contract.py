@@ -561,7 +561,7 @@ def test_the_prefill_path_imports_from_the_INSTALLED_package_layout():
             "from fsla.engine.prefill_call import PrefillContext, run_prefill;"
             "from fsla.ops.prefill import prefill;"
             "from fsla.ops.decode import step;"
-            "from fsla.ops.paging import MMA_K_QUANTUM, decode_pages, encode_pages;"
+            "from fsla.ops.state_format import MMA_K_QUANTUM, decode_pages, encode_pages;"
             # Nothing may have come from the checkout's `measure/` or `tests/` tree (by path: the
             # environment itself may sit under a directory of either name, a test's runfiles).
             f"trees = {tuple(str(r / d) for r in {root, pathlib.Path(__file__).parents[2]} for d in ('measure', 'tests'))!r};"

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE STATE'S VALUE LAYOUT HAS ONE ACCESSOR (docs/specs/state/format.md#value-layout, ruling 2026-12-02: the mirrored
 record): `csrc/fsla/src/common/state_page.cuh`'s `Geometry` is the only code that computes a page offset, and every
-mirror of it -- the host codec (`fsla.ops.paging.PageLayout`, the oracle's seam) and the decode step's work function's
+mirror of it -- the host codec (`fsla.ops.fmt.PageLayout`, the oracle's seam) and the decode step's work function's
 byte map (`measure/floors/decode_step_work.py`'s `Page`, which its floors price) -- is held here to the accessor's own
 numbers, which its probe prints (tests/BUILD.bazel `state_page_probe`, host code, no device). Then the record's facts the
 ruling rests on, and the codec placing each field where the accessor says. No device.
@@ -24,7 +24,7 @@ sys.path.insert(0, str(REPO / "measure" / "floors"))
 
 import decode_step_work as work  # noqa: E402
 
-from fsla.ops import paging  # noqa: E402
+from fsla.ops import state_format as fmt  # noqa: E402
 
 PROBE = REPO / "tests" / "state_page_probe"
 WIDTHS = (32, 64, 96, 128)
@@ -41,8 +41,8 @@ def accessor() -> dict:
 
 @pytest.mark.parametrize("dv", WIDTHS)
 def test_the_codecs_layout_is_the_accessors(accessor, dv):
-    want, layout = accessor["widths"][str(dv)], paging.page_layout(dv)
-    assert (accessor["tail"], accessor["mass_at"], accessor["exp_at"]) == (paging.TAIL, paging.MASS_AT, paging.EXP_AT)
+    want, layout = accessor["widths"][str(dv)], fmt.page_layout(dv)
+    assert (accessor["tail"], accessor["mass_at"], accessor["exp_at"]) == (fmt.TAIL, fmt.MASS_AT, fmt.EXP_AT)
     assert (layout.record, layout.records, layout.bytes) == (want["record"], want["records"], want["atom"])
     for r, leaf in enumerate(want["leaves"]):
         assert (layout.hi(r), layout.tail(r), layout.lo(r), layout.window(r)) == (
@@ -94,13 +94,13 @@ def test_the_mirrored_record_is_what_the_ruling_states(accessor, dv):
 def test_the_codec_places_each_field_where_the_accessor_says_and_round_trips(dv):
     """A leaf's hi s16s at ``hi(r)``, its lo bytes at ``lo(r)``, its mass at ``tail(r)`` and its group exponents after
     it, pads zero; decoding gives back the s24 values exactly, and ``hi_only`` drops the lo bytes alone."""
-    layout = paging.page_layout(dv)
+    layout = fmt.page_layout(dv)
     torch.manual_seed(dv)
     logical = torch.randn(2, 16, dv + 1) * torch.logspace(-6, 6, dv + 1)
     logical[1, 5, :dv] = 0
-    stored = paging.encode_pages(logical)
-    again = paging.decode_pages(stored, dv)
-    assert torch.equal(paging.encode_pages(again), stored)
+    stored = fmt.encode_pages(logical)
+    again = fmt.decode_pages(stored, dv)
+    assert torch.equal(fmt.encode_pages(again), stored)
     assert torch.equal(again[..., dv], logical[..., dv])
     page = stored[0]
     for r in range(16):
@@ -113,7 +113,7 @@ def test_the_codec_places_each_field_where_the_accessor_says_and_round_trips(dv)
         m = ((hi << 8) | lo).reshape(-1, 32).double()
         assert torch.equal((m * torch.pow(2.0, e.double()).unsqueeze(-1)).float().reshape(-1), again[0, r, :dv])
     assert not stored[1, layout.tail(5) + 4:layout.tail(5) + 8].any()
-    read = paging.decode_pages(stored, dv, hi_only=True)
+    read = fmt.decode_pages(stored, dv, hi_only=True)
     lo_zeroed = stored.clone()
     lo_zeroed[..., layout.records:] = 0
-    assert torch.equal(read, paging.decode_pages(lo_zeroed, dv))
+    assert torch.equal(read, fmt.decode_pages(lo_zeroed, dv))
