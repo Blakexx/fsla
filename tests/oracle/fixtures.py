@@ -53,13 +53,14 @@ def assert_fresh_binary():
 
 def clause_allowances(reference, clauses):
     """Each clause's allowance per slot, stacked: a slot may be off by ``max(rtol * |oracle|, atol)`` under a clause, a
-    bound left unset not counting (`tolerances.Clause`)."""
+    bound left unset not counting (`tolerances.Clause`). Every derived term is moved to the reference's device and fp64 here:
+    a rule's clause or cell may be built on the host while the oracle's output is on a card."""
     s = reference.double().abs()
     zero = torch.zeros_like(s)
     rows = []
     for clause in clauses:
         assert clause.atol is not None or clause.rtol is not None, "a clause sets at least one bound"
-        atol = zero if clause.atol is None else torch.as_tensor(clause.atol, dtype=torch.float64).expand_as(s)
+        atol = zero if clause.atol is None else torch.as_tensor(clause.atol, dtype=torch.float64, device=s.device).expand_as(s)
         rtol = zero if clause.rtol is None else clause.rtol * s
         rows.append(torch.maximum(atol, rtol))
     return torch.stack(rows)
