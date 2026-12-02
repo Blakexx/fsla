@@ -270,6 +270,6 @@ perf_run(
 [perf_run_inputs_test(
     name = row + "_inputs",
     inputs = ["_pricing.so", "measure/floors/produce.passes.json", "tools/budgets/carry_plan.json", "tools/budgets/decode.json", "tools/perf_run.py"],
-    row = ":%s.perf_run" % row,
+    row = ":%s.perf_run.profiled" % row,
     size = "small",
 ) for row in ["decode_step", "produce", "carry", "carry_plan", "decode_step_g4"]]

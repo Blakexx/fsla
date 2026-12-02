@@ -5,47 +5,59 @@ cell, run by `warpline run` profiled (the shipped build) and stamped (its stampe
 the same session), each written as warpline's run manifests, a launch each -- what the kernel's floor gate (`kernel_floor`'s
 `runs`) judges.
 
-    bazel build //measure/floors:<name>.perf_run.store                      # the row: a device action, its sample stored
-    python tools/perf_run.py run decode_step <cell> -o DIR --ncu CLI [--work STEM] [--rates h100-80gb-hbm3 | --standard]
-    [--reps N] python tools/perf_run.py launch decode_step <cell>                       # the profiled task python
-    tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times python tools/perf_run.py stamped
-    decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
+    bazel build //measure/floors:<name>.perf_run.store                      # the row: its pieces, assembled, the sample stored
+    tools/perf_run.py launch decode_step <cell>                       # the profiled task python
+    tools/perf_run.py time decode_step <cell> --reps N --out FILE     # the plain twin's times python
+    tools/perf_run.py stamped decode_step <cell> --plain FILE --reps N --launches FILE   # the stamped task
 
-A ROW MAY NAME BUILD VARIANTS (`perf_run`'s `variants`; `run --variant NAME=PLAIN_DIR,STAMPED_DIR`, `--rounds N`): a
-measurement-only switch's build (`decode_eight_warps`: `--//:decode_eight_warps`), its plain and stamped libraries, run in the
-SAME session beside the shipped build -- `DIR/shipped` and `DIR/<variant>` -- the profiled runs in turn, the twins' times
-interleaved in `--rounds` rounds (`_timed`: each round every build times its share of `--reps` calls, a build's time the median
-of its rounds' medians), then the stamped runs; every task of a variant passes the provider its name (`params[<variant>]`),
-which refuses any other binary. `sample` then writes a directory of samples: `shipped/` at the row's label and `<variant>/` at
-`<label>.<variant>`, the variant named in its semantics and its `runs.json`, each with the static manifests of its own builds.
+A ROW IS PIECES (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `piece`, a device action routed by its needs
+(sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools' `instrument.lay_out`: the
+library, its stamped variant, the tree's Python) and starts `run-piece` there under the device; a piece is lost to a preempted
+box alone, never the row. `assemble`, a CPU action, writes the pieces as a SAMPLE DIRECTORY (fsla-devtools'
+`store_step`), which
+the store step stores: its parts the pieces' files and THE STATIC MANIFESTS of both builds (`--static VARIANT=FILE`,
+the shipped
+build's and the stamped variant's, each its SASS gate's: `static/<variant>/<file>`), so a stored record holds the
+kernel's static
+manifest beside its run manifests, and its `runs.json` names each piece's box. A ROW MAY NAME BUILD VARIANTS (`perf_run`'s
+`variants`; `--variant NAME=PLAIN_DIR,STAMPED_DIR`): a measurement-only switch's build (`decode_eight_warps`:
+`--//:decode_eight_warps`), its plain and stamped libraries, run beside the shipped build -- a profiled piece a build,
+and in the
+ONE timed piece the twins' times interleaved in `ROUNDS` rounds (`_timed`: each round every build times its share of `--reps`
+calls, a build's time the median of its rounds' medians) before the stamped runs; every task of a variant passes the
+provider its
+name (`params[<variant>]`), which refuses any other binary. `assemble` then writes a directory of samples: `shipped/`
+at the row's
+label and `<variant>/` at `<label>.<variant>`, the variant named in its semantics and its `runs.json`, each with the static
+manifests of its own builds.
 
-A PERF-CELL RUN IS A ROW (bazel/perf_run.bzl's `perf_run`, docs/guides/floors.md#the-runs): `sample`, the device action routed
-by its needs (sm_90a with the device and its counters), lays out the files it was handed as a tree (fsla-devtools'
-`instrument.lay_out`: the library, its stamped variant, the tree's Python), runs `run` there under the device, and writes the
-runs as a SAMPLE DIRECTORY (fsla-devtools' `store_step`), which the store step stores: its parts the runs' files and THE STATIC
-MANIFESTS of both builds (`--static VARIANT=FILE`, the shipped build's and the stamped variant's, each its SASS gate's:
-`static/<variant>/<file>`), so a stored record holds the kernel's static manifest beside its run manifests.
-
-`run`, in one session on the machine's device, in this order:
-1. THE PROFILED RUN, `DIR/profiled`: `warpline run --profile <metrics> -o DIR/profiled -- <this file> launch ARM CELL` on the
-shipped
-   build, the metrics those the kernel's floor on the cell expects (`warpline.floor.metrics` of its work function,
-   `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or `--work`'s, a kernel of an arm that launches several,
-   on the cell's facts at the card's rates; a cell the work function does not price is refused in
-   its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a kernel no work
-   function prices on its cell), and a STALL CENSUS row's profiler sections beside them (`--section`: `SourceCounters`, whose
-   source page a launch, `profiled/source.<i>.csv`, holds each SASS line's stall samples by reason, and `WarpStateStats`);
-   then each launch the region captured is written as its run manifest,
-   `DIR/profiled/launch<i>.run.manifest.json` (`write_manifests`, one process: each launch's rows of the details page read by
-   warpline's run-manifest code as its kernel's only launch, named by the kernel as the profiler printed it and its ordinal
-   among that kernel's launches).
-2. THE PLAIN TWIN'S TIMES, `DIR/plain.times.json`: `time` on the shipped build.
-3. THE STAMPED RUN, `DIR/stamped`: `warpline run --stamps -o DIR/stamped -- <this file> stamped ARM CELL ...` on the stamped
-variant
+THE PIECES, each into its own directory with `piece.json` (the box: host, devices, SM clock, date):
+1. THE PROFILED PIECE of a build (`piece --kind profiled --build NAME`), `DIR/profiled`: `warpline run --profile <metrics> -o
+   DIR/profiled -- <this file> launch ARM CELL` on the build, the metrics those the kernel's floor on the cell expects
+   (`warpline.floor.metrics` of its work function, `measure/floors/<stem>_work.py`'s `work`, the stem the arm's own or
+   `--work`'s,
+   a kernel of an arm that launches several, on the cell's facts at the card's rates; a cell the work function does not
+   price is
+   refused in its words, and `--standard` takes warpline's standard counters instead, `warpline.floor.metrics()`, for a
+   kernel no
+   work function prices on its cell), and a STALL CENSUS row's profiler sections beside them (`--section`: `SourceCounters`,
+   whose source page a launch, `profiled/source.<i>.csv`, holds each SASS line's stall samples by reason, and
+   `WarpStateStats`);
+   then each launch the region captured is written as its run manifest, `DIR/profiled/launch<i>.run.manifest.json`
+   (`write_manifests`, one process: each launch's rows of the details page read by warpline's run-manifest code as its kernel's
+   only launch, named by the kernel as the profiler printed it and its ordinal among that kernel's launches), and the launches
+   in the order they ran are `DIR/profiled.launches.json`.
+2. THE TIMED PIECE (`piece --kind timed --found NAME=PROFILED_PIECE`), every build in one session on one box, the twin's times
+   and the stamped run being one box's pair: THE PLAIN TWIN'S TIMES, `plain.times.json`: `time` on the shipped build;
+   THE STAMPED
+   RUN, `stamped/`: `warpline run --stamps -o stamped -- <this file> stamped ARM CELL ...` on the stamped variant
    (`//:library_stamped`, handed in as `FSLA_STAMPED_LIBRARY`): each stamped launch's record,
-   `DIR/stamped/records/launch<i>.record.json` (`fsla_trace_write`: the launch's warps' edges, its `twin` the plain and the
-   stamped kernel's times), and its run manifest, `DIR/stamped/launch<i>.run.manifest.json` (`warpline run-manifest --record R
-   --place K`), placed at the profiled launch of the same function and ordinal, so the floor gate judges the two as one kernel.
+   `stamped/records/launch<i>.record.json`
+   (`fsla_trace_write`: the launch's warps' edges, its `twin` the plain and the stamped kernel's times), and its run manifest,
+   `stamped/launch<i>.run.manifest.json` (`warpline run-manifest --record R --place K`), placed at the profiled launch
+   of the same
+   function and ordinal (`profiled.launches.json` of the build's profiled piece), so the floor gate judges the two as
+   one kernel.
    warpline judges the twin; this file compares nothing.
 
 `launch`, THE PROFILED TASK: the arm built on the cell as a timing entry builds it (`measure.provider.timed`), reset, launched
@@ -457,31 +469,48 @@ def chosen_metrics(arm: str, cell: str, rates: str, work: str | None) -> list[st
     return standard_metrics() if work == STANDARD else metrics(work or arm, cell, rates)
 
 
-def run(arm: str, cell: str, out: Path, rates: str, work: str | None, reps: int, variants: dict, rounds: int,
-        sections: list[str]) -> int:
-    """THE PROFILED RUN, THE TWIN'S TIMES AND THE STAMPED RUN of `arm` on `cell` into `out`, and a run manifest a launch of
-    each run. `sections` (`--section NAME`: a STALL CENSUS row's, `SourceCounters` and `WarpStateStats`) are profiler sections
-    the profiled run collects beside the floor's metrics, its source page a launch (`profiled/source.<i>.csv`: each SASS line's
-    instructions and stall samples by reason) where `SourceCounters` is one of them. `variants` (`--variant
-    NAME=PLAIN,STAMPED`: a build variant and the directories of its plain and stamped libraries) runs each beside the
-    shipped build in the same session -- `out/shipped` and `out/<name>` each -- the profiled runs one after another and the
-    twins' times INTERLEAVED in `rounds` rounds (`_timed`), then the stamped runs; with none, `out` itself is the one run."""
-    out.mkdir(parents=True, exist_ok=False)
+def _libraries(variants: dict) -> dict:
+    """Each build's libraries, the shipped build's (`None`) none of its own."""
+    return {None: (None, None), **(variants or {})}
+
+
+def _where(out: Path, name: str | None, variants: dict) -> Path:
+    """A build's directory in a piece: the piece's own where the row names no variant, else `shipped/` or `<variant>/`."""
+    return out if not variants else out / (name or "shipped")
+
+
+def profiled_piece(arm: str, cell: str, out: Path, rates: str, work: str | None, build: str | None, variants: dict,
+                   sections: list[str]) -> int:
+    """THE PROFILED PIECE of one build (`build`: None for the shipped build, else a variant's name) into `out`: its
+    `profiled/` run, a run manifest a launch, and `profiled.launches.json`, the launches in the order they ran (`[kernel,
+    ordinal]` each), which the timed piece places the stamped launches by. The metrics are the floor's of the work function
+    (`chosen_metrics`), and `sections` a stall census row's, beside them."""
+    out.mkdir(parents=True, exist_ok=True)
     me = str(Path(__file__).absolute())
-    libraries: dict = {None: (None, None), **(variants or {})}
-    outs = {name: (out if not variants else out / (name or "shipped")) for name in libraries}
     chosen = [*chosen_metrics(arm, cell, rates, work), *sections]
-    found = {}
-    for name, where in outs.items():
+    got = _profiled(me, arm, cell, out, chosen, build, _libraries(variants)[build][0])
+    if isinstance(got, int):
+        return got
+    (out / LAUNCHES).write_text(json.dumps(got) + "\n")
+    return 0
+
+
+def timed_piece(arm: str, cell: str, out: Path, reps: int, variants: dict, rounds: int,
+                found: dict[str | None, Path]) -> int:
+    """THE TIMED PIECE of every build in one session on one box, into `out` (a directory a build with variants, else the
+    one build's files): the twins' times INTERLEAVED in `rounds` rounds (`_timed`), then each build's stamped run. The twin
+    compares a build's plain median and its stamped median, so the two are always one box's. `found` is each build's
+    profiled piece (`profiled.launches.json`), the launches its stamped launches are placed at."""
+    me = str(Path(__file__).absolute())
+    libraries = _libraries(variants)
+    outs = {name: _where(out, name, variants) for name in libraries}
+    for where in outs.values():
         where.mkdir(parents=True, exist_ok=True)
-        got = _profiled(me, arm, cell, where, chosen, name, libraries[name][0])
-        if isinstance(got, int):
-            return got
-        found[name] = got
     if _timed(me, arm, cell, outs, reps, rounds, libraries):
         return 1
     for name, where in outs.items():
-        if _stamped(me, arm, cell, where, reps, found[name], name, libraries[name][1]):
+        launches = [(kernel, ordinal) for kernel, ordinal in json.loads((found[name] / LAUNCHES).read_text())]
+        if _stamped(me, arm, cell, where, reps, launches, name, libraries[name][1]):
             return 1
     return 0
 
@@ -600,6 +629,9 @@ def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path, va
 
 #: a perf-cell run's sample directory's output: what ran and the runs' files, by their names among the sample's parts
 RUNS = "runs.json"
+#: a piece's launches in the order they ran (`profiled_piece`) and the box it ran on (`piece`): files no sample keeps
+LAUNCHES = "profiled.launches.json"
+PIECE = "piece.json"
 #: the work a run names where it takes warpline's standard counters (`--standard`): no work function prices its cell
 STANDARD = "standard"
 #: the sample's directory of the static manifests, a build each (`--static NAME=FILE`)
@@ -716,124 +748,216 @@ def print_records(given: list[str]) -> int:
     return 0
 
 
-def sample(arm: str, cell: str, out: Path, a) -> int:
-    """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there
-    under the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes
-    no lock) -- and the runs written into `out` as a sample directory at `a.label`: its output `RUNS`, its parts the runs'
-    files. A row that names build variants (`--variant`) runs each in the same session after the shipped build, and `out` is
-    then a directory of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the
-    static manifests of its own builds, its semantics naming the variant."""
-    import shutil
+def check(arm: str, cell: str, a) -> int:
+    """THE CPU CHECKS OF A ROW'S TREE (`sample --floor-only`, `--records-only`): the handed files laid out as the tree the
+    pieces run in (`a.files`, fsla-devtools' `instrument` list), and either the floor step's metrics computed in it (no
+    device) or the build record each task would import printed (`task_records`)."""
     import tempfile
+
+    if not (a.floor_only or a.records_only):
+        raise SystemExit("perf_run: a row's sample is assembled from its pieces (`piece`, `assemble`); `sample` is the "
+                         "tree's CPU check, `--floor-only` or `--records-only`")
+    with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
+        tree = Path(scratch) / "tree"
+        base = stage(a, tree)
+        if a.floor_only:
+            #: the floor step alone, the first of the profiled piece, in the tree as the device action lays it out
+            floor = [sys.executable, str(tree / "tools" / "perf_run.py"), "floor", arm, cell, "--rates", a.rates]
+            floor += (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else [])
+            return subprocess.run(floor, env=base, cwd=tree).returncode
+        #: in the tree, as the floor step is: its `ROOT` is the tree, as every task's is
+        asking = [sys.executable, str(tree / "tools" / "perf_run.py"), "records", *(f"--variant={v}" for v in a.variant)]
+        return subprocess.run(asking, env=base, cwd=tree).returncode
+
+
+def _box() -> dict:
+    """WHAT A PIECE RAN ON: the box (`platform.node()`), its devices as `nvidia-smi` names them (model, driver, the SM
+    clock it read as the piece ended) and when; no device where the tool is absent."""
+    import platform
+    import shutil
+
+    smi, devices = shutil.which("nvidia-smi"), []
+    if smi:
+        done = subprocess.run([smi, "--query-gpu=name,driver_version,clocks.sm", "--format=csv,noheader,nounits"],
+                              capture_output=True, text=True, timeout=120)
+        for line in done.stdout.splitlines() if not done.returncode else []:
+            name, driver, mhz = (f.strip() for f in line.split(","))
+            devices.append({"name": name, "driver": driver, "sm_clock_mhz": int(mhz) if mhz.isdigit() else None})
+    return {"host": platform.node(), "devices": devices,
+            "date": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")}
+
+
+def piece(kind: str, arm: str, cell: str, out: Path, a) -> int:
+    """A PERF-CELL ROW'S PIECE, one device action (`bazel/perf_run.bzl`): the handed files laid out as a tree (`a.files`,
+    fsla-devtools' `instrument` list) and `run_piece` started there under the device, its worker holding the card exclusive
+    (the needs of the row; the piece takes no lock) -- into `out`, with `piece.json` beside it naming the box it ran on. A
+    preemption reruns the piece in flight and no other. The pieces are `profiled` (one build's profiled run, `--build`:
+    `shipped` or a variant's name) and `timed` (every build's twin times and stamped runs in one session: a twin pairs a
+    plain and a stamped time, so both are one box's; `--found NAME=DIR` each build's profiled piece)."""
+    import tempfile
+
+    variants = variant_builds(a.variant)
+    with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
+        tree = Path(scratch) / "tree"
+        base = stage(a, tree)
+        command = [sys.executable, str(tree / "tools" / "perf_run.py"), "run-piece", kind, arm, cell, "-o",
+                   str(out.absolute()), "--rates", a.rates, "--reps", str(a.reps)]
+        command += (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else [])
+        command += [x for name, (plain, stamped) in variants.items()
+                    for x in ("--variant", f"{name}={tree / plain},{tree / stamped}")]
+        command += [x for s in a.section for x in ("--section", s)]
+        if kind == "profiled":
+            command += ["--build", a.build, "--ncu", str(Path(a.ncu).absolute())]
+        else:
+            for f in a.found:
+                name, _, path = f.partition("=")
+                command += ["--found", f"{name}={Path(path).absolute()}"]
+        return subprocess.run(command, env=base, cwd=tree).returncode
+
+
+def run_piece(kind: str, arm: str, cell: str, out: Path, a) -> int:
+    """The piece itself, in the tree (`piece`): `profiled_piece` or `timed_piece`, then `piece.json`."""
+    variants = variant_builds(a.variant)
+    work = STANDARD if a.standard else a.work
+    if kind == "profiled":
+        NCU.append(a.ncu)
+        build = None if a.build == "shipped" else a.build
+        if build is not None and build not in variants:
+            raise SystemExit(f"perf_run: no build variant {a.build!r} named (`--variant`)")
+        status = profiled_piece(arm, cell, out, a.rates, work, build, variants, a.section)
+    else:
+        found = {}
+        for item in a.found:
+            name, _, path = item.partition("=")
+            found[None if name == "shipped" else name] = Path(path)
+        if set(found) != {None, *variants}:
+            raise SystemExit(f"perf_run: the timed piece takes each build's profiled piece ({['shipped', *variants]}), "
+                             f"got {sorted(str(n) for n in found)}")
+        status = timed_piece(arm, cell, out, a.reps, variants, ROUNDS if variants else 1, found)
+    if not status:
+        name = "timed" if kind == "timed" else f"profiled:{a.build}"
+        (out / PIECE).write_text(json.dumps({"piece": name, **_box()}, indent=1) + "\n")
+    return status
+
+
+def assemble(arm: str, cell: str, out: Path, a) -> int:
+    """A PERF-CELL ROW'S SAMPLE, assembled from its pieces (`--piece`: each a `profiled:NAME=DIR` of a build's profiled
+    piece and the `timed=DIR` one, every build) with the static manifests of every build (`--static`), written into `out`
+    as a sample directory at `a.label` -- the files the one session wrote before, at the same names (`profiled/`,
+    `plain.times.json`, `stamped/`, `static/<build>/`), so the floor gate reads it as it did -- and `runs.json` naming the
+    pieces (`pieces`: each its name, box, devices and date). No device. A row that names build variants (`--variant`) is a
+    directory of samples: `shipped/` at `a.label`, and `<variant>/` at `<label>.<variant>`, each its own runs and the static
+    manifests of its own builds, its semantics naming the variant. The pieces must be one card model's; the profiled run's
+    counters and the timed run's twins need not be one box's."""
+    import shutil
 
     from fsla_devtools.results import run_id
     from fsla_devtools.results.store_step import write_sample
 
     variants = variant_builds(a.variant)
-    with tempfile.TemporaryDirectory(prefix="perf-run-") as scratch:
-        tree, runs = Path(scratch) / "tree", Path(scratch) / "runs"
-        base = stage(a, tree)
-        if a.floor_only:
-            #: the floor step alone, the first of `run`, in the tree as the device action lays it out: no device, no run
-            floor = [sys.executable, str(tree / "tools" / "perf_run.py"), "floor", arm, cell, "--rates", a.rates]
-            floor += (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else [])
-            done = subprocess.run(floor, env=base, cwd=tree)
-            return done.returncode
-        if a.records_only:
-            #: in the tree, as the floor step is: its `ROOT` is the tree, as every task's is
-            asking = [sys.executable, str(tree / "tools" / "perf_run.py"), "records", *(f"--variant={v}" for v in a.variant)]
-            return subprocess.run(asking, env=base, cwd=tree).returncode
-        every = static_parts(a.static, tuple(builds(list(variants))))
-        run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
-        #: one `run`, one session and one card: the shipped build and each variant (`run`'s order), their libraries' absolute
-        #: paths
-        command = [sys.executable, str(tree / "tools" / "perf_run.py"), "run", arm, cell, "-o", str(runs),
-                   "--rates", a.rates, "--reps", str(a.reps), "--ncu", str(Path(a.ncu).absolute())] + \
-                  (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else []) + \
-                  [x for name, (plain, stamped) in variants.items()
-                   for x in ("--variant", f"{name}={tree / plain},{tree / stamped}")] + \
-                  (["--rounds", str(ROUNDS)] if variants else []) + [x for s in a.section for x in ("--section", s)]
-        done = subprocess.run(command, env=base, cwd=tree)
-        if done.returncode:
-            return done.returncode
-        work = STANDARD if a.standard else a.work or arm
-        for name in [None, *variants]:
-            where = out if not variants else out / (name or "shipped")
-            mine = {None: VARIANTS, **{v: (v, STAMPED_PREFIX + v) for v in variants}}[name]
-            where.mkdir(parents=True, exist_ok=True)
-            parts = []
-            made = runs / (name or "shipped") if variants else runs
-            for f in sorted(p for p in made.rglob("*") if p.is_file()):
+    given: dict[str, Path] = {}
+    for item in a.piece:
+        name, _, path = item.partition("=")
+        if name in given or not path:
+            raise SystemExit(f"perf_run: a piece is NAME=DIR (`profiled:BUILD` or `timed`), named once; got {item!r}")
+        given[name] = Path(path)
+    wanted = ["timed", *(f"profiled:{b}" for b in ("shipped", *variants))]
+    if sorted(given) != sorted(wanted):
+        raise SystemExit(f"perf_run: the row's pieces are {sorted(wanted)}, got {sorted(given)}")
+    boxes = {name: json.loads((path / PIECE).read_text()) for name, path in given.items()}
+    cards = {tuple(d["name"] for d in box["devices"]) for box in boxes.values()}
+    if len(cards) > 1:
+        raise SystemExit(f"perf_run: the pieces ran on different cards ({sorted(cards)}): not one row's")
+    every = static_parts(a.static, tuple(builds(list(variants))))
+    run, date = run_id(), min(box["date"] for box in boxes.values())
+    work = STANDARD if a.standard else a.work or arm
+    pieces = [{"piece": name, **{k: boxes[name][k] for k in ("host", "devices", "date")}} for name in wanted]
+    for name in [None, *variants]:
+        where = out if not variants else out / (name or "shipped")
+        mine = {None: VARIANTS, **{v: (v, STAMPED_PREFIX + v) for v in variants}}[name]
+        where.mkdir(parents=True, exist_ok=True)
+        parts = []
+        timed = given["timed"] / (name or "shipped") if variants else given["timed"]
+        for made in (given[f"profiled:{name or 'shipped'}"], timed):
+            for f in sorted(p for p in made.rglob("*") if p.is_file() and p.name not in (PIECE, LAUNCHES)):
                 part = f.relative_to(made).as_posix()
                 (where / part).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(f, where / part)
                 parts.append(part)
-            for part, f in every:
-                if part.split("/")[1] in mine:
-                    (where / part).parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(f, where / part)
-                    parts.append(part)
-            (where / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": work, "rates": a.rates,
-                                                  "reps": a.reps, "date": date,
-                                                  "variant": name or "shipped", "files": parts}, indent=1) + "\n")
-            #: a record of the shipped build names no variant (its key is what it was before variants), a variant's names its
-            #: own
-            semantics = {"kind": "perf_run", "arm": arm, "cell": cell, "work": work, "rates": a.rates, "reps": a.reps,
-                         **({"variant": name} if name else {})}
-            write_sample(where, label=labelled(a.label, name), run=run, output=RUNS, parts=parts, semantics=semantics,
-                         provenance={"run": run, "checkouts": {"fsla": json.loads(Path(a.stamp).read_text())}})
-            print(f"perf_run: {labelled(a.label, name)} sample {run}: {len(parts)} files")
+        for part, f in every:
+            if part.split("/")[1] in mine:
+                (where / part).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(f, where / part)
+                parts.append(part)
+        (where / RUNS).write_text(json.dumps({"arm": arm, "cell": cell, "work": work, "rates": a.rates, "reps": a.reps,
+                                              "date": date, "variant": name or "shipped", "pieces": pieces,
+                                              "files": parts}, indent=1) + "\n")
+        #: a record of the shipped build names no variant (its key is what it was before variants), a variant's names its own
+        semantics = {"kind": "perf_run", "arm": arm, "cell": cell, "work": work, "rates": a.rates, "reps": a.reps,
+                     **({"variant": name} if name else {})}
+        write_sample(where, label=labelled(a.label, name), run=run, output=RUNS, parts=parts, semantics=semantics,
+                     provenance={"run": run, "checkouts": {"fsla": json.loads(Path(a.stamp).read_text())},
+                                 "hosts": {p["piece"]: p["host"] for p in pieces}})
+        print(f"perf_run: {labelled(a.label, name)} sample {run}: {len(parts)} files from {len(pieces)} pieces")
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="cmd", required=True)
-    r = sub.add_parser("run", help="the profiled run, the twin's times and the stamped run, and a run manifest a launch")
-    r.add_argument("arm")
-    r.add_argument("cell")
-    r.add_argument("-o", "--out", required=True, type=Path, help="the runs' directory (made, refused when it exists)")
-    r.add_argument("--work", help="the work function's stem whose floor names the metrics (default: the arm)")
-    r.add_argument("--rates", default=RATES, help=f"the card's rates the floor's metrics are read at (default {RATES})")
-    r.add_argument("--standard", action="store_true",
-                   help="warpline's standard counters in place of the floor's (a kernel no work function prices on its cell)")
-    r.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
-    r.add_argument("--ncu", required=True, help="the graph's Nsight Compute CLI (`@nsight_compute//:ncu`)")
-    r.add_argument("--variant", action="append", default=[],
-                   help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant (a measurement-only "
-                        "switch's name: `decode_eight_warps`) run beside the shipped build in the same session, "
-                        "its libraries' directories")
-    r.add_argument("--rounds", type=int, default=1,
-                   help="the rounds the builds' twin times alternate in (default 1: no interleave)")
-    r.add_argument("--section", action="append", default=[],
-                   help="a profiler section the profiled run collects beside the floor's metrics (a stall census: "
-                        "`SourceCounters`, `WarpStateStats`)")
-
-    w = sub.add_parser("sample", help="a perf-cell row's device action: `run` in the handed tree, its runs a sample directory")
-    w.add_argument("arm")
-    w.add_argument("cell")
-    w.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
-    w.add_argument(
-        "--files", required=True, type=Path, help="the files to lay out as the tree (fsla-devtools' instrument list)"
-    )
-    w.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
+    #: a row's arguments (`perf_run.bzl`'s tree rule writes them), which its pieces, their assembly and the CPU check take
+    row = argparse.ArgumentParser(add_help=False)
+    row.add_argument("arm")
+    row.add_argument("cell")
+    row.add_argument("--files", required=True, type=Path,
+                     help="the files to lay out as the tree (fsla-devtools' instrument list)")
+    row.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
+    row.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
+    row.add_argument("--label", required=True, help="the label the sample is stored at")
+    row.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
+    row.add_argument("--ncu", help="the graph's Nsight Compute CLI (the profiled piece's)")
+    row.add_argument("--work", help="the work function's stem whose floor names the metrics (default: the arm)")
+    row.add_argument("--rates", default=RATES, help=f"the card's rates the floor's metrics are read at (default {RATES})")
+    row.add_argument("--standard", action="store_true",
+                     help="warpline's standard counters in place of the floor's (a kernel no work function prices)")
+    row.add_argument("--static", action="append", default=[], help="NAME=FILE: a build's static manifest, stored as a part")
+    row.add_argument("--variant", action="append", default=[],
+                     help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant (a measurement-only switch's name: "
+                          "`decode_eight_warps`) run beside the shipped build, its libraries' directories in the tree")
+    row.add_argument("--reps", type=int, default=REPS, help=f"the calls each twin's time is the median of (default {REPS})")
+    row.add_argument("--section", action="append", default=[],
+                     help="a profiler section the profiled piece collects beside the floor's metrics (a stall census: "
+                          "`SourceCounters`, `WarpStateStats`)")
+    w = sub.add_parser("sample", parents=[row], help="the tree's CPU check, `--floor-only` or `--records-only`")
+    w.add_argument("--out", type=Path, help="unused: the check writes nothing")
     w.add_argument("--floor-only", action="store_true",
                    help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")
     w.add_argument("--records-only", action="store_true",
                    help="lay the tree out and print the build record each task would import (`task_records`), no more")
-    w.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
-    w.add_argument("--label", required=True, help="the label the sample is stored at")
-    w.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
-    w.add_argument("--ncu", help="the graph's Nsight Compute CLI (a run's)")
-    w.add_argument("--work")
-    w.add_argument("--rates", default=RATES)
-    w.add_argument("--standard", action="store_true")
-    w.add_argument("--static", action="append", default=[], help="NAME=FILE: a build's static manifest, stored as a part")
-    w.add_argument("--variant", action="append", default=[],
-                   help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant run beside the shipped build, "
-                   "its libraries' directories in the tree")
-    w.add_argument("--reps", type=int, default=REPS)
-    w.add_argument("--section", action="append", default=[], help="as `run`'s: a profiler section the profiled run collects")
+    pc = sub.add_parser("piece", parents=[row], help="a perf-cell row's piece, a device action (`run-piece` in the tree)")
+    pc.add_argument("--kind", required=True, choices=("profiled", "timed"), help="the piece")
+    pc.add_argument("--out", required=True, type=Path, help="the action's output directory, the piece")
+    pc.add_argument("--build", default="shipped", help="the profiled piece's build: `shipped`, or a variant's name")
+    pc.add_argument("--found", action="append", default=[],
+                    help="NAME=DIR: a build's profiled piece (`shipped`, each variant), which the timed piece takes")
+    ra = sub.add_parser("run-piece", help="the piece itself, started by `piece` in its tree")
+    ra.add_argument("kind", choices=("profiled", "timed"))
+    ra.add_argument("arm")
+    ra.add_argument("cell")
+    ra.add_argument("-o", "--out", required=True, type=Path)
+    ra.add_argument("--work")
+    ra.add_argument("--rates", default=RATES)
+    ra.add_argument("--standard", action="store_true")
+    ra.add_argument("--reps", type=int, default=REPS)
+    ra.add_argument("--ncu")
+    ra.add_argument("--variant", action="append", default=[])
+    ra.add_argument("--section", action="append", default=[])
+    ra.add_argument("--build", default="shipped")
+    ra.add_argument("--found", action="append", default=[])
+    asm = sub.add_parser("assemble", parents=[row], help="a perf-cell row's sample, assembled from its pieces (no device)")
+    asm.add_argument("--out", required=True, type=Path, help="the action's output directory, the sample")
+    asm.add_argument("--piece", action="append", default=[],
+                     help="NAME=DIR: `profiled:BUILD` (each build) and `timed`, the row's pieces")
 
     k = sub.add_parser("records", help="the build record each task of a row imports, in this tree (`sample --records-only`)")
     k.add_argument("--variant", action="append", default=[], help="NAME=PLAIN_DIR,STAMPED_DIR, as `sample`'s")
@@ -863,16 +987,18 @@ def main() -> int:
     s.add_argument("--variant")
     a = parser.parse_args()
     if a.cmd == "sample":
-        return sample(a.arm, a.cell, a.out, a)
+        return check(a.arm, a.cell, a)
+    if a.cmd == "piece":
+        return piece(a.kind, a.arm, a.cell, a.out, a)
+    if a.cmd == "run-piece":
+        return run_piece(a.kind, a.arm, a.cell, a.out, a)
+    if a.cmd == "assemble":
+        return assemble(a.arm, a.cell, a.out, a)
     if a.cmd == "records":
         return print_records(a.variant)
     if a.cmd == "floor":
         print(json.dumps(chosen_metrics(a.arm, a.cell, a.rates, STANDARD if a.standard else a.work)))
         return 0
-    if a.cmd == "run":
-        NCU.append(a.ncu)
-        return run(a.arm, a.cell, a.out, a.rates, STANDARD if a.standard else a.work, a.reps, variant_builds(a.variant),
-                   a.rounds, a.section)
     if a.cmd == "launch":
         return launch(a.arm, a.cell, a.variant)
     if a.cmd == "time":

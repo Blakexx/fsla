@@ -1,6 +1,7 @@
-"""A PERF-CELL ROW (docs/guides/floors.md#the-runs): a library kernel's perf-cell runs as one device action, routed by its
-needs, its runs a sample directory the store step stores, the static manifests of both builds beside them -- the record a kernel's
-floor gate (`bazel/floor.bzl`'s `kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
+"""A PERF-CELL ROW (docs/guides/floors.md#the-runs): a library kernel's perf-cell runs as PIECES, each a device action routed by its
+needs and cached on its own (a spot box lost under the row reruns the piece in flight), assembled into a sample directory the store
+step stores, the static manifests of both builds beside the runs -- the record a kernel's floor gate (`bazel/floor.bzl`'s
+`kernel_floor`) reads, the newest stored sample at the row's label (`stored_runs`)."""
 
 load("@bazel_skylib//lib:unittest.bzl", "analysistest", "asserts")
 load("@fsla_devtools//bazel:defs.bzl", "DEVICE", "DEVICE_EXEC_GROUPS", "device_backend", "device_routing", "environment", "store_samples")
@@ -19,11 +20,13 @@ _PERF_RUN_NEEDS = ["sm_90a", "gpu_exclusive", "gpu_counters", "gpu_clock_lock"]
 _PRICING_IN_TREE = "warpline_lib/_pricing.so"
 
 PerfRunTree = provider(
-    doc = "a row's tree: every file its device action takes to lay out and run the floor step, and the arguments it starts `tools/perf_run.py sample` with",
+    doc = "a row's tree: every file its device pieces take to lay out and run the floor step, and the arguments they start `tools/perf_run.py piece` with",
     fields = {
         "inputs": "the depset of files the action reads: the tree's, the tables, the pricing library, warpline's package and facts, the static manifests, the stamp",
-        "argv": "the arguments of `tools/perf_run.py sample` but the output's (`--out`) and the profiler's (`--ncu`)",
+        "argv": "the arguments of `tools/perf_run.py piece` and `assemble` but the piece's (`--kind`, `--build`, `--found`), the output's (`--out`) and the profiler's (`--ncu`)",
         "warpline_python": "the directory that holds warpline's `warpline` package (`FSLA_WARPLINE_PYTHON`), relative to the action's directory",
+        "assembly": "the depset of files the sample's assembly reads (no device, no tree): the stamp and the static manifests of every build",
+        "builds": "the builds the row's profiled runs are of, `shipped` and each variant: a profiled piece each",
     },
 )
 
@@ -108,7 +111,8 @@ def _perf_run_tree_impl(ctx):
     return [
         #: the manifest and every input as the target's files: a test tier takes its data's files, not their runfiles
         DefaultInfo(files = depset([manifest], transitive = [inputs])),
-        PerfRunTree(inputs = inputs, argv = argv, warpline_python = warpline_python),
+        PerfRunTree(inputs = inputs, argv = argv, warpline_python = warpline_python,
+                    assembly = depset([ctx.file.stamp] + static), builds = ["shipped"] + list(variants)),
     ]
 
 _perf_run_tree = rule(
@@ -149,56 +153,104 @@ _perf_run_tree = rule(
     doc = "A perf-cell row's tree: its files, the arguments of its run, and a manifest of its inputs for the test that lays the same tree out on a CPU.",
 )
 
-def _perf_run_impl(ctx):
+def _perf_run_piece_impl(ctx):
     out = ctx.actions.declare_directory(ctx.label.name)
     own = device_backend(ctx)
     env = environment(ctx, ctx.attr._venv)
     tree = ctx.attr.tree[PerfRunTree]
+    found = {t: name for t, name in ctx.attr.found.items()}
     args = ctx.actions.args()
     args.add(ctx.file._tool)
-    args.add("sample")
+    args.add("piece")
     args.add_all(tree.argv)
-    args.add_all(["--out", out.path, "--ncu", ctx.file._ncu])
+    args.add_all(["--kind", ctx.attr.kind, "--out", out.path, "--ncu", ctx.file._ncu, "--build", ctx.attr.build])
+    pieces = []
+    for target, name in found.items():
+        for f in target[DefaultInfo].files.to_list():
+            args.add_all(["--found", "%s=%s" % (name, f.path)])
+            pieces.append(f)
     ctx.actions.run(
         executable = env.tool,
         arguments = [args],
-        inputs = depset([ctx.file._tool, ctx.file._ncu, env.key] + ctx.files._ncu_files + own.inputs, transitive = [tree.inputs]),
+        inputs = depset([ctx.file._tool, ctx.file._ncu, env.key] + ctx.files._ncu_files + own.inputs + pieces, transitive = [tree.inputs]),
         outputs = [out],
         env = own.env | {"FSLA_WARPLINE_PYTHON": tree.warpline_python},
         exec_group = DEVICE,
         mnemonic = "PerfRun",
-        progress_message = "Running %{label}'s perf-cell runs on its platform",
+        progress_message = "Running %{label}'s " + ctx.attr.kind + " piece on its platform",
     )
     return [DefaultInfo(files = depset([out]))]
 
-_perf_run = rule(
-    implementation = _perf_run_impl,
+_perf_run_piece = rule(
+    implementation = _perf_run_piece_impl,
     exec_groups = DEVICE_EXEC_GROUPS,
     attrs = {
         "tree": attr.label(mandatory = True, providers = [PerfRunTree], doc = "the row's tree (`_perf_run_tree`): the files and arguments the action runs"),
+        "kind": attr.string(mandatory = True, values = ["profiled", "timed"]),
+        "build": attr.string(default = "shipped", doc = "a profiled piece's build: `shipped`, or a variant's name"),
+        "found": attr.label_keyed_string_dict(doc = "the timed piece's inputs: each build's profiled piece, by the build's name"),
         "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
         "_ncu": attr.label(default = "@nsight_compute//:ncu", allow_single_file = True, cfg = config.exec(DEVICE)),
         "_ncu_files": attr.label(default = "@nsight_compute//:files", cfg = config.exec(DEVICE)),
         "_venv": attr.label(default = VENV),
     },
-    doc = "A library kernel's perf-cell runs as a device action (`tools/perf_run.py sample`): the profiled run, the twin's times " +
-          "and the stamped run in one session on the card its needs route it to, written as a sample directory.",
+    doc = "ONE PIECE OF A PERF-CELL ROW as a device action (`tools/perf_run.py piece`): one build's profiled run, or every build's twin " +
+          "times and stamped runs in one session on one box; its output is the piece's directory and `piece.json`, the box it ran on.",
+)
+
+def _perf_run_impl(ctx):
+    out = ctx.actions.declare_directory(ctx.label.name)
+    env = environment(ctx, ctx.attr._venv)
+    tree = ctx.attr.tree[PerfRunTree]
+    args = ctx.actions.args()
+    args.add(ctx.file._tool)
+    args.add("assemble")
+    args.add_all(tree.argv)
+    args.add_all(["--out", out.path])
+    pieces = []
+    for target, name in ctx.attr.pieces.items():
+        for f in target[DefaultInfo].files.to_list():
+            args.add_all(["--piece", "%s=%s" % (name, f.path)])
+            pieces.append(f)
+    ctx.actions.run(
+        executable = env.tool,
+        arguments = [args],
+        inputs = depset([ctx.file._tool, env.key] + pieces, transitive = [tree.assembly]),
+        outputs = [out],
+        mnemonic = "PerfRunAssemble",
+        progress_message = "Assembling %{label}'s sample from its pieces",
+    )
+    return [DefaultInfo(files = depset([out]))]
+
+_perf_run = rule(
+    implementation = _perf_run_impl,
+    attrs = {
+        "tree": attr.label(mandatory = True, providers = [PerfRunTree], doc = "the row's tree (`_perf_run_tree`): the arguments the assembly reads"),
+        "pieces": attr.label_keyed_string_dict(mandatory = True, doc = "the row's pieces, by name: `profiled:<build>` each, and `timed`"),
+        "_tool": attr.label(default = "//tools:perf_run.py", allow_single_file = True),
+        "_venv": attr.label(default = VENV),
+    },
+    doc = "A library kernel's perf-cell sample, assembled from its pieces (`tools/perf_run.py assemble`; no device): the profiled run of each " +
+          "build, the twins' times and the stamped runs, written as a sample directory.",
 )
 
 def perf_run(name, arm, cell, work = None, standard = False, variants = [], sections = [], timeout_s = 1800):
-    """A PERF-CELL ROW (docs/guides/floors.md#the-runs), `manual`: `<name>.perf_run`, the device action (`_PERF_RUN_NEEDS`)
-    whose output is the runs' sample directory, at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
-    `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's
-    of the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function
-    prices on its cell. A STALL CENSUS row names profiler `sections` its profiled run collects beside them (`SourceCounters`: each
-    SASS line's stall samples by reason, a source page a launch; `WarpStateStats`). The calling package defines `:stamp`
-    (`workspace_stamp`), the commit the sample names."""
+    """A PERF-CELL ROW (docs/guides/floors.md#the-runs), `manual`, in PIECES a spot box's loss costs one of: `<name>.perf_run.profiled`
+    (the shipped build's profiled run) and `<name>.perf_run.profiled_<variant>` (a variant's), then `<name>.perf_run.timed` (every build's
+    twin times and stamped runs in one session on one box: a twin pairs a plain and a stamped time, so both are one box's), each a device
+    action (`_PERF_RUN_NEEDS`) whose output is the piece's directory and the box it ran on; `<name>.perf_run`, the sample directory the
+    pieces assemble into (a CPU action) at its own label; and `<name>.perf_run.store`, the store step over it (fsla-devtools'
+    `store_samples`). A machine that serves no platform for the needs refuses it by name. The profiled run's metrics are the floor's of
+    the work function `work` (default: the arm's), or warpline's standard counters (`standard`) for a kernel no work function prices on
+    its cell. A STALL CENSUS row names profiler `sections` its profiled run collects beside them (`SourceCounters`: each SASS line's
+    stall samples by reason, a source page a launch; `WarpStateStats`). The calling package defines `:stamp` (`workspace_stamp`), the
+    commit the sample names."""
     if standard and work:
         fail("perf_run %s: the standard counters stand in place of a work function's" % name)
     for variant in variants:
         if variant not in VARIANT_SWITCHES:
             fail("perf_run %s: no build variant %s (the variants: %s)" % (name, variant, ", ".join(VARIANT_SWITCHES)))
-    #: the row's tree and its run's arguments (`_perf_run_tree`), which the device action takes and the CPU test lays out (`tests/unit/test_perf_run_tree.py`)
+    #: the row's tree and its run's arguments (`_perf_run_tree`), which the pieces take and the CPU test lays out (`tests/unit/test_perf_run_tree.py`)
     _perf_run_tree(
         name = name + ".perf_run_tree",
         arm = arm,
@@ -214,18 +266,39 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], sect
         tags = ["manual"],
         visibility = ["//tests:__pkg__", "//tests/unit:__pkg__"],
     )
+    profiled = {}
+    for build in ["shipped"] + list(variants):
+        piece = name + (".perf_run.profiled" if build == "shipped" else ".perf_run.profiled_" + build)
+        _perf_run_piece(
+            name = piece,
+            tree = ":%s.perf_run_tree" % name,
+            kind = "profiled",
+            build = build,
+            tags = ["manual"],
+            **device_routing(piece, _PERF_RUN_NEEDS, timeout_s)
+        )
+        profiled[":" + piece] = build
+    timed = name + ".perf_run.timed"
+    _perf_run_piece(
+        name = timed,
+        tree = ":%s.perf_run_tree" % name,
+        kind = "timed",
+        found = profiled,
+        tags = ["manual"],
+        **device_routing(timed, _PERF_RUN_NEEDS, timeout_s)
+    )
     _perf_run(
         name = name + ".perf_run",
         tree = ":%s.perf_run_tree" % name,
+        pieces = {piece: "profiled:" + build for piece, build in profiled.items()} | {":" + timed: "timed"},
         tags = ["manual"],
-        **device_routing(name + ".perf_run", _PERF_RUN_NEEDS, timeout_s)
     )
     store_samples(name = name + ".perf_run.store", samples = [":%s.perf_run" % name], venv = VENV)
 
 def _perf_run_inputs_impl(ctx):
     env = analysistest.begin(ctx)
     actions = [a for a in analysistest.target_actions(env) if a.mnemonic == "PerfRun"]
-    asserts.equals(env, 1, len(actions), "the row has one PerfRun action")
+    asserts.equals(env, 1, len(actions), "the piece has one PerfRun action")
     inputs = {f.short_path: True for f in actions[0].inputs.to_list()}
     for want in ctx.attr.inputs:
         asserts.true(env, [p for p in inputs if p.endswith("/" + want) or p == want], "the perf_run action's inputs lack %s" % want)
@@ -234,6 +307,6 @@ def _perf_run_inputs_impl(ctx):
 _perf_run_inputs_test = analysistest.make(_perf_run_inputs_impl, attrs = {"inputs": attr.string_list()})
 
 def perf_run_inputs_test(name, row, inputs, **kwargs):
-    """THE ROW'S ACTION CARRIES WHAT ITS FLOOR STEP READS (`inputs`, file names): the pricing primitive (`_pricing.so`), the producer's
+    """THE ROW'S PROFILED PIECE (`row`: `<row>.perf_run.profiled`) CARRIES WHAT ITS FLOOR STEP READS (`inputs`, file names): the pricing primitive (`_pricing.so`), the producer's
     solve passes (`produce.passes.json`) and the carry's planning budget, none of which a tree's files carry on their own."""
     _perf_run_inputs_test(name = name, target_under_test = row, inputs = inputs, **kwargs)

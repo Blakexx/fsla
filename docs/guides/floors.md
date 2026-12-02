@@ -46,33 +46,46 @@ roles' phases), which the time and the idle check read, and a PROFILED run's (`w
 the floor prints), which the bands read. A stamped run that is also profiled is timed under the profiler's conditions, so
 the two are separate runs of the same build on the same cell.
 
-A library kernel's runs on a perf cell are one PERF-CELL ROW, a device action (`perf_run`: `bazel build
-//measure/floors:<name>.perf_run.store`, declared in `measure/floors/BUILD.bazel`). Its needs are sm_90a with the device,
-its counters and its clock held by the worker, so Bazel routes it to a platform that serves them; a machine that serves
-none refuses it by name. The action runs `tools/perf_run.py run <arm> <cell> -o DIR` with the graph's Nsight Compute in
-one session on the card, and its output is a sample directory the store step stores. Its inputs hold both builds' static
-manifests, so the row runs only on builds whose checkers passed. The run makes, in order:
+A library kernel's runs on a perf cell are one PERF-CELL ROW (`bazel build //measure/floors:<name>.perf_run.store`, declared in
+`measure/floors/BUILD.bazel`), made of PIECES, each a device action of its own, so a spot box lost under the row reruns the
+piece in flight and no other (Blake, 2026-12-02): `<name>.perf_run.profiled`, `.profiled_<variant>` and `.timed`, then
+`<name>.perf_run`, a CPU action that assembles their directories into the sample the store step stores. Every piece's needs
+are sm_90a with the device, its counters and its clock held by the worker (one need set, so every piece runs at the same
+locked clock), so Bazel routes it to a platform that serves them; a machine that serves none refuses it by name. A piece's
+action lays out the row's tree and runs `tools/perf_run.py piece` with the graph's Nsight Compute, and writes the piece's
+directory and `piece.json`, the box it ran on (`host`, its devices and their SM clock, the date). The sample's inputs hold
+both builds' static manifests, so the row runs only on builds whose checkers passed. The pieces, in order:
 
-- THE PROFILED RUN of the shipped build (`DIR/profiled`): the arm's first launch outside the profiled region and one
-  inside, the metrics those the kernel's floor expects (`warpline.floor.metrics` of its work function), or warpline's
-  standard counters for a kernel no work function prices yet;
-- THE PLAIN TWIN'S TIMES (`DIR/plain.times.json`): each kernel's median device time over `--reps` calls;
-- THE STAMPED RUN of the stamped variant (`//:library_stamped`, `DIR/stamped`): its own times over the same calls, then
-  one call with the rows bound, each launch's record written by warpline's host writer and its run manifest placed at the
-  profiled launch of the same function and ordinal, so the gate judges the two runs as one kernel.
+- THE PROFILED PIECE of each build (`<piece>/profiled`; the shipped build's, and a variant's own): the arm's first launch
+  outside the profiled region and one inside, the metrics those the kernel's floor expects (`warpline.floor.metrics` of its
+  work function), or warpline's standard counters for a kernel no work function prices yet; with `profiled.launches.json`,
+  the launches in the order they ran;
+- THE TIMED PIECE, every build in ONE session on ONE box, because a twin compares a plain time and a stamped time and the two
+  must be one box's: THE PLAIN TWIN'S TIMES (`plain.times.json`: each kernel's median device time over `--reps` calls), then
+  THE STAMPED RUN of the stamped variant (`//:library_stamped`, `stamped/`): its own times over the same calls, then one call
+  with the rows bound, each launch's record written by warpline's host writer and its run manifest placed at the profiled
+  launch of the same function and ordinal (the timed piece takes the profiled piece's `profiled.launches.json` for them), so
+  the gate judges the two runs as one kernel.
+
+THE ASSEMBLED SAMPLE keeps the files and names the one session wrote (`profiled/`, `plain.times.json`, `stamped/`,
+`static/<build>/`), so the gate reads it as it did, and its `runs.json` names each piece (`pieces`: `profiled:<build>`,
+`timed`; its box, devices and date); the provenance names `hosts`. THE PROFILED RUN AND THE TIMED RUN MAY BE TWO BOXES' (the
+counters the bands read are the work's, not the clock's; the twin is one box's by construction); the assembly refuses pieces
+of different card models. A stamped run that is also profiled is timed under the profiler's conditions, so the two stay
+separate runs of the same build on the same cell.
 
 A row may name BUILD VARIANTS (`perf_run(..., variants = ["decode_eight_warps"])`), each a measurement-only switch
 (`VARIANT_SWITCHES`, `bazel/private/contract.bzl`; the gate and the wheels refuse every one). The row's tree then holds each
 variant's plain and stamped library (`variant_library`: `//:library_<variant>`, `//:library_stamped_<variant>`) beside the
-shipped build's and its static manifests among the row's inputs, and the action runs the shipped build and each variant in ONE
-session (`perf_run.py run --variant NAME=PLAIN,STAMPED`): the profiled runs one after another, the twins' times INTERLEAVED
-(`ROUNDS` rounds, each build's calls in turn, its time the median of its rounds' medians), then the stamped runs. Its output is
+shipped build's and its static manifests among the row's inputs, and its pieces run the shipped build and each variant: one
+profiled piece a build, and ONE timed piece (`perf_run.py piece --variant NAME=PLAIN,STAMPED`) holding the twins' times
+INTERLEAVED (`ROUNDS` rounds, each build's calls in turn, its time the median of its rounds' medians), then the stamped runs. Its output is
 a directory of samples, `shipped/` at the row's label as ever and `<variant>/` at `<label>.<variant>` -- its own runs and the
 static manifests of its own builds (`static/<variant>/`, `static/stamped_<variant>/`), its semantics naming the variant -- so
 the floor gate's newest sample at the row's label is still the shipped build's. The decode comparison's rows are
 `decode_step_g1` and `decode_step_g4` (`measure/floors/BUILD.bazel`).
 
-A STALL CENSUS row names profiler SECTIONS (`perf_run(..., sections = ["SourceCounters", "WarpStateStats"])`, `perf_run.py run
+A STALL CENSUS row names profiler SECTIONS (`perf_run(..., sections = ["SourceCounters", "WarpStateStats"])`, `perf_run.py piece
 --section NAME`) its profiled run collects beside the floor's metrics: the source page a launch (`profiled/source.<i>.csv`,
 each SASS line's instructions and stall samples by reason) and the warp-state statistics, which say per line what a warp
 waits on. The floor step's metrics are unchanged, and no other row collects a section, so a stored floor sample stays the
