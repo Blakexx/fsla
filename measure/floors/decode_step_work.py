@@ -1,8 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """Decode's step's work function (`decode_step_kernel`, csrc/fsla/src/decode/; docs/specs/kernels/decode.md): a cell's
-facts to the step's HBM bytes, from the state page's geometry (csrc/fsla/src/common/state_page.cuh) and the L2 fetch
-grain, at every value width and depth, in expectation over the cell's draw of the token's routing.
+facts to the step's HBM bytes, from the state page's geometry (csrc/fsla/src/common/state_page.cuh, the mirrored record) and
+the L2 fetch grain, at every value width and depth, in expectation over the cell's draw of the token's routing.
 
 THE CELL is a central decode cell (fsla-devtools' `decode.json`, docs/specs/kernels/decode.md#its-cells), or any central
 cell whose routing states each level-side's live digits as a count (`dense` or `k<N>`): ``B`` sequences, ``H`` write heads
@@ -16,11 +16,11 @@ head reads that the write side does not. A leaf's PAGE is its atom of 16 leaves 
 an outer tuple's run of 16 inner digits, and the parties live on all of a tuple's outer digits are the ones whose inner
 digits it touches (the write side's, or the read heads `resolve` keeps). A page moves to and from HBM once a step: its
 bytes READ are the L2 fetch grains (``l2_fetch_grain``: 32, 64 or 128 bytes; the device's 64 where the cell states none)
-its touched leaves' copies cover -- a written leaf's hi line, lo line and the 16-byte chunks holding its exponents and its
-mass; a read leaf's hi line and those two chunks -- and its bytes WRITTEN the 32-byte sectors a written leaf's stores
-cover. A whole atom's copy covers what its leaves' copies cover when all sixteen are live, which is when the step takes
-it, so every page is priced by its leaves; a read atom's whole form at G > 1 also moves the exponents and masses of
-leaves no head of the tuple reads, which this function does not price.
+its touched leaves' copies cover -- a leaf's read window (its record, 16-byte aligned: its hi line and its pair's two
+tails), and a written leaf's lo line too -- and its bytes WRITTEN the 32-byte sectors a written leaf's stores cover. A
+whole atom's copy covers what its leaves' copies cover: a written atom's when all sixteen are live, which is when the step
+takes it, and a read atom's chunks are copied only where a record they touch is live, which are its live leaves' windows,
+so every page is priced by its leaves.
 
 A DIGIT IS LIVE where its u8 row stores it nonzero (fsla.routing.quant: the row over its largest, rounded to 255 steps):
 a drawn digit that is not its row's largest is stored zero with probability `DROP`, each on its own. THE EXPECTATION is
@@ -43,8 +43,11 @@ from dataclasses import dataclass
 #: an atom: the page's 16 leaves along the innermost level; a 32-channel group a leaf's exponent
 ATOM_LEAVES = 16
 CHANNEL_GROUP = 32
-#: a copy's chunk (`cp.async`, 16 bytes) and a write's sector
-CHUNK = 16
+#: a record's tail bytes, and where its mass and its exponents sit in it (state_page.cuh)
+TAIL = 8
+MASS_AT = 0
+EXP_AT = 4
+#: a write's sector
 SECTOR = 32
 #: the L2 fetch grains (fsla.l2_grain.GRAINS) and the device's own; the widest is the alignment a page's base is taken over
 GRAINS = (32, 64, 128)
@@ -63,42 +66,46 @@ _ENTRY = re.compile(r"^(dense|k([1-9][0-9]*))$")
 
 @dataclass(frozen=True)
 class Page:
-    """The state page at the stored width ``dv`` (state_page.cuh `Blocks<DV>`): 16 hi lines of ``2 dv`` bytes, 16 lo lines
-    of ``dv``, the exponents (a byte a 32-channel group a leaf), then 16 fp32 masses on the next 16-byte boundary."""
+    """The state page at the stored width ``dv`` (state_page.cuh `Geometry`, the one accessor;
+    tests/unit/test_state_page_layout.py holds this mirror to it): THE MIRRORED RECORD, a leaf's hi line (``2 dv`` bytes) and an 8-byte tail (its mass, then
+    its exponents), an even leaf ``[hi][tail]`` and an odd one ``[tail][hi]``, 16 records, then the lo plane (``dv`` a
+    leaf)."""
 
     dv: int
 
     @property
+    def record(self) -> int:
+        return 2 * self.dv + TAIL
+
+    @property
     def lo(self) -> int:
-        return ATOM_LEAVES * 2 * self.dv
-
-    @property
-    def exp(self) -> int:
-        return self.lo + ATOM_LEAVES * self.dv
-
-    @property
-    def mass(self) -> int:
-        return -(-(self.exp + ATOM_LEAVES * self.dv // CHANNEL_GROUP) // CHUNK) * CHUNK
+        return ATOM_LEAVES * self.record
 
     @property
     def bytes(self) -> int:
-        return self.mass + ATOM_LEAVES * SCALE
+        return self.lo + ATOM_LEAVES * self.dv
+
+    def hi(self, row: int) -> int:
+        return row * self.record + 8 * (row & 1)
+
+    def tail(self, row: int) -> int:
+        return row * self.record + (0 if row & 1 else 2 * self.dv)
+
+    def window(self, row: int) -> int:
+        return row * self.record - 8 * (row & 1)
 
     def copied(self, row: int) -> tuple[list[tuple[int, int]], list[tuple[int, int]]]:
-        """A leaf's copies (decode_kernel.cuh `issue`) as ``(written only, every form)`` byte ranges: its lo line; its hi
-        line and the 16-byte chunks holding its exponents and its mass."""
-        exp = self.exp + ((row * self.dv // CHANNEL_GROUP) & ~(CHUNK - 1))
-        mass = self.mass + ((SCALE * row) & ~(CHUNK - 1))
-        hi = 2 * self.dv * row
-        return ([(self.lo + self.dv * row, self.lo + self.dv * (row + 1))],
-                [(hi, hi + 2 * self.dv), (exp, exp + CHUNK), (mass, mass + CHUNK)])
+        """A leaf's copies (decode_kernel.cuh `issue`) as ``(written only, every form)`` byte ranges: its lo line; its read
+        window."""
+        window = self.window(row)
+        return ([(self.lo + self.dv * row, self.lo + self.dv * (row + 1))], [(window, window + 2 * self.dv + 2 * TAIL)])
 
     def stored(self, row: int) -> list[tuple[int, int]]:
         """A written leaf's stores (`write_leaf`): its hi line, its lo line, its exponents, its mass."""
-        hi, lo = 2 * self.dv * row, self.lo + self.dv * row
-        exp = self.exp + row * self.dv // CHANNEL_GROUP
-        mass = self.mass + SCALE * row
-        return [(hi, hi + 2 * self.dv), (lo, lo + self.dv), (exp, exp + self.dv // CHANNEL_GROUP), (mass, mass + SCALE)]
+        hi, lo, tail = self.hi(row), self.lo + self.dv * row, self.tail(row)
+        exp = tail + EXP_AT
+        return [(hi, hi + 2 * self.dv), (lo, lo + self.dv), (exp, exp + self.dv // CHANNEL_GROUP),
+                (tail + MASS_AT, tail + MASS_AT + SCALE)]
 
     def bases(self) -> list[int]:
         """The page's base against the widest grain, over a period of consecutive pages: each alignment once."""

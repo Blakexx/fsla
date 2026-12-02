@@ -54,18 +54,6 @@
    "message": "weight is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "e1b727055424a905",
    "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/state_page.cuh",
-   "message": "kHi is the number 0: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "cafba23745eb3ad7",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/state_page.cuh",
-   "message": "kRows is the number 16: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "a014589cd118a790",
-   "count": 1
   }
  ]
 }

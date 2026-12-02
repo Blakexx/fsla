@@ -119,7 +119,7 @@ struct Acc {
   float m[MASSES];
 };
 
-//: A LEAF AS A LANE HOLDS IT: its eight channels' hi and lo words, its group's exponent, its mass
+//: A LEAF AS A LANE HOLDS IT: its eight channels' hi and lo words, its group's exponent, its mass (its tail's)
 struct Leaf {
   uint4 hi;
   uint2 lo;
@@ -161,7 +161,8 @@ struct Ring;
 //: see docs/specs/kernels/decode.md
 template <class Bt, int DV, int LEVELS, int GROUP>
 struct Step {
-  using Page = sp::Blocks<DV>;
+  //: the state page's layout, the one accessor of its offsets (state_page.cuh)
+  using Page = sp::Layout<DV>;
   static constexpr int kThreads = DecodePlan<Bt::build, GROUP>::kThreads, kWarps = kThreads / 32;
   //: a leaf's lanes (eight channels a lane), and the leaves a warp holds at once, a lane group each
   static constexpr int kLanes = plan::decode_leaf_lanes(DV), kGroups = plan::decode_lane_groups(DV);
@@ -177,18 +178,17 @@ struct Step {
   using Sums = Acc<GROUP, kMasses>;
   //: a lane group's unit row (decode_kernel.md#registers), strided so a warp's groups reach distinct banks
   static constexpr int kCursor = GROUP + 3;
-  //: a leaf's hi line and lo line, its exponents
-  static constexpr uint32_t kHiLine = 2 * DV, kLoLine = DV, kExpLeaf = DV / 32;
-  static constexpr int kLineChunks = static_cast<int>(kHiLine / 16);
-  //: A SCATTERED LEAF'S PIECE of a slot: its hi line, its lo line (written), its exponents' and its mass's 16-byte
-  //: chunks, strided 64 past a multiple of 128 so two lane groups' lines share no bank (the walk's scattered pieces)
-  static constexpr uint32_t kPieceBytes = 3 * DV + 32;
+  //: A SCATTERED LEAF'S PIECE of a slot: its read window, then its lo line (written), strided 64 past a multiple of 128
+  //: so two lane groups' lines share no bank (the walk's scattered pieces)
+  static constexpr uint32_t kWindowBytes = Page::kWindowBytes;
+  static constexpr uint32_t kPieceBytes = kWindowBytes + DV;
   static constexpr uint32_t kPiece = (kPieceBytes + 63) / 128 * 128 + 64;
-  //: a written atom's chunks (its page) and a read atom's (its hi plane, then its tail of exponents and masses)
-  static constexpr int kPageChunks = static_cast<int>(Page::kBytes / 16);
-  static constexpr int kHiChunks = static_cast<int>(16 * kHiLine / 16);
-  static constexpr int kTailChunks = static_cast<int>((Page::kBytes - Page::kExp) / 16);
-  static constexpr uint32_t kData = Page::kBytes > kGroups* kPiece ? Page::kBytes : kGroups* kPiece;
+  //: a written atom's chunks (its page whole) and a read atom's (its 16 records)
+  static constexpr int kPageChunks = Page::kAtomChunks, kRecordChunks = Page::kReadChunks;
+  static_assert(
+      Page::kWindowChunks == kLanes + 1 && Page::kLoChunks == kLanes / 2,
+      "a piece is a lane's window chunk, one more, and a written leaf's lo chunks: two copies a lane");
+  static constexpr uint32_t kData = Page::kAtom > kGroups* kPiece ? Page::kAtom : kGroups* kPiece;
   //: A RING'S SLOT at this arm, and where its kind word, its entries and an entry's fields sit
   using SlotBody = Slot<kData, kGroups, GROUP>;
   using RingSlot = Lined<SlotBody>;
@@ -203,8 +203,7 @@ struct Step {
   static_assert(kSlot % 128 == 0 && offsetof(SlotBody, data) == 0,
                 "a slot is whole lines, its data first");
   //: a lane's copies of a written atom and of a read atom, and the terms before the last
-  static constexpr int kPageTrips = (kPageChunks + 31) / 32,
-                       kReadTrips = (kHiChunks + kTailChunks + 31) / 32;
+  static constexpr int kPageTrips = (kPageChunks + 31) / 32, kReadTrips = (kRecordChunks + 31) / 32;
   static_assert(kReadTrips * 32 * 16 <= static_cast<int>(kData)
                     && 32 * kLanes <= static_cast<int>(kPiece),
                 "a read atom's and a piece's zero-filled copies land inside their slot's bytes");
@@ -212,8 +211,6 @@ struct Step {
   //: the finish's sums, `G (DV + 1)`, and a thread's trips over them; a lone visit's outputs, `G DV`, and its trips
   static constexpr int kSums = GROUP * kCols, kSumTrips = (kSums + kThreads - 1) / kThreads;
   static constexpr int kOuts = GROUP * DV, kOutTrips = (kOuts + kThreads - 1) / kThreads;
-  static_assert(Page::kBytes % 16 == 0 && Page::kExp % 16 == 0 && Page::kMass % 16 == 0,
-                "a page moves in 16-byte chunks");
   //: the lists, a kind on a storage level each, and a warp's turns over them (two at 8 warps from D 3)
   static constexpr int kLists = kKinds * LEVELS, kListTurns = (kLists + kWarps - 1) / kWarps;
   static_assert(kTerms <= 32, "a term a lane");
@@ -557,7 +554,7 @@ struct Step {
 
   //: a page's bytes by its number: one 32-by-32 wide multiply
   __device__ __forceinline__ uint8_t* page_at(uint32_t number) const {
-    return p.state + number * uint64_t{Page::kBytes};
+    return p.state + number * uint64_t{Page::kAtom};
   }
 
   //: position `pos` opened: its term (the terms before it counted), its unit for this lane group
@@ -584,8 +581,8 @@ struct Step {
     reinterpret_cast<uint32_t*>(cw)[GROUP + 2] = unit.page;
   }
 
-  //: A UNIT'S COPIES ISSUED into a slot: a whole atom by every lane (a written page whole; a read atom's hi plane and
-  //: tail), or each lane group's next live leaf's pieces; and the slot's header -- see docs/specs/kernels/decode.md
+  //: A UNIT'S COPIES ISSUED into a slot: a whole atom by every lane (a written page whole; a read atom's records), or
+  //: each lane group's next live leaf's pieces; and the slot's header -- see docs/specs/kernels/decode.md
   __device__ __forceinline__ void issue(Cursor& c, uint32_t at) const {
     //: the modes as votes (the warp's branches); every lane of a unit stores its header entry, the same words
     if (__any_sync(0xffffffffu, c.whole)) {
@@ -600,20 +597,15 @@ struct Step {
           ops::stage_tile(at + 16 * ch, page + 16 * ch);
         }
       } else {
-        //: unpredicated: a copy past the atom, of a hi line no head reads or of a dead atom zero-fills
+        //: unpredicated: a copy past the records, or of a chunk whose leaves no head reads, or of a dead atom
+        //: zero-fills
 #pragma unroll
         for (int i = 0; i < kReadTrips; ++i) {
           const int ch = 32 * i + lane;
-          const bool inside = ch < kHiChunks + kTailChunks;
+          const bool inside = ch < kRecordChunks;
           bool real = inside;
-          if constexpr (GROUP > 1)
-            real = inside
-                   && (ch < kHiChunks ? ((c.live >> (ch / kLineChunks)) & 1u) != 0u : c.live != 0u);
-          const uint8_t* const src = page
-                                     + (ch < kHiChunks ? 16 * ch
-                                        : inside       ? Page::kExp + 16 * (ch - kHiChunks)
-                                                       : 0);
-          ops::stage_tile_if(at + 16 * ch, src, real);
+          if constexpr (GROUP > 1) real = inside && (c.live & Page::chunk_leaves(ch)) != 0u;
+          ops::stage_tile_if(at + 16 * ch, page + (inside ? 16 * ch : 0), real);
         }
       }
       const uint32_t entry = at + kEntriesAt;
@@ -638,16 +630,15 @@ struct Step {
     const uint32_t number = reinterpret_cast<const uint32_t*>(cw)[GROUP + 2];
     const uint8_t* const page = page_at(number);
     const uint32_t piece = at + k * kPiece;
-    //: THE PIECE'S CHUNKS, unpredicated: lane `j` copies chunk `j` (hi) and `kLanes + j` (lo, exponents, masses), a
-    //: dead copy zero-filling its chunk of the piece -- see docs/specs/kernels/decode.md
-    ops::stage_tile_if(piece + 16 * j, page + Page::kHi + row * kHiLine + 16 * j, live);
-    const uint8_t* const ex = page + Page::kExp + ((row * kExpLeaf) & ~15u);
-    const uint8_t* const ms = page + Page::kMass + ((4 * row) & ~15);
+    //: THE PIECE'S CHUNKS, unpredicated: lane `j` copies chunk `j` of the window and chunk `kLanes + j` of the piece --
+    //: the window's last (lane 0), or a written leaf's lo chunk `j - 1` -- a dead copy zero-filling its chunk of the
+    //: piece from an address inside the page -- see docs/specs/kernels/decode.md
+    const uint8_t* const window = page + Page::window(row);
+    ops::stage_tile_if(piece + 16 * j, window + 16 * j, live);
     const int lo = written ? kLanes / 2 : 0;
-    const uint8_t* const second = j < lo    ? page + Page::kLo + row * kLoLine + 16 * j
-                                  : j == lo ? ex
-                                            : ms;
-    ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo + 1);
+    const uint8_t* const second =
+        j == 0 || j > lo ? window + 16 * kLanes : page + Page::lo(row) + 16 * (j - 1);
+    ops::stage_tile_if(piece + 16 * (kLanes + j), second, live && j <= lo);
     const uint32_t entry = at + kEntriesAt + k * kEntry;
     ops::store_shared_u32(entry + kEntryPage, number);
     ops::store_shared_u32(entry + kEntryRow, static_cast<uint32_t>(live ? row : -1));
@@ -702,11 +693,12 @@ struct Step {
     for (int ch = 0; ch < 8; ++ch) m[ch] = sp::mantissa(sv[ch], en);
     const float mnew = s.mass + w;
     //: the stores predicated in the instruction, never a branch around them
-    ops::store_global_u128_if(page + Page::kHi + row * kHiLine + 16 * j, sp::pack_hi8(m), live);
-    ops::store_global_u64_if(page + Page::kLo + row * kLoLine + 8 * j, sp::pack_lo8(m), live);
-    ops::store_global_u8_if(page + Page::kExp + row * kExpLeaf + (j >> 2),
+    ops::store_global_u128_if(page + Page::hi(row) + 16 * j, sp::pack_hi8(m), live);
+    ops::store_global_u64_if(page + Page::lo(row) + 8 * j, sp::pack_lo8(m), live);
+    ops::store_global_u8_if(page + Page::tail(row) + sp::kExpAt + (j >> 2),
                             static_cast<uint8_t>(static_cast<int8_t>(en)), live && (j & 3) == 0);
-    ops::store_global_u32_if(page + Page::kMass + 4 * row, __float_as_uint(mnew), live && j == 0);
+    ops::store_global_u32_if(page + Page::tail(row) + sp::kMassAt, __float_as_uint(mnew),
+                             live && j == 0);
     const float scale = sp::pow2(en);
 #pragma unroll
     for (int g = 0; g < GROUP; ++g) {
@@ -718,14 +710,15 @@ struct Step {
     }
   }
 
-  //: a leaf from a slot: its hi (and, written, lo) words, its group's exponent, its mass
-  __device__ __forceinline__ static Leaf leaf_at(uint32_t hi, uint32_t lo, uint32_t ex,
-                                                 uint32_t mass, bool written) {
+  //: a leaf from a slot: its hi (and, written, lo) words, and its tail's mass and lane `j`'s group's exponent, one load
+  __device__ __forceinline__ Leaf leaf_at(uint32_t hi, uint32_t lo, uint32_t tail,
+                                          bool written) const {
     Leaf s;
     s.hi = ops::load_shared_u128(hi);
     s.lo = written ? ops::load_shared_u64(lo) : make_uint2(0u, 0u);
-    s.e = static_cast<int>(static_cast<int8_t>(ops::load_shared_u8(ex)));
-    s.mass = ops::load_shared_f32(mass);
+    const sp::Tail t = sp::load_tail(tail, j >> 2);
+    s.e = t.e;
+    s.mass = t.mass;
     return s;
   }
 
@@ -746,16 +739,14 @@ struct Step {
         const auto r = [&](int g) {
           return ops::load_shared_f32(atom + kEntryR + 4 * g) * amps[(1 + g) * kRows + first + row];
         };
-        const Leaf s =
-            leaf_at(at + Page::kHi + row * kHiLine + 16 * j, at + Page::kLo + row * kLoLine + 8 * j,
-                    at + Page::kExp + row * kExpLeaf + (j >> 2), at + Page::kMass + 4 * row, true);
+        const Leaf s = leaf_at(at + Page::hi(row) + 16 * j, at + Page::lo(row) + 8 * j,
+                               at + Page::tail(row), true);
         write_leaf(s, page, row, true, ops::load_shared_f32(atom + kEntryW) * amps[first + row], r,
                    acc);
       }
       return;
     }
     if (__any_sync(0xffffffffu, (word & kWhole) != 0u)) {
-      const uint32_t tail = at + 16 * kHiLine;
       const int first = static_cast<int>(ops::load_shared_u32(atom + kEntryRow));
 #pragma unroll 1
       for (int tr = 0; tr < 16 / kGroups; ++tr) {
@@ -768,8 +759,7 @@ struct Step {
         const auto r = [&](int g) {
           return ops::load_shared_f32(atom + kEntryR + 4 * g) * amps[(1 + g) * kRows + first + row];
         };
-        const Leaf s = leaf_at(at + row * kHiLine + 16 * j, 0u, tail + row * kExpLeaf + (j >> 2),
-                               tail + (Page::kMass - Page::kExp) + 4 * row, false);
+        const Leaf s = leaf_at(at + Page::hi(row) + 16 * j, 0u, at + Page::tail(row), false);
         read_leaf(s, r, acc);
       }
       return;
@@ -784,16 +774,15 @@ struct Step {
 
     //: a lane group with no leaf this item holds none: its exponent and mass made zero, its weights zero
     if (written) {
-      Leaf s = leaf_at(piece + 16 * j, piece + kHiLine + 8 * j,
-                       piece + 3 * DV + ((row * kExpLeaf) & 15u) + (j >> 2),
-                       piece + 3 * DV + 16 + ((4 * row) & 15), true);
+      Leaf s = leaf_at(piece + Page::window_hi(row) + 16 * j, piece + kWindowBytes + 8 * j,
+                       piece + Page::window_tail(row), true);
       s.e = live ? s.e : 0;
       s.mass = live ? s.mass : 0.0f;
       write_leaf(s, page_at(ops::load_shared_u32(e + kEntryPage)), row, live,
                  ops::load_shared_f32(e + kEntryW), r, acc);
     } else {
-      Leaf s = leaf_at(piece + 16 * j, 0u, piece + kHiLine + ((row * kExpLeaf) & 15u) + (j >> 2),
-                       piece + kHiLine + 16 + ((4 * row) & 15), false);
+      Leaf s =
+          leaf_at(piece + Page::window_hi(row) + 16 * j, 0u, piece + Page::window_tail(row), false);
       s.e = live ? s.e : 0;
       s.mass = live ? s.mass : 0.0f;
       read_leaf(s, r, acc);

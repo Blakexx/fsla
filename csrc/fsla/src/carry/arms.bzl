@@ -52,11 +52,9 @@ CARRY_DECLARATIONS = [
     arm_declaration("step_branches", 90, _STEPS, where = {"levels": [3, 4]}, arch = "sm_90a"),
     arm_declaration("register_spill", 1, _SPILL + "; " + _STATE, arch = "sm_90a"),
 ] + _by_depth("stack_memory", (8, 8, 16, 104), _SPILL, 0) + _by_depth("stack_memory", (232, 248, 200, 232), _STATE + "; " + _SPILL, 1) + \
-    _by_depth("expansion_wide_integer", (7, 6, 4, 11), _STATE_WIDE, 1)
+    _by_depth("expansion_wide_integer", (6, 5, 11, 7), _STATE_WIDE, 1)
 
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): the launch's two marks change
 #: the compiler's code -- the stateful forms' stack and 64-bit multiplies differ (measured)
-CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (224, 240, 232, 208), _STATE + _MARKS, 1) + [
-    arm_declaration("expansion_wide_integer", 0, "the stamped variant's: see CARRY_DECLARATIONS", where = {"levels": [levels], "state": [1]}, arch = "sm_90a")
-    for levels in (1, 2)
-] + _by_depth("expansion_wide_integer", (0, 0, 9, 10), _STATE_WIDE + _MARKS, 1)
+CARRY_STAMPED_DECLARATIONS = _by_depth("stack_memory", (224, 240, 232, 208), _STATE + _MARKS, 1) + \
+    _by_depth("expansion_wide_integer", (1, 1, 15, 13), _STATE_WIDE + _MARKS, 1)
