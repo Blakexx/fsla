@@ -23,4 +23,5 @@ HAND_UNITS = [
     "src/decode/decode.cu",
     "src/intra/intra.cu",
     "src/produce/produce.cu",
+    "src/readout/readout.cu",
 ]

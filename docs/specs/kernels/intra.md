@@ -4,6 +4,8 @@ spec: The intra is the within-window term, its own kernel launched dependent on 
 applies-to:
   - "fsla/ops/intra.py"
   - "csrc/fsla/src/intra/**"
+  - "fsla/ops/readout.py"
+  - "csrc/fsla/src/readout/**"
 ---
 ## What
 
@@ -14,8 +16,8 @@ materialized. It reads no state. Its ruled form:
 
 - <a id="own-kernel"></a>ITS OWN KERNEL, AFTER THE PRODUCER, LAUNCHED DEPENDENT ON THE CARRY ON ONE STREAM (programmatic dependent
   launch, [the carry's platform features](carry.md#platform-features)): the call's launches are the planning launch, the carry
-  dependent on it and the intra dependent on the carry, in that order on the caller's stream with nothing between them
-  (`fsla/ops/prefill.py`). Every carry CTA lets the intra launch at its entry, so the intra's CTAs start once every carry CTA
+  dependent on it, the intra dependent on the carry and the readout after them ([readout](#readout)), in that order on
+  the caller's stream with nothing between them (`fsla/ops/prefill.py`). Every carry CTA lets the intra launch at its entry, so the intra's CTAs start once every carry CTA
   has started, on the SMs the carry leaves, and wait on no grid: the intra reads nothing the carry writes, its sums
   reductions into the planes beside the carry's (`fsla.ops.intra.intra`'s `dependent`). Never two literal streams: a second
   stream would let the intra start during the planning launch and take SMs the carry needs. The prefill is never timed
@@ -38,7 +40,7 @@ materialized. It reads no state. Its ruled form:
 carry's, or zeroed ones), from the bundle's tile-major rows, the write side's head-major scales and the raw values. It takes depth 1 to 4,
 every level a power of two from 16 to 256 digits, a value width a multiple of 8 up to 128 (the seam pads the rest,
 [two contracts](../interface/two-contracts.md)), and any `G`; it refuses every other form by name before any launch. Its sums leave
-each reader's factor (its read scales' product) out, as the carry's do: the readout divides by it (`fsla.ops.prefill.readout`). An ARM
+each reader's factor (its read scales' product) out, as the carry's do: the readout applies it ([readout](#readout)). An ARM
 is the value width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm); the depth, the widths and `G` are run time.
 
 <a id="tolerances"></a>THE COMPOSED PREFILL'S TOLERANCES are ruled, derived from its arithmetic (`tests/oracle/tolerances.py`,
@@ -76,6 +78,27 @@ THE FIRST PASS AT FLASHATTENTION-3'S VALUES ([free axes](#free-axes)), each size
   turn, so one's arithmetic runs under the other's steps.
 - THE ADDS: an item's sums added from registers into the planes, a channel pair a reduction, once a slot.
 
+<a id="readout"></a>THE READOUT IS ONE SMALL FINAL KERNEL, launched after the intra on the same stream (`fsla.ops.readout`,
+`csrc/fsla/src/readout/`): from the planes and each token's read scales, `y = num / (den + eps / r)` in fp32, written bf16
+([the op's output](../interface/op.md#bf16-output)), the call's last launch. Every kernel leaves the reading token's reader
+factor `r` out of `num` and `den` and the readout applies it once; a token with `r` zero reads zero. Its form:
+
+- A CTA one read head's tile of 64 tokens, the grid the tiles of every read head (the heads innermost, so a token's heads
+  run together) over the sequences; a thread a token's 8 channels a step, `num` two 16-byte loads and `y` one 16-byte
+  store, the CTA's 256 threads stepping the tile's token-heads in turn. The value width is the stored width, a multiple
+  of 8, any number of heads; an ARM is the levels, 1 to 4 (`csrc/fsla/src/readout/arms.bzl`, one unit an arm), the
+  reader factor's product unrolled.
+- The arithmetic is `w = r / (den r + eps)` and `y = num w`, the same quotient with no infinity at `r` zero: the reader
+  factor its scales multiplied in level order, every operation fp32 and rounded once, the reciprocal the approximation
+  and one Newton step (the denominator is at least eps, so its reciprocal is normal). `fsla.ops.readout.model` is that
+  arithmetic on the host and the kernel equals it bit for bit (`tests/oracle/test_readout_vs_model.py`).
+- LAUNCHED PLAINLY, in the stream's order: the intra waits on no grid, so its grid's end does not mark the carry's, and
+  the planes are whole only once both are done.
+- Its work is a stream: every byte of `num`, `den` and the read scales in and of `y` out crosses HBM once
+  (`measure/floors/readout_work.py`), its floor HBM's, summed with the planning launch's and the classed launch's of the
+  carry and the intra into the call's (`measure/floors/prefill_work.py`'s `launches`). A per-tile last-finisher division
+  in the intra replaces it only if it shows as a real share of the call.
+
 ## Why
 
 Blake (2026-11-13): "So overlap at sm level ... Ok"; (2026-11-29) "intra should basically just follow fa3, its just factorized fa3 right";
@@ -83,6 +106,10 @@ the whole value width in one CTA, "Yes"; the shared plane, "ok"; "1. suggestion"
 queue attention, there is no reason we can't, the kernel just needs to support it"; (2026-09-30) "It's ok for intra to be
 a constant cost for sparse and dense, as long as it's low"; (2026-11-13) "The layout should follow the optimal access
 patterns."
+
+Blake (2026-12-02), on the readout as its own kernel after the intra: "One small final kernel" is ok; on the reader
+factor left out of every kernel's sums: "leave it out of the math for now i guess, in the future if we add non normalized
+we might need to change, but for now finre".
 
 Blake (2026-12-02): "start it after the carry, but like in a cuda stream way, so if carry doesnt need all SMs, intra can run
 immediately"; the tile sizes, ring depth and register split as free axes from FlashAttention-3's values, "ok". Asked whether programmatic

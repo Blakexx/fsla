@@ -25,7 +25,7 @@ applies-to:
 5. A consumer that needs a scale-free quantity (the decay's shares) computes it from the rows itself. <a id="reader-factor"></a>THE
    READER FACTOR `r`, a reading token's read scales' product, is left out of every kernel's `num` and `den` (a read row
    is expanded in its digits' unit alone) and applied once, by the readout: `y = num / (den + eps / r)`
-   (`fsla.ops.prefill.readout`), the reference's readout exactly. A token that reads nothing (`r = 0`) reads zero.
+   (`fsla.ops.readout.readout`, the prefill's last launch), the reference's readout exactly. A token that reads nothing (`r = 0`) reads zero.
 
 ## Why
 

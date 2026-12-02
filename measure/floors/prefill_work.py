@@ -1,16 +1,17 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """The composed prefill's work function (fsla/ops/prefill.py; docs/specs/kernels/intra.md#own-kernel, work-function.md):
-a carry cell's facts to the work of the call's two launches that run together, THE CARRY AND THE INTRA, composed with
+a carry cell's facts to the work of the call's launches: THE CARRY AND THE INTRA, which run together, composed with
 warpline's composers (`warpline.compose`) as one launch of two CTA CLASSES in their launch order, each class's work one
-CTA's.
+CTA's (:func:`work`); then THE READOUT, its own launch after both (:func:`launches`).
 
-THE CALL'S LAUNCHES are the planning launch, the carry dependent on it and the intra dependent on the carry, every carry
-CTA letting the intra launch at its entry: the intra's CTAs start once the carry's have, on the SMs the carry leaves.
-warpline's list scheduler places a classed launch's CTAs in their classes' order, each on the slot that frees first, one
-CTA an SM for both (`ctas_per_sm` 1: each takes the SM's shared memory): the carry's CTAs first, then the intra's on the
-SMs the carry leaves and on each SM a carry CTA frees -- the dependent launch's own order. The planning launch runs
-before both (the carry waits on its grid): its floor is its own (carry_plan_work.py), and the call's is the two summed.
+THE CALL'S LAUNCHES are the planning launch, the carry dependent on it, the intra dependent on the carry, every carry
+CTA letting the intra launch at its entry, and the readout after both: the intra's CTAs start once the carry's have, on
+the SMs the carry leaves. warpline's list scheduler places a classed launch's CTAs in their classes' order, each on the
+slot that frees first, one CTA an SM for both (`ctas_per_sm` 1: each takes the SM's shared memory): the carry's CTAs
+first, then the intra's on the SMs the carry leaves and on each SM a carry CTA frees -- the dependent launch's own order.
+The planning launch runs before both (the carry waits on its grid) and the readout after both (it reads their planes
+whole): each floor is its own (carry_plan_work.py, readout_work.py), and the call's is the three summed.
 
 A CLASS'S WORK is its launch's work function's (carry_work.py, intra_work.py; the carry's stateless form, the call being
 stateless), each amount over the class's CTAs: the
@@ -19,12 +20,13 @@ its count, the launch's totals). A class's CTAs are its kernel's CTAs on the ave
 runs every window), the intra's pairs run their windows' diagonals (the longest first), so its class prices the mean
 pair, a lower floor than its longest pairs'.
 
-The work names no kernel: no one launch's run manifest is its measure, the call's span over both launches is (its gate
+The work names no kernel: no one launch's run manifest is its measure, the call's span over its launches is (its gate
 owed)."""
 from __future__ import annotations
 
 import carry_work
 import intra_work
+import readout_work
 
 #: FIXED by the kernels' launch bounds (`__launch_bounds__(..., 1)`, each CTA the SM's shared memory): one CTA an SM of either
 CTAS_PER_SM = 1
@@ -76,3 +78,10 @@ def work(descriptor: dict, cell: dict) -> dict:
     return composed(_class(CARRY, carry_launch, carried), _class(INTRA, intra_launch, intra), ctas_per_sm=CTAS_PER_SM,
                     about=f"the prefill's carry ({carried} CTAs) and its intra ({intra} CTAs) dependent on it, one CTA an SM "
                           "(measure/floors/prefill_work.py)")
+
+
+def launches(descriptor: dict, cell: dict) -> tuple[dict, dict]:
+    """THE CALL'S LAUNCHES AFTER ITS PLANNING LAUNCH, in their order, each a `warpline-work/1`: the carry and the intra as
+    one classed launch (:func:`work`), then the readout (readout_work.py), which starts once both are done -- their floors
+    summed with the planning launch's are the call's."""
+    return work(descriptor, cell), readout_work.work(descriptor, cell)

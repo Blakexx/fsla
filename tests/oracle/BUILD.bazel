@@ -337,6 +337,36 @@ DATA = {
         "//tests/oracle:tolerances.py",
         "//tests:conftest.py",
     ],
+    "test_readout_vs_model": [
+        "//fsla/engine:decode_step",
+        "//fsla/ops:_ext",
+        "//fsla/ops:carry",
+        "//fsla/ops:carry_plan",
+        "//fsla/ops:constants",
+        "//fsla/ops:init",
+        "//fsla/ops:intra",
+        "//fsla/ops:prefill",
+        "//fsla/ops:readout",
+        "//fsla/ops:produce",
+        "//fsla/ops:state_format",
+        "//fsla/ops:window",
+        "//fsla/routing:core",
+        "//fsla/routing:decay",
+        "//fsla/routing:factors",
+        "//fsla/routing:masks",
+        "//fsla/routing:producer",
+        "//fsla/routing:projection",
+        "//fsla/routing:side_gain",
+        "//fsla:_state",
+        "//fsla:init",
+        "//fsla:interface",
+        "//fsla:layer",
+        "//measure:cells/__init__.py",
+        "//measure:cells/decode.py",
+        "//measure:subjects.py",
+        "//tests/oracle:tolerances.py",
+        "//tests:conftest.py",
+    ],
 }
 
 [dir_device_test(
@@ -358,6 +388,7 @@ DATA = {
     "test_prefill_vs_oracle",
     "test_produce_vs_composition",
     "test_producer",
+    "test_readout_vs_model",
 ]]
 
 test_suite(
@@ -376,6 +407,7 @@ test_suite(
         ":test_prefill_vs_oracle",
         ":test_produce_vs_composition",
         ":test_producer",
+        ":test_readout_vs_model",
     ],
 )
 

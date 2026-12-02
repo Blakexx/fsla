@@ -107,6 +107,10 @@ _FAMILIES = {
     "intra": Family(
         test="tests/oracle/test_intra_vs_oracle.py::test_the_intra_numerator_is_the_fp64_reference[carry-dense-16x16-T32]",
         kernel="fsla::intra::detail::intra_kernel", present=True),
+    #: THE PREFILL'S READOUT: its one launch over the smallest oracle cell's planes, compared to its host model bit for bit.
+    "readout": Family(
+        test="tests/oracle/test_readout_vs_model.py::test_the_readout_is_its_host_model_bit_for_bit[carry-dense-16x16-T32]",
+        kernel="fsla::readout::detail::readout_kernel", present=True),
     #: THE FUSED PRODUCER: its one launch over a two-level sparse routing's short call, every plane compared to the composition's.
     "produce": Family(
         test="tests/oracle/test_produce_vs_composition.py::test_every_plane_of_the_launch_is_the_compositions[both_sparse-1.5-T40]",

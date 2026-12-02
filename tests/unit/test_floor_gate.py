@@ -29,6 +29,7 @@ import carry_work  # noqa: E402
 import decode_step_work  # noqa: E402
 import intra_work  # noqa: E402
 import prefill_work  # noqa: E402
+import readout_work  # noqa: E402
 import wiring_work  # noqa: E402
 
 sys.path.insert(0, str(ROOT))
@@ -501,6 +502,23 @@ def test_the_prefills_work_is_the_carry_then_the_intra_as_two_classes_of_their_o
                     assert [it.get("bytes", it.get("count")) * klass["count"] for it in mine["work"][kind]] == pytest.approx(
                         [it.get("bytes", it.get("count")) for it in value])
     floor.load_work(work)
+
+
+def test_the_prefills_readout_is_its_launch_after_the_classed_one_and_its_floor_is_hbms(warpline, hardware):
+    """The call's launches after its planning launch are the carry and the intra's classed launch, then the readout's own:
+    every read head's token streams `num` at the stored width, `den` and a read scale a level in and `y` in bf16 out, once
+    from HBM, so its floor is HBM's."""
+    _checkers, _declare, floor, _manifest = warpline
+    cell = _cell(CARRY_CELL)
+    composed, readout = prefill_work.launches({}, cell)
+    assert composed == prefill_work.work({}, cell) and readout == readout_work.work({}, cell)
+    heads = cell["B"] * cell["tokens"] * cell["H"] * cell["group"]
+    stored = -(-cell["dv"] // 32) * 32
+    (phase,) = readout["phases"]
+    levels = len(cell["routing"]["topology"])
+    assert phase["work"] == {"hbm": {"read": heads * (stored + 1 + levels) * 4, "write": heads * stored * 2}}
+    result = floor.floor(floor.load_work(readout), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
+    assert result.ns > 0
 
 
 def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():

@@ -8,7 +8,7 @@ term of the prefill's composition (:mod:`fsla.ops.prefill`).
 refuses by name each form the kernel does not build (:func:`reads` states the law: one to four levels, each a power of
 two from 16 to 256 digits, a value width a multiple of 8 up to 128 -- the seam pads the rest,
 docs/specs/interface/two-contracts.md) and launches the call's arm. It reads no mask, no density and no state. Its sums
-leave each reader's factor ``r`` out, as the carry's do (:func:`fsla.ops.prefill.readout` divides by it).
+leave each reader's factor ``r`` out, as the carry's do (:func:`fsla.ops.readout.readout` applies it).
 
 Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """

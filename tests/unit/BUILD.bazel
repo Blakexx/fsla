@@ -664,6 +664,7 @@ cpu_test(
         "//measure/floors:decode_step_work.py",
         "//measure/floors:intra_work.py",
         "//measure/floors:prefill_work.py",
+        "//measure/floors:readout_work.py",
         "//measure/floors:wiring.over.run.manifest.json",
         "//measure/floors:wiring.profiled.run.manifest.json",
         "//measure/floors:wiring.rates.json",
@@ -1063,6 +1064,7 @@ cpu_test(
         "//measure/floors:decode_step_work.py",
         "//measure/floors:intra_work.py",
         "//measure/floors:prefill_work.py",
+        "//measure/floors:readout_work.py",
         "//measure/floors:produce_work.py",
         "//measure/floors:wiring_work.py",
         "//measure:__init__.py",
@@ -1089,6 +1091,7 @@ cpu_test(
         "//measure/floors:decode_step_work.py",
         "//measure/floors:intra_work.py",
         "//measure/floors:prefill_work.py",
+        "//measure/floors:readout_work.py",
         "//measure/floors:produce_work.py",
         "//measure/floors:wiring_work.py",
         "//measure:__init__.py",
@@ -1359,6 +1362,30 @@ cpu_test(
         "@warpline//:warpline/_pricing.so",
     ],
     repos = HOST_TOOLCHAIN,
+)
+
+cpu_test(
+    name = "test_readout",
+    data = [
+        "//fsla/ops:_ext",
+        "//fsla/ops:constants",
+        "//fsla/ops:init",
+        "//fsla/ops:readout",
+        "//fsla/routing:core",
+        "//fsla/routing:decay",
+        "//fsla/routing:producer",
+        "//fsla/routing:projection",
+        "//fsla/routing:side_gain",
+        "//fsla:_state",
+        "//fsla:init",
+        "//fsla:interface",
+        "//fsla:layer",
+        "//:pyproject.toml",
+        "//csrc/fsla/src/readout:sources",
+        "//measure/floors:readout_work.py",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+    ],
 )
 
 cpu_test(
@@ -2003,6 +2030,7 @@ test_suite(
         ":test_produce_work",
         ":test_ratify_argv",
         ":test_ratify_graph",
+        ":test_readout",
         ":test_region_ledger",
         ":test_requires_kernel",
         ":test_routing_types",
