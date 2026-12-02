@@ -1,7 +1,7 @@
 """THE PLANNING LAUNCH'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/planning-launch.md). An arm is the call's levels,
 1 to 4 (the ruling: every pattern at depth 1-4, its levels addressed at compile time), each a row in canonical order, its index the row's.
-The planning launch is one hand unit (`carry_plan.cu`) that dispatches over the selection header's arm set (`arm_switch`), so the family
-has no unit of its own (bazel/arms.bzl's `arm_family`, without `unit`).
+Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `carry_plan_arm.cuh` defines its kernel and launch, and the op's
+host half (`carry_plan.cu`) dispatches over the selection header's arm set (`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")

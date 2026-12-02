@@ -267,6 +267,7 @@ arm_family(
     },
 )
 
+#: THE PLANNING LAUNCH'S ARMS, each its own unit (csrc/fsla/src/carry_plan/arms.bzl): the arm header defines the kernel and its launch at the arm's levels
 arm_family(
     name = "carry_plan",
     arms = CARRY_PLAN_ARMS,
@@ -277,6 +278,12 @@ arm_family(
     kernel = CARRY_PLAN_KERNEL,
     key = CARRY_PLAN_KEY,
     stamped_declarations = CARRY_PLAN_STAMPED_DECLARATIONS,
+    unit = {
+        "arm_header": "carry_plan/carry_plan_arm.cuh",
+        "copts": NVCC_FLAGS,
+        "define": "FSLA_CARRY_PLAN_ARM_DEFINE",
+        "deps": _DEPS,
+    },
 )
 
 arm_family(
