@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import re
 import sys
+import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
@@ -231,13 +232,31 @@ LINTS: dict[str, Callable[[str, str], list[tuple[int, str]]]] = {
 }
 
 
+#: a host/device qualifier, the spelling a function both compilations read carries
+_QUALIFIER = re.compile(r"\b__(?:host|device|global)__\b")
+#: a macro that spells the qualifier (`#define FSLA_CARRY_FN __host__ __device__`), by name
+_QUALIFIER_MACRO = re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)\b[^\n]*\b__(?:host|device)__", re.M)
+
+
+def device_files(src: Path = SOURCES) -> list[Path]:
+    """THE FILE SET OF EVERY DEVICE LINT (docs/rules/structure/layout.md#shared-headers): each `.cu` and `.cuh` under `src`, and
+    each `.h`, `.hpp` or `.cpp` that uses a host/device qualifier, directly or through a macro some file defines as one
+    (`FSLA_CARRY_FN`). A header the host and the device both compile stays a `.h` and marks its functions with the macro, so
+    the lints read it; a file with no such mark is host text and no device lint reads it."""
+    every = sorted(p for s in SUFFIXES for p in src.rglob(f"*{s}") if "third_party" not in p.parts)
+    texts = {p: code_of(p.read_text()) for p in every}
+    macros = {m.group(1) for code in texts.values() for m in _QUALIFIER_MACRO.finditer(code)}
+    marker = re.compile(r"\b__(?:host|device|global)__\b" + "".join(rf"|\b{re.escape(m)}\b" for m in sorted(macros)))
+    return [p for p in every if p.suffix in (".cu", ".cuh") or marker.search(texts[p])]
+
+
 def sources() -> list[Path]:
-    return sorted(p for s in SUFFIXES for p in SOURCES.rglob(f"*{s}") if "third_party" not in p.parts)
+    return device_files()
 
 
-def scan(lint: str) -> list[str]:
-    files = sources()
-    texts = {p.relative_to(ROOT).as_posix(): code_of(p.read_text()) for p in files}
+def scan(lint: str, src: Path = SOURCES, base: Path = ROOT) -> list[str]:
+    files = device_files(src)
+    texts = {p.relative_to(base).as_posix(): code_of(p.read_text()) for p in files}
     #: a kernel's directory whose code raises or lowers registers: its kernels state a min-blocks argument
     counting = {rel.rsplit("/", 1)[0] for rel, code in texts.items()
                 if re.search(r"\bregisters_(?:up|down)\s*<", code) and not rel.startswith(ATOMS)}
@@ -249,6 +268,33 @@ def scan(lint: str) -> list[str]:
             hits = LINTS[lint](rel, code)
         found += [f"{rel}:{line}: {message}" for line, message in hits]
     return found
+
+
+def _shared_header_test() -> bool:
+    """A `.h` that marks its functions with the host/device macro is read by every lint, one planted in a tree beside a
+    host-only `.h` carrying the same violations, which none reads (the 2026-12-02 ruling)."""
+    ok = True
+    shared = (FIXDIR / "shared_header.h").read_text()
+    host = (FIXDIR / "host_only_header.h").read_text()
+    with tempfile.TemporaryDirectory(prefix="device_files_") as tmp:
+        base = Path(tmp)
+        src = base / "csrc" / "fsla" / "src" / "carry"
+        src.mkdir(parents=True)
+        (src / "macro.h").write_text("#define FSLA_PLANTED_FN __host__ __device__\n")
+        (src / "shared.h").write_text(shared)
+        (src / "host_only.h").write_text(host)
+        names = {p.name for p in device_files(base / "csrc" / "fsla")}
+        if names != {"macro.h", "shared.h"}:
+            print(f"SELF-TEST FAILED: device_files read {sorted(names)}, expected macro.h and shared.h", file=sys.stderr)
+            ok = False
+        for lint in LINTS:
+            got = scan(lint, base / "csrc" / "fsla", base)
+            files = {g.split(":")[0].rsplit("/", 1)[1] for g in got}
+            if files != {"shared.h"}:
+                print(f"SELF-TEST FAILED: {lint} on a shared and a host-only header: files {sorted(files)}, expected "
+                      "shared.h alone", file=sys.stderr)
+                ok = False
+    return ok
 
 
 def self_test() -> int:
@@ -277,6 +323,7 @@ def self_test() -> int:
         if stray:
             print(f"SELF-TEST FAILED: {lint} fired on its clean fixture {clean.name}: {stray}", file=sys.stderr)
             ok = False
+    ok &= _shared_header_test()
     counted = launch_bounds("csrc/fsla/src/carry/planted.cu", code_of((FIXDIR / "launch_bounds_count.cu").read_text()), True)
     if [line for line, _ in counted] != [7]:
         print(f"SELF-TEST FAILED: launch_bounds min-blocks case: {counted}", file=sys.stderr)

@@ -40,7 +40,7 @@ sys.path.insert(0, str(HERE))
 import drift_guards as dg  # noqa: E402
 import facts_in_template as fit  # noqa: E402
 import stray_files  # noqa: E402
-from device_discipline import Kernel, code_of  # noqa: E402
+from device_discipline import Kernel, code_of, device_files  # noqa: E402
 
 ROOT = dg.ROOT
 SMEM_LAYOUT = "common/smem_layout.cuh"
@@ -51,6 +51,16 @@ def _rel(path: Path, root: Path = ROOT) -> str:
         return str(path.relative_to(root))
     except ValueError:
         return str(path)
+
+
+def device_scope(src: Path | None = None) -> list[Path]:
+    """The files of the rules that read device code: `device_discipline.device_files` (each `.cu`/`.cuh`, and each `.h` that
+    uses a host/device macro, docs/rules/structure/layout.md#shared-headers) and the planner's headers
+    (`facts_in_template.facts_files`), which the carve's host-only half sits in. `src` (the self-test's planted tree) reads
+    the device files of that tree alone."""
+    if src is not None:
+        return device_files(src)
+    return sorted({*device_files(), *fit.facts_files()})
 
 
 def _blank_device_bodies(code: str) -> str:
@@ -123,7 +133,7 @@ def rule_tile_carved_at_run_time(files=None) -> list[str]:  #: reserved: the sel
     the tag the same file declares, so a byte tile declared in one header and carved in another is missed.
     """
     findings = []
-    for path in (fit.facts_files() if files is None else files):
+    for path in (device_scope() if files is None else files):
         rel = _rel(path)
         if rel.endswith(SMEM_LAYOUT):
             continue
@@ -183,7 +193,7 @@ def rule_literal_in_comparison(files=None) -> list[str]:  #: reserved: the self-
     exemption's reason is for.
     """
     findings = []
-    for path in (fit.facts_files() if files is None else files):
+    for path in (device_scope() if files is None else files):
         rel = _rel(path)
         if rel.endswith(SMEM_LAYOUT):
             continue
@@ -254,7 +264,7 @@ def rule_table_by_card(files=None) -> list[str]:  #: reserved: the self-test pas
     `cc`.
     """
     findings = []
-    for path in (fit.facts_files() if files is None else files):
+    for path in (device_scope() if files is None else files):
         code = code_of(path.read_text())
         for i, line in enumerate(code.split("\n")):
             if _CARD_COMPARE.search(line) or _CARD_FUNCTION.search(line):
@@ -451,6 +461,28 @@ def _plant(root: Path, files: dict[str, str]) -> Path:
     return root
 
 
+#: the rules that read device code, by their `CASES` (the arm-switch rule reads every file, the declarations' rule reads `arms.bzl`)
+_DEVICE_RULES = ("tile_carved_at_run_time", "literal_in_comparison", "table_by_card")
+
+
+def _shared_header_test() -> list[str]:
+    """Each rule's bad case planted as a `.h` marked with the host/device macro (`shared.h`) is found, and planted as a `.h` with
+    no mark (`host_only.h`) is not (the 2026-12-02 ruling, docs/rules/structure/layout.md#shared-headers)."""
+    bad = []
+    for rule in _DEVICE_RULES:
+        _, bad_text, want, _ = CASES[rule]
+        with tempfile.TemporaryDirectory(prefix="gate_gaps_") as tmp:
+            src = Path(tmp) / "carry"
+            _plant(src, {"macro.h": "#define FSLA_PLANTED_FN __host__ __device__\n",
+                         "shared.h": "FSLA_PLANTED_FN int marked();\n" + bad_text, "host_only.h": bad_text})
+            found = RULES[rule](device_scope(Path(tmp)))
+            hits = [f for f in found if "/shared.h:" in f]
+            if len(hits) != want or len(found) != want:
+                bad.append(f"    {rule}: {len(hits)} findings in a shared .h and {len(found)} in all, expected {want} in "
+                           f"shared.h alone (host_only.h is host text): {found}")
+    return bad
+
+
 def self_test() -> int:
     bad = []
     real, dg.ARM_DECLARATIONS = dg.ARM_DECLARATIONS, [dg.FIXTURES / "drift_arms.bzl"]
@@ -465,6 +497,7 @@ def self_test() -> int:
                    f"is read too): {hot}")
     if cold:
         bad.append(f"    host_dispatch_is_arm_switch: fired on drift_host_ok.cpp: {cold}")
+    bad += _shared_header_test()
     with tempfile.TemporaryDirectory(prefix="gate_gaps_") as tmp:
         for rule, (name, bad_text, want, good_text) in CASES.items():
             (Path(tmp) / "bad").mkdir(exist_ok=True)
