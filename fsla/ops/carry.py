@@ -5,7 +5,8 @@ fell in a strictly earlier window than its read, from the state the call enters 
 composition (:mod:`fsla.ops.prefill`).
 
 :func:`carry` makes its outputs and the planning launch's workspace, zeroed, before any launch, so nothing sits between
-the planning launch and the carry that launches dependent on it; then one extension call checks every operand, refuses
+the planning launch and the carry that launches dependent on it (in the stamped variant, the two launches' stamp rows
+bound before the first: :func:`fsla.ops._ext.call_passes`); then one extension call checks every operand, refuses
 by name each form the kernel does not build (a value width other than 64, rows past 32 bits), runs the planning launch
 (:mod:`fsla.ops.carry_plan`) and launches the call's arm (its depth, 1 to 4, its channel share and the card's window).
 The output line is fp32 (ruled 2026-11-30). A state handed in (``state_in``) is the box each CTA loads at entry, one
@@ -18,7 +19,7 @@ from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import extension
+from fsla.ops._ext import call_passes, extension
 from fsla.ops.carry_plan import plan_workspace, present_masks
 
 __all__ = ["carry", "sm_clock_ghz"]
@@ -42,10 +43,11 @@ def carry(routes, values, masks, density, state_in=None, state_out=None, workspa
     tensors, slots, masked = present_masks(masks)
     if workspace is None:
         workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
-    extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
-                      [block.data for block in routes.write], [block.scale for block in routes.write], widths, values,
-                      density, level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in,
-                      state_out, workspace, num, den)
+    for _ in call_passes():
+        extension().carry(tensors, slots, [block.data for block in routes.read], [block.scale for block in routes.read],
+                          [block.data for block in routes.write], [block.scale for block in routes.write], widths,
+                          values, density, level_order(routes.topology)[-1], list(level_order(routes.topology)),
+                          state_in, state_out, workspace, num, den)
     return num, den
 
 

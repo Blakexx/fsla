@@ -62,6 +62,14 @@ void trace_bind_op(Tensor& rows) {
 
 std::string trace_launches_op() { return fsla::stamp_rows::launches(); }
 
+//: A CALL OF SEVERAL LAUNCHES HELD (docs/specs/measurement/stamps.md#bound-before-the-first-launch): its first pass binds every
+//: launch's rows and launches none, its second launches each on them, so no copy sits between two of its launches
+bool trace_hold_op() { return fsla::stamp_rows::hold(); }
+
+void trace_play_op() { fsla::stamp_rows::play(); }
+
+void trace_done_op() { fsla::stamp_rows::done(); }
+
 bool trace_write_op(const Tensor& rows, int64_t launch, std::string name, double plain,
                     double recorded) {
   STD_TORCH_CHECK(!rows.is_cuda() && rows.scalar_type() == fsla::Dtype::Int && rows.is_contiguous()
@@ -153,6 +161,9 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the stamped variant's rows and records (--//:stamped alone) ---------
   m.def("fsla_trace_bind(Tensor(a!) rows) -> ()");
   m.def("fsla_trace_launches() -> str");
+  m.def("fsla_trace_hold() -> bool");
+  m.def("fsla_trace_play() -> ()");
+  m.def("fsla_trace_done() -> ()");
   m.def("fsla_trace_write(Tensor rows, int launch, str name, float plain, float recorded) -> bool");
 #endif
 }
@@ -186,6 +197,9 @@ STABLE_TORCH_LIBRARY_IMPL(fsla, CompositeExplicitAutograd, m) {
 #if FSLA_STAMPED
   m.impl("fsla_trace_bind", TORCH_BOX(&trace_bind_op));
   m.impl("fsla_trace_launches", TORCH_BOX(&trace_launches_op));
+  m.impl("fsla_trace_hold", TORCH_BOX(&trace_hold_op));
+  m.impl("fsla_trace_play", TORCH_BOX(&trace_play_op));
+  m.impl("fsla_trace_done", TORCH_BOX(&trace_done_op));
   m.impl("fsla_trace_write", TORCH_BOX(&trace_write_op));
 #endif
 }

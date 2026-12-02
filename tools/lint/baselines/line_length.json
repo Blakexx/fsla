@@ -436,12 +436,6 @@
   {
    "path": "fsla/engine/prefill_call.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "a3333aa97858d29d",
-   "count": 1
-  },
-  {
-   "path": "fsla/engine/prefill_call.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "cf569b27fcfb04e4",
    "count": 1
   },

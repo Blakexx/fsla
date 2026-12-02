@@ -72,7 +72,7 @@ def evaluate() -> tuple[dict, list[dict], list[dict], list[dict]]:
     build = "\n".join(line for line in (WIRING / "BUILD.bazel").read_text().splitlines() if not line.startswith("load("))
     exec(compile(build, str(WIRING / "BUILD.bazel"), "exec"),  # noqa: S102 -- the tree's own BUILD file
          {"kernel_floor": namespace["kernel_floor"], "CARD": namespace["CARD"], "test_suite": lambda **_: None,
-          "tree_part": lambda **_: None,
+          "tree_part": lambda **_: None, "exports_files": lambda *_, **__: None,
           "py_library": lambda **_: None, "pytest_tier": lambda **_: None, "workspace_stamp": lambda **_: None,
           "genrule": lambda **_: None, "VENV": "@fsla_env//:venv",
           "perf_run": lambda **kw: rows.append(kw), "perf_run_inputs_test": lambda **_: None,

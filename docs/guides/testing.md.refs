@@ -3,7 +3,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arch_caps.cuh"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arch_runtime.cu"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "data:"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "0a017cc5d4609a5b", "target": "docs/guides/build-graph.md#checks"}
+{"pinned_at": "4e1aa3dc842f", "reviewed": true, "sha256": "0051920cea5f09bb", "target": "docs/guides/build-graph.md#checks"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c29405c7e6960cae", "target": "docs/guides/build-graph.md#committed-files"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "feebf33bf8b5a394", "target": "docs/guides/census.md#the-readers-fail-where-they-must"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/measurement.md"}
@@ -16,7 +16,9 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/op.md"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "57b6a1012cf24454", "target": "docs/specs/kernels/carry.md#oracle-rule"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/decode.md"}
+{"pinned_at": "9e45444651ba", "reviewed": true, "sha256": "1485bd128da22891", "target": "docs/specs/kernels/intra.md#tolerances"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
+{"pinned_at": "4e1aa3dc842f", "reviewed": true, "sha256": "", "target": "fsla/ops/_ext.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "164600ef62f1fce1", "target": "fsla/ops/_ext.py::KernelNotBuilt"}
 {"pinned_at": "d1e803ee7a96", "reviewed": true, "sha256": "a6d7e54107f1a0e3", "target": "fsla/ops/_ext.py::extension"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "fsla/ops/naive.py"}

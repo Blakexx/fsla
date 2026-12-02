@@ -17,6 +17,27 @@ load("@fsla_env//:flags.bzl", "VENV")
 #: this package's part of the tree (`git ls-files`, @fsla_tree)
 tree_part()
 
+#: the files the unit tests read of the work functions, the wiring gate's records and the coverage
+exports_files(
+    [
+        "BUILD.bazel",
+        "carry_plan_work.py",
+        "carry_work.py",
+        "coverage.json",
+        "decode_step_work.py",
+        "intra_work.py",
+        "prefill_work.py",
+        "produce_solve.py",
+        "produce_work.py",
+        "wiring.over.run.manifest.json",
+        "wiring.profiled.run.manifest.json",
+        "wiring.rates.json",
+        "wiring.run.manifest.json",
+        "wiring_work.py",
+    ],
+    visibility = ["//tests/unit:__pkg__"],
+)
+
 #: THE WORK FUNCTIONS, each kernel's module by its stem (`<name>_work`), imported by warpline's floor in the bound action; the
 #: carry's and its planning launch's call the planner's host tool, the work function's C++ (`plan_tool --carry-carve`, `--carry-plan`),
 #: the planning launch's and decode's read their budgets' lines (tools/budgets/carry_plan.json, decode.json), decode's its grid's card

@@ -206,7 +206,7 @@ def perf_run(name, arm, cell, work = None, standard = False, variants = [], time
         stamp = ":stamp",
         workspace = native.module_name(),
         tags = ["manual"],
-        visibility = ["//tests:__pkg__"],
+        visibility = ["//tests:__pkg__", "//tests/unit:__pkg__"],
     )
     _perf_run(
         name = name + ".perf_run",

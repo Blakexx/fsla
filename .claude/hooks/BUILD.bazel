@@ -1,0 +1,14 @@
+"""THE AGENT HOOKS' SCRIPTS: the unit tests that hold their decisions read them."""
+
+load("//bazel:defs.bzl", "tree_part")
+
+exports_files(
+    [
+        "graph_only.py",
+        "guidance.py",
+    ],
+    visibility = ["//tests/unit:__pkg__"],
+)
+
+#: this package's part of the tree the checks read
+tree_part()
