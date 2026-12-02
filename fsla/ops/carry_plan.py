@@ -25,7 +25,7 @@ LEVELS = 4
 #: THE RECORD'S FORM (`plan::CarryPlan`): four int32 a level for the box, the folds' half, the fold's tile and the readout's; the binding cycles
 #: (float64); the binding stream, the levels and the read heads (int32)
 _RECORD = struct.Struct("<16id3i")
-_STREAMS = ("tensor", "shared_read", "shared_write", "issue", "l2_own", "l2_shared")
+_STREAMS = ("tensor", "shared_read", "shared_write", "issue", "l2_shared", "reduce", "port")
 
 
 def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, inner: int, dv: int) -> torch.Tensor:

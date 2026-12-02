@@ -7,8 +7,8 @@ workspace's layout (`plan_tool --carry-plan`, csrc/fsla/src/common/plan/carry_pl
 
 THE PHASES are the stamped ones (carry_plan_stamps.cuh's sites, each CTA's role its record's):
 - `search/phase.cell` .. `phase.least`, CTA 0: the cell (the density's rows read), the keys, the chunks and their joins, the
-  entries (its table in shared memory, an entry a priced item of either side: `kCarryEntry` doubles, the six streams, the
-  share, the binomial, written once), the boxes' solves, the least and the record written;
+  entries (its table in shared memory, an entry a priced item of either side: `kCarryEntry` doubles, the seven streams,
+  written once), the boxes' solves, the least and the record written;
 - `writers/phase.stage`, the other CTAs while the search runs: a writer's start and its first item's mask rows read from HBM
   and staged in shared memory; `phase.wait` its spin on the search's flag (no work); `phase.write`, one item a trip (a masked
   level-side's batch-head over 32 token words): the next item's rows staged, the item's rows read back, and each range word of
@@ -41,8 +41,8 @@ from carry_work import TOOL, call_of, carve
 SIDES = ("read", "write")
 #: a mask's and a range's word, bytes
 WORD = 4
-#: a table entry's doubles (`kCarryEntry`: the six streams, the share, the binomial) and a double's bytes
-ENTRY = 8
+#: a table entry's doubles (`kCarryEntry`: the seven streams) and a double's bytes
+ENTRY = 7
 DOUBLE = 8
 #: the record's line (`kPlanRecordBytes`)
 RECORD = 128

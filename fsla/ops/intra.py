@@ -1,34 +1,51 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE INTRA, as a caller reaches it: every pair inside one window, over the bundle, reduced into the output planes.
-No intra kernel is built on this line: :func:`intra_forward` raises :class:`fsla.ops._ext.KernelNotBuilt`. What stands
-is the shape law the envelope reads (:func:`reads`).
+"""THE INTRA, as a caller reaches it (csrc/fsla/src/intra/intra.cu, docs/specs/kernels/intra.md): every pair of a window
+whose writer is not after its reader, over the bundle, its sums added into the carry's fp32 output planes -- the intra
+term of the prefill's composition (:mod:`fsla.ops.prefill`).
+
+:func:`intra` adds into planes the caller holds (the carry's, or zeroed ones): one extension call checks every operand,
+refuses by name each form the kernel does not build (:func:`reads` states the law: one to four levels, each a power of
+two from 16 to 256 digits, a value width a multiple of 8 up to 128 -- the seam pads the rest,
+docs/specs/interface/two-contracts.md) and launches the call's arm. It reads no mask, no density and no state. Its sums
+leave each reader's factor ``r`` out, as the carry's do (:func:`fsla.ops.prefill.readout` divides by it).
+
+Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """
 from __future__ import annotations
 
 import torch
 
-from fsla.ops._ext import not_built
+from fsla.ops._ext import extension
 
-#: The value width the kernel reads.
-VALUE_WIDTH = 64
-#: THE ROWS' LEVELS: the built arms serve depth <= 2, each level a whole number of 16-digit granules up to 256.
-MAX_LEVELS = 2
-WIDTH_GRANULE = 16
+#: THE KERNEL'S SHAPE LAW (docs/specs/kernels/intra.md#contract): the levels, a level's widths, the value width's
+#: granule and its most.
+MAX_LEVELS = 4
+MIN_LEVEL_WIDTH = 16
 MAX_LEVEL_WIDTH = 256
+VALUE_GRANULE = 8
+MAX_VALUE_WIDTH = 128
 
-__all__ = ["MAX_LEVELS", "MAX_LEVEL_WIDTH", "VALUE_WIDTH", "WIDTH_GRANULE", "intra_forward", "reads"]
-
-
-def intra_forward(launch, num: torch.Tensor, den: torch.Tensor, **kwargs) -> None:
-    """REDUCE the within-window pairs of the launch's operands (:class:`fsla.engine.plan.PrefillLaunch`) into ``num`` and ``den``: not built on this line
-    (:func:`fsla.ops._ext.not_built`)."""
-    not_built("intra")
+__all__ = ["MAX_LEVELS", "MAX_LEVEL_WIDTH", "MAX_VALUE_WIDTH", "MIN_LEVEL_WIDTH", "VALUE_GRANULE", "arms", "intra", "reads"]
 
 
-def reads(widths) -> bool:
-    """Whether the kernel reads levels of these widths: one or two, each a whole number of `WIDTH_GRANULE`-digit
-    granules up to `MAX_LEVEL_WIDTH` (no device asked)."""
+def intra(routes, values: torch.Tensor, num: torch.Tensor, den: torch.Tensor) -> None:
+    """ADD the within-window pairs into ``num`` fp32 ``[B, T, H, d_v]`` and ``den`` fp32 ``[B, T, H]``, over each
+    token's reader factor. ``routes`` is the bundle's :class:`~fsla.routing.factors.RouteFactors` (a level's rows
+    tile-major, its scales head-major), ``values`` v_proj's raw bf16 ``[B, T, H_w, d_v]``."""
+    widths = [int(w) for w in routes.topology.widths]
+    extension().intra([block.data for block in routes.read], [block.data for block in routes.write],
+                      [block.scale for block in routes.write], widths, values, num, den)
+
+
+def reads(widths, d_v: int) -> bool:
+    """Whether the kernel builds a call of levels of these widths at ``d_v`` value channels (no device asked)."""
     widths = tuple(int(width) for width in widths)
-    return 1 <= len(widths) <= MAX_LEVELS and all(
-        width % WIDTH_GRANULE == 0 and WIDTH_GRANULE <= width <= MAX_LEVEL_WIDTH for width in widths)
+    return (1 <= len(widths) <= MAX_LEVELS
+            and all(MIN_LEVEL_WIDTH <= w <= MAX_LEVEL_WIDTH and w & (w - 1) == 0 for w in widths)
+            and d_v % VALUE_GRANULE == 0 and VALUE_GRANULE <= d_v <= MAX_VALUE_WIDTH)
+
+
+def arms() -> list[list[int]]:
+    """The arms this binary carries, the family's rows ``(channels, window)``."""
+    return [list(row) for row in extension().fsla_intra_arms()]

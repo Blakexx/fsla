@@ -112,7 +112,8 @@ GATES = {"decode_step": ("decode-alt-k4-256x256-carried-h4", "decode_step", "dec
 ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
-        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
+        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None),
+        "intra": ("intra", "carry-alt-k4-256x256-T65536", "standard")}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -284,8 +285,13 @@ def test_the_carrys_work_is_the_carves_quantities_over_its_ctas_and_windows(warp
     assert list(phases) == [carry_work.FOLD, carry_work.READ, carry_work.SUPPLY] and work["overlap"] == [list(phases)]
     assert phases[carry_work.FOLD]["tensor"] == [
         {"shape": "m64n64k16", "dtype": "bf16.f32", "count": 4 * fold["steps"] * units, "warpgroups": 1, "chain": True}]
-    assert phases[carry_work.READ]["l2"] == [{"pattern": "own", "bytes": read["add_bytes"] * units}]
+    assert phases[carry_work.READ]["reduce"] == [
+        {"op": "red.global.add.v2.f32", "rows": "spread", "bytes": read["add_v2_bytes"] * units},
+        {"op": "red.global.add.f32", "rows": "spread", "bytes": read["add_f32_bytes"] * units}]
     supply = phases[carry_work.SUPPLY]
+    assert supply["shared_port"] == [
+        {"op": "cp.async.cg", "bytes": (fold["cg_bytes"] + read["cg_bytes"]) * units},
+        {"op": "cp.async.ca", "bytes": (fold["ca_bytes"] + read["ca_bytes"]) * units}]
     assert supply["hbm"]["read"] + supply["l2"][0]["bytes"] == pytest.approx((fold["l2_bytes"] + read["l2_bytes"]) * units)
     assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
 
@@ -301,7 +307,7 @@ def test_the_carves_costs_are_warplines_price_of_its_usage(warpline, hardware):
     from warpline import pricing
     rates = hardware.rates_of("h100-80gb-hbm3")
     names = {"tensor": "tensor", "shared.read": "shared_read", "shared.write": "shared_write", "issue": "issue",
-             "l2.own": "l2_own", "l2.shared": "l2_shared"}
+             "l2.shared": "l2_shared", "global.reduce": "reduce", "shared.port": "port"}
     for name in (CARRY_CELL, "carry-alt-k4-256x256-T1024-dv32"):
         cell = _cell(name)
         share = carry_work.call_of(cell)["share"]
@@ -312,9 +318,12 @@ def test_the_carves_costs_are_warplines_price_of_its_usage(warpline, hardware):
             use = [pricing.Usage("tensor", 4 * n["steps"], (f"m64n{share}k16", "bf16.f32"),
                                  (("chain", True), ("warpgroups", 1))),
                    pricing.Usage("shared.read", n["b_bytes"] + n["staged_reads"] * 128),
-                   pricing.Usage("shared.write", n["cg_bytes"] + n["ca_bytes"] + n["slot_bytes"] + n["image_bytes"]),
+                   pricing.Usage("shared.write", n["slot_bytes"] + n["image_bytes"]),
                    pricing.Usage("issue", n["issue"] + n["supply_issue"]),
-                   pricing.Usage("l2.own", n["add_bytes"]),
+                   pricing.Usage("global.reduce", n["add_v2_bytes"], ("red.global.add.v2.f32", found["call"]["reduce_rows"])),
+                   pricing.Usage("global.reduce", n["add_f32_bytes"], ("red.global.add.f32", found["call"]["reduce_rows"])),
+                   pricing.Usage("shared.port", n["cg_bytes"], ("cp.async.cg",)),
+                   pricing.Usage("shared.port", n["ca_bytes"], ("cp.async.ca",)),
                    pricing.Usage("l2.shared", n["l2_bytes"], (found["call"]["l2_footprint"],))]
             cycles = dict.fromkeys(names.values(), 0.0)
             for row, c, _ns in pricing.price(rates, [u for u in use if u.amount > 0], rates.sms, 1.0, CLOCK_GHZ).rows:
@@ -366,7 +375,7 @@ def test_the_planning_launchs_work_is_a_searcher_and_its_writers_each_their_shar
     assert count * (stage["shared"]["write"] + write["shared"]["write"]) == pytest.approx(rows)
     assert count * write["shared"]["read"] == pytest.approx(rows)
     entries = next(p["work"] for p in searcher["phases"] if p["phase"] == "phase.entries")
-    assert entries["shared"]["write"] == found["search"]["entries"] * 8 * 8
+    assert entries["shared"]["write"] == found["search"]["entries"] * carry_plan_work.ENTRY * 8
     assert set(writer["serial"]) == {"writers/phase.write", "writers/phase.wait"}
     result = floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ)
     assert result.ns > 0 and result.schedule.ctas == 1 + count

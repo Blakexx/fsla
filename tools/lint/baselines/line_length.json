@@ -848,12 +848,6 @@
    "count": 1
   },
   {
-   "path": "fsla/ops/intra.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "d4d3fc45f960c405",
-   "count": 1
-  },
-  {
    "path": "fsla/ops/naive.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "a3e6f12597d02d94",
@@ -1660,12 +1654,6 @@
   {
    "path": "measure/provider.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "a0021b43f4583618",
-   "count": 1
-  },
-  {
-   "path": "measure/provider.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "b8ad87fa3f5f6a65",
    "count": 1
   },
@@ -2063,12 +2051,6 @@
    "path": "tests/unit/test_arm_switch.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "acc8f19abbb92a0a",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_bench_provider.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "41d5b4e8967ffdf3",
    "count": 1
   },
   {
@@ -3389,12 +3371,6 @@
    "path": "tests/unit/test_ratify_graph.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "dab03a5451b6ff1b",
-   "count": 1
-  },
-  {
-   "path": "tests/unit/test_requires_kernel.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "50d34dfe0d6ebdf3",
    "count": 1
   },
   {

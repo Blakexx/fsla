@@ -150,6 +150,28 @@ def carry_plan(fx) -> Launch:
     return Launch(call=run)
 
 
+def intra(fx) -> Launch:
+    """THE INTRA on this cell's bundle (`fsla.ops.intra.intra`, docs/specs/kernels/intra.md): every within-window pair
+    added into zeroed planes, made once and zeroed by each call as the carry's op makes its own; a form the op does not
+    build is refused by name."""
+    from fsla.ops.intra import intra as intra_op
+    from measure.cells import realize
+
+    routes, values, _masks, _density = bundle_of(fx["cell"], realize(fx["cell"]))
+    B, T, H = routes.batch, routes.tokens, routes.heads
+    num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
+    den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)
+
+    def run():
+        num.zero_()
+        den.zero_()
+        intra_op(routes, values, num, den)
+        return num, den
+
+    run()
+    return Launch(call=run)
+
+
 # ------------------------------------------------------------------ layer cells
 
 def layer_prefill(fx) -> Launch:
@@ -259,6 +281,8 @@ SUBJECTS = {
     "carry": Subject("carry", "carry", carry, level="kernel", stamp="csrc_build_stamp"),
     #: the carry's planning launch: the search and the writers' range words, one cooperative launch
     "carry_plan": Subject("carry_plan", "carry", carry_plan, level="kernel", stamp="csrc_build_stamp"),
+    #: the intra: every within-window pair added into zeroed planes
+    "intra": Subject("intra", "carry", intra, level="kernel", stamp="csrc_build_stamp"),
     #: the producer's one launch: the projection, the solves, the format, the masks and the values
     "produce": Subject("produce", "layer", produce, level="kernel", stamp="csrc_build_stamp"),
     #: the layer's stateless prefill, one segment: the producer and the op, the output projection outside it as it is
@@ -275,10 +299,10 @@ SUBJECTS = {
 }
 
 
-def _intra_reads(widths) -> bool:
+def _intra_reads(widths, d_v) -> bool:
     from fsla.ops import intra as intra_ops
 
-    return intra_ops.reads(widths)
+    return intra_ops.reads(widths, d_v)
 
 
 def applicable(spec) -> list[str]:
@@ -294,7 +318,7 @@ def applicable(spec) -> list[str]:
         if spec.backing != "dense":
             continue
         #: the intra runs at widths it reads (any length: a partial last window has its own arms)
-        if name == "prefill" and not _intra_reads(spec.routing.topology):
+        if name == "prefill" and not _intra_reads(spec.routing.topology, spec.dv):
             continue
         out.append(name)
     return out

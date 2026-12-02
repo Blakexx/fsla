@@ -18,23 +18,19 @@ CARRY_PLAN_DOMAINS = {"levels": [1, 2, 3, 4]}
 CARRY_PLAN_KERNEL = "fsla::carry_plan::detail::carry_plan_kernel<fsla::arch::BuildTag<fsla::arch::Build{(int)@cc@}>, (int)@levels@>"
 
 #: the arms' declarations (`arm_declaration`: a rule, the count every arm's kernel may keep, why): the work function's 64-bit counts (`carry_product`'s
-#: leaves, the binomial's trials), the one text the host's search shares, two at two levels and up to eight at three and four (none at one level); and
+#: leaves, the binomial's trials), the one text the host's search shares, up to eight at three and four levels (none at one and two); and
 #: the writers' spin on the search's flag, a load read in its own trip by construction
 CARRY_PLAN_DECLARATIONS = [
     arm_declaration("expansion_wide_integer", 8, "the work function's 64-bit counts (carry_product's leaves, the binomial's trials): one text with the " +
                                                  "host's search, a few a box, not a step (docs/specs/kernels/planning-launch.md)",
-                    where = {"levels": [2, 3, 4]}, arch = "sm_90a"),
+                    where = {"levels": [3, 4]}, arch = "sm_90a"),
     arm_declaration("load_in_trip", 1, "a writer's one thread spins on the search's flag (ld.acquire.gpu, a nanosleep a trip): the load is the wait " +
                                        "(docs/specs/kernels/planning-launch.md)", arch = "sm_90a"),
 ]
 
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md): its warps' phase stamps change
-#: the compiler's code, and at two levels the work function's counts keep no 64-bit expansion (the shipped declaration's arms none, the three- and
-#: four-level arms' kept)
+#: the compiler's code; the work function's counts keep no 64-bit expansion at one and two levels, the three- and four-level arms' kept
 CARRY_PLAN_STAMPED_DECLARATIONS = [
-    arm_declaration("expansion_wide_integer", 1, "the stamped variant's, one at two levels: the carve's usage counts priced by warpline's units " +
-                                                 "(carry_work.h) move the compiler's code, one 64-bit multiply of the work function's counts " +
-                                                 "stays (see CARRY_PLAN_DECLARATIONS)", where = {"levels": [2]}, arch = "sm_90a"),
     arm_declaration("expansion_wide_integer", 8, "the work function's 64-bit counts (carry_product's leaves, the binomial's trials), the stamped " +
                                                  "variant's at three and four levels (docs/specs/measurement/stamps.md)",
                     where = {"levels": [3, 4]}, arch = "sm_90a"),

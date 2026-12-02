@@ -229,9 +229,6 @@ __device__ inline void keys_of(const CarryCell& cell, const CarryForm& form,
       k = carry_key_sum(n, it.p);
       const bool key = in & it.priced & (it.key == code);
       sum = key & (k.chunks > 0);
-      *or_spare(in & it.priced, &s.rows[carry_table_at(z.codes, side, code, kCarryRowP)], s) = it.p;
-      *or_spare(key, &s.rows[carry_table_at(z.codes, side, code, kCarryRowE)], s) =
-          carry_e_ceil_whole(n, carry_side_k_bits(side));
       int box[kCarryMaxLevels];
       boxed = in & (side == kCarryFold) & carry_box_at(cell, codes, code, box);
     }
@@ -334,11 +331,11 @@ __device__ inline void entries_of(const CarryCell& cell, const CarryForm& form,
     const int code = in ? at : 0;
     if (!__any_sync(kFull, in)) continue;
     const CarryItem it = carry_item(cell, form, codes, s.factors + SIDE * kFactorSide, SIDE, code);
-    const double P = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowP)];
-    //: a key with a sum has its binomial at its slot, a whole key in its entry
+    const double P = it.p;
+    //: a key with a sum has its binomial at its slot, a whole key its side's one value
     const int slot = s.key_slot[SIDE * z.codes + it.key];
     const double joined = s.key_e[slot >= 0 ? slot : 0];
-    const double whole = s.rows[carry_table_at(z.codes, SIDE, it.key, kCarryRowE)];
+    const double whole = carry_e_ceil_whole(carry_side_n(cell, hw, SIDE), carry_side_k_bits(SIDE));
     const double E = slot >= 0 ? joined : whole;
     const CarryWork w = SIDE == kCarryFold ? carry_fold_at(cell, hw, form, it.t, P, E)
                                            : carry_read_at(cell, hw, it.t, P, E);
@@ -539,7 +536,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
 
   //: THE BOXES: a warp a box -- its free tiles (the readout's prefixes tested a lane each), then its grows over its lattices until its solve ends
   phase(stamps, sites::kBoxes);
-  const CarryTable table{s.rows, z.codes};
+  const CarryTable table{s.rows, z.codes, &cell};
   double* b = s.node_b + warp * kSlots * 32;
   int* next = s.node_next + warp * kSlots * 32;
 #pragma unroll 1

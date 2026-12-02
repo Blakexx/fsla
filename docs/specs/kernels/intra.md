@@ -27,6 +27,40 @@ materialized. It reads no state. Its ruled form:
   sized from the card's budget.
 - A CONSTANT COST IS LAWFUL, and the masks are a suggestion: the intra reads no mask and no density for its sums.
 
+<a id="contract"></a>THE KERNEL'S CONTRACT (`fsla.ops.intra.intra`, `csrc/fsla/src/intra/intra.cu`): it adds into planes its caller holds (the
+carry's, or zeroed ones), from the bundle's tile-major rows, the write side's head-major scales and the raw values. It takes depth 1 to 4,
+every level a power of two from 16 to 256 digits, a value width a multiple of 8 up to 128 (the seam pads the rest,
+[two contracts](../interface/two-contracts.md)), and any `G`; it refuses every other form by name before any launch. Its sums leave
+each reader's factor (its read scales' product) out, as the carry's do: the readout divides by it (`fsla.ops.prefill.readout`). An ARM
+is the value width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm); the depth, the widths and `G` are run time.
+
+THE FIRST PASS AT FLASHATTENTION-3'S VALUES ([free axes](#free-axes)), each sized from the card's budget:
+
+- <a id="grid"></a>THE CTA AND THE GRID: 384 threads, the two consumer warpgroups first and the producer warpgroup after. An ITEM is one read
+  head's one 64-token row tile of a window, a consumer warpgroup's 64 rows (the step's m64); a window's items are ordered reader tile
+  outer, read head inner, and a CTA takes two consecutive ones, a PAIR: FlashAttention-3's 128-row tile, which at `G` 1 is 128
+  consecutive readers of one head and at even `G` two read heads of one reader tile sharing every writer piece. The grid is a window's
+  pairs times the windows, the write heads and the sequences, one CTA an SM, a window's pairs longest first (FlashAttention-3's causal
+  order); a pair past a partial window's last item leaves at its entry.
+- THE WRITERS A TRIP: 128 (FlashAttention-3's causal tile at a head of at most 128), as two halves of 64, a row tile each. A pair runs the
+  trips up to its later item's diagonal; an item's pairs past its own diagonal are masked whole.
+- THE REGISTER SPLIT: the producer warpgroup 24 registers a thread (FlashAttention-3's at two consumer warpgroups), the consumers what the
+  card's file leaves, 240 on the H100.
+- <a id="ring"></a>THE RING: the two items' readers are held whole for the CTA (each level's row tile at its own place, the widest's
+  room); every writer trip passes through a ring of PIECES, 8 KB each -- a level's chunk (four blocks of both its row tiles) or a value
+  chunk (a slice's 64 channels over one half's 64 writers, as tensor-copy bricks of 8 channels) -- with a full and an empty barrier a
+  slot, as deep as the budget leaves after the readers (11 on the H100). The trip's writer factors `c(s)`, the product of its write
+  scales (zero past the call's tokens), are formed once by the producer warp's lanes into the first value chunk's row.
+- <a id="trip"></a>A TRIP on a consumer: each level's products as integer steps `m64n64k32` u8 by u8 into s32, both operands straight
+  from the tile-major rows (a lone block's second half reads a zeroed kilobyte of the reader's), the levels multiplied in fp32 in the
+  accumulator's registers; then the weight times `c(s)`, zero where the writer is after the reader, rounded to bf16 pairs in place as
+  the value steps' register A; the value steps `m64nNk16` with B the values' bricks, N 64 a slice or the call's remainder.
+- <a id="den"></a>THE DEN: a step `m64n8k16` on a constant brick of ones beside the first slice's, so it sums the same rounded weights
+  `num` does.
+- THE PING-PONG: FlashAttention-3's scheduler barriers (two named barriers), each consumer's level steps and value steps issued at its
+  turn, so one's arithmetic runs under the other's steps.
+- THE ADDS: an item's sums added from registers into the planes, a channel pair a reduction, once a slot.
+
 ## Why
 
 Blake (2026-11-13): "We can start with after carry to see it's impact, if it's very cheap we can avoid explicit overlap";

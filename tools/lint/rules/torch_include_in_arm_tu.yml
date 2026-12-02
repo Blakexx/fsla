@@ -11,6 +11,7 @@ files:
   - "csrc/fsla/src/carry/**"
   - "csrc/fsla/src/carry_plan/**"
   - "csrc/fsla/src/decode/**"
+  - "csrc/fsla/src/intra/**"
   - "tools/lint/fixtures/**"
 rule:
   kind: preproc_include

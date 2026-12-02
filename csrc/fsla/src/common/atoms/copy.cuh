@@ -123,6 +123,17 @@ __device__ __forceinline__ void prefetch_l2(const void* p, ByteCount bytes) {
   asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" ::"l"(p), "r"(bytes.value) : "memory");
 }
 
+//: THE BULK COPY IN (`cp.async.bulk`, sm_90): `bytes` (a multiple of 16) of global memory from a 16-byte boundary into shared memory at `dst`, its
+//: bytes completing the barrier `bar` (stated by `mbar_expect_bytes`); one thread issues it -- see docs/guides/atoms.md
+__device__ __forceinline__ void stage_bulk(SmemAddr dst, const void* src, ByteCount bytes,
+                                           SmemAddr bar) {
+  asm volatile(
+      "cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];" ::
+          "r"(dst),
+      "l"(src), "r"(bytes.value), "r"(bar)
+      : "memory");
+}
+
 //: THE TENSOR COPY IN (`cp.async.bulk.tensor`, sm_90): the box at the coordinates of the 2-d (or 3-d) tensor `map`
 //: describes, into shared memory at `dst`, its bytes completing the barrier `bar` (stated by `mbar_expect_bytes`);
 //: `map` a kernel's `__grid_constant__` tensor map, one thread issues it -- see docs/guides/atoms.md
