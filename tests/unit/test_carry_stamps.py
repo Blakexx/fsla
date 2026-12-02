@@ -50,7 +50,8 @@ def test_the_shipped_cursor_stamps_and_parks_nothing_and_the_slots_are_the_stamp
 
 def test_the_launch_edges_are_the_kernels_and_its_row_holds_them_and_the_phase_stamp():
     arm = (SRC / "carry_arm.cuh").read_text()
-    assert "Stamps stamps = stamp_rows::warp_cursor<kStampCap>();" in arm and "stamps.close();" in arm
+    cursor = "Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);"
+    assert cursor in arm and "stamps.close();" in arm
     assert "kStampCap = 4 + 1;" in arm
     assert 'if (!stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap))' in arm
 

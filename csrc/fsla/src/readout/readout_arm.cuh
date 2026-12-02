@@ -41,7 +41,7 @@ __global__ __launch_bounds__(kThreads) void readout_kernel(const __grid_constant
   const Who who{static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
                 static_cast<int>(blockIdx.y)};
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  auto stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
   StampTrace<decltype(stamps)> tr{stamps};
 #else

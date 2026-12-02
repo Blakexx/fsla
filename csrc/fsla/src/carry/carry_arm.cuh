@@ -39,7 +39,7 @@ __global__ __launch_bounds__(ce::kThreads, 1) void carry_cta_kernel(
   const ce::Who who = ce::who_of(a, static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
                                  static_cast<int>(blockIdx.y), static_cast<int>(blockIdx.z));
 #if FSLA_STAMPED
-  Stamps stamps = stamp_rows::warp_cursor<kStampCap>();
+  Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
 #else
   Stamps stamps;

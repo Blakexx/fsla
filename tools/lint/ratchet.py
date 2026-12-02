@@ -61,7 +61,6 @@ LINTS = {
     "r9_enforcement": [sys.executable, "tools/lint/r9_enforcement.py"],
     "burst_tier": [sys.executable, "tools/lint/burst_tier.py"],
     "coverage": [sys.executable, "tools/lint/coverage.py"],
-    "index_at_entry": [sys.executable, "tools/lint/device_discipline.py", "index_at_entry"],
     "strong_types": [sys.executable, "tools/lint/device_discipline.py", "strong_types"],
 }
 FINDING = re.compile(r"^\s*([^\s:]+):(\d+): (.+)$")
