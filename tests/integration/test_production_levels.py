@@ -62,6 +62,7 @@ from tests.oracle.tolerances import (
     ENTMAX_VALUES,
     PROJECTION_LOGITS,
     STORED_LEVELS,
+    Cell,
 )
 
 #: THE SEAM: a comparison that crosses the STORAGE boundary carries the bf16 operand
@@ -153,16 +154,16 @@ def _stress_logits(layout: RouterLayout, kind: str, *, device, seed: int) -> tor
 
 def _assert_levels_match(actual, expected, *, gradient=False, stored=False, extra_atol=0.0):
     """Per slot under the output kind's clauses (`tests.oracle.fixtures.assert_slots_close`). ``extra_atol`` is a
-    DERIVED term the caller states, never a loosened constant. A bf16 ``actual`` that is not a ``stored`` level is the
+    DERIVED term the caller states, carried to the rule by its cell (`tolerances.Cell`), never a loosened constant. A bf16 ``actual`` that is not a ``stored`` level is the
     CUDA solve's own stored form: it is held to the reference's value ROUNDED TO bf16, within one bf16 unit in the last place.
     A bf16 gradient is never held here: `_assert_gradients_from_stored` holds it."""
     if actual.dtype is torch.bfloat16 and not stored:
         assert not gradient, "a bf16 gradient is held by `_assert_gradients_from_stored`"
-        output = ENTMAX_STORED_VALUES
+        rule = ENTMAX_STORED_VALUES
         expected = expected.to(torch.bfloat16)
     else:
-        output = STORED_LEVELS if stored else ENTMAX_GRADIENTS if gradient else ENTMAX_VALUES
-    assert_slots_close(actual, expected, output=output, what=f"the levels ({output.name})", derived_atol=extra_atol)
+        rule = STORED_LEVELS if stored else ENTMAX_GRADIENTS if gradient else ENTMAX_VALUES
+    assert_slots_close(actual, expected, rule=rule, what=f"the levels ({rule.name})", cell=Cell(upstream_atol=extra_atol))
 
 
 def _assert_gradients_from_stored(layout, got, stored, cotangents, *, unrounded, label, capsys=None,
@@ -181,13 +182,13 @@ def _assert_gradients_from_stored(layout, got, stored, cotangents, *, unrounded,
     reads, writes = ([level.detach() for level in side] for side in stored)
     reference, covered = gradient_from_stored(layout, reads, writes, cotangents[:D], cotangents[D:])
     for span in covered:
-        assert_slots_close(got[..., span], reference[..., span], output=ENTMAX_GRADIENTS_FROM_STORED,
+        assert_slots_close(got[..., span], reference[..., span], rule=ENTMAX_GRADIENTS_FROM_STORED,
                            what=f"{label}: the logits' gradient over {span}")
     if teeth:
         assert_planted_errors_fail(
             torch.cat([got[..., span].double().flatten() for span in covered]),
             torch.cat([reference[..., span].flatten() for span in covered]),
-            output=ENTMAX_GRADIENTS_FROM_STORED, what=f"{label}: the gradients the reference states")
+            rule=ENTMAX_GRADIENTS_FROM_STORED, what=f"{label}: the gradients the reference states")
     if unrounded is None:
         return
     worst = float((got.double() - unrounded.double()).abs().max())
@@ -524,7 +525,7 @@ def test_the_projection_lands_inside_its_bf16_output_envelope():
 
     magnitudes = {name: tensor.to(torch.float64).abs() for name, tensor in params.items()}
     terms = _production_logits(topology, magnitudes)
-    assert_planted_errors_fail(_flat64(logits), logits64, output=PROJECTION_LOGITS, envelope=2.0 * terms + logits64.abs(),
+    assert_planted_errors_fail(_flat64(logits), logits64, rule=PROJECTION_LOGITS, cell=Cell(magnitudes=terms),
                                what="the routing logits")
 
 

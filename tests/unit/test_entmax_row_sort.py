@@ -98,10 +98,10 @@ def test_the_row_sort_is_bitwise_tie_order_independent(width, alpha, family):
     tag = f"{family} w={width} alpha={alpha}"
     for level, (a, b) in enumerate(zip(cuda_r, cpu_r)):
         assert torch.equal(a.cpu() != 0, b != 0), f"read level {level} support: {tag}"
-        assert_slots_close(a.cpu(), b.bfloat16(), output=ENTMAX_STORED_VALUES, what=f"level {level}: {tag}")
+        assert_slots_close(a.cpu(), b.bfloat16(), rule=ENTMAX_STORED_VALUES, what=f"level {level}: {tag}")
     for level, (a, b) in enumerate(zip(cuda_w, cpu_w)):
         assert torch.equal(a.cpu() != 0, b != 0), f"write level {level} support: {tag}"
-        assert_slots_close(a.cpu(), b.bfloat16(), output=ENTMAX_STORED_VALUES, what=f"level {level}: {tag}")
+        assert_slots_close(a.cpu(), b.bfloat16(), rule=ENTMAX_STORED_VALUES, what=f"level {level}: {tag}")
 
 
 @pytest.mark.cuda
@@ -124,10 +124,10 @@ def test_permuting_tied_columns_permutes_the_solve_exactly(width, alpha):
 
     for level, (a, b) in enumerate(zip(base_r, roll_r)):
         assert torch.equal(a.roll(3, dims=2) != 0, b != 0), f"read level {level} w={width}"
-        assert_slots_close(a.roll(3, dims=2), b, output=ENTMAX_STORED_VALUES, what=f"level {level} w={width}")
+        assert_slots_close(a.roll(3, dims=2), b, rule=ENTMAX_STORED_VALUES, what=f"level {level} w={width}")
     for level, (a, b) in enumerate(zip(base_w, roll_w)):
         assert torch.equal(a.roll(3, dims=2) != 0, b != 0), f"write level {level} w={width}"
-        assert_slots_close(a.roll(3, dims=2), b, output=ENTMAX_STORED_VALUES, what=f"level {level} w={width}")
+        assert_slots_close(a.roll(3, dims=2), b, rule=ENTMAX_STORED_VALUES, what=f"level {level} w={width}")
 
 
 @pytest.mark.cuda

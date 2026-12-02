@@ -5,8 +5,8 @@
 THE GATE IS THE TRUTH, NOT A DECLARED ARITHMETIC: this file holds the kernel to `tests/oracle/reference.py`'s inter
 term on the bundle's own dequantized operands, so a shared misreading of the math by a kernel and a fidelity reference
 has nowhere to hide. ``num`` and ``den`` are compared in the recurrence's units -- the kernel's fp32 sums leave each
-token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against each
-slot's envelope (the same reference on ``|v|``).
+token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by it (:func:`in_truth`) -- against the
+reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, owed).
 
 THE CARRY IS BUILT at depth 2 and a value width of 64, from a zero state (`fsla.ops.carry`): the oracle's cells of that form run
 against the reference here, the device tier (written, run in a GPU session); a cell of another depth or width asserts the op's
@@ -63,23 +63,19 @@ def in_truth(x: torch.Tensor, routes) -> torch.Tensor:
     return x.double() * (r if x.dim() == 3 else r.unsqueeze(-1))
 
 
-def ref(spec, routes, values, magnitudes=False):
-    """The inter term's ``(num, den)`` in fp64 from the bundle's own operands and the cell's entry state; with
-    ``magnitudes``, the same on ``|v|`` and ``|entry|``: each slot's envelope."""
+def ref(spec, routes, values):
+    """The inter term's ``(num, den)`` in fp64 from the bundle's own operands and the cell's entry state."""
     read, write = routes.dequantized()
     v = values.double()
     state = _entry(spec, routes)
-    if magnitudes:
-        v, state = v.abs(), None if state is None else state.abs()
     num, den, _state = reference.inter_reference(tuple(x.double() for x in read), tuple(x.double() for x in write), v,
                                                  routes.topology.widths, window_of(), state_in=state)
     return num, den
 
 
 def check(spec, routes, values, num, _den):
-    """``num`` in the recurrence's units, per slot against the inter term's numerator and its envelope."""
-    assert_slots_close(in_truth(num, routes), ref(spec, routes, values)[0], output=CARRY_NUM,
-                       envelope=ref(spec, routes, values, magnitudes=True)[0], what=f"{spec.name} num")
+    """``num`` in the recurrence's units, per slot against the inter term's numerator."""
+    assert_slots_close(in_truth(num, routes), ref(spec, routes, values)[0], rule=CARRY_NUM, what=f"{spec.name} num")
 
 
 @pytest.mark.parametrize("spec", BUILT, ids=IDS)
@@ -94,7 +90,7 @@ def test_the_inter_denominator_is_the_fp64_reference(spec):
     """Every token's ``den`` over the whole call, in the recurrence's units, against the inter term's denominator."""
     routes, values, _num, den = run(spec)
     den_ref = ref(spec, routes, values)[1]
-    assert_slots_close(in_truth(den, routes), den_ref, output=CARRY_DEN, envelope=den_ref, what=f"{spec.name} den")
+    assert_slots_close(in_truth(den, routes), den_ref, rule=CARRY_DEN, what=f"{spec.name} den")
 
 
 def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
@@ -104,8 +100,8 @@ def test_the_rule_fails_planted_errors_on_the_kernels_own_output():
     base = next(c for c in BUILT if c.name == "carry-alt-k4-256x256-T1024")
     spec = dataclasses.replace(base, tokens=max(base.tokens, 2 * window_of()))
     routes, values, num, _den = run(spec)
-    assert_planted_errors_fail(in_truth(num, routes), ref(spec, routes, values)[0], output=CARRY_NUM,
-                               envelope=ref(spec, routes, values, magnitudes=True)[0], what=f"{spec.name} num")
+    assert_planted_errors_fail(in_truth(num, routes), ref(spec, routes, values)[0], rule=CARRY_NUM,
+                               what=f"{spec.name} num")
 
 
 @pytest.mark.parametrize("spec", REFUSED, ids=[c.name for c in REFUSED])
