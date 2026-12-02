@@ -1094,6 +1094,7 @@ cpu_test(
         "//measure:__init__.py",
         "//measure:provider.py",
         "//tests:conftest.py",
+        "//tests:stamp_passes_probe",
         "//tests/oracle:tolerances.py",
         "//tools:perf_run.py",
         "@warpline//:checker",
