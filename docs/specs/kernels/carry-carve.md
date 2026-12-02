@@ -38,6 +38,9 @@ costs are usage kinds of the primitive (`shared.port`, `global.reduce`: warpline
 <a id="search-split"></a>The host's half is the arm, a CTA's leaves and the grid (`prefill_launch.h`); the host reads no
 density.
 
+<a id="one-tile-a-call"></a>ONE EXECUTION TILE A CALL FOR EVERY CTA in the initial design: a per-CTA tile may help in some situations
+but is too complex for the initial paper design.
+
 <a id="full-budget"></a>THE BOX STAYS AT THE CARD'S FULL ACCUMULATOR BUDGET: fitting the kernel on a card spends everything else
 first -- the channel share against the leaf count at the same product, the rings' depths down to their least, the
 staging, the tile sizes -- and a smaller box is the last resort, the registers it leaves accepted as the failure case it
@@ -52,4 +55,4 @@ accurate, which makes the carve work better"; "then its fine for us to use those
 Blake (2026-11-12): "we can adjust the box to fix the card as a last resort when we cant reduce depth anymore. it will hurt,
 but its a literal gradual degredation, just like we said we wanted"; (2026-11-29) "to be clear, reducing leafs * d_V
 per cta should be a last resort of fitting our kernel on a device"; (2026-11-30) "anyway 64 max dv per cta is fine
-initially"; (2026-11-29) on the search split, "\"Record the search split\" ok".
+initially"; (2026-12-02) on a per-CTA tile, "may help in some situations, but its overly complex for an initial paper design"; (2026-11-29) on the search split, "\"Record the search split\" ok".
