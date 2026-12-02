@@ -38,6 +38,8 @@ def _layout(widths, masked, heads, tokens, window=1024) -> dict:
 def test_the_design_cells_workspace_is_the_record_then_a_region_a_masked_level_side_at_its_most_ranges():
     out = _layout([256, 256], [0b10, 0b01], [1, 1], 65536)
     assert out["words"] == 2048 and out["items"] == 2 * 64
+    # the card's SMs less the search's take an item each: 128 writers on an H100's 132
+    assert out["writers"] == 128
     # the read side's level 1, then the write side's level 0, each a range a digit (a tile of one digit's ranges, the most) of 2,048 words
     assert out["regions"] == [-1, HEAD, -1, -1, HEAD + 256 * 2048 * 4, -1, -1, -1]
     assert out["bytes"] == HEAD + 2 * 256 * 2048 * 4
@@ -45,7 +47,7 @@ def test_the_design_cells_workspace_is_the_record_then_a_region_a_masked_level_s
 
 def test_a_level_side_with_no_mask_has_no_region_and_no_items():
     out = _layout([256, 256], [0, 0], [1, 1], 65536)
-    assert out["regions"] == [-1] * 8 and out["items"] == 0 and out["bytes"] == HEAD
+    assert out["regions"] == [-1] * 8 and out["items"] == 0 and out["bytes"] == HEAD and out["writers"] == 0
 
 
 @pytest.mark.parametrize("tokens, words", [(1, 32), (1024, 32), (1025, 64), (65537, 2080)])

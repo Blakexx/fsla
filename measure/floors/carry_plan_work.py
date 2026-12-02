@@ -5,21 +5,32 @@ work-function.md): a carry cell's facts to the launch's bytes, computed by the s
 the cell (`plan_tool --carry-carve`, measure/floors/carry_work.py's call) for the plan's tiles and its lattice, and the
 workspace's layout (`plan_tool --carry-plan`, csrc/fsla/src/common/plan/carry_plan.h) for the writers' items.
 
-- `search/phase.search`, CTA 0: the density's rows read and the record written; its table in shared memory, an entry a priced
-  item of either side (`kCarryEntry` doubles: the five streams, the share, the binomial), written once.
-- `writers/phase.write`, the other CTAs, one item a trip (a masked level-side's batch-head over 32 token words): the item's
-  mask rows read from HBM and staged in shared memory (stored and read back), and each range word of the plan's tile on the
-  level written.
+THE PHASES are the stamped ones (carry_plan_stamps.cuh's sites, each CTA's role its record's):
+- `search/phase.cell` .. `phase.least`, CTA 0: the cell (the density's rows read), the keys, the chunks and their joins, the
+  entries (its table in shared memory, an entry a priced item of either side: `kCarryEntry` doubles, the five streams, the
+  share, the binomial, written once), the boxes' solves, the least and the record written;
+- `writers/phase.stage`, the other CTAs while the search runs: a writer's start and its first item's mask rows read from HBM
+  and staged in shared memory; `phase.wait` its spin on the search's flag (no work); `phase.write`, one item a trip (a masked
+  level-side's batch-head over 32 token words): the next item's rows staged, the item's rows read back, and each range word of
+  the plan's tile on the level written.
+The writers' staging runs beside the search (on other SMs; a role's phases run in sequence, so it is stated beside the search's
+first), the writing after the flag.
 
-THE SEARCH'S AND THE WRITERS' INSTRUCTIONS ARE NOT DECLARED: no budget line prices a unit of the search (a table entry, a
-key's chunk, a box's grow, a lattice node) or a writer's item (docs/rules/kernels/instruction-budget.md), so the issue
-stream, the search's binding one, is owed to the planning launch's budget, and a profiled run's issue band refuses this
-work until it is declared. The phases run in sequence: a writer waits on CTA 0's flag for the plan's tiles, which its range
-words are ORed at."""
+THE INSTRUCTIONS are the budget's (tools/budgets/carry_plan.json): a component's warp instructions a trip of one warp by class,
+read from the arm's SASS, times its trips on the cell -- the search's from its counts (`plan_tool --carry-carve`'s `search`:
+the codes, the keys with a sum, the chunks, the boxes, the grows and their lattices' nodes), the writers' from the workspace's
+items and the plan's tiles (a level's share of digits a warp, its range's extent: the ORs' runs). The spin on the search's
+flag and a walk's crossing of a batch-head are not counted (a few hundred instructions a call).
+
+THE SEARCH RUNS ON ONE SM: warpline's work states the SMs a launch occupies, not a phase's, so the search's issue spreads over
+the launch's SMs in its floor, a lower bound below the search's own (its 16 warps on one SM's four schedulers); its counted
+instructions are the launch's either way, which the profiled run's issue band holds. The phases run in sequence: a writer
+waits on CTA 0's flag for the plan's tiles, which its range words are ORed at."""
 from __future__ import annotations
 
 import json
 import subprocess
+from pathlib import Path
 
 from carry_work import TOOL, call_of, carve
 
@@ -32,6 +43,13 @@ ENTRY = 7
 DOUBLE = 8
 #: the record's line (`kPlanRecordBytes`)
 RECORD = 128
+#: FIXED by the launch's CTA (`kWarps`): 16 warps of 32 lanes; a writer's item is 32 token words of a batch-head
+WARPS = 16
+LANES = 32
+#: FIXED by the writers' split (`kWarpBits`): an item's digits a share a warp, 16 warps
+WARP_BITS = 4
+#: the budget's lines (docs/guides/budgets.md)
+BUDGET = Path(__file__).resolve().parents[2] / "tools" / "budgets" / "carry_plan.json"
 
 
 def layout(call: dict, window: int) -> dict:
@@ -46,13 +64,62 @@ def layout(call: dict, window: int) -> dict:
     return json.loads(run.stdout) | {"masked": masked, "heads": heads}
 
 
+def _ceil(n: float, d: int) -> int:
+    return -(-int(n) // d)
+
+
+def search_trips(search: dict) -> dict:
+    """The search's trips a component on a call (the budget's `trips`), from the carve's counts: one batch of keys at a central
+    cell, and every grow's lattice at the most nodes a lattice holds (an upper bound)."""
+    codes, sums, chunks, boxes = search["codes"], search["sums"], search["chunks"], search["boxes"]
+    steps = max(sums, 1).bit_length()
+    return {"search_head": WARPS, "densities": 1, "between": WARPS, "tail": 1,
+            "keys": _ceil(2 * codes, LANES), "batch": WARPS, "batch_step": WARPS * steps,
+            "chunks": _ceil(chunks, LANES), "chunk_step": _ceil(chunks, LANES) * steps,
+            "joins": _ceil(sums, LANES), "join_trip": _ceil(sums, LANES) * _ceil(search["most_chunks"], 4),
+            "entries_fold": _ceil(codes, LANES), "entries_read": _ceil(codes, LANES),
+            "box": boxes, "grow": search["grows"], "grow_slot": search["grows"] * _ceil(search["most_nodes"], LANES),
+            "least": _ceil(boxes, LANES)}
+
+
+def or_trips(width: int, extent: int) -> dict:
+    """An item's OR trips of all its warps on a level of `width` digits at a range of `extent` (or_item, or_run, or_narrow,
+    combine_item): a warp a share of `2^share` digits, a range within a share stored by its warp, a wider one's partials
+    combined."""
+    bits, ebits = width.bit_length() - 1, extent.bit_length() - 1
+    share = max(bits - WARP_BITS, 0)
+    direct = ebits <= share
+    if direct and ebits < 2 and share >= 2:
+        return {"or_narrow": WARPS * (1 << share) // 4}
+    busy = min(WARPS, width >> share)
+    run = 1 << (ebits if direct else share)
+    runs = busy * ((1 << share) // run if direct else 1)
+    out = {"or_item": runs, "or_run": runs * _ceil(run, 4)}
+    if not direct:
+        out["combine"] = min(WARPS, width >> ebits) * _ceil(1 << (ebits - share), 4)
+    return out
+
+
+def issue(lines: dict, trips: dict) -> dict:
+    """Warp instructions by class: each line's classes times its trips."""
+    out: dict = {}
+    for name, n in trips.items():
+        for kind, count in lines[name].items():
+            out[kind] = out.get(kind, 0) + count * n
+    return {k: v for k, v in sorted(out.items()) if v}
+
+
 def work(cell: dict) -> dict:
-    """The planning launch's work on `cell` (a central cell's facts): `warpline-work/1`, its bytes a phase."""
+    """The planning launch's work on `cell` (a central cell's facts): `warpline-work/1`, its bytes and instructions a phase."""
     call = call_of(cell)
     found = carve(call)
     plan = layout(call, found["call"]["window"])
     tiles = {"read": found["read_tile"], "write": found["fold_tile"]}
+    levels = len(call["widths"])
+    lines = json.loads(BUDGET.read_text())["arms"][str(levels)]
+    writers, items = plan["writers"], plan["items"]
     staged = written = 0
+    ors: dict = {}
     for s, side in enumerate(SIDES):
         for level, width in enumerate(call["widths"]):
             if not plan["masked"][s] >> level & 1:
@@ -60,19 +127,38 @@ def work(cell: dict) -> dict:
             heads = plan["heads"][s]
             staged += heads * plan["words"] * width * WORD
             written += heads * (width // tiles[side][level]) * plan["words"] * WORD
-    levels = len(call["widths"])
+            n = heads * (plan["words"] // LANES)
+            for name, trips in or_trips(width, tiles[side][level]).items():
+                ors[name] = ors.get(name, 0) + trips * n
     search = found["search"]
+    trips = search_trips(search)
+    first = staged * writers // items if items else 0
+
+    def lines_of(*names: str) -> dict:
+        return issue(lines, {n: trips[n] for n in names})
+
+    write_trips = {"item": WARPS * items, "next_item": WARPS * (items - writers)} | ors
+    phases = [
+        ("search", "cell", {"hbm": {"read": (call["heads"] + 1) * levels}, "issue": lines_of("search_head", "densities")}),
+        ("search", "keys", {"issue": lines_of("keys")}),
+        ("search", "chunks",
+         {"issue": lines_of("between", "batch", "batch_step", "chunks", "chunk_step", "joins", "join_trip")}),
+        ("search", "entries", {"shared": {"write": search["entries"] * ENTRY * DOUBLE},
+                               "issue": lines_of("entries_fold", "entries_read")}),
+        ("search", "boxes", {"issue": lines_of("box", "grow", "grow_slot")}),
+        ("search", "least", {"hbm": {"write": RECORD}, "issue": lines_of("least", "tail")}),
+        ("writers", "stage", {"hbm": {"read": first}, "shared": {"write": first},
+                              "issue": issue(lines, {"writer_head": WARPS * writers, "prefetch": items})}),
+        ("writers", "write", {"hbm": {"read": staged - first, "write": written},
+                              "shared": {"write": staged - first, "read": staged},
+                              "issue": issue(lines, write_trips)})]
     return {"format": "warpline-work/1", "kernel": r"carry_plan_kernel<",
             "about": f"the planning launch on {call['widths']}, {call['tokens']} tokens: {search['boxes']} boxes of "
-                     f"{search['codes']} codes, {search['entries']} entries, {search['chunks']} chunks, {search['grows']} grows; "
-                     f"{plan['items']} writer items (measure/floors/carry_plan_work.py); its instructions are not declared",
-            "phases": [
-                {"role": "search", "phase": "phase.search",
-                 "work": {"hbm": {"read": (call["heads"] + 1) * levels, "write": RECORD},
-                          "shared": {"write": search["entries"] * ENTRY * DOUBLE}}},
-                {"role": "writers", "phase": "phase.write",
-                 "work": {"hbm": {"read": staged, "write": written},
-                          "shared": {"write": staged, "read": staged}}}],
-            "overlap": [],
-            "serial": {"search/phase.search": "the writers' range words are ORed at the tiles the search decides",
-                       "writers/phase.write": "a writer waits on the search's flag for the plan's tiles"}}
+                     f"{search['codes']} codes, {search['entries']} entries, {search['chunks']} chunks, "
+                     f"{search['grows']} grows; {items} writer items on {writers} writers "
+                     "(measure/floors/carry_plan_work.py, tools/budgets/carry_plan.json)",
+            "phases": [{"role": role, "phase": f"phase.{name}", "work": w} for role, name, w in phases]
+                      + [{"role": "writers", "phase": "phase.wait", "work": {}}],
+            "overlap": [["search/phase.cell", "writers/phase.stage"]],
+            "serial": {"writers/phase.write": "a writer's range words are ORed at the tiles the search decides",
+                       "writers/phase.wait": "a writer waits on the search's flag for the plan's tiles"}}

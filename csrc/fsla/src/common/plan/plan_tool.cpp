@@ -249,9 +249,11 @@ void print_carry_plan(const std::string& text) {
   std::string regions = "[";
   for (int s = 0; s < kPlanLevelSides; ++s)
     regions += (s ? ", " : "") + std::to_string(p.region[s]);
-  std::printf("{\"regions\": %s], \"words\": %lld, \"items\": %lld, \"bytes\": %lld}\n",
-              regions.c_str(), static_cast<long long>(p.words), static_cast<long long>(p.items),
-              static_cast<long long>(p.bytes));
+  std::printf(
+      "{\"regions\": %s], \"words\": %lld, \"items\": %lld, \"bytes\": %lld, \"writers\": %lld}\n",
+      regions.c_str(), static_cast<long long>(p.words), static_cast<long long>(p.items),
+      static_cast<long long>(p.bytes),
+      static_cast<long long>(carry_plan_writers(carry_card_rates().sms, p.items)));
 }
 
 //: a work's numbers as a JSON object: its streams' cycles by name and the quantities they are priced from (`CarryCounts`)

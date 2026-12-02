@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""The compute-sanitizer NAMED gate on one oracle cell a family (the carry's whole call, the decode step, the producer's launch).
+"""The compute-sanitizer NAMED gate on one oracle cell a family (the carry's whole call, the planning launch, the decode step,
+the producer's launch).
 
 `docs/guides/testing.md`'s "sanitizer lane" section records the shape (a SCHEDULED lane
 over a named subset, never a PR gate -- the tools cost one to two orders of
@@ -14,7 +15,7 @@ This is that measurement, promoted from an ad-hoc invocation (recorded once, by
 hand, in FINDINGS `## PROBE-K35` under "memcheck on paging") to a script anyone
 can run and CI can schedule: `racecheck`/`synccheck`/`initcheck` (memcheck already
 ran, ad hoc, on paging -- K39 card) against ONE named oracle cell per family
-(the carry's whole call, the decode step, the producer's launch), each run as its own
+(the carry's whole call, the planning launch, the decode step, the producer's launch), each run as its own
 `compute-sanitizer`-wrapped pytest process so a hang or an error in one tool
 cannot block another, its worker holding the card's GPU lock (shared).
 
@@ -90,6 +91,11 @@ _FAMILIES = {
     "decode": Family(
         test="tests/oracle/test_decode_vs_oracle.py::test_a_step_is_the_oracles_step[64-alternating at (64, 64)]",
         kernel="fsla::decode::detail::decode_step_kernel", present=True),
+    #: THE PLANNING LAUNCH: the design cell's search and one writer, which spins on the search's flag (the release and the
+    #: acquire synccheck and memcheck read), its record and every range word compared to the host's.
+    "carry_plan": Family(
+        test="tests/unit/test_carry_plan.py::test_the_record_is_the_host_search_and_the_range_words_the_masks_ors[1-design]",
+        kernel="fsla::carry_plan::detail::carry_plan_kernel", present=True),
     #: THE FUSED PRODUCER: its one launch over a two-level sparse routing's short call, every plane compared to the composition's.
     "produce": Family(
         test="tests/oracle/test_produce_vs_composition.py::test_every_plane_of_the_launch_is_the_compositions[both_sparse-1.5-T40]",

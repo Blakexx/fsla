@@ -1,0 +1,53 @@
+{
+ "lint": "strong_types",
+ "findings": [
+  {
+   "path": "csrc/fsla/src/common/atoms/address.cuh",
+   "message": "`SmemAddr` is an alias of uint32_t, not a distinct type: a swapped argument compiles (docs/rules/style/cuda.md)",
+   "line_sha256": "765ce48d44fccccf",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/barrier.cuh",
+   "message": "the parameter `bytes` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "ca6a82137ac6ade1",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/copy.cuh",
+   "message": "the parameter `bytes` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "98aee4dc01a274c3",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/copy.cuh",
+   "message": "the parameter `bytes` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "b610e05f56f98e48",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/tensor.cuh",
+   "message": "the parameter `lbo` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "31cb18aace502274",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/tensor.cuh",
+   "message": "the parameter `lbo` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "a27ca93669907725",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/tensor.cuh",
+   "message": "the parameter `sbo` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "31cb18aace502274",
+   "count": 1
+  },
+  {
+   "path": "csrc/fsla/src/common/atoms/tensor.cuh",
+   "message": "the parameter `sbo` is a bare uint32_t: an address, a byte count or a stride at an interface is a strong type (docs/rules/style/cuda.md)",
+   "line_sha256": "a27ca93669907725",
+   "count": 1
+  }
+ ]
+}

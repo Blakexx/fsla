@@ -8,7 +8,7 @@ applies-to:
 ---
 ## What
 
-One `torch.uint8` tensor `[1 + G, D]` on the rows' device: rows `0 .. G-1` read head `g`, row `G` the write side. A byte `b`
+One `torch.uint8` tensor `[1 + G, D]` on the rows' device: <a id="rows"></a>rows `0 .. G-1` read head `g`, row `G` the write side. A byte `b`
 is `(b + 1) / 256` of the level's digits live; every byte is valid, so the call checks type, shape, dtype and device and
 nothing about values. THE DENSE FLAG IS 255: that level-side is computed with every digit live and its mask is never read
 (its entry may be absent). The helpers round to the nearest 256th in integers: with `live` set bits of `total`
@@ -16,7 +16,7 @@ nothing about values. THE DENSE FLAG IS 255: that level-side is computed with ev
 
 The density is the one measured statistic a kernel keys on: it chooses a LAYOUT among forms that are all exact, through
 `uniform_switch`, once a call, and changes no result while the masks keep their guarantee. The host reads no density;
-decode takes none. Within a level the digits' liveness is independent given the density (the declared assumption), so a
+decode takes none. <a id="independence"></a>Within a level the digits' liveness is independent given the density (the declared assumption), so a
 tile's expected token list is computed from the density alone.
 
 ## Why

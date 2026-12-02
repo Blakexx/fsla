@@ -19,6 +19,9 @@ tree carried when it began gating are a baseline that only shrinks.
 | `readability_spacing.py` | a function or kernel body of forty lines or more with ZERO blank lines in it, and a run of blank lines in `csrc` (Python's own two-line convention is ruff's `E303` territory). The rule asks for segmentation and does not say where |
 | `python -m fsla_devtools.mirror --check` | every tracked path is under a `ships` entry of `.github/declarations.json`, so a new file is never left undeclared (the tool is fsla-devtools', linked into the venvs; its README describes the declarations and the tripwire) |
 | `wgmma_width.py` | no library kernel issues a tensor step wider than 64 columns (`docs/specs/kernels/carry-execution-tile.md`): a `wgmma.mma_async` mnemonic of `csrc/fsla` with a shape `m<M>n<N>k<K>` of N over 64 fails, comments excepted; its fixtures, `wgmma_width_wide.txt` (three wide steps, and one in a comment that must not fire) and `wgmma_width_narrow.txt`, are run by `//tools/lint:wgmma_width_fixtures`, the lint on the tree by `//:wgmma_width` |
+| `device_discipline.py` (ratchets `//:ratchet_inline_ptx`, `_index_at_entry`, `_launch_bounds`, `_strong_types`, `_named_tiles`, `_warp_primitives`) | the device-code disciplines of [`docs/rules/style/cuda.md`](../../rules/style/cuda.md) and the shared-memory layout rules, over `csrc/fsla`: [below](#device-discipline) |
+| `stray_files.py` (ratchet `//:ratchet_stray_files`) | every tracked file is named by a Bazel target or listed as an exemption ([`docs/rules/structure/layout.md`](../../rules/structure/layout.md)): [below](#stray-files) |
+| `line_length.py` (ratchet `//:ratchet_line_length`) | ruff's E501 at `pyproject.toml`'s `line-length`, which `//:ruff` ignores: [below](#line-length) |
 | `clang-format` (root `.clang-format`) | the formatting floor, including `MaxEmptyLinesToKeep: 1` and `SeparateDefinitionBlocks: Always` — the formatter's half of the readability rule above |
 
 <a id="primitives-census"></a>**`primitives_census.py`** is a graph test over one probe translation unit
@@ -105,11 +108,68 @@ tell a real finding from a false one, so a human decides each, and the decision 
 | `work_codes.py` | 558; 75 (2026-11-28) | prose: the test and tool docstrings |
 | `constant_parameters.py` | 134; 63 (2026-09-29) | a ruling per finding: inline the constant, or mark the parameter `reserved:` with its reason. The tests count as callers of the public surface (the names `fsla` exports), and a constructor's parameters are keyed by its class -- keyed `__init__`, they matched no call and every class shared one key, which filed 17 exercised options as dead. Callers outside the tree and positional calls are invisible, so it over-reports |
 | `run_vulture.sh` | 60 | a ruling per finding: delete the dead code, or whitelist a demonstrated dynamic use (name-dispatched methods, fixtures, a library's reads) |
+| `device_discipline.py` | `inline_ptx` 2, `index_at_entry` 47, `launch_bounds` 3, `strong_types` 8, `named_tiles` 24, `warp_primitives` 94 (2026-12-01) | each kernel's conversion to the rules: [the device-discipline lints](#device-discipline) |
+| `stray_files.py` | 1 (2026-12-01) | wiring `tools/budgets/produce.json` into a target that reads it, or listing it as an exemption |
+| `line_length.py` | 837 (2026-12-01) | wrapping a line when its commit touches it |
 | `drift_guards.py` | 0 (2026-11-28) | nothing: the table below is the inventory at 2026-09-14; the baseline is empty |
 | `facts_in_template.py` | 38 over 3 rules (2026-11-28) | the rules' findings in kernels and planner headers: [the facts-in-the-template rules](#facts-in-the-template) |
 | `r9_enforcement.py` | 0 (2026-11-28) | nothing: no `switch` on a runtime value stands in a device function |
 | `coverage.py` | 0 (2026-09-29) | nothing: it gates the undeclared gaps (a kernel not in `tools/coverage.json`, a pointer to nothing); the owed obligations -- budgets, phase ledgers, sanitizer rows and oracle tests for the kernels that owe them -- are the backlog it prints ([`coverage.md`](coverage.md)) |
 | `burst_tier.py` | 0 (2026-11-09) | `docs/guides/ilp.md`: an MMA issued outside a `//: @burst` function or a vote, sync, barrier, `while`, data `if` or `unroll 1` inside one, over every device function (a `static` or `__host__` one among them); `//: @burst-exempt <reason>` names a debt (the dense fold's and the dense readout's loops over a chunk's slots, `steps_dense`, `read_dense`, `dense_den`). It reads only a function that issues an MMA itself: a loop above a burst function that hand-rolls what `Burst` units do is a debt it cannot see, named on that kernel's page (owed with the kernel) |
+
+<a id="device-discipline"></a>
+## The device-discipline lints
+
+`device_discipline.py <lint>` is six source lints over `csrc/fsla`, each its own ratchet (baseline
+`tools/lint/baselines/<lint>.json`, target `//:ratchet_<lint>`), with one fixtures target,
+`//tools/lint:device_discipline_fixtures`, whose planted files are `tools/lint/fixtures/device_discipline/<lint>.cuh` (the must-fire case,
+each planted line asserted) and `<lint>_ok.cuh` (the must-not-fire case). Comments and string literals are text. A kernel's
+conversion to a rule removes its baseline entries in the same commit (`bazel run //tools/lint:ratchet -- <lint> --shrink`).
+
+| lint | refuses | rule |
+|---|---|---|
+| `inline_ptx` | an `asm` statement outside `csrc/fsla/src/common/atoms/` | [`style/cuda`](../../rules/style/cuda.md), [`kernels/atoms`](../../rules/kernels/atoms.md) |
+| `index_at_entry` | a read of `threadIdx`, `blockIdx`, `blockDim` or `gridDim` outside the body of a `__global__` function and outside the atoms | [`style/cuda`](../../rules/style/cuda.md) |
+| `launch_bounds` | a `__global__` function with a body and no `__launch_bounds__`; and, in a kernel's directory that calls `registers_up` or `registers_down` (`setmaxnreg`), a `__global__` whose `__launch_bounds__` states no min-blocks argument | [`style/cuda`](../../rules/style/cuda.md) |
+| `strong_types` | an alias of a bare integer named for an address, a byte count or an offset (`using SmemAddr = uint32_t`), and, in the atoms, `*_api.cuh` and `common/plan/*.h`, a parameter named `bytes`, `*_bytes`, `*_addr`, `lbo` or `sbo` of a bare integer type | [`style/cuda`](../../rules/style/cuda.md) |
+| `warp_primitives` | a raw warp intrinsic (`__shfl*_sync`, `__ballot_sync`, `__any_sync`, `__all_sync`, `__match_*_sync`, `__reduce_*_sync`, `__activemask`) or a `cub::Warp*` primitive outside `common/atoms/` (`__syncwarp` is a barrier and is not counted) | [`kernels/atoms`](../../rules/kernels/atoms.md#warp-primitives) |
+| `named_tiles` | a tile's pointer reinterpreted where `get<Tag>()` takes it; a pointer to a byte tile (`char`, `unsigned char`, `uint8_t`) that is later reinterpreted per role; a byte offset constant `k<Name>At` declared in a kernel's directory (a tile carved at hand offsets) | [`kernels/memory-layout`](../../rules/kernels/memory-layout.md), [`kernels/facts-in-template`](../../rules/kernels/facts-in-template.md) |
+
+The baselines are the 2026-12-01 conformance read's findings, per kernel (the carry's blob and its `k<Name>At` constants, the
+planner's `Part` and the decode ring reinterpreted at `get<Ring>()`, entmax's slot pointer, the inline PTX of produce/solve.cuh and
+plan/carry_work.h, the index reads in the carry's components, the planner's and decode's, the three stamp kernels with
+no `__launch_bounds__`, the atoms' `SmemAddr` alias and byte-count parameters); the kernel tasks that convert them remove them.
+What a text lint cannot see stays review: whether an index is passed in the right form, and whether a tile's one element type is its role's.
+
+<a id="stray-files"></a>
+## The stray-file check
+
+`stray_files.py` fails (as a ratchet) on a tracked file that no Bazel target names and no exemption lists. A file belongs to a
+target when the build files' string literals (the package's `BUILD.bazel` and every `.bzl`) hold its path, its label, a directory above it (a
+test tier's `tests/oracle`), or a `glob` pattern that matches it. The exemptions are the script's own `EXEMPT` table, each with its reason
+(the root's configuration, the licenses, the READMEs, `docs/`, the lint fixtures, baselines and ast-grep rules, the git hooks); an
+exemption that matches no tracked file is a finding too, so the list holds nothing stale. Its fixture is the planted tree
+`tools/lint/fixtures/stray_files/` (`BUILD.fixture` names a package; `app/stray_script.sh` is the stray file), run by
+`//tools/lint:stray_files_fixtures`.
+
+<a id="line-length"></a>
+## The line-length check
+
+`//:ruff` ignores E501 because the tree carries lines past `line-length` (127). `line_length.py` runs E501 alone, and
+`//:ratchet_line_length` refuses a line past the length that a change adds; the lines the tree carried are the baseline, which only
+shrinks (a commit that touches such a line wraps it). Its fixture is `tools/lint/fixtures/line_length_bad.py`
+(`//tools/lint:line_length_fixtures`).
+
+<a id="clang-tidy-naming"></a>
+## The naming check
+
+`readability-identifier-naming` runs in both clang-tidy profiles with CUTLASS's form: PascalCase types and template type parameters,
+snake_case functions and namespaces, `k`-prefixed constants (globals, statics, class constants, enum constants). Locals and parameters are
+not checked (dimension names such as `B`, `T`, `H` are the math's). The tree carried findings when it began gating, so
+`unit_lints.py`'s `BASELINED_CHECKS` compares them with `tools/lint/baselines/clang_tidy_naming_device.json` and
+`clang_tidy_naming_host.json` (`unit_lint_test`'s `baseline`): a finding the baseline lacks fails, and so does an entry no longer found
+(delete it with the fix, never add one); `ratchet.py --grown` holds both files to HEAD's. A finding is known by its path, message and
+a digest of its source line. Its fixture is the device fixture unit (`//tools/lint:clang_tidy_device_fixtures`).
 
 <a id="drift-guards"></a>
 ## The drift guards, and the inventory they exist to size

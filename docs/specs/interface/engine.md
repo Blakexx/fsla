@@ -17,7 +17,7 @@ nothing. What crosses the extension boundary lives in `fsla/ops/`; what a call's
 `facts/` the bodies of the facts; `rules/` one fold a decision). A domain reaches the core through its own module, never a
 sibling. Each kernel family has ONE `validate_context`, run first in its call, so no refusal can come after operands are
 consumed; every refusal names the clause with no arm. Stateless and stateful prefill are one function, the state a null
-operand. The decode step is capturable in a CUDA graph; the one cache a call keeps is its per-sequence scratch, a
+operand. The decode step is capturable in a CUDA graph; <a id="scratch"></a>the one cache a call keeps is its per-sequence scratch, a
 `WeakKeyDictionary` keyed on the state, rebuildable transients only, built from the descriptor and the call's extents and
 never from the sequence.
 

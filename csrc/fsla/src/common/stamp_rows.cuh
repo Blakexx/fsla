@@ -91,8 +91,8 @@ constexpr int64_t entries_for(int64_t blocks, int64_t warps, uint32_t cap) {
 //: `entries` (the bound buffer's host copy), a lane a warp `cta<b>/warp<w>` that stamped (a warp that left at its entry
 //: stamps nothing, and a CTA none of whose warps stamped is refused), and its plain twin's time beside its own, in one unit.
 //: `declare(rec, kernel)` names the kernel's regions, barriers and operations on the record (warpline's `rec.name`, `barrier`,
-//: `operation`); a kernel that stamps its launch edges alone declares nothing. `role(kernel, warp)` is the role a warp's lane
-//: carries in the record (the roles a kernel's work function names its phases by; `"warp"` for a kernel with one role).
+//: `operation`); a kernel that stamps its launch edges alone declares nothing. `role(kernel, cta, warp)` is a warp's lane's role
+//: (its work function's, by warp or by CTA; `"warp"` for one role: docs/specs/measurement/stamps.md).
 template <class Declare, class Role>
 inline bool write_record(const warpline::Entry* entries, int64_t launch, const std::string& name,
                          double plain, double recorded, Declare declare, Role role) {
@@ -112,8 +112,8 @@ inline bool write_record(const warpline::Entry* entries, int64_t launch, const s
       const warpline::Entry* const row = entries + l.first + (cta * l.warps + warp) * stride(l.cap);
       if (row[0].word == 0) continue;  // a warp that closed no row stamped nothing
       stamped = true;
-      rec.add_row("cta" + std::to_string(cta), "warp" + std::to_string(warp), role(l.kernel, warp),
-                  row, l.cap);
+      rec.add_row("cta" + std::to_string(cta), "warp" + std::to_string(warp),
+                  role(l.kernel, cta, warp), row, l.cap);
     }
     if (!stamped)
       throw std::runtime_error(l.kernel + "'s CTA " + std::to_string(cta)

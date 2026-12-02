@@ -1,8 +1,8 @@
 # Building a kernel with warpline
 
-A kernel's component is built in the kernel, in the form it will live in, and the kernel reports what it measures itself.
+<a id="in-the-kernel"></a>A kernel's component is built in the kernel, in the form it will live in, and the kernel reports what it measures itself.
 The loop is the same for every kernel: STAMP it, CHECK it statically, PRICE it from its SASS, and read its STAMPED DEVICE
-RUN against its floor, then hill-climb until the run reaches the floor. warpline (the module `MODULE.bazel` pins) owns
+RUN against its floor, then hill-climb until the run reaches the floor. <a id="warpline-owns"></a>warpline (the module `MODULE.bazel` pins) owns
 the stamps, the static checkers, the run layer and the floor; this tree owns the kernel, its declarations, its budget and
 the wiring. The rules are [`rules/kernels/process.md`](../rules/kernels/process.md) and
 [`rules/kernels/measurement.md`](../rules/kernels/measurement.md).

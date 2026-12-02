@@ -12,7 +12,7 @@ kernel's launch edges and its components' regions through `FSLA_STAMPED`, which 
 build has none, and its clock gate refuses any clock read but the clock instrument's. The switch is the build's, never a
 run-time flag: a stamp switched off by a run-time branch costs more than the stamp. The stamped variant is for measurement
 alone -- a perf-cell row's stamped run, timed beside the shipped build in the same session; wheels and timing entries
-refuse it. Each variant is gated against its own declarations.
+refuse it. <a id="own-declarations"></a>Each variant is gated against its own declarations.
 
 ## The API
 
@@ -36,6 +36,9 @@ has no per-library, per-launch binding of a buffer's rows to the launches of sev
   `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
   `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A kernel's regions are named for the record by the `declare` hook of
   `stamp_rows::write_record` (warpline's `rec.name`, `barrier`, `operation`): a kernel that stamps its edges alone declares none.
+  Its `role` hook names a warp's role from its CTA and its warp, the record's `roles/<role>` its phases are under, so a kernel
+  of several roles meets its work function's `role/phase` keys (the producer's by warp, the planning launch's `search` and
+  `writers` by CTA: each kernel's sites, names and roles in its `<kernel>_stamps.cuh`); a kernel of one role is `warp`.
 
 ## Why
 

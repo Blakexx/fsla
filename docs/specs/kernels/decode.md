@@ -8,17 +8,29 @@ applies-to:
 ---
 ## What
 
-At `T = 1` every tiling decision is degenerate. An arm is `(d_v, D, G)` (`csrc/fsla/src/decode/arms.bzl`); the widths, the
+At `T = 1` every tiling decision is degenerate. <a id="arm"></a>An arm is `(d_v, D, G)` (`csrc/fsla/src/decode/arms.bzl`); the widths, the
 state's level order and the operand storage types are run-time addressing. Its operands are read from the bundle's own
-views by the step itself; it takes no mask and no density: the step ballots its digits. One wave of resident CTAs VISITS
-write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, enumerates the touched set
+views by the step itself; <a id="no-masks"></a>it takes no mask and no density: the step ballots its digits. One wave of resident CTAs VISITS
+write heads from a work queue: a visit stages its write head's and its `G` read heads' digits, <a id="touched-set"></a>enumerates the touched set
 (the union of the write and the read supports) over the state's level order as an exact mixed radix, and walks the touched
 pages update-then-read -- the deposit lands before the readout reads the row, which is the semantics -- and a head's
 finish writes its `G` query heads' `y` from global atomics into the head's sums. A read-only leaf pulls the hi plane alone.
-The step updates the state's plane in place. Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
+The step updates the state's plane in place. <a id="launch-shape"></a>Its launch shape is one CTA a multiprocessor with sixteen warps of up to 128
 registers a lane.
+
+### <a id="its-cells"></a>Its cells
+
+The step is measured and priced on DECODE CELLS, a cell kind of their own in fsla-devtools' registry (`decode.json`):
+one step's input -- the token's routing at a stated density on each level-side (`dense`, or `k<n>` live digits), its
+depth, its write heads and the `G` read heads a write head, its value width -- and the state it steps from (`fresh`, the
+empty state, or `carried`, a drawn one). Its work function prices a decode cell (`measure/floors/decode_step_work.py`), its
+timing entries run on every decode cell (`measure/subjects.py`'s `decode_step`, the cell's operands and state built by
+`measure/cells/decode.py`), and its perf-cell row and floor gate are on `decode-alt-k4-256x256-carried-h4`
+(`measure/floors/BUILD.bazel`). A layer cell's decoded token is the layer's (`layer_decode`), not the step's.
 
 ## Why
 
 Blake (2026-11-24): "decode doesn't need it, once again it has its own design"; (2026-11-27) decode takes no mask, its step
 ballots the digits it loads.
+Blake (2026-12-02): decode gets brand-new cells, a decode cell kind in the shared registry (`G`, depth, `d_v`, the routing
+and density, the state it steps from), so its work function prices it and the bench can time it.

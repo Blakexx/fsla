@@ -410,9 +410,25 @@ tree_test(
 )
 
 tree_test(
+    name = "ratchet_line_length",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "line_length"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
     name = "ratchet_r9_enforcement",
     size = "small",
     cmd = ["python3", "tools/lint/ratchet.py", "r9_enforcement"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_stray_files",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "stray_files"],
     data = [":tree"],
     git = True,
 )
@@ -429,6 +445,54 @@ tree_test(
     name = "ratchet_work_codes",
     size = "small",
     cmd = ["python3", "tools/lint/ratchet.py", "work_codes"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_inline_ptx",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "inline_ptx"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_index_at_entry",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "index_at_entry"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_launch_bounds",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "launch_bounds"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_strong_types",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "strong_types"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_named_tiles",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "named_tiles"],
+    data = [":tree"],
+    git = True,
+)
+
+tree_test(
+    name = "ratchet_warp_primitives",
+    size = "small",
+    cmd = ["python3", "tools/lint/ratchet.py", "warp_primitives"],
     data = [":tree"],
     git = True,
 )
@@ -496,7 +560,15 @@ test_suite(
         ":ratchet_coverage",
         ":ratchet_drift_guards",
         ":ratchet_facts_in_template",
+        ":ratchet_inline_ptx",
+        ":ratchet_index_at_entry",
+        ":ratchet_launch_bounds",
+        ":ratchet_line_length",
+        ":ratchet_strong_types",
+        ":ratchet_named_tiles",
+        ":ratchet_warp_primitives",
         ":ratchet_r9_enforcement",
+        ":ratchet_stray_files",
         ":ratchet_vulture",
         ":ratchet_work_codes",
         "//csrc/fsla:lints",

@@ -2,7 +2,7 @@
 shared device table and the kernel's schema, its contract and the contract as the matchers' tools read it."""
 
 load("@rules_cc//cc:defs.bzl", "cc_library")
-load("//bazel:arms.bzl", "ARM_FAMILIES")
+load("//bazel:arms.bzl", "CONTRACT_FAMILIES")
 load("//bazel:defs.bzl", "tree_part")
 load("//bazel:floor.bzl", "CARD", "CLOCK_GHZ")
 load(":contract.bzl", "contract_output")
@@ -58,7 +58,7 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     includes = ["."],
 ) for kernel in KERNELS]
 
-#: THE CONTRACT of a kernel whose arms the build generates (`ARM_FAMILIES`), read by its arm generator: every context the build's contract holds, a line each
+#: THE CONTRACT of a kernel whose arms the contract reaches (`CONTRACT_FAMILIES`), read by its arm generator: every context the build's contract holds, a line each
 #: (`registry.contexts_text`); `--//:contract` names a narrowed one
 [contract_output(
     name = "%s_contexts" % kernel,
@@ -66,7 +66,7 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     kernel = kernel,
     registry = ":registry",
     what = "contexts",
-) for kernel in ARM_FAMILIES]
+) for kernel in CONTRACT_FAMILIES]
 
 [contract_output(
     name = "%s_contract_header" % kernel,

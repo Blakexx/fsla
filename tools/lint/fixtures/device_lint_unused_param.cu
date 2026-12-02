@@ -14,3 +14,15 @@ __device__ int dead(int x) {
   twice = x * 2;
   return x;
 }
+
+// must fire (readability-identifier-naming): a type and a global constant not in the house form
+struct bad_type_name {
+  int field;
+};
+constexpr int bad_constant_name = 1;
+
+// Must NOT fire: PascalCase types, kConstants, snake_case functions
+struct GoodTypeName {
+  int field;
+};
+constexpr int kGoodConstant = 1;

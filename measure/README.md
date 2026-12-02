@@ -5,18 +5,23 @@ is `docs/guides/testing.md`. This file is the map.
 
 **THE CELLS ARE FSLA-DEVTOOLS' (`fsla_devtools.cells`), and there is one registry for every package.** A cell is an
 input -- a carry cell's routing amplitudes, gain, values and the state it enters with; a layer cell's hidden states and
-values, and the routing and logit gain its layer is built with -- with its draw and the regime it proves, every kind in
-one form (`fsla_devtools.cells.form.Cell`) and named by its own fields (`carry-alt-k4-256x256-T1024`,
-`layer-alt-entmax1.5-64x64-T2048`), so a name means one input everywhere it appears, in fsla and in the libraries fsla
-is compared against. A cell's routing is stated in `fsla.Routing`'s terms: the topology, a write entry a level, a read
-tuple a read head. A cell names nothing fsla runs it with. `measure/cells/` is fsla's reading:
+values, and the routing and logit gain its layer is built with; a decode cell's one step, its routing at a stated
+density, its values and the state it steps from -- with its draw and the regime it proves, every kind in one form
+(`fsla_devtools.cells.form.Cell`) and named by its own fields (`carry-alt-k4-256x256-T1024`,
+`layer-alt-entmax1.5-64x64-T2048`, `decode-alt-k4-256x256-carried-h4`), so a name means one input everywhere it
+appears, in fsla and in the libraries fsla is compared against. A cell's routing is stated in `fsla.Routing`'s terms:
+the topology, a write entry a level, a read tuple a read head. A cell names nothing fsla runs it with. `measure/cells/`
+is fsla's reading:
 
 * `cells/__init__.py` — a central cell's record by name (`by_name`), the carry cells by tier (`carry_cells`) and a carry
   cell's draw (`realize`). What the carry kernel is given for a cell is built where it is timed (`subjects.bundle_of`).
 * `cells/layer.py` — the FSLA layer a layer cell builds (`routing`: the cell's entries as an `fsla.Routing`; the cell's
   write heads, group, value width and gain), from which the amplitudes are PRODUCED. It is the only way to price the
-  producer's own solve or a decode step through the layer. A layer arm's fixture builds each part (the layer, the
-  inputs, the produced routes) when the arm first reads it.
+  producer's own solve or the layer's decoded token. A layer arm's fixture builds each part (the layer, the inputs, the
+  produced routes) when the arm first reads it.
+* `cells/decode.py` — what the decode step is handed on a decode cell (`step`): its draw as the step's bundle over the
+  cell's routing (`topology`: a `dense` entry the dense activation, a `k<n>` entry an opaque one, so the state's level
+  order is the cell's density's), its values, and a dense state, empty or holding a carried cell's entry (`seed`).
 
 **`BUILD.bazel`, `entries.bzl` — THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS'
 STORES.** `entries.bzl` declares one `timing_entry` an arm and a cell (`<arm>_<cell>`): every subject of `subjects.py`

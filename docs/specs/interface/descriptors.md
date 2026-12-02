@@ -21,7 +21,7 @@ run time ([shipping](../build/shipping.md)).
 A descriptor field that states a choice names an ACTION (a side of a level walked by its lists), never a property of the
 data (dense, sparse, an activation, a count of live digits). Everything derived from the facts -- the window, the grid,
 the segment, the workspace's layout -- is computed by the family's ONE launch function in `common/plan/` right before the
-launch and stored nowhere; only `common/plan/` reads hardware facts. What a kernel decides during the call from the call's
+launch and stored nowhere; only `common/plan/` reads hardware facts. <a id="plan-never-changes-result"></a>What a kernel decides during the call from the call's
 own data (the prefill's carve and tiles, from its densities) never changes the result: forcing any of it on the same data
 matches the oracle.
 

@@ -47,6 +47,16 @@ static_assert(sizeof(CarryPlan) <= kPlanRecordBytes && sizeof(CarryPlan) % 16 ==
               "the record is whole 16-byte words within its line");
 //: THE FLAG WORDS, the line after the record, zero between calls -- see docs/specs/kernels/planning-launch.md
 inline constexpr int kPlanReadyAt = kPlanRecordBytes, kPlanDoneAt = kPlanRecordBytes + 4;
+
+//: THE WRITERS a call takes by default on a card of `sms` multiprocessors, from its items: the fewest items a writer the card allows beside the search's CTA
+//: (`ceil(items / (sms - 1))`), and the fewest writers that hold it (`ceil(items / that)`), so the SMs no writer needs are the carry's to enter on --
+//: see docs/specs/kernels/planning-launch.md
+FSLA_CARRY_FN constexpr std::int64_t carry_plan_writers(int sms, std::int64_t items) {
+  if (items <= 0 || sms < 2) return 0;
+  const std::int64_t most = (items + sms - 2) / (sms - 1);
+  return (items + most - 1) / most;
+}
+
 //: FIXED by the range words' readers: a region starts on a 128-byte line
 inline constexpr int kPlanLine = 128;
 inline constexpr int kPlanHeadBytes = 2 * kPlanLine;
@@ -92,13 +102,36 @@ FSLA_CARRY_FN constexpr std::int64_t carry_range_word(std::int64_t words, int ra
   return (head * ranges + range) * words + word;
 }
 
-//: THE CELL THE SEARCH READS, from the call's shape, the host's arm and the density's `1 + read_heads` rows (`masked` a row's masked levels, a bit
-//: each): the G read heads are G x window readers head-major, so a level's read share is their densities' mean -- see
+//: A CALL'S DENSITIES, each side's a level, from the density's `1 + read_heads` rows (`masked` a row's masked levels, a bit each): the G read heads are
+//: G x window readers head-major, so a level's read share is their densities' mean; a level past `levels` whole -- see docs/specs/kernels/planning-launch.md
+struct CarryDensities {
+  double read[kCarryMaxLevels];
+  double write[kCarryMaxLevels];
+};
+
+FSLA_CARRY_FN inline CarryDensities carry_plan_densities(int levels, const int* masked,
+                                                         const std::uint8_t* density,
+                                                         int read_heads) {
+  CarryDensities d{};
+  FSLA_CARRY_UNROLL
+  for (int l = 0; l < kCarryMaxLevels; ++l) {
+    const bool in = l < levels;
+    double read = 0.0;
+    FSLA_CARRY_UNROLL
+    for (int g = 0; g < kPlanMaxReadHeads; ++g) {
+      read += in && g < read_heads ? carry_density(masked[g], l, density[g * levels + l]) : 0.0;
+    }
+    d.read[l] = in ? read * carry_rcp(read_heads) : 1.0;
+    d.write[l] = in ? carry_density(masked[read_heads], l, density[read_heads * levels + l]) : 1.0;
+  }
+  return d;
+}
+
+//: THE CELL THE SEARCH READS, from the call's shape, the host's arm and its densities (`carry_plan_densities`): a level past `levels` whole -- see
 //: docs/specs/kernels/planning-launch.md
 FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits, int inner,
-                                               const int* masked, const std::uint8_t* density,
-                                               int read_heads, std::int64_t tokens, int dv,
-                                               int budget) {
+                                               const CarryDensities& d, int read_heads,
+                                               std::int64_t tokens, int dv, int budget) {
   CarryCell c{};
   c.levels = levels;
   c.inner = inner;
@@ -106,14 +139,8 @@ FSLA_CARRY_FN inline CarryCell carry_plan_cell(int levels, const int* width_bits
   for (int l = 0; l < kCarryMaxLevels; ++l) {
     const bool in = l < levels;
     c.width[l] = in ? 1 << width_bits[l] : 1;
-    double read = 0.0;
-    FSLA_CARRY_UNROLL
-    for (int g = 0; g < kPlanMaxReadHeads; ++g) {
-      read += in && g < read_heads ? carry_density(masked[g], l, density[g * levels + l]) : 0.0;
-    }
-    c.read_p[l] = in ? read * carry_rcp(read_heads) : 1.0;
-    c.write_p[l] =
-        in ? carry_density(masked[read_heads], l, density[read_heads * levels + l]) : 1.0;
+    c.read_p[l] = in ? d.read[l] : 1.0;
+    c.write_p[l] = in ? d.write[l] : 1.0;
   }
   c.heads = read_heads;
   c.tokens = tokens;

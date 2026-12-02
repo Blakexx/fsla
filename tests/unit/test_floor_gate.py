@@ -103,12 +103,13 @@ def named(calls: list[dict], name: str) -> dict:
 
 #: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell, the perf-cell row its runs are stored by and
 #: the kernel its launches are read of; their runs are owed, so each is manual
-GATES = {"produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
+GATES = {"decode_step": ("decode-alt-k4-256x256-carried-h4", "decode_step", "decode_step_kernel"),
+         "produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce", "produce_kernel"),
          "carry": ("carry-alt-k4-256x256-T65536", "carry", "carry_cta_kernel"),
          "carry_plan": ("carry-alt-k4-256x256-T65536", "carry_plan", "carry_plan_kernel")}
 #: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (None: the arm's own;
 #: `standard`: warpline's standard counters, a kernel no work function prices yet)
-ROWS = {"decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
+ROWS = {"decode_step": ("decode_step", "decode-alt-k4-256x256-carried-h4", None),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "carry"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "carry_plan"),
         "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
@@ -138,7 +139,7 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
     and writes the same sectors at every grain; a cell that states no grain runs at the device's 64 bytes; a routing of no
     fixed live digits, the walk at G 8 and a grain the device does not fetch at are refused."""
     _checkers, _declare, floor, _manifest = warpline
-    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    g4 = _cell("decode-alt-k4-256x256-q4-carried-h4")
     work = floor.load_work(decode_step_work.work(g4))
     assert [p.key for p in work.phases] == ["visit/phase.prologue", "visit/phase.walk", "visit/phase.finish"]
     walks = {grain: decode_step_work.walk({**g4, "l2_fetch_grain": grain}) for grain in decode_step_work.GRAINS}
@@ -153,12 +154,24 @@ def test_the_decode_steps_work_is_its_visits_phases_at_the_cells_grain(warpline)
         decode_step_work.work({**g4, "l2_fetch_grain": 256})
 
 
+def test_every_decode_cell_is_priced_and_the_state_it_steps_from_moves_no_byte(warpline):
+    """The work function prices every decode cell of the registry; a carried state's step moves the bytes a fresh one's
+    does."""
+    _checkers, _declare, floor, _manifest = warpline
+    decodes = [name for name, cell in facts().items() if cell["kind"] == "decode"]
+    assert decodes
+    for name in decodes:
+        floor.load_work(decode_step_work.work(_cell(name)))
+    carried = _cell("decode-alt-k4-256x256-carried-h4")
+    assert decode_step_work.work(carried) == decode_step_work.work({**carried, "state": "fresh"})
+
+
 def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
     """With no digit dropped, one dense level read and written by every party touches every page whole: at the 32-byte
     grain it reads and writes the sectors its pages cover, at either value width."""
     monkeypatch.setattr(decode_step_work, "DROP", 0.0)
     for dv in (32, 64):
-        cell = _cell("carry-alt-k4-256x256-T1024", dv=dv, l2_fetch_grain=32,
+        cell = _cell("decode-dense-16x16", dv=dv, l2_fetch_grain=32,
                      routing={"topology": [256], "write": ["dense"], "read": [["dense"]]})
         page = decode_step_work.Page(dv)
         covered = sum(len(decode_step_work.blocks({0: [(0, page.bytes)]}, base, 32)) for base in page.bases())
@@ -169,7 +182,7 @@ def test_a_dense_level_moves_its_whole_pages_once(monkeypatch):
 
 def test_independent_read_heads_read_more_pages_than_a_cohorts():
     """Four read heads drawing their digits on their own read the union of four supports; a cohort's share one."""
-    g4 = _cell("carry-alt-k4-256x256-T1024-q4")
+    g4 = _cell("decode-alt-k4-256x256-q4-carried-h4")
     assert decode_step_work.walk(g4)[0] > 1.5 * decode_step_work.walk({**g4, "draw": "cohort"})[0]
 
 
@@ -286,20 +299,41 @@ def test_a_carry_share_warpline_has_no_step_row_for_is_refused_by_the_floor(warp
 
 def test_the_planning_launchs_work_is_its_writers_items_after_the_search(warpline, hardware):
     """The writers read each masked level-side's mask rows (the read side's level 1, the write side's level 0: 2,048 token
-    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search runs
-    first."""
+    words of 256 digits), stage them, and write a range word a range of the plan's tile and a token word; the search's phases
+    are the stamped ones, the writers' staging beside its first and their writing after its flag."""
     _checkers, _declare, floor, _manifest = warpline
     cell = _cell(CARRY_CELL)
     found = carry_work.carve(carry_work.call_of(cell))
     work = carry_plan_work.work(cell)
-    search, writers = (p["work"] for p in work["phases"])
+    phases = {f"{p['role']}/{p['phase']}": p["work"] for p in work["phases"]}
+    assert list(phases) == [f"search/phase.{n}" for n in ("cell", "keys", "chunks", "entries", "boxes", "least")] + [
+        f"writers/phase.{n}" for n in ("stage", "write", "wait")]
+    stage, write = phases["writers/phase.stage"], phases["writers/phase.write"]
     rows = 2 * 2048 * 256 * 4
     ranges = 256 // found["read_tile"][1] + 256 // found["fold_tile"][0]
-    assert writers["hbm"] == {"read": rows, "write": ranges * 2048 * 4}
-    assert writers["shared"] == {"write": rows, "read": rows}
-    assert search["shared"]["write"] == found["search"]["entries"] * 7 * 8
-    assert work["overlap"] == [] and set(work["serial"]) == {"search/phase.search", "writers/phase.write"}
+    assert stage["hbm"]["read"] + write["hbm"]["read"] == rows and write["hbm"]["write"] == ranges * 2048 * 4
+    assert stage["shared"]["write"] + write["shared"]["write"] == rows and write["shared"]["read"] == rows
+    assert phases["search/phase.entries"]["shared"]["write"] == found["search"]["entries"] * 7 * 8
+    assert work["overlap"] == [["search/phase.cell", "writers/phase.stage"]]
+    assert set(work["serial"]) == {"writers/phase.write", "writers/phase.wait"}
     assert floor.floor(floor.load_work(work), hardware.rates_of("h100-80gb-hbm3"), cell, CLOCK_GHZ).ns > 0
+
+
+def test_the_planning_launchs_issue_is_its_budgets_lines_times_their_trips():
+    """Each phase's instructions are its components' budget lines (tools/budgets/carry_plan.json, the arm of the cell's levels)
+    times their trips: a writer's item 16 warps, its runs of four digits where a range is four digits of a 16-digit share."""
+    cell = _cell(CARRY_CELL)
+    found = carry_work.carve(carry_work.call_of(cell))
+    lines = json.loads(carry_plan_work.BUDGET.read_text())["arms"]["2"]
+    trips = carry_plan_work.search_trips(found["search"])
+    assert trips["keys"] == -(-2 * found["search"]["codes"] // 32) and trips["grow"] == found["search"]["grows"]
+    assert carry_plan_work.or_trips(256, 4) == {"or_item": 16 * 4, "or_run": 16 * 4}
+    assert carry_plan_work.or_trips(256, 2) == {"or_narrow": 16 * 4}
+    assert carry_plan_work.or_trips(256, 64) == {"or_item": 16, "or_run": 16 * 4, "combine": 4}
+    work = carry_plan_work.work(cell)
+    boxes = next(p["work"]["issue"] for p in work["phases"] if p["phase"] == "phase.boxes")
+    assert trips["grow_slot"] == trips["grow"] * -(-found["search"]["most_nodes"] // 32)
+    assert sum(boxes.values()) == sum(sum(lines[n].values()) * trips[n] for n in ("box", "grow", "grow_slot"))
 
 
 def _manifest(kernel: str) -> dict:
