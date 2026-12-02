@@ -17,23 +17,54 @@
 #include "common/stamp_rows.cuh"
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
+#include "produce/produce_stamps.cuh"
 
 namespace fsla {
 namespace produce {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
-//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4;
+//: FIXED by the stamps and the job count, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two
+//: marks (two entries each), and a stamp a phase a math warp's job (its window, its solve, its epilogue: the plan holds at most
+//: `kMaxJobs` jobs; the loader's one stamp is under it); the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4 + 3 * kMaxJobs;
 
-//: ONE CTA A CALL'S ITEM: the library's CTA at one CTA an SM, its launch's edges stamped behind the compile switch
+static_assert(kGroupThreads / 32 == sites::kGroupWarps
+                  && kMathThreads / kGroupThreads == sites::kMathGroups,
+              "the record's roles are the kernel's warpgroups");
+
+#if FSLA_STAMPED
+//: THE STAMPED VARIANT'S TRACER: a stamp at each phase's begin (the load, a job's window, solve and epilogue), by the warp's cursor
+template <class Cursor>
+struct StampTrace {
+  Cursor& cursor;
+
+  __device__ __forceinline__ void phase(int site) {
+    const std::uint32_t named = site == kSiteLoad       ? sites::kLoad
+                                : site == kSiteWindow   ? sites::kWindow
+                                : site == kSiteSolve    ? sites::kSolve
+                                : site == kSiteEpilogue ? sites::kEpilogue
+                                                        : 0u;
+    if (named != 0u) cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+  }
+
+  __device__ __forceinline__ void wait_begin(int) {}
+
+  __device__ __forceinline__ void wait_end(int) {}
+
+  __device__ __forceinline__ void arrive(int) {}
+};
+#endif
+
+//: ONE CTA A CALL'S ITEM: the library's CTA at one CTA an SM, its launch's edges and its phases stamped behind the compile switch
 template <class Bt, bool LO>
 __global__ __launch_bounds__(kThreads, 1) void produce_kernel(const __grid_constant__ Plan p) {
 #if FSLA_STAMPED
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
-#endif
+  StampTrace<decltype(stamps)> tr{stamps};
+#else
   NoTrace tr;
+#endif
   produce_cta<Bt, 1, LO>(p, static_cast<int>(blockIdx.x), static_cast<int>(threadIdx.x), tr);
 #if FSLA_STAMPED
   stamps.mark(warpline::id(warpline::kLaunchEnd, 0));

@@ -65,7 +65,12 @@ def test_the_perf_cells_work_by_hand():
     assert phases["math 1/phase.window"] == window
     #: rows 4 level-sides x 256 bytes, scales 4 x 4, two masked rows' words 2 x 256 / 8, the values 4 x 64 x 2, a token
     assert phases["math 0/phase.epilogue"]["hbm"]["write"] * 2 == 65536 * (4 * (4 * 256 + 4 * 4 + 2 * 256 // 8) + 4 * 64 * 2)
-    assert phases["math 0/phase.solve"] == {}
+    #: the solve's issue from the stated pass count: the cap (16), held to solve.cuh; each level job's price at the 256-wide class a
+    #: warp (entmax 1.5: 575 + 384 fixed and 792 a pass, softmax 531), 2 entmax and 2 softmax jobs, 4 warps a warpgroup, every CTA
+    assert _constant("produce/solve.cuh", "kCap") == produce_work.SOLVE_PASSES
+    entmax, softmax = 575 + 384 + 16 * 792, 531
+    assert phases["math 0/phase.solve"] == {"issue": {"other": CTAS * 4 * (2 * entmax + 2 * softmax)}}
+    assert phases["math 1/phase.solve"] == phases["math 0/phase.solve"]
     assert set(work["serial"]) == {"math 0/phase.solve", "math 1/phase.solve", "math 0/phase.epilogue", "math 1/phase.epilogue"}
 
 
@@ -84,6 +89,17 @@ def test_a_tied_and_a_grouped_routing_take_their_jobs_and_planes():
         ("value", 0, 0, 64)]
     window = {f"{p['role']}/{p['phase']}": p["work"] for p in produce_work.work(grouped)["phases"]}["math 0/phase.window"]
     assert {t["shape"] for t in window["tensor"]} == {"m64n16k16", "m64n64k16"}
+
+
+def test_the_solves_issue_follows_the_stated_passes_and_each_jobs_class():
+    """A job's price scales by its class over the 256-wide one, a softmax job has no passes, a tied read entry no job."""
+    grouped = _cell(PERF_CELL, group=2, routing={"topology": [16, 64], "write": ["entmax2", "softmax"],
+                                                  "read": [["softmax", "tied"], ["entmax1.5", "entmax2"]]})
+    plan = produce_work.layout(grouped)
+    #: jobs: write entmax at class 16, write softmax at 64, read softmax at 16, read entmax at 16, read entmax at 64
+    entmax = produce_work.ENTMAX_FIXED + produce_work.SOLVE_PASSES * produce_work.ENTMAX_PASS
+    scaled = (entmax * 16 + produce_work.SOFTMAX_FIXED * 64 + produce_work.SOFTMAX_FIXED * 16 + entmax * 16 + entmax * 64) / 256
+    assert produce_work.solve_issue(plan) == round(scaled * 4 * plan["B"] * -(-plan["tokens"] // 128) * plan["H_w"])
 
 
 def test_a_cell_the_kernel_does_not_produce_is_refused_by_name():
