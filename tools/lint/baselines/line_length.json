@@ -4282,12 +4282,6 @@
   {
    "path": "tools/perf_run.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "3c76e65c42b187f9",
-   "count": 1
-  },
-  {
-   "path": "tools/perf_run.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "3f7a6ec898f341fb",
    "count": 1
   },
@@ -4372,12 +4366,6 @@
   {
    "path": "tools/perf_run.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "8f05ac72f61ab042",
-   "count": 1
-  },
-  {
-   "path": "tools/perf_run.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "95835be84f4cfad6",
    "count": 1
   },
@@ -4439,18 +4427,6 @@
    "path": "tools/perf_run.py",
    "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
    "line_sha256": "ce462c53d59507ae",
-   "count": 1
-  },
-  {
-   "path": "tools/perf_run.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "cf0d3bda9b3ccf2c",
-   "count": 1
-  },
-  {
-   "path": "tools/perf_run.py",
-   "message": "a Python line is longer than 127 columns (docs/rules/style/python.md)",
-   "line_sha256": "d18b6405bd2a7598",
    "count": 1
   },
   {
