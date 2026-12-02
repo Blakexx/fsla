@@ -67,9 +67,9 @@ _ENTRY = re.compile(r"^(dense|k([1-9][0-9]*))$")
 @dataclass(frozen=True)
 class Page:
     """The state page at the stored width ``dv`` (state_page.cuh `Geometry`, the one accessor;
-    tests/unit/test_state_page_layout.py holds this mirror to it): THE MIRRORED RECORD, a leaf's hi line (``2 dv`` bytes) and an 8-byte tail (its mass, then
-    its exponents), an even leaf ``[hi][tail]`` and an odd one ``[tail][hi]``, 16 records, then the lo plane (``dv`` a
-    leaf)."""
+    tests/unit/test_state_page_layout.py holds this mirror to it): THE MIRRORED RECORD, a leaf's hi line (``2 dv`` bytes)
+    and an 8-byte tail (its mass, then its exponents), an even leaf ``[hi][tail]`` and an odd one ``[tail][hi]``, 16
+    records, then the lo plane (``dv`` a leaf)."""
 
     dv: int
 
