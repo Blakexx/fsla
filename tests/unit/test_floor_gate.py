@@ -98,12 +98,15 @@ def named(calls: list[dict], name: str) -> dict:
     return call
 
 
-#: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (`standard`: warpline's
-#: standard counters, a kernel no work function prices yet)
+#: THE LIBRARY'S KERNELS' GATES (measure/floors/BUILD.bazel): each kernel's perf cell and the perf-cell row its runs are stored by;
+#: their runs are owed, so each is manual
+GATES = {"produce": ("layer-alt-entmax1.5-256x256-T65536-h4", "produce")}
+#: THE PERF-CELL ROWS: each row's arm and cell, and the work function whose floor names its metrics (None: the arm's own;
+#: `standard`: warpline's standard counters, a kernel no work function prices yet)
 ROWS = {"decode_step": ("decode_step", "layer-alt-entmax1.5-256x256-T65536-h4-dec1", "standard"),
         "carry": ("carry", "carry-alt-k4-256x256-T65536", "standard"),
         "carry_plan": ("carry_plan", "carry-alt-k4-256x256-T65536", "standard"),
-        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", "standard")}
+        "produce": ("produce", "layer-alt-entmax1.5-256x256-T65536-h4", None)}
 
 
 def test_the_gate_is_the_cell_the_bound_and_the_test_of_one_kernel_on_one_cell():
@@ -188,6 +191,22 @@ def test_a_run_over_the_line_under_the_floor_or_over_its_counters_is_refused(war
     assert any("UNDER-DECLARED" in line for line in refusals(inside, counted))
     inside["places"][0]["figures"]["launch"]["grid_ns"] = 6000000
     assert any("at least" in line for line in refusals(inside, profiled))
+
+
+def test_each_library_kernels_gate_is_its_work_function_on_its_perf_cell_its_runs_owed_and_manual():
+    namespace, bounds, tests, cells = evaluate()
+    for name, (cell, row) in GATES.items():
+        bound, test = named(bounds, name + "_bound"), named(tests, name + "_floor")
+        assert bound["work_function"] == f"{name}_work:work" and bound["rates"] == "@warpline//:warpline/facts/cards/h100-80gb-hbm3.json"
+        assert json.loads(named(cells, name + "_cell")["content"][0]) == json.loads(json.dumps(facts()[cell]))
+        assert test["manifests"] == [f"{name}.stamped.run.manifest.json", f"{name}.profiled.run.manifest.json"]
+        assert test["tags"] == ["manual"]
+        assert not (WIRING / test["manifests"][0]).exists()
+        #: a row's gate reads its kernel's launch of the row's newest stored sample, on the row's own cell
+        runs = named(namespace["RUNS"], name + "_runs")
+        assert (runs["record"], runs["kernel"], runs["ordinal"]) == (f"@fsla//measure/floors:{row}.perf_run", name + "_kernel", 0)
+        assert (runs["stamped"], runs["profiled"]) == tuple(test["manifests"]) and runs["tags"] == ["manual"]
+        assert named(namespace["ROWS"], row)["cell"] == cell
 
 
 def test_each_perf_cell_row_is_its_arm_on_its_cell_at_its_metrics():
