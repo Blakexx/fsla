@@ -1,11 +1,11 @@
-# THE GRAPH'S SETTINGS (docs/build-graph.md). Nothing here names a machine: the machine's own settings (the shared disk
-# and repository caches) come from the dev config, through the front door (bazel/bazel, docs/build-graph.md#front-door).
+# THE GRAPH'S SETTINGS (docs/guides/build-graph.md). Nothing here names a machine: the machine's own settings (the shared disk
+# and repository caches) come from the dev config, through the front door (bazel/bazel, docs/guides/build-graph.md#front-door).
 
 # the server exits after 15 idle minutes, above the disk cache collector's 5-minute idle delay
 startup --max_idle_secs=900
 
 # the output links (`.bazel/bin`, `.bazel/out`, `.bazel/testlogs`) all under one ignored directory, so the checkout's root holds
-# none of them: the editor's `.clangd` reads the compile database through `.bazel/bin` (docs/build-graph.md#use);
+# none of them: the editor's `.clangd` reads the compile database through `.bazel/bin` (docs/guides/build-graph.md#use);
 # `bazel run //:library` still copies the library in
 build --symlink_prefix=.bazel/
 
@@ -16,10 +16,10 @@ build --platforms=//bazel:linux_x86_64
 # rules_cc's auto-configured toolchain, which would find the machine's gcc, is off, so nothing can fall back to it
 common --repo_env=BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1
 # A py_binary starts on its own hermetic runtime, never the machine's `python3` (rules_python's default bootstrap runs
-# `python3` from PATH, whose standard library no action declares; docs/build-graph.md#hermetic)
+# `python3` from PATH, whose standard library no action declares; docs/guides/build-graph.md#hermetic)
 common --@rules_python//python/config_settings:bootstrap_impl=script
 # No implicit __init__.py: each package states its own, so no runfiles tree holds an empty one at the path where
-# another tree links the real file (docs/build-graph.md#hermetic)
+# another tree links the real file (docs/guides/build-graph.md#hermetic)
 common --incompatible_default_to_explicit_init_py
 
 # THE TOOLS' CACHES NEVER LAND IN A CHECKOUT: a target that runs a tool in the source tree (a `bazel run`, a test outside the

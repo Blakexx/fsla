@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE ARM FAMILIES AS THE BUILD'S GATES READ THEM: each family's table (the Python file `bazel/arms.bzl` generates from
 the kernel's declared list), a build's scope over it, and the checks of what a build carries against it -- the selection
-header the units compiled against, and the binary asked what it carries. Docs: docs/build-graph.md#arms.
+header the units compiled against, and the binary asked what it carries. Docs: docs/guides/build-graph.md#arms.
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ def by_family(values: list[str], knob: str) -> dict[str, str]:
 
 def is_iteration(contract: str, archs: list[str], built: list[str]) -> bool:
     """A build whose contract is a narrowed one (`--//:contract=<name>`) or whose architectures are not the built set is an ITERATION build:
-    never a wheel, and self-identifying (docs/build.md#iteration). The arms it carries are those its contract reaches."""
+    never a wheel, and self-identifying (docs/guides/building.md#iteration). The arms it carries are those its contract reaches."""
     return contract != "full" or {f"sm_{a}" for a in archs} != set(built)
 
 

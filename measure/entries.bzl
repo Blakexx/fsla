@@ -1,5 +1,5 @@
 """THIS TREE'S TIMING ENTRIES AND DIFF SIDES, generated from the central cells' fields (`@fsla_cells//:cells.bzl`'s
-`CELLS`, docs/measurement.md#entries): every subject of `measure/subjects.py` on every cell of its kind it takes, and
+`CELLS`, docs/guides/measurement.md#entries): every subject of `measure/subjects.py` on every cell of its kind it takes, and
 each diff surface of `tests/oracle/sides.py` on the cells it runs on -- selected by the cells' facts, never by a name's
 spelling, and each a label, so a name this tree does not have fails the analysis of whatever names it."""
 

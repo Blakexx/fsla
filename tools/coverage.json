@@ -1,5 +1,5 @@
 {
- "about": "Every kernel the source defines (tools/kernels.py) and how it meets each obligation: a pointer to the artifact that meets it (a test file, `file::test`, a budget, a sanitizer row of tools/sanitize_oracle.py), {\"exempt\": reason}, or {\"owed\": reason}. Checked by tools/lint/coverage.py, gated as a ratchet: a kernel absent from this file, or a pointer to nothing, fails the gate; owed entries are the backlog, printed with their reasons. Docs: docs/internals/tools/coverage.md",
+ "about": "Every kernel the source defines (tools/kernels.py) and how it meets each obligation: a pointer to the artifact that meets it (a test file, `file::test`, a budget, a sanitizer row of tools/sanitize_oracle.py), {\"exempt\": reason}, or {\"owed\": reason}. Checked by tools/lint/coverage.py, gated as a ratchet: a kernel absent from this file, or a pointer to nothing, fails the gate; owed entries are the backlog, printed with their reasons. Docs: docs/guides/tools/coverage.md",
  "obligations": {
   "oracle": "a test grading the kernel against a reference per slot (an fp64 oracle, or a bit-exact model of a discrete function)",
   "sanitizer": "a row of tools/sanitize_oracle.py's family table whose cell launches the kernel",

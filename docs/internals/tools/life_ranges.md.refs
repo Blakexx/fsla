@@ -1,8 +1,0 @@
-{"python": "3.11"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/measuring.md"}
-{"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/guides/pipelining.md"}
-{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tests/unit/test_life_ranges.py"}
-{"pinned_at": "8f2e3004abec", "reviewed": true, "sha256": "", "target": "tests/unit/test_region_ledger.py"}
-{"pinned_at": "fadae92149c5", "reviewed": true, "sha256": "", "target": "tools/checked.py"}
-{"pinned_at": "6382b3ab9253", "reviewed": true, "sha256": "", "target": "tools/life_ranges.py"}
-{"pinned_at": "6382b3ab9253", "reviewed": true, "sha256": "", "target": "tools/region_ledger.py"}

@@ -1,6 +1,6 @@
 """The kernel list (`tools/kernels.py`): the parser on the shapes the tree writes, and the tree's own list.
 
-See docs/internals/tools/kernels.md.
+See docs/guides/tools/kernels.md.
 """
 from __future__ import annotations
 

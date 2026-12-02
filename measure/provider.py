@@ -22,7 +22,7 @@ A built arm is a `fsla_devtools.timing.Timed`: its call times one launch between
 instrument, `cuda_events`) and returns milliseconds; its reset is the launch's (a carried state restored, a decode
 plane zeroed again), run untimed between two calls and never before the first, restoring only what a call changed.
 What an arm reports is the cell's facts beside the binary's: the family stamp, the device, torch, the assembler, and
-the SM clock read when the arm was built (docs/measurement.md).
+the SM clock read when the arm was built (docs/guides/measurement.md).
 """
 from __future__ import annotations
 

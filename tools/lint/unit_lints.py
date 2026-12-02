@@ -12,7 +12,7 @@ the build graph (`bazel/defs.bzl`'s `unit_lints` aspect), and the editor's compi
 
 A unit's compile is the graph's own (its argv, the action's inputs), so the lint reads exactly what the build compiled,
 for one architecture a configuration. Standard library only: the graph's base interpreter runs it.
-Docs: docs/internals/tools/lint.md#unit-lints.
+Docs: docs/guides/tools/lint.md#unit-lints.
 """
 from __future__ import annotations
 

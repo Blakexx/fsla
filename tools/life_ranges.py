@@ -5,7 +5,7 @@
 of a kernel, beside ptxas's allocation. A budget argument cites the peak live at the program
 point it concerns, never the allocation. The registers held at each instruction are warpline's
 (`flow.pressure` over the checker's model with `nvdisasm --print-life-ranges`'s marks); what is this
-tool's is the attribution of each instruction to its source region (docs/internals/tools/life_ranges.md).
+tool's is the attribution of each instruction to its source region (docs/guides/tools/life_ranges.md).
 
     bazel run //tools:life_ranges -- --cubin <cubin> --source <kernel file>
     bazel run //tools:life_ranges -- --so <extension .so> --member <member> --kernel <regex> \

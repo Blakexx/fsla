@@ -155,7 +155,7 @@ def state_quantum(state):
 
 
 def state_rounded(state):
-    """THE DECLARED STORE in fp64 (docs/testing.md#tolerance-discipline, rule 3): every leaf-channel rounded once to its
+    """THE DECLARED STORE in fp64 (docs/guides/testing.md#tolerance-discipline, rule 3): every leaf-channel rounded once to its
     group's s24 quantum (`state_quantum`) and held inside the mantissa's bound, the mass untouched. It is the identity
     on a stored state, so it rounds exactly the leaves a step wrote."""
     quantum = state_quantum(state)

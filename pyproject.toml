@@ -1,4 +1,4 @@
-# THE WHEELS' METADATA (`bazel run //:wheels`, tools/wheels.py, docs/build.md#wheels): no build backend reads this
+# THE WHEELS' METADATA (`bazel run //:wheels`, tools/wheels.py, docs/guides/building.md#wheels): no build backend reads this
 # table, since fsla builds through the graph alone and a source install is not supported. The version is
 # `fsla/__init__.py`'s `__version__`, and the wheel's one extra, `cu13` (`fsla-cu13` at exactly that version), is the wheels tool's.
 # The environment's tools and test dependencies are `requirements.in`'s alone: no wheel carries a test, bench or dev extra.

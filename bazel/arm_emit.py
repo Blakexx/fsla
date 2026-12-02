@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE ARM FAMILIES' GENERATED FILES, written from a family's rows file (`{"key": [...], "arms": [[...], ...]}`): its selection header, its Python
 table and its declarations, which the SASS gate's declarations take in (`bazel/gate_declarations.py`). Run by `bazel/arms.bzl`'s rules; the
-rows are a literal's (`arm_rows`) or `arms_gen`'s (docs/specs/interface/descriptors.md). Docs: docs/build-graph.md#arms.
+rows are a literal's (`arm_rows`) or `arms_gen`'s (docs/specs/interface/descriptors.md). Docs: docs/guides/build-graph.md#arms.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ def selection(family: str, key: list[str], rows: list[list[int]], picked: list[i
     for i in picked:
         out.append(f"#define FSLA_{up}_BUILD_{i} 1\n")
     out.append(f"\n// THE ARM SET, for the host's dispatch: one F(i, {', '.join(key)})\n")
-    out.append("// per BUILT arm, in index order. See docs/build-graph.md#arms\n")
+    out.append("// per BUILT arm, in index order. See docs/guides/build-graph.md#arms\n")
     out.append(f'#define FSLA_{up}_ARM_FAMILY "{family}"\n')
     out.append(f'#define FSLA_{up}_ARM_KEY "({", ".join(key)})"\n')
     out.append(f"#define FSLA_{up}_ARM_FIELDS {', '.join(json.dumps(k) for k in key)}\n")

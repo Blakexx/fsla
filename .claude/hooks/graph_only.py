@@ -9,7 +9,7 @@ word, by name or by a path ending in one; and `git worktree add|remove`, which t
 inside a quoted string, a heredoc body or an argument (`git log | grep nvcc`,
 `echo "nvcc is a compiler"`) is text, not a command, and a `bazel` command passes whatever its arguments (`bazel run
 //tools:sass_bodies -- nvcc`). The refusal names the target that does it. Override: `GRAPH_OVERRIDE="<why>"` in the command.
-Fired by the repo's dispatcher (`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/lint.md#action-hooks."""
+Fired by the repo's dispatcher (`.claude/hooks/repo_hooks.py`); docs: docs/guides/tools/lint.md#action-hooks."""
 import json
 import re
 import sys

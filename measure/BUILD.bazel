@@ -1,4 +1,4 @@
-"""THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS' STORES (docs/measurement.md): each
+"""THE TIMING ENTRIES AND SESSIONS, THE DIFF SIDES, THE INSTRUMENTS AND THE RECORDS' STORES (docs/guides/measurement.md): each
 entry one arm of `provider.py` on a central cell, in this tree's bundle (`entries.bzl`: every subject on every cell of
 its kind it takes); each diff side one surface of `tests/oracle/sides.py` on its cells; each session one `bazel build`
 of a device action that measures its entries interleaved, its worker holding what its needs name, and stores the record;
@@ -84,7 +84,7 @@ timing_entry(
 )
 
 #: WHAT A SESSION NEEDS of its platform (the measurements' rule): the timing architecture and the device to itself; no clock
-#: lock, so it runs at the card's own clocks, which it records (docs/measurement.md#sessions)
+#: lock, so it runs at the card's own clocks, which it records (docs/guides/measurement.md#sessions)
 TIMING_NEEDS = ["sm_90a", "gpu_exclusive"]
 
 device_session(

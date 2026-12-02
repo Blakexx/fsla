@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE BUILD'S CARRIED BUILDS HEADER for one build's architectures (`hardware/registry.py`'s `builds_header`). Run by the
 graph's header action (`bazel/defs.bzl`'s `fsla_headers`); the arm families' headers are `bazel/arms.bzl`'s.
-Docs: docs/build-graph.md#compile.
+Docs: docs/guides/build-graph.md#compile.
 """
 from __future__ import annotations
 

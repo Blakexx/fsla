@@ -4,7 +4,7 @@ inject the lines of `bazel/checker_guidance.json` whose `triggers` -- regexes ov
 matches, each the rule of warpline's checker (the entry's key) and fsla's `guidance` for it: the atom or practice, the standards
 anchor, the record of its evidence. Advisory context, never a refusal; a malformed table or an unreadable file injects nothing. The new text
 is an Edit's `new_string`, a MultiEdit's every `new_string` and a Write's `content`. Fired by the repo's dispatcher
-(`.claude/hooks/repo_hooks.py`); docs: docs/internals/tools/lint.md#action-hooks."""
+(`.claude/hooks/repo_hooks.py`); docs: docs/guides/tools/lint.md#action-hooks."""
 import fnmatch
 import json
 import re

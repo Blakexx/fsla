@@ -36,13 +36,13 @@ COMMON_NVCC_FLAGS = (
 
 def extension_defines() -> list[str]:
     """The defines torch's `CUDAExtension` gives every source of a `py_limited_api` extension, the extension `_C`, and
-    this project's stable-ABI target: what the graph's compile passes in its place (docs/build-graph.md#compile)."""
+    this project's stable-ABI target: what the graph's compile passes in its place (docs/guides/build-graph.md#compile)."""
     from torch.utils.cpp_extension import min_supported_cpython
     return ["-DTORCH_EXTENSION_NAME=_C", "-DTORCH_API_INCLUDE_EXTENSION_H",
             f"-DPy_LIMITED_API={min_supported_cpython}", *STABLE_DEFINES]
 
 
-#: THE STABLE ABI TARGET (docs/build.md#stable-abi): the extension is built against torch's stable C shim and
+#: THE STABLE ABI TARGET (docs/guides/building.md#stable-abi): the extension is built against torch's stable C shim and
 #: header-only types only, pinned to the oldest torch whose stable surface carries everything the host code uses (the
 #: native handle of the current CUDA stream arrived in 2.13), so one binary loads under every torch from there on. The
 #: graph passes these to every compile.
@@ -84,5 +84,5 @@ def nvcc_flags(archs) -> list[str]:
             #: function of the shard count. Codegen is untouched (716 SASS bodies,
             #: 0 differing) and the cost is +3.7 ms of decompression at the first
             #: launch of a process, measured.
-            #: docs/build.md#fatbin-compression
+            #: docs/guides/building.md#fatbin-compression
             "-Xfatbin", "-compress-all"] + gencodes(archs)

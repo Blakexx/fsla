@@ -43,7 +43,7 @@ class Launch:
 
 #: THE LEVELS A SUBJECT MAY PRICE, and what each owes (`Subject.level`). The layer subject is one stateless segment: a
 #: call the layer splits into segments carries a state between them, which the prefill refuses until the carry's segment
-#: boundary is built (`docs/open-work.md` C-e). The op-level paths are the stateless prefill and decode's step.
+#: boundary is built. The op-level paths are the stateless prefill and decode's step.
 LEVELS = ("kernel", "op", "layer")
 
 

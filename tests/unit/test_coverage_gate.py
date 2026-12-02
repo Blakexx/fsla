@@ -1,6 +1,6 @@
 """The coverage gate (`tools/lint/coverage.py`): a kernel no declaration names, and a pointer to nothing, are findings.
 
-See docs/internals/tools/coverage.md.
+See docs/guides/tools/coverage.md.
 """
 from __future__ import annotations
 

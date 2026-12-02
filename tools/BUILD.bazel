@@ -52,7 +52,7 @@ checker_run(
 )
 
 #: THE TREE'S TOOLS, each a run target (bazel/defs.bzl's `tool_run`): `bazel run //tools:<name> -- <its arguments>`, in
-#: the checkout on its own venv (docs/build-graph.md#use)
+#: the checkout on its own venv (docs/guides/build-graph.md#use)
 [tool_run(
     name = name,
     tool = "tools/%s.py" % name,

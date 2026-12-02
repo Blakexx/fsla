@@ -1,4 +1,4 @@
-"""FSLA-DEVTOOLS' RULES BOUND TO THIS WORKSPACE (docs/build-graph.md#rules): each handed the environment
+"""FSLA-DEVTOOLS' RULES BOUND TO THIS WORKSPACE (docs/guides/build-graph.md#rules): each handed the environment
 (`@fsla_env`), the tracked tree (`@fsla_tree`) and the workspace's own labels."""
 
 load("//bazel:arms.bzl", "ARM_FAMILIES")
@@ -47,20 +47,20 @@ def docrefs_test(**kwargs):
 
 def tool_run(**kwargs):
     """A tree tool run by `bazel run` in the checkout, on its own venv or the environment's interpreter
-    (docs/build-graph.md#use): its arguments follow `--`."""
+    (docs/guides/build-graph.md#use): its arguments follow `--`."""
     _tool_run(venv = VENV, **kwargs)
 
 def hermetic_test(**kwargs):
-    """THE HERMETIC CHECK (fsla-devtools' `hermetic_test`, docs/build-graph.md#rules): the gate's targets read whole, on
+    """THE HERMETIC CHECK (fsla-devtools' `hermetic_test`, docs/guides/build-graph.md#rules): the gate's targets read whole, on
     the environment's interpreter; the tree compiles C++, so its one toolchain is the pinned one."""
     _hermetic_test(venv = VENV, cc = True, **kwargs)
 
-#: THIS TREE'S BUNDLE LAYOUT (docs/measurement.md#entries): the arm tables laid out where `measure/provider.py` reads a
+#: THIS TREE'S BUNDLE LAYOUT (docs/guides/measurement.md#entries): the arm tables laid out where `measure/provider.py` reads a
 #: tree's (`build/generated`); `fsla` and the extension must load from inside the bundle
 _ARM_TABLES = {Label("//csrc/fsla:%s_table" % family): "build/generated/%s_arms.py" % family for family in ARM_FAMILIES}
 
 def timing_bundle(name, **kwargs):
-    """A BUNDLE of this tree (docs/measurement.md#entries): the Python its executors import and the library with its
+    """A BUNDLE of this tree (docs/guides/measurement.md#entries): the Python its executors import and the library with its
     build record, the arm tables laid out where `measure/provider.py` reads them, on the composed environment."""
     _timing_bundle(name = name, layout = _ARM_TABLES, venv = VENV, python = Label("@fsla_env//:python"), **kwargs)
 
@@ -70,13 +70,13 @@ def timing_entry(name, **kwargs):
     _timing_entry(name = name, bundle = Label("//measure:bundle"), **kwargs)
 
 def diff_side(name, **kwargs):
-    """A DIFF SIDE of this tree (docs/measurement.md#the-diffs): an executor of `tests/oracle/sides.py` on cells, in the
+    """A DIFF SIDE of this tree (docs/guides/measurement.md#the-diffs): an executor of `tests/oracle/sides.py` on cells, in the
     sides' bundle (`//measure:side_bundle`)."""
     _diff_side(name = name, bundle = Label("//measure:side_bundle"), **kwargs)
 
 def device_session(name, **kwargs):
     """An interleaved session over timing entries or a memory pass, a device action routed by its needs
-    and stored by its store step at its own label (`bazel build`: docs/measurement.md#sessions)."""
+    and stored by its store step at its own label (`bazel build`: docs/guides/measurement.md#sessions)."""
     _device_session(name = name, workspace = native.module_name(), venv = VENV, **kwargs)
 
 #: a device step's JIT (Triton's driver, compiled when a kernel first runs) compiles against the pinned interpreter's
@@ -84,14 +84,14 @@ def device_session(name, **kwargs):
 _DEVICE = {"python_headers": Label("//bazel:python_headers")}
 
 def instrument(name, needs = [], **kwargs):
-    """AN INSTRUMENT (docs/measurement.md#instruments): a tool's JSON over the files it reads, on the environment's
+    """AN INSTRUMENT (docs/guides/measurement.md#instruments): a tool's JSON over the files it reads, on the environment's
     interpreter, a build output; one on the device declares its `needs` (and `timeout_s`) and is a device action, routed
     by them as a device tier is and keyed on the platform it ran on (fsla-devtools' README.md#instruments), its JIT handed
     the graph's compiler and the pinned interpreter's headers as a device tier's is (`_DEVICE`)."""
     _instrument(name = name, venv = VENV, needs = needs, **((_DEVICE if needs else {}) | kwargs))
 
 def results_store(name, **kwargs):
-    """A BUILD OUTPUT'S RECORD (docs/measurement.md#instruments): `bazel build` stores each of its files at this target's
+    """A BUILD OUTPUT'S RECORD (docs/guides/measurement.md#instruments): `bazel build` stores each of its files at this target's
     label through the store step (fsla-devtools' README.md#the-store-step), unless the store already holds it; `manual`,
     and compatible only on a machine whose sandbox mounts a store."""
     _results_store(name = name, workspace = native.module_name(), venv = VENV, python = Label("@fsla_env//:python"), **kwargs)
@@ -105,7 +105,7 @@ def tree_part(parts = {}):
     """This package's part of the tree (`git ls-files`, @fsla_tree): `tracked`, `tracked_python` and each of `parts`."""
     _tree_part(TRACKED, parts)
 
-#: THE TEST TIERS (docs/testing.md#running-it): each tier one target, as pytest runs it, on the environment with the
+#: THE TEST TIERS (docs/guides/testing.md#running-it): each tier one target, as pytest runs it, on the environment with the
 #: pinned toolkit the tests compile with (an input, so a new one reruns them); a tier's dev config is an input, never a path
 #: of the checkout: a CPU tier's the machine's (the locks' keys), a device tier's its platform's backend's
 #: (fsla-devtools' README.md#the-local-sandbox)

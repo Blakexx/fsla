@@ -1,16 +1,16 @@
-"""Generate the support tables: the README's summary and the contract's page (docs/support.md). **A REPORT, NOT A CLAIM.**
+"""Generate the support tables: the README's summary and the contract's page (docs/specs/platform/support.md). **A REPORT, NOT A CLAIM.**
 
 A hand-maintained support table says what someone hoped was true when
 they last edited it; this one is derived from the CONTRACT, the registry of run-time contexts FSLA accepts (``hardware/``,
 docs/specs/platform/contract.md), and the toolchain that builds each context's architecture. The build fails if any context of the contract
 reaches no arm (``arms_gen``), so the published support and the guaranteed support are one file. The gate fails on drift
-(`//:readme` and `//:support`, which hold the committed README and docs/support.md to what the graph writes,
-docs/build-graph.md#committed-files):
+(`//:readme` and `//:support`, which hold the committed README and docs/specs/platform/support.md to what the graph writes,
+docs/guides/build-graph.md#committed-files):
 
 * THE SUMMARY (the README's block): a row a kernel and architecture, in a reader's terms -- the card, the depth, a level's
   width, the value width, the activations, the toolchain, built or not -- read from the call facts each column names
   (`summary`: `_depth`, `_widths`, `_activations`, the `d_v` fact); a kernel whose descriptors are all owed is a row "not built".
-* THE CONTRACT (docs/support.md's block): each kernel's contexts (``hardware/kernels/<kernel>/descriptors``, ``hardware.registry.contexts``), one table a kernel that has a built contract: each descriptor's architecture, the GPUs it covers and, for every fact the kernel's
+* THE CONTRACT (docs/specs/platform/support.md's block): each kernel's contexts (``hardware/kernels/<kernel>/descriptors``, ``hardware.registry.contexts``), one table a kernel that has a built contract: each descriptor's architecture, the GPUs it covers and, for every fact the kernel's
   call supplies, the values the contract admits.
 * the BUILT architectures (``hardware.registry.built``: the architectures a device part states) and the toolchain that builds them
   (``tools/toolchains.py``: fsla-devtools' toolkit pin, the graph's action's declared input ``--pin``, else the machine's
@@ -19,7 +19,7 @@ docs/build-graph.md#committed-files):
     bazel run //tools:supported              # print the tables
     bazel run //:readme_update               # write README.md's block (the graph's action runs
                                              # `supported.py --pin <pin> --readme README.md --out <file>`)
-    bazel run //:support_update              # write docs/support.md's block, the same way
+    bazel run //:support_update              # write docs/specs/platform/support.md's block, the same way
 """
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ import toolchains  # noqa: E402
 from hardware import registry  # noqa: E402 -- the contract
 
 #: The generated regions: `marker -> producer`. A file holds the markers of the blocks it shows (the README the summary,
-#: docs/support.md the contract), and no hand edit may touch one.
+#: docs/specs/platform/support.md the contract), and no hand edit may touch one.
 BLOCKS = {
     "tools/supported.py": lambda: summary(),
     "tools/supported.py --contract": lambda: table(),
@@ -195,7 +195,7 @@ def render(readme: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--readme", type=Path, help="the file (the README, docs/support.md) to write its generated blocks into")
+    ap.add_argument("--readme", type=Path, help="the file (the README, docs/specs/platform/support.md) to write its generated blocks into")
     ap.add_argument("--out", type=Path, help="where to write the file's text with its generated blocks")
     ap.add_argument("--pin", type=Path, help="fsla-devtools' CUDA toolkit pin (the graph's action's input); by default "
                     "the machine's fsla-devtools checkout's")

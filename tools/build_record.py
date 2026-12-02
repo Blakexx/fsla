@@ -4,7 +4,7 @@
 wheel with no checkout -- and rule 3, which refuses an architecture the registry does not build.
 
 Written by the graph's record action (`bazel/record.py`), standard library only so the graph runs it in its sandbox.
-Docs: docs/build-graph.md#gates.
+Docs: docs/guides/build-graph.md#gates.
 """
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def rule3(archs: list[str], built: list[str]) -> None:
             raise RuntimeError(
                 f"CLOSED-WORLD RULE 3: sm_{a} is in the build's architectures but is not built (built: "
                 f"{', '.join(built)}). An architecture is built when a device part of hardware/parts/device "
-                f"states it; bring it up by docs/bringup.md. Building an architecture nobody measured is the "
+                f"states it; bring it up by docs/guides/bringup.md. Building an architecture nobody measured is the "
                 f"failure this rule exists to prevent.")
     print(f"rule 3 OK  {', '.join(f'sm_{a}' for a in archs)} built")
 

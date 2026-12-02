@@ -27,7 +27,7 @@ lock_update = rule(
     executable = True,
     attrs = {"_uv": attr.label(default = "@uv//:uv", allow_single_file = True, cfg = "exec")},
     doc = "`bazel run` writes requirements.lock from requirements.in with the pinned uv (the environment's lock, " +
-          "docs/build-graph.md#environment); a compile reads the package indexes, so it is never a test.",
+          "docs/guides/build-graph.md#environment); a compile reads the package indexes, so it is never a test.",
 )
 
 _COMMITTED_UPDATE = """\
@@ -58,7 +58,7 @@ _committed_update = rule(
 )
 
 def committed_file(name, committed, generated):
-    """A COMMITTED FILE THE GRAPH WRITES (docs/build-graph.md#committed-files): `bazel run :<name>_update` writes the
+    """A COMMITTED FILE THE GRAPH WRITES (docs/guides/build-graph.md#committed-files): `bazel run :<name>_update` writes the
     committed file `committed` (a label of a file in the checkout) from `generated` (the target of the graph's action whose
     one output is what the file holds), and the test `:<name>` fails when the committed file differs from that output."""
     label = native.package_relative_label(committed)

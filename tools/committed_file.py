@@ -1,7 +1,7 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """A COMMITTED FILE THE GRAPH WRITES, HELD TO IT: the check of the pattern `bazel/defs.bzl`'s `committed_file` makes
-(docs/build-graph.md#committed-files). The committed file is byte for byte what the graph's action writes, or the check
+(docs/guides/build-graph.md#committed-files). The committed file is byte for byte what the graph's action writes, or the check
 fails with the difference and the one command that writes it. The standard library only.
 
     committed_file.py --committed README.md --graph <the action's output> --update //:readme_update

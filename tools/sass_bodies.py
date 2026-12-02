@@ -162,7 +162,7 @@ def read_map(path: str) -> dict[str, str]:
     return blob["bodies"]
 
 
-#: THE SOURCE STAMP's body is the csrc content hash (docs/ratification.md#the-device-stamp): it moves with every
+#: THE SOURCE STAMP's body is the csrc content hash (docs/guides/census.md#the-device-stamp): it moves with every
 #: source edit by design, so a comparison reports it and never fails on it.
 STAMP_KERNELS = ("fsla::stampdet::csrc_stamp_kernel(long*)",)
 #: A BUILD ARGUMENT (docs/specs/platform/hardware-facts.md): `BuildTag<Build{cc}>` as c++filt prints it

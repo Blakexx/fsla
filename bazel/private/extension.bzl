@@ -1,6 +1,6 @@
 """THE LIBRARY: `fsla_cu13/_C.abi3.so` linked by the pinned mold for the architectures `--//:archs` names
 (`archs_transition`), beside its build record, SASS-gated (warpline's check, closed-world rule 2) and arm-gated
-(`fsla_extension`, docs/build-graph.md#compile)."""
+(`fsla_extension`, docs/guides/build-graph.md#compile)."""
 
 load("//bazel:arms.bzl", "ARM_FAMILIES")
 load("//bazel:cuda.bzl", "CudaUnitInfo")
@@ -108,7 +108,7 @@ _PTX_GATE = """\
 set -euo pipefail
 listed="$("$1" --list-ptx "$2")"
 if printf '%s\\n' "$listed" | grep '^PTX file'; then
-  echo "RED  rule 2: the binary carries the PTX image(s) above -- a binary carries cubins alone (docs/build.md#what-the-build-checks)" >&2
+  echo "RED  rule 2: the binary carries the PTX image(s) above -- a binary carries cubins alone (docs/guides/building.md#what-the-build-checks)" >&2
   exit 1
 fi
 echo "rule 2: no PTX image, the binary carries cubins alone" > "$3"

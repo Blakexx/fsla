@@ -5,7 +5,7 @@
 (`bazel/arms.py`'s `check_built_arm_table` and `sweep_binary`) -- the binary asked
 what it carries, loaded by the environment's interpreter against the toolkit's driver stub, so the answer is the
 binary's on any machine, GPU or none. Run by `bazel/defs.bzl`'s `fsla_extension`; writes its verdict to `--out`.
-Docs: docs/build-graph.md#gates.
+Docs: docs/guides/build-graph.md#gates.
 """
 from __future__ import annotations
 

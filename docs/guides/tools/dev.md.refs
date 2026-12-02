@@ -1,0 +1,12 @@
+{"python": "3.11"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": ".claude/hooks/graph_only.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": ".claude/hooks/repo_hooks.py"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3db6238cce2f6f69", "target": "docs/guides/build-graph.md#front-door"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/guides/setup.md#the-devices"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "3be72c0d7ce37a85", "target": "docs/guides/tools/dev.md#action-hooks"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/dev_config.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "4265aface93df7f0", "target": "docs/guides/tools/lint.md#action-hooks"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
+{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/dev.py"}

@@ -54,7 +54,7 @@ include_root = rule(
         "roots": attr.string_list(doc = "the include roots, relative to the package"),
         "deps": attr.label_list(providers = [CcInfo], doc = "the generated headers beside them (`common/hardware.cuh`)"),
     },
-    doc = "Source headers under `-I` roots, searched before any dependency's (docs/build-graph.md#compile).",
+    doc = "Source headers under `-I` roots, searched before any dependency's (docs/guides/build-graph.md#compile).",
 )
 
 #: clang accepts a CUDA root with a `bin/` (a tree artifact keeps no empty directory, so it holds this note)

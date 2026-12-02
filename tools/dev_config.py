@@ -16,8 +16,8 @@ checkout that checkout's front door runs: its pin's, under the build cache (`wor
 
 A setting is never read from the process environment. The environment variables the tree still uses are listed in
 `HANDOFFS`, each a value one of the tree's own processes passes to a child it starts (a build's parameters are the
-graph's settings, docs/build-graph.md#compile); `tools/lint/lint_standards.py` refuses a read of any other. Docs:
-docs/internals/tools/dev_config.md.
+graph's settings, docs/guides/build-graph.md#compile); `tools/lint/lint_standards.py` refuses a read of any other. Docs:
+docs/guides/tools/dev_config.md.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ try:
     from fsla_devtools.config import reload as reload_machine
 except ImportError as missing:
     raise SystemExit("tools/dev_config.py: fsla_devtools is not importable -- run from the checkout's venv "
-                     "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/setup.md)") from missing
+                     "(`bazel run //:dev_env`), or put a fsla-devtools checkout on the path (docs/guides/setup.md)") from missing
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DIRECTORY THE CHECKOUTS SHARE: a worktree's checkout sits in the worktrees folder, beside the others' parent
@@ -186,7 +186,7 @@ def cuda_bin(tool: str) -> str:
 
 def scratch(name: str) -> Path:
     """A tool's scratch directory, this checkout's own: `host.scratch` / a short digest of the checkout's root path /
-    `name`, so two checkouts on one machine never write the same intermediate (docs/internals/tools/dev_config.md)."""
+    `name`, so two checkouts on one machine never write the same intermediate (docs/guides/tools/dev_config.md)."""
     path = Path(get("host.scratch")) / hashlib.sha256(str(ROOT).encode()).hexdigest()[:12] / name
     path.mkdir(parents=True, exist_ok=True)
     return path

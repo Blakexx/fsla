@@ -9,7 +9,7 @@ load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load(":common.bzl", "cuda_settings")
 
-#: THE UNIT LINTS (docs/build-graph.md#checks): clang-tidy's device and host profiles and the host warnings, each read
+#: THE UNIT LINTS (docs/guides/build-graph.md#checks): clang-tidy's device and host profiles and the host warnings, each read
 #: from a unit's own compile action -- its argv and its inputs -- so a lint reads what the build compiled
 
 def _one_arch(arch):

@@ -1,5 +1,5 @@
 """THE CENSUS: every shipped instantiation's registers, spills and local accesses, read from warpline's static manifests of the
-graph's library (docs/internals/tools/ratify.md).
+graph's library (docs/guides/tools/ratify.md).
 
 `bazel run //:ratify -- --census` reports, per kernel and architecture, what the static manifest of each built architecture
 (`//:static_manifest`, the SASS gate's own) says of each instantiation the library carries -- registers, the bytes `ptxas`
@@ -13,7 +13,7 @@ launch bound is a tool that can report a number nobody ships.
     bazel run //:ratify -- --census                 # the per-kernel table of the build's instantiations
     bazel run //:ratify -- --census --json PATH     # the raw per-instantiation record, for arm-versus-arm diffing
 
-Docs: docs/internals/tools/ratify.md.
+Docs: docs/guides/tools/ratify.md.
 """
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from csrc_stamp import digest as _csrc_digest  # noqa: E402
 cuda_bin = dev_config.cuda_bin
 
 #: THE GRAPH'S BUILD (`--graph`, bazel/defs.bzl's `ratify_census`): the static manifest of each built architecture, the graph's
-#: assembler and readers and the build's parameters. See docs/internals/tools/ratify.md#graph
+#: assembler and readers and the build's parameters. See docs/guides/tools/ratify.md#graph
 _GRAPH: dict = {}
 
 #: the checker's rule a discarded launch bound is counted under (warpline's base ledger)

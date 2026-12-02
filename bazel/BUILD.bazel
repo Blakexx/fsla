@@ -1,5 +1,5 @@
 """THE GRAPH'S OWN MACHINERY: the target platform, the environment's builder, the flag emitter, the header generator
-and the record writer, the CUDA runtime's headers, and the sources their actions read (docs/build-graph.md)."""
+and the record writer, the CUDA runtime's headers, and the sources their actions read (docs/guides/build-graph.md)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load(":defs.bzl", "cuda_root", "tree_part", "wheel_files")

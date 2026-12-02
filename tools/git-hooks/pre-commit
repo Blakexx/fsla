@@ -9,7 +9,7 @@
 # addresses, credential formats, provider ids, ledger event ids, the private scratch repository's name): history is
 # public, so a line a public repository must not carry never enters it. The index is the commit's (GIT_INDEX_FILE).
 # The gate -- the whole graph less what needs a device (`bazel test --config=gate //...`, `//:gate`'s checks among it) -- is
-# CI's on each push to master (docs/build-graph.md#checks).
+# CI's on each push to master (docs/guides/build-graph.md#checks).
 #
 # FAILING CLOSED IS THE POINT: no `bazel` refuses the commit rather than letting it through unchecked.
 set -euo pipefail

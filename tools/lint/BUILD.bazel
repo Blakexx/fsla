@@ -1,4 +1,4 @@
-"""THE LINTERS (docs/internals/tools/lint.md): the tree's lint scripts and configuration, which the packages' own lint
+"""THE LINTERS (docs/guides/tools/lint.md): the tree's lint scripts and configuration, which the packages' own lint
 targets run over their sources, the modes a person runs by hand, and each linter's self-test on its fixtures. The lints
 themselves live beside what they check: csrc/fsla's own, and the repo-wide checks in the root package."""
 
@@ -24,7 +24,7 @@ filegroup(
 #: this package's part of the tree the checks read
 tree_part()
 
-#: THE LINTERS' SELF-TESTS (docs/internals/tools/lint.md#fixtures): each lint fires on its own fixture's must-fire case
+#: THE LINTERS' SELF-TESTS (docs/guides/tools/lint.md#fixtures): each lint fires on its own fixture's must-fire case
 #: and stays quiet on the rest -- the Python lints' own self-tests, and the unit lints' fixtures linted as units
 
 tree_test(
@@ -162,7 +162,7 @@ test_suite(
     ],
 )
 
-#: THE PRIMITIVES CENSUS (docs/internals/tools/lint.md#primitives-census): the probe kernels are compiled by the graph's CUDA
+#: THE PRIMITIVES CENSUS (docs/guides/tools/lint.md#primitives-census): the probe kernels are compiled by the graph's CUDA
 #: rule for the build's architectures, and the census is a test over the object's SASS, read with the graph's cuobjdump (which
 #: runs the graph's nvdisasm, handed in beside it)
 cuda_unit(

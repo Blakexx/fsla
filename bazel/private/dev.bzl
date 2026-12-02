@@ -42,7 +42,7 @@ dev_run = rule(
         "env": attr.bool(doc = "pass the graph's environment, its directory in the runfiles (`--env`)"),
         "tools": attr.label_keyed_string_dict(allow_files = True, doc = "each tool and the flag that names its path"),
     },
-    doc = "A tools/dev.py command run by `bazel run` in the checkout (docs/build-graph.md#use): its arguments follow `--`.",
+    doc = "A tools/dev.py command run by `bazel run` in the checkout (docs/guides/build-graph.md#use): its arguments follow `--`.",
 )
 
 _CHECKER_RUN = """\

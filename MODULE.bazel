@@ -1,4 +1,4 @@
-"""THE BUILD GRAPH'S MODULE: its rule sets and the pinned CUDA toolkit it declares (docs/build-graph.md)."""
+"""THE BUILD GRAPH'S MODULE: its rule sets and the pinned CUDA toolkit it declares (docs/guides/build-graph.md)."""
 
 module(name = "fsla")
 
@@ -28,7 +28,7 @@ git_override(
     remote = "https://github.com/Blakexx/warpline.git",
 )
 
-#: THE GRAPH'S ENVIRONMENT (fsla-devtools' environment extension, docs/build-graph.md#environment): the pinned uv; the
+#: THE GRAPH'S ENVIRONMENT (fsla-devtools' environment extension, docs/guides/build-graph.md#environment): the pinned uv; the
 #: Python environment composed in the graph from requirements.lock's wheels and fsla-devtools' source, the
 #: graph's compile flags and facts from bazel/flags.py; the pinned linker and clang-tidy; the
 #: devices' identity; the checkout's tracked files; the pinned CUDA toolkit and cuRAND's headers; the central cells
@@ -81,7 +81,7 @@ environment.data(
     remote = "https://github.com/Blakexx/fsla-results",
     sha256 = "4fd5d06ec24ef54a1e2d888f3f475bb74ac32538f0e8d89ed536c1aa341c8efc",
 )
-#: every central cell's description as a target (`@fsla_cells//:<cell>`), which a timing entry takes (docs/measurement.md)
+#: every central cell's description as a target (`@fsla_cells//:<cell>`), which a timing entry takes (docs/guides/measurement.md)
 environment.cells(
     name = "fsla_cells",
     #: the registry's code runs on rules_python's standard-library interpreter, a download by digest
@@ -90,7 +90,7 @@ environment.cells(
 #: the doc references' tool (fsla-devtools' `fsla_devtools.docrefs`), which `//:docrefs` runs
 environment.docrefs(name = "docrefs")
 
-#: THE HOST C++ TOOLCHAIN (docs/build-graph.md#environment): PyTorch's own -- the gcc-toolset of its CUDA 13 manylinux_2_28
+#: THE HOST C++ TOOLCHAIN (docs/guides/build-graph.md#environment): PyTorch's own -- the gcc-toolset of its CUDA 13 manylinux_2_28
 #: builder (GCC 13) on that builder's AlmaLinux 8 sysroot (glibc 2.28, the floor torch's wheels are built to; its
 #: libstdc++ links the system's GCC 8 libstdc++.so.6 and the newer symbols statically), the RPMs by digest
 #: (fsla-devtools' `pins/host_toolchain_pin.json`), unpacked on rules_python's interpreter, registered as the C++ toolchain every
@@ -109,12 +109,12 @@ python.toolchain(python_version = "3.14", is_default = True)
 python.toolchain(python_version = "3.11")
 use_repo(python, "python_3_11_x86_64-unknown-linux-gnu", "python_3_14_host")
 
-#: THE LOCK'S WHEELS (docs/build-graph.md#environment): one repository a wheel, fetched by Bazel's downloader against the
+#: THE LOCK'S WHEELS (docs/guides/build-graph.md#environment): one repository a wheel, fetched by Bazel's downloader against the
 #: lock's hashes and held once in the shared repository cache; torch and its CUDA wheels from the toolkit pin's index
 #: (fsla-devtools' pins/cuda_toolkit_pin.json's `torch_index`: only that index serves the lock's `+cu130` wheels, so another fails the
 #: fetch on their hashes); namespace packages as their wheels ship them (`nvidia/`), every wheel's files merged by the
 #: environment (fsla-devtools' `py_environment`); the indexes searched one at a time, in their order
-#: (`parallel_download = False`, docs/build-graph.md#rules item 1); the hub by the FSLA workspaces' shared name
+#: (`parallel_download = False`, docs/guides/build-graph.md#rules item 1); the hub by the FSLA workspaces' shared name
 #: (fsla-devtools' `SHARED_HUB`, which its `python` tag holds a workspace's own lock to), so a wheel the bench's and
 #: fsla-devtools' locks also hold is one extracted repository on the machine
 pip = use_extension("@rules_python//python/extensions:pip.bzl", "pip")

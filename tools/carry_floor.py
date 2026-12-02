@@ -52,7 +52,7 @@ NOT COUNTED: the hand-over between producer and consumer warps, the den's readou
 swap, paging's atom loads, the facts pass, the intra and the producer. FlashAttention's tensor floor at the same
 tokens and width is printed beside the total.
 
-Docs: docs/internals/tools/carry_floor.md.
+Docs: docs/guides/floors.md.
 """
 from __future__ import annotations
 

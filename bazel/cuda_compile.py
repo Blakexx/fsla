@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """THE GRAPH'S CUDA COMPILE ACTION (`bazel/cuda.bzl`'s `cuda_unit`): nvcc with a dependency file; the headers it did not
 read become the action's unused inputs, so Bazel drops them from the unit's cache key and an edit to one recompiles
-nothing; ptxas's report is kept as an output. Docs: docs/build-graph.md#compile.
+nothing; ptxas's report is kept as an output. Docs: docs/guides/build-graph.md#compile.
 
     cuda_compile.py --source S.cu --candidates C.txt --unused U.txt --report R.txt -- NVCC ARGS...
 """
