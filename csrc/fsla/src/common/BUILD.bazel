@@ -1,0 +1,66 @@
+"""THE `src/common` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check units (csrc/fsla/src.bzl)."""
+
+load("//bazel:defs.bzl", "tree_part")
+load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
+load("//csrc/fsla:units.bzl", "RUNTIME_UNITS")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(glob(["*"], exclude = ["BUILD.bazel"]))
+
+#: every file of the directory, for what reads the source (the device stamp, the lints, the tests that read the text)
+filegroup(
+    name = "sources",
+    srcs = glob(["*"], exclude = ["BUILD.bazel"]),
+)
+
+#: the directory's headers, under the include roots `//csrc/fsla:headers` names
+filegroup(
+    name = "headers",
+    srcs = glob(["*.h", "*.cuh"], allow_empty = True),
+)
+
+#: the runtime's units: the card's facts and the selection every kernel's host side calls (`csrc/fsla/units.bzl`)
+cuda_src_units(
+    name = "runtime",
+    srcs = [unit.removeprefix("src/common/") for unit in RUNTIME_UNITS if unit.count("/") == 2],
+)
+
+cuda_src_units(
+    name = "units",
+    srcs = glob(
+        ["*.cu"],
+        exclude = [unit.removeprefix("src/common/") for unit in RUNTIME_UNITS] + ["build_stamp.cu"],
+    ),
+)
+
+#: the one unit that reads the device stamp, the digest of every source: only it depends on the stamp, so an edit to one source recompiles that source's unit and this one, not every unit
+cuda_src_units(
+    name = "stamp_unit",
+    srcs = ["build_stamp.cu"],
+    extra_deps = ["//csrc/fsla:stamp"],
+)
+
+header_units(
+    headers = [
+        "arch_caps.cuh",
+        "arch_runtime.cuh",
+        "arm.cuh",
+        "arm_switch.cuh",
+        "build_stamp.cuh",
+        "l2_grain.cuh",
+        "ops.cuh",
+        "phase_clock.cuh",
+        "select.cuh",
+        "smem_layout.cuh",
+        "stamp_rows.cuh",
+        "state_page.cuh",
+        "static_for.cuh",
+        "structure_switch.cuh",
+        "tensor_map.cuh",
+        "torch_seam.cuh",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

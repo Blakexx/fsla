@@ -12,6 +12,10 @@ load(":common.bzl", "cuda_settings")
 #: THE UNIT LINTS (docs/guides/build-graph.md#checks): clang-tidy's device and host profiles and the host warnings, each read
 #: from a unit's own compile action -- its argv and its inputs -- so a lint reads what the build compiled
 
+def _tree(package):
+    """The tree whose headers a unit's findings count: the kernel tree's for a unit of any directory of it (`csrc/fsla/src/carry` is `csrc/fsla`), else the unit's own package."""
+    return "csrc/fsla" if package.startswith("csrc/fsla/") else package
+
 def _one_arch(arch):
     """A configuration of one architecture: its compiles build for it alone, its generated headers are its own."""
     settings = cuda_settings([arch])
@@ -86,7 +90,7 @@ def _unit_lints_impl(target, ctx):
         verdict = ctx.actions.declare_file(stem + ".tidy.json")
         ctx.actions.run(
             executable = ctx.file._python,
-            arguments = [tool.path, "tidy", "--command", command.path, "--clang-tidy", ctx.file._clang_tidy.path, "--config", config.path, "--package", target.label.package, "--out", verdict.path],
+            arguments = [tool.path, "tidy", "--command", command.path, "--clang-tidy", ctx.file._clang_tidy.path, "--config", config.path, "--package", _tree(target.label.package), "--out", verdict.path],
             #: clang reads the C and C++ libraries from the pinned toolchain's whole installation (unit_lints.py's
             #: `toolchain_flags`), which a host compile's inputs carry only in part
             inputs = python_inputs(ctx.attr._python, [command, tool, config, ctx.file._clang_tidy, ctx.file._cuda_root] + ctx.files._clang_tidy_resources,
@@ -102,7 +106,7 @@ def _unit_lints_impl(target, ctx):
             warnings = ctx.actions.declare_file(stem + ".warnings.json")
             ctx.actions.run(
                 executable = ctx.file._python,
-                arguments = [tool.path, "warnings", "--argv", argv.path, "--arch", arch, "--package", target.label.package, "--out", warnings.path],
+                arguments = [tool.path, "warnings", "--argv", argv.path, "--arch", arch, "--package", _tree(target.label.package), "--out", warnings.path],
                 inputs = python_inputs(ctx.attr._python, [argv, tool], transitive = [reads]),
                 outputs = [warnings],
                 mnemonic = "FslaHostWarnings",

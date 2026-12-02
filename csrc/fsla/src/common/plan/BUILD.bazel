@@ -1,0 +1,35 @@
+"""THE `src/common/plan` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check units (csrc/fsla/src.bzl)."""
+
+load("//bazel:defs.bzl", "tree_part")
+load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
+load("//csrc/fsla:units.bzl", "RUNTIME_UNITS")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(glob(["*"], exclude = ["BUILD.bazel"]))
+
+#: every file of the directory, for what reads the source (the device stamp, the lints, the tests that read the text)
+filegroup(
+    name = "sources",
+    srcs = glob(["*"], exclude = ["BUILD.bazel"]),
+)
+
+#: the directory's headers, under the include roots `//csrc/fsla:headers` names
+filegroup(
+    name = "headers",
+    srcs = glob(["*.h", "*.cuh"], allow_empty = True),
+)
+
+cuda_src_units(
+    name = "runtime",
+    srcs = [unit.removeprefix("src/common/plan/") for unit in RUNTIME_UNITS if unit.startswith("src/common/plan/")],
+)
+
+header_units(
+    headers = [
+        "plan_api.cuh",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

@@ -1,0 +1,47 @@
+"""THE `src/carry` SOURCES: its files as targets (`:sources` every file, `:headers` its headers), its hand units and its headers' self-check units (csrc/fsla/src.bzl)."""
+
+load("//bazel:defs.bzl", "tree_part")
+load("//csrc/fsla:src.bzl", "cuda_src_units", "header_units")
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(glob(["*"], exclude = ["BUILD.bazel"]))
+
+#: every file of the directory, for what reads the source (the device stamp, the lints, the tests that read the text)
+filegroup(
+    name = "sources",
+    srcs = glob(["*"], exclude = ["BUILD.bazel"]),
+)
+
+#: the directory's headers, under the include roots `//csrc/fsla:headers` names
+filegroup(
+    name = "headers",
+    srcs = glob(["*.h", "*.cuh"], allow_empty = True),
+)
+
+#: the dispatch unit; the family's arms are the units `//csrc/fsla:carry_arm_set` builds
+cuda_src_units(
+    name = "units",
+    srcs = glob(["*.cu"]),
+)
+
+header_units(
+    headers = [
+        "carry.cuh",
+        "carry_arm.cuh",
+        "carry_entry.cuh",
+        "carry_fold.cuh",
+        "carry_form.cuh",
+        "carry_kernel.cuh",
+        "carry_launch.cuh",
+        "carry_list.cuh",
+        "carry_read.cuh",
+        "carry_stamps.cuh",
+        "carry_state.cuh",
+        "carry_supply.cuh",
+        "carry_values.cuh",
+    ],
+)
+
+#: this package's part of the tree the checks read
+tree_part()

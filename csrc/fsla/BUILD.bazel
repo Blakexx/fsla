@@ -4,21 +4,22 @@
 load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
-load("//bazel:cuda.bzl", "cuda_unit", "declaration")
+load("//bazel:cuda.bzl", "declaration")
 load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
-load(":src/carry/arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
-load(":src/carry_plan/arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
-load(":src/decode/arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
-load(":src/produce/arms.bzl", "PRODUCE_ARMS", "PRODUCE_DECLARATIONS", "PRODUCE_DOMAINS", "PRODUCE_KERNEL", "PRODUCE_KEY", "PRODUCE_STAMPED_DECLARATIONS")
-load(":src/intra/arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
-load(":units.bzl", "RUNTIME_UNITS")
+load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
+load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
+load("//csrc/fsla/src/decode:arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
+load("//csrc/fsla/src/produce:arms.bzl", "PRODUCE_ARMS", "PRODUCE_DECLARATIONS", "PRODUCE_DOMAINS", "PRODUCE_KERNEL", "PRODUCE_KEY", "PRODUCE_STAMPED_DECLARATIONS")
+load("//csrc/fsla/src/intra:arms.bzl", "INTRA_ARMS", "INTRA_DECLARATIONS", "INTRA_DOMAINS", "INTRA_KERNEL", "INTRA_KEY", "INTRA_STAMPED_DECLARATIONS")
+load(":src.bzl", "SRC_DIRS", "UNIT_DEPS")
+load(":units.bzl", "HAND_UNITS")
 
 package(default_visibility = ["//visibility:public"])
 
-#: every source the kernel list reads
+#: every source the kernel list reads: each directory of `src/` has its own (`src/<directory>/BUILD.bazel`, csrc/fsla/src.bzl)
 filegroup(
     name = "sources",
-    srcs = glob(["src/**"]),
+    srcs = ["//csrc/fsla/src/%s:sources" % directory for directory in SRC_DIRS],
 )
 
 #: THE ARCHITECTURES' HEADER, `common/hardware.cuh`, generated from the registry's device parts (`hardware/parts/device`) and checked in nowhere
@@ -45,13 +46,7 @@ cc_library(
 include_root(
     name = "headers",
     #: with the plan's pure headers a kernel includes, under the root the library's units spell them by (`plan/...`)
-    hdrs = glob(["src/**/*.cuh"]) + [
-        "src/common/plan/carry_plan.h",
-        "src/common/plan/carry_work.h",
-        "src/common/plan/levels.h",
-        "src/common/plan/rules.h",
-        "src/common/plan/segments.h",
-    ],
+    hdrs = ["//csrc/fsla/src/%s:headers" % directory for directory in SRC_DIRS],
     roots = [
         "src",
         "src/common",
@@ -71,10 +66,7 @@ fsla_headers(
 #: the device stamp: the digest of every file under src/ but its markdown, as `tools/csrc_stamp.py` computes it
 genrule(
     name = "stamp_header",
-    srcs = glob(
-        ["src/**"],
-        exclude = ["src/**/*.md"],
-    ),
+    srcs = [":sources"],
     outs = ["stamp/csrc_stamp.inc"],
     cmd = "$(execpath @fsla_env//:python) $(execpath //tools:csrc_stamp.py) --src csrc/fsla/src --out $@",
     tools = [
@@ -116,52 +108,17 @@ cc_library(
     }),
 )
 
-_DEPS = [
-    ":headers",
-    ":plan_headers",
-    "//csrc/third_party:cutlass",
-    ":generated",
-    "//bazel:python_headers",
-    "//bazel:torch_headers",
-]
-
-#: the one unit that reads the device stamp, the digest of every source: only it depends on the stamp, so an edit to
-#: one source recompiles that source's unit and this one, not every unit
-_STAMP_UNIT = "src/common/build_stamp.cu"
-
-#: the runtime's units
-cuda_unit(
-    name = "runtime",
-    srcs = RUNTIME_UNITS,
-    copts = NVCC_FLAGS,
-    deps = _DEPS,
-)
-
-cuda_unit(
-    name = "units",
-    srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
-    copts = NVCC_FLAGS,
-    deps = _DEPS,
-)
-
-cuda_unit(
-    name = "stamp_unit",
-    srcs = [_STAMP_UNIT],
-    copts = NVCC_FLAGS,
-    deps = _DEPS + [":stamp"],
-)
-
 #: EACH UNIT'S SASS AS TEXT, by the graph's disassembler: `bazel build //csrc/fsla:<unit>_sass`, a unit by its source's name (`decode_sass`), for a SASS diff that needs no disassembler typed by hand
 [unit_sass(
     name = "%s_sass" % unit.rsplit("/", 1)[-1].removesuffix(".cu"),
     library = "//:library",
     unit = unit.rsplit("/", 1)[-1].removesuffix(".cu"),
-) for unit in glob(["src/**/*.cu"])]
+) for unit in HAND_UNITS]
 
 #: THE PLANNER'S HEADERS: the rule language, the launch functions and the host half of the planner (`common/plan/`), with each kernel's `Facts` class, contract and owed contexts generated from the registry (`//hardware:<kernel>_facts`, `//hardware:<kernel>_contract`)
 cc_library(
     name = "plan_headers",
-    hdrs = glob(["src/common/plan/*.h"]),
+    hdrs = ["//csrc/fsla/src/common/plan:headers"],
     includes = ["src/common"],
     deps = [
         ":decode_warps_switch",
@@ -179,7 +136,7 @@ cc_library(
 #: the selection record, and FAILS the build, naming the context, when a contract context reaches no arm (docs/specs/interface/descriptors.md)
 cc_binary(
     name = "arms_gen",
-    srcs = ["src/common/plan/arms_gen.cpp"],
+    srcs = ["//csrc/fsla/src/common/plan:arms_gen.cpp"],
     copts = ["-std=c++20"],
     deps = [":plan_headers"],
 )
@@ -187,7 +144,7 @@ cc_binary(
 #: THE PLANNER ON A SYNTHETIC ENVIRONMENT: the library's own planner and decode's launch function on device facts the caller gives (the tests' tool)
 cc_binary(
     name = "plan_tool",
-    srcs = ["src/common/plan/plan_tool.cpp"],
+    srcs = ["//csrc/fsla/src/common/plan:plan_tool.cpp"],
     copts = ["-std=c++20"],
     deps = [":plan_headers"],
 )
@@ -232,7 +189,7 @@ arm_family(
         "arm_header": "carry/carry_arm.cuh",
         "copts": NVCC_FLAGS,
         "define": "FSLA_CARRY_ARM_DEFINE",
-        "deps": _DEPS,
+        "deps": UNIT_DEPS,
     },
 )
 
@@ -251,7 +208,7 @@ arm_family(
         "arm_header": "carry_plan/carry_plan_arm.cuh",
         "copts": NVCC_FLAGS,
         "define": "FSLA_CARRY_PLAN_ARM_DEFINE",
-        "deps": _DEPS,
+        "deps": UNIT_DEPS,
     },
 )
 
@@ -270,7 +227,7 @@ arm_family(
         "arm_header": "produce/produce_arm.cuh",
         "copts": NVCC_FLAGS,
         "define": "FSLA_PRODUCE_ARM_DEFINE",
-        "deps": _DEPS,
+        "deps": UNIT_DEPS,
     },
 )
 
@@ -301,7 +258,7 @@ arm_family(
         "arm_header": "intra/intra_arm.cuh",
         "copts": NVCC_FLAGS,
         "define": "FSLA_INTRA_ARM_DEFINE",
-        "deps": _DEPS,
+        "deps": UNIT_DEPS,
     },
 )
 
@@ -310,61 +267,33 @@ cc_library(
     srcs = ["fsla_api.cpp"],
     alwayslink = True,
     copts = HOST_CXX_FLAGS,
-    deps = _DEPS + ["//bazel:cuda_headers"],
+    deps = UNIT_DEPS + ["//bazel:cuda_headers"],
 )
 
 #: EVERY HEADER COMPILES ALONE (tools/header_selfcheck.py, docs/guides/testing.md#headers): one unit per header, containing the header
-#: twice and nothing else, compiled by the graph's CUDA rule with the library's own flags and include roots, so a unit is cached
-#: by the headers it read and an edit recompiles only the units that read it. The units are named by the header they hold.
-_SELFCHECK_HEADERS = glob(["src/**/*.cuh"])
-
-_SELFCHECK_UNITS = {
-    header: "selfcheck/%s_selfcheck.cu" % header.removeprefix("src/").removesuffix(".cuh").replace("/", "__")
-    for header in _SELFCHECK_HEADERS
-}
-
-genrule(
-    name = "header_selfcheck_sources",
-    outs = _SELFCHECK_UNITS.values(),
-    cmd = " && ".join([
-        "printf '#include \"%s\"\\n#include \"%s\"\\n' > $(RULEDIR)/%s" % (header.removeprefix("src/"), header.removeprefix("src/"), unit)
-        for header, unit in _SELFCHECK_UNITS.items()
-    ]),
-)
-
-cuda_unit(
-    name = "header_selfcheck_units",
-    srcs = [":header_selfcheck_sources"],
-    archs = ["compute_%s:sm_%s" % (arch, arch) for arch in BUILT_ARCHS],
-    copts = NVCC_FLAGS,
-    #: the headers that reach torch (`common/torch_seam.cuh`) need the toolkit's libraries' headers the registration unit gets
-    deps = _DEPS + ["//bazel:cuda_headers"],
-)
-
+#: twice and nothing else (each directory's `header_units`, csrc/fsla/src.bzl), compiled by the graph's CUDA rule with the library's own flags
+#: and include roots, so a unit is cached by the headers it read and an edit recompiles only the units that read it. The units are named by the header they hold.
 #: the check: every header has its unit, and the units compiled (a failed unit fails the build this test depends on)
 tool_test(
     name = "header_selfcheck",
     size = "small",
     args_ = [
         "--headers",
-        "$(rootpaths :header_files)",
+    ] + ["$(rootpaths //csrc/fsla/src/%s:cuh)" % directory for directory in SRC_DIRS] + [
         "--objects",
-        "$(rootpaths :header_selfcheck_units)",
-    ],
-    data = [
-        ":header_files",
-        ":header_selfcheck_units",
-    ],
+    ] + ["$(rootpaths //csrc/fsla/src/%s:header_selfcheck_units)" % directory for directory in SRC_DIRS],
+    data = ["//csrc/fsla/src/%s:cuh" % directory for directory in SRC_DIRS] + ["//csrc/fsla/src/%s:header_selfcheck_units" % directory for directory in SRC_DIRS],
     tool = "//tools:header_selfcheck.py",
-)
-
-filegroup(
-    name = "header_files",
-    srcs = _SELFCHECK_HEADERS,
 )
 
 #: this package's part of the tree the checks read
 tree_part()
+
+#: the kernel tree's: this package's part and each directory of `src/`'s, for a check that reads the whole of it
+filegroup(
+    name = "tracked_tree",
+    srcs = [":tracked"] + ["//csrc/fsla/src/%s:tracked" % directory for directory in SRC_DIRS],
+)
 
 #: THIS PACKAGE'S LINTS (docs/guides/build-graph.md#checks): its sources' format and standards rules, its template kernels
 #: against the build's instantiations, and each unit's own compile linted for each built architecture
@@ -381,7 +310,7 @@ tree_test(
     data = [
         "//:.clang-format",
         ":tracked",
-    ],
+    ] + ["//csrc/fsla/src/%s:tracked" % directory for directory in SRC_DIRS],
 )
 
 tree_test(
@@ -393,7 +322,7 @@ tree_test(
         "//:sgconfig.yml",
         ":tracked",
         "//csrc/third_party:tracked",
-    ],
+    ] + ["//csrc/fsla/src/%s:tracked" % directory for directory in SRC_DIRS],
 )
 
 census_test(

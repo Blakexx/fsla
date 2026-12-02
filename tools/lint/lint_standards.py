@@ -855,9 +855,9 @@ def check_vendored_pin() -> list[str]:
         if "BSD-3-Clause" not in notice_text:
             findings.append("NOTICE does not name BSD-3-Clause")
 
-    units_build = (ROOT / "csrc" / "fsla" / "BUILD.bazel").read_text()
+    units_build = (ROOT / "csrc" / "fsla" / "src.bzl").read_text()
     if '"//csrc/third_party:cutlass"' not in units_build:
-        findings.append("csrc/fsla/BUILD.bazel's units no longer compile against the vendored tree "
+        findings.append("csrc/fsla/src.bzl's units no longer compile against the vendored tree "
                         "(//csrc/third_party:cutlass)")
     if "vendored_pin(" not in (ROOT / "bazel" / "record.py").read_text():
         findings.append("closed-world rule 5 gate (build_record.vendored_pin) is gone from the graph's record action")
