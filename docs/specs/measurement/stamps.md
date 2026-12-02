@@ -2,8 +2,7 @@
 id: measurement/stamps
 spec: A library kernel carries warpline's stamps only in the stamped variant, a build switch; the shipped build has none.
 applies-to:
-  - "csrc/fsla/src/common/trace.h"
-  - "csrc/fsla/src/common/trace.cuh"
+  - "csrc/fsla/src/common/stamp_rows.cuh"
   - "bazel/clock_gate.py"
 ---
 ## What
@@ -14,6 +13,29 @@ build has none, and its clock gate refuses any clock read but the clock instrume
 run-time flag: a stamp switched off by a run-time branch costs more than the stamp. The stamped variant is for measurement
 alone -- a perf-cell row's stamped run, timed beside the shipped build in the same session; wheels and timing entries
 refuse it. Each variant is gated against its own declarations.
+
+## The API
+
+A kernel stamps with warpline's recorder itself (`warpline/stamp.cuh`: `Cursor`, `mark`, `stamp`; its entry kinds: `kLaunchBegin`/
+`kLaunchEnd`, `kPhaseBegin` and a named region's site, `kWaitBegin`/`kWaitEnd`/`kArrive` and `kIssue` for an asynchronous operation),
+under `#if FSLA_STAMPED`; the library wraps none of it. Fsla keeps only the switch and the rows' binding, which warpline lacks (it
+has no per-library, per-launch binding of a buffer's rows to the launches of several kernels):
+
+- the switch: `FSLA_STAMPED` 1 or 0, `//csrc/fsla:trace_switch`, every unit;
+- a kernel DECLARES ITS ROW: `inline constexpr std::uint32_t kStampCap`, the entries a warp's row holds past warpline's head (a
+  mark is two entries, a stamp one; the launch's two edges are 4, a region adds what its stamps do). A warp's row is `kHead + kStampCap`
+  entries, so a launch's rows are sized from what its kernel declares, never from a fixed row;
+- in the kernel: `auto stamps = stamp_rows::warp_cursor<kStampCap>();` (this warp's cursor over its row of the running launch), then
+  `stamps.mark(warpline::id(warpline::kLaunchBegin, 0))`, its regions' `stamps.stamp(warpline::id(kind, site))`, and at its exit
+  `stamps.mark(kLaunchEnd)` then `stamps.close()` (the count and capacity at the row's head). A warp that never closes its row
+  stamped nothing;
+- at the launch's host site, before it on its stream: `stamp_rows::bind(stream, "kernel_name", grid, threads, kStampCap)` takes the
+  launch's rows from the bound buffer (refused with no buffer, or a full one) and points the unit's row base at them;
+- a run binds `fsla_trace_bind(entries)` (a CUDA int32 `[entries, 2]` tensor, zeroed), lists the launches since with
+  `fsla_trace_launches()` (one `kernel first blocks warps cap` line each, `first` in entries) and writes a launch's record with
+  `fsla_trace_write(host_entries, launch, name, plain, recorded)`. The entries a call needs are the sum over its launches of
+  `blocks * warps * (kHead + cap)` (`perf_run.entries_for`). A kernel's regions are named for the record by the `declare` hook of
+  `stamp_rows::write_record` (warpline's `rec.name`, `barrier`, `operation`): a kernel that stamps its edges alone declares none.
 
 ## Why
 

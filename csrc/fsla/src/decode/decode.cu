@@ -9,7 +9,7 @@
 #include "common/arm_switch.cuh"
 #include "common/select.cuh"
 #include "common/state_page.cuh"
-#include "common/trace.cuh"
+#include "common/stamp_rows.cuh"
 #include "decode.cuh"
 #include "decode_kernel.cuh"
 #include "decode_api.cuh"
@@ -22,15 +22,25 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
+//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4;
+
 //: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/specs/kernels/decode.md
 template <class Bt, int D_V, int LEVELS, int GROUP>
 __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
-  trace::edge<warpline::kLaunchBegin>();
+#if FSLA_STAMPED
+  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#endif
   const Step<Bt, D_V, LEVELS, GROUP> step(p, static_cast<int>(threadIdx.x),
                                           static_cast<int>(blockIdx.x));
   step.run(NoPhases{});
-  trace::edge<warpline::kLaunchEnd>();
+#if FSLA_STAMPED
+  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
+  stamps.close();
+#endif
 }
 
 //: THE STEP'S OWN FOOTPRINT, recompiled with this translation unit, so a test that reads it proves the binary is the
@@ -142,7 +152,8 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
           return true;
         }();
         (void)kReserved;
-        trace::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads);
+        stamp_rows::bind(stream, "decode_step_kernel", dim3(p.ctas), launch.args.threads,
+                         detail::kStampCap);
         kernel<<<dim3(p.ctas), launch.args.threads, kSmem, stream>>>(p);
       }
     });

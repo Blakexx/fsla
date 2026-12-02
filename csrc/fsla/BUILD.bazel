@@ -47,7 +47,6 @@ include_root(
         "src/common/plan/levels.h",
         "src/common/plan/rules.h",
         "src/common/plan/segments.h",
-        "src/common/trace.h",
     ],
     roots = [
         "src",
@@ -88,8 +87,8 @@ cc_library(
 )
 
 #: THE STAMPED VARIANT'S SWITCH (`--//:stamped`, the root package's flag): every unit compiles with `FSLA_STAMPED` 1 or 0, which
-#: `common/trace.h` turns into the library kernels' launch edges or into nothing, and warpline's in-kernel and host headers they
-#: are written with (docs/specs/measurement/stamps.md)
+#: each kernel's `#if FSLA_STAMPED` turns into its warpline stamps (launch edges, regions) or into nothing, and warpline's in-kernel and host
+#: headers they are written with (docs/specs/measurement/stamps.md)
 cc_library(
     name = "trace_switch",
     defines = select({
@@ -142,27 +141,36 @@ _CARRY_LOOPS = "the supply's listing and copy loops and the slots' waits, the fo
 #: tokens)
 _PRODUCE_KERNEL = "^void fsla::produce::detail::produce_kernel<"
 _PRODUCE_ITEM = "a CTA's item, once: its tile, sequence and write head by two divisions of its index (docs/specs/kernels/producer.md)"
-_PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes; the stamped build one more, its launch edges' (docs/specs/kernels/producer.md)"
+_PRODUCE_WIDE = "a level-side's tile address in 64 bits, the head's and the tile's products once a job: the planes the plan admits pass 2^31 bytes (docs/specs/kernels/producer.md)"
+#: THE STAMPED VARIANT's count of the same finding in the LO kernel: warpline's cursor stamps in the kernel change the compiler's code, and
+#: three more of the tile address's products are expanded (measured: 36, against 33 shipped)
+_PRODUCE_WIDE_STAMPED = _PRODUCE_WIDE + "; the stamped variant's cursor stamps change the compiler's code: three more of the same products (docs/specs/measurement/stamps.md)"
 _PRODUCE_LOADS = "a tied read head's copy reads back the lane's own stored line words, one round trip a tied head a job, and the tickets read the counts once a launch (docs/specs/kernels/producer.md)"
 _PRODUCE_JOINS = "a lane's own stores once a job: quad lane 0's scales, lane 0's live count, the gain's quad lanes, the share's last-token guards (docs/specs/kernels/producer.md)"
+
+_UNITS_DECLARATIONS = [
+    declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
+    declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
+    declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
+    declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL, "expansion_integer_division", 2, _PRODUCE_ITEM, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "expansion_wide_integer", 32, _PRODUCE_WIDE, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_in_trip", 62, _PRODUCE_LOADS, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_in_trip", 124, _PRODUCE_LOADS, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_behind_load", 57, _PRODUCE_LOADS, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_behind_load", 119, _PRODUCE_LOADS, arch = "sm_90a"),
+    declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "loop_convergence", 22, _PRODUCE_JOINS, arch = "sm_90a"),
+        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "loop_convergence", 24, _PRODUCE_JOINS, arch = "sm_90a"),
+    ]
 
 cuda_unit(
     name = "units",
     srcs = [unit for unit in glob(["src/**/*.cu"]) if unit != _STAMP_UNIT and unit not in RUNTIME_UNITS],
-    declarations = [
-        declaration(_CARRY_PLAN_KERNEL + ".*, \\(int\\)[234]>", "expansion_wide_integer", 8, _CARRY_PLAN_WIDE, arch = "sm_90a"),
-        declaration(_CARRY_PLAN_KERNEL, "load_in_trip", 1, _CARRY_PLAN_SPIN, arch = "sm_90a"),
-        declaration(_CARRY_KERNEL, "step_branches", 96, _CARRY_STEPS, arch = "sm_90a"),
-        declaration(_CARRY_KERNEL, "loop_convergence", 176, _CARRY_LOOPS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL, "expansion_integer_division", 2, _PRODUCE_ITEM, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "expansion_wide_integer", 32, _PRODUCE_WIDE, arch = "sm_90a"),
+    declarations = _UNITS_DECLARATIONS + [
         declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "expansion_wide_integer", 33, _PRODUCE_WIDE, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_in_trip", 62, _PRODUCE_LOADS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_in_trip", 124, _PRODUCE_LOADS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "load_behind_load", 57, _PRODUCE_LOADS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "load_behind_load", 119, _PRODUCE_LOADS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)0>", "loop_convergence", 22, _PRODUCE_JOINS, arch = "sm_90a"),
-        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "loop_convergence", 24, _PRODUCE_JOINS, arch = "sm_90a"),
+    ],
+    stamped_declarations = _UNITS_DECLARATIONS + [
+        declaration(_PRODUCE_KERNEL + ".*\\(bool\\)1>", "expansion_wide_integer", 36, _PRODUCE_WIDE_STAMPED, arch = "sm_90a"),
     ],
     copts = NVCC_FLAGS,
     deps = _DEPS,

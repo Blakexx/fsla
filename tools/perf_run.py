@@ -66,9 +66,17 @@ WORKS = ROOT / "measure" / "floors"
 RATES = "h100-80gb-hbm3"
 #: the calls the twin's times are the median of, in each binary
 REPS = 20
-#: the rows a stamped call binds before it knows its launches (a warp a row of `common/trace.h`'s `kCap` entries, 32 bytes): its
-#: own launches then size the rows its recorded call binds
-ROWS = 1 << 22
+#: the entries a stamped call binds before it knows its launches (a warp a row of warpline's head and its kernel's declared
+#: `kStampCap`, `common/stamp_rows.cuh`): its own launches then size the entries its recorded call binds
+ROWS = 1 << 24
+#: warpline's row head, in entries (`warpline/entry.hpp`'s `kHead`)
+ROW_HEAD = 16
+
+
+def entries_for(launches: list[list[str]]) -> int:
+    """THE ENTRIES a recorded call's launches need, from `fsla_trace_launches`'s `kernel first blocks warps cap` lines: each warp's row
+    is warpline's head and the `cap` entries its kernel declares, as `common/stamp_rows.cuh`'s `entries_for`."""
+    return sum(int(blocks) * int(warps) * (ROW_HEAD + int(cap)) for _, _, blocks, warps, cap in launches)
 
 
 def _dev_config():
@@ -316,10 +324,10 @@ def launch(arm: str, cell: str) -> int:
 
 
 def _rows(n: int):
-    """The stamped variant's rows, zeroed: `n` warps' rows of `common/trace.h`'s `kCap` entries, two int32 words each."""
+    """The stamped variant's entries, zeroed: `n` of them, two int32 words each."""
     import torch
 
-    return torch.zeros((n, 8), dtype=torch.int32, device="cuda")
+    return torch.zeros((n, 2), dtype=torch.int32, device="cuda")
 
 
 def _call(built, rows=None) -> None:
@@ -360,7 +368,7 @@ def stamped_task(arm: str, cell: str, plain: Path, reps: int, recorded: Path) ->
     built = _built(arm, cell, stamped=True)
     mine = times(built, reps, _rows(ROWS))
     listed = [line.split() for line in torch.ops.fsla.fsla_trace_launches().splitlines()]
-    rows = _rows(sum(int(blocks) * int(warps) for _, _, blocks, warps in listed))
+    rows = _rows(entries_for(listed))
     _call(built, rows)
     launched = by_function([line.split()[0] for line in torch.ops.fsla.fsla_trace_launches().splitlines()])
     host = rows.cpu()

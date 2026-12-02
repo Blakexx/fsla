@@ -10,7 +10,7 @@
 #include "common/atoms/copy.cuh"
 #include "common/atoms/memory.cuh"
 #include "common/smem_layout.cuh"
-#include "common/trace.cuh"
+#include "common/stamp_rows.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
 
@@ -882,13 +882,20 @@ __device__ inline void writer_cta(const Args& a, std::uint8_t* workspace, int w,
   }
 }
 
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries
+//: each) and two entries a region the kernel stamps; the host sizes each launch's rows from it (docs/specs/measurement/stamps.md)
+inline constexpr std::uint32_t kStampCap = 4;
+
 //: ONE GRID A CALL: CTA 0 the search, CTAs 1 .. writers the range words; every CTA lets the carry launch first
 template <class Bt, int LEVELS>
 __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_constant__ Args a,
                                                                  const std::uint8_t* density,
                                                                  std::uint8_t* workspace) {
   static_assert(Smem<Bt>::template count<Part> >= kRowsBytes, "a writer's rows fit the part");
-  trace::edge<warpline::kLaunchBegin>();
+#if FSLA_STAMPED
+  auto stamps = stamp_rows::warp_cursor<kStampCap>();
+  stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
+#endif
   ops::dependents_launch();
   if (blockIdx.x == 0) {
     search_cta<Bt, LEVELS>(a, density, workspace);
@@ -896,7 +903,10 @@ __global__ __launch_bounds__(kThreads, 1) void carry_plan_kernel(const __grid_co
     writer_cta(a, workspace, static_cast<int>(blockIdx.x) - 1,
                reinterpret_cast<std::uint32_t*>(Smem<Bt>::template get<Part>()));
   }
-  trace::edge<warpline::kLaunchEnd>();
+#if FSLA_STAMPED
+  stamps.mark(warpline::id(warpline::kLaunchEnd, 0));
+  stamps.close();
+#endif
 }
 
 }  // namespace detail

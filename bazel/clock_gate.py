@@ -8,7 +8,7 @@ the global timer, by architecture, from the graph's disassembly (`cuobjdump -sas
 - THE SHIPPED BUILD reads no clock but the clock instrument's (`CLOCK_KERNELS`: the SM clock's measurement, an op the library
   serves): a library kernel's warpline stamps are compiled in by `--//:stamped` alone (docs/specs/measurement/stamps.md), so a clock
   read anywhere else is a stamp that leaked into the production build, or an instrument nobody declared.
-- THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`, csrc/fsla/src/common/trace.cuh):
+- THE STAMPED VARIANT (`--stamped True`) carries each stamped kernel's launch edges (`STAMPED_KERNELS`, csrc/fsla/src/common/stamp_rows.cuh):
   every function of each such kernel reads both clocks (a mark is the cycle counter and the timer), and every kernel the binary
   has is one, or the switch did not reach it.
 
@@ -32,7 +32,7 @@ import toolchains  # noqa: E402
 #: (csrc/fsla/src/common/sm_clock.cu), which `sm_clock_ghz` serves
 CLOCK_KERNELS = ("sm_clock_kernel",)
 
-#: THE STAMPED KERNELS, each stamping its launch's edges (`trace::edge`) in the stamped variant: decode's step, the carry's planning launch and the carry
+#: THE STAMPED KERNELS, each stamping its launch's edges (warpline's `mark` on a `Cursor`, behind `FSLA_STAMPED`) in the stamped variant: decode's step, the carry's planning launch and the carry
 STAMPED_KERNELS = (
     "decode_step_kernel",
     "carry_plan_kernel",
