@@ -584,6 +584,47 @@ def stage(a, tree: Path) -> dict:
             "WARPLINE_PRICING_LIB": str(tree / a.pricing)}
 
 
+#: WHAT A TASK'S BINARY SAYS IT IS: its build record's fields the provider's check reads (`measure/provider.py`)
+RECORD_FIELDS = ("stamped", "decode_eight_warps", "iteration")
+
+
+def task_records(variants: dict, tree: Path) -> list[dict]:
+    """THE BUILD RECORD EACH TASK OF A ROW IMPORTS, in the tree as `stage` laid it out: for the shipped build and each variant
+    (`run`'s order), its plain tasks (profiled, twin's times) and its stamped task, each started in the environment `run`
+    gives it (`_env`, the library it names) and asked which `fsla_cu13._build_config` it loads -- `[{"build", "task",
+    "record"}]`. A task whose binary is not the one its name asks for is refused by the provider on the card; this
+    is the same question on a CPU (`tests/unit/test_perf_run_tree.py`). The question is asked by a script outside the tree,
+    so that the tree's own `fsla_cu13` is found as a task finds it, by `PYTHONPATH`'s order and the package's `__path__`."""
+    import tempfile
+
+    libraries: dict = {None: (None, None)}
+    for name, (plain, stamped) in variants.items():
+        libraries[name] = (str(tree / plain), str(tree / stamped))
+    asker = ("import json, sys\nfrom fsla_cu13._build_config import BUILD_CONFIG as b\n"
+             "print(json.dumps({k: b.get(k) for k in sys.argv[1:]}))\n")
+    found = []
+    with tempfile.TemporaryDirectory(prefix="perf-run-ask-") as ask:
+        script = Path(ask) / "ask.py"
+        script.write_text(asker)
+        for name, pair in libraries.items():
+            for stamped in (False, True):
+                env = _env(profiled=False, stamped=stamped, library=pair[int(stamped)])
+                done = subprocess.run([sys.executable, str(script), *RECORD_FIELDS], env=env, cwd=tree,
+                                      capture_output=True, text=True)
+                if done.returncode:
+                    raise SystemExit(f"perf_run: the {name or 'shipped'} build's {'stamped' if stamped else 'plain'} task "
+                                     f"loads no build record:\n{done.stderr}")
+                task = "stamped" if stamped else "plain"
+                found.append({"build": name or "shipped", "task": task, "record": json.loads(done.stdout)})
+    return found
+
+
+def print_records(given: list[str]) -> int:
+    """`task_records` of this tree (`ROOT`) in this process's environment, printed as one JSON line."""
+    print(json.dumps(task_records(variant_builds(given), ROOT)))
+    return 0
+
+
 def sample(arm: str, cell: str, out: Path, a) -> int:
     """A PERF-CELL ROW'S ACTION: the handed files laid out as a tree (`a.files`, fsla-devtools' `instrument` list), `run` there under
     the device, its worker holding the card exclusive (its needs: fsla-devtools' README.md#the-one-worker; the row takes no
@@ -609,6 +650,10 @@ def sample(arm: str, cell: str, out: Path, a) -> int:
             floor += (["--work", a.work] if a.work else []) + (["--standard"] if a.standard else [])
             done = subprocess.run(floor, env=base, cwd=tree)
             return done.returncode
+        if a.records_only:
+            #: in the tree, as the floor step is: its `ROOT` is the tree, as every task's is
+            asking = [sys.executable, str(tree / "tools" / "perf_run.py"), "records", *(f"--variant={v}" for v in a.variant)]
+            return subprocess.run(asking, env=base, cwd=tree).returncode
         every = static_parts(a.static, tuple(builds(list(variants))))
         run, date = run_id(), datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds")
         #: one `run`, one session and one card: the shipped build and each variant (`run`'s order), their libraries' absolute
@@ -680,6 +725,8 @@ def main() -> int:
     w.add_argument("--pricing", required=True, help="the pricing primitive's library, at its path in the tree")
     w.add_argument("--floor-only", action="store_true",
                    help="lay the tree out and compute the floor's metrics in it, no more (the CPU test)")
+    w.add_argument("--records-only", action="store_true",
+                   help="lay the tree out and print the build record each task would import (`task_records`), no more")
     w.add_argument("--stamped", required=True, help="the stamped variant's directory in the tree (`//:library_stamped`)")
     w.add_argument("--label", required=True, help="the label the sample is stored at")
     w.add_argument("--stamp", required=True, type=Path, help="the workspace's stamp, the commit the sample names")
@@ -692,6 +739,9 @@ def main() -> int:
                    help="NAME=PLAIN_DIR,STAMPED_DIR: a build variant run beside the shipped build, "
                    "its libraries' directories in the tree")
     w.add_argument("--reps", type=int, default=REPS)
+
+    k = sub.add_parser("records", help="the build record each task of a row imports, in this tree (`sample --records-only`)")
+    k.add_argument("--variant", action="append", default=[], help="NAME=PLAIN_DIR,STAMPED_DIR, as `sample`'s")
 
     f = sub.add_parser("floor", help="the profiled run's metrics (the floor of the row's work function on its cell), printed")
     f.add_argument("arm")
@@ -719,6 +769,8 @@ def main() -> int:
     a = parser.parse_args()
     if a.cmd == "sample":
         return sample(a.arm, a.cell, a.out, a)
+    if a.cmd == "records":
+        return print_records(a.variant)
     if a.cmd == "floor":
         print(json.dumps(chosen_metrics(a.arm, a.cell, a.rates, STANDARD if a.standard else a.work)))
         return 0
