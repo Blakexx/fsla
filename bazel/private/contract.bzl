@@ -1,6 +1,6 @@
-"""THE FULL CONTRACT AND THE STAMPED VARIANT: a test that needs the full contract build (`full_contract_test`), a target built
-under a narrowed contract (`with_contract`), and the library built as its stamped variant beside the shipped build
-(`stamped_library`)."""
+"""THE FULL CONTRACT AND THE STAMPED VARIANT: a test that needs the full contract build (`full_contract_test`), one that needs a
+measurement-only switch off (`measurement_switch_test`), a target built under a narrowed contract (`with_contract`), and the
+library built as its stamped variant beside the shipped build (`stamped_library`)."""
 
 load("@bazel_skylib//rules:common_settings.bzl", "BuildSettingInfo")
 
@@ -19,6 +19,23 @@ full_contract_test = rule(
     test = True,
     attrs = {"_contract": attr.label(default = "//:contract", providers = [BuildSettingInfo])},
     doc = "A test that passes under the full contract and fails, naming the narrowed one, under any other `--//:contract`: the gate's refusal of a narrowed build.",
+)
+
+def _measurement_switch_test_impl(ctx):
+    on = ctx.attr.switch[BuildSettingInfo].value
+    script = ctx.actions.declare_file(ctx.label.name + ".sh")
+    if not on:
+        body = "#!/bin/bash\necho 'the gate runs without %s'\n" % ctx.attr.switch.label
+    else:
+        body = "#!/bin/bash\necho 'the gate refuses %s: a measurement-only switch, never in a shipped build' >&2\nexit 1\n" % ctx.attr.switch.label
+    ctx.actions.write(script, body, is_executable = True)
+    return [DefaultInfo(executable = script)]
+
+measurement_switch_test = rule(
+    implementation = _measurement_switch_test_impl,
+    test = True,
+    attrs = {"switch": attr.label(mandatory = True, providers = [BuildSettingInfo], doc = "the measurement-only bool flag")},
+    doc = "A test that passes with a measurement-only switch off and fails, naming it, with it on: the gate's refusal of a build no release carries.",
 )
 
 def _contract_transition_impl(_settings, attr):

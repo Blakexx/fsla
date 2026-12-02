@@ -102,6 +102,17 @@ cc_library(
     ],
 )
 
+#: DECODE'S MEASUREMENT-ONLY SWITCH (`--//:decode_eight_warps`, the root package's flag): every unit and host tool that reads decode's
+#: launch function compiles with `FSLA_DECODE_EIGHT_WARPS` 1 or 0, so the compiled plan and the launch arguments agree in either build
+#: (docs/specs/kernels/decode.md#the-launch)
+cc_library(
+    name = "decode_warps_switch",
+    defines = select({
+        "//:decode_eight_warps_build": ["FSLA_DECODE_EIGHT_WARPS=1"],
+        "//conditions:default": ["FSLA_DECODE_EIGHT_WARPS=0"],
+    }),
+)
+
 _DEPS = [
     ":headers",
     ":plan_headers",
@@ -193,6 +204,7 @@ cc_library(
     hdrs = glob(["src/common/plan/*.h"]),
     includes = ["src/common"],
     deps = [
+        ":decode_warps_switch",
         "//hardware:card",
         "//hardware:prefill_contract",
         "//hardware:prefill_facts",

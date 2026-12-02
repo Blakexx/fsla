@@ -45,7 +45,7 @@ struct VisitStamps {
 
 //: THE STEP: the launch's edges around the step's visits (`Step::run`) -- see docs/specs/kernels/decode.md
 template <class Bt, int D_V, int LEVELS, int GROUP>
-__global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_step_kernel(
+__global__ __launch_bounds__(DecodePlan<Bt::build, GROUP>::kThreads, 1) void decode_step_kernel(
     DecodeParams p) {
 #if FSLA_STAMPED
   auto stamps = stamp_rows::warp_cursor<kStampCap>();
@@ -65,10 +65,12 @@ __global__ __launch_bounds__(DecodePlan<Bt::build>::kThreads, 1) void decode_ste
 }
 
 //: THE STEP'S OWN FOOTPRINT, recompiled with this translation unit, so a test that reads it proves the binary is the
-//: source -- see docs/specs/kernels/decode.md
+//: source: its parameters' bytes and its warps at G 1 and at the wide group -- see docs/specs/kernels/decode.md
 template <class Bt>
 __global__ __launch_bounds__(1) void decode_stamp_kernel(int64_t* out) {
-  *out = static_cast<int64_t>(sizeof(DecodeParams)) * 1000003 + DecodePlan<Bt::build>::kWarps;
+  *out = static_cast<int64_t>(sizeof(DecodeParams)) * 1000003
+         + DecodePlan<Bt::build, 1>::kWarps * 64
+         + DecodePlan<Bt::build, plan::kDecodeWideGroup>::kWarps;
 }
 
 void check_f32(const Tensor& t, const char* name) {
@@ -160,9 +162,9 @@ void launch_decode_step(const Card& card, const plan::DecodeLaunch& launch, cons
     build_switch(card, [&](auto b) {
       constexpr ::fsla::arch::Build kB = decltype(b)::build;
       if constexpr (in_image(kB)) {
-        STD_TORCH_CHECK(launch.args.threads == DecodePlan<kB>::kThreads, "the descriptor's CTA is ",
-                        launch.args.threads, " threads, the step's compiled plan ",
-                        DecodePlan<kB>::kThreads);
+        constexpr int kThreads = DecodePlan<kB, kGroup>::kThreads;
+        STD_TORCH_CHECK(launch.args.threads == kThreads, "the descriptor's CTA is ",
+                        launch.args.threads, " threads, the step's compiled plan ", kThreads);
         using Bt = ::fsla::arch::BuildTag<kB>;
         const auto kernel = detail::decode_step_kernel<Bt, kDv, kLevels, kGroup>;
         constexpr auto kSmem = detail::Step<Bt, kDv, kLevels, kGroup>::Smem::bytes;
@@ -208,12 +210,6 @@ Tensor fsla_decode_forward(std::vector<Tensor> read, std::vector<Tensor> write,
                   " levels; the descriptor's arm serves ", launch.arm.levels);
   STD_TORCH_CHECK(launch.arm.group * H_w == H, "the descriptor's arm reads ", launch.arm.group,
                   " query heads a write head; the call's bundle has ", H, " over ", H_w);
-  //: THE WALK AT G 8 is a stub, refused here: docs/specs/kernels/decode.md
-  STD_TORCH_CHECK(
-      launch.arm.group < 8,
-      "the decode walk at G = 8 is not built: its accumulators and its walk's state pass a lane's ",
-      "128 registers (docs/specs/kernels/decode.md); this call reads ", launch.arm.group,
-      " query heads a write head");
   STD_TORCH_CHECK(d_v + launch.args.pad == launch.arm.d_v, "v is ", d_v,
                   " channels wide; the descriptor's arm serves ", launch.arm.d_v, " padded by ",
                   launch.args.pad);

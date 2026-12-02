@@ -91,6 +91,12 @@ _FAMILIES = {
     "decode": Family(
         test="tests/oracle/test_decode_vs_oracle.py::test_a_step_is_the_oracles_step[64-alternating at (64, 64)]",
         kernel="fsla::decode::detail::decode_step_kernel", present=True),
+    #: THE DECODE STEP AT G = 8, its eight warps of 255 registers (docs/specs/kernels/decode.md#the-launch): one
+    #: launch over four write heads whose eight read heads disagree at (64, 64), the walk's pieces and whole atoms.
+    "decode_g8": Family(
+        test="tests/oracle/test_decode_vs_oracle.py::"
+             "test_a_grouped_step_is_the_oracles_step[64-8-heads disagreeing at (64, 64)]",
+        kernel="fsla::decode::detail::decode_step_kernel", present=True),
     #: THE PLANNING LAUNCH: the design cell's search and one writer, which spins on the search's flag (the release and the
     #: acquire synccheck and memcheck read), its record and every range word compared to the host's.
     "carry_plan": Family(

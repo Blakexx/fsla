@@ -39,8 +39,11 @@ CHECKOUT = Path(os.path.abspath(__file__)).parents[1]
 def timed(cell, params):
     """A TIMING ENTRY'S EXECUTOR: the arm `params["arm"]` names, on the cell; a cell this tree runs no such arm on is
     refused, naming the arms it runs there. `params["stamped"]`, true only in a perf-cell run's stamped task
-    (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it."""
-    offered = arms(cell, stamped=bool(params.get("stamped", False)))
+    (`tools/perf_run.py`), asks for the stamped variant's binary, and refuses every other: a timing entry never sets it.
+    `params["decode_eight_warps"]`, true only in the 8-against-16-warps comparison's entries, asks for decode's
+    measurement-only eight-warps build (`--//:decode_eight_warps`) the same way."""
+    offered = arms(cell, stamped=bool(params.get("stamped", False)),
+                   decode_eight_warps=bool(params.get("decode_eight_warps", False)))
     if params["arm"] not in offered:
         raise LookupError(f"{cell.name}: this tree runs no arm {params['arm']} there; it runs {sorted(offered)}")
     return offered[params["arm"]]()
@@ -54,12 +57,13 @@ def read_clock() -> float | None:
     return carry.sm_clock_ghz()
 
 
-def arms(data, stamped: bool = False) -> dict:
+def arms(data, stamped: bool = False, decode_eight_warps: bool = False) -> dict:
     """Every arm this checkout runs on a cell's data, each as a builder; raises to refuse the cell. `stamped`: the binary
-    must be the stamped variant (`--//:stamped`); by default it must be the shipped build."""
+    must be the stamped variant (`--//:stamped`); by default it must be the shipped build. `decode_eight_warps`: the binary
+    must be decode's eight-warps build (`--//:decode_eight_warps`); by default it must not."""
     from measure.subjects import SUBJECTS, applicable
 
-    _refuse_an_iteration_binary(stamped)
+    _refuse_an_iteration_binary(stamped, decode_eight_warps)
     _refuse_a_partial_binary()
     if data.kind not in ("carry", "layer", "decode"):
         raise TypeError(f"fsla's runner takes a central carry, layer or decode cell, got a {data.kind} cell")
@@ -103,11 +107,12 @@ def _build_config() -> dict:
     return BUILD_CONFIG
 
 
-def _refuse_an_iteration_binary(stamped: bool) -> None:
+def _refuse_an_iteration_binary(stamped: bool, decode_eight_warps: bool) -> None:
     """A binary built under a non-default `--//:contract` (or other than the built architectures) is refused: its generated
     arm table is its own narrowed one, so the declared-against-built comparison below cannot see that it is partial. A binary
     whose record's `stamped` is not the one asked for is refused: a timing entry times the shipped build, never the stamped
-    variant, and a stamped run's task never times the shipped one in its place."""
+    variant, and a stamped run's task never times the shipped one in its place; the same for decode's eight-warps build
+    (a record from before the switch has no such field, and was none)."""
     record = _build_config()
     if not record:
         raise RuntimeError("this binary carries no build record (fsla_cu13/_build_config.py), so it cannot state that it was built "
@@ -120,6 +125,12 @@ def _refuse_an_iteration_binary(stamped: bool) -> None:
         raise RuntimeError(f"this binary is {'the stamped variant' if record.get('stamped', True) else 'the shipped build'} (its build "
                            f"record's `stamped`), and {'a stamped run' if stamped else 'a timing entry'} times "
                            f"{'the stamped variant (`--//:stamped`)' if stamped else 'the shipped build (no --//:stamped)'}")
+    built = record.get("decode_eight_warps", False)
+    if built != decode_eight_warps:
+        wanted = "it" if decode_eight_warps else "the shipped warps"
+        raise RuntimeError(f"this binary is {'' if built else 'not '}decode's eight-warps build (its build record's "
+                           f"`decode_eight_warps`), and this entry times {wanted}: "
+                           f"{'build with' if decode_eight_warps else 'build without'} --//:decode_eight_warps")
 
 
 def _carried(family: str) -> tuple:

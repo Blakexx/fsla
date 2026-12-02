@@ -33,12 +33,6 @@
   },
   {
    "path": "csrc/fsla/src/common/plan/decode_launch.h",
-   "message": "kDecodeRegsPerThread is the number 128: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
-   "line_sha256": "ff9134d0d31e6797",
-   "count": 1
-  },
-  {
-   "path": "csrc/fsla/src/common/plan/decode_launch.h",
    "message": "kMaxDecodeArms is the number 64: derive it from the build's facts, or state in its block why the card does not decide it (FIXED ...)",
    "line_sha256": "986cf9b8934a4390",
    "count": 1

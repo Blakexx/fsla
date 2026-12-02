@@ -54,6 +54,21 @@ def test_a_device_of_other_facts_in_the_ranges_plans_with_its_own_numbers():
         assert out["arm"] == "d_v=64 levels=2 group=1"
 
 
+#: the registers a thread at each group (`decode_regs_per_thread`, docs/specs/kernels/decode.md#the-launch), each
+#: rounded up to the ISA's grain of eight: 128 up to G 4, 255 (256 held) at G 8
+HELD = {1: 128, 2: 128, 4: 128, 8: 256}
+
+
+@pytest.mark.parametrize("group", sorted(HELD))
+@pytest.mark.parametrize("d_v, levels", [(64, 2), (32, 4)])
+def test_the_ctas_threads_are_the_whole_warps_the_register_file_holds_at_the_arms_registers(group, d_v, levels):
+    out = _lines(_plan(None, f"d_v={d_v},levels={levels},group={group}"))
+    threads = HOPPER["regs_per_sm"] // HELD[group] // 32 * 32
+    assert out["arm"] == f"d_v={d_v} levels={levels} group={group}"
+    assert out["args"] == f"cc=900 threads={threads} pad=0 sms={HOPPER['sm_count']}"
+    assert threads == (256 if group == 8 else 512)
+
+
 @pytest.mark.parametrize("call, widths, offsets, stored", [
     ("d_v=64,levels=1,width_bits_1=8", "256", "0", "0"),
     ("d_v=64,levels=2,width_bits_1=5,width_bits_2=4", "32,16", "0,32", "0,1"),

@@ -18,12 +18,13 @@ constexpr int kAtomLeaves = 16;
 //: 1 <= D <= 4 -- see docs/specs/kernels/decode.md
 constexpr int kMaxLevels = plan::kDecodeMaxLevels;
 
-//: THE STEP'S PLAN at build `B`: ONE CTA an SM, of the threads the build's registers hold (`plan::decode_threads`)
-//: -- see docs/specs/kernels/decode.md
-template <::fsla::arch::Build B>
+//: THE STEP'S PLAN at build `B` and an arm's group: ONE CTA an SM, of the threads the build's registers hold at the
+//: arm's registers a thread (`plan::decode_threads`, the launch arguments' one function) -- see
+//: docs/specs/kernels/decode.md#the-launch
+template <::fsla::arch::Build B, int GROUP>
 struct DecodePlan {
   static constexpr int kThreads =
-      ::fsla::plan::decode_threads(::fsla::arch::traits_of(B).caps.regs_per_sm);
+      ::fsla::plan::decode_threads(::fsla::arch::traits_of(B).caps.regs_per_sm, GROUP);
   static constexpr int kWarps = kThreads / 32;
   static_assert(kThreads % 32 == 0 && kThreads <= 1024,
                 "the step's CTA is whole warps, at most 1024 threads");

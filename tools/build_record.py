@@ -69,14 +69,17 @@ def vendored_pin(root: Path) -> dict:
 
 
 def config(*, version: str, archs: list[str], iteration: bool, stamped: bool, toolchain: str, ptxas: str, torch: str,
-           cxx11_abi: bool, cutlass_pin: dict) -> dict:
+           cxx11_abi: bool, cutlass_pin: dict, decode_eight_warps: bool) -> dict:
     """The record's fields. `iteration`: an arm or architecture set other than the declared one, never a wheel. `stamped`:
-    the stamped variant (`--//:stamped`), for measurement alone: never a wheel, never a timing session's binary."""
+    the stamped variant (`--//:stamped`), for measurement alone: never a wheel, never a timing session's binary.
+    `decode_eight_warps`: decode's measurement-only switch (`--//:decode_eight_warps`), every decode arm at eight warps:
+    never a wheel, timed only by an entry that asks for it."""
     return {
         "version": version,
         "archs": [f"sm_{a}" for a in archs],
         "iteration": iteration,
         "stamped": stamped,
+        "decode_eight_warps": decode_eight_warps,
         "toolchain": toolchain,
         "ptxas": ptxas,
         "torch": torch,

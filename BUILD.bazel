@@ -11,7 +11,7 @@ load("@bazel_skylib//rules:common_settings.bzl", "bool_flag", "string_flag", "st
 load("@fsla_env//:flags.bzl", "VENV")
 load("//bazel:flags.bzl", "BUILT_ARCHS", "CXX11_ABI", "TORCH", "TORCH_CUDA")
 load("//bazel:arms.bzl", "ARM_FAMILIES")
-load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
+load("//bazel:defs.bzl", "census_test", "checkout_test", "committed_file", "compile_database", "dev_run", "docrefs_test", "full_contract_test", "lock_update", "measurement_switch_test", "ratify_census", "ratify_run", "fsla_extension", "fsla_wheels", "hermetic_test", "stamped_library", "tool_run", "tool_test", "tree_part", "tree_test")
 load("@fsla_devtools//bazel:defs.bzl", "bazel_version_test", "starlark_layout_test", "stub_test")
 load("@fsla_tree//:tree.bzl", "TRACKED")
 
@@ -53,6 +53,21 @@ bool_flag(
 config_setting(
     name = "stamped_build",
     flag_values = {":stamped": "true"},
+    visibility = ["//visibility:public"],
+)
+
+#: DECODE AT EIGHT WARPS, a measurement-only switch (`--//:decode_eight_warps`): every decode arm at the `G = 8` arm's registers a
+#: thread, so at eight warps, for the 8-against-16-warps comparison at `G` 1 and 4 (docs/specs/kernels/decode.md#the-launch);
+#: the gate refuses it (`:shipped_decode_warps`) and a binary's build record names it
+bool_flag(
+    name = "decode_eight_warps",
+    build_setting_default = False,
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
+    name = "decode_eight_warps_build",
+    flag_values = {":decode_eight_warps": "true"},
     visibility = ["//visibility:public"],
 )
 
@@ -602,6 +617,13 @@ full_contract_test(
     size = "small",
 )
 
+#: the gate's refusal of decode's measurement-only eight-warps build: it fails, naming the switch, under `--//:decode_eight_warps`
+measurement_switch_test(
+    name = "shipped_decode_warps",
+    size = "small",
+    switch = ":decode_eight_warps",
+)
+
 #: THE HERMETIC CHECK (docs/guides/build-graph.md#hermetic): every action under the gate's checks, the library, the CPU tier and
 #: the host measurements read whole -- no machine path, no machine tool but the allowlists' (fsla-devtools' default,
 #: then `tools/hermetic.json`) -- with the lockfile, `.bazelrc` and the repository rules' Starlark. A target that needs
@@ -628,6 +650,7 @@ hermetic_test(
         ":lock_update",
         ":readme_update",
         ":results",
+        ":shipped_decode_warps",
         ":show",
         ":static_manifest",
         ":support_update",
@@ -648,6 +671,7 @@ test_suite(
         ":commit_checks",
         ":full_contract",
         ":hermetic",
+        ":shipped_decode_warps",
         ":lints",
         "//tests:host_abi",
         #: THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl): every kernel's `kernel_floor`

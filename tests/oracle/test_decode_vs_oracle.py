@@ -1,11 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE DECODE STEP AGAINST THE ORACLE, at G = 1, 2 and 4 (docs/specs/kernels/decode.md): one `fsla.decode_step` on a seeded
+"""THE DECODE STEP AGAINST THE ORACLE, at G = 1, 2, 4 and 8 (docs/specs/kernels/decode.md): one `fsla.decode_step` on a seeded
 state -- its y and its advanced state -- against `naive_fsla` from the same entry, over sparse, dense, mixed and
 empty supports, one to four levels, both stored widths and a padded `d_v`, the state's level order the declared one and
 a permuted one; grouped steps whose read heads agree and disagree; the state byte-for-byte the same under every forced
 CTA count; the head's published positions the touched set's, as the host enumerates it over the read union; and 64
-chained steps against one oracle run; a step at G = 8 refused by name. The read-only leaves
+chained steps against one oracle run. G = 8 runs at eight warps of 255 registers, G up to 4 at sixteen of 128
+(docs/specs/kernels/decode.md#the-launch). The read-only leaves
 are read from the hi plane and the written ones from the stored value, which the declared bands hold
 (`tests/oracle/tolerances.py`: DECODE_Y, DECODE_STATE). The state is graded against the oracle's through the declared
 store, each leaf a step writes allowed the store's derived rounding and an unwritten one the clauses alone
@@ -262,7 +263,7 @@ GROUPED = {
 
 
 @pytest.mark.parametrize("name", sorted(GROUPED))
-@pytest.mark.parametrize("group", [2, 4])
+@pytest.mark.parametrize("group", [2, 4, 8])
 @pytest.mark.parametrize("d_v", [64, 32])
 def test_a_grouped_step_is_the_oracles_step(name, group, d_v):
     widths, write_live, read_live, odd_live = GROUPED[name]
@@ -276,29 +277,25 @@ def test_a_grouped_step_is_the_oracles_step(name, group, d_v):
 
 
 @pytest.mark.parametrize("name", sorted(GROUPED))
-def test_a_grouped_heads_positions_are_the_unions_touched_set(name):
+@pytest.mark.parametrize("group", [4, 8])
+def test_a_grouped_heads_positions_are_the_unions_touched_set(name, group):
     widths, write_live, read_live, odd_live = GROUPED[name]
-    _t, routes, values, state = _cell(widths, write_live, read_live, group=4, odd_live=odd_live)
+    _t, routes, values, state = _cell(widths, write_live, read_live, group=group, odd_live=odd_live)
     launch, held = _launch(routes, values, state)
     bodies.step(launch)
     bh_w = routes.batch * routes.write_heads
     assert held.queue[2 * bh_w:3 * bh_w].tolist() == _positions(routes, state, 64)
 
 
-def test_a_grouped_state_is_the_same_bytes_under_every_cta_count():
+@pytest.mark.parametrize("group", [4, 8])
+def test_a_grouped_state_is_the_same_bytes_under_every_cta_count(group):
     widths, write_live, read_live, odd_live = GROUPED["heads disagreeing at (64, 64)"]
     planes = []
     for ctas in (None, 1, 3, 7, 200):
-        _t, routes, values, state = _cell(widths, write_live, read_live, B=3, H_w=2, seed=5, group=4,
+        _t, routes, values, state = _cell(widths, write_live, read_live, B=3, H_w=2, seed=5, group=group,
                                           odd_live=odd_live)
         launch, _ = _launch(routes, values, state)
         bodies.step(launch, ctas=ctas)
         planes.append(state._entry(routes, d_v=64).clone())
     for plane in planes[1:]:
         assert bytes_equal(plane, planes[0])
-
-
-def test_a_step_at_g_8_is_refused_by_name_until_its_walk_lands():
-    _t, routes, values, state = _cell((16, 16), (3, None), (None, 3), B=1, H_w=1, group=8)
-    with pytest.raises(RuntimeError, match="G = 8"):
-        fsla.decode_step(routes, values, state)

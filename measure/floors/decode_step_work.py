@@ -6,7 +6,7 @@ grain, at every value width and depth, in expectation over the cell's draw of th
 
 THE CELL is a central decode cell (fsla-devtools' `decode.json`, docs/specs/kernels/decode.md#its-cells), or any central
 cell whose routing states each level-side's live digits as a count (`dense` or `k<N>`): ``B`` sequences, ``H`` write heads
-of ``G`` read heads each (``group``; the walk at G 8 is not built), ``dv`` channels, an `iid` draw (each party its own
+of ``G`` read heads each (``group``, 1, 2, 4 or 8), ``dv`` channels, an `iid` draw (each party its own
 digits) or a `cohort` draw (a level's read heads share one digit set), at full support. A STREAM is one write head of one
 sequence. The state a step steps from moves no byte: a fresh state's pages are read and written as a carried one's.
 
@@ -56,8 +56,8 @@ BLOCK_DIGITS = 16
 #: an fp32 scale's bytes and a bf16 value's or output's
 SCALE = 4
 BF16 = 2
-#: the read heads a write head the step's walk is built at
-GROUPS = (1, 2, 4)
+#: the read heads a write head the step's arms are built at (decode_launch.h `kDecodeGroups`, the carry's set)
+GROUPS = (1, 2, 4, 8)
 _ENTRY = re.compile(r"^(dense|k([1-9][0-9]*))$")
 
 
@@ -172,7 +172,7 @@ def _entry(word: str, n: int, where: str) -> Party:
 def _check(cell: dict) -> tuple[int, tuple[int, ...], list[Party], list[Party]]:
     """The cell's grain, widths and write and read parties a level, refused in words where the step is not priced."""
     if cell["group"] not in GROUPS:
-        raise ValueError(f"decode_step: G = {cell['group']}: the step's walk is built at G {GROUPS} (decode.cu refuses G 8)")
+        raise ValueError(f"decode_step: G = {cell['group']}: the step's arms are built at G {GROUPS}")
     if cell.get("draw", "iid") not in ("iid", "cohort") or cell.get("support", 1.0) != 1.0:
         raise ValueError(f"decode_step: a {cell.get('draw')} draw at support {cell.get('support')}: the step is priced at an "
                          "iid or cohort draw at full support")

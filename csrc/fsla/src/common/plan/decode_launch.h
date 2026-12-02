@@ -64,13 +64,34 @@ struct DecodeLaunch {
 
 inline constexpr std::size_t kMaxDecodeArms = 64;
 
-//: THE WALK'S REGISTERS A THREAD, from which the CTA's threads follow on a card's register file
-//: -- see docs/specs/kernels/decode.md
-inline constexpr int kDecodeRegsPerThread = 128;
+//: THE MEASUREMENT-ONLY SWITCH (`--//:decode_eight_warps`, refused by the gate): every arm at 8 warps (decode.md#the-launch)
+#ifndef FSLA_DECODE_EIGHT_WARPS
+#define FSLA_DECODE_EIGHT_WARPS 0
+#endif
 
-//: THE CTA'S THREADS from a register file of `regs_per_sm`: the one function of the device's fact (`decode_args`) and of a build's
-constexpr int decode_threads(std::int64_t regs_per_sm) {
-  return static_cast<int>(regs_per_sm / kDecodeRegsPerThread);
+//: THE WALK'S REGISTERS A THREAD, FIXED by the owner's ruling, not by a card: 128 up to G = 4, the most a thread
+//: holds at G = 8 -- see docs/specs/kernels/decode.md#the-launch
+inline constexpr int kDecodeRegsPerThread = 128;
+//: FIXED by the ISA: the most registers a thread holds
+inline constexpr int kDecodeWideRegsPerThread = 255;
+//: FIXED by the ruling: the group from which an arm runs at the most
+inline constexpr int kDecodeWideGroup = 8;
+
+constexpr int decode_regs_per_thread(int group) {
+  return FSLA_DECODE_EIGHT_WARPS || group >= kDecodeWideGroup ? kDecodeWideRegsPerThread
+                                                              : kDecodeRegsPerThread;
+}
+
+//: FIXED by the ISA: a thread's registers are allocated in eights, a CTA in whole warps
+inline constexpr int kDecodeRegGrain = 8;
+//: FIXED by the ISA: a warp's threads
+inline constexpr int kDecodeWarpThreads = 32;
+
+//: THE CTA'S THREADS: the whole warps `regs_per_sm` holds at the arm's registers, read by the args and `DecodePlan`
+constexpr int decode_threads(std::int64_t regs_per_sm, int group) {
+  const std::int64_t held =
+      (decode_regs_per_thread(group) + kDecodeRegGrain - 1) / kDecodeRegGrain * kDecodeRegGrain;
+  return static_cast<int>(regs_per_sm / held / kDecodeWarpThreads * kDecodeWarpThreads);
 }
 
 //: the value widths the decode arms are built at (the state's stored widths, d_v at the 32-channel group); a call's
@@ -127,7 +148,7 @@ constexpr DecodeArgs decode_args(const DecodeDescriptor& d, const DecodeArm& arm
   }
   if (!exact) std::abort();
   DecodeArgs args{static_cast<int>(decode::Reader::cc(d).lo),
-                  decode_threads(decode::Reader::regs_per_sm(d).lo),
+                  decode_threads(decode::Reader::regs_per_sm(d).lo, arm.group),
                   arm.d_v - static_cast<int>(decode::Reader::d_v(d).lo),
                   static_cast<int>(decode::Reader::sm_count(d).lo),
                   {},
@@ -205,7 +226,7 @@ constexpr bool decode_order_lawful(const DecodeLaunch& launch) {
 constexpr bool decode_args_reflect(const DecodeDescriptor& d, const DecodeLaunch& launch) {
   const DecodeArgs& a = launch.args;
   bool ok = a.cc == decode::Reader::cc(d).lo && a.sms == decode::Reader::sm_count(d).lo
-            && a.threads == decode_threads(decode::Reader::regs_per_sm(d).lo)
+            && a.threads == decode_threads(decode::Reader::regs_per_sm(d).lo, launch.arm.group)
             && a.pad == launch.arm.d_v - decode::Reader::d_v(d).lo && a.pad >= 0
             && launch.arm.group == decode::Reader::group(d).lo;
   for (int l = 0; l < launch.arm.levels; ++l) {
