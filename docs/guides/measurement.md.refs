@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "49756e013939902e", "target": "docs/guides/build-graph.md#stamp"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "327002ff08cd1712", "target": "docs/guides/building.md#kernel-identity"}
-{"pinned_at": "ddadd91ed5dc", "reviewed": true, "sha256": "ff2cf977ca48c22f", "target": "docs/guides/floors.md#the-runs"}
+{"pinned_at": "be16eb024f5c", "reviewed": true, "sha256": "061c6744fd5f5cbc", "target": "docs/guides/floors.md#the-runs"}
 {"pinned_at": "8f5f62c0f5dd", "reviewed": true, "sha256": "e8245fa34bda6fc0", "target": "docs/guides/measurement.md#a-commit"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "13423edf7de23c3c", "target": "docs/guides/measurement.md#bundles"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "c41e111a8368127d", "target": "docs/guides/measurement.md#preconditions"}

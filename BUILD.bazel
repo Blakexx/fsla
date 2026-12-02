@@ -23,6 +23,7 @@ exports_files([
     "MODULE.bazel",
     "requirements.lock",
     "sgconfig.yml",
+    "fsla_cu13/__init__.py",
 ])
 
 #: THE BUILD'S PARAMETERS. The defaults are the shipped build: every built architecture, every arm, every part; any

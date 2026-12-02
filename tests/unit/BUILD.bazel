@@ -623,6 +623,7 @@ cpu_test(
         "//fsla/routing:side_gain",
         "//fsla:init",
         "//fsla:layer",
+        "//:fsla_cu13/__init__.py",
         "//:pyproject.toml",
         "//tests:conftest.py",
         "//tests/oracle:tolerances.py",
