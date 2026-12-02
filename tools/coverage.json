@@ -223,9 +223,7 @@
    },
    "unit": "tests/unit/test_readout.py",
    "integration": "tests/integration/test_layer_segments.py",
-   "first_run": {
-    "owed": "the readout has not run on a device: `bazel test //tests:oracle --test_filter=test_readout_vs_model` is its first run, under the tier's timeout"
-   },
+   "first_run": "//tests:oracle",
    "layout": {
     "exempt": "the readout holds no shared-memory tile: each thread's operands go from its loads to its store in registers"
    }
