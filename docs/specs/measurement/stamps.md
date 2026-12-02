@@ -70,7 +70,10 @@ each warp's phases (`load`; a job's `window`, `solve`, `epilogue`) and every wai
 and EMPTY release by the math warps, the loader's EMPTY wait and the copies it issues (an operation each stage, its landing
 the FULL wait's end), the CTA's two `__syncthreads` and a bias row's rendezvous (each a rendezvous, its end after
 `after_wait`), so the record's waits, arrivals and path are measured, not inferred: its sites, names and barriers in
-`csrc/fsla/src/produce/produce_stamps.cuh`.
+`csrc/fsla/src/produce/produce_stamps.cuh`. The intra stamps its roles'
+phases and, inside them, its regions (a trip, a consumer's level and value steps, the producer's writer factors: warpline's user
+kinds named `X.begin` and `X.end`), its waits on each barrier, its arrivals and its copies' issues, its row sized for a whole
+window of trips: its sites, names, barriers and operations in `csrc/fsla/src/intra/intra_stamps.cuh`.
 
 ## Why
 

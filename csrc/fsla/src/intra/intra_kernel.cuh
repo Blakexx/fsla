@@ -165,10 +165,34 @@ struct Who {
 //: THE LIBRARY'S TRACER: nothing
 struct NoTrace {
   __device__ __forceinline__ void phase(int) {}
+
+  __device__ __forceinline__ void begin(int) {}
+
+  __device__ __forceinline__ void end(int) {}
+
+  __device__ __forceinline__ void wait_begin(int) {}
+
+  __device__ __forceinline__ void wait_end(int) {}
+
+  __device__ __forceinline__ void named_end(int) {}
+
+  __device__ __forceinline__ void arrive(int) {}
+
+  __device__ __forceinline__ void issue(int) {}
 };
 
 //: a warp's phases, as its tracer names them
 enum Site : int { kSiteLoad = 0, kSiteTrips, kSiteAdds };
+
+//: the regions inside a phase: a trip, a consumer's level and its value steps, the producer's writer factors
+enum Region : int { kRegionTrip = 0, kRegionLevel, kRegionValue, kRegionFactors };
+
+//: what a warp waits on: the readers' and a slot's full barrier (copies landing), a slot's empty barrier (the consumers'
+//: releases), a consumer's turn (the other's pass), its own steps
+enum Wait : int { kWaitReaders = 0, kWaitFull, kWaitEmpty, kWaitTurn0, kWaitTurn1, kWaitSteps };
+
+//: the producer's copies: the items' readers, a ring piece
+enum Copy : int { kCopyReaders = 0, kCopyPiece };
 
 //: A CTA'S PAIR: window `window`'s items `2 pair` and `2 pair + 1` (the window's items reader tile outer, read head inner), a consumer
 //: warpgroup each, over the writer trips up to the later item's diagonal -- see docs/specs/kernels/intra.md#grid
@@ -289,11 +313,13 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
     copy_item(first, 0);
     copy_item(second, 1);
   }
+  tr.issue(kCopyReaders);
 
   const int stream_tiles = a.tiles;
   uint32_t i = 0;
 #pragma unroll 1
   for (int n = 0; n < p.trips; ++n) {
+    tr.begin(kRegionTrip);
     const int tile0 = p.first_tile + kHalves * n;
     const bool second = tile0 + 1 < stream_tiles;
 
@@ -303,8 +329,11 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
       const int blocks = a.blocks[l];
 #pragma unroll 1
       for (int q = 0; q < chunks_of(blocks); ++q, ++i) {
-        if (i >= static_cast<uint32_t>(ring.slots))
+        if (i >= static_cast<uint32_t>(ring.slots)) {
+          tr.wait_begin(kWaitEmpty);
           ops::mbar_wait(ring.empty(i), ring.phase(i) ^ 1u);
+          tr.wait_end(kWaitEmpty);
+        }
         if (lane == 0) {
           const uint32_t nb = static_cast<uint32_t>(chunk_blocks(blocks, q));
           ops::mbar_expect_bytes(ring.full(i),
@@ -316,11 +345,13 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
                                 + q * kChunkBlocks * kBlockBytes,
                             ops::ByteCount{nb * kBlockBytes}, ring.full(i));
         }
+        tr.issue(kCopyPiece);
       }
     }
 
     //: the trip's writer factors, a lane's four writers: each level's scale multiplied, 0 past the call's tokens -- read after the level
     //: chunks are issued, so the consumers' level steps run under the loads
+    tr.begin(kRegionFactors);
     float c[kLaneWriters];
 #pragma unroll
     for (int k = 0; k < kLaneWriters; ++k) {
@@ -337,8 +368,11 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
     for (int s = 0; s < kSliceCount; ++s)
 #pragma unroll
       for (int h = 0; h < kHalves; ++h, ++i) {
-        if (i >= static_cast<uint32_t>(ring.slots))
+        if (i >= static_cast<uint32_t>(ring.slots)) {
+          tr.wait_begin(kWaitEmpty);
           ops::mbar_wait(ring.empty(i), ring.phase(i) ^ 1u);
+          tr.wait_end(kWaitEmpty);
+        }
         if (s == 0 && h == 0) {
           float* const row = coef + (i % ring.slots) * kTripTokens;
 #pragma unroll
@@ -346,6 +380,7 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
           //: the row's stores before the slot's arrival (the arrival the consumers' wait reads them behind)
           ops::async_fence();
           ops::warp_sync();
+          tr.end(kRegionFactors);
         }
         if (lane == 0) {
           const int bricks = (s == 0 ? (CHANNELS < kSliceChannels ? CHANNELS : kSliceChannels)
@@ -359,7 +394,9 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
                               who.head * a.d_v + s * kSliceChannels + k * kBrickChannels,
                               p.start + kTripTokens * n + h * kHalfTokens, who.batch, ring.full(i));
         }
+        tr.issue(kCopyPiece);
       }
+    tr.end(kRegionTrip);
   }
 }
 
@@ -389,8 +426,9 @@ __device__ __forceinline__ constexpr int acc(int j, int r, int e) { return 4 * j
 
 //: THE LEVEL PRODUCTS OF ONE LEVEL on a consumer: each chunk's integer steps, both halves, its full edge waited before its steps, one
 //: commit group a level issued in the consumer's turn -- see docs/specs/kernels/intra.md#trip
+template <class Tr>
 __device__ __forceinline__ void level_steps(int (&g)[kHalves][32], ops::SmemAddr item_level,
-                                            int blocks, const Slots& ring, uint32_t& i) {
+                                            int blocks, const Slots& ring, uint32_t& i, Tr& tr) {
   ops::steps_fence();
   //: the level's width class, its blocks 1 to 16 by doublings: its chunks and each chunk's steps compiled straight
   uniform_switch<kWidthClasses>(
@@ -402,7 +440,9 @@ __device__ __forceinline__ void level_steps(int (&g)[kHalves][32], ops::SmemAddr
         constexpr int kChunks = (kBlocks + kChunkBlocks - 1) / kChunkBlocks;
 #pragma unroll
         for (int q = 0; q < kChunks; ++q) {
+          tr.wait_begin(kWaitFull);
           ops::mbar_wait(ring.full(i + q), ring.phase(i + q));
+          tr.wait_end(kWaitFull);
           const uint64_t a0 = ops::step_operand(item_level + q * kChunkBlocks * kBlockBytes,
                                                 kBlockStride, kRowsStride);
           const uint64_t b0 = ops::step_operand(ring.slot(i + q), kBlockStride, kRowsStride);
@@ -448,17 +488,20 @@ __device__ __forceinline__ void weigh(const float (&w)[kHalves][32], const float
 
 //: THE VALUE STEPS of a trip: each value chunk's k16 steps for its slice, A the weight in registers, B the values' bricks; the den's ones
 //: column beside the first slice -- see docs/specs/kernels/intra.md#den
-template <int CHANNELS>
+template <int CHANNELS, class Tr>
 __device__ __forceinline__ void value_steps(float (&o0)[Slices<CHANNELS>::kFirstValues],
                                             float (&o1)[Slices<CHANNELS>::kSecondValues],
                                             float (&den)[4],
                                             const uint32_t (&pa)[kTripTokens / 16][4],
-                                            ops::SmemAddr ones, const Slots& ring, uint32_t& i) {
+                                            ops::SmemAddr ones, const Slots& ring, uint32_t& i,
+                                            Tr& tr) {
   ops::steps_fence();
   const uint64_t one = ops::step_operand(ones, kWriterStride, kBrickStride);
 #pragma unroll
   for (int h = 0; h < kHalves; ++h, ++i) {
+    tr.wait_begin(kWaitFull);
     ops::mbar_wait(ring.full(i), ring.phase(i));
+    tr.wait_end(kWaitFull);
     const uint64_t b0 = ops::step_operand(ring.slot(i), kWriterStride, kBrickStride);
 #pragma unroll
     for (int k = 0; k < kHalfSteps; ++k) {
@@ -469,7 +512,9 @@ __device__ __forceinline__ void value_steps(float (&o0)[Slices<CHANNELS>::kFirst
   if constexpr (CHANNELS > kSliceChannels) {
 #pragma unroll
     for (int h = 0; h < kHalves; ++h, ++i) {
+      tr.wait_begin(kWaitFull);
       ops::mbar_wait(ring.full(i), ring.phase(i));
+      tr.wait_end(kWaitFull);
       const uint64_t b0 = ops::step_operand(ring.slot(i), kWriterStride, kBrickStride);
 #pragma unroll
       for (int k = 0; k < kHalfSteps; ++k)
@@ -481,9 +526,13 @@ __device__ __forceinline__ void value_steps(float (&o0)[Slices<CHANNELS>::kFirst
 }
 
 //: a consumer thread's release of pieces `[from, to)`, after its own wait on the steps that read them
-__device__ __forceinline__ void release(const Slots& ring, uint32_t from, uint32_t to) {
+template <class Tr>
+__device__ __forceinline__ void release(const Slots& ring, uint32_t from, uint32_t to, Tr& tr) {
 #pragma unroll 1
-  for (uint32_t k = from; k < to; ++k) ops::mbar_arrive(ring.empty(k));
+  for (uint32_t k = from; k < to; ++k) {
+    ops::mbar_arrive(ring.empty(k));
+    tr.arrive(kWaitEmpty);
+  }
 }
 
 //: THE ADDS of an item's sums into the planes, a reader's row a thread pair of channels at a time, past the call's tokens none -- see
@@ -535,12 +584,26 @@ __device__ __forceinline__ void consume_role(const Args& a, const Who& who, cons
   for (int v = 0; v < kSecondValues; ++v) o1[v] = 0.0f;
 #pragma unroll
   for (int v = 0; v < 4; ++v) den[v] = 0.0f;
+  tr.wait_begin(kWaitReaders);
   ops::mbar_wait(ring.readers(), 0);
+  tr.wait_end(kWaitReaders);
   tr.phase(kSiteTrips);
   //: the item's first reader in the window, this thread's rows `16 warp + g` and 8 on
   const int reader0 = it.tile * kItemTokens + 16 * warp + g;
+  //: the turns' waits as the tracer names them: this consumer's turn, the other's
+  const int my_turn = kWaitTurn0 + me, other_turn = kWaitTurn1 - me;
   //: the first turn is the first consumer's: the second passes it on once
-  if (me == 1) ops::rendezvous_arrive(1, kConsumerThreads);
+  if (me == 1) {
+    ops::rendezvous_arrive(1, kConsumerThreads);
+    tr.arrive(other_turn);
+  }
+  //: a turn taken: this consumer's arrival at its own barrier, then its wait for the other's pass
+  const auto take = [&]() __attribute__((always_inline)) {
+    tr.arrive(my_turn);
+    tr.wait_begin(my_turn);
+    turns.take();
+    tr.named_end(my_turn);
+  };
   float w[kHalves][32];
 #pragma unroll
   for (int h = 0; h < kHalves; ++h)
@@ -549,15 +612,20 @@ __device__ __forceinline__ void consume_role(const Args& a, const Who& who, cons
   uint32_t i = 0;
 #pragma unroll 1
   for (int n = 0; n < p.trips; ++n) {
+    tr.begin(kRegionTrip);
 #pragma unroll 1
     for (int l = 0; l < a.levels; ++l) {
+      tr.begin(kRegionLevel);
       int gl[kHalves][32];
       const uint32_t from = i;
-      turns.take();
-      level_steps(gl, item_readers + l * kLevelRoom, a.blocks[l], ring, i);
+      take();
+      level_steps(gl, item_readers + l * kLevelRoom, a.blocks[l], ring, i, tr);
       turns.pass(false);
+      tr.arrive(other_turn);
+      tr.wait_begin(kWaitSteps);
       ops::steps_wait<0>();
-      release(ring, from, i);
+      tr.wait_end(kWaitSteps);
+      release(ring, from, i, tr);
 #pragma unroll
       for (int h = 0; h < kHalves; ++h)
 #pragma unroll
@@ -566,19 +634,29 @@ __device__ __forceinline__ void consume_role(const Args& a, const Who& who, cons
           const float f = static_cast<float>(gl[h][v]);
           w[h][v] = l == 0 ? f * a.unit : w[h][v] * f;
         }
+      tr.end(kRegionLevel);
     }
+    tr.begin(kRegionValue);
     //: the weight waits on the first value chunk, whose row holds the trip's writer factors
+    tr.wait_begin(kWaitFull);
     ops::mbar_wait(ring.full(i), ring.phase(i));
+    tr.wait_end(kWaitFull);
     uint32_t pa[kTripTokens / 16][4];
     const int writer0 = kTripTokens * n;
     weigh(w, coef + (i % ring.slots) * kTripTokens, writer0, reader0,
           writer0 + kTripTokens - 1 > it.tile * kItemTokens, t, pa);
     const uint32_t from = i;
-    turns.take();
-    value_steps<CHANNELS>(o0, o1, den, pa, ones, ring, i);
-    turns.pass(n == p.trips - 1);
+    take();
+    value_steps<CHANNELS>(o0, o1, den, pa, ones, ring, i, tr);
+    const bool last = n == p.trips - 1;
+    turns.pass(last);
+    if (!(me == 1 && last)) tr.arrive(other_turn);
+    tr.wait_begin(kWaitSteps);
     ops::steps_wait<0>();
-    release(ring, from, i);
+    tr.wait_end(kWaitSteps);
+    release(ring, from, i, tr);
+    tr.end(kRegionValue);
+    tr.end(kRegionTrip);
   }
 #pragma unroll
   for (int v = 0; v < kFirstValues; ++v) ops::step_hold(o0[v]);

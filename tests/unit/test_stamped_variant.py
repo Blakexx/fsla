@@ -78,7 +78,8 @@ def test_each_stamped_kernel_is_a_kernel_of_the_source_that_stamps_its_edges():
     for name in clock_gate.STAMPED_KERNELS:
         text = (ROOT / source[name].path).read_text()
         assert "warpline::id(warpline::kLaunchBegin, 0)" in text and "warpline::id(warpline::kLaunchEnd, 0)" in text, name
-        assert "stamp_rows::warp_cursor<kStampCap>(" in text and "constexpr std::uint32_t kStampCap" in text, name
+        #: a capacity a template of the arm (the intra's, its window's trips) is bound as `kStampCap<...>`
+        assert "stamp_rows::warp_cursor<kStampCap" in text and "constexpr std::uint32_t kStampCap" in text, name
     units = "".join(p.read_text() for p in kernels.units())
     bound = set(re.findall(r'stamp_rows::bind\(stream, "(\w+)"', units))
     assert bound == set(clock_gate.STAMPED_KERNELS)

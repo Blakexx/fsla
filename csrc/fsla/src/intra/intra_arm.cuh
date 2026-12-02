@@ -18,16 +18,33 @@ namespace fsla {
 namespace intra {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head -- the launch's two marks (two entries each)
-//: and a stamp a phase (the producer's load; a consumer's trips and adds); the host sizes each launch's rows from it
-//: (docs/specs/measurement/stamps.md)
-inline constexpr std::uint32_t kStampCap = 4 + 2;
+//: A CONSUMER WARP'S STAMPS A TRIP at the most levels and chunks (a consumer stamps more than the producer): the trip's region; a
+//: level's region, its turn (arrival, wait), its chunks' full waits, its pass, its steps' wait and its chunks' releases; the value
+//: region, its writer factors' full wait, its turn, its value chunks' full waits, its pass, its steps' wait and its releases
+inline constexpr std::uint32_t kLevelStamps =
+    2 + 3 + 2 * kMostLevelChunks + 1 + 2 + kMostLevelChunks;
+inline constexpr std::uint32_t kValueStamps =
+    2 + 2 + 3 + 2 * kMostValuePieces + 1 + 2 + kMostValuePieces;
+inline constexpr std::uint32_t kTripStamps = 2 + kMaxLevels * kLevelStamps + kValueStamps;
+
+//: FIXED by the stamps, no card's fact: the entries a warp's row holds beyond warpline's head at window `WINDOW` -- the launch's two marks
+//: (two entries each), a consumer's phases (trips, adds), its readers' wait and its first pass, and its trips' stamps; the host sizes each
+//: launch's rows from it (docs/specs/measurement/stamps.md)
+template <int WINDOW>
+inline constexpr std::uint32_t kStampCap = 4 + 2 + 2 + 1 + WINDOW / kTripTokens * kTripStamps;
 
 static_assert(kGroupThreads / 32 == sites::kGroupWarps && kConsumers == sites::kConsumerGroups,
               "the record's roles are the kernel's warpgroups");
+static_assert(sites::kFirstWait + std::uint32_t{kWaitSteps} == sites::kSteps
+                  && sites::kFirstCopy + std::uint32_t{kCopyPiece} == sites::kPieceCopy
+                  && sites::kFirstRegion + std::uint32_t{kRegionFactors} == sites::kFactors,
+              "the record's waits, copies and regions are the kernel's, in its order");
+static_assert(sites::kConsumerWarps == kConsumerThreads / 32,
+              "a slot's releases and a turn's arrivals are every consumer warp's");
 
 #if FSLA_STAMPED
-//: THE STAMPED VARIANT'S TRACER: a stamp at each phase's begin, by the warp's cursor
+//: THE STAMPED VARIANT'S TRACER, by the warp's cursor: a stamp at each phase's begin, each region's begin and end, each wait's begin and
+//: end, each arrival and each copy issued, every site the record's (intra_stamps.cuh)
 template <class Cursor>
 struct StampTrace {
   Cursor& cursor;
@@ -37,6 +54,36 @@ struct StampTrace {
                                 : site == kSiteTrips ? sites::kTrips
                                                      : sites::kAdds;
     cursor.stamp(warpline::id(warpline::kPhaseBegin, named));
+  }
+
+  __device__ __forceinline__ void begin(int region) {
+    cursor.stamp(warpline::id(sites::kRegionBegin, sites::kFirstRegion + region));
+  }
+
+  __device__ __forceinline__ void end(int region) {
+    cursor.stamp(warpline::id(sites::kRegionEnd, sites::kFirstRegion + region));
+  }
+
+  __device__ __forceinline__ void wait_begin(int wait) {
+    cursor.stamp(warpline::id(warpline::kWaitBegin, sites::kFirstWait + wait));
+  }
+
+  __device__ __forceinline__ void wait_end(int wait) {
+    cursor.stamp(warpline::id(warpline::kWaitEnd, sites::kFirstWait + wait));
+  }
+
+  //: a wait at a named barrier ended, which a clock read does not wait for: the read is held behind it (warpline's `after_wait`)
+  __device__ __forceinline__ void named_end(int wait) {
+    warpline::after_wait();
+    wait_end(wait);
+  }
+
+  __device__ __forceinline__ void arrive(int wait) {
+    cursor.stamp(warpline::id(warpline::kArrive, sites::kFirstWait + wait));
+  }
+
+  __device__ __forceinline__ void issue(int copy) {
+    cursor.stamp(warpline::id(warpline::kIssue, sites::kFirstCopy + copy));
   }
 };
 #endif
@@ -48,7 +95,7 @@ __global__ __launch_bounds__(kThreads, 1) void intra_kernel(const __grid_constan
   const Who who{static_cast<int>(threadIdx.x), static_cast<int>(blockIdx.x),
                 static_cast<int>(blockIdx.y), static_cast<int>(blockIdx.z)};
 #if FSLA_STAMPED
-  auto stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);
+  auto stamps = stamp_rows::warp_cursor<kStampCap<WINDOW>>(blockIdx, gridDim, blockDim, threadIdx);
   stamps.mark(warpline::id(warpline::kLaunchBegin, 0));
   StampTrace<decltype(stamps)> tr{stamps};
 #else
@@ -79,7 +126,8 @@ cudaError_t launch_arm(const Card& card, const detail::Args& a, dim3 grid, cudaS
           cudaFuncSetAttribute(kernel, cudaFuncAttributeMaxDynamicSharedMemorySize, kBytes);
       done = kSet;
       if (done != cudaSuccess) return;
-      if (!stamp_rows::bind(stream, "intra_kernel", grid, detail::kThreads, detail::kStampCap))
+      if (!stamp_rows::bind(stream, "intra_kernel", grid, detail::kThreads,
+                            detail::kStampCap<WINDOW>))
         return;
       //: dependent, the intra reads nothing its primary writes (its sums are reductions into the planes beside the carry's): it
       //: waits on no grid, so it runs on whatever SMs the carry leaves from the moment every carry CTA has started
