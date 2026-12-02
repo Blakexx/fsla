@@ -9,7 +9,7 @@ MAX_BRANCH_WIDTH = 256
 #: ``fsla._state.MIN_LEVEL_WIDTH`` is the same number, asserted equal in
 #: ``tests/unit/test_topology_padding.py`` so the two never drift apart. It lives here,
 #: not imported from ``fsla._state``, because this module has no reason to import the
-#: state/paging stack for one integer, and ``fsla._state`` already predates this file's
+#: state-format stack for one integer, and ``fsla._state`` already predates this file's
 #: padding concern: ``B`` already carries only the lawful, padded width.
 PADDED_LEVEL_FLOOR = 16
 

@@ -59,7 +59,7 @@ class Subject:
     build: Callable[[dict], Launch]
     #: THE LEVEL IT PRICES (Blake, 2026-09-15), recorded with every sample so a reading never crosses two of them:
     #: `kernel` is one family's launches and nothing around them; `op` is everything the op does over bare operands and
-    #: a state -- the facts, the paging, the packing and the kernels -- as `prefill` calls it; `layer` adds the
+    #: a state -- the facts, the storage format, the packing and the kernels -- as `prefill` calls it; `layer` adds the
     #: projections that produce the routing, and is the ONLY level at which this library is compared with another.
     level: str
     #: The device-side stamp entry that proves THIS binary carries the family (a path or

@@ -1,3 +1,3 @@
 {"python": "3.11"}
 {"pinned_at": "60f60d37b1a9", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/state_page.cuh::Geometry"}
-{"pinned_at": "60f60d37b1a9", "reviewed": true, "sha256": "1dcd1cd9760b59dd", "target": "docs/specs/state/format.md#value-layout"}
+{"pinned_at": "e2657a5f6b1d", "reviewed": true, "sha256": "7a14cdc171befea1", "target": "docs/specs/state/format.md#value-layout"}
