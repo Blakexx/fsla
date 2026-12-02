@@ -11,6 +11,8 @@ Symbols: ``B`` batch, ``T`` tokens, ``H`` query heads, ``DV`` the stored value w
 """
 from __future__ import annotations
 
+import types
+
 import pytest
 import torch
 
@@ -51,10 +53,10 @@ def test_the_readout_is_its_host_model_bit_for_bit(spec):
 
 
 def _on_cpu(routes):
-    """The bundle with its read scales on the host (the model reads nothing else of it)."""
-    import dataclasses
-
-    return dataclasses.replace(routes, read=tuple(dataclasses.replace(b, scale=b.scale.cpu()) for b in routes.read))
+    """What the model reads of the bundle, on the host: its extents and its read scales."""
+    scales = tuple(scale.cpu() for scale in routes.scales("read"))
+    return types.SimpleNamespace(batch=routes.batch, heads=routes.heads, tokens=routes.tokens,
+                                 scales=lambda side: scales)
 
 
 def test_a_value_width_off_the_step_is_refused_by_name():
