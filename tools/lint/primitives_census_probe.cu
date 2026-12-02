@@ -5,13 +5,13 @@
 #include "common/ops.cuh"
 
 extern "C" __global__ void census_mul_bf16x2(uint32_t* out, uint32_t a, uint32_t b) {
-  out[0] = denseref::ops::mul_bf16x2(a, b);
+  out[0] = fsla::ops::mul_bf16x2(a, b);
 }
 
 extern "C" __global__ void census_pack_bf16x2(uint32_t* out, float a, float b) {
-  out[0] = denseref::ops::pack_bf16x2(a, b);
+  out[0] = fsla::ops::pack_bf16x2(a, b);
 }
 
 extern "C" __global__ void census_hi_bf16x2(uint32_t* out, float a, float b) {
-  out[0] = denseref::ops::hi_bf16x2(a, b);
+  out[0] = fsla::ops::hi_bf16x2(a, b);
 }

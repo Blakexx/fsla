@@ -12,7 +12,7 @@ namespace fsla {
 namespace produce {
 namespace detail {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 
 enum Activation : uint8_t { kSoftmax = 0, kEntmax15, kEntmax2, kActivations };
 

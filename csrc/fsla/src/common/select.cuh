@@ -9,10 +9,10 @@
 
 namespace fsla {
 
-using ::denseref::arch::Build;
-using ::denseref::arch::BuildTag;
-using ::denseref::arch::Traits;
-using ::denseref::arch::traits_of;
+using ::fsla::arch::Build;
+using ::fsla::arch::BuildTag;
+using ::fsla::arch::Traits;
+using ::fsla::arch::traits_of;
 
 //: A DEVICE'S CARD: its compute capability, its SMs (the planner's read), the build it runs and that build's traits.
 struct Card {

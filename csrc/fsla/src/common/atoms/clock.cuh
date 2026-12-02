@@ -9,7 +9,7 @@
 
 #include "common/arch_caps.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: THE SM'S CYCLE COUNTER, for the phase ledger. -- see docs/guides/atoms.md
@@ -26,5 +26,12 @@ __device__ __forceinline__ long long cycles_after(long long after) {
   return c;
 }
 
+//: THE GLOBAL TIMER in nanoseconds, the clock every SM shares, for a rate read against `cycles()` -- see docs/guides/atoms.md
+__device__ __forceinline__ unsigned long long global_timer() {
+  unsigned long long t;
+  asm volatile("mov.u64 %0, %%globaltimer;" : "=l"(t));
+  return t;
+}
+
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

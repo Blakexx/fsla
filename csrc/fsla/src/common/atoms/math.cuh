@@ -10,7 +10,7 @@
 
 #include "common/arch_caps.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 //: THE SQUARE ROOT ON THE SPECIAL-FUNCTION UNIT (`sqrt.approx.f32`, one `MUFU`): never the IEEE root's slow-path call,
@@ -228,4 +228,4 @@ __device__ __forceinline__ uint32_t or_run(const __nv_bfloat16* p) {
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

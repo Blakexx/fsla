@@ -13,7 +13,7 @@
 #include "common/atoms/address.cuh"
 #include "common/atoms/math.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 __device__ __forceinline__ void store_bf16x2(__nv_bfloat16* p, uint32_t v) {
@@ -255,4 +255,4 @@ __device__ __forceinline__ uint4 load_global_v4_hinted(const uint4* p, uint64_t 
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

@@ -743,6 +743,19 @@ def _repo_build_config() -> dict | None:
     return module.BUILD_CONFIG
 
 
+def check_cpp_standard() -> list[str]:
+    """THE C++ STANDARD IS STATED ONCE: `.clang-format`'s `Standard:` is the `-std=c++NN` of every compile flag list in
+    `bazel/flags.bzl` (`NVCC_FLAGS`, `HOST_CXX_FLAGS`), so the formatter parses what the compilers compile
+    (docs/rules/style/cpp.md)."""
+    flags = (ROOT / "bazel" / "flags.bzl").read_text()
+    stated = re.findall(r"^Standard:\s*(\S+)", (ROOT / ".clang-format").read_text(), re.M)
+    built = set(re.findall(r"-std=(c\+\+\d+)", flags))
+    if len(stated) != 1 or len(built) != 1 or stated[0] != next(iter(built)):
+        return [f".clang-format: `Standard: {', '.join(stated) or 'absent'}` but bazel/flags.bzl compiles with "
+                f"{', '.join(sorted(built)) or 'no -std'}: one standard, stated the same in both"]
+    return []
+
+
 def check_vendored_pin() -> list[str]:
     """Ported from tests/unit/test_vendored_pin.py (deleted). Closed-world rule 5:
     the vendored CUTLASS subtree matches `PIN.json`'s digest, the BSD-3-Clause
@@ -990,6 +1003,7 @@ def main() -> int:
     gating_findings += check_no_bare_flock_on_gpu_lock()
     gating_findings += check_facts_reader_confined()
     gating_findings += check_vendored_pin()
+    gating_findings += check_cpp_standard()
     gating_findings += check_comment_density()
     gating_findings += check_no_long_comment_blocks()
     gating_findings += check_repo_portability()

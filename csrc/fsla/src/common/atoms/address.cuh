@@ -10,10 +10,21 @@
 
 #include "common/arch_caps.cuh"
 
-namespace denseref {
+namespace fsla {
 namespace ops {
 
 using SmemAddr = uint32_t;
+
+//: A COUNT OF BYTES at an interface (a transfer's size, a barrier's expected bytes): its own type, so a byte count never stands where an
+//: address, an index or a line count does -- see docs/guides/atoms.md
+struct ByteCount {
+  uint32_t value;
+};
+
+//: AN OFFSET IN 16-BYTE LINES, a step operand's leading and strided offsets (`step_operand`): its own type, so it never stands where a byte count does
+struct StepLines {
+  uint32_t value;
+};
 
 __device__ __forceinline__ SmemAddr smem_addr(const void* p) {
   return static_cast<SmemAddr>(__cvta_generic_to_shared(p));
@@ -60,4 +71,4 @@ __device__ __forceinline__ void* gather_ptr(void* base, uint32_t off) {
 }
 
 }  // namespace ops
-}  // namespace denseref
+}  // namespace fsla

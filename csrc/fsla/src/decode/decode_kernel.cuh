@@ -21,7 +21,7 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 namespace sp = ::fsla::state_page;
 
 //: a list's kind, the digits a term walks on a level: the write side's mask `W`, the read union's `U`, or their products

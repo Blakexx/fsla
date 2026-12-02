@@ -82,7 +82,7 @@ __device__ __forceinline__ ReadTile read_tile_of(const Place& p, int tile, ops::
       ops::step_operand_rows(base + kImageAt + static_cast<ops::SmemAddr>(first * kLineBytes));
   //: the den plane K-major: a k-step's 8-leaf cores 128 bytes (8 lines) apart, the one core along N
   f.den = ops::step_operand(base + kDenAt + static_cast<ops::SmemAddr>((first / kStepK) * kDenStep),
-                            kDenCore / 16, kDenStep / 16);
+                            ops::StepLines{kDenCore / 16}, ops::StepLines{kDenStep / 16});
   return f;
 }
 

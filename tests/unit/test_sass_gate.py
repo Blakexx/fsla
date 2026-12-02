@@ -180,7 +180,7 @@ def test_a_source_kernels_pattern_names_the_function_the_demangler_names():
     """`source_pattern` names the functions `tools/kernels.py`'s `function_name` gives the kernel's name: namespaces, the return type
     and template arguments around it, never a kernel whose name only holds it."""
     pattern = gate_declarations.source_pattern("step_kernel")
-    for name in ("void fsla::decode::detail::step_kernel<denseref::arch::BuildTag<(int)900>, (int)32>(fsla::decode::DecodeParams)",
+    for name in ("void fsla::decode::detail::step_kernel<fsla::arch::BuildTag<(int)900>, (int)32>(fsla::decode::DecodeParams)",
                  "fsla::step_kernel(long *)", "step_kernel"):
         assert re.search(pattern, name) and kernels.function_name(name) == "step_kernel", name
     for name in ("void fsla::decode_step_kernel<1>(int)", "void fsla::other<fsla::step_kernel<1>>(int)", "void fsla::step_kernel_two(int)"):

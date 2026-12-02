@@ -51,7 +51,7 @@ constexpr int kMostRegisters = 248;
 template <class Bt, int CTAS>
 struct Registers {
   static constexpr int kLeft =
-      (Bt::traits.caps.regs_per_sm / CTAS - kGroupThreads * kLoaderRegisters) / kMathThreads / 8
+      (Bt::kTraits.caps.regs_per_sm / CTAS - kGroupThreads * kLoaderRegisters) / kMathThreads / 8
       * 8;
   static constexpr int kMath = kLeft < kMostRegisters ? kLeft : kMostRegisters;
   static_assert(kMath >= kSolveRegisters,
@@ -313,7 +313,7 @@ __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::Sm
       const ops::SmemAddr at = ring + slot * static_cast<uint32_t>(sizeof(Stage)),
                           bar = full + 8 * slot;
       tr.arrive(slot);
-      ops::mbar_expect_bytes(bar, bytes);
+      ops::mbar_expect_bytes(bar, ops::ByteCount{bytes});
       ops::stage_box_3d(at, &p.x, k * kKStep, it.tile * kTileTokens, it.b, bar);
 #pragma unroll 1
       for (int r = 0; r < boxes; ++r)

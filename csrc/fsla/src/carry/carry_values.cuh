@@ -13,7 +13,7 @@ namespace fsla {
 namespace carry {
 namespace detail {
 
-namespace ops = ::denseref::ops;
+namespace ops = ::fsla::ops;
 
 //: FIXED by the step's operand: a row's piece is 16 bytes, 8 channels
 constexpr int kPieceChannels = 8;
