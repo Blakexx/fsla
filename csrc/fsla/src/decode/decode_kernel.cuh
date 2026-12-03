@@ -40,8 +40,8 @@ enum Phase {
 };
 
 //: WHAT A TRACER STAMPS INSIDE A VISIT'S PARTS, a site each past the parts' three: the CTA's barriers (every warp waits);
-//: the walk's ring wait and the copies that release it; the take's read and an item computed; the geometry and the head's
-//: fences, each a span (named in decode_stamps.cuh)
+//: the walk's ring wait and the copies that release it; the take's read and an item computed; the geometry and the exit's
+//: fence, each a span (named in decode_stamps.cuh)
 enum Site {
   kSiteStaged = 3,
   kSiteListed = 4,
@@ -979,25 +979,21 @@ struct Step {
       ops::red_global_add_f32_if(p.yacc + ((q0 + g) * kCols + col), sum, live);
     }
 
-    //: THE HEAD'S JOIN: every thread's adds fenced, the CTA met, then thread 0 counts the visit done
+    //: THE HEAD'S JOIN: the CTA met (its adds ordered before the count), then thread 0 counts the visit done by one
+    //: acquire-release add -- the CTA's adds released, every earlier visit's acquired -- and the CTA's vote hands the
+    //: acquire on to every thread: no thread fences
     tracer.phase(kPhaseJoin);
-    tracer.open(kSiteFence);
-    ops::device_fence();
-    tracer.close(kSiteFence);
     tracer.wait(kSiteJoined);
     __syncthreads();
     tracer.met(kSiteJoined);
-    //: warp 0's take, its first lane's add (a branch on the warp is the CTA's, no convergence barrier)
+    //: thread 0's add, predicated in the instruction (a branch on the warp is the CTA's)
     int done = 0;
-    if (warp == 0) done = ops::atom_global_add_lead(p.queue + p.bh_w + head, 1, lane == 0);
+    if (warp == 0) done = ops::atom_global_add_acq_rel_if(p.queue + p.bh_w + head, 1, lane == 0, 0);
     tracer.wait(kSiteCounted);
     const bool last = __syncthreads_or(thread == 0 && done == p.visits - 1);
     tracer.met(kSiteCounted);
     if (!last) return;
     tracer.phase(kPhaseOutputs);
-    tracer.open(kSiteFence);
-    ops::device_fence();
-    tracer.close(kSiteFence);
     //: a warp a trip of the sums, its loads the trip's own: read after the join, one round trip a head
 #pragma unroll 1
     for (int base = 32 * warp; base < kSums; base += kThreads) {

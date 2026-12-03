@@ -72,6 +72,18 @@ __device__ __forceinline__ int atom_global_inc_if(int* p, int limit, bool live, 
   return old;
 }
 
+//: A JOIN'S COUNT WHERE `live`, predicated: one add releasing and acquiring at the device's scope -- see
+//: docs/guides/atoms.md
+__device__ __forceinline__ int atom_global_add_acq_rel_if(int* p, int v, bool live, int old) {
+  asm volatile(
+      "{\n.reg .pred p;\nsetp.ne.b32 p, %3, 0;\n"
+      "@p atom.acq_rel.gpu.global.add.u32 %0, [%1], %2;\n}\n"
+      : "+r"(old)
+      : "l"(__cvta_generic_to_global(p)), "r"(v), "r"(static_cast<int>(live))
+      : "memory");
+  return old;
+}
+
 //: an fp32 shared-memory add, the CTA's own.
 __device__ __forceinline__ void red_shared_add_f32(SmemAddr a, float v) {
   asm volatile("red.shared.add.f32 [%0], %1;\n" ::"r"(a), "f"(v) : "memory");
