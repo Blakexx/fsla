@@ -3,7 +3,7 @@
 repository's `.bazeliskrc` names) in place of the Bazel it downloaded, and it runs fsla-devtools' front door
 (`fsla_devtools.graph.front_door`) for its checkout from THE fsla-devtools COMMIT THE CHECKOUT PINS -- its
 `MODULE.bazel`'s `git_override` of `fsla_devtools` -- checked out once a commit under the machine's build cache
-(`host.build_cache`'s `devtools/<commit>`: a shallow fetch of the pin's remote, its files read-only), so a checkout runs
+(`machine.build_cache`'s `devtools/<commit>`: a shallow fetch of the pin's remote, its files read-only), so a checkout runs
 the devtools its lock was written against and a move of fsla-devtools' master changes no other repository's graph. The
 dev config's `workspace.devtools` is the explicit override, for developing fsla-devtools itself: the checkout it names
 (a worktree of fsla-devtools) runs instead, and the front door hands that checkout to the graph as the module. In
@@ -26,17 +26,18 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True  # the front door runs from the checkout: it leaves no bytecode there
 ROOT = Path(__file__).resolve().parents[1]
-#: the dev config's directory and the build cache's default, as fsla_devtools.config has them (POINTER, host.build_cache)
+#: the dev config's directory and the build cache's default, as fsla_devtools.config has them (POINTER, machine.build_cache)
 POINTER = "FSLA_DEV_CONFIG"
 BUILD_CACHE = "~/.cache/fsla/build"
 #: a `git_override(...)` call of a module file, as the Starlark layout writes one: its closing paren on a line of its own
 OVERRIDE = re.compile(r"^git_override\((?P<body>.*?)^\)", re.DOTALL | re.MULTILINE)
 
 
-def section(name: str) -> dict:
-    """The dev config's section `name` (`<dir>/<name>.json`), or {} where the machine has no file for it."""
+def section(name: str, folder: str = "") -> dict:
+    """The dev config's section `name` (`<dir>/<name>.json`; a reader's file is in `<dir>/readers/`), or {} where the
+    machine has no file for it."""
     pointer = os.environ.get(POINTER)
-    path = (Path(pointer).expanduser() if pointer else Path.home() / ".config" / "fsla") / f"{name}.json"
+    path = (Path(pointer).expanduser() if pointer else Path.home() / ".config" / "fsla") / folder / f"{name}.json"
     return json.loads(path.read_text()) if path.is_file() else {}
 
 
@@ -74,7 +75,7 @@ def checkout(commit: str, remote: str) -> Path:
     """The commit's checkout under the build cache (`devtools/<commit>`), fetched once: made whole under a lock beside it
     (two fetches of one commit wait on each other), then its files made read-only and its `.complete` mark written; a
     checkout with no mark is a fetch that died, made again."""
-    cache = Path(section("host").get("build_cache") or BUILD_CACHE).expanduser() / "devtools"
+    cache = Path(section("machine", "readers").get("build_cache") or BUILD_CACHE).expanduser() / "devtools"
     tree, done = cache / commit, cache / f"{commit}.complete"
     if done.is_file():
         return tree
