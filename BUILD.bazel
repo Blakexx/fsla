@@ -201,7 +201,7 @@ filegroup(
 lock_update(name = "lock_update")
 
 #: THE BUILD'S SLICE (docs/guides/setup.md#the-build-limit): fsla-devtools' `build_limit`, `bazel run //:dev_slice` under
-#: `host.build_limit` "machine" -- the slice's unit sized from the machine, the user's systemd manager reloaded, the slice started
+#: `machine.build_limit` "machine" -- the slice's unit sized from the machine, the user's systemd manager reloaded, the slice started
 tool_run(
     name = "dev_slice",
     environment = True,

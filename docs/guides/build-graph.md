@@ -29,7 +29,7 @@ results mount) the one host directory it writes.
 |---|---|---|
 | the host's NVIDIA driver and GPU | the host | -- |
 | the machine (the base OS libraries a binary loads at run time, `/bin/bash` and the coreutils Bazel's actions run in, git, the `python3` the front door starts on) | the host | -- |
-| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 bazel/bazel --bootstrap` (fsla-devtools' `fsla_devtools.pinned`) under `host.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`host.bazel`; `check` has the row) | `host.tools_dir` |
+| bazelisk, Bazel's launcher | fsla-devtools' `pins/bazelisk_pin.json`, installed by `python3 bazel/bazel --bootstrap` (fsla-devtools' `fsla_devtools.pinned`) under `machine.tools_dir` by its pin (never a machine key), which links `bazel` on PATH to it (`front_door.bazel`; `check` has the row) | `machine.tools_dir` |
 | Bazel | `.bazelversion`, verified against `.bazeliskrc`'s digest | bazelisk's cache |
 | the Python environment | `requirements.lock`'s wheels, one repository each (rules_python's `pip.parse`, `@fsla_pypi`, the FSLA workspaces' shared hub name -- fsla-devtools' `SHARED_HUB`, so a wheel the bench's and fsla-devtools' locks also hold is one extracted repository on the machine: Bazel's downloader against the lock's hashes, torch and its CUDA wheels from the toolkit pin's index), the pinned CPython (rules_python's 3.11) and fsla-devtools' source, composed in the graph by fsla-devtools' `py_environment` (`MODULE.bazel`'s `environment.python` tag, `@fsla_env//:venv`): runfiles, one link a file in a tree of real directories; uv (fsla-devtools' `pins/uv_pin.json`, `@uv`) compiles the lock (`//:lock_update`) and writes `//:dev_env`'s venv | the shared repository cache, the wheels once; the composed tree is each output base's links into it; `@fsla_env//:flags.bzl`'s `VENV` is the environment BY LABEL: a test or a run takes its runfiles, an action runs its launcher as a tool (its runfiles staged beside it, in a sandbox or on an executor), its key (the lock's digest, the wheel repositories, fsla-devtools' files) an input of every record made on it |
 | the linker | mold at fsla-devtools' `pins/mold_pin.json`'s release (`@mold`) | the shared repository cache |
@@ -37,7 +37,7 @@ results mount) the one host directory it writes.
 | the profiler | Nsight Compute at fsla-devtools' `pins/nsight_compute_pin.json`'s archive, by its digest (`@nsight_compute`: its CLI's target directory and section files), an input of every profiled run (a perf-cell row's) | the shared repository cache |
 | the pinned toolkit, the one CUDA toolkit (the graph's compile takes nvcc, its headers and the runtime from it) | fsla-devtools' `pins/cuda_toolkit_pin.json`: NVIDIA's redistributable manifest by its digest, every component it names unpacked into one tree, `@cuda_tools` -- what the compile reads and every tool too, through `dev_config.cuda_home()` (`tests/unit/test_cuda_toolkit_pin.py` holds the manifest and the declared toolchain to the pin): the disassemblers the SASS gate reads with (cuobjdump, nvdisasm), compute-sanitizer (the sanitizer lane's) and the whole toolkit the test tiers hand their tests (`FSLA_CUDA_HOME`); beside it cuRAND's headers, the graph's alone (clang's CUDA front end includes one) | the shared repository cache |
 | the host C++ toolchain, the one C++ toolchain (every rules_cc action's, and nvcc's host compiler, `-ccbin`) | PyTorch's own: the gcc-toolset of its CUDA 13 manylinux_2_28 builder (GCC 13.3.1 and binutils 2.40) on that builder's AlmaLinux 8 sysroot (glibc 2.28, the floor torch's wheels are built to; the toolset's libstdc++ links the system's GCC 8 `libstdc++.so.6` and the newer symbols statically), fsla-devtools' `host_toolchain` tag over `pins/host_toolchain_pin.json`'s RPMs by digest (`MODULE.bazel`), registered as the C++ toolchain; rules_cc never detects the machine's compiler (`.bazelrc`'s `BAZEL_DO_NOT_DETECT_CPP_TOOLCHAIN=1`); its files key every compile whole; `//tests:host_abi` reads its version and sysroot through a probe it compiled and holds every symbol version `_C.abi3.so` needs to its floor (torch's `manylinux_2_28`: glibc 2.28, `GLIBCXX_3.4.25`) | the shared repository cache |
-| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `host.devices` (never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of no target: a device tier, an instrument on the device and a perf-cell row are keyed on their execution platform, this machine's (`local`) carrying the devices as its `gpu_devices` | the output base | the output base |
+| the devices' identity | each device's name, UUID, driver and compute capability from the dev config's `machine.devices` (never detected; `//:check` holds the config to nvidia-smi, [`setup.md`](setup.md#the-devices); a machine that names no device refuses), an input of no target: a device tier, an instrument on the device and a perf-cell row are keyed on their execution platform, this machine's (`local`) carrying the devices as its `gpu_devices` | the output base | the output base |
 
 ## <a id="front-door"></a>The front door
 
@@ -71,13 +71,13 @@ exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
   the pin (the stub, `bazel/front_door.py`; CI's runner too), so every graph runs on an override and `MODULE.bazel.lock` is
   the overridden resolution's (Bazel records one extension digest differently under the bare pin).
 
-- THE MACHINE'S SETTINGS come from the dev config: the shared disk and repository caches under `host.build_cache`
+- THE MACHINE'S SETTINGS come from the dev config: the shared disk and repository caches under `machine.build_cache`
   (`bazel/disk`, `bazel/repository`), in an rc file it regenerates on every run and hands Bazel after the workspace's
   (`--bazelrc`). Nothing in the checkout names a machine.
 - EVERY BUILD RUNS WITHIN THE BUILD'S LIMIT (fsla-devtools' `build_limit`, [`setup.md`](setup.md#the-build-limit)):
   each server is told the machine's budget (`--local_resources` cpu, memory and the GPU's shared slots), every compile
   declares its size (`bazel/cuda.bzl`, [`build.md`](building.md#compile-ledger)) and a device test the GPU
-  (`resources:gpu:1`); under `host.build_limit` "machine" every server runs in the systemd slice `fsla-build.slice`,
+  (`resources:gpu:1`); under `machine.build_limit` "machine" every server runs in the systemd slice `fsla-build.slice`,
   started there by the front door, and under "server" a command is refused while another server builds.
 - NO ACTION TAKES A LOCK, AND THE FRONT DOOR TAKES NONE: every action's worker takes, on its own machine, every lock
   its declared needs name (fsla-devtools' README.md#the-one-worker) -- the quiet lock shared by every action and
@@ -85,9 +85,9 @@ exists, its bootstrap (`python3 bazel/bazel --bootstrap`).
   an action does not run on.
 - IT HOLDS THE MACHINE'S DISK (`fsla_devtools.disk`, fsla-devtools' README, "The machine's disk"): a `build`, `test`
   or `run` is refused before Bazel starts while the root or, under WSL, the Windows drive WSL's virtual disk lives on
-  has less free than `host.free_floor_gb` (30 GiB) -- the refusal names each filesystem, its free space, the floor and
+  has less free than `front_door.free_floor_gb` (30 GiB) -- the refusal names each filesystem, its free space, the floor and
   what removing the clean, merged worktrees would free; the override says why, `DISK_FLOOR_OVERRIDE="<why>"`. Every
-  command first deletes the repository cache's downloads unused for `host.downloads_max_age_days` (30), at most once a
+  command first deletes the repository cache's downloads unused for `front_door.downloads_max_age_days` (30), at most once a
   day: each is pinned by its sha256 and refetched when a fetch needs it. `bazel --worktree add|remove|list` is the
   worktree tool: the machine's cap on live worktrees and a removal that expunges the output base first.
 - Run directly, without bazelisk, it refuses; so does `bazel coverage`, whose instrumented build would differ from the
@@ -399,7 +399,7 @@ names one).
    run` keep the machine's own `/bin` and `/usr`: their one host dependency.
 5. A GPU TEST'S RESULT IS ITS PLATFORM'S: its key carries the exec properties of the execution platform it ran on (its
    architecture and grants; this machine's also its devices, each one's name, UUID, driver and compute capability, the
-   dev config's `host.devices`; a remote pool's its pool), so a pass is never replayed for another device; its worker holds the card's GPU lock, since Bazel serializes tests only within one invocation
+   dev config's `machine.devices`; a remote pool's its pool), so a pass is never replayed for another device; its worker holds the card's GPU lock, since Bazel serializes tests only within one invocation
    and every worktree runs its own server.
 6. NO VOLATILE STAMP IN A COMPILE: the commit and other status reach only the final records (the build record, the
    wheels' metadata), never an action whose output is reused.

@@ -36,7 +36,7 @@ python3 bazel/bazel --bootstrap         # the one step outside the graph: the pi
 bazel run //:init                       # detect, install pinned tools, wire the commit hooks, check
 bazel run //:clock -- --mhz 1665        # once per host: lock the SM clock (one administrator prompt under WSL)
 bazel run //:check                      # every dependency, one row each; exit 1 on a red
-bazel run //:dev_slice                  # host.build_limit "machine" only: the build's slice, sized from the machine
+bazel run //:dev_slice                  # machine.build_limit "machine" only: the build's slice, sized from the machine
 bazel run //:dev_env                    # this checkout's venv, which the graph's dev runs read
 bazel run //:worktree -- <name> <sha>   # a worktree under the machine's cap, its venv and hooks, its extension
 bazel --worktree remove                 # in a worktree: remove it, its Bazel output base first
@@ -55,8 +55,8 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
 * **Docker**, with the NVIDIA container runtime wired in: every build runs through the router, the one build path, and
   its default dev config is local-only -- no account: the desk's own workers, a long-lived container of the pinned
   devbox_base a worker (the CPU worker and one a GPU), each action under linux-sandbox in it (fsla-devtools'
-  README.md#the-one-worker); `host.container_runtime` names the runtime (`docker`, its one implementation). A machine
-  with accounts adds its tiers and providers to `host.router` (fsla-devtools' README.md#the-router):
+  README.md#the-one-worker); `router.container_runtime` names the runtime (`docker`, its one implementation). A machine
+  with accounts adds its tiers and providers to `router.router` (fsla-devtools' README.md#the-router):
   * **Linux (native):** install `nvidia-container-toolkit`
     (https://github.com/NVIDIA/nvidia-container-toolkit), then
     `sudo nvidia-ctk runtime configure --runtime=docker && sudo systemctl restart docker`.
@@ -75,7 +75,7 @@ tracked action hooks from any session, rooted by `workspace.hook_roots` in the d
 
 ### <a id="the-build-limit"></a>The build's limit: one server, or the machine's slice
 
-How much of the machine the builds take is `host.build_limit` in the dev config's `host.json`, chosen there and never
+How much of the machine the builds take is `machine.build_limit` in the dev config's `readers/machine.json`, chosen there and never
 detected (fsla-devtools' README, "The build's limit"). The budget is the machine's: its CPUs less two, memory throttled
 past 75 % of it and a process killed only past 87.5 %, the rest kept for the shells and agents.
 
@@ -98,7 +98,7 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
   Delegate=cpu cpuset io memory pids
   ```
 
-  Then `"build_limit": "machine"` in `host.json` and `bazel run //:dev_slice`, which writes
+  Then `"build_limit": "machine"` in `readers/machine.json` and `bazel run //:dev_slice`, which writes
   `~/.config/systemd/user/fsla-build.slice` from the machine's budget, reloads the user's manager and starts the slice.
   `bazel run //:check` holds every piece -- systemd running, the user manager answering, the controllers delegated, the
   slice installed with its limits in force, every live Bazel server inside it -- and names the fix of each that is
@@ -106,7 +106,7 @@ past 75 % of it and a process killed only past 87.5 %, the rest kept for the she
 ### <a id="the-devices"></a>The machine's devices: chosen, never detected
 
 What every device tier, lane and device instrument run on this machine is keyed on (its execution platform's
-`gpu_devices`) is `host.devices` in the dev config's `host.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
+`gpu_devices`) is `machine.devices` in the dev config's `readers/machine.json`: each GPU's `name`, `uuid`, `driver`, `compute_cap` and `memory_mib`, as nvidia-smi names them. The graph
 never runs nvidia-smi (the front door writes the identity into this machine's platform from the config alone); `bazel run
 //:check` holds the config to the driver and, on a mismatch, prints the exact `"devices": [...]` line to set. A desk
 sets it once and again when its driver moves; a rented box's image or provisioning writes it from the
@@ -179,7 +179,7 @@ a session measures.
 
 Every tool a developer needs is pinned, and every tool outside the graph is a pin of the dev setup. The developer's own
 tools (`tools/dev.py`'s `DEV_TOOLS`) are one pin each, which init installs into its own versioned folder under
-`host.tools_dir`, one copy a machine; each checkout's venv
+`machine.tools_dir`, one copy a machine; each checkout's venv
 links them (`bazel run //:dev_env`), so an activated venv has them first on PATH and the system's own tools are
 untouched. The environment's developer commands come with
 `requirements.lock`, on the same venv's bin. The tree's own code reaches a pinned tool by its pin or recorded path; a
