@@ -57,6 +57,11 @@ def _byte(live, total):
     return min(max((2 * 256 * live + total) // (2 * total), 1), 256) - 1
 
 
+def _dense_byte(routes, level):
+    """The byte of a level with no mask: its LOGICAL width's digits live of its ALIGNED width's."""
+    return _byte(routes.topology.widths[level], routes.aligned_topology.widths[level])
+
+
 def _brute_density(routes):
     """The byte of each (head, level)'s live ``(token, digit)`` pairs, counted one entry at a time over its rows, in
     integers."""
@@ -65,7 +70,8 @@ def _brute_density(routes):
         row = []
         for level in range(routes.topology.D):
             rows = head_rows(routes, head, level)
-            row.append(_byte(sum(1 for entry in rows.reshape(-1).tolist() if entry != 0), rows.numel()))
+            total = rows.numel() // rows.shape[-1] * routes.aligned_topology.widths[level]  # the ALIGNED digits
+            row.append(_byte(sum(1 for entry in rows.reshape(-1).tolist() if entry != 0), total))
         out.append(row)
     return torch.tensor(out, dtype=torch.uint8)
 
@@ -129,22 +135,23 @@ def test_the_helpers_equal_a_brute_force_count_and_the_masks_are_the_rows_nonzer
 def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_is_one_in_256_the_byte_0():
     routes, _ = _bundle((4, 8), 2, 45, 2, 2, keep=1.0)
     _, density = masks_and_density(routes)
-    assert torch.equal(density, torch.full((2, 2), 255, dtype=torch.uint8))
+    assert torch.equal(density, torch.tensor([[_dense_byte(routes, 0), _dense_byte(routes, 1)]] * 2, dtype=torch.uint8))
     dead, _ = _bundle((4, 8), 2, 45, 2, 2, keep=0.0)
     _, density = masks_and_density(dead)
     assert torch.equal(density, torch.zeros(2, 2, dtype=torch.uint8))
     #: bits past T are not tokens: a word set whole counts only the T tokens it holds
     whole = Masks(PREFILL, tuple(tuple(torch.full_like(m, -1) for m in head) for head in masks_and_density(routes)[0].read),
                   tuple(torch.zeros_like(m) for m in masks_and_density(routes)[0].write))
-    assert torch.equal(density_of_masks(routes, whole), torch.tensor([[255, 255], [0, 0]], dtype=torch.uint8))
+    dense = [_dense_byte(routes, 0), _dense_byte(routes, 1)]
+    assert torch.equal(density_of_masks(routes, whole), torch.tensor([dense, [0, 0]], dtype=torch.uint8))
 
 
 def test_a_half_rounds_up_and_just_below_a_half_rounds_down():
-    """total 512, live 5: 256 * 5 / 512 = 2.5, a half, to 3 256ths (round-half-even would give 2; ``2 * 256 * live`` is
-    congruent to ``total`` modulo ``2 * total``), the byte 2. total 103, live 1: 2.485, just below a half, to 2, the byte 1;
-    total 101, live 1: 2.535, to 3, the byte 2."""
-    for tokens, live, want in ((512, 5, 2), (103, 1, 1), (101, 1, 2), (170, 1, 1)):
-        assert _byte(live, tokens) == want
+    """A width-1 level is aligned to 16 digits, so ``total`` is 16 a token. 32 tokens, live 5: total 512, 256 * 5 / 512 = 2.5,
+    a half, to 3 256ths (round-half-even would give 2; ``2 * 256 * live`` is congruent to ``total`` modulo ``2 * total``),
+    the byte 2. 13 tokens, live 2: 2.46, just below a half, to 2, the byte 1; 12 tokens, live 2: 2.67, to 3, the byte 2."""
+    for tokens, live, want in ((32, 5, 2), (13, 2, 1), (12, 2, 2)):
+        assert _byte(live, tokens * 16) == want
         routes, _ = _bundle((1,), 1, tokens, 1, 1, keep=1.0)
         bits = _one_of(tokens, live)
         masks = _masks_of(routes, [bits], [bits])
@@ -158,7 +165,7 @@ def test_the_density_of_masks_a_caller_has_is_the_set_bits_not_the_rows():
     widened = Masks(
         PREFILL, ((torch.full_like(masks_and_density(routes)[0].read[0][0], -1),),), masks_and_density(routes)[0].write
     )
-    assert int(density_of_masks(routes, widened)[0, 0]) == 255
+    assert int(density_of_masks(routes, widened)[0, 0]) == _dense_byte(routes, 0)
     assert int(masks_and_density(routes)[1][0, 0]) < 255
 
 
@@ -236,7 +243,8 @@ def test_the_reference_result_does_not_change_with_the_density():
         tuple(_packed(torch.ones_like(head_rows(routes, 1, level), dtype=torch.bool)) for level in range(2)),
     )
     full_density = density_of_masks(routes, full)
-    assert int(sparse_density.max()) < 128 and torch.equal(full_density, torch.full((2, 2), 255, dtype=torch.uint8))
+    assert int(sparse_density.max()) < 128 and torch.equal(
+        full_density, torch.tensor([[_dense_byte(routes, 0), _dense_byte(routes, 1)]] * 2, dtype=torch.uint8))
     read, write = routes.dequantized()
     results = [naive_fsla(v, read, write, routes.topology, None, masks=masks)[0] for masks in (sparse, full, None)]
     torch.testing.assert_close(results[0], results[1], rtol=0, atol=0)
@@ -259,8 +267,8 @@ def test_a_softmax_side_has_no_mask_and_the_byte_255_where_an_entmax_side_and_an
     assert _absent(masks) == ((True, False, False), (False, True, False))
     masks.check(routes)
     want = _brute_density(routes)
-    want[0, 0] = 255
-    want[1, 1] = 255
+    want[0, 0] = _dense_byte(routes, 0)
+    want[1, 1] = _dense_byte(routes, 1)
     torch.testing.assert_close(density, want, rtol=0, atol=0)
     torch.testing.assert_close(density_of_masks(routes, masks), want, rtol=0, atol=0)
     assert int(want[0, 1]) < 255, "the present sides are counted from their bits"
@@ -278,7 +286,7 @@ def test_an_all_softmax_bundle_has_every_prefill_entry_absent_and_every_byte_255
     routes, _ = _bundle((4, 8), 1, 40, 2, 2, keep=0.3, topology=_softmax_topology((4, 8)))
     masks, density = masks_and_density(routes)
     assert masks.read == ((None, None),) and masks.write == (None, None) and masks.tensors() == ()
-    assert torch.equal(density, torch.full((2, 2), 255, dtype=torch.uint8))
+    assert torch.equal(density, torch.tensor([[_dense_byte(routes, 0), _dense_byte(routes, 1)]] * 2, dtype=torch.uint8))
     assert torch.equal(density_of_masks(routes, masks), density)
     masks.check(routes)
 
@@ -356,3 +364,26 @@ def test_each_read_head_has_its_own_mask_a_tied_one_the_write_sides():
     assert int(density[0, 0]) < 255 and int(density[1, 1]) == int(density[2, 1]) < 255, (
         "a tied head's byte is the write side's"
     )
+
+
+# ------------------------------------------------------- the density is over the ALIGNED width (a non-power-of-two level)
+
+
+@pytest.mark.parametrize("widths", [(5,), (13, 100), (3, 17, 31)])
+def test_the_density_counts_live_digits_over_the_aligned_width_and_a_dense_level_is_logical_over_aligned(widths):
+    """A level of logical width ``w`` aligned to ``a``: its mask's live digits are of ``w`` at most, the total is ``a`` of
+    every token, so an all-live level is ``w / a``, never 255; a dense level (no mask) is that same share, not 100%."""
+    aligned = RouteFactors.from_levels(
+        _topology(widths), [torch.ones(1, 40, 1, w) for w in widths], [torch.ones(1, 40, 1, w) for w in widths]
+    ).aligned_topology.widths
+    assert any(w != a for w, a in zip(widths, aligned)), "a level off a power of two"
+    routes, _ = _bundle(widths, 1, 40, 1, 1, keep=1.0)
+    masks, density = masks_and_density(routes)
+    want = [_byte(w, a) for w, a in zip(widths, aligned)]
+    assert density.tolist() == [want, want] and torch.equal(density_of_masks(routes, masks), density)
+    dense_routes, _ = _bundle(widths, 1, 40, 1, 1, keep=0.3, topology=_softmax_topology(widths))
+    dense_masks, dense_density = masks_and_density(dense_routes)
+    assert dense_masks.tensors() == () and dense_density.tolist() == [want, want]
+    assert torch.equal(density_of_masks(dense_routes, dense_masks), dense_density)
+    sparse, sparse_density = masks_and_density(_bundle(widths, 1, 40, 1, 1, keep=0.3)[0])
+    assert _brute_density(_bundle(widths, 1, 40, 1, 1, keep=0.3)[0]).tolist() == sparse_density.tolist()

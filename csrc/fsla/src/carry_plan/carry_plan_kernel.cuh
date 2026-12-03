@@ -447,7 +447,6 @@ struct Args {
   const std::uint32_t* mask[kPlanRows][kCarryMaxLevels];
   //: each side's masked levels (a read level any read head masks), and each row's
   int masked[kPlanSides];
-  int rows_masked[kPlanRows];
   std::int64_t heads[kPlanSides];
   int width_bits[kCarryMaxLevels];
   int levels, inner, read_heads, dv, budget;
@@ -483,7 +482,7 @@ __device__ inline void search_cta(const Args& a, const std::uint8_t* density,
   const Layout s = layout_of(Smem::template get<Table>(), z);
   phase(stamps, sites::kCell);
   if (warp == 0) {
-    *densities = carry_plan_densities(LEVELS, a.rows_masked, density, a.read_heads);
+    *densities = carry_plan_densities(LEVELS, density, a.read_heads);
     store_if(&s.chunk_w[z.room], 0.0, lane == 0);
     store_if(&s.chunk_r[z.room], 1.0, lane == 0);
     store_if(&s.chunk_c[z.room], 0.0, lane == 0);
@@ -975,7 +974,6 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   for (int l = 0; l < kCarryMaxLevels; ++l) a.width_bits[l] = l < levels ? width_bits[l] : 0;
   for (int side = 0; side < kPlanSides; ++side) a.heads[side] = heads[side];
   for (int row = 0; row <= read_heads; ++row) {
-    a.rows_masked[row] = rows_masked[row];
     a.masked[row < read_heads ? kPlanRead : kPlanWrite] |= rows_masked[row];
     for (int l = 0; l < kCarryMaxLevels; ++l) a.mask[row][l] = mask[row][l];
   }
@@ -992,11 +990,10 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
 
   //: the codes and the boxes are the widths', the order's and the arm's: a cell of whole densities states them
   std::uint8_t whole[kPlanRows * kCarryMaxLevels];
-  int none[kPlanRows] = {};
   for (std::uint8_t& byte : whole) byte = 255;
-  const CarryCell shape = carry_plan_cell(levels, a.width_bits, inner,
-                                          carry_plan_densities(levels, none, whole, read_heads),
-                                          read_heads, tokens, dv, a.budget);
+  const CarryCell shape =
+      carry_plan_cell(levels, a.width_bits, inner, carry_plan_densities(levels, whole, read_heads),
+                      read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);
   a.form = carry_ruled_form(shape.budget);
   int boxes = 0;

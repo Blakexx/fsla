@@ -102,15 +102,14 @@ FSLA_CARRY_FN constexpr std::int64_t carry_range_word(std::int64_t words, int ra
   return (head * ranges + range) * words + word;
 }
 
-//: A CALL'S DENSITIES, each side's a level, from the density's `1 + read_heads` rows (`masked` a row's masked levels, a bit each): the G read heads are
+//: A CALL'S DENSITIES, each side's a level, from the density's `1 + read_heads` rows: the G read heads are
 //: G x window readers head-major, so a level's read share is their densities' mean; a level past `levels` whole -- see docs/specs/kernels/planning-launch.md
 struct CarryDensities {
   double read[kCarryMaxLevels];
   double write[kCarryMaxLevels];
 };
 
-FSLA_CARRY_FN inline CarryDensities carry_plan_densities(int levels, const int* masked,
-                                                         const std::uint8_t* density,
+FSLA_CARRY_FN inline CarryDensities carry_plan_densities(int levels, const std::uint8_t* density,
                                                          int read_heads) {
   CarryDensities d{};
   FSLA_CARRY_UNROLL
@@ -119,10 +118,10 @@ FSLA_CARRY_FN inline CarryDensities carry_plan_densities(int levels, const int* 
     double read = 0.0;
     FSLA_CARRY_UNROLL
     for (int g = 0; g < kPlanMaxReadHeads; ++g) {
-      read += in && g < read_heads ? carry_density(masked[g], l, density[g * levels + l]) : 0.0;
+      read += in && g < read_heads ? carry_density(density[g * levels + l]) : 0.0;
     }
     d.read[l] = in ? read * carry_rcp(read_heads) : 1.0;
-    d.write[l] = in ? carry_density(masked[read_heads], l, density[read_heads * levels + l]) : 1.0;
+    d.write[l] = in ? carry_density(density[read_heads * levels + l]) : 1.0;
   }
   return d;
 }

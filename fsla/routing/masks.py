@@ -173,34 +173,35 @@ def head_rows(routes: RouteFactors, row: int, level: int) -> torch.Tensor:
     return routes.rows(level, "read")[:, :, row::routes.group]
 
 
-def _live_byte(live: torch.Tensor) -> torch.Tensor:
-    """The share of a level's ``(token, digit)`` pairs that are live as a byte: bool ``[B, T, H_w, width]`` -> int64
-    scalar ``b = n - 1`` with ``n = (2 * 256 * live + total) // (2 * total)`` the share in 256ths, rounded to the
-    nearest, a half up, in integers, and held to ``1..256`` (a level is never wholly dead: every token is live on a digit
-    of every level)."""
-    total = live.numel()
-    return ((2 * 256 * live.sum(dtype=torch.int64) + total) // (2 * total)).clamp(1, 256) - 1
+def _live_byte(live: torch.Tensor, total: int) -> torch.Tensor:
+    """The share of a level's ALIGNED ``(token, digit)`` pairs that are live as a byte: ``live`` of them (an int64 scalar)
+    of ``total`` (the batch, the tokens, the write heads and the level's ALIGNED width, so the digits past the logical
+    width, never live, count in the total) -> int64 scalar ``b = n - 1`` with ``n = (2 * 256 * live + total) // (2 *
+    total)`` the share in 256ths, rounded to the nearest, a half up, in integers, and held to ``1..256`` (a level is never
+    wholly dead: every token is live on a digit of every level)."""
+    return ((2 * 256 * live + total) // (2 * total)).clamp(1, 256) - 1
 
 
 def _density(rows, device: torch.device) -> torch.Tensor:
-    """``[1 + G, D]`` uint8 on ``device``, a row a head (read head ``g``, then the write side) and an entry a level. An
-    entry is ``None`` for a (head, level) with no mask to count (dense), and its byte is the constant 255, made on
-    ``device`` with no read."""
-    dense = torch.full((), 255, dtype=torch.int64, device=device)
-    return torch.stack([torch.stack([dense if live is None else _live_byte(live) for live in row])
-                        for row in rows]).to(torch.uint8)
+    """``[1 + G, D]`` uint8 on ``device``, a row a head (read head ``g``, then the write side) and an entry a level; an entry
+    is ``(live, total)``: the live digits and the aligned digits of its (head, level), whose byte :func:`_live_byte` makes. A
+    level with no mask (dense) has its LOGICAL width's digits live of the aligned total, a constant made with no read."""
+    return torch.stack([torch.stack([_live_byte(torch.as_tensor(live, dtype=torch.int64, device=device), total)
+                                     for live, total in row]) for row in rows]).to(torch.uint8)
 
 
 def masks_and_density(routes: RouteFactors) -> tuple[Masks, torch.Tensor]:
     """THE PREFILL'S MASKS AND DENSITY from a bundle's rows: a digit is live where its row is not zero. Returns the
     :data:`PREFILL`-layout :class:`Masks` and ``density`` ``[1 + G, D]`` uint8 on the rows' device -- a row a head (read
     head ``g``, then the write side), an entry a level: a byte ``b`` for the share ``(b + 1) / 256`` of the (head,
-    level)'s ``(token, digit)`` pairs, over the batch and the write heads, that are live (255 where every digit is, 0
-    where one in 256 or fewer is). With ``live`` those pairs and ``total`` all of them,
+    level)'s ``(token, digit)`` pairs, over the batch and the write heads, that are live, over the
+    ALIGNED width (255 where every aligned digit is, 0 where one in 256 or fewer is). With ``live`` those pairs and
+    ``total`` all of them,
     ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``: the nearest 256th, a half up, in integer
     arithmetic. The masks built this way keep the guarantee a mask of the prefill gives (docs/specs/interface/masks.md). A
     (head, level) whose declared activation cannot make exact zeros (softmax) gets NO mask (``None``: dense) and the
-    byte 255, decided from the declaration with no read of the rows; every other gets its mask, however dense its rows
+    byte of its LOGICAL over its ALIGNED width (255 where they are one), decided from the declaration with no read of the
+    rows; every other gets its mask, however dense its rows
     are, and a tied read head the write side's. Torch operations on the rows' device; no host read."""
     topology, G = routes.topology, routes.group
     can_zero, aligned = mask_rows(topology), routes.aligned_topology.widths
@@ -221,13 +222,25 @@ def density_of_masks(routes: RouteFactors, masks: Masks) -> torch.Tensor:
     (read head ``g``, then the write side), an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the
     (head, level)'s ``(token, digit)`` pairs, over the batch and the write heads, whose bit is set (255 where every bit
     is, 0 where one in 256 or fewer is), rounded as :func:`masks_and_density` rounds it:
-    ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``. An absent entry (dense) is 255, with no bits to
-    count. It takes the BUNDLE, not a token count: the bundle carries the token count and the shapes the masks are
-    checked against (:meth:`Masks.check` runs first), so a count that disagrees with the masks cannot be handed over.
+    ``b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1``, ``total`` over the ALIGNED width (the digits past
+    the logical width are never live). An absent entry (dense) counts its LOGICAL width's digits live (255 where the width
+    is the aligned one), with no bits to count. It takes the BUNDLE, not a token count: the bundle carries the token count
+    and the shapes the masks are checked against (:meth:`Masks.check` runs first), so a count that
+    disagrees with the masks cannot be handed over.
     Torch operations on the masks' device; no host read."""
     if masks.consumer != PREFILL:
         raise ValueError(f"the density is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")
     masks.check(routes)
-    rows = tuple(tuple(None if masks.entry(row, level) is None else masks.live(routes, row, level)
-                       for level in range(routes.topology.D)) for row in range(masks.G + 1))
+    cells = routes.batch * routes.tokens * routes.write_heads
+    aligned = routes.aligned_topology.widths
+    logical = routes.topology.widths
+
+    def counted(row: int, level: int):
+        """``(live, total)``: a present entry's set bits (never past the logical width) and a dense one's logical width's
+        digits, over ``cells`` of the aligned width."""
+        live = (cells * logical[level] if masks.entry(row, level) is None
+                else masks.live(routes, row, level).sum(dtype=torch.int64))
+        return live, cells * aligned[level]
+
+    rows = tuple(tuple(counted(row, level) for level in range(routes.topology.D)) for row in range(masks.G + 1))
     return _density(rows, routes.device)
