@@ -98,8 +98,9 @@ REPS = 20
 #: turn
 ROUNDS = 4
 #: the entries a stamped call binds before it knows its launches (a warp a row of warpline's head and its kernel's declared
-#: `kStampCap`, `common/stamp_rows.cuh`): its own launches then size the entries its recorded call binds
-ROWS = 1 << 24
+#: `kStampCap`, `common/stamp_rows.cuh`): its own launches then size the entries its recorded call binds. The prefill's call on
+#: its perf cell takes about 18M (the carry's rows about 12.7M, the intra's 5.3M), so 2^25 (256 MB)
+ROWS = 1 << 25
 #: warpline's row head, in entries (`warpline/entry.hpp`'s `kHead`)
 ROW_HEAD = 16
 #: warpline's entry kinds a call's span reads (`warpline/entry.hpp`'s `Kind`): the timer's reading of the entry before it,
