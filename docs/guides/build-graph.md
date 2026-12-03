@@ -5,8 +5,7 @@ sets and the hermetic CUDA toolkit), `.bazelrc` (the graph's settings), `.bazelv
 release and its digest), `bazel/` (the graph's machinery: its rules, the environment, the platform and the scripts its
 actions run) and `bazel/bazel` (the front door); each `BUILD.bazel` sits beside what it describes. The graph builds the
 extension (`//:library`, [below](#compile)), gates it ([below](#gates)) and runs the checks ([below](#checks)).
-The gate is the whole graph less what needs a device (`bazel test --config=gate //...`, CI's on each push to master;
-`bazel test //:gate` is its checks' suite), and the
+The gate is the whole graph less what needs a device (`bazel test --config=gate //...`, CI's on each push to master), and the
 test tiers are the graph's targets too (`//:lane`, [below](#checks)), and so are the two wheels (`bazel run //:wheels`,
 [`build.md`](building.md#wheels)); the census reads the graph's compiles and compiles nothing
 ([below](#census)). Nothing builds outside the graph: `pip install .` refuses (`tools/no_source_build.py`). CI runs the gate, `bazel test --config=gate //...` (the whole graph less what needs a device, built for sm_90a), through the graph, on each push to master (`.github/workflows/gate.yml`, on a fresh runner as `.github/actions/graph` sets one up). A timing session is a device
@@ -105,8 +104,8 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
 - THE BUILD'S PARAMETERS are the root package's settings: `--//:archs` (default the committed `bazel/flags.bzl`'s
   `BUILT_ARCHS`, the registry's built architectures: those a device part of `hardware/parts/device` states,
   [`docs/specs/kernels/families.md`](../specs/kernels/families.md)), and `--//:contract` (default `full`: the contract the build compiles against, or a declared narrowed contract of
-  `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](building.md#narrowed)). Any value but a default makes an iteration build, which its record says; `//:gate`
-  refuses a non-default `--//:contract`.
+  `hardware/kernels/<kernel>/descriptors/dev/`, [`build.md#narrowed`](building.md#narrowed)). Any value but a default makes an iteration build, which its record says; the gate
+  (`full_contract`) refuses a non-default `--//:contract`.
 - A CUDA UNIT'S OBJECTS ARE BOTH FORMS: nvcc's object is position-independent, and `cuda_unit` names it as the unit's
   PIC and non-PIC object alike, so a binary links it in every compilation mode -- under `-c opt`, the exec
   configuration's mode a binary built for a tool is in, Bazel links a binary's non-PIC objects.
@@ -222,10 +221,10 @@ whose record is no iteration build.
 
 ## <a id="checks"></a>The checks
 
-`bazel test //:gate` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
+`bazel test --config=gate //...` runs every check the graph holds -- `//:lints`, the checks over files (the repo's own and
 `//csrc/fsla:lints`); `//tools/lint:lint_fixtures`, each lint firing on its own fixture; `//tests:cpu`, the CPU
-tier; and `//:commit_checks`, the checks of the commit. The gate holds it and every other target the CPU
-workers can serve: `bazel test --config=gate //...` (`--keep_going` among its options) runs it
+tier; and `//:commit_checks`, the checks of the commit. It runs them and every other target the CPU
+workers can serve (`--keep_going` among its options)
 with no device need served (a unit built on its own compiling for the build's architectures, `//:archs`; a device
 target skipped, since it runs in a GPU session), and CI runs it on each push to master (`.github/workflows/gate.yml`).
 At a commit only the
@@ -443,7 +442,7 @@ names one).
     python3 bazel/bazel --bootstrap                                 # the pinned bazelisk, `bazel` linked to it
     bazel run //:init                                               # the machine's dev config and hooks
     bazel run //:dev_env                                            # this checkout's venv, which its hooks run from
-    bazel test //:gate                                              # every check the graph holds (the gate's)
+    bazel test --config=gate //...                                  # every check the graph holds (the gate)
     bazel build //:compile_commands                                 # the editor's .bazel/bin/compile_commands.json
     bazel test //:lane                                              # every test tier
     bazel run //:library                                            # the shipped build, in .bazel/bin/fsla_cu13/

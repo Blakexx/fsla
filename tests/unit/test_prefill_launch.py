@@ -99,11 +99,11 @@ def test_one_level_of_256_digits_is_one_cta_of_256_leaves_and_one_level_of_16_a_
     assert (out["leaves"], out["cta_leaves"], out["ctas_per_head"]) == (16, 16, 1)
 
 
-def test_the_calls_kernels_are_built_at_64_channels_and_owed_to_the_carry_elsewhere_the_launch_printed_all_the_same():
-    out = _out(_launch([8, 8]))
-    assert out["kernels"] == "built" and out["owed"] == []
-    out = _out(_launch([8, 8], d_v=32))
-    assert out["kernels"] == "owed" and out["owed"] == ["carry"] and out["dv"] == 32
+def test_the_calls_kernels_are_built_at_every_value_width_the_carry_shares_serve():
+    """A head up to 32 channels at the share of 32, up to 64 at 64 and wider in slices of 64: every one built, none owed."""
+    for d_v, share, slices in ((32, 32, 1), (64, 64, 1), (96, 64, 2), (128, 64, 2)):
+        out = _out(_launch([8, 8], d_v=d_v))
+        assert out["kernels"] == "built" and out["owed"] == [] and (out["dv"], out["slices"]) == (share, slices)
 
 
 def test_a_call_is_cut_into_the_matchers_windows():

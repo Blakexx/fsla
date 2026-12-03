@@ -25,8 +25,11 @@ filegroup(
         "kernels/*/parts/**/*.json",
         "kernels/*/descriptors/*.json",
         "kernels/*/descriptors/dev/*.json",
-        "kernels/*/descriptors/owed/*.json",
-    ]),
+    ]) + glob(
+        #: the owed descriptors, the contract not yet served: none while every kernel serves its whole contract
+        ["kernels/*/descriptors/owed/*.json"],
+        allow_empty = True,
+    ),
 )
 
 #: the files the environment repository watches: the registry's modules and the device parts as a tree, whose change is a new set of built architectures (`MODULE.bazel`)

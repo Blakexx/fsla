@@ -314,7 +314,7 @@ exactly how a hook drifts into being silently disabled.
 ## Running the roster by hand
 
 ```bash
-bazel test //:gate                  # the whole roster: every check the gate runs
+bazel test --config=gate //...      # the whole roster: every check the gate runs
 bazel test //:lints                 # the checks over files alone
 
 bazel test //:ratchet_work_codes    # a ratchet's gate

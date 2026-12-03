@@ -108,9 +108,9 @@ if not OVERRIDE.search(command) and (why := problem(command)):
         "permissionDecision": "deny",
         "permissionDecisionReason": (
             f"A commit never bypasses the hooks: {why}. A red hook "
-            "is fixed -- the hook, or the tree -- never routed around; run the failing check (`bazel test //:gate`), read "
-            "it and fix what it names. Only the owner's explicit, per-commit authorization naming the pre-existing "
-            "failure and the stage that fixes it allows a bypass: put `NO_VERIFY_AUTHORIZED=<the owner's words>` in the "
-            "command."),
+            "is fixed -- the hook, or the tree -- never routed around; run the failing check "
+            "(`bazel test --config=gate //...`), read it and fix what it names. Only the owner's explicit, per-commit "
+            "authorization naming the pre-existing failure and the stage that fixes it allows a bypass: "
+            "put `NO_VERIFY_AUTHORIZED=<the owner's words>` in the command."),
     }}))
 sys.exit(0)
