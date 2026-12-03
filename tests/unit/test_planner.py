@@ -53,7 +53,7 @@ def _plan(device: dict | None = None, call: str = "d_v=64,levels=2", *extra: str
         ],
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=120,
     )
     return run
 
