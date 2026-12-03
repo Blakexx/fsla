@@ -1,0 +1,9 @@
+{
+  "name": "hopper_produce_d2",
+  "gpus": "H100",
+  "compose": [
+    "device/hopper_sm90a",
+    "call",
+    "depth2"
+  ]
+}

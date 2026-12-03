@@ -35,7 +35,9 @@ A layer or op whose routing or shape differs refuses the state, naming the field
 operation, never a call's side effect. Prefill and decode share one admission law, the format: the same depth, widths,
 `N`, value width and operand format. `N` is a whole number of pages by construction; a ragged leaf axis is refused, never
 padded. <a id="stored-width"></a>The stored width is decoupled from execution: a kernel whose tile is wider than `DV` pads in registers or shared
-memory at load and stores back only the stored channels, so one state serves the prefill and decode.
+memory at load and stores back only the stored channels, so one state serves the prefill and decode. It is the state's
+storage alone: no interface between ops carries it, the call's values and outputs are `d_v` wide
+([true d_v](../interface/two-contracts.md#true-d-v)), and a state channel past `d_v` stays zero.
 
 <a id="state-interface"></a>THE STATE IS AN INTERFACE, `fsla.FSLAState` (format, bound shape, device, dtype, whether it carries anything,
 `materialize`, `clone`), with one implementation, the DENSE STATE (`fsla.dense_state(...)`; `layer.new_state(batch,

@@ -14,6 +14,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -39,19 +40,18 @@ std::vector<std::string> split(const std::string& s, char sep) {
 
 struct Options {
   std::string family;
-  std::string contexts_path;
+  std::vector<std::string> contexts_paths;
   std::string out_dir;
   std::size_t samples = 0;
   std::uint64_t seed = 0;
 };
 
-//: ONE FAMILY `F`'s run: the contexts of its kernel `K` parsed, its matcher evaluated over each, its arms and record written
-template <typename F>
+//: ONE CONTEXTS FILE of family `F`: the contexts of one kernel `K` it reads, parsed, and its matcher evaluated over each
+template <typename F, typename K>
 class Generator {
  public:
   using Family = fsla::plan::ArmFamily<F>;
-  using K = typename F::Kernel;
-  using Facts = typename Family::Facts;
+  using Facts = typename K::Descriptor;
   using Arm = typename Family::Arm;
 
   struct Context {
@@ -118,13 +118,6 @@ class Generator {
     return out + ")";
   }
 
-  static std::string key_of(const Arm& a) {
-    const auto key = Family::key(a);
-    std::string out = "[";
-    for (std::size_t i = 0; i < key.size(); ++i) out += (i ? ", " : "") + std::to_string(key[i]);
-    return out + "]";
-  }
-
   //: THE COVERAGE CHECK, exact and without sampling: the matcher's reach walks the arm half's decision tree over the context's ranges, following both
   //: branches of a Maybe, so it reaches every arm some point of the ranges reaches and the NONE leaf exactly when some point reaches no arm
   //: (docs/specs/interface/descriptors.md). The count of ranged facts does not matter.
@@ -178,17 +171,6 @@ class Generator {
     return true;
   }
 
-  static void write_rows(const std::string& path, const std::vector<Arm>& list) {
-    std::ofstream rows(path);
-    rows << "{\"family\": \"" << F::name << "\", \"key\": [";
-    for (std::size_t i = 0; i < Family::fields.size(); ++i) {
-      rows << (i ? ", " : "") << "\"" << Family::fields[i] << "\"";
-    }
-    rows << "], \"arms\": [";
-    for (std::size_t i = 0; i < list.size(); ++i) rows << (i ? ", " : "") << key_of(list[i]);
-    rows << "]}\n";
-  }
-
   //: THE SAMPLE DEVICE AND CALL of a context: each of its facts a point, the context's own where it holds a point and the upper end where it holds a range
   static Facts sample_of(const Context& c) {
     Facts f = c.facts;
@@ -207,17 +189,17 @@ class Generator {
     return false;
   }
 
-  static int run(const Options& o, const std::vector<std::string>& lines,
-                 const std::string& contract) {
+  //: THE FILE'S CONTEXTS EVALUATED: each one's arms added to `built` and its reach to `reach`; the count refused
+  static int evaluate(const Options& o, const std::string& path,
+                      const std::vector<std::string>& lines, std::mt19937_64& rng,
+                      std::set<Arm>& built,
+                      std::vector<std::pair<std::string, std::vector<Arm>>>& reach) {
     std::vector<Context> contexts;
     for (const std::string& line : lines) contexts.push_back(parse(line));
-    if (contexts.empty()) refuse(o.contexts_path + " holds no context: nothing is supported");
+    if (contexts.empty()) refuse(path + " holds no context: nothing is supported");
 
     const std::string name(F::name);
     const std::string kernel(K::name);
-    std::set<Arm> built;
-    std::vector<std::pair<std::string, std::vector<Arm>>> reach;
-    std::mt19937_64 rng(o.seed);
     int failures = 0;
     for (const Context& c : contexts) {
       typename Family::Reach set = Family::reach(c.facts);
@@ -244,9 +226,70 @@ class Generator {
       }
     }
     if (failures) {
-      std::fprintf(stderr, "arms_gen: %d of %zu contexts refused\n", failures, contexts.size());
-      return 1;
+      std::fprintf(stderr, "arms_gen: %d of %zu %s contexts refused\n", failures, contexts.size(),
+                   kernel.c_str());
     }
+    return failures;
+  }
+};
+
+//: A CONTEXTS FILE as read: its kernel, its contract's name and its context lines
+struct File {
+  std::string path;
+  std::string kernel;
+  std::string contract;
+  std::vector<std::string> lines;
+};
+
+//: ONE FAMILY `F`'s run over its files, each of a kernel of `F::Kernels`: its arms the union of what every file's contexts
+//: reach, the rows and the selection record written once
+template <typename F>
+struct Run {
+  using Family = fsla::plan::ArmFamily<F>;
+  using Arm = typename Family::Arm;
+
+  //: the file evaluated by the generator of the kernel of `F::Kernels` it names
+  template <std::size_t... I>
+  static int evaluate(const Options& o, const File& file, std::mt19937_64& rng,
+                      std::set<Arm>& built,
+                      std::vector<std::pair<std::string, std::vector<Arm>>>& reach,
+                      std::index_sequence<I...>) {
+    int failures = -1;
+    const auto one = [&](auto kernel) {
+      using K = decltype(kernel);
+      if (failures < 0 && file.kernel == K::name) {
+        failures = Generator<F, K>::evaluate(o, file.path, file.lines, rng, built, reach);
+      }
+    };
+    (one(std::tuple_element_t<I, typename F::Kernels>{}), ...);
+    if (failures < 0) {
+      refuse("the family " + std::string(F::name) + " reads no " + file.kernel + " contract ("
+             + file.path + ")");
+    }
+    return failures;
+  }
+
+  static int run(const Options& o, const std::vector<File>& files) {
+    constexpr std::size_t kKernels = std::tuple_size_v<typename F::Kernels>;
+    if (files.size() != kKernels) {
+      refuse("the family " + std::string(F::name) + " reads " + std::to_string(kKernels)
+             + " kernels' contexts, a file each; " + std::to_string(files.size()) + " given");
+    }
+    const std::string name(F::name);
+    std::set<Arm> built;
+    std::vector<std::pair<std::string, std::vector<Arm>>> reach;
+    std::mt19937_64 rng(o.seed);
+    int failures = 0;
+    std::size_t contexts = 0;
+    std::string contract;
+    for (const File& file : files) {
+      failures += evaluate(o, file, rng, built, reach, std::make_index_sequence<kKernels>{});
+      contexts += file.lines.size();
+      if (contract.find(file.contract) == std::string::npos) {
+        contract += (contract.empty() ? "" : "+") + file.contract;
+      }
+    }
+    if (failures) return 1;
 
     std::vector<Arm> list(built.begin(), built.end());  // std::set order is the canonical order
     std::map<std::string, std::size_t> index;
@@ -261,32 +304,52 @@ class Generator {
       record << "\n";
     }
     std::printf("arms_gen: the %s contract's %zu contexts reach %zu %s arms\n", contract.c_str(),
-                contexts.size(), list.size(), name.c_str());
+                contexts, list.size(), name.c_str());
     return 0;
+  }
+
+  static std::string spell(const Arm& a) {
+    const auto key = Family::key(a);
+    std::string out = "(";
+    for (std::size_t i = 0; i < key.size(); ++i) {
+      out += (i ? ", " : "") + std::string(Family::fields[i]) + "=" + std::to_string(key[i]);
+    }
+    return out + ")";
+  }
+
+  static std::string key_of(const Arm& a) {
+    const auto key = Family::key(a);
+    std::string out = "[";
+    for (std::size_t i = 0; i < key.size(); ++i) out += (i ? ", " : "") + std::to_string(key[i]);
+    return out + "]";
+  }
+
+  static void write_rows(const std::string& path, const std::vector<Arm>& list) {
+    std::ofstream rows(path);
+    rows << "{\"family\": \"" << F::name << "\", \"key\": [";
+    for (std::size_t i = 0; i < Family::fields.size(); ++i) {
+      rows << (i ? ", " : "") << "\"" << Family::fields[i] << "\"";
+    }
+    rows << "], \"arms\": [";
+    for (std::size_t i = 0; i < list.size(); ++i) rows << (i ? ", " : "") << key_of(list[i]);
+    rows << "]}\n";
   }
 };
 
-//: THE FAMILIES the generator serves: `run` is called with the tag of the family named, which must read the kernel the
-//: contexts file names; with no family named, the family of the kernel's own name (decode's)
+//: THE FAMILIES the generator serves: `run` is called with the tag of the family named; with no family named, the family of
+//: the one contexts file's kernel's own name (decode's)
 template <typename Run>
-int with_family(std::string family, const std::string& kernel, Run run) {
+int with_family(std::string family, const std::vector<File>& files, Run run) {
   using namespace fsla::plan;
-  if (family.empty()) family = kernel;
-  const auto of = [&](auto tag) {
-    using Tag = decltype(tag);
-    if (kernel != Tag::Kernel::name) {
-      refuse("the family " + family + " reads the " + std::string(Tag::Kernel::name)
-             + " contract; the contexts are the " + kernel + " kernel's");
-    }
-    return run(tag);
-  };
-  if (family == family::Decode::name) return of(family::Decode{});
-  if (family == family::CarryPlan::name) return of(family::CarryPlan{});
-  if (family == family::Carry::name) return of(family::Carry{});
-  if (family == family::Intra::name) return of(family::Intra{});
-  if (family == family::Readout::name) return of(family::Readout{});
+  if (family.empty() && files.size() == 1) family = files[0].kernel;
+  if (family == family::Decode::name) return run(family::Decode{});
+  if (family == family::CarryPlan::name) return run(family::CarryPlan{});
+  if (family == family::Carry::name) return run(family::Carry{});
+  if (family == family::Intra::name) return run(family::Intra{});
+  if (family == family::Readout::name) return run(family::Readout{});
+  if (family == family::Produce::name) return run(family::Produce{});
   refuse("no family '" + family
-         + "': the families are decode, carry_plan, carry, intra and readout (--family)");
+         + "': the families are decode, carry_plan, carry, intra, readout and produce (--family)");
 }
 
 }  // namespace
@@ -298,7 +361,7 @@ int main(int argc, char** argv) {
     if (flag == "--family") {
       o.family = argv[i + 1];
     } else if (flag == "--contexts") {
-      o.contexts_path = argv[i + 1];
+      o.contexts_paths.emplace_back(argv[i + 1]);
     } else if (flag == "--out-dir") {
       o.out_dir = argv[i + 1];
     } else if (flag == "--sample") {
@@ -309,29 +372,30 @@ int main(int argc, char** argv) {
       refuse("unknown argument " + flag);
     }
   }
-  if (argc % 2 == 0 || o.contexts_path.empty() || o.out_dir.empty()) {
+  if (argc % 2 == 0 || o.contexts_paths.empty() || o.out_dir.empty()) {
     refuse(
-        "usage: arms_gen [--family <name>] --contexts <file> --out-dir <dir> [--sample <points> --seed "
-        "<n>]");
+        "usage: arms_gen [--family <name>] --contexts <file> [--contexts <file> ...] --out-dir <dir> "
+        "[--sample <points> --seed <n>]");
   }
 
-  std::ifstream in(o.contexts_path);
-  if (!in) refuse("cannot read " + o.contexts_path);
-  std::vector<std::string> lines;
-  std::string contract = "full";  // the first lines: `# contract: <name>`, `# kernel: <name>`
-  std::string kernel;
-  for (std::string line; std::getline(in, line);) {
-    constexpr std::string_view kNamed = "# contract: ";
-    constexpr std::string_view kKernel = "# kernel: ";
-    if (line.rfind(kNamed, 0) == 0) {
-      contract = line.substr(kNamed.size());
-    } else if (line.rfind(kKernel, 0) == 0) {
-      kernel = line.substr(kKernel.size());
-    } else if (!line.empty()) {
-      lines.push_back(line);
+  std::vector<File> files;
+  for (const std::string& path : o.contexts_paths) {
+    std::ifstream in(path);
+    if (!in) refuse("cannot read " + path);
+    File file{path, "", "full", {}};  // the first lines: `# contract: <name>`, `# kernel: <name>`
+    for (std::string line; std::getline(in, line);) {
+      constexpr std::string_view kNamed = "# contract: ";
+      constexpr std::string_view kKernel = "# kernel: ";
+      if (line.rfind(kNamed, 0) == 0) {
+        file.contract = line.substr(kNamed.size());
+      } else if (line.rfind(kKernel, 0) == 0) {
+        file.kernel = line.substr(kKernel.size());
+      } else if (!line.empty()) {
+        file.lines.push_back(line);
+      }
     }
+    if (file.kernel.empty()) refuse(path + " does not name its kernel (`# kernel: <name>`)");
+    files.push_back(file);
   }
-  if (kernel.empty()) refuse(o.contexts_path + " does not name its kernel (`# kernel: <name>`)");
-  return with_family(o.family, kernel,
-                     [&](auto f) { return Generator<decltype(f)>::run(o, lines, contract); });
+  return with_family(o.family, files, [&](auto f) { return Run<decltype(f)>::run(o, files); });
 }

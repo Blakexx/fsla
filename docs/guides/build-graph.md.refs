@@ -15,11 +15,11 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/private"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc"}
-{"pinned_at": "3e1313206847", "reviewed": true, "sha256": "295a43a3cbf005dd", "target": "docs/guides/build-graph.md#arms"}
+{"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "f8d1c2ef9930acaa", "target": "docs/guides/build-graph.md#arms"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "95b1b5a882b04edb", "target": "docs/guides/build-graph.md#census"}
 {"pinned_at": "e62e47799816", "reviewed": true, "sha256": "216803a61b64bca4", "target": "docs/guides/build-graph.md#checks"}
-{"pinned_at": "3e1313206847", "reviewed": true, "sha256": "d2867318b8f20af5", "target": "docs/guides/build-graph.md#committed-files"}
-{"pinned_at": "3e1313206847", "reviewed": true, "sha256": "63e69ef59611d3fa", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "ce870df200bc2a56", "target": "docs/guides/build-graph.md#committed-files"}
+{"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "a2c46f66d3349ac2", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9e232e881a51d81c", "target": "docs/guides/build-graph.md#declarations"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "6d50b1979548408c", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}

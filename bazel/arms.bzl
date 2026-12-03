@@ -32,12 +32,23 @@ load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 #: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other
 ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra", "produce", "readout"]
 
-#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`, each with the kernel registry whose descriptors its matcher
-#: reads (`hardware/kernels/<kernel>`, docs/specs/interface/descriptors.md): `arms_gen` evaluates the matcher over that
-#: kernel's contexts (`//hardware:<kernel>_contexts`) into the family's rows (`//csrc/fsla:<family>_plan`). A family with no
+#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`, each with the kernel registries whose descriptors its matcher
+#: reads (`hardware/kernels/<kernel>`, docs/specs/interface/descriptors.md: a family of an op's kernels reads the op's, the producer
+#: its forward profile's and its backward profile's): `arms_gen` evaluates the matcher over those kernels' contexts
+#: (`//hardware:<kernel>_contexts`) into the family's rows (`//csrc/fsla:<family>_plan`). A family with no
 #: per-arm unit reads them as its rows file (`arms_file`, decode's); a family with per-arm units commits them in its
 #: `arms.bzl` (`arms`), held to them by `//csrc/fsla:<family>_arms` (`bazel/arm_rows.py`, a committed file)
-CONTRACT_FAMILIES = {"decode": "decode", "carry_plan": "prefill", "carry": "prefill", "intra": "prefill", "readout": "prefill"}
+CONTRACT_FAMILIES = {
+    "decode": ["decode"],
+    "carry_plan": ["prefill"],
+    "carry": ["prefill"],
+    "intra": ["prefill"],
+    "readout": ["prefill"],
+    "produce": ["produce", "produce_backward"],
+}
+
+#: THE KERNEL REGISTRIES the contract families read, each once
+CONTRACT_KERNELS = sorted({kernel: True for kernels in CONTRACT_FAMILIES.values() for kernel in kernels})
 
 #: the tool every family's generated files come from (bazel/arm_emit.py), and the interpreter that runs it
 _EMIT_ATTRS = {

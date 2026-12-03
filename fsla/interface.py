@@ -76,9 +76,10 @@ def prefill(
     (:func:`fsla.dense_state`), which the call continues in place; ``decay``: the recurrence dial, or ``None``. Returns
     ``y: [B, T, H, d_v]`` bf16 and the SAME state object, mutated in place (``None`` when the call was stateless).
 
-    ``d_v`` is any width: the call pads the values with zero channels to the stored width (``d_v`` rounded up to 32
-    channels, the state format's) and hands back ``y``'s first ``d_v`` channels. A call outside the built envelope -- a
-    CPU operand, decay, a topology or stored value width no built arm carries -- RAISES, naming the clause. A gradient
+    ``d_v`` is the caller's and never padded: the kernels read ``values`` and write ``y`` at stride ``d_v``, any tile
+    padding inside their CTAs (docs/specs/interface/two-contracts.md). A call outside the built envelope -- a CPU operand,
+    decay, a topology or a value width no built arm carries (``d_v`` off the kernels' 8-channel piece among them) --
+    RAISES, naming the clause. A gradient
     raises too, until the native backward is rebuilt.
     """
     from fsla.engine.prefill_call import PrefillContext, descriptor_of, validate_context

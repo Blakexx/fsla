@@ -135,13 +135,13 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   STD_TORCH_CHECK(values.is_contiguous(), "the carry's values are contiguous");
   const std::int64_t B = values.size(0), T = values.size(1), H_w = values.size(2),
                      d_v = values.size(3), H = read_rows[0].dim() == 6 ? read_rows[0].size(1) : 0;
-  //: the arm's channel share, the matcher's (`prefill_channel_share`: the head padded to its 32-channel group, 32 or 64, a wider head in slices of
-  //: 64); a share the build carries no arm of is refused by the arm switch
+  //: the arm's channel share (`prefill_channel_share`: the head to its 32-channel group, 32 or 64, a wider head in slices of 64), a tile inside
+  //: the CTA; the values read and `num` added at stride `d_v` in 8-channel pieces, a `d_v` off the piece not built (two-contracts.md#unaligned-edge)
   const int share = plan::prefill_channel_share(static_cast<int>(d_v));
   STD_TORCH_CHECK(
-      share > 0 && d_v % plan::kCarryChannelGroup == 0,
-      "the carry takes the stored value width, d_v padded to its 32-channel group (the op pads it), got ",
-      d_v);
+      share > 0 && d_v <= plan::kPrefillWidestStored,
+      "the carry reads the caller's values at stride d_v in 16-byte pieces: it takes a d_v of whole 8-channel pieces up to ",
+      plan::kPrefillWidestStored, " (a d_v off the piece is not built), got ", d_v);
   STD_TORCH_CHECK(
       T >= 1 && H_w >= 1 && H >= H_w && H % H_w == 0,
       "the carry takes a call of a token or more, its query heads a multiple of its write heads");

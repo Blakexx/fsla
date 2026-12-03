@@ -1,7 +1,9 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Host-side padding: the ONE translator between any ``b_l``/``d_v`` and a kernel's own
-shape: padding happens at the producer, and the value width is padded host-side too.
+"""Host-side padding: the ONE translator between any ``b_l`` and a kernel's own shape:
+padding happens at the producer. The value width is never padded between ops
+(docs/specs/interface/two-contracts.md#true-d-v): ``pad_v``/``slice_y`` state a kernel's
+in-CTA tile for the oracle, never a call's operands.
 
 **TWO CONTRACTS, ONE TRANSLATOR (docs/specs/state/format.md).** The API accepts any level
 width ``b_l >= 1`` and any value width ``d_v``; a kernel accepts only its own

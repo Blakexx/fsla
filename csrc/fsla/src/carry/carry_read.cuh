@@ -249,22 +249,27 @@ __device__ __forceinline__ void read_adds(const ReadSums<F>& s, const ce::CarryA
       const std::uint32_t reader =
           (row0 + (place & (F::kWindow - 1))) * heads + head0 + (place >> F::kPlaceHeadShift);
 
-      //: the slice's channels: its first 32-channel group lies within the stored width, its second (at a 64-channel share) where the width holds it
-      //: -- one predicate, the stored width a whole number of groups; the head's first slice (`kDen`) is at channel 0 and whole (a 64-channel
-      //: share is matched to a head of 64 channels or more), both known at compile time
+      //: THE HBM EDGE (docs/specs/interface/two-contracts.md): the slice's channels the head's true `d_v` covers, `live`, the lines at stride
+      //: `d_v`; a row's 8-channel group is added where its first channel is live -- one CTA-uniform bound, a compare a group -- and a group past
+      //: it (the tile's pad to the share, computed whole on chip) adds nothing. Live at compile time: a slice's first channel (a slice exists only
+      //: where the head reaches it) and, on the head's first slice (`kDen`) at the 64-channel share, its first 32-channel group and one channel
+      //: past it (that share is matched to a head of more than 32 channels, carry-carve.md#channel-share)
       const int first_channel = kDen ? 0 : who.slice * F::kChannels;
-      const bool second = kDen || first_channel + static_cast<int>(kChannelGroup) < a.d_v;
+      const int live = a.d_v - first_channel;
+      constexpr int kSure = kDen && F::kChannels > static_cast<int>(kChannelGroup)
+                                ? static_cast<int>(kChannelGroup) + 1
+                                : 1;
       float* const line = static_cast<float*>(ops::gather_wide(
                               a.num, reader, 4 * static_cast<std::uint32_t>(a.d_v)))
                           + first_channel + 2 * t;
-      constexpr int kGroups = F::kChannels / 8, kGroupColumns = static_cast<int>(kChannelGroup) / 8;
+      constexpr int kGroups = F::kChannels / 8;
 #pragma unroll
       for (int q = 0; q < kGroups; ++q) {
-        if constexpr (kDen) {
+        if (8 * q < kSure) {
           ops::red_global_add_v2_f32(line + 8 * q, s.d[4 * q + 2 * k], s.d[4 * q + 2 * k + 1]);
         } else {
           ops::red_global_add_v2_f32_if(line + 8 * q, s.d[4 * q + 2 * k], s.d[4 * q + 2 * k + 1],
-                                        q < kGroupColumns || second);
+                                        8 * q < live);
         }
       }
 

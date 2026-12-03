@@ -11,10 +11,10 @@ applies-to:
 THE BOX: each CTA owns a carve of the state -- an extent a level and a channel share -- in its fold warpgroups' accumulator
 registers for the call. The state is leaves x channels, so THE LEAF BUDGET IS THE ACCUMULATORS OVER THE CTA'S CHANNEL
 SHARE, and the leaves a CTA owns adjust with `d_v`: at a 64-channel share the two folds' 2 x 128 threads x 128 accumulator
-registers are 512 leaves, at 32 channels 1,024. <a id="channels-on-n"></a>The value width is on the step's N: the kernel takes the stored
-width `DV` (`d_v` to its 32-channel group, the state's, [format](../state/format.md#stored-width)), the op's seam padding the values with zero
-channels to it ([two contracts](../interface/two-contracts.md)); a slice past `DV` (the second of a 96-channel head) is padded in shared
-memory, its channels past `DV` never copied, added or stored. The storage-innermost level gets at least 16 digits, so a CTA's leaves are
+registers are 512 leaves, at 32 channels 1,024. <a id="channels-on-n"></a>The value width is on the step's N: the kernel takes the caller's
+`d_v` ([true d_v](../interface/two-contracts.md#true-d-v)) and its tile is the share's, `d_v` to its 32-channel group (the state's stored
+width, [format](../state/format.md#stored-width)) inside the CTA; a share's channels past `d_v` (the pad of a 40-channel head to 64, the
+second slice of a 96-channel head past its 32) are zeros in shared memory, never copied, added or stored. The storage-innermost level gets at least 16 digits, so a CTA's leaves are
 whole pages.
 
 <a id="cost-model"></a>THE CARVE IS THE CARRY'S ONE COST MODEL, split by what each decision needs.

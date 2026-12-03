@@ -81,7 +81,8 @@ def test_two_levels_of_256_digits_are_65536_leaves_a_cta_of_512_and_128_ctas_a_h
 def test_the_arm_is_the_padded_heads_share_and_its_budget_the_cta(d_v, dv, slices, budget):
     # the host's half of the search split (ruled 2026-12-02, initially simple): the head padded to its 32-channel
     # group matched 1:1 by the share, 32 up to 32 and 64 up to 64, a wider head in slices of 64; the leaves the share
-    # leaves a CTA. Any value width is the call's: the launch object holds the stored width it pads to (Blake, 2026-12-03)
+    # leaves a CTA. Any value width is the call's, never padded between ops: the stored width is the state's and the
+    # carry's tile's, inside the CTA (Blake, 2026-12-03)
     out = _out(_launch([8, 8], d_v=d_v))
     assert (out["dv"], out["slices"], out["leaf_budget"]) == (dv, slices, budget)
     assert out["cta_leaves"] == min(budget, 65536) and out["ctas_per_head"] == 65536 // budget

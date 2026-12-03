@@ -9,41 +9,55 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <tuple>
 
 #include "plan/decode/contract.h"
 #include "plan/decode_launch.h"
 #include "plan/prefill/contract.h"
+#include "plan/produce/contract.h"
+#include "plan/produce_arms.h"
+#include "plan/produce_backward/contract.h"
 #include "plan/prefill_arms.h"
 #include "plan/prefill_launch.h"
 
 namespace fsla::plan {
 
-//: THE FAMILIES, a tag each: its name (`bazel/arms.bzl`'s ARM_FAMILIES) and the registry kernel whose descriptors it reads
+//: THE FAMILIES, a tag each: its name (`bazel/arms.bzl`'s ARM_FAMILIES) and the registry kernels whose descriptors it reads
 namespace family {
 
 struct Decode {
   static constexpr std::string_view name = "decode";
   using Kernel = decode::Kernel;
+  using Kernels = std::tuple<Kernel>;
 };
 
 struct CarryPlan {
   static constexpr std::string_view name = "carry_plan";
   using Kernel = prefill::Kernel;
+  using Kernels = std::tuple<Kernel>;
 };
 
 struct Carry {
   static constexpr std::string_view name = "carry";
   using Kernel = prefill::Kernel;
+  using Kernels = std::tuple<Kernel>;
 };
 
 struct Intra {
   static constexpr std::string_view name = "intra";
   using Kernel = prefill::Kernel;
+  using Kernels = std::tuple<Kernel>;
 };
 
 struct Readout {
   static constexpr std::string_view name = "readout";
   using Kernel = prefill::Kernel;
+  using Kernels = std::tuple<Kernel>;
+};
+
+struct Produce {
+  static constexpr std::string_view name = "produce";
+  using Kernels = std::tuple<produce::Kernel, produce_backward::Kernel>;
 };
 
 }  // namespace family
@@ -154,6 +168,39 @@ struct ArmFamily<family::Intra> : PrefillFamily {
     const PrefillLaunch p = prefill_launch(d);
     const Arm a = arm(d);
     return p.stored == a.channels && p.window == a.window;
+  }
+};
+
+//: THE PRODUCER: its forward profile's descriptors and its backward profile's, each a `Facts` of its own
+template <>
+struct ArmFamily<family::Produce> {
+  using Arm = ProduceArm;
+  using Reach = ProduceReach;
+
+  static constexpr std::array<const char*, 1> fields = {"lo"};
+  static constexpr const char* matcher = "csrc/fsla/src/common/plan/produce_arms.h";
+
+  static constexpr std::array<int, 1> key(const Arm& a) { return {a.lo}; }
+
+  template <typename Facts>
+  static constexpr Reach reach(const Facts& d) {
+    return produce_reach(d);
+  }
+
+  template <typename Facts>
+  static constexpr Arm arm(const Facts& d) {
+    return produce_arm(d);
+  }
+
+  template <typename Facts>
+  static std::string read(const Facts& d) {
+    return produce_facts_read<typename Facts::Read>(d);
+  }
+
+  //: the producer's launch is its op's (`produce.cu`), not the planner's: no launch function here to hold the point to
+  template <typename Facts>
+  static bool launch_reflects(const Facts&) {
+    return true;
   }
 };
 
