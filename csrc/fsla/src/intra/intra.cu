@@ -43,9 +43,9 @@ void check(const Tensor& t, Dtype dtype, int device, std::initializer_list<int64
   }
 }
 
-//: FIXED by the kernel's contract (docs/specs/kernels/intra.md#contract): a level's widths, the stored value width's granule (the
-//: state's 32-channel group) and its most
-constexpr int64_t kLeastWidth = 16, kMostWidth = 256, kChannelGranule = 32, kMostChannels = 128;
+//: FIXED by the kernel's contract (docs/specs/kernels/intra.md#contract): a level's widths, the value width's granule (a brick's 8
+//: channels, the edges' 16-byte lines at stride `d_v`) and its most
+constexpr int64_t kLeastWidth = 16, kMostWidth = 256, kChannelGranule = 8, kMostChannels = 128;
 
 }  // namespace host
 
@@ -68,7 +68,7 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
   STD_TORCH_CHECK(
       d_v % kChannelGranule == 0 && d_v >= kChannelGranule && d_v <= kMostChannels, "the intra of ",
       d_v,
-      " value channels is not built: it takes the stored width, a multiple of 32 up to 128 (the op pads the rest)");
+      " value channels is not built: it reads and adds at stride d_v in 8-channel bricks, a multiple of 8 up to 128");
   STD_TORCH_CHECK(
       T >= 1 && T < (int64_t{1} << 31) && B >= 1 && B <= 65535 && H_w >= 1 && H_w <= 65535,
       "the intra takes 1 to 2^31 - 1 tokens, 1 to 65535 sequences and write heads, got ",
@@ -136,8 +136,9 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
   //: THE DESCRIPTOR'S ARM, the matcher's (`intra_arm`), refused by name where the build carries none
   const plan::IntraArm arm =
       plan::intra_arm(plan::checked_descriptor<plan::prefill::Kernel>(descriptor, device));
-  STD_TORCH_CHECK(arm.channels == d_v, "the values are ", d_v,
-                  " channels; the descriptor's arm runs ", arm.channels);
+  STD_TORCH_CHECK(arm.channels == plan::prefill_stored_width(d_v), "the values are ", d_v,
+                  " channels, a tile of ", plan::prefill_stored_width(d_v),
+                  "; the descriptor's arm runs a tile of ", arm.channels);
   STD_TORCH_CHECK(arm.window == window, "the card's window is ", window,
                   " tokens; the descriptor's arm runs ", arm.window);
   const DeviceGuard guard(device);

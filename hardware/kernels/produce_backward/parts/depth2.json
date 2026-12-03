@@ -1,0 +1,32 @@
+{
+  "name": "depth2",
+  "doc": "a call of the producer's training forward, the backward profile's at depth 2: `levels` and each level's logical width, correlated (a level beyond `levels` has width 0), so each depth is a part of its own beside the `call` part",
+  "facts": {
+    "levels": {
+      "value": 2,
+      "declared_by": "produce.cuh kMaxLevels: the depths the job table holds; this part is depth 2"
+    },
+    "width_1": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 1's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    },
+    "width_2": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 2's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    },
+    "width_3": {
+      "value": 0,
+      "declared_by": "a depth-2 call has no level 3: its width fact is 0"
+    },
+    "width_4": {
+      "value": 0,
+      "declared_by": "a depth-2 call has no level 4: its width fact is 0"
+    }
+  }
+}

@@ -335,10 +335,9 @@ SUBJECTS = {
 
 
 def _intra_reads(widths, d_v) -> bool:
-    from fsla._state import stored_width
     from fsla.ops import intra as intra_ops
 
-    return intra_ops.reads(widths, stored_width(d_v))
+    return intra_ops.reads(widths, d_v)
 
 
 def applicable(spec) -> list[str]:

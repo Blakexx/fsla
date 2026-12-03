@@ -10,7 +10,7 @@ and the readout applies it once: ``y = num / (den + eps / r)``, computed as ``nu
 A token that reads nothing (``r = 0``) reads zero. :func:`model` is the kernel's arithmetic on the host, operation for
 operation, so the kernel equals it bit for bit (`tests/oracle/test_readout_vs_model.py`).
 
-Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``DV`` the stored value width.
+Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``d_v`` value channels.
 """
 from __future__ import annotations
 
@@ -23,7 +23,7 @@ __all__ = ["arms", "model", "reader_factor", "readout"]
 
 
 def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor, descriptor) -> None:
-    """WRITE ``y`` bf16 ``[B, T, H, DV]`` from ``num`` fp32 ``[B, T, H, DV]`` and ``den`` fp32 ``[B, T, H]``, each over the
+    """WRITE ``y`` bf16 ``[B, T, H, d_v]`` from ``num`` fp32 ``[B, T, H, d_v]`` and ``den`` fp32 ``[B, T, H]``, each over the
     reader factor, and ``routes``' read scales (fp32 ``[B, H, T]`` a level), after the stream's last launch, the arm the
     readout's matcher picks from ``descriptor`` (the call's, :class:`fsla.ops.descriptor.Descriptor`). It makes no tensor:
     the prefill's passes hold no operation between their launches (docs/specs/measurement/stamps.md)."""
@@ -31,7 +31,7 @@ def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor, descr
 
 
 def model(num: torch.Tensor, den: torch.Tensor, routes) -> torch.Tensor:
-    """THE KERNEL'S ARITHMETIC ON THE HOST, bf16 ``[B, T, H, DV]``: the reader factor ``r`` the read scales multiplied in
+    """THE KERNEL'S ARITHMETIC ON THE HOST, bf16 ``[B, T, H, d_v]``: the reader factor ``r`` the read scales multiplied in
     level order, the weight ``w = r * (1 / (den * r + eps))`` and ``y = num * w`` rounded to bf16, every operation fp32
     and rounded once, as the kernel's are."""
     r = reader_factor(routes).reshape(routes.batch, routes.heads, routes.tokens).transpose(1, 2)

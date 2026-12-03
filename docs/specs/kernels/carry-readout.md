@@ -30,7 +30,9 @@ sharing a row: one form at every depth, no accumulator register. A head in slice
 
 <a id="output-adds"></a>THE OUTPUT'S ADDS are issued by the readout: its warps add their sums straight from registers at the readers' output lines,
 each warp owning whole channel spans so an add is a full 32-byte sector, by the widest vector reduction the span allows
-(`red.global.add.v2.f32` for a lane's two contiguous channels); no panel and no drain ring. The output's line across CTAs
+(`red.global.add.v2.f32` for a lane's two contiguous channels); no panel and no drain ring. The lines are at the
+caller's stride `d_v` and an 8-channel group past it is not added (a CTA-uniform bound a group,
+[true d_v](../interface/two-contracts.md#true-d-v)). The output's line across CTAs
 is fp32, and the intra adds into the same plane. THE FINISH sums `num` and `den` in fp32 and divides and writes `y` once,
 in bf16.
 

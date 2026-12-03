@@ -1,16 +1,28 @@
-"""THE PRODUCER'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/producer.md). An arm is the call's form of the lo plane: `lo` 1 with a
-gradient (the lo plane and the gain written), 0 without, each a row in canonical order, its index the row's. Each arm is its own unit (bazel/arms.bzl's
-`arm_family` with `unit`): the arm header `produce_arm.cuh` defines its kernel and launch, and the op's host half (`produce.cu`) dispatches over the
-selection header's arm set (`arm_switch`).
+"""THE PRODUCER'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/producer.md). An arm is the call's form of the lo plane: `lo` 1
+with a gradient (the lo plane and the gain written), 0 without, each a row in canonical order, its index the row's. Its rows are not written
+by hand: they are what `produce_arms.h`'s `produce_reach` reaches over the producer's forward descriptors (hardware/kernels/produce, `lo` 0)
+and its backward profile's (hardware/kernels/produce_backward, `lo` 1), which `arms_gen` writes and `bazel/arm_rows.py` commits as the
+generated block below (`//csrc/fsla:produce_arms` fails when they differ, `bazel run //csrc/fsla:produce_arms_update` writes them). Each arm
+is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `produce_arm.cuh` defines its kernel and launch, and the op's
+host half (`produce.cu`) dispatches over the selection header's arm set (`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")
 
 PRODUCE_KEY = ("lo",)
 
-#: the arms: the producer without a gradient and with one, and the domain the field takes
-PRODUCE_ARMS = [[0], [1]]
+# BEGIN GENERATED: bazel/arm_rows.py
+#: THE ARMS, GENERATED: what `arms_gen` evaluates the produce matcher into over its kernels' descriptors (hardware/kernels/),
+#: a row a line in canonical order, its index the row's. Never edited by hand: `//csrc/fsla:produce_arms` fails when they differ,
+#: `bazel run //csrc/fsla:produce_arms_update` writes them
+PRODUCE_ARMS = [
+    [0],  # lo=0
+    [1],  # lo=1
+]
+
+#: each field's values over the arms
 PRODUCE_DOMAINS = {"lo": [0, 1]}
+# END GENERATED: bazel/arm_rows.py
 
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template argument the key's field (`@lo@`, a bool) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
