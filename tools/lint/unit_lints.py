@@ -87,16 +87,18 @@ def clang_command(argv: list[str], arch: str, cuda_root: str) -> dict:
     return {"file": source, "profile": "host", "arch": arch, "toolchain": toolchain, "flags": ["-x", "c++", *kept]}
 
 
-def toolchain_flags(root: str) -> list[str]:
+def toolchain_flags(root: str, real: str | None = None) -> list[str]:
     """clang's C and C++ libraries the compile's: the pinned toolset's GCC installation (its libstdc++) and the root it
     is unpacked in, the sysroot (its C library), under the toolchain's `root` (fsla-devtools' `host_toolchain`), never the
-    machine's, which clang would otherwise search for."""
-    installs = sorted(p for p in Path(root, "root").glob("opt/rh/*/root/usr/lib/gcc/*/*") if (p / "include").is_dir())
+    machine's, which clang would otherwise search for. The tree is read at `real` (default `root`) and named `root`: the
+    database names it through the checkout's output links, which a fresh checkout's build has not made yet."""
+    read = real or root
+    installs = sorted(p for p in Path(read, "root").glob("opt/rh/*/root/usr/lib/gcc/*/*") if (p / "include").is_dir())
     if len(installs) != 1:
-        raise SystemExit(f"unit_lints: {root} holds {len(installs)} GCC installations "
+        raise SystemExit(f"unit_lints: {read} holds {len(installs)} GCC installations "
                          "(root/opt/rh/<toolset>/root/usr/lib/gcc/<triple>/<version>), not one: the compile's toolchain "
                          "is the pinned toolset")
-    return [f"--gcc-install-dir={installs[0]}", f"--sysroot={root}/root"]
+    return [f"--gcc-install-dir={root}/{installs[0].relative_to(read)}", f"--sysroot={root}/root"]
 
 
 def _verdict(lint: str, command: dict, package: str, output: str, returncode: int) -> dict:
@@ -209,7 +211,7 @@ def database(commands: list[str], anchor: str) -> list[dict]:
                 out.append("--cuda-path=" + absolute(word.split("=", 1)[1]))
             else:
                 out.append(word)
-        out = toolchain_flags(absolute(c["toolchain"])) + out
+        out = toolchain_flags(absolute(c["toolchain"]), c["toolchain"]) + out
         entries.append(
             {"directory": checkout, "file": absolute(c["file"]), "arguments": ["clang++", *out, absolute(c["file"])]}
         )
