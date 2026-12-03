@@ -4,7 +4,8 @@ the tokens are run time. Its rows are not written by hand: they are what `prefil
 descriptors (hardware/kernels/prefill/descriptors), which `arms_gen` writes and `bazel/arm_rows.py` commits as the generated block below
 (`//csrc/fsla:readout_arms` fails when they differ, `bazel run //csrc/fsla:readout_arms_update` writes them); a descriptor no arm covers
 fails the build. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `readout_arm.cuh` defines its kernel
-and launch, and the op's host half (`readout.cu`) dispatches over the selection header's arm set (`arm_switch`).
+and launch, and the op's host half (`readout.cu`) dispatches the arm the matcher picks from the call's descriptor over the selection
+header's arm set (`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")

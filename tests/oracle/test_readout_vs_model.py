@@ -20,6 +20,7 @@ from fsla._state import stored_width
 from fsla.ops import readout as readout_ops
 from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of
+from tests.descriptors import call_descriptor
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
@@ -45,7 +46,7 @@ def test_the_readout_is_its_host_model_bit_for_bit(spec):
     #: a token that reads nothing: one level's read scale zero
     routes.scales("read")[-1][:, :, -1] = 0.0
     y = torch.full((routes.batch, routes.tokens, routes.heads, DV), float("nan"), dtype=torch.bfloat16, device=routes.device)
-    readout_ops.readout(num, den, routes, y)
+    readout_ops.readout(num, den, routes, y, call_descriptor(routes, values))
     torch.cuda.synchronize()
     want = readout_ops.model(num.cpu(), den.cpu(), _on_cpu(routes))
     assert torch.equal(y.cpu(), want), f"{int((y.cpu() != want).sum())} slots off the host model"
@@ -62,8 +63,8 @@ def _on_cpu(routes):
 def test_a_value_width_off_the_step_is_refused_by_name():
     """The kernel takes the stored width, a multiple of 8 channels: another is refused at the seam, before any launch."""
     spec = CELLS[0]
-    routes, _values, _masks, _density = bundle_of(spec, realize(spec))
+    routes, values, _masks, _density = bundle_of(spec, realize(spec))
     num, den = planes(routes, 12)
     y = torch.empty(num.shape, dtype=torch.bfloat16, device=routes.device)
     with pytest.raises(RuntimeError, match="value channels is not built: it takes a multiple of 8"):
-        readout_ops.readout(num, den, routes, y)
+        readout_ops.readout(num, den, routes, y, call_descriptor(routes, values))

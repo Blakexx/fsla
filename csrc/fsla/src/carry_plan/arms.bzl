@@ -4,7 +4,8 @@ are not written by hand: they are what `prefill_arms.h`'s `carry_plan_reach` rea
 (hardware/kernels/prefill/descriptors), which `arms_gen` writes and `bazel/arm_rows.py` commits as the generated block below
 (`//csrc/fsla:carry_plan_arms` fails when they differ, `bazel run //csrc/fsla:carry_plan_arms_update` writes them); a descriptor no arm
 covers fails the build. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `carry_plan_arm.cuh` defines
-its kernel and launch, and the op's host half (`carry_plan.cu`) dispatches over the selection header's arm set (`arm_switch`).
+its kernel and launch, and the op's host half (`carry_plan.cu`) dispatches the arm the matcher picks from the call's descriptor over the
+selection header's arm set (`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")
