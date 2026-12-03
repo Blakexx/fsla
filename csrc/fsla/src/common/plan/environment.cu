@@ -13,6 +13,8 @@
 #include "plan/levels.h"
 #include "plan/plan_api.cuh"
 #include "plan/prefill/contract.h"
+#include "plan/produce/contract.h"
+#include "plan/produce_backward/contract.h"
 #include "plan/segments.h"
 
 namespace fsla::plan {
@@ -44,6 +46,8 @@ DeviceFacts read_device(int device) {
   DeviceFacts facts{std::move(read), model, cc, prop.multiProcessorCount};
   settle_device<decode::Kernel>(facts);
   settle_device<prefill::Kernel>(facts);
+  settle_device<produce::Kernel>(facts);
+  settle_device<produce_backward::Kernel>(facts);
   return facts;
 }
 
@@ -72,9 +76,12 @@ const typename K::Descriptor& kernel_device(int device) {
 template <typename Run>
 auto with_kernel(const std::string& kernel, Run run) {
   if (kernel == decode::Kernel::name) return run(decode::Kernel{});
+  if (kernel == produce::Kernel::name) return run(produce::Kernel{});
+  if (kernel == produce_backward::Kernel::name) return run(produce_backward::Kernel{});
   STD_TORCH_CHECK(kernel == prefill::Kernel::name, "no kernel '", kernel,
                   "' is planned: the kernels are ", decode::Kernel::name, ", ",
-                  prefill::Kernel::name);
+                  prefill::Kernel::name, ", ", produce::Kernel::name, ", ",
+                  produce_backward::Kernel::name);
   return run(prefill::Kernel{});
 }
 
@@ -126,6 +133,13 @@ template decode::Kernel::Descriptor checked_descriptor<decode::Kernel>(
     const std::vector<std::int64_t>&, int);
 template prefill::Kernel::Descriptor descriptor_of<prefill::Kernel>(int, const Named&);
 template prefill::Kernel::Descriptor checked_descriptor<prefill::Kernel>(
+    const std::vector<std::int64_t>&, int);
+template produce::Kernel::Descriptor descriptor_of<produce::Kernel>(int, const Named&);
+template produce::Kernel::Descriptor checked_descriptor<produce::Kernel>(
+    const std::vector<std::int64_t>&, int);
+template produce_backward::Kernel::Descriptor descriptor_of<produce_backward::Kernel>(
+    int, const Named&);
+template produce_backward::Kernel::Descriptor checked_descriptor<produce_backward::Kernel>(
     const std::vector<std::int64_t>&, int);
 
 namespace {

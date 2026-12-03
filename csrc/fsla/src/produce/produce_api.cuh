@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "common/torch_seam.cuh"
@@ -21,7 +22,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::vector<Tensor>& lo, const std::vector<Tensor>& masks,
                      const std::vector<int64_t>& mask_slots, Tensor& values,
                      const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
-                     Tensor& density);
+                     Tensor& density, std::string profile,
+                     const std::vector<int64_t>& descriptor);
 
 //: the arms this binary carries, the family's rows `(lo)`
 std::vector<std::vector<int64_t>> fsla_produce_arms();

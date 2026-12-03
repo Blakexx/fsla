@@ -19,6 +19,10 @@
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
 #include "produce/produce_launch.cuh"
+#include "plan/environment.h"
+#include "plan/produce/contract.h"
+#include "plan/produce_arms.h"
+#include "plan/produce_backward/contract.h"
 #include "produce_selection.inc"
 
 namespace fsla {
@@ -62,6 +66,37 @@ inline int aligned_width(int width) {
   return aligned;
 }
 
+//: A CALL'S FACT AGAINST THE DESCRIPTOR'S: the descriptor states `fact` as a point, and the call's operands are that value
+void same_fact(plan::Interval stated, int64_t held, const char* fact) {
+  STD_TORCH_CHECK(stated.point() && stated.lo == held, "the call's ", fact, " is ", held,
+                  "; the descriptor states ", stated.lo, " (the operands are not the descriptor's form)");
+}
+
+//: THE DESCRIPTOR OF PROFILE `K` (`produce` or `produce_backward`), checked against the device and the call's operands; its matcher's arm's `lo`
+template <typename K>
+int profile_arm(const std::vector<int64_t>& words, int device, const std::vector<int64_t>& widths,
+                int group, int64_t write_heads, int64_t hidden, int64_t d_v, int64_t tokens,
+                int64_t batch_heads, const bool (&solves)[kActivations], bool tied) {
+  using R = typename K::Reader;
+  const auto d = plan::checked_descriptor<K>(words, device);
+  same_fact(R::levels(d), static_cast<int64_t>(widths.size()), "levels");
+  const plan::Interval stated[4] = {R::width_1(d), R::width_2(d), R::width_3(d), R::width_4(d)};
+  for (int l = 0; l < 4; ++l)
+    same_fact(stated[l], l < static_cast<int>(widths.size()) ? widths[static_cast<size_t>(l)] : 0,
+              ("level " + std::to_string(l + 1) + "'s width").c_str());
+  same_fact(R::group(d), group, "group");
+  same_fact(R::write_heads(d), write_heads, "write heads");
+  same_fact(R::hidden(d), hidden, "hidden width");
+  same_fact(R::d_v(d), d_v, "d_v");
+  same_fact(R::tokens(d), tokens, "tokens");
+  same_fact(R::batch_heads(d), batch_heads, "batch heads");
+  same_fact(R::solve_softmax(d), solves[0], "softmax solve");
+  same_fact(R::solve_entmax_15(d), solves[1], "entmax 1.5 solve");
+  same_fact(R::solve_entmax_2(d), solves[2], "entmax 2 solve");
+  same_fact(R::copy_tied(d), tied, "tied copy");
+  return plan::produce_arm(d).lo;
+}
+
 }  // namespace detail
 
 //: THE PRODUCER'S ARM SET over the generated selection header: the key `(lo)` -- see docs/rules/kernels/uniform-switch.md
@@ -78,7 +113,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::vector<Tensor>& lo, const std::vector<Tensor>& masks,
                      const std::vector<int64_t>& mask_slots, Tensor& values,
                      const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
-                     Tensor& density) {
+                     Tensor& density, std::string profile,
+                     const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace detail;
   STD_TORCH_CHECK(x.is_cuda() && x.dim() == 3, "x is a CUDA [B, T, hidden] tensor, got ",
@@ -225,6 +261,32 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   p.ticket = static_cast<uint32_t*>(ticket.data_ptr());
   p.density = static_cast<uint8_t*>(density.data_ptr());
 
+  //: THE DESCRIPTOR'S ARM, the matcher's: the profile's descriptor (the forward's, or the backward profile's with the lo plane), whose
+  //: facts the call's operands must be and whose arm's `lo` is the call's
+  bool solves[kActivations] = {};
+  bool tied = false;
+  for (int l = 0; l < levels; ++l) solves[write[static_cast<size_t>(l)]] = true;
+  for (const int64_t code : read) {
+    if (code < 0)
+      tied = true;
+    else
+      solves[code] = true;
+  }
+  STD_TORCH_CHECK(profile == "produce" || profile == "produce_backward",
+                  "the producer's descriptor is of the kernel 'produce' (the forward) or "
+                  "'produce_backward' (the training forward, with the lo plane), got '", profile, "'");
+  const int64_t batch_heads = B * H;
+  const int arm_lo = profile == "produce"
+                         ? profile_arm<plan::produce::Kernel>(descriptor, device, widths, group, H_w,
+                                                              hidden, d_v, T, batch_heads, solves, tied)
+                         : profile_arm<plan::produce_backward::Kernel>(
+                               descriptor, device, widths, group, H_w, hidden, d_v, T, batch_heads,
+                               solves, tied);
+  STD_TORCH_CHECK(arm_lo == (with_lo ? 1 : 0), "the call ",
+                  with_lo ? "writes the lo plane and the gain (a gradient's)" : "writes no lo plane",
+                  "; the descriptor's arm (",
+                  profile, ") ", arm_lo ? "writes them" : "writes none");
+
   map_of(p.x, x, hidden, T, B, kTileTokens);
   const int64_t weight_rows = columns + (has_gain ? 1 : 0);
   map_of(p.weights, route_W, hidden, weight_rows, H_w, kWideBox);
@@ -234,8 +296,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   const int64_t grid = B * ((T + kTileTokens - 1) / kTileTokens) * H_w;
   STD_TORCH_CHECK(grid < (int64_t{1} << 31), "the producer's grid is fewer than 2^31 CTAs");
   const DeviceGuard guard(device);
-  //: the arm of the call's `lo` (a gradient's), refused by name where the build carries none
-  arm_switch<ProduceArmSet>({{with_lo ? 1 : 0}}, [&](auto built) {
+  //: the descriptor's arm (`lo`: a gradient's), refused by name where the build carries none
+  arm_switch<ProduceArmSet>({{arm_lo}}, [&](auto built) {
     constexpr int kLo = decltype(built)::values[0];
     const cudaError_t launched =
         host::launch_arm<kLo>(card_of(device), p, static_cast<int>(grid), current_stream());
