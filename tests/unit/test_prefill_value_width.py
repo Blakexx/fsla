@@ -139,11 +139,13 @@ def test_the_layers_producer_writes_the_values_at_the_next_piece_with_zero_chann
 
 
 @pytest.mark.parametrize("d_v", LAYER_WIDTHS)
-def test_the_layer_reads_the_ops_y_back_unpadded_and_equals_the_oracle(d_v, monkeypatch):
+def test_the_layer_feeds_the_padded_y_to_o_proj_with_no_copy_and_equals_the_oracle(d_v, monkeypatch):
     """THE LAYER AT ANY ``d_v``: the kernels are handed the values at ``op_d_v``; the stand-in's readout is the fp64
-    oracle's over what they were handed, and the layer's ``y`` is its first ``d_v`` channels, a view of the op's output, bit
-    for bit the oracle's readout at the caller's ``d_v`` over the same routes (a channel's sums are its own); the projected
-    output is ``o_proj`` of it."""
+    oracle's over what they were handed. The layer's ``y`` is the op's output itself (``op_d_v`` a head, zero channels past
+    ``d_v``), ``o_proj`` reads it through its weight padded per head with zero columns -- no copy of ``y`` (the GEMM's
+    operand shares ``y``'s storage) -- and the projected output equals the unpadded projection of ``y[..., :d_v]``
+    exactly (the extra terms are exact zeros added in the same fp32 accumulation; the operand's reduction order is the
+    GEMM's, so the CPU reference is compared at bit equality and a device GEMM's order is the oracle tier's)."""
     from fsla.ops.naive import naive_fsla
 
     def oracle(routes, values):
@@ -152,25 +154,50 @@ def test_the_layer_reads_the_ops_y_back_unpadded_and_equals_the_oracle(d_v, monk
                           routes.topology, None)
         return y.to(torch.bfloat16)
 
-    handed = []
+    handed, projected, outputs = [], [], []
 
     def launch(bundle):
         handed.append(bundle)
-        return oracle(bundle.operands.routes, bundle.operands.values)
+        outputs.append(oracle(bundle.operands.routes, bundle.operands.values))
+        return outputs[-1]
 
     kernels = _Kernels(monkeypatch, d_v)
     monkeypatch.setattr("fsla.ops.prefill.prefill", launch)
     layer = _layer(d_v)
+    real = torch.nn.functional.linear
+    monkeypatch.setattr(torch.nn.functional, "linear",
+                        lambda operand, W, *a: (projected.append(operand), real(operand, W, *a))[1])
     x = torch.randn(B, T, 32)
     with torch.no_grad():
         y, _state = layer._prefill(x, None, None)
+        projected.clear()
         out, _continuation = layer(x)
     (bundle, _again) = handed
     padded = bundle.operands.values
     assert kernels.widths == [layer.op_d_v, layer.op_d_v] and padded.shape[-1] == layer.op_d_v
-    assert tuple(y.shape) == (B, T, layer.query_heads, d_v)
-    if layer.op_d_v != d_v:
-        assert not y.is_contiguous() and y.stride()[-2] == layer.op_d_v
-    want = oracle(bundle.operands.routes, padded[..., :d_v])
+    assert tuple(y.shape) == (B, T, layer.query_heads, layer.op_d_v) and y.is_contiguous()
+    assert not y[..., d_v:].any()
+    want = oracle(bundle.operands.routes, padded)
     assert y.view(torch.int16).equal(want.view(torch.int16))
-    assert torch.equal(out, layer._project(y.reshape(B, T, layer.query_heads * d_v), x.dtype))
+    (operand,) = [o for o in projected if o.shape[-1] == layer.query_heads * layer.op_d_v]
+    assert operand.untyped_storage().data_ptr() == outputs[-1].untyped_storage().data_ptr()
+    with torch.no_grad():
+        plain = real(y[..., :d_v].reshape(B, T, layer.query_heads * d_v), layer.o_proj.weight.bfloat16()).to(x.dtype)
+    assert torch.equal(out, plain)
+
+
+@pytest.mark.parametrize("d_v", LAYER_WIDTHS)
+def test_o_proj_gradients_reach_only_the_real_columns_and_equal_the_unpadded_projections(d_v):
+    """THE WEIGHT'S GRAD: the padded weight is built in the graph, so ``o_proj.weight.grad`` has the weight's own shape
+    (the pad columns take no parameter) and equals the grad of the unpadded projection of ``y[..., :d_v]``."""
+    layer = _layer(d_v)
+    heads, width = layer.query_heads, layer.op_d_v
+    y = torch.randn(B, T, heads, width).bfloat16()
+    y[..., d_v:] = 0
+    out = layer._project(y.reshape(B, T, heads * width), torch.float32)
+    out.sum().backward()
+    got = layer.o_proj.weight.grad.clone()
+    layer.o_proj.weight.grad = None
+    plain = torch.nn.functional.linear(y[..., :d_v].reshape(B, T, heads * d_v), layer.o_proj.weight.bfloat16())
+    plain.float().sum().backward()
+    assert got.shape == layer.o_proj.weight.shape and torch.equal(got, layer.o_proj.weight.grad)

@@ -85,7 +85,8 @@ def produce_prefill(x: torch.Tensor, routing: Routing, weights: ProducerWeights,
     ``v_proj``'s output as it is (bf16 ``[B, T, H_w, d_v]``; fp64 on the fp64 reference), the masks one a (head, level),
     token-packed (:data:`fsla.routing.masks.PREFILL`), and the density ``[1 + G, D]`` of those masks
     (:func:`fsla.routing.masks.density_of_masks`, after the solve; a (head, level) whose activation cannot make exact
-    zeros is 255): the fused kernel's one launch on CUDA with no gradient (:func:`launch`), the composition's otherwise."""
+    zeros is its logical over its aligned width): the fused kernel's one launch on CUDA with no gradient
+    (:func:`launch`), the composition's otherwise."""
     layout = _admitted(x, routing, weights)
     if _fused(x, weights):
         made = launch(x, routing, weights)

@@ -31,8 +31,8 @@ tensor map (16-byte strides), the fp32 pair adds, the readout's 16-byte lines --
 padding; its descriptors' value-width ranges end on 8-channel steps. A direct caller of another width pads its own values.
 THE LAYER (`fsla.FSLA`) takes any `d_v`: its producer writes the values at `d_v` rounded up to 8 (`op_d_v`), the zero
 channels made by zero rows of the value projection in the same GEMM, no copy of the values; its state is the op's, at
-`op_d_v`; it reads the op's `y` back as a view of its first `d_v` channels, which the output projection's reshape copies
-(its GEMM reads a token's heads' channels as one run).
+`op_d_v`; the output projection's weight is read padded per head with zero columns to `op_d_v` (a cached no-grad copy at inference,
+built in the graph in training: gradients reach only the real columns), so the op's `y` feeds it as it stands, no copy.
 
 API tests prove a padded level width bit-identical to the same shape declared natively; kernel-boundary tests call the
 launch surface with unpadded level widths and assert the refusal (`tests/oracle/test_padding_seam.py`).

@@ -3,11 +3,8 @@
   "doc": "the prefill call's facts at the value widths below 64, beside one depth part (descriptors/hopper_prefill_narrow_d1 .. d4): the facts but the value width are the `call` part's",
   "facts": {
     "d_v": {
-      "value": {
-        "lo": 8,
-        "hi": 56
-      },
-      "declared_by": "the value widths 8 to 56, the 8-channel steps below 64 (the op takes a d_v of whole 8-channel pieces and refuses any other by name, docs/specs/interface/two-contracts.md#unaligned-edge; a range states its ends, the op's law its step): its kernels read and write at the caller's d_v, the launch function mapping d_v's 32-channel group to the carry's channel share (`prefill_channel_share`, docs/specs/kernels/carry-carve.md#channel-share, ruled 2026-12-02): 32 up to 32, 64 up to 64 -- a share of 32 or 64 matched 1:1"
+      "value": [8, 16, 24, 32, 40, 48, 56],
+      "declared_by": "the value widths 8 to 56, the 8-channel steps below 64 (the op takes a d_v of whole 8-channel pieces and refuses any other by name, docs/specs/interface/two-contracts.md#unaligned-edge; the value is the list of those points, so the contract states exactly the widths served): its kernels read and write at the caller's d_v, the launch function mapping d_v's 32-channel group to the carry's channel share (`prefill_channel_share`, docs/specs/kernels/carry-carve.md#channel-share, ruled 2026-12-02): 32 up to 32, 64 up to 64 -- a share of 32 or 64 matched 1:1"
     },
     "decay": {
       "value": 0,

@@ -19,7 +19,7 @@ exposed: <a id="suggestion"></a>the masks are a suggestion the kernels may take.
 
 <a id="mask-bit"></a>The producer emits the prefill's masks, its bit saying the quantized u8 digit is nonzero (balloted in the epilogue that
 writes it). <a id="no-mask-dense"></a>A (head, level) whose declared activation cannot make exact zeros has no mask (absent, dense) and the density
-byte 255, from the declaration and never from the data; one that can make zeros always gets its mask. The helpers
+byte of its logical over its aligned width (255 where they are one), from the declaration and never from the data; one that can make zeros always gets its mask. The helpers
 `fsla.masks_and_density(routes)` and `fsla.density_of_masks(routes, masks)` build them on the operands' device with no
 host read.
 
