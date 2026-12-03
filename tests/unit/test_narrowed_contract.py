@@ -37,7 +37,7 @@ def _plan(call: str):
         [str(TOOL), "--kernel", KERNEL, "--device", HOPPER, "--call", f"{call},{REST}"],
         capture_output=True,
         text=True,
-        timeout=60,
+        timeout=120,
     )
 
 

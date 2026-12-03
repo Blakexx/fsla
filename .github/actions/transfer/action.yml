@@ -1,10 +1,11 @@
-# THIS RUN'S TRANSFER: the bytes the build's machine sent and received, from Bazel's build event stream
+# THIS RUN'S TRANSFER, and where the time went: it prints the bytes the build's machine sent and received, from Bazel's build event stream
 # (the gate config's `--build_event_json_file`, `.bazel/gate-bep.json`): the system's network counters over the build, so the remote cache's and
 # executor's uploads and downloads and the repositories' own fetches together. A run with no remote executor gives the fetches
 # alone, which is what the remote's share is read against. The fetches' own sizes follow, by source (the Actions cache's
-# restore is received bytes too).
+# restore is received bytes too). It then prints, from the gate config's profile (`.bazel/gate-profile.gz`), the build's
+# phases, critical path and longest actions. Every step only prints: none changes the build or fails the job.
 name: this run's transfer
-description: the bytes the build sent and received, read from Bazel's build event stream
+description: the bytes the build sent and received (by source too), and where its time went, from its build event stream and profile
 runs:
   using: composite
   steps:

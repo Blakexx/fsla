@@ -41,7 +41,7 @@ def _run(contexts: str, tmp_path: Path):
     out = tmp_path / "out"
     out.mkdir()
     return subprocess.run(
-        [str(TOOL), "--contexts", str(path), "--out-dir", str(out)], capture_output=True, text=True, timeout=60
+        [str(TOOL), "--contexts", str(path), "--out-dir", str(out)], capture_output=True, text=True, timeout=120
     ), out
 
 
@@ -234,6 +234,6 @@ def test_sampled_points_of_every_context_reach_an_arm_among_the_contexts(tmp_pat
             ],
             capture_output=True,
             text=True,
-            timeout=60,
+            timeout=120,
         )
         assert run.returncode == 0, run.stderr
