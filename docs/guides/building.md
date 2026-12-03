@@ -91,7 +91,7 @@ reaches (`decode_d32_l2`: 2 of the full contract's 16). There is no index into a
 (`bazel/arms.py`'s `is_iteration`, which the record states), and three properties make it safe to have:
 
 * **The default is the full contract and every built architecture.** `--//:contract` defaults to `full`, so a plain build and every wheel are the
-  closed-world one, and `//:gate` refuses any other value (its `full_contract` test fails, naming it). There is no configuration in which a narrowed
+  closed-world one, and the gate refuses any other value (its `full_contract` test fails, naming it). There is no configuration in which a narrowed
   contract is the default.
 * **A narrowed binary is SELF-IDENTIFYING and refuses what it lacks.** `fsla.ops.<family>.arms()` (`fsla.ops.decode.arms()`)
   returns the rows the fatbin actually carries, read off the same list the build compiled from; the run time holds the narrowed contract, so a call outside it
@@ -265,7 +265,7 @@ or `fla` dependency.
 ## Standards lint
 
 The rules (`docs/rules/`) are enforced by the lint family under `tools/lint/` — the ast-grep rules, `lint_standards.py`,
-the two pinned clang-tidy profiles and the ratchets — run by `bazel test //:gate`, which the gate holds (the whole graph less what needs a device, `bazel test --config=gate //...`, `//:gate`'s checks among it), run by CI through
+the two pinned clang-tidy profiles and the ratchets — run by `bazel test --config=gate //...` (the gate: the whole graph less what needs a device), run by CI through
 the graph (`.github/workflows/gate.yml`). Its roster, how each gates, how the clang-tidy
 profiles read each unit's own compile and how to run them by hand are
 [`internals/tools/lint.md`](tools/lint.md).
