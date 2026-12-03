@@ -12,6 +12,8 @@ Symbols: ``B`` sequences, ``T`` tokens, ``H_w`` write heads, ``G`` read heads a 
 """
 from __future__ import annotations
 
+import dataclasses
+
 import pytest
 import torch
 
@@ -120,17 +122,24 @@ def test_the_lo_plane_rebuilds_each_level_and_an_exact_zero_to_zero(name, alpha,
             bytes_ = type(got)(data=lo, scale=got.scale, form=got.form, width=got.width).rows().contiguous()
             residual = bytes_.view(torch.int8).double()
             rebuilt = (hi + residual / 254) / 255 * got.scale.double().transpose(1, 2).unsqueeze(-1)
-            assert_slots_close(rebuilt, exact, rule=PRODUCE_LO_LEVELS, what=f"{side} level {level}: the rebuilt level")
+            logical = exact.shape[-1]
+            assert bool((rebuilt[..., logical:] == 0).all()), f"{side} level {level}: the aligned pad is not zero"
+            assert_slots_close(rebuilt[..., :logical].contiguous(), exact, rule=PRODUCE_LO_LEVELS,
+                               what=f"{side} level {level}: the rebuilt level")
     logits = torch.einsum("bth,wh->bwt", x.double(), wide.route_W[:, -1].double()) + wide.gain_bias[:, WRITE_GAIN, None]
     assert_slots_close(made.gain, softplus_side_gain(logits), rule=PRODUCE_GAIN, what="the gain plane")
 
 
-@pytest.mark.parametrize("hidden, d_v, words", [(60, 32, "a multiple of 8"), (64, 31, "even and at most 256")])
-def test_the_launch_refuses_a_shape_outside_its_plan_by_name(hidden, d_v, words):
-    """The host half refuses an operand its plan does not admit, naming the bound: a hidden width that is not a 16-byte
-    row stride, an odd value width."""
+@pytest.mark.parametrize("hidden, v_rows, words", [(60, 64, "a multiple of 8"), (64, 62, "even and at most 256")])
+def test_the_producer_refuses_a_shape_outside_its_descriptors_by_name(hidden, v_rows, words):
+    """The producer's call facts refuse (a ValueError, before the launch) a context no descriptor allows, naming the bound: a
+    hidden width that is not a 16-byte row stride, an odd value width. The layer rounds its own ``d_v`` up to 8 (``FSLA``'s
+    producer writes ``v`` at that width), so an odd ``d_v`` is stated by the weights: ``v_W`` holds ``H_w * d_v`` rows, 62
+    of two heads is a ``d_v`` of 31."""
     routing = _routings(1.5)["both_sparse"]
-    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=2, d_v=d_v).cuda().eval()
+    layer = fsla.FSLA(routing, hidden_size=hidden, num_heads=2, d_v=32).cuda().eval()
     x = torch.randn(1, 8, hidden, device="cuda").bfloat16()
-    with torch.no_grad(), pytest.raises(RuntimeError, match=words):
-        launch(x, routing, layer._weights(x))
+    weights = layer._weights(x)
+    weights = dataclasses.replace(weights, v_W=weights.v_W[:v_rows])
+    with torch.no_grad(), pytest.raises(ValueError, match=words):
+        launch(x, routing, weights)
