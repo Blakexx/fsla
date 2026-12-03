@@ -81,7 +81,7 @@ def descriptor_of(ctx: PrefillContext):
 
 
 def validate_context(ctx: PrefillContext) -> None:
-    """THE FAST-FAIL, in ONE call: the operand-type, mask, density and gradient refusals of a prefill call (the
+    """THE FAST-FAIL, in ONE call: the operand-type, value-width, mask, density and gradient refusals of a prefill call (the
     descriptor's refusals -- the device's and the unbuilt kernel's -- are :func:`descriptor_of`'s, which the call runs
     after this).
 
@@ -119,6 +119,7 @@ def validate_context(ctx: PrefillContext) -> None:
             f"bundle, got {tuple(values.shape)}")
     if values.device != routes.device:
         raise ValueError(f"values are on {values.device} but the routing bundle is on {routes.device}")
+    _check_value_width(int(values.shape[-1]))
     if decay is not None:
         decay.validate_against(routes.topology)
     if ctx.state is not None and not isinstance(ctx.state, FSLAState):
@@ -134,6 +135,20 @@ def validate_context(ctx: PrefillContext) -> None:
     ctx.masks.check(routes)
     _check_density(ctx.density, routes)
     refuse_backward(routes, values, decay)
+
+
+def _check_value_width(d_v: int) -> None:
+    """THE OP'S VALUE-WIDTH LAW (`fsla.ops.prefill.VALUE_PIECE`, docs/specs/interface/two-contracts.md#unaligned-edge): a
+    ``d_v`` of whole 8-channel pieces up to 128; the op pads nothing, so a caller of another width pads its own values."""
+    from fsla.ops.prefill import MAX_VALUE_WIDTH, VALUE_PIECE
+
+    if d_v % VALUE_PIECE or not VALUE_PIECE <= d_v <= MAX_VALUE_WIDTH:
+        raise ValueError(
+            f"prefill takes a value width d_v that is a multiple of {VALUE_PIECE} up to {MAX_VALUE_WIDTH} (its kernels "
+            f"read the values and write y at stride d_v in {VALUE_PIECE}-channel pieces), got d_v={d_v}; a caller of "
+            f"another width pads its values with zero channels to fsla.ops.prefill.op_value_width(d_v) and reads y's "
+            f"first d_v channels "
+            f"(fsla.FSLA does this in its producer)")
 
 
 def _check_density(density, routes) -> None:

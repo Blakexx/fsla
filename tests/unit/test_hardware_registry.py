@@ -441,13 +441,14 @@ def test_a_descriptor_composing_a_candidate_is_refused(tree):
 
 def test_the_prefill_holds_every_value_width_its_kernels_serve_and_owes_none():
     """`kernels/prefill/descriptors` holds the composed prefill's four depths at each of its value-width parts: below 64
-    (`call_narrow`, 2 to 63), 64 (`call`) and above it (`call_wide`, 65 to 128). The call pads a value width to its stored
-    width and the launch function maps that to the carry's share of 32 or 64, a wider head in slices of 64
-    (docs/specs/kernels/carry-carve.md#channel-share): every one is held, none owed."""
+    (`call_narrow`, 8 to 56), 64 (`call`) and above it (`call_wide`, 72 to 128), each range ending on the op's 8-channel
+    steps (docs/specs/interface/two-contracts.md#unaligned-edge); the launch function maps a d_v's 32-channel group to the
+    carry's share of 32 or 64, a wider head in slices of 64 (docs/specs/kernels/carry-carve.md#channel-share): every one is
+    held, none owed."""
     held = registry.contexts("prefill")
     assert {c.descriptor for c in held} == {f"hopper_prefill_{side}d{lv}" for side in ("", "narrow_", "wide_")
                                             for lv in (1, 2, 3, 4)}
-    assert {c.facts["d_v"] for c in held} == {(2, 63), (64, 64), (65, 128)}
+    assert {c.facts["d_v"] for c in held} == {(8, 56), (64, 64), (72, 128)}
     assert all(c.facts["decay"] == (0, 0) and c.facts["stateful"] == (0, 1) and c.facts["tokens"][0] == 1 for c in held)
     assert not any(
         name.startswith(("read_listed_", "write_listed_", "read_density_", "write_density_"))
