@@ -1,17 +1,32 @@
-"""THE INTRA'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/intra.md). An arm is a compiled form: the call's value channels, a
-multiple of 8 up to 128 (the value step's N, the slices' accumulators: docs/specs/kernels/intra.md#whole-width), and the window (a form
-parameter, docs/specs/kernels/window.md), each a row in canonical order, its index the row's. The depth, the level widths and the read heads a
-write head are run time. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `intra_arm.cuh` defines its
-kernel and launch, and the op's host half (`intra.cu`) dispatches over the selection header's arm set (`arm_switch`).
+"""THE INTRA'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/intra.md). An arm is a compiled form: the call's value channels, the
+stored width its values are padded to, 32, 64, 96 or 128 (the value step's N, the slices' accumulators: docs/specs/kernels/intra.md#whole-width),
+and the window (a form parameter, docs/specs/kernels/window.md), each a row in canonical order, its index the row's. The depth, the level widths
+and the read heads a write head are run time. Its rows are not written by hand: they are what `prefill_arms.h`'s `intra_reach` reaches over the
+prefill's descriptors (hardware/kernels/prefill/descriptors), which `arms_gen` writes and `bazel/arm_rows.py` commits as the generated block
+below (`//csrc/fsla:intra_arms` fails when they differ, `bazel run //csrc/fsla:intra_arms_update` writes them); a descriptor no arm covers fails
+the build. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `intra_arm.cuh` defines its kernel and launch,
+and the op's host half (`intra.cu`) dispatches the arm the matcher picks from the call's descriptor over the selection header's arm set
+(`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")
 
 INTRA_KEY = ("channels", "window")
 
-#: the arms: every value width of 8 to 128 channels in eights at the window of 1,024; the domain each field takes
-INTRA_ARMS = [[channels, 1024] for channels in range(8, 129, 8)]
-INTRA_DOMAINS = {"channels": list(range(8, 129, 8)), "window": [1024]}
+# BEGIN GENERATED: bazel/arm_rows.py
+#: THE ARMS, GENERATED: what `arms_gen` evaluates the intra matcher into over its kernel's descriptors (hardware/kernels/),
+#: a row a line in canonical order, its index the row's. Never edited by hand: `//csrc/fsla:intra_arms` fails when they differ,
+#: `bazel run //csrc/fsla:intra_arms_update` writes them
+INTRA_ARMS = [
+    [32, 1024],  # channels=32, window=1024
+    [64, 1024],  # channels=64, window=1024
+    [96, 1024],  # channels=96, window=1024
+    [128, 1024],  # channels=128, window=1024
+]
+
+#: each field's values over the arms
+INTRA_DOMAINS = {"channels": [32, 64, 96, 128], "window": [1024]}
+# END GENERATED: bazel/arm_rows.py
 
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template arguments the key's fields (`@field@`) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
@@ -37,8 +52,8 @@ INTRA_DECLARATIONS = [
     arm_declaration("expansion_integer_division", 2, _PAIR, arch = "sm_90a"),
     arm_declaration("expansion_wide_integer", 3, _WIDE, arch = "sm_90a"),
     arm_declaration("load_in_trip", 4, _SCALES, arch = "sm_90a"),
-    arm_declaration("loop_convergence", 8, _LOOPS, where = {"channels": list(range(8, 65, 8))}, arch = "sm_90a"),
-    arm_declaration("loop_convergence", 12, _LOOPS + "; two slices' value chunks", where = {"channels": list(range(72, 129, 8))}, arch = "sm_90a"),
+    arm_declaration("loop_convergence", 8, _LOOPS, where = {"channels": [32, 64]}, arch = "sm_90a"),
+    arm_declaration("loop_convergence", 12, _LOOPS + "; two slices' value chunks", where = {"channels": [96, 128]}, arch = "sm_90a"),
     arm_declaration("step_branches", 6, _STEPS, arch = "sm_90a"),
     arm_declaration("step_conversion", 64, _CONVERT, arch = "sm_90a"),
 ]
@@ -48,7 +63,7 @@ _STAMPED_JOIN = ("; the stamped variant's piece issue stamp after the producer's
 
 #: THE STAMPED VARIANT'S, each in place of the shipped one of the same rule and arms (docs/specs/measurement/stamps.md)
 INTRA_STAMPED_DECLARATIONS = [
-    arm_declaration("loop_convergence", 10, _LOOPS + _STAMPED_JOIN, where = {"channels": list(range(8, 65, 8))}, arch = "sm_90a"),
-    arm_declaration("loop_convergence", 14, _LOOPS + "; two slices' value chunks" + _STAMPED_JOIN, where = {"channels": list(range(72, 129, 8))},
+    arm_declaration("loop_convergence", 10, _LOOPS + _STAMPED_JOIN, where = {"channels": [32, 64]}, arch = "sm_90a"),
+    arm_declaration("loop_convergence", 14, _LOOPS + "; two slices' value chunks" + _STAMPED_JOIN, where = {"channels": [96, 128]},
                     arch = "sm_90a"),
 ]

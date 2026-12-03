@@ -9,10 +9,11 @@ within-window term on the bundle's own dequantized operands. ``num`` and ``den``
 (:func:`in_truth`) -- under the intra's rule (`tests/oracle/tolerances.py`: INTRA_NUM, INTRA_DEN), whose magnitudes are
 the same term on the values' magnitudes.
 
-THE INTRA IS BUILT at depth 1 to 4, every level a power of two from 16 to 256 digits and a value width a multiple of 8
-up to 128 (`fsla.ops.intra.reads`); the oracle's cells of that form run here (the device tier, written, run in a GPU
-session); a cell of another form asserts the op's refusal by name. The intra reads no state, so a cell's entry state
-changes nothing it computes.
+THE INTRA IS BUILT at depth 1 to 4, every level a power of two from 16 to 256 digits and the stored value width, a
+multiple of 32 up to 128 (`fsla.ops.intra.reads`), which its arms are; a cell's values are padded to their stored width,
+as the call pads them, and its first ``d_v`` channels compared. The oracle's cells of that form run here (the device
+tier, written, run in a GPU session); a cell of another form asserts its refusal by name. The intra reads no state, so a
+cell's entry state changes nothing it computes.
 
 Symbols: ``W`` the window (`fsla.ops.window.window_of`, the device's), ``L`` tokens, ``C`` value channels.
 """
@@ -23,11 +24,14 @@ import dataclasses
 import pytest
 import torch
 
+from fsla._state import stored_width
 from fsla.ops import intra as intra_ops
+from fsla.ops.padding import pad_v
 from fsla.ops.prefill import reader_factor
 from fsla.ops.window import window_of
 from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of
+from tests.descriptors import call_descriptor
 from tests.oracle import reference
 from tests.oracle.fixtures import assert_planted_errors_fail, assert_slots_close
 from tests.oracle.tolerances import INTRA_DEN, INTRA_NUM, Cell
@@ -35,15 +39,15 @@ from tests.oracle.tolerances import INTRA_DEN, INTRA_NUM, Cell
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
 ORACLE_CELLS = carry_cells(tier="oracle")
-#: the cells the intra builds: their depth, level widths and value width in its law
-BUILT = [c for c in ORACLE_CELLS if intra_ops.reads(c.routing.topology, c.dv)]
+#: the cells the intra builds: their depth, level widths and the stored width their values are padded to in its law
+BUILT = [c for c in ORACLE_CELLS if intra_ops.reads(c.routing.topology, stored_width(c.dv))]
 #: the cells of a form the op refuses by name
 REFUSED = [c for c in ORACLE_CELLS if c not in BUILT]
 IDS = [cell.name for cell in BUILT]
 
 
 def planes(routes, values, fill: float = 0.0):
-    """``(num, den)``: fp32 planes of the call's shape, every slot ``fill``."""
+    """``(num, den)``: fp32 planes of the call's shape at the values' width, every slot ``fill``."""
     B, T, H = routes.batch, routes.tokens, routes.heads
     num = torch.full((B, T, H, values.shape[-1]), fill, dtype=torch.float32, device=values.device)
     den = torch.full((B, T, H), fill, dtype=torch.float32, device=values.device)
@@ -51,12 +55,15 @@ def planes(routes, values, fill: float = 0.0):
 
 
 def run(spec, fill: float = 0.0):
-    """``(routes, values, num, den)``: one intra launch over the cell, from its bundle, into planes of ``fill``."""
+    """``(routes, values, num, den)``: one intra launch over the cell, from its bundle, its values padded to their stored
+    width as the call pads them, into planes of ``fill`` at that width; ``num`` the first ``d_v`` channels."""
     routes, values, _masks, _density = bundle_of(spec, realize(spec))
-    num, den = planes(routes, values, fill)
-    intra_ops.intra(routes, values, num, den)
+    d_v = int(values.shape[-1])
+    stored = pad_v(values, stored_width(d_v)).contiguous()
+    num, den = planes(routes, stored, fill)
+    intra_ops.intra(routes, stored, num, den, call_descriptor(routes, values))
     torch.cuda.synchronize()
-    return routes, values, num, den
+    return routes, values, num[..., :d_v], den
 
 
 def in_truth(x: torch.Tensor, routes) -> torch.Tensor:
@@ -124,5 +131,5 @@ def test_a_form_the_intra_does_not_build_is_refused_by_name(spec):
     """A form outside the kernel's law is refused by the op's entry, before any launch, naming the form."""
     routes, values, _masks, _density = bundle_of(spec, realize(spec))
     num, den = planes(routes, values)
-    with pytest.raises(RuntimeError, match="is not built"):
-        intra_ops.intra(routes, values, num, den)
+    with pytest.raises(RuntimeError, match="is not built|outside FSLA's prefill contract"):
+        intra_ops.intra(routes, values, num, den, call_descriptor(routes, values))

@@ -182,20 +182,25 @@ def carry_plan(fx) -> Launch:
 
 def intra(fx) -> Launch:
     """THE INTRA on this cell's bundle (`fsla.ops.intra.intra`, docs/specs/kernels/intra.md): every within-window pair
-    added into zeroed planes, made once and zeroed by each call as the carry's op makes its own; a form the op does not
-    build is refused by name."""
+    added into zeroed planes, made once and zeroed by each call as the carry's op makes its own, the values padded to their
+    stored width as the call pads them; a form the op does not build is refused by name."""
+    from fsla._state import stored_width
+    from fsla.engine.prefill_call import PrefillContext, descriptor_of
     from fsla.ops.intra import intra as intra_op
+    from fsla.ops.padding import pad_v
     from measure.cells import realize
 
-    routes, values, _masks, _density = bundle_of(fx["cell"], realize(fx["cell"]))
+    routes, values, masks, density = bundle_of(fx["cell"], realize(fx["cell"]))
+    call = descriptor_of(PrefillContext(routes=routes, values=values, masks=masks, density=density))
+    stored = pad_v(values, stored_width(int(values.shape[-1]))).contiguous()
     B, T, H = routes.batch, routes.tokens, routes.heads
-    num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
+    num = torch.zeros((B, T, H, stored.shape[-1]), dtype=torch.float32, device=values.device)
     den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)
 
     def run():
         num.zero_()
         den.zero_()
-        intra_op(routes, values, num, den)
+        intra_op(routes, stored, num, den, call)
         return num, den
 
     run()
@@ -330,9 +335,10 @@ SUBJECTS = {
 
 
 def _intra_reads(widths, d_v) -> bool:
+    from fsla._state import stored_width
     from fsla.ops import intra as intra_ops
 
-    return intra_ops.reads(widths, d_v)
+    return intra_ops.reads(widths, stored_width(d_v))
 
 
 def applicable(spec) -> list[str]:
@@ -348,7 +354,8 @@ def applicable(spec) -> list[str]:
         #: the state is the dense state alone (docs/specs/interface/op.md): a paged backing has no constructor
         if spec.backing != "dense":
             continue
-        #: the intra runs at widths it reads (any length: a partial last window has its own arms)
+        #: the intra runs at widths it reads, at the stored width the call pads the values to (any length: a partial last
+        #: window has its own arms)
         if name == "prefill" and not _intra_reads(spec.routing.topology, spec.dv):
             continue
         out.append(name)

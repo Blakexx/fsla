@@ -102,10 +102,11 @@ def test_a_cell_outside_the_law_is_refused_and_the_law_is_the_ops():
     from fsla.ops import intra
 
     with pytest.raises(ValueError, match="outside the kernel's law"):
-        intra_work.call_of(_cell("carry-alt-k4-256x256-T1024", dv=36))
-    assert intra.reads((256, 256), 64) and intra.reads((16, 16, 16, 16), 8) and intra.reads((64,), 128)
-    assert not intra.reads((256, 256), 36) and not intra.reads((24, 256), 64) and not intra.reads((16,) * 5, 64)
-    assert not intra.reads((512,), 64) and not intra.reads((256,), 136)
+        intra_work.call_of(_cell("carry-alt-k4-256x256-T1024", dv=136))
+    assert intra_work.call_of(_cell("carry-alt-k4-256x256-T1024", dv=36))["d_v"] == 64
+    assert intra.reads((256, 256), 64) and intra.reads((16, 16, 16, 16), 32) and intra.reads((64,), 128)
+    assert not intra.reads((256, 256), 36) and not intra.reads((256, 256), 40) and not intra.reads((24, 256), 64)
+    assert not intra.reads((16,) * 5, 64) and not intra.reads((512,), 64) and not intra.reads((256,), 136)
 
 
 def test_the_weight_is_in_the_operands_units():

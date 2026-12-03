@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // THE ARM GENERATOR (docs/specs/interface/descriptors.md): a host tool the graph builds and
 // runs, once for each arm family. It evaluates the family's matcher over every context of the contract of the
-// kernel registry the family reads (decode's, or the prefill's for the planning launch, the carry and the
-// readout) and writes the arm list the graph instantiates, and the selection record. A context the matcher
+// kernel registry the family reads (decode's, or the prefill's for the planning launch, the carry, the intra
+// and the readout) and writes the arm list the graph instantiates, and the selection record. A context the matcher
 // maps to no arm (some point of its ranges reaches none), fails the run naming the context.
 #include <cstdio>
 #include <cstdlib>
@@ -283,9 +283,10 @@ int with_family(std::string family, const std::string& kernel, Run run) {
   if (family == family::Decode::name) return of(family::Decode{});
   if (family == family::CarryPlan::name) return of(family::CarryPlan{});
   if (family == family::Carry::name) return of(family::Carry{});
+  if (family == family::Intra::name) return of(family::Intra{});
   if (family == family::Readout::name) return of(family::Readout{});
   refuse("no family '" + family
-         + "': the families are decode, carry_plan, carry and readout (--family)");
+         + "': the families are decode, carry_plan, carry, intra and readout (--family)");
 }
 
 }  // namespace
