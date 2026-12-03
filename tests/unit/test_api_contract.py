@@ -279,8 +279,9 @@ def test_the_bundle_carries_v_shape_disagreement_to_the_caller_not_to_the_kernel
     factors = _factors(producer)
     with pytest.raises(ValueError, match=r"\[B, T, H_w\]=\(2, 6, 2\)"):
         _validate(factors, torch.randn(2, 5, 2, 8, dtype=torch.float64))
-    #: the control: the same call at a width the bundle never declared is admitted.
-    _admitted(factors, torch.randn(2, 6, 2, 9, dtype=torch.float64))
+    #: the control: the same call at a width the bundle never declared is admitted (a whole number of the op's 8-channel
+    #: pieces: the op's own law, docs/specs/interface/two-contracts.md#unaligned-edge, refuses any other).
+    _admitted(factors, torch.randn(2, 6, 2, 16, dtype=torch.float64))
 
 
 # ---------------------------------------------------------------------------

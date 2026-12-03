@@ -2,5 +2,7 @@
 {"pinned_at": "14e9c57681ab", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}
 {"pinned_at": "14e9c57681ab", "reviewed": true, "sha256": "17b72fb009ef3b8a", "target": "docs/specs/state/format.md#stored-width"}
 {"pinned_at": "8efe8d393d8f", "reviewed": true, "sha256": "efc37ce96ea1ef64", "target": "docs/specs/state/format.md#two-topologies"}
+{"pinned_at": "36ca19d27580", "reviewed": true, "sha256": "2a4d756d43290437", "target": "fsla/__init__.py::FSLA"}
 {"pinned_at": "8efe8d393d8f", "reviewed": true, "sha256": "9647e3c0ee5b8e84", "target": "fsla/__init__.py::dense_state"}
+{"pinned_at": "36ca19d27580", "reviewed": true, "sha256": "dcf263e71ffde5b9", "target": "fsla/ops/prefill.py::VALUE_PIECE"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "tests/oracle/test_padding_seam.py"}
