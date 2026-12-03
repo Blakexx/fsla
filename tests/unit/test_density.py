@@ -70,9 +70,18 @@ def _brute_density(routes):
     return torch.tensor(out, dtype=torch.uint8)
 
 
+def _packed(live):
+    """One level's PREFILL words of a bool ``[B, T, H_w, w]`` at its ALIGNED width (the data format,
+    docs/specs/state/format.md#two-topologies): the digits past ``w`` zero words."""
+    from fsla.routing.masks import aligned_words
+    from fsla.routing.topology import padded_level_width
+
+    return aligned_words(pack_tokens(live), padded_level_width(live.shape[-1]))
+
+
 def _masks_of(routes, read_live, write_live):
     """PREFILL masks of one read head from one bool ``[B, T, H_w, w]`` a level and side, for a pattern the rows do not make."""
-    return Masks(PREFILL, (tuple(pack_tokens(live) for live in read_live),), tuple(pack_tokens(live) for live in write_live))
+    return Masks(PREFILL, (tuple(_packed(live) for live in read_live),), tuple(_packed(live) for live in write_live))
 
 
 def _one_of(total_tokens, live):
@@ -223,8 +232,8 @@ def test_the_reference_result_does_not_change_with_the_density():
     sparse, sparse_density = masks_and_density(routes)
     full = Masks(
         PREFILL,
-        (tuple(pack_tokens(torch.ones_like(head_rows(routes, 0, level), dtype=torch.bool)) for level in range(2)),),
-        tuple(pack_tokens(torch.ones_like(head_rows(routes, 1, level), dtype=torch.bool)) for level in range(2)),
+        (tuple(_packed(torch.ones_like(head_rows(routes, 0, level), dtype=torch.bool)) for level in range(2)),),
+        tuple(_packed(torch.ones_like(head_rows(routes, 1, level), dtype=torch.bool)) for level in range(2)),
     )
     full_density = density_of_masks(routes, full)
     assert int(sparse_density.max()) < 128 and torch.equal(full_density, torch.full((2, 2), 255, dtype=torch.uint8))
@@ -281,7 +290,7 @@ def test_the_oracle_with_an_absent_entry_equals_the_oracle_with_an_all_ones_mask
     masks, _ = masks_and_density(routes)
 
     def ones(row, level):
-        return pack_tokens(torch.ones_like(head_rows(routes, row, level), dtype=torch.bool))
+        return _packed(torch.ones_like(head_rows(routes, row, level), dtype=torch.bool))
 
     filled = Masks(
         PREFILL,

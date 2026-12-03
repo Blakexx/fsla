@@ -9,8 +9,9 @@ applies-to:
 
 `fsla.Masks(consumer, read, write)`: `write` one int32 tensor a level, `read` one such tuple a read head (an entry may be
 `None`, dense; a tied head's is the write side's own tensor); `consumer = "prefill"`. A level's mask is int32 `[B, H_w,
-ceil(T / 32), width_l]` a (head, level), token-packed: bit `t % 32` of word `t // 32` is token `t` live at that digit; bits
-past `T` are zero. The masks are validated for shape, dtype and device, never for their values.
+ceil(T / 32), width_l]` a (head, level), `width_l` the level's ALIGNED width
+([two topologies](../state/format.md#two-topologies)), token-packed: bit `t % 32` of word `t // 32` is token `t` live at
+that digit; bits past `T` are zero, and so are the bits of the digits past the level's logical width. The masks are validated for shape, dtype and device, never for their values.
 
 The prefill's published math is over the rows and the values. A mask bit of 0 is the caller's guarantee that the entry's
 row is zero (if it is not, the result may be wrong); a bit of 1 guarantees nothing. How the kernels use the bits is not
