@@ -6,8 +6,8 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/arm_switch.cuh"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/build_stamp.cu"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/third_party"}
-{"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "ac42cfbfd0321ff1", "target": "docs/guides/build-graph.md#arms"}
-{"pinned_at": "e62e47799816", "reviewed": true, "sha256": "9654cf246dd5d996", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "cbfc9ba8e25a1bf5", "target": "docs/guides/build-graph.md#arms"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "99ea700cf8a052b9", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "8a9e8bdc345e366c", "target": "docs/guides/building.md#wheels"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f3a2f65d3dfb2fd7", "target": "docs/guides/census.md#the-closed-world-rules"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/kernels/uniform-switch.md"}

@@ -153,10 +153,18 @@ the include path every unit reads (`//csrc/fsla:headers`), whatever the build's 
   `tools/kernels.py`'s `runtime_units` by `tests/unit/test_units_list.py`, as `HAND_UNITS`, which names each unit's SASS target, is held to the sources); a family's arm
   units are the next section's.
 - <a id="arms"></a>A KERNEL'S ARMS are Bazel targets declared in Starlark: `csrc/fsla/src/<kernel>/arms.bzl` holds the arm
-  key (`<FAMILY>_KEY`), the kernel's name and its declarations; the arms are literal rows with each field's domain (a family with per-arm
-  units, the fixture's, or a family whose arms no contract reaches, the planning launch's levels 1 to 4), or a rows file a host tool writes (a family of
-  `CONTRACT_FAMILIES`, decode's: `arms_gen` evaluates the family's launch function over the contract in
-  `hardware/` and fails the build on a contract context no arm covers, [`internals/common/plan/arms_gen.md`](../specs/interface/descriptors.md)); the families are decode, carry_plan, intra and readout (the planning launch's arms its levels, the intra's its value width and window and the prefill's readout's its levels, one unit an arm); a key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to; a kernel
+  key (`<FAMILY>_KEY`), the kernel's name and its declarations. THE ARMS COME FROM THE DESCRIPTORS THROUGH THE MATCHER: for a family of
+  `CONTRACT_FAMILIES` (`bazel/arms.bzl`: decode, carry_plan, carry and readout, each with the kernel registry it reads, decode's or the
+  prefill's) `arms_gen` (`//csrc/fsla:<family>_plan`) evaluates the family's matcher -- its launch function's arm half, `decode_launch.h`'s
+  or `prefill_arms.h`'s -- over that kernel's active descriptors (`hardware/kernels/<kernel>/descriptors`) and fails the build on a descriptor
+  no arm covers ([`internals/common/plan/arms_gen.md`](../specs/interface/descriptors.md)). A family with no per-arm unit reads the rows file
+  it writes (`arms_file`, decode's); a family with per-arm units (the planning launch's arms its levels, the carry's its levels, share, window
+  and state, the prefill's readout's its levels, one unit an arm) needs its rows at load time, so its `arms.bzl` commits them as a generated
+  block (`bazel/arm_rows.py`, a row a line named by its key, and each field's domain), `//csrc/fsla:<family>_arms` failing when they differ
+  -- an arm added or missing, named -- and `bazel run //csrc/fsla:<family>_arms_update` writing them ([below](#committed-files)). A load-time
+  derivation (a module extension running the generator) would need the matcher compiled outside the graph by the machine's compiler, or a
+  second copy of it in Starlark: the committed copy keeps one matcher, compiled by the pinned toolchain. The intra (its value width and window)
+  and the producer (its `lo`) still state literal rows, checked against no matcher. A key's field that is a type in the kernel's name is an integer code, and `arm_family`'s `spellings` (`{field: [the type's name for value 0, for value 1, ...]}`) says which type each code spells in the pattern the SASS gate holds the binary to; a kernel
   not built on this line declares no family. `bazel/arms.bzl`'s `arm_family` reads
   that one list and makes the family's pieces (the selection header, table and declarations written by `bazel/arm_emit.py` over the rows file): one unit per arm and built architecture (`<family>_arm_<i>_sm_<arch>`, from
   a generated source that defines the arm under its own selection guard) when the family has per-arm units; the selection
@@ -302,6 +310,7 @@ date or host, so the same tree writes the same bytes.
 |---|---|---|---|
 | `README.md`'s generated block (the support summary) | `//:readme_generated`: `tools/supported.py --readme` over the README, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:readme` | `//:readme_update` |
 | `docs/specs/platform/support.md`'s generated block (the contract, every fact) | `//:support_generated`: `tools/supported.py --readme` over the page, the contract and the device parts (`hardware/`), fsla-devtools' toolkit pin (`--pin`) | `//:support` | `//:support_update` |
+| a contract family's rows in `csrc/fsla/src/<family>/arms.bzl` (carry_plan, carry, readout: the families with per-arm units) | `//csrc/fsla:<family>_arms_generated`: `bazel/arm_rows.py` over the family's `arms_gen` rows (`//csrc/fsla:<family>_plan`) and the committed file | `//csrc/fsla:<family>_arms` | `//csrc/fsla:<family>_arms_update` |
 
 `common/hardware.cuh` is not a committed file: it is a graph output the units include, and nothing checks a copy in.
 
