@@ -19,6 +19,7 @@
 #include "produce/produce.cuh"
 #include "produce/produce_api.cuh"
 #include "produce/produce_launch.cuh"
+#include "plan/environment.h"
 #include "produce_selection.inc"
 
 namespace fsla {
@@ -78,7 +79,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                      const std::vector<Tensor>& lo, const std::vector<Tensor>& masks,
                      const std::vector<int64_t>& mask_slots, Tensor& values,
                      const std::optional<Tensor>& gain, Tensor& counts, Tensor& ticket,
-                     Tensor& density) {
+                     Tensor& density, std::string profile, const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace detail;
   STD_TORCH_CHECK(x.is_cuda() && x.dim() == 3, "x is a CUDA [B, T, hidden] tensor, got ",
@@ -225,6 +226,26 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   p.ticket = static_cast<uint32_t*>(ticket.data_ptr());
   p.density = static_cast<uint8_t*>(density.data_ptr());
 
+  //: THE DESCRIPTOR'S ARM, the matcher's: the profile's descriptor (the forward's, or the backward profile's with the lo plane), whose
+  //: facts the call's operands must be and whose arm's `lo` is the call's
+  bool solves[kActivations] = {};
+  bool tied = false;
+  for (int l = 0; l < levels; ++l) solves[write[static_cast<size_t>(l)]] = true;
+  for (const int64_t code : read) {
+    if (code < 0)
+      tied = true;
+    else
+      solves[code] = true;
+  }
+  const int64_t batch_heads = B * H;
+  const int arm_lo = plan::produce_profile_arm(
+      profile, descriptor, device,
+      {widths, group, H_w, hidden, d_v, T, batch_heads, {solves[0], solves[1], solves[2]}, tied});
+  STD_TORCH_CHECK(
+      arm_lo == (with_lo ? 1 : 0), "the call ",
+      with_lo ? "writes the lo plane and the gain (a gradient's)" : "writes no lo plane",
+      "; the descriptor's arm (", profile, ") ", arm_lo ? "writes them" : "writes none");
+
   map_of(p.x, x, hidden, T, B, kTileTokens);
   const int64_t weight_rows = columns + (has_gain ? 1 : 0);
   map_of(p.weights, route_W, hidden, weight_rows, H_w, kWideBox);
@@ -234,8 +255,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   const int64_t grid = B * ((T + kTileTokens - 1) / kTileTokens) * H_w;
   STD_TORCH_CHECK(grid < (int64_t{1} << 31), "the producer's grid is fewer than 2^31 CTAs");
   const DeviceGuard guard(device);
-  //: the arm of the call's `lo` (a gradient's), refused by name where the build carries none
-  arm_switch<ProduceArmSet>({{with_lo ? 1 : 0}}, [&](auto built) {
+  //: the descriptor's arm (`lo`: a gradient's), refused by name where the build carries none
+  arm_switch<ProduceArmSet>({{arm_lo}}, [&](auto built) {
     constexpr int kLo = decltype(built)::values[0];
     const cudaError_t launched =
         host::launch_arm<kLo>(card_of(device), p, static_cast<int>(grid), current_stream());

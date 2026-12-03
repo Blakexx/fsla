@@ -1213,6 +1213,31 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_produce_descriptor",
+    data = [
+        "//fsla/ops:_ext",
+        "//fsla/ops:descriptor",
+        "//fsla/ops:init",
+        "//fsla/ops:produce",
+        "//fsla/routing:core",
+        "//fsla/routing:decay",
+        "//fsla/routing:producer",
+        "//fsla/routing:projection",
+        "//fsla/routing:quant",
+        "//fsla/routing:side_gain",
+        "//fsla:init",
+        "//fsla:layer",
+        "//:pyproject.toml",
+        "//csrc/fsla:plan_tool",
+        "//csrc/fsla:sources",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
     name = "test_produce_oracle_compare",
     data = [
         "//fsla/ops:_ext",
@@ -2089,6 +2114,7 @@ test_suite(
         ":test_prefill_launch",
         ":test_prefill_value_width",
         ":test_produce_arms_gen",
+        ":test_produce_descriptor",
         ":test_produce_oracle_compare",
         ":test_produce_plan_facts",
         ":test_produce_ring_layout",

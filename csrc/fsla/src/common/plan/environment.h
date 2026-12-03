@@ -26,4 +26,16 @@ typename K::Descriptor descriptor_of(int device, const Named& call);
 template <typename K>
 typename K::Descriptor checked_descriptor(const std::vector<std::int64_t>& words, int device);
 
+//: the producer's call as its operands state it
+struct ProduceCall {
+  std::vector<std::int64_t> widths;
+  std::int64_t group, write_heads, hidden, d_v, tokens, batch_heads;
+  bool solves[3];
+  bool tied;
+};
+
+//: the matcher's `lo` of a profile's descriptor, refused unless it is the call's form
+int produce_profile_arm(const std::string& profile, const std::vector<std::int64_t>& words,
+                        int device, const ProduceCall& call);
+
 }  // namespace fsla::plan

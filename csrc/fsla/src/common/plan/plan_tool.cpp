@@ -22,6 +22,8 @@ namespace {
 using fsla::plan::Named;
 using Decode = fsla::plan::decode::Kernel;
 using Prefill = fsla::plan::prefill::Kernel;
+using Produce = fsla::plan::produce::Kernel;
+using ProduceBackward = fsla::plan::produce_backward::Kernel;
 
 [[noreturn]] void refuse(const std::string& why) {
   std::fprintf(stderr, "plan_tool: %s\n", why.c_str());
@@ -124,6 +126,18 @@ void print_decode(const Named& device_facts, const Named& call_facts, const std:
   std::printf("layout: leaves=%lld atoms=%lld total_rows=%d\n",
               static_cast<long long>(launch.layout.leaves),
               static_cast<long long>(launch.layout.atoms), launch.layout.total_rows);
+}
+
+//: THE PRODUCER'S PROFILE ON A DEVICE AND A CALL (`K`: the forward's `produce` or the backward profile's `produce_backward`): the
+//: descriptor and its matcher's arm
+template <typename K>
+void print_produce(const Named& device_facts, const Named& call_facts, const std::string& model) {
+  const auto device = fsla::plan::device_descriptor<K>(device_facts, model);
+  if (!device.ok()) refuse(device.refusal);
+  const auto call = fsla::plan::describe<K>(device.descriptor, call_facts, model);
+  if (!call.ok()) refuse(call.refusal);
+  std::printf("descriptor: %s\n", fsla::plan::spell<K>(call.descriptor).c_str());
+  std::printf("arm: lo=%d\n", fsla::plan::produce_arm(call.descriptor).lo);
 }
 
 //: THE WIDTHS OF A LAUNCH'S LEVELS, a comma list
@@ -499,7 +513,7 @@ int main(int argc, char** argv) {
   const bool alone = planned;
   if (argc % 2 == 0 || (!alone && !launch_given)) {
     refuse(
-        "usage: plan_tool --kernel decode|prefill --device name=v,... --call name=v,... [--model text] "
+        "usage: plan_tool --kernel decode|prefill|produce|produce_backward --device name=v,... --call name=v,... [--model text] "
         "[--launch json] (prefill: the descriptor, or the launch's host half) | "
         "plan_tool --card (the card the planner is compiled for: its SMs, clock and window) | "
         "plan_tool --carry-carve widths/write/read/heads,tokens,dv,budget,head_dv,write_heads,inner,state/mapping,fold_cap[/box[/fold_tile/read_tile]];... "
@@ -571,8 +585,15 @@ int main(int argc, char** argv) {
     const auto call = fsla::plan::describe<Prefill>(device.descriptor, call_facts, model);
     if (!call.ok()) refuse(call.refusal);
     std::printf("descriptor: %s\n", fsla::plan::spell<Prefill>(call.descriptor).c_str());
+  } else if (kernel == "produce" || kernel == "produce_backward") {
+    if (!launch_text.empty()) refuse("--launch is the prefill's");
+    if (kernel == "produce")
+      print_produce<Produce>(device_facts, call_facts, model);
+    else
+      print_produce<ProduceBackward>(device_facts, call_facts, model);
   } else {
-    refuse("no kernel '" + kernel + "': the kernels are decode and prefill");
+    refuse("no kernel '" + kernel
+           + "': the kernels are decode, prefill, produce and produce_backward");
   }
   return 0;
 }
