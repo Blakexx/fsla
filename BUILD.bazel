@@ -709,7 +709,7 @@ hermetic_test(
         ":support_update",
         ":worktree",
         "//measure:memory.program",
-        "//measure:session_entmax.round0.program",
+        "//measure:session_entmax.program",
         "//measure:side_oracle",
         "//tests:cpu",
         "//tests:host_abi",
