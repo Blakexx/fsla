@@ -62,15 +62,15 @@ KERNELS = [path.split("/")[1] for path in glob(["kernels/*/schema.json"])]
     includes = ["."],
 ) for kernel in KERNELS]
 
-#: THE CONTRACT of a kernel whose arms the contract reaches (`CONTRACT_FAMILIES`), read by its arm generator: every context the build's contract holds, a line each
-#: (`registry.contexts_text`); `--//:contract` names a narrowed one
+#: THE CONTRACT of a kernel whose descriptors an arm family's matcher reads (`CONTRACT_FAMILIES`), read by the arm generator: every context the build's
+#: contract holds, a line each (`registry.contexts_text`); `--//:contract` names a narrowed one
 [contract_output(
     name = "%s_contexts" % kernel,
     out = "%s_contexts.txt" % kernel,
     kernel = kernel,
     registry = ":registry",
     what = "contexts",
-) for kernel in CONTRACT_FAMILIES]
+) for kernel in sorted({kernel: True for kernel in CONTRACT_FAMILIES.values()})]
 
 [contract_output(
     name = "%s_contract_header" % kernel,

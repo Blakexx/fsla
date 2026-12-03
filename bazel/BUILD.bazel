@@ -41,6 +41,7 @@ exports_files([
     "checker_guidance.json",
     "cuda_compile.py",
     "arm_emit.py",
+    "arm_rows.py",
     "arms.bzl",
     "arms.py",
     "clock_gate.py",
