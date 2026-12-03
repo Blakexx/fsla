@@ -1,10 +1,10 @@
 {
   "name": "call",
-  "doc": "the prefill call's contract, the facts that do not depend on the depth: the value width and the decay the composed prefill serves (the planning launch, the carry and the intra: fsla/ops/prefill.py), the call's length and streams and whether a state rides it. The depth, the level widths are a depth part's (depth1 .. depth4). The value widths the carry builds no share of are the owed parts' (call_owed_narrow, call_owed_wide)",
+  "doc": "the prefill call's contract at a stored value width of 64, the facts that do not depend on the depth: the value width and the decay the composed prefill serves (the planning launch, the carry, the intra and the readout: fsla/ops/prefill.py), the call's length and streams and whether a state rides it. The depth, the level widths are a depth part's (depth1 .. depth4). The value widths below and above it are the narrow and wide parts' (call_narrow, call_wide)",
   "facts": {
     "d_v": {
       "value": 64,
-      "declared_by": "the stored value width the composed prefill builds, which the call pads a d_v of 33 to 64 to (docs/specs/interface/two-contracts.md): the carry's one channel share, 64 (csrc/fsla/src/carry/arms.bzl; carry.cu refuses a head of other channels, its slices not built), inside the intra's law (a multiple of 8 up to 128, fsla/ops/intra.py)"
+      "declared_by": "the value width 64, which the carry runs as one share of 64 (csrc/fsla/src/carry/arms.bzl); the call pads a value width to its stored width, its 32-channel group, and the launch function maps that to the carry's channel share (`prefill_channel_share`, docs/specs/kernels/carry-carve.md#channel-share, ruled 2026-12-02): 32 up to 32, 64 up to 64, a wider head in slices of 64 (docs/specs/interface/two-contracts.md), inside the intra's law (a multiple of 8 up to 128, fsla/ops/intra.py)"
     },
     "decay": {
       "value": 0,

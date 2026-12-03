@@ -248,21 +248,21 @@ def test_a_prefill_call_the_composition_builds_is_held_by_the_contract():
     assert run.stdout.startswith("descriptor: ") and "OWED" not in run.stderr
 
 
-def test_a_prefill_call_inside_an_owed_descriptor_is_refused_naming_each_owed_kernel():
-    """A value width the carry builds no share of is OWED (hardware/kernels/prefill/descriptors/owed): a call inside one
-    is held by no context of its contract, and the planner says which kernels it waits on rather than that it lies
-    outside the contract."""
-    run = _plan(None, PREFILL.replace("d_v=64", "d_v=32"), kernel="prefill")
-    assert run.returncode == 1 and run.stdout == ""
-    assert "OWED descriptors ('hopper_prefill_narrow_d2" in run.stderr and "not built: carry." in run.stderr
-    assert "lies outside FSLA's prefill contract" not in run.stderr
+@pytest.mark.parametrize("d_v", [2, 32, 40, 63, 65, 96, 128])
+def test_a_prefill_call_at_any_value_width_the_carry_shares_serve_is_held(d_v):
+    """A value width below or above 64 is held (hardware/kernels/prefill/descriptors, `call_narrow` and `call_wide`): the call
+    pads it to its stored width and the launch function maps that to the carry's share of 32 or 64, a wider head in slices
+    of 64 (docs/specs/kernels/carry-carve.md#channel-share)."""
+    run = _plan(None, PREFILL.replace("d_v=64", f"d_v={d_v}"), kernel="prefill")
+    assert run.returncode == 0 and run.stdout.startswith("descriptor: "), run.stderr
+    assert "OWED" not in run.stderr
 
 
 @pytest.mark.parametrize("call, named", [
     ("d_v=1,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0", "d_v=1 (the contract: "),
     ("d_v=64,levels=2,decay=0,tokens=0,batch_heads=8,stateful=0", "tokens=0 (the contract: "),
 ])
-def test_a_prefill_call_in_no_owed_descriptor_is_outside_the_contract_naming_the_fact(call, named):
+def test_a_prefill_call_in_no_descriptor_is_outside_the_contract_naming_the_fact(call, named):
     run = _plan(None, call, kernel="prefill")
     assert run.returncode == 1 and "the call lies outside FSLA's prefill contract" in run.stderr and named in run.stderr
 
@@ -287,15 +287,9 @@ def _cell_prefill_calls():
 
 
 @pytest.mark.parametrize("call", _cell_prefill_calls())
-def test_every_cell_a_prefill_test_builds_is_held_or_owed_naming_the_carry_never_outside_the_contract(call):
-    """THE CLASS OF FAILURE THE CPU TIER MUST SEE: a prefill test runs a cell the contract holds, or is marked
-    `requires_kernel("carry")` and is a strict xfail only if the call's descriptor is refused as `KernelNotBuilt` naming
-    the carry. A cell neither held nor owed would be refused as outside the contract instead (a RuntimeError), and the
-    test would fail on a device. Every central carry cell is planned here against the synthetic Hopper device."""
+def test_every_cell_a_prefill_test_builds_is_held_by_the_contract(call):
+    """THE CLASS OF FAILURE THE CPU TIER MUST SEE: a prefill test runs a cell the contract holds. A cell outside it would be
+    refused (a RuntimeError naming the fact), and the test would fail on a device. Every central carry cell is planned here
+    against the synthetic Hopper device."""
     run = _plan(None, call, kernel="prefill")
-    if call.startswith("d_v=64,"):
-        assert run.returncode == 0 and run.stdout.startswith("descriptor: "), run.stderr
-        return
-    assert run.returncode == 1 and run.stdout == "", run.stdout
-    assert "OWED descriptors" in run.stderr and "not built: carry." in run.stderr, run.stderr
-    assert "lies outside FSLA's prefill contract" not in run.stderr
+    assert run.returncode == 0 and run.stdout.startswith("descriptor: "), run.stderr

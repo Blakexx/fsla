@@ -12,11 +12,11 @@ THE RULES are the composed prefill's derived classes, ruled (`tests/oracle/toler
 PREFILL_STATE), each slot's allowance a share of its operand magnitude (`tests.oracle.fixtures.prefill_readout_cell`,
 `prefill_state_cell`).
 
-THE PREFILL IS BUILT at the carry's one share, a stored width of 64 value channels: the call pads a value width to its
-stored width (`d_v` rounded up to 32 channels, docs/specs/interface/two-contracts.md), so a cell of 33 to 64 channels runs
-at 64 and is sliced back. A cell of another stored width is OWED to the carry (its other shares and slices,
-`hardware/kernels/prefill/descriptors/owed`), a strict xfail on that refusal (`requires_kernel("carry")`,
-`tests/conftest.py`). The rule's own teeth and the decomposition's non-vacuity run no kernel.
+THE PREFILL IS BUILT at every value width up to 128: the call pads a value width to its stored width (`d_v` rounded up
+to 32 channels, docs/specs/interface/two-contracts.md), which the launch function maps to the carry's share of 32 or 64, a
+wider head in slices of 64 (docs/specs/kernels/carry-carve.md#channel-share), and slices the readout back; every fresh
+oracle cell runs (hardware/kernels/prefill/descriptors holds each value width, none owed). The rule's own teeth and the
+decomposition's non-vacuity run no kernel.
 
 Symbols: ``W`` the window, ``L`` tokens, ``y`` the op's output ``[B, T, H, d_v]``.
 """
@@ -26,7 +26,6 @@ import pytest
 import torch
 
 import fsla
-from fsla._state import stored_width
 from fsla.ops.naive import naive_fsla
 from fsla.ops.window import window_of
 from measure.cells import by_name, carry_cells, realize
@@ -44,13 +43,8 @@ from tests.oracle.tolerances import PREFILL_READOUT, PREFILL_STATE
 
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
-#: THE STORED VALUE WIDTH THE COMPOSITION BUILDS (hardware/kernels/prefill/parts/call.json): the carry's one share
-BUILT_DV = 64
-#: every oracle cell a fresh call can run (a carried cell's entry state reaches the op through a chained call), a cell
-#: of another stored width owed to the carry
-CELLS = tuple(pytest.param(c, id=c.name,
-                           marks=() if stored_width(c.dv) == BUILT_DV else pytest.mark.requires_kernel("carry"))
-              for c in carry_cells(tier="oracle") if c.state == "fresh")
+#: every oracle cell a fresh call can run (a carried cell's entry state reaches the op through a chained call)
+CELLS = tuple(pytest.param(c, id=c.name) for c in carry_cells(tier="oracle") if c.state == "fresh")
 
 
 def operands(spec, tokens: slice = slice(None)):
