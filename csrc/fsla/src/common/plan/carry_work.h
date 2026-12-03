@@ -233,10 +233,9 @@ FSLA_CARRY_FN constexpr int carry_step_index(int dv) {
 //: THE LEAF BUDGET of a channel share: the two folds' accumulators (2 x 128 threads x 128 registers) over `dv`
 FSLA_CARRY_FN constexpr int carry_leaf_budget(int dv) { return 2 * 128 * 128 / dv; }
 
-//: A SIDE'S DENSITY on a level as a share of its digits: the byte `b` is `(b + 1) / 256`, a level-side with no mask whole
-FSLA_CARRY_FN constexpr double carry_density(int masked, int level, int byte) {
-  return (masked >> level & 1) != 0 ? (byte + 1) / 256.0 : 1.0;
-}
+//: A SIDE'S DENSITY on a level as a share of its aligned digits: the byte `b` is `(b + 1) / 256`; a level-side with no mask carries its logical
+//: over its aligned width in its byte (255 where the two are one), never a whole 1.0 assumed
+FSLA_CARRY_FN constexpr double carry_density(int byte) { return (byte + 1) / 256.0; }
 
 //: A CELL: `levels` levels in the declared order and `inner` the state's storage-innermost of them, each side's density a level, `heads` read heads of one write head,
 //: `tokens` tokens, the CTA's channel share `dv` and its leaf budget `budget`; every array whole (a level past `levels` read and ignored)

@@ -790,11 +790,13 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
 #pragma unroll 1
     for (int l = 0; l < p.levels; ++l) {
       const unsigned long long total =
-          static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.logical_widths[l];
+          static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.widths[l];
       const int from = counted_row(p, row, l);
       const unsigned long long n = from == row ? atomicExch(&p.counts[row * kMaxLevels + l], 0ull)
                                                : p.counts[from * kMaxLevels + l];
-      p.density[row * p.levels + l] = p.masked[row][l] ? density_byte(n, total) : uint8_t{255};
+      //: a level with no mask is dense over its logical width: its live digits are those, of the aligned `total`
+      const unsigned long long dense = total / p.widths[l] * p.logical_widths[l];
+      p.density[row * p.levels + l] = density_byte(p.masked[row][l] ? n : dense, total);
     }
   *p.ticket = 0u;
 }
