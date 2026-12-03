@@ -120,6 +120,8 @@ Every fact of every kernel's contract, value by value, is [`docs/specs/platform/
 |---|---|---|---|---|---|---|---|
 | `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
 | `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 128 | -- | CUDA 13.5 | built |
+| `produce` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
+| `produce_backward` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
 <!-- END GENERATED: tools/supported.py -->
 
 An architecture that is not built refuses to load. Bringing one up is a measurement:

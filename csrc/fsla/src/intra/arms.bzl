@@ -14,7 +14,7 @@ load("//bazel:arms.bzl", "arm_declaration")
 INTRA_KEY = ("channels", "window")
 
 # BEGIN GENERATED: bazel/arm_rows.py
-#: THE ARMS, GENERATED: what `arms_gen` evaluates the intra matcher into over its kernel's descriptors (hardware/kernels/),
+#: THE ARMS, GENERATED: what `arms_gen` evaluates the intra matcher into over its kernels' descriptors (hardware/kernels/),
 #: a row a line in canonical order, its index the row's. Never edited by hand: `//csrc/fsla:intra_arms` fails when they differ,
 #: `bazel run //csrc/fsla:intra_arms_update` writes them
 INTRA_ARMS = [

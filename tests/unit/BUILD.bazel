@@ -376,6 +376,21 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_produce_arms_gen",
+    data = [
+        "//:pyproject.toml",
+        "//csrc/fsla:arms_gen",
+        "//csrc/fsla:produce_plan",
+        "//csrc/fsla/src/produce:arms.bzl",
+        "//hardware:contract.bzl",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
     name = "test_prefill_arms_gen",
     data = [
         "//:pyproject.toml",
@@ -2072,6 +2087,7 @@ test_suite(
         ":test_prefill_arms_gen",
         ":test_prefill_launch",
         ":test_prefill_value_width",
+        ":test_produce_arms_gen",
         ":test_produce_oracle_compare",
         ":test_produce_plan_facts",
         ":test_produce_ring_layout",

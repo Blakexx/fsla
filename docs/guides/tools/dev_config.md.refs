@@ -1,7 +1,7 @@
 {"python": "3.11"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/front_door.py"}
-{"pinned_at": "3e1313206847", "reviewed": true, "sha256": "63e69ef59611d3fa", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "a2c46f66d3349ac2", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "540d5913e44a1cf3", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/dev.md"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "86694f553d4e9af6", "target": "docs/guides/tools/dev_config.md#bootstrap"}

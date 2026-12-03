@@ -1,0 +1,76 @@
+{
+  "name": "call",
+  "doc": "the producer in the backward profile: the training forward, which writes the lo plane and the gain a gradient reads beside the forward's planes (fsla/ops/produce.py `launch`, `lo` true; docs/specs/precision/lo-plane.md): the facts that do not depend on the depth. The depth and the levels' widths are a depth part's (depth1 .. depth4)",
+  "facts": {
+    "group": {
+      "value": {
+        "lo": 1,
+        "hi": 16
+      },
+      "declared_by": "csrc/fsla/src/produce/produce.cuh kMaxGroup: the read heads a write head the job table holds; produce.cu refuses more by name"
+    },
+    "write_heads": {
+      "value": {
+        "lo": 1,
+        "hi": 2147483647
+      },
+      "declared_by": "produce.cu: route_W's write heads, 1 or more; the grid's B x tiles x H_w CTAs are under 2^31, refused by name past it"
+    },
+    "hidden": {
+      "value": {
+        "lo": 8,
+        "hi": 2147483647
+      },
+      "declared_by": "produce.cu: x's hidden width 8 or more, a multiple of 8 (a row's 16-byte stride: a range states no granule, so the producer refuses another by name), its rows addressed by the tensor map"
+    },
+    "d_v": {
+      "value": {
+        "lo": 2,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: the values' channels even and at most 256 (produce.cuh kMostColumns), refused otherwise by name"
+    },
+    "tokens": {
+      "value": {
+        "lo": 1,
+        "hi": 2147483647
+      },
+      "declared_by": "the widest a token index of the kernels holds (int32); produce.cu refuses a grid of 2^31 CTAs or more by name"
+    },
+    "batch_heads": {
+      "value": {
+        "lo": 1,
+        "hi": 536870911
+      },
+      "declared_by": "declared as wide as the prefill's and decode's (docs/specs/interface/op.md)"
+    },
+    "solve_softmax": {
+      "value": {
+        "lo": 0,
+        "hi": 1
+      },
+      "declared_by": "produce/solve.cuh: the producer solves softmax"
+    },
+    "solve_entmax_15": {
+      "value": {
+        "lo": 0,
+        "hi": 1
+      },
+      "declared_by": "produce/solve.cuh: the producer solves entmax at alpha 1.5"
+    },
+    "solve_entmax_2": {
+      "value": {
+        "lo": 0,
+        "hi": 1
+      },
+      "declared_by": "produce/solve.cuh: the producer solves entmax at alpha 2"
+    },
+    "copy_tied": {
+      "value": {
+        "lo": 0,
+        "hi": 1
+      },
+      "declared_by": "produce.cu: a tied read entry is its write level's copy (code -1)"
+    }
+  }
+}

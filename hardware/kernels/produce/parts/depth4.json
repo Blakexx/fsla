@@ -1,0 +1,38 @@
+{
+  "name": "depth4",
+  "doc": "a call of the producer's forward, every fact the producer reads at depth 4: `levels` and each level's logical width, correlated (a level beyond `levels` has width 0), so each depth is a part of its own beside the `call` part",
+  "facts": {
+    "levels": {
+      "value": 4,
+      "declared_by": "produce.cuh kMaxLevels: the depths the job table holds; this part is depth 4"
+    },
+    "width_1": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 1's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    },
+    "width_2": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 2's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    },
+    "width_3": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 3's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    },
+    "width_4": {
+      "value": {
+        "lo": 1,
+        "hi": 256
+      },
+      "declared_by": "produce.cu: level 4's width 1 to 256 (produce.cuh kMostColumns), any width; the producer pads the topology to the working widths the kernels read"
+    }
+  }
+}
