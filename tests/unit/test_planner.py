@@ -248,9 +248,10 @@ def test_a_prefill_call_the_composition_builds_is_held_by_the_contract():
     assert run.stdout.startswith("descriptor: ") and "OWED" not in run.stderr
 
 
-@pytest.mark.parametrize("d_v", [2, 32, 40, 63, 65, 96, 128])
+@pytest.mark.parametrize("d_v", [8, 32, 40, 56, 72, 96, 128])
 def test_a_prefill_call_at_any_value_width_the_carry_shares_serve_is_held(d_v):
-    """A value width below or above 64 is held (hardware/kernels/prefill/descriptors, `call_narrow` and `call_wide`): the
+    """A value width of 8-channel steps below or above 64 is held (hardware/kernels/prefill/descriptors, `call_narrow` and
+    `call_wide`, their ends 8 and 56, 72 and 128): the
     launch function maps its 32-channel group to the carry's share of 32 or 64, a wider head in slices of 64, a tile inside
     the CTA (docs/specs/kernels/carry-carve.md#channel-share)."""
     run = _plan(None, PREFILL.replace("d_v=64", f"d_v={d_v}"), kernel="prefill")
@@ -260,6 +261,8 @@ def test_a_prefill_call_at_any_value_width_the_carry_shares_serve_is_held(d_v):
 
 @pytest.mark.parametrize("call, named", [
     ("d_v=1,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0", "d_v=1 (the contract: "),
+    ("d_v=63,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0", "d_v=63 (the contract: "),
+    ("d_v=65,levels=2,decay=0,tokens=4096,batch_heads=8,stateful=0", "d_v=65 (the contract: "),
     ("d_v=64,levels=2,decay=0,tokens=0,batch_heads=8,stateful=0", "tokens=0 (the contract: "),
 ])
 def test_a_prefill_call_in_no_descriptor_is_outside_the_contract_naming_the_fact(call, named):

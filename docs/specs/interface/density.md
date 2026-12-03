@@ -9,7 +9,8 @@ applies-to:
 ## What
 
 One `torch.uint8` tensor `[1 + G, D]` on the rows' device: <a id="rows"></a>rows `0 .. G-1` read head `g`, row `G` the write side. A byte `b`
-is `(b + 1) / 256` of the level's digits live; every byte is valid, so the call checks type, shape, dtype and device and
+is `(b + 1) / 256` of the level's digits live, <a id="logical-width"></a>the digits of its LOGICAL width (Blake 2026-12-03, the ledger's
+"Any level width"; [two topologies](../state/format.md#two-topologies)); every byte is valid, so the call checks type, shape, dtype and device and
 nothing about values. THE DENSE FLAG IS 255: that level-side is computed with every digit live and its mask is never read
 (its entry may be absent). The helpers round to the nearest 256th in integers: with `live` set bits of `total`
 (token, digit) pairs, `b = clamp((2 * 256 * live + total) // (2 * total), 1, 256) - 1`.
