@@ -71,7 +71,7 @@ def test_node_exists(node: str) -> bool:
 
 
 #: THE FLOOR GATES' PACKAGE: every `kernel_floor` and every perf-cell row (`perf_run`) is here, where `//measure/floors:floor`
-#: (a member of `//:gate`) runs each gate
+#: (under `--config=gate //...`) runs each gate
 FLOORS = "measure/floors"
 #: THE OBLIGATIONS A KERNEL LANDS WITH: no `owed` entry, a pointer or an exemption with its reason (warpline's setup, Blake
 #: 2026-11-29: "each kernel, not just lab kernels, should have warpline setup")

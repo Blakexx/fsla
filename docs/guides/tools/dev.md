@@ -102,7 +102,7 @@ of its `.pth` files) by a one-line `fsla_devtools.pth` naming the checkout's own
 each venv it writes. The store's own command
 line is `bazel run //:results` (`commit -m` commits the records).
 
-Every command runs from whichever python starts it (`dev-env`'s is the environment's, through its run target); the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test //:gate`, fsla-devtools' gate), from no venv of this tree's.
+Every command runs from whichever python starts it (`dev-env`'s is the environment's, through its run target); the host's own python carries nothing of this project. The sibling repositories gate through their own graphs (`bazel test --config=gate //...`), from no venv of this tree's.
 
 **`get`** prints one value, for a person or a shell.
 

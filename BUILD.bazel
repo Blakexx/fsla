@@ -717,22 +717,6 @@ hermetic_test(
     ],
 )
 
-#: THE GATE: every check the graph holds (docs/guides/build-graph.md#checks)
-test_suite(
-    name = "gate",
-    tests = [
-        ":commit_checks",
-        ":full_contract",
-        ":hermetic",
-        ":shipped_decode_warps",
-        ":lints",
-        "//tests:host_abi",
-        #: THE FLOOR GATES (docs/guides/pipelining.md, bazel/floor.bzl): every kernel's `kernel_floor`
-        "//measure/floors:floor",
-        "//tools/lint:lint_fixtures",
-    ],
-)
-
 #: THE TEST LANE: every tier (docs/guides/testing.md#running-it)
 test_suite(
     name = "lane",
