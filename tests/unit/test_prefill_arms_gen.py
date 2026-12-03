@@ -87,7 +87,7 @@ def test_a_descriptor_past_the_widest_stored_width_fails_the_carrys_generator_na
 def test_a_family_reads_its_own_kernels_contexts_and_the_prefill_names_no_family_of_its_own(tmp_path):
     prefill = registry.contexts_text("prefill", registry.contexts("prefill"))
     run, _ = _run(registry.contexts_text("decode", registry.contexts("decode")), tmp_path, "--family", "carry")
-    assert run.returncode == 1 and "the family carry reads the prefill contract" in run.stderr
+    assert run.returncode == 1 and "the family carry reads no decode contract" in run.stderr
     run, _ = _run(prefill, tmp_path)
     assert run.returncode == 1 and "no family 'prefill'" in run.stderr
 

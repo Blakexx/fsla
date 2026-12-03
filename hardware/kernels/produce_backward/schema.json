@@ -1,0 +1,109 @@
+{
+  "facts": [
+    {
+      "name": "levels",
+      "type": "int",
+      "unit": "hierarchy levels",
+      "read": "CALL",
+      "doc": "the depth of the call's routing, 1 to 4 (produce.cuh kMaxLevels)"
+    },
+    {
+      "name": "width_1",
+      "type": "int",
+      "unit": "a level's logical width (0: the call has no such level)",
+      "read": "CALL",
+      "doc": "level 1's logical width, as the routing declares it, 1 to 256 (produce.cuh kMostColumns), any width: the aligned width the kernels read is the one shared padding function's (fsla/routing/topology.py padded_level_width), never a fact; 0 for a level beyond the call's `levels`"
+    },
+    {
+      "name": "width_2",
+      "type": "int",
+      "unit": "a level's logical width (0: the call has no such level)",
+      "read": "CALL",
+      "doc": "level 2's logical width, as the routing declares it, 1 to 256 (produce.cuh kMostColumns), any width: the aligned width the kernels read is the one shared padding function's (fsla/routing/topology.py padded_level_width), never a fact; 0 for a level beyond the call's `levels`"
+    },
+    {
+      "name": "width_3",
+      "type": "int",
+      "unit": "a level's logical width (0: the call has no such level)",
+      "read": "CALL",
+      "doc": "level 3's logical width, as the routing declares it, 1 to 256 (produce.cuh kMostColumns), any width: the aligned width the kernels read is the one shared padding function's (fsla/routing/topology.py padded_level_width), never a fact; 0 for a level beyond the call's `levels`"
+    },
+    {
+      "name": "width_4",
+      "type": "int",
+      "unit": "a level's logical width (0: the call has no such level)",
+      "read": "CALL",
+      "doc": "level 4's logical width, as the routing declares it, 1 to 256 (produce.cuh kMostColumns), any width: the aligned width the kernels read is the one shared padding function's (fsla/routing/topology.py padded_level_width), never a fact; 0 for a level beyond the call's `levels`"
+    },
+    {
+      "name": "group",
+      "type": "int",
+      "unit": "read heads a write head",
+      "read": "CALL",
+      "doc": "G, the read heads a write head, 1 to 16 (produce.cuh kMaxGroup)"
+    },
+    {
+      "name": "write_heads",
+      "type": "int",
+      "unit": "write heads",
+      "read": "CALL",
+      "doc": "H_w, the call's write heads (route_W's first extent)"
+    },
+    {
+      "name": "hidden",
+      "type": "int",
+      "unit": "channels",
+      "read": "CALL",
+      "doc": "the hidden width of x, the producer's input (a multiple of 8: a row's 16-byte stride, refused otherwise by name)"
+    },
+    {
+      "name": "d_v",
+      "type": "int",
+      "unit": "value channels",
+      "read": "CALL",
+      "doc": "the value width the producer writes (even, at most 256: refused otherwise by name)"
+    },
+    {
+      "name": "tokens",
+      "type": "int",
+      "unit": "tokens",
+      "read": "CALL",
+      "doc": "the call's sequence length T"
+    },
+    {
+      "name": "batch_heads",
+      "type": "int",
+      "unit": "batch times heads",
+      "read": "CALL",
+      "doc": "B times H, the call's query-head streams"
+    },
+    {
+      "name": "solve_softmax",
+      "type": "int",
+      "unit": "0 or 1",
+      "read": "CALL",
+      "doc": "1 when some level-side of the call is solved by softmax (produce/solve.cuh's Activation)"
+    },
+    {
+      "name": "solve_entmax_15",
+      "type": "int",
+      "unit": "0 or 1",
+      "read": "CALL",
+      "doc": "1 when some level-side of the call is solved by entmax at alpha 1.5"
+    },
+    {
+      "name": "solve_entmax_2",
+      "type": "int",
+      "unit": "0 or 1",
+      "read": "CALL",
+      "doc": "1 when some level-side of the call is solved by entmax at alpha 2"
+    },
+    {
+      "name": "copy_tied",
+      "type": "int",
+      "unit": "0 or 1",
+      "read": "CALL",
+      "doc": "1 when some read entry is tied to its write level, copied rather than solved"
+    }
+  ]
+}

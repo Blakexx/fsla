@@ -656,6 +656,7 @@ test_suite(
         "//csrc/fsla:carry_arms",
         "//csrc/fsla:carry_plan_arms",
         "//csrc/fsla:intra_arms",
+        "//csrc/fsla:produce_arms",
         "//csrc/fsla:readout_arms",
     ],
 )

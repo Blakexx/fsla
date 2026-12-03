@@ -13,7 +13,7 @@ load("//bazel:arms.bzl", "arm_declaration")
 READOUT_KEY = ("levels",)
 
 # BEGIN GENERATED: bazel/arm_rows.py
-#: THE ARMS, GENERATED: what `arms_gen` evaluates the readout matcher into over its kernel's descriptors (hardware/kernels/),
+#: THE ARMS, GENERATED: what `arms_gen` evaluates the readout matcher into over its kernels' descriptors (hardware/kernels/),
 #: a row a line in canonical order, its index the row's. Never edited by hand: `//csrc/fsla:readout_arms` fails when they differ,
 #: `bazel run //csrc/fsla:readout_arms_update` writes them
 READOUT_ARMS = [
