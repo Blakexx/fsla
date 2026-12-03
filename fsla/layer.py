@@ -93,6 +93,18 @@ def _value_rows(heads: int, d_v: int, width: int):
     return rows
 
 
+def _output_columns(heads: int, d_v: int, width: int):
+    """The output projection's weight as the layer reads it: each read head's ``d_v`` columns and ``width - d_v`` zero
+    columns after them, so the op's ``y`` (``width`` a head) is the GEMM's operand as it stands -- no copy of ``y``, and the
+    zero columns meet the zero channels (the weight itself where ``width`` is ``d_v``)."""
+    def columns(W: torch.Tensor) -> torch.Tensor:
+        if width == d_v:
+            return W
+        per_head = W.reshape(W.shape[0], heads, d_v)
+        return nn.functional.pad(per_head, (0, width - d_v)).reshape(W.shape[0], heads * width)
+    return columns
+
+
 @dataclass(frozen=True)
 class LayerContinuation:
     """The LAYER's own recurrence bundle -- everything ``FSLA.forward`` needs handed
@@ -140,7 +152,8 @@ class FSLA(nn.Module):
         d_v: per-head value width, any from 1. It sizes ``v_proj`` and ``o_proj``; the default is the width the chunk
             matrix is built at. The op takes a whole number of 8-channel pieces, so the producer writes the values at
             ``d_v`` rounded up to 8 (``op_d_v``: zero channels from zero rows of the value projection, in the same pass)
-            and the layer reads the op's ``y`` back at ``d_v``; the layer's state is the op's, at ``op_d_v``.
+            and ``o_proj``'s weight is read padded per head with zero columns to ``op_d_v``, so the op's ``y`` feeds it as it
+            stands; the layer's state is the op's, at ``op_d_v``.
         decay: a decay source (:mod:`fsla.routing.decay`), or ``None`` for a
             non-decaying recurrence. Validated against the topology at construction.
         layer_idx: index into the recurrent cache.
@@ -214,7 +227,9 @@ class FSLA(nn.Module):
         #: the value projection's rows as the producer reads them, each head's padded with zero rows to `op_d_v`
         self._value_rows = _value_rows(num_heads, d_v, self.op_d_v)
         self._v_copy = InferenceCopy(self._value_rows)
-        self._o_copy = InferenceCopy()
+        #: the output projection's columns as the layer reads them, each read head's padded with zero columns to `op_d_v`
+        self._output_columns = _output_columns(self.query_heads, d_v, self.op_d_v)
+        self._o_copy = InferenceCopy(self._output_columns)
 
         #: Which kernel the last forward took. A plain attribute, not a buffer:
         #: diagnostic state must not enter a state_dict and must not be cast by
@@ -307,13 +322,7 @@ class FSLA(nn.Module):
 
         out, state = self._prefill(x, state, decay)
         self.last_execution_backend = "prefill"
-        return self._project(out.reshape(B, L, H * self.head_v_dim), x.dtype), LayerContinuation(state=state)
-
-    def _unpadded(self, y: torch.Tensor) -> torch.Tensor:
-        """The op's ``y`` at the layer's ``d_v``: a view of its first ``d_v`` channels (``y`` itself where ``d_v`` is the
-        op's width). The output projection's reshape of a narrower view copies it: its GEMM reads a token's heads' channels
-        as one contiguous run, and the view's heads sit ``op_d_v`` apart."""
-        return y if self.op_d_v == self.d_v else y[..., :self.d_v]
+        return self._project(out.reshape(B, L, H * self.op_d_v), x.dtype), LayerContinuation(state=state)
 
     def _step(self, x: torch.Tensor, state) -> torch.Tensor:
         """ONE DECODED TOKEN WITH NO HOST READ INSIDE: the decoded token (`_decode`) and the output projection,
@@ -321,21 +330,24 @@ class FSLA(nn.Module):
         descriptor on every call (memoized process-wide: no device read after the first).
         """
         out = self._decode(x, state)
-        return self._project(out.reshape(x.shape[0], 1, self.query_heads * self.head_v_dim), x.dtype)
+        return self._project(out.reshape(x.shape[0], 1, self.query_heads * self.op_d_v), x.dtype)
 
     def _decode(self, x: torch.Tensor, state) -> torch.Tensor:
         """The decoded token before the output projection: the producer's launch and the decode step, the state
-        advanced in place; the op's ``y [B, 1, H, d_v]``."""
+        advanced in place; the op's ``y [B, 1, H, op_d_v]``."""
         decay = None if self.decay is None else self.decay()
         routes, values = produce_decode(x, self.routing, self._weights(x))
         #: decode's envelope is its own -- general in the topology -- so it is never asked the PREFILL matrix's questions.
         self.validate_decode_envelope(values, *routes.tensors(), *(() if decay is None else decay.dials))
         out, _state = decode_step(routes, values, state, decay=decay)
-        return self._unpadded(out)
+        return out
 
     def _project(self, out: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
-        """The output projection, bf16 operands, in the caller's dtype."""
-        return nn.functional.linear(out.to(torch.bfloat16), self._bf16(self.o_proj.weight, self._o_copy)).to(dtype)
+        """The output projection, bf16 operands, in the caller's dtype: ``out`` is the op's ``y`` at ``op_d_v`` a head,
+        read as it stands against the weight's zero-padded columns (``_output_columns``)."""
+        W = self.o_proj.weight
+        W = self._o_copy(W, torch.bfloat16) if reads_copy(W) else self._output_columns(W.to(torch.bfloat16))
+        return nn.functional.linear(out.to(torch.bfloat16), W).to(dtype)
 
     def _produce(self, x: torch.Tensor, weights: ProducerWeights | None = None):
         """One stretch of tokens into the format: ``(routes, values, masks, density)``, from one producer call over the heads
@@ -369,9 +381,9 @@ class FSLA(nn.Module):
         blocks = plan.blocks()
         if len(blocks) == 1 and plan.steps == 1:
             y, state = self._prefill_step(x, weights, state, decay)
-            return self._unpadded(y), state
+            return y, state
         G = self.group
-        out = torch.empty(plan.batch, plan.length, plan.heads * G, self.head_v_dim, dtype=torch.float32, device=x.device)
+        out = torch.empty(plan.batch, plan.length, plan.heads * G, self.op_d_v, dtype=torch.float32, device=x.device)
         for block in blocks:
             #: a block's write heads, and the query heads reading them: G consecutive a write head
             sequences, heads = slice(*block.batch), slice(block.heads[0] * G, block.heads[1] * G)
@@ -382,7 +394,7 @@ class FSLA(nn.Module):
             block_weights, block_decay = self._block_weights(weights, block), self._block_decay(decay, block)
             for start, end in plan.bounds():
                 y, carried = self._prefill_step(x[sequences, start:end], block_weights, carried, block_decay)
-                out[sequences, start:end, heads] = self._unpadded(y)
+                out[sequences, start:end, heads] = y
         return out, state
 
     def _prefill_step(self, x: torch.Tensor, weights: ProducerWeights, state, decay):
