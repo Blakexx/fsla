@@ -8,7 +8,7 @@ anything undeclared is refused, so a typo fails loudly instead of silently takin
 takes the declared default. `bazel run //:init` writes the files for this machine, `bazel run //:show`
 prints every resolved value with the file it came from.
 
-The reader and the machine's own sections -- `machine`, `agent`, `front_door` (one file a reader, in `readers/`) and `clock` -- are
+The reader and the machine's own sections -- `machine`, `agent`, `front_door` (one file each, in `readers/`) and `clock` -- are
 fsla-devtools' (`fsla_devtools.config`), shared with the locks (`fsla_devtools.locks`) and every repository on the
 host; the sections below them are fsla's. fsla-devtools is a development dependency, pinned in MODULE.bazel: the
 graph's environment installs it from the module's source, and `bazel run //:init` links into each checkout's venv the

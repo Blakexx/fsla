@@ -37,7 +37,8 @@ from toolchains import BUILT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DEVELOPER'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
-#: versioned folder under `machine.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`)
+#: versioned folder under `machine.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv
+#: (`dev-env`)
 #: and found by its pin, never recorded as a machine key -- see docs/guides/setup.md#the-tools
 DEV_TOOLS = ("nsight_systems",)
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
@@ -281,7 +282,8 @@ def cmd_check(a) -> int:
                                                          if d and Path(d).resolve() != front_door))
     row(on_path is not None and Path(on_path).resolve() == bazelisk.resolve(),
         f"`bazel` on PATH is the pinned bazelisk: {on_path}",
-        f"python3 bazel/bazel --bootstrap (links front_door.bazel, {dev_config.get('front_door.bazel')}); its directory on PATH")
+        f"python3 bazel/bazel --bootstrap (links front_door.bazel, {dev_config.get('front_door.bazel')}); "
+        "its directory on PATH")
     readable = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode == 0
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)

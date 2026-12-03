@@ -2,9 +2,9 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/front_door.py"}
 {"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "e9b52704891e28d0", "target": "docs/guides/build-graph.md#compile"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "fbe8bcba53685562", "target": "docs/guides/setup.md#the-build-limit"}
+{"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "540d5913e44a1cf3", "target": "docs/guides/setup.md#the-build-limit"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/dev.md"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "f0f680d8e0c03a63", "target": "docs/guides/tools/dev_config.md#bootstrap"}
+{"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "86694f553d4e9af6", "target": "docs/guides/tools/dev_config.md#bootstrap"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/rules/structure/self-contained.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/measurement/stamps.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/dev_config.py"}
