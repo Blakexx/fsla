@@ -1,9 +1,10 @@
 """A KERNEL'S ARMS, DECLARED IN STARLARK AND INSTANTIATED BY THE GRAPH (docs/guides/build-graph.md#arms).
 
 A kernel declares its arm family in a `.bzl` beside it: the arm's key (`<FAMILY>_KEY`, the fields that make one
-instantiation) and its kernel and declarations. The arms are either literal rows (`arms`, with each field's domain, in canonical order: a
-family with per-arm units needs them at load time) or a rows file (`arms_file`) a host tool wrote, the arm list `arms_gen` evaluates
-the family's launch function's arm half into over the contract (docs/specs/interface/descriptors.md). `arm_family` makes, for that one list:
+instantiation) and its kernel and declarations. Its arms are what `arms_gen` evaluates the family's matcher (its launch function's
+arm half) into over its kernel's descriptors (docs/specs/interface/descriptors.md), either as literal rows (`arms`, with each
+field's domain, in canonical order: a family with per-arm units needs them at load time, so its `arms.bzl` commits them in a
+generated block, `bazel/arm_rows.py`, held to the generator's output by a test) or as the rows file itself (`arms_file`). `arm_family` makes, for that one list:
 
 - one translation unit per arm and per BUILT architecture (`<name>_arm_<i>_sm_<arch>`) when the family has per-arm units
   (`unit`), whose source is the family's arm header and one `<NAME>_ARM_DEFINE(i, key...)` under the arm's own selection
@@ -31,9 +32,12 @@ load("@fsla_devtools//bazel:defs.bzl", "python_inputs")
 #: (`csrc/fsla/src/<family>/arms.bzl`): the build rules read this list and no other
 ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra", "produce", "readout"]
 
-#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`: their rows are `arms_gen`'s over the family's contexts
-#: (`//hardware:<family>_contexts`, docs/specs/interface/descriptors.md); every other family states its rows (`arms`)
-CONTRACT_FAMILIES = ["decode"]
+#: THE FAMILIES WHOSE ARMS THE CONTRACT REACHES, of `ARM_FAMILIES`, each with the kernel registry whose descriptors its matcher
+#: reads (`hardware/kernels/<kernel>`, docs/specs/interface/descriptors.md): `arms_gen` evaluates the matcher over that
+#: kernel's contexts (`//hardware:<kernel>_contexts`) into the family's rows (`//csrc/fsla:<family>_plan`). A family with no
+#: per-arm unit reads them as its rows file (`arms_file`, decode's); a family with per-arm units commits them in its
+#: `arms.bzl` (`arms`), held to them by `//csrc/fsla:<family>_arms` (`bazel/arm_rows.py`, a committed file)
+CONTRACT_FAMILIES = {"decode": "decode", "carry_plan": "prefill", "carry": "prefill", "readout": "prefill"}
 
 #: the tool every family's generated files come from (bazel/arm_emit.py), and the interpreter that runs it
 _EMIT_ATTRS = {

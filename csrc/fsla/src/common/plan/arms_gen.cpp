@@ -1,8 +1,9 @@
 // Copyright 2026 Blake Bottum
 // SPDX-License-Identifier: Apache-2.0
 // THE ARM GENERATOR (docs/specs/interface/descriptors.md): a host tool the graph builds and
-// runs, once for each arm family. It evaluates the family's matcher over every context of the family's
-// contract and writes the arm list the graph instantiates, and the selection record. A context the matcher
+// runs, once for each arm family. It evaluates the family's matcher over every context of the contract of the
+// kernel registry the family reads (decode's, or the prefill's for the planning launch, the carry and the
+// readout) and writes the arm list the graph instantiates, and the selection record. A context the matcher
 // maps to no arm (some point of its ranges reaches none), fails the run naming the context.
 #include <cstdio>
 #include <cstdlib>
@@ -37,17 +38,19 @@ std::vector<std::string> split(const std::string& s, char sep) {
 }
 
 struct Options {
+  std::string family;
   std::string contexts_path;
   std::string out_dir;
   std::size_t samples = 0;
   std::uint64_t seed = 0;
 };
 
-//: ONE FAMILY `K`'s run: its contexts parsed, its matcher evaluated over each, its arms and record written
-template <typename K>
+//: ONE FAMILY `F`'s run: the contexts of its kernel `K` parsed, its matcher evaluated over each, its arms and record written
+template <typename F>
 class Generator {
  public:
-  using Family = fsla::plan::ArmFamily<K>;
+  using Family = fsla::plan::ArmFamily<F>;
+  using K = typename F::Kernel;
   using Facts = typename Family::Facts;
   using Arm = typename Family::Arm;
 
@@ -177,7 +180,7 @@ class Generator {
 
   static void write_rows(const std::string& path, const std::vector<Arm>& list) {
     std::ofstream rows(path);
-    rows << "{\"family\": \"" << K::name << "\", \"key\": [";
+    rows << "{\"family\": \"" << F::name << "\", \"key\": [";
     for (std::size_t i = 0; i < Family::fields.size(); ++i) {
       rows << (i ? ", " : "") << "\"" << Family::fields[i] << "\"";
     }
@@ -210,7 +213,8 @@ class Generator {
     for (const std::string& line : lines) contexts.push_back(parse(line));
     if (contexts.empty()) refuse(o.contexts_path + " holds no context: nothing is supported");
 
-    const std::string name(K::name);
+    const std::string name(F::name);
+    const std::string kernel(K::name);
     std::set<Arm> built;
     std::vector<std::pair<std::string, std::vector<Arm>>> reach;
     std::mt19937_64 rng(o.seed);
@@ -227,7 +231,7 @@ class Generator {
                      "(%s) maps %s to NONE: add the arm "
                      "or narrow the contract (hardware/kernels/%s) in the same commit\n",
                      c.id.c_str(), Family::read(c.facts).c_str(), name.c_str(), Family::matcher,
-                     maps.c_str(), name.c_str());
+                     maps.c_str(), kernel.c_str());
         ++failures;
       } else if (o.samples && !sampled_points_agree(c, set, rng, o.samples)) {
         ++failures;
@@ -262,12 +266,26 @@ class Generator {
   }
 };
 
-//: THE FAMILIES the generator serves: `run` is called with the definition of the kernel the contract file names
+//: THE FAMILIES the generator serves: `run` is called with the tag of the family named, which must read the kernel the
+//: contexts file names; with no family named, the family of the kernel's own name (decode's)
 template <typename Run>
-int with_family(const std::string& kernel, Run run) {
+int with_family(std::string family, const std::string& kernel, Run run) {
   using namespace fsla::plan;
-  if (kernel == decode::Kernel::name) return run(decode::Kernel{});
-  refuse("no family '" + kernel + "': the family is decode");
+  if (family.empty()) family = kernel;
+  const auto of = [&](auto tag) {
+    using Tag = decltype(tag);
+    if (kernel != Tag::Kernel::name) {
+      refuse("the family " + family + " reads the " + std::string(Tag::Kernel::name)
+             + " contract; the contexts are the " + kernel + " kernel's");
+    }
+    return run(tag);
+  };
+  if (family == family::Decode::name) return of(family::Decode{});
+  if (family == family::CarryPlan::name) return of(family::CarryPlan{});
+  if (family == family::Carry::name) return of(family::Carry{});
+  if (family == family::Readout::name) return of(family::Readout{});
+  refuse("no family '" + family
+         + "': the families are decode, carry_plan, carry and readout (--family)");
 }
 
 }  // namespace
@@ -276,7 +294,9 @@ int main(int argc, char** argv) {
   Options o;
   for (int i = 1; i + 1 < argc; i += 2) {
     std::string flag = argv[i];
-    if (flag == "--contexts") {
+    if (flag == "--family") {
+      o.family = argv[i + 1];
+    } else if (flag == "--contexts") {
       o.contexts_path = argv[i + 1];
     } else if (flag == "--out-dir") {
       o.out_dir = argv[i + 1];
@@ -289,7 +309,9 @@ int main(int argc, char** argv) {
     }
   }
   if (argc % 2 == 0 || o.contexts_path.empty() || o.out_dir.empty()) {
-    refuse("usage: arms_gen --contexts <file> --out-dir <dir> [--sample <points> --seed <n>]");
+    refuse(
+        "usage: arms_gen [--family <name>] --contexts <file> --out-dir <dir> [--sample <points> --seed "
+        "<n>]");
   }
 
   std::ifstream in(o.contexts_path);
@@ -309,6 +331,6 @@ int main(int argc, char** argv) {
     }
   }
   if (kernel.empty()) refuse(o.contexts_path + " does not name its kernel (`# kernel: <name>`)");
-  return with_family(kernel,
-                     [&](auto k) { return Generator<decltype(k)>::run(o, lines, contract); });
+  return with_family(o.family, kernel,
+                     [&](auto f) { return Generator<decltype(f)>::run(o, lines, contract); });
 }

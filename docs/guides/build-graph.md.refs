@@ -3,6 +3,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": ".github/workflows/nightly-repro.yml"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/arm_emit.py"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "", "target": "bazel/arm_rows.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/arms.py"}
 {"pinned_at": "d1e803ee7a96", "reviewed": true, "sha256": "", "target": "bazel/clock_gate.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/cuda_compile.py"}
@@ -14,10 +15,11 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/private"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "bazel/record.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc"}
-{"pinned_at": "721fde4c4f23", "reviewed": true, "sha256": "ac42cfbfd0321ff1", "target": "docs/guides/build-graph.md#arms"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "cbfc9ba8e25a1bf5", "target": "docs/guides/build-graph.md#arms"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "95b1b5a882b04edb", "target": "docs/guides/build-graph.md#census"}
 {"pinned_at": "e62e47799816", "reviewed": true, "sha256": "216803a61b64bca4", "target": "docs/guides/build-graph.md#checks"}
-{"pinned_at": "e62e47799816", "reviewed": true, "sha256": "9654cf246dd5d996", "target": "docs/guides/build-graph.md#compile"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "05e2fcc786205c94", "target": "docs/guides/build-graph.md#committed-files"}
+{"pinned_at": "f7c30058477a", "reviewed": true, "sha256": "99ea700cf8a052b9", "target": "docs/guides/build-graph.md#compile"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9e232e881a51d81c", "target": "docs/guides/build-graph.md#declarations"}
 {"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "6d50b1979548408c", "target": "docs/guides/build-graph.md#front-door"}
 {"pinned_at": "1d4ab31ea07d", "reviewed": true, "sha256": "fe999284cab09835", "target": "docs/guides/build-graph.md#gates"}
