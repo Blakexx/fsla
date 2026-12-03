@@ -116,12 +116,14 @@ DATA = {
     ],
     "test_intra_vs_oracle": [
         "//fsla/engine:decode_step",
+        "//fsla/engine:prefill_call",
         "//fsla/ops:_ext",
         "//fsla/ops:carry",
         "//fsla/ops:carry_plan",
         "//fsla/ops:constants",
         "//fsla/ops:init",
         "//fsla/ops:intra",
+        "//fsla/ops:padding",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/ops:state_format",
@@ -144,6 +146,7 @@ DATA = {
         "//tests/oracle:reference.py",
         "//tests/oracle:tolerances.py",
         "//tests:conftest.py",
+        "//tests:descriptors.py",
     ],
     "test_masks": [
         "//fsla/ops:_ext",

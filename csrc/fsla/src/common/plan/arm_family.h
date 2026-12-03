@@ -36,6 +36,11 @@ struct Carry {
   using Kernel = prefill::Kernel;
 };
 
+struct Intra {
+  static constexpr std::string_view name = "intra";
+  using Kernel = prefill::Kernel;
+};
+
 struct Readout {
   static constexpr std::string_view name = "readout";
   using Kernel = prefill::Kernel;
@@ -68,7 +73,7 @@ struct ArmFamily<family::Decode> {
 };
 
 //: THE PREFILL FAMILIES' COMMON VIEW: the prefill descriptor and the matchers' file; each family's `launch_reflects` holds its
-//: arm to the prefill launch function's object on the point (its depth, its window, its share)
+//: arm to the prefill launch function's object on the point (its depth, its window, its share or stored width)
 struct PrefillFamily {
   using Facts = PrefillDescriptor;
 
@@ -129,6 +134,26 @@ struct ArmFamily<family::Carry> : PrefillFamily {
     const Arm a = arm(d);
     return p.levels == a.levels && p.dv == a.share && p.window == a.window
            && prefill::Reader::stateful(d).lo == a.state;
+  }
+};
+
+template <>
+struct ArmFamily<family::Intra> : PrefillFamily {
+  using Arm = IntraArm;
+  using Reach = IntraReach;
+
+  static constexpr std::array<const char*, 2> fields = {"channels", "window"};
+
+  static constexpr std::array<int, 2> key(const Arm& a) { return {a.channels, a.window}; }
+
+  static constexpr Reach reach(const Facts& d) { return intra_reach(d); }
+
+  static constexpr Arm arm(const Facts& d) { return intra_arm(d); }
+
+  static bool launch_reflects(const Facts& d) {
+    const PrefillLaunch p = prefill_launch(d);
+    const Arm a = arm(d);
+    return p.stored == a.channels && p.window == a.window;
   }
 };
 
