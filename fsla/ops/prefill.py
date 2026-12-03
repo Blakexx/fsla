@@ -38,7 +38,17 @@ from fsla.ops.carry_plan import plan_workspace, present_masks
 from fsla.ops.intra import intra
 from fsla.ops.readout import reader_factor, readout
 
-__all__ = ["prefill", "reader_factor"]
+__all__ = ["MAX_VALUE_WIDTH", "VALUE_PIECE", "op_value_width", "prefill", "reader_factor"]
+
+#: THE OP'S VALUE-WIDTH LAW (docs/specs/interface/two-contracts.md#unaligned-edge): ``d_v`` a whole number of its kernels'
+#: 8-channel pieces (a value line's 16 bytes at stride ``d_v``), up to 128; any other is refused by name
+VALUE_PIECE = 8
+MAX_VALUE_WIDTH = 128
+
+
+def op_value_width(d_v: int) -> int:
+    """The width a caller that pads hands the op for its ``d_v``: ``d_v`` rounded up to the op's 8-channel piece."""
+    return -(-int(d_v) // VALUE_PIECE) * VALUE_PIECE
 
 
 def prefill(launch) -> torch.Tensor:

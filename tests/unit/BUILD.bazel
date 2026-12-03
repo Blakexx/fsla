@@ -1182,6 +1182,7 @@ cpu_test(
         "//fsla/engine:prefill_call",
         "//fsla/ops:_ext",
         "//fsla/ops:init",
+        "//fsla/ops:naive",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/routing:core",
