@@ -5,7 +5,7 @@ load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
 load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
 load("//bazel:cuda.bzl", "declaration")
-load("//bazel:defs.bzl", "census_test", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
+load("//bazel:defs.bzl", "census_test", "committed_file", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
 load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
 load("//csrc/fsla/src/carry_plan:arms.bzl", "CARRY_PLAN_ARMS", "CARRY_PLAN_DECLARATIONS", "CARRY_PLAN_DOMAINS", "CARRY_PLAN_KERNEL", "CARRY_PLAN_KEY", "CARRY_PLAN_STAMPED_DECLARATIONS")
 load("//csrc/fsla/src/decode:arms.bzl", "DECODE_DECLARATIONS", "DECODE_EIGHT_WARPS_DECLARATIONS", "DECODE_KERNEL", "DECODE_KEY", "DECODE_STAMPED_DECLARATIONS")
@@ -16,6 +16,10 @@ load(":src.bzl", "SRC_DIRS", "UNIT_DEPS")
 load(":units.bzl", "HAND_UNITS")
 
 package(default_visibility = ["//visibility:public"])
+
+#: THE CONTRACT FAMILIES WITH PER-ARM UNITS (`bazel/arms.bzl`'s CONTRACT_FAMILIES, each `arm_family`'d below with `unit`): their arms.bzl commits the rows
+#: their plan derives
+UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "readout"]
 
 #: every source the kernel list reads: each directory of `src/` has its own (`src/<directory>/BUILD.bazel`, csrc/fsla/src.bzl)
 filegroup(
@@ -128,11 +132,9 @@ cc_library(
     deps = [
         ":decode_warps_switch",
         "//hardware:card",
-        "//hardware:prefill_contract",
-        "//hardware:prefill_facts",
     ] + [
-        "//hardware:%s_%s" % (family, part)
-        for family in CONTRACT_FAMILIES
+        "//hardware:%s_%s" % (kernel, part)
+        for kernel in sorted({kernel: True for kernel in CONTRACT_FAMILIES.values()})
         for part in ("contract", "facts")
     ],
 )
@@ -154,17 +156,42 @@ cc_binary(
     deps = [":plan_headers"],
 )
 
-#: EACH FAMILY'S PLAN: its contract's contexts evaluated by the generator, the family's rows file and selection record
+#: EACH FAMILY'S PLAN: the contexts of the kernel whose descriptors its matcher reads, evaluated by the generator into the family's rows file and selection record
 [genrule(
     name = "%s_plan" % family,
-    srcs = ["//hardware:%s_contexts" % family],
+    srcs = ["//hardware:%s_contexts" % kernel],
     outs = [
         "%s_plan/%s_arm_rows.json" % (family, family),
         "%s_plan/%s_selection_record.txt" % (family, family),
     ],
-    cmd = "$(execpath :arms_gen) --contexts $(execpath //hardware:%s_contexts) --out-dir $(RULEDIR)/%s_plan" % (family, family),
+    cmd = "$(execpath :arms_gen) --family %s --contexts $(execpath //hardware:%s_contexts) --out-dir $(RULEDIR)/%s_plan" % (family, kernel, family),
     tools = [":arms_gen"],
-) for family in CONTRACT_FAMILIES]
+) for family, kernel in CONTRACT_FAMILIES.items()]
+
+#: A FAMILY'S COMMITTED ARMS: the family's `arms.bzl` with its generated block written from its plan's rows (`bazel/arm_rows.py`), for each family of
+#: `CONTRACT_FAMILIES` with per-arm units, whose rows the graph needs at load time; `:<family>_arms` fails when the committed file differs (a row
+#: added or missing, named by its key), `bazel run :<family>_arms_update` writes it (docs/guides/build-graph.md#committed-files)
+[genrule(
+    name = "%s_arms_generated" % family,
+    srcs = [
+        "%s_plan/%s_arm_rows.json" % (family, family),
+        "//csrc/fsla/src/%s:arms.bzl" % family,
+    ],
+    outs = ["%s_arms/arms.bzl" % family],
+    cmd = "$(execpath @fsla_env//:python) $(execpath //bazel:arm_rows.py) --rows $(execpath %s_plan/%s_arm_rows.json) " % (family, family) +
+          "--bzl $(execpath //csrc/fsla/src/%s:arms.bzl) --update //csrc/fsla:%s_arms_update --out $@" % (family, family),
+    tools = [
+        "//bazel:arm_rows.py",
+        "@fsla_env//:python",
+        "@fsla_env//:python_stdlib",
+    ],
+) for family in UNIT_CONTRACT_FAMILIES]
+
+[committed_file(
+    name = "%s_arms" % family,
+    committed = "//csrc/fsla/src/%s:arms.bzl" % family,
+    generated = ":%s_arms_generated" % family,
+) for family in UNIT_CONTRACT_FAMILIES]
 
 #: THE NARROWED CONTRACT'S PLAN AND PLANNER (tests/unit/test_narrowed_contract.py): the same tool and planner built under a development contract
 with_contract(

@@ -376,6 +376,27 @@ cpu_test(
 )
 
 cpu_test(
+    name = "test_prefill_arms_gen",
+    data = [
+        "//:pyproject.toml",
+        "//bazel:arm_rows.py",
+        "//csrc/fsla:arms_gen",
+        "//csrc/fsla:carry_plan",
+        "//csrc/fsla:carry_plan_plan",
+        "//csrc/fsla:readout_plan",
+        "//csrc/fsla/src/carry:arms.bzl",
+        "//csrc/fsla/src/carry_plan:arms.bzl",
+        "//csrc/fsla/src/readout:arms.bzl",
+        "//hardware:contract.bzl",
+        "//hardware:registry",
+        "//tests:conftest.py",
+        "//tests/oracle:tolerances.py",
+        "//tools:committed_file.py",
+        "//tools:dev_config.py",
+    ],
+)
+
+cpu_test(
     name = "test_decode_arms_gen",
     data = [
         "//:pyproject.toml",
@@ -2046,6 +2067,7 @@ test_suite(
         ":test_perf_run_tree",
         ":test_perf_run_variants",
         ":test_planner",
+        ":test_prefill_arms_gen",
         ":test_prefill_launch",
         ":test_prefill_value_width",
         ":test_produce_oracle_compare",

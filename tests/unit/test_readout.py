@@ -102,7 +102,7 @@ def test_the_kernels_geometry_is_the_work_functions_and_its_arms_the_levels():
     assert _constant("kThreads") == readout_work.THREADS and _constant("kTileTokens") == readout_work.TILE_TOKENS
     assert _constant("kStepChannels") == readout_work.STEP_CHANNELS and _constant("kMaxLevels") == readout_work.MAX_LEVELS
     arms = (SRC / "arms.bzl").read_text()
-    assert 'READOUT_KEY = ("levels",)' in arms and "READOUT_ARMS = [[1], [2], [3], [4]]" in arms
+    assert 'READOUT_KEY = ("levels",)' in arms and 'READOUT_DOMAINS = {"levels": [1, 2, 3, 4]}' in arms
 
 
 def _cell(name: str = "carry-alt-k4-256x256-T65536") -> dict:

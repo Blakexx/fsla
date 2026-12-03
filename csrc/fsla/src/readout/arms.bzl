@@ -1,6 +1,9 @@
 """THE PREFILL'S READOUT'S ARM KEY, arms, kernel and declarations (docs/specs/kernels/intra.md#readout). An arm is the call's levels, 1 to 4
-(the reader factor's product unrolled at compile time), each a row in canonical order, its index the row's. The value width, the heads and the
-tokens are run time. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `readout_arm.cuh` defines its kernel
+(the reader factor's product unrolled at compile time), each a row in canonical order, its index the row's. The value width, the heads and
+the tokens are run time. Its rows are not written by hand: they are what `prefill_arms.h`'s `readout_reach` reaches over the prefill's
+descriptors (hardware/kernels/prefill/descriptors), which `arms_gen` writes and `bazel/arm_rows.py` commits as the generated block below
+(`//csrc/fsla:readout_arms` fails when they differ, `bazel run //csrc/fsla:readout_arms_update` writes them); a descriptor no arm covers
+fails the build. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `readout_arm.cuh` defines its kernel
 and launch, and the op's host half (`readout.cu`) dispatches over the selection header's arm set (`arm_switch`).
 """
 
@@ -8,9 +11,20 @@ load("//bazel:arms.bzl", "arm_declaration")
 
 READOUT_KEY = ("levels",)
 
-#: the arms: a call of 1, 2, 3 or 4 levels, and the domain each field takes
-READOUT_ARMS = [[1], [2], [3], [4]]
+# BEGIN GENERATED: bazel/arm_rows.py
+#: THE ARMS, GENERATED: what `arms_gen` evaluates the readout matcher into over its kernel's descriptors (hardware/kernels/),
+#: a row a line in canonical order, its index the row's. Never edited by hand: `//csrc/fsla:readout_arms` fails when they differ,
+#: `bazel run //csrc/fsla:readout_arms_update` writes them
+READOUT_ARMS = [
+    [1],  # levels=1
+    [2],  # levels=2
+    [3],  # levels=3
+    [4],  # levels=4
+]
+
+#: each field's values over the arms
 READOUT_DOMAINS = {"levels": [1, 2, 3, 4]}
+# END GENERATED: bazel/arm_rows.py
 
 #: the arm's kernel, as the toolkit demangles its name up to the parameter list, with its template argument the key's field (`@levels@`) and the
 #: architecture's compute capability (`@cc@`): bazel/arms.bzl generates each arm's exact pattern from it, which the SASS gate holds the binary to
