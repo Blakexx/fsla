@@ -171,10 +171,7 @@ struct Plan {
   int gain_column;
   const float* gain_bias;
   float* gain;
-  //: TWO TOPOLOGIES (docs/specs/state/format.md#two-topologies): a level's ALIGNED width, the next power of two at or above 16
-  //: holding its logical width -- the data format: its width class and its rows' and masks' layout (every block and mask
-  //: column written, the digits past the logical width zero); and its LOGICAL width, 1 to 256: its projection's columns, its
-  //: solve's (`pad` from it on) and the density's digits
+  //: a level's ALIGNED width (its class, its rows' and masks' layout) and LOGICAL one -- docs/specs/state/format.md#two-topologies
   int widths[kMaxLevels];
   int logical_widths[kMaxLevels];
   bool masked[kMaxRows][kMaxLevels];

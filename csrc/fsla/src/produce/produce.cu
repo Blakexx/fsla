@@ -181,8 +181,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
   for (int side = 0; side < kSides; ++side)
     for (int l = 0; l < levels; ++l) {
       const size_t at = static_cast<size_t>(side * levels + l);
-      const int64_t heads = side == kWrite ? H_w : H,
-                    blocks = p.widths[l] / plan::kRowBlockDigits;
+      const int64_t heads = side == kWrite ? H_w : H, blocks = p.widths[l] / plan::kRowBlockDigits;
       check(rows[at], Dtype::Byte, device,
             {B, heads, tiles, blocks, plan::kRowTileTokens, plan::kRowBlockDigits},
             "a level-side's rows");

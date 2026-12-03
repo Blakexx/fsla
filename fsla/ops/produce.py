@@ -336,7 +336,8 @@ def _solve_words(layout: RouterLayout, index: int, row: int, support, *, B: int,
 
 def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int]:
     """The facts a call of ``kernel`` states per level: each width of the ALIGNED topology as its log2 (a power of two from
-    16 to 256: the kernels read no other, docs/specs/state/format.md#two-topologies) and ``levels``; a level beyond the call's depth is 0. The kernel's own call facts
+    16 to 256: the kernels read no other, docs/specs/state/format.md#two-topologies) and ``levels``; a level beyond the
+    call's depth is 0. The kernel's own call facts
     name how many levels its contract holds. No fact states a side's walk or density: the prefill's densities are the
     call's own input, and decode ballots its own digits."""
     for level, width in enumerate(widths):

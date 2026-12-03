@@ -31,8 +31,8 @@ from fsla.engine.types import MMA_K_QUANTUM
 from fsla.routing.topology import MAX_BRANCH_WIDTH
 from fsla.routing.topology import padded_level_width as aligned_width
 
-__all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state", "format_of", "level_order", "stored_width",
-           "aligned_width"]
+__all__ = ["DenseState", "FSLAState", "StateFormat", "aligned_width", "dense_state", "format_of", "level_order",
+           "stored_width"]
 
 #: The page rectangle, as a bit count: an atom is the trailing ``log2(MMA_K_QUANTUM)`` bits of the leaf order, 16
 #: digits of the storage-innermost level, and the page IS that rectangle.

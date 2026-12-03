@@ -26,10 +26,10 @@ from fsla._state import (
     STATE_DTYPE,
     DenseState,
     StateFormat,
+    aligned_width,
     format_of,
     level_order,
     stored_width,
-    aligned_width,
 )
 from fsla.routing.types import Topology, entmax, softmax, tied
 

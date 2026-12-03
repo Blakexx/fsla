@@ -1,3 +1,4 @@
 {"python": "3.11"}
-{"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "760ae90224e24724", "target": "fsla/__init__.py::dense_state"}
+{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "6f9cbe66594810ca", "target": "docs/specs/state/format.md#two-topologies"}
+{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "9647e3c0ee5b8e84", "target": "fsla/__init__.py::dense_state"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "tests/oracle/test_padding_seam.py"}

@@ -145,7 +145,7 @@ def test_any_logical_width_written_aligned_equals_the_oracle_at_the_logical_widt
     from fsla.routing.quant import BLOCK_DIGITS
     from fsla.routing.topology import padded_level_width
 
-    routes, masks, (y_al, state_al), (y_lo, state_lo) = _both(widths)
+    routes, masks, (y_al, leaves_al), (y_lo, leaves_lo) = _both(widths)
     aligned = tuple(padded_level_width(w) for w in widths)
     assert len(widths) == depth and routes.topology.widths == widths and routes.aligned_topology.widths == aligned
     for side in ("read", "write"):
@@ -159,17 +159,17 @@ def test_any_logical_width_written_aligned_equals_the_oracle_at_the_logical_widt
             if mask is not None:
                 assert mask.shape[-1] == aligned[level] and not mask[..., b:].any()
     torch.testing.assert_close(y_al, y_lo, rtol=1e-13, atol=1e-15)
-    logical, unused = _embedded(state_al, widths, aligned)
-    assert torch.equal(logical, state_lo) and not unused.any()
+    logical, unused = _embedded(leaves_al, widths, aligned)
+    assert torch.equal(logical, leaves_lo) and not unused.any()
 
 
 @pytest.mark.parametrize("widths", [(31, 100), (200, 3)], ids=["31x100", "200x3"])
 def test_any_logical_width_with_grouped_reads(widths):
     """The same equality with two read heads a write head and two write heads."""
-    routes, _, (y_al, state_al), (y_lo, state_lo) = _both(widths, G=2, seed=3, B=2, H_w=2)
+    routes, _, (y_al, leaves_al), (y_lo, leaves_lo) = _both(widths, G=2, seed=3, B=2, H_w=2)
     torch.testing.assert_close(y_al, y_lo, rtol=1e-13, atol=1e-15)
-    logical, unused = _embedded(state_al, widths, routes.aligned_topology.widths)
-    assert torch.equal(logical, state_lo) and not unused.any()
+    logical, unused = _embedded(leaves_al, widths, routes.aligned_topology.widths)
+    assert torch.equal(logical, leaves_lo) and not unused.any()
 
 
 def test_the_state_holds_both_topologies_and_the_density_is_of_the_logical_width():
