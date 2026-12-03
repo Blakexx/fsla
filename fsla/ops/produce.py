@@ -30,7 +30,7 @@ import torch.nn.functional as F
 from einops import rearrange
 
 from fsla.engine.facts.operands import requires_backward
-from fsla.ops._ext import extension
+from fsla.ops._ext import device_index, extension
 from fsla.ops.descriptor import Descriptor, call_facts, descriptor
 from fsla.routing import quant
 from fsla.routing.entmax.production import production_routing_levels
@@ -49,6 +49,8 @@ __all__ = [
     "level_facts",
     "produce_decode",
     "produce_prefill",
+    "producer_call_facts",
+    "producer_descriptor",
     "projection_dtype",
     "route_logits",
 ]
@@ -164,6 +166,64 @@ def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     )
 
 
+#: THE PRODUCER'S PROFILES, each a registry of ``hardware/kernels/``: the forward (no lo plane) and the backward profile
+#: (the training forward, which writes the lo plane and the gain a gradient reads)
+FORWARD, BACKWARD = "produce", "produce_backward"
+
+
+def producer_call_facts(widths: tuple[int, ...], group: int, write_heads: int, hidden: int, d_v: int, tokens: int,
+                        batch_heads: int, write: list[int], read: list[int]) -> dict[str, int]:
+    """THE PRODUCER'S CALL FACTS (the schema of ``hardware/kernels/produce``) from the call's run-time context: the levels,
+    each level's LOGICAL width (1 to 256, any width; 0 beyond the depth), the read heads a write head, the write heads, the
+    hidden width, the value width, the tokens, the batch-heads and the solves the routing's codes use. A context no
+    descriptor of the producer allows is refused here, by name (the planner refuses the rest against the registry's
+    contract)."""
+    levels = len(widths)
+    if not 1 <= levels <= _MAX_LEVELS:
+        raise ValueError(f"the producer takes 1 to {_MAX_LEVELS} levels, got {levels}")
+    for level, width in enumerate(widths):
+        if not 1 <= width <= 256:
+            raise ValueError(f"the producer's level {level + 1} is {width} wide: a level's logical width is 1 to 256")
+    if not 1 <= group <= 16:
+        raise ValueError(f"the producer takes 1 to 16 read heads a write head, got {group}")
+    if hidden < 8 or hidden % 8:
+        raise ValueError(f"the producer's hidden width is a multiple of 8 (a row's 16-byte stride), at least 8, got {hidden}")
+    if d_v < 2 or d_v % 2 or d_v > 256:
+        raise ValueError(f"the producer's value channels are even and at most 256, got {d_v}")
+    if tokens < 1 or write_heads < 1 or batch_heads < 1:
+        raise ValueError(f"the producer takes a token, a write head and a batch-head or more, got tokens {tokens}, "
+                         f"write heads {write_heads}, batch-heads {batch_heads}")
+    codes = [*write, *read]
+    facts = {"levels": levels, "group": group, "write_heads": write_heads, "hidden": hidden, "d_v": d_v, "tokens": tokens,
+             "batch_heads": batch_heads, "solve_softmax": int(0 in codes), "solve_entmax_15": int(1 in codes),
+             "solve_entmax_2": int(2 in codes), "copy_tied": int(_TIED in read)}
+    for level in range(_MAX_LEVELS):
+        facts[f"width_{level + 1}"] = widths[level] if level < levels else 0
+    return facts
+
+
+@cache
+def _produce_descriptor(profile: str, device: int, call: tuple[tuple[str, int], ...]) -> Descriptor:
+    return descriptor(kernel=profile, device=device, **dict(call))
+
+
+def producer_descriptor(  #: reserved: ``lo`` is the backward profile, the oracle tier's until the backward reads it
+        x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Descriptor:
+    """THE CALL'S DESCRIPTOR: the forward's (``produce``), or the backward profile's (``produce_backward``) with ``lo``, the
+    training forward whose gradient is on, built from the call's run-time context (the logical level widths, ``G``, ``H_w``,
+    the hidden width, ``d_v``, the tokens, the batch-heads and the routing's solves) and refused, by name, when no
+    descriptor of that profile allows it. Memoized by the call and the device."""
+    layout = routing.layout()
+    topology = layout.topology
+    H_w, d_v = _geometry(x, weights)
+    B, T, hidden = x.shape
+    G = layout.group
+    write = [_code(a) for a in topology.write]
+    read = [_code(entry) for head in layout.heads for entry in head]
+    facts = producer_call_facts(tuple(topology.widths), G, H_w, hidden, d_v, T, B * H_w * G, write, read)
+    return _produce_descriptor(BACKWARD if lo else FORWARD, device_index(x.device), tuple(sorted(facts.items())))
+
+
 def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle tier's until the backward reads it
     x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False
 ) -> Produced:
@@ -174,6 +234,7 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
     topology = layout.topology
     H_w, d_v = _geometry(x, weights)
     B, T, _ = x.shape
+    call = producer_descriptor(x, routing, weights, lo=lo)
     #: the data in the ALIGNED topology: the kernel solves each level at its logical width and writes the aligned one
     G, D, widths, aligned = layout.group, topology.D, tuple(topology.widths), tuple(topology.padded_widths)
     device = x.device
@@ -211,7 +272,7 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
         weights.v_W.to(torch.bfloat16).contiguous(), list(widths), write, read,
         [int(flag) for row in masked_rows for flag in row], [*read_rows, *write_rows], [*read_scales, *write_scales],
         [] if lo_planes is None else [*lo_planes[0], *lo_planes[1]], masks, slots, values, gain,
-        *_tickets(device), density)
+        *_tickets(device), density, call.kernel, list(call.words))
 
     def blocks(rows, scales):
         return tuple(ScaledBlock(data=r, scale=s, form=quant.ROWS, width=w) for r, s, w in zip(rows, scales, aligned))
