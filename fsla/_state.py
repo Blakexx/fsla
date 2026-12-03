@@ -28,8 +28,11 @@ from dataclasses import dataclass
 import torch
 
 from fsla.engine.types import MMA_K_QUANTUM
+from fsla.routing.topology import MAX_BRANCH_WIDTH
+from fsla.routing.topology import padded_level_width as aligned_width
 
-__all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state", "format_of", "level_order", "stored_width"]
+__all__ = ["DenseState", "FSLAState", "StateFormat", "dense_state", "format_of", "level_order", "stored_width",
+           "aligned_width"]
 
 #: The page rectangle, as a bit count: an atom is the trailing ``log2(MMA_K_QUANTUM)`` bits of the leaf order, 16
 #: digits of the storage-innermost level, and the page IS that rectangle.
@@ -40,8 +43,10 @@ PAGE_RECTANGLE_BITS = MMA_K_QUANTUM.bit_length() - 1
 #: u8 lo in the atom's lo plane (`fsla.ops.state_format.page_layout`, docs/specs/state/format.md#value-layout).
 STATE_DTYPE = "s24 at an s8 group exponent, fp32 mass: mirrored records, then a lo plane"
 
-#: The per-level width floor (``B_l`` a power of two at or above 16 = ``K_max``), which is what keeps every span inside
-#: one level's run and the atom inside the storage-innermost level.
+#: The ALIGNED width's floor: a level's stored width ``B_l`` is its logical width's aligned width, the next power of two at
+#: or above 16 (= ``K_max``), which is what keeps every span inside one level's run and the atom inside the
+#: storage-innermost level. It is no floor on the caller's LOGICAL width, which is any of 1 to 256 (Blake 2026-12-03,
+#: docs/specs/state/format.md#two-topologies).
 MIN_LEVEL_WIDTH = 16
 
 #: The format's channel group: one exponent a group of 32 channels, so the stored width ``DV`` is ``d_v`` rounded up to it.
@@ -76,11 +81,14 @@ def level_order(topology) -> tuple[int, ...]:
 class StateFormat:
     """THE STATE OWNS ITS FORMAT: how a kernel reads these bytes, fixed at construction and checked at every call.
 
-    ``B`` is the per-level widths in the DECLARED level order; ``order`` the declared levels in the STORAGE order,
-    outermost first (a leaf's index is MSB-first mixed radix over them); ``DV`` the stored value width
-    (docs/specs/state/format.md)."""
+    ``widths`` is each level's LOGICAL width ``b_l`` (1 to 256, the caller's) and ``B`` its STORED width, the ALIGNED width
+    ``B_l`` (the next power of two at or above 16 that holds ``b_l``), both in the DECLARED level order: the leaves are
+    addressed over ``B`` and a digit at or past ``b_l`` is never routed, so its leaves stay zero
+    (docs/specs/state/format.md#two-topologies). ``order`` is the declared levels in the STORAGE order, outermost first (a
+    leaf's index is MSB-first mixed radix over ``B`` in that order); ``DV`` the stored value width."""
 
     D: int
+    widths: tuple[int, ...]
     B: tuple[int, ...]
     order: tuple[int, ...]
     page_bits: int
@@ -89,13 +97,18 @@ class StateFormat:
     ids: int
 
     def __post_init__(self) -> None:
-        if len(self.B) != self.D:
-            raise ValueError(f"a descriptor names D={self.D} levels and {len(self.B)} widths")
-        for level, width in enumerate(self.B):
-            if width & (width - 1) or width < MIN_LEVEL_WIDTH:
+        if len(self.widths) != self.D or len(self.B) != self.D:
+            raise ValueError(f"a format names D={self.D} levels, {len(self.widths)} logical widths and {len(self.B)} "
+                             "stored widths")
+        for level, (width, stored) in enumerate(zip(self.widths, self.B, strict=True)):
+            if type(width) is not int or not 1 <= width <= MAX_BRANCH_WIDTH:
+                raise ValueError(f"a level's logical width is 1 to {MAX_BRANCH_WIDTH}; level {level} is {width!r}")
+            if stored != aligned_width(width):
                 raise ValueError(
-                    f"B_l is a power of two at or above {MIN_LEVEL_WIDTH} (the axis law: the floor is K_max, which keeps "
-                    f"every span inside one level's run and the atom inside one level); level {level} is {width}")
+                    f"the stored width is the aligned width, the next power of two at or above {MIN_LEVEL_WIDTH} that "
+                    f"holds the logical width (the floor is K_max, which keeps every span inside one level's run and the "
+                    f"atom inside one level); level {level} is {width} logical and {stored} stored, not "
+                    f"{aligned_width(width)}")
         if sorted(self.order) != list(range(self.D)):
             raise ValueError(f"the level order is a permutation of the {self.D} declared levels, got {self.order!r}")
         if self.page_bits != PAGE_RECTANGLE_BITS:
@@ -107,9 +120,19 @@ class StateFormat:
 
     @property
     def N(self) -> int:
-        """Leaf capacity -- the mixed-radix product, derived and never configured."""
+        """The STORED leaf capacity -- the mixed-radix product of the aligned widths, derived and never configured: what the
+        plane holds and every kernel addresses."""
         n = 1
         for width in self.B:
+            n *= width
+        return n
+
+    @property
+    def leaves(self) -> int:
+        """The LOGICAL leaf count -- the product of the logical widths: the leaves a route can reach, the ones ``materialize``
+        reports."""
+        n = 1
+        for width in self.widths:
             n *= width
         return n
 
@@ -124,7 +147,7 @@ class StateFormat:
 
     @property
     def stored_widths(self) -> tuple[int, ...]:
-        """The widths in the storage order, outermost first."""
+        """The stored (aligned) widths in the storage order, outermost first."""
         return tuple(self.B[level] for level in self.order)
 
     @property
@@ -136,7 +159,7 @@ class StateFormat:
 
     def check(self, other: StateFormat) -> None:
         """Refuse ``other`` against this format, naming the field that differs."""
-        for field in ("D", "B", "order", "page_bits", "DV", "dtype", "ids"):
+        for field in ("D", "widths", "B", "order", "page_bits", "DV", "dtype", "ids"):
             mine, theirs = getattr(self, field), getattr(other, field)
             if mine != theirs:
                 raise ValueError(
@@ -147,14 +170,16 @@ class StateFormat:
 
 
 def format_of(topology, *, batch_heads: int, d_v: int) -> StateFormat:
-    """The format of ``batch_heads`` write streams over ``topology`` (at its kernel-facing widths, read by its ``G`` heads
-    a write head), at value width ``d_v``: what construction fixes and what a call presents."""
-    widths = tuple(topology.padded_widths)
+    """The format of ``batch_heads`` write streams over ``topology`` (its logical widths, stored at their aligned widths,
+    read by its ``G`` heads a write head), at value width ``d_v``: what construction fixes and what a call presents."""
+    widths = tuple(topology.widths)
+    stored = tuple(aligned_width(width) for width in widths)
     n = 1
-    for width in widths:
+    for width in stored:
         n *= width
-    return StateFormat(D=len(widths), B=widths, order=level_order(topology), page_bits=PAGE_RECTANGLE_BITS,
-                       DV=stored_width(d_v), dtype=STATE_DTYPE, ids=batch_heads * (n >> PAGE_RECTANGLE_BITS))
+    return StateFormat(D=len(widths), widths=widths, B=stored, order=level_order(topology),
+                       page_bits=PAGE_RECTANGLE_BITS, DV=stored_width(d_v), dtype=STATE_DTYPE,
+                       ids=batch_heads * (n >> PAGE_RECTANGLE_BITS))
 
 
 def dense_state(routing, *, batch: int, write_heads: int, d_v: int, device) -> DenseState:
@@ -169,7 +194,7 @@ def dense_state(routing, *, batch: int, write_heads: int, d_v: int, device) -> D
             raise ValueError(f"a state's {name} is a positive exact int, got {value!r}")
     fmt = format_of(topology, batch_heads=batch * write_heads, d_v=d_v)
     plane = dense_plane(batch * write_heads, fmt.atoms_per_bh, fmt.page_bytes, device=torch.device(device))
-    return DenseState(fmt, (batch, write_heads, fmt.N, d_v + 1), plane)
+    return DenseState(fmt, (batch, write_heads, fmt.leaves, d_v + 1), plane)
 
 
 class FSLAState(ABC):
@@ -190,7 +215,8 @@ class FSLAState(ABC):
     @property
     @abstractmethod
     def shape(self) -> tuple[int, int, int, int]:
-        """``[B, H_w, N, d_v + 1]``: the sequences, the write heads, the leaves and the logical columns."""
+        """``[B, H_w, N, d_v + 1]``: the sequences, the write heads, the leaves (the LOGICAL widths' product, the leaves a
+        route can reach) and the logical columns."""
 
     @property
     @abstractmethod
@@ -199,7 +225,8 @@ class FSLAState(ABC):
 
     @abstractmethod
     def materialize(self) -> torch.Tensor:
-        """``[B, H_w, N, d_v + 1]`` fp32, its leaves in the DECLARED level order. ORACLE AND BRIDGE ONLY."""
+        """``[B, H_w, N, d_v + 1]`` fp32, its leaves in the DECLARED level order over the LOGICAL widths. ORACLE AND BRIDGE
+        ONLY."""
 
     @abstractmethod
     def clone(self) -> FSLAState:
@@ -244,16 +271,20 @@ class DenseState(FSLAState):
         return self._plane.device
 
     def materialize(self) -> torch.Tensor:
-        """`[B, H_w, N, d_v + 1]`, the leaves in the declared level order: the storage order's permutation is undone here
-        and in the oracle alone. ORACLE AND BRIDGE ONLY: it rejoins every page on the host."""
+        """`[B, H_w, N, d_v + 1]`, the leaves in the declared level order over the LOGICAL widths: the storage order's
+        permutation is undone here and in the oracle alone, and each level's digits at or past its logical width -- stored,
+        never routed, zero -- are dropped here, as the channels past ``d_v`` are. ORACLE AND BRIDGE ONLY: it rejoins every
+        page on the host."""
         from fsla.ops.state_format import decode_pages
 
-        B, H, N, cols = self._shape
+        B, H, _, cols = self._shape
         fmt = self._format
-        pages = decode_pages(self._plane, fmt.DV).reshape(B * H, N, fmt.cols)
+        pages = decode_pages(self._plane, fmt.DV).reshape(B * H, fmt.N, fmt.cols)
         stored = torch.cat((pages[..., :cols - 1], pages[..., fmt.DV:]), dim=-1)
         declared = stored.reshape(B * H, *fmt.stored_widths, cols).permute(
             0, *(1 + fmt.order.index(level) for level in range(fmt.D)), fmt.D + 1)
+        for level, width in enumerate(fmt.widths):
+            declared = declared.narrow(1 + level, 0, width)
         return declared.reshape(self._shape)
 
     def clone(self) -> DenseState:

@@ -18,9 +18,10 @@ declared :class:`~fsla.routing.producer.Routing`; :meth:`RouteFactors.from_level
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import torch
+import torch.nn.functional as F
 
 from fsla.routing import quant
 from fsla.routing.quant import ScaledBlock
@@ -47,11 +48,18 @@ class RouteFactors:
     The format is written by the framework's producers and by nothing else (ruled 2026-09-26): a new
     production is a producer class here. Direct construction is legal for a fixture; ``__post_init__``
     holds it to the format's invariants (`docs/specs/interface/op.md` section 2.1).
+
+    TWO TOPOLOGIES (Blake 2026-12-03, docs/specs/state/format.md#two-topologies): ``topology`` is the LOGICAL one, each
+    level's width as declared (1 to 256) -- what a user reads: :meth:`rows`, :meth:`dequantized` and the references are
+    at it -- and ``aligned_topology`` the ALIGNED one, each width its next power of two at or above 16
+    (:meth:`~fsla.routing.types.Topology.padded`, the one shared function), derived here and never handed: the DATA
+    FORMAT, which the blocks are written in (a digit past the logical width a zero byte) and every kernel reads.
     """
 
     topology: Topology
     read: tuple[ScaledBlock, ...]
     write: tuple[ScaledBlock, ...]
+    aligned_topology: Topology = field(init=False, repr=False, compare=False)
 
     def __post_init__(self) -> None:
         """Shapes, devices, forms and ``None``-ness only -- never a device reduction."""
@@ -61,7 +69,8 @@ class RouteFactors:
             raise TypeError(
                 f"RouteFactors.topology must be a Topology, got {type(self.topology).__name__}")
 
-        D, widths = self.topology.D, self.topology.widths
+        object.__setattr__(self, "aligned_topology", self.topology.padded())
+        D, widths = self.topology.D, self.aligned_topology.widths
         prefixes, first = {}, None
         for side in SIDES:
             blocks, prefix = getattr(self, side), None
@@ -72,8 +81,8 @@ class RouteFactors:
                     raise TypeError(f"RouteFactors.{side}[{level}] is a ScaledBlock in the {quant.ROWS.name} form, got "
                                     f"{getattr(block, 'form', type(block).__name__)!r}")
                 if block.width != widths[level]:
-                    raise ValueError(f"RouteFactors.{side}[{level}] is {block.width} wide but the topology's "
-                                     f"level {level} is {widths[level]}")
+                    raise ValueError(f"RouteFactors.{side}[{level}] is {block.width} wide but the aligned topology's "
+                                     f"level {level} is {widths[level]} (the logical {self.topology.widths[level]})")
                 shape = (block.batch, block.tokens, block.heads)
                 if prefix is None:
                     prefix = shape
@@ -99,15 +108,24 @@ class RouteFactors:
 
     @classmethod
     def from_levels(cls, topology: Topology, read, write) -> RouteFactors:
-        """THE FACTORY: any nonnegative, finite floating levels in, the format out -- each level quantized into the
-        rows' form against its own row max (`fsla.routing.quant.ROWS`: u8), refusing an entry the form does not hold,
-        with one host read for them all. Whatever magnitude a level carries lands in its scale; there is nothing else
-        to pass."""
+        """THE FACTORY: any nonnegative, finite floating levels at the LOGICAL widths in, the format out -- each level
+        written at its ALIGNED width (exact zero digits past the logical one) and quantized into the rows' form against
+        its own row max (`fsla.routing.quant.ROWS`: u8), refusing an entry the form does not hold, with one host read for
+        them all. Whatever magnitude a level carries lands in its scale; there is nothing else to pass."""
         read, write = tuple(read), tuple(write)
         quant.refuse_unheld((quant.ROWS, level) for level in read + write)
+        aligned = topology.padded_widths
 
         def blocks(levels):
-            return tuple(ScaledBlock.quantize(level, quant.ROWS, checked=True) for level in levels)
+            if len(levels) != len(aligned):
+                raise ValueError(f"RouteFactors.from_levels takes one level a routing level (D={len(aligned)}), got "
+                                 f"{len(levels)}")
+            for level, (x, width) in enumerate(zip(levels, topology.widths, strict=True)):
+                if x.shape[-1] != width:
+                    raise ValueError(f"RouteFactors.from_levels takes each level at its LOGICAL width: level {level} is "
+                                     f"{width} wide, got {tuple(x.shape)}")
+            return tuple(ScaledBlock.quantize(F.pad(level, (0, width - level.shape[-1])), quant.ROWS, checked=True)
+                         for level, width in zip(levels, aligned, strict=True))
 
         return cls(topology=topology, read=blocks(read), write=blocks(write))
 
@@ -145,9 +163,9 @@ class RouteFactors:
         return getattr(self, side)
 
     def rows(self, level: int, side: str) -> torch.Tensor:
-        """``level``'s rows on ``side`` token-major, ``[B, T, H, width_l]``: a copy, for the references (a kernel reads
-        the block's tile-major ``data``)."""
-        return self.side(side)[level].rows()
+        """``level``'s rows on ``side`` token-major at its LOGICAL width, ``[B, T, H, width_l]``: a copy, for the references
+        (a kernel reads the block's tile-major ``data``, at the aligned width)."""
+        return self.side(side)[level].rows()[..., :self.topology.widths[level]]
 
     def scales(self, side: str) -> tuple[torch.Tensor, ...]:
         """``side``'s scales, fp32 ``[B, H, T]`` a level, head-major."""
@@ -156,20 +174,21 @@ class RouteFactors:
     @property
     def read_rows(self) -> tuple[torch.Tensor, ...]:
         """Every read level as rows (:meth:`rows`), for the references."""
-        return tuple(block.rows() for block in self.read)
+        return tuple(self.rows(level, "read") for level in range(self.topology.D))
 
     @property
     def write_rows(self) -> tuple[torch.Tensor, ...]:
         """Every write level as rows (:meth:`rows`), for the references."""
-        return tuple(block.rows() for block in self.write)
+        return tuple(self.rows(level, "write") for level in range(self.topology.D))
 
     def dequantized(self) -> tuple[tuple[torch.Tensor, ...], tuple[torch.Tensor, ...]]:
-        """``(read, write)``: the levels as fp32 values, ``rows x scale``, computed at the call
+        """``(read, write)``: the levels as fp32 values at their LOGICAL widths, ``rows x scale``, computed at the call
         (:meth:`~fsla.routing.quant.ScaledBlock.dequantized`). With a ``source`` the producer's gradient steps
         straight through the rounding. A consumer still computing on floating levels calls this at its seam, and the
         call goes when that consumer reads the rows."""
-        return (tuple(block.dequantized() for block in self.read),
-                tuple(block.dequantized() for block in self.write))
+        widths = self.topology.widths
+        return (tuple(block.dequantized()[..., :w] for block, w in zip(self.read, widths, strict=True)),
+                tuple(block.dequantized()[..., :w] for block, w in zip(self.write, widths, strict=True)))
 
     def tensors(self) -> tuple[torch.Tensor, ...]:
         """Every tensor the OPERATION consumes, for the gradient-reachability predicate."""

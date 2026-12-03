@@ -107,7 +107,7 @@ def test_a_well_formed_hand_built_bundle_is_legal():
 
 
 @pytest.mark.parametrize("break_it,message", [
-    ("width", "wide but the topology"),
+    ("width", "wide but the aligned topology"),
     ("levels", "one block per routing level"),
     ("prefix", "a side's routing levels share one"),
     ("form", "in the u8 rows form"),
@@ -332,11 +332,14 @@ def test_a_layer_without_a_declared_routing_is_refused_at_construction():
 
 def test_one_producer_covers_many_levels_in_the_order_they_were_declared():
     """One solve group, one instance, and the level order is the order the widths
-    were declared in."""
+    were declared in: the bundle's logical topology is the declaration, its blocks written in the aligned one
+    (docs/specs/state/format.md#two-topologies)."""
     producer = _routes(widths=(4, 6))
     assert producer.topology.widths == (4, 6)
     factors = _factors(producer)
-    assert [block.width for block in factors.read] == [4, 6]
+    assert factors.topology.widths == (4, 6) and factors.aligned_topology.widths == (16, 16)
+    assert [block.width for block in factors.read] == [16, 16]
+    assert [rows.shape[-1] for rows in factors.read_rows] == [4, 6]
 
 
 # ---------------------------------------------------------------------------

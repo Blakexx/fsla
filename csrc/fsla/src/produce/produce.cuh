@@ -171,7 +171,12 @@ struct Plan {
   int gain_column;
   const float* gain_bias;
   float* gain;
+  //: TWO TOPOLOGIES (docs/specs/state/format.md#two-topologies): a level's ALIGNED width, the next power of two at or above 16
+  //: holding its logical width -- the data format: its width class and its rows' and masks' layout (every block and mask
+  //: column written, the digits past the logical width zero); and its LOGICAL width, 1 to 256: its projection's columns, its
+  //: solve's (`pad` from it on) and the density's digits
   int widths[kMaxLevels];
+  int logical_widths[kMaxLevels];
   bool masked[kMaxRows][kMaxLevels];
   Job job[kMaxJobs];
   //: a level-side's rows, scales and lo plane over its heads; its masks a row (read head `g`, the write side at `group`)
@@ -357,7 +362,7 @@ __device__ __forceinline__ void load_role(const Plan& p, const Item& it, ops::Sm
 //: A LEVEL ROW'S BIAS, a thread's column pair, loaded before the steps -- see
 //: docs/specs/kernels/producer.md
 __device__ __forceinline__ float2 bias_pair(const Plan& p, const Job& job, int w, int mine) {
-  const int width = p.widths[job.level], c = 2 * mine;
+  const int width = p.logical_widths[job.level], c = 2 * mine;
   if (p.route_bias == nullptr || job.kind == kValueJob) return make_float2(0.0f, 0.0f);
   const float* const at =
       p.route_bias + static_cast<long long>(w) * p.bias_columns + job.column + c;
@@ -698,7 +703,7 @@ __device__ __forceinline__ void run_job(const Plan& p, const Job& job, const Sha
 
     tr.phase(kSiteSolve);
     add_bias<V>(p, bias_row, bias, group, mine, d, tr);
-    pad<V>(d, p.widths[job.level], t);
+    pad<V>(d, p.logical_widths[job.level], t);
     uniform_switch<kActivations>(job.activation, [&](auto a) __attribute__((always_inline)) {
       constexpr int A = decltype(a)::value;
       if constexpr (A == kSoftmax) {
@@ -788,7 +793,7 @@ __device__ __forceinline__ void tickets(const Plan& p, const unsigned* live, int
 #pragma unroll 1
     for (int l = 0; l < p.levels; ++l) {
       const unsigned long long total =
-          static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.widths[l];
+          static_cast<unsigned long long>(p.batch) * p.tokens * p.write_heads * p.logical_widths[l];
       const int from = counted_row(p, row, l);
       const unsigned long long n = from == row ? atomicExch(&p.counts[row * kMaxLevels + l], 0ull)
                                                : p.counts[from * kMaxLevels + l];

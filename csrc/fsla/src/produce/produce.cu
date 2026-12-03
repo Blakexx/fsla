@@ -54,6 +54,14 @@ int code_of(int64_t code, bool read, const char* name) {
   return static_cast<int>(code);
 }
 
+//: A LEVEL'S ALIGNED WIDTH: the next power of two at or above 16 holding its logical width `width` (1 to 256), the data format its
+//: rows and masks are written in (`fsla.routing.topology.padded_level_width`, docs/specs/state/format.md#two-topologies)
+inline int aligned_width(int width) {
+  int aligned = plan::kRowBlockDigits;
+  while (aligned < width) aligned <<= 1;
+  return aligned;
+}
+
 }  // namespace detail
 
 //: THE PRODUCER'S ARM SET over the generated selection header: the key `(lo)` -- see docs/rules/kernels/uniform-switch.md
@@ -108,7 +116,8 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     const int64_t width = widths[static_cast<size_t>(l)];
     STD_TORCH_CHECK(width >= 1 && width <= kMostColumns, "a level's width is 1 to 256, got ",
                     width);
-    p.widths[l] = static_cast<int>(width);
+    p.logical_widths[l] = static_cast<int>(width);
+    p.widths[l] = aligned_width(p.logical_widths[l]);
     uint16_t tied = 0;
     for (int g = 0; g < group; ++g)
       tied |= read[static_cast<size_t>(g * levels + l)] < 0 ? static_cast<uint16_t>(1u << g) : 0;
@@ -120,7 +129,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
         tied,
         static_cast<uint16_t>(columns),
         0};
-    columns += p.widths[l];
+    columns += p.logical_widths[l];
   }
   for (int g = 0; g < group; ++g)
     for (int l = 0; l < levels; ++l) {
@@ -133,7 +142,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
                        0,
                        static_cast<uint16_t>(columns),
                        0};
-      columns += p.widths[l];
+      columns += p.logical_widths[l];
     }
 
   STD_TORCH_CHECK(route_W.dim() == 3, "route_W is [H_w, columns, hidden], got ",
@@ -173,8 +182,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     for (int l = 0; l < levels; ++l) {
       const size_t at = static_cast<size_t>(side * levels + l);
       const int64_t heads = side == kWrite ? H_w : H,
-                    blocks = (widths[static_cast<size_t>(l)] + plan::kRowBlockDigits - 1)
-                             / plan::kRowBlockDigits;
+                    blocks = p.widths[l] / plan::kRowBlockDigits;
       check(rows[at], Dtype::Byte, device,
             {B, heads, tiles, blocks, plan::kRowTileTokens, plan::kRowBlockDigits},
             "a level-side's rows");
@@ -197,7 +205,7 @@ void produce_forward(const Tensor& x, const Tensor& route_W,
     STD_TORCH_CHECK(
         row >= 0 && row <= group && l < levels && p.masked[row][l] && p.masks[row][l] == nullptr,
         "a mask's slot is a distinct masked (row, level)");
-    check(masks[i], Dtype::Int, device, {B, H_w, words, widths[static_cast<size_t>(l)]}, "a mask");
+    check(masks[i], Dtype::Int, device, {B, H_w, words, p.widths[l]}, "a mask");
     p.masks[row][l] = static_cast<uint32_t*>(masks[i].data_ptr());
   }
   for (int row = 0; row <= group; ++row)

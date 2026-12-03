@@ -1,16 +1,15 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Host-side padding: the ONE translator between any ``b_l``/``d_v`` and a kernel's own
-shape: padding happens at the producer, and the value width is padded host-side too.
+"""Host-side padding helpers between any ``b_l``/``d_v`` and a kernel's own shape.
 
-**TWO CONTRACTS, ONE TRANSLATOR (docs/specs/state/format.md).** The API accepts any level
-width ``b_l >= 1`` and any value width ``d_v``; a kernel accepts only its own
-descriptor's shape (a level's width a power of two at or above 16, the value width one
-of the shipped ``DV``s) and refuses the rest. This module is that translator, and lives
-in ``fsla.ops`` because every op's call surface (``fsla.ops.carry``, ``fsla.ops.decode``,
-``fsla.ops.intra``) is the seam: the kernel body itself never learns padding exists,
-and neither does the routing producer or the layer -- both hand an op exactly the
-tensors and widths a caller configured, unpadded.
+**TWO CONTRACTS, TWO TOPOLOGIES (docs/specs/state/format.md#two-topologies).** A routing
+declares each level at any LOGICAL width from 1 to 256; its data -- the bundle's rows and
+masks, the state -- is written in the ALIGNED topology, each width the next power of two at
+or above 16 (`fsla.routing.topology.padded_level_width`, the one shared function), which
+every kernel reads and refuses any other. The producer writes it so
+(`fsla.routing.factors.RouteFactors.from_levels`, `fsla.ops.produce`). ``pad_routes`` is
+the same padding of floating levels, for the references and the fp64 equivalence proofs;
+``PaddedShape``/``pad_v``/``slice_y`` are the value width's helpers.
 
 ``pad_routes``/``pad_v`` are ZERO-COLUMN pads, not ``-inf``-logit pads: the descriptor states the
 mechanism as padding the LOGITS with ``-inf`` before entmax/softmax, and a zero-padded

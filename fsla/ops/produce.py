@@ -14,6 +14,11 @@ kernel's one launch (:func:`launch`). The torch composition is the reference -- 
 backward has the kernel write the levels a gradient reads, the path a gradient takes. The bundles it returns are the ones the
 ops take; a caller with its own levels builds them with :meth:`RouteFactors.from_levels` (the same format utilities) and hands
 its bf16 values as they are.
+
+TWO TOPOLOGIES (Blake 2026-12-03, docs/specs/state/format.md#two-topologies): the producer takes the declared, LOGICAL
+topology (any level width from 1 to 256) and writes its data -- the rows, the masks -- in the ALIGNED one, each width the
+next power of two at or above 16 (:meth:`~fsla.routing.types.Topology.padded`, the one shared function), a digit past the
+logical width a zero byte and a mask bit 0. The bundle carries both (:class:`~fsla.routing.factors.RouteFactors`).
 """
 from __future__ import annotations
 
@@ -30,7 +35,7 @@ from fsla.ops.descriptor import Descriptor, call_facts, descriptor
 from fsla.routing import quant
 from fsla.routing.entmax.production import production_routing_levels
 from fsla.routing.factors import RouteFactors
-from fsla.routing.masks import PREFILL, WORD_BITS, WORD_DTYPE, Masks, density_of_masks, pack_tokens
+from fsla.routing.masks import PREFILL, WORD_BITS, WORD_DTYPE, Masks, aligned_words, density_of_masks, pack_tokens
 from fsla.routing.producer import Routing
 from fsla.routing.projection import RouterLayout, router_logits
 from fsla.routing.quant import BLOCK_DIGITS, TILE_TOKENS, ScaledBlock
@@ -169,7 +174,8 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
     topology = layout.topology
     H_w, d_v = _geometry(x, weights)
     B, T, _ = x.shape
-    G, D, widths = layout.group, topology.D, tuple(topology.widths)
+    #: the data in the ALIGNED topology: the kernel solves each level at its logical width and writes the aligned one
+    G, D, widths, aligned = layout.group, topology.D, tuple(topology.widths), tuple(topology.padded_widths)
     device = x.device
     write = [_code(a) for a in topology.write]
     read = [_code(entry) for head in layout.heads for entry in head]
@@ -177,17 +183,17 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
     tiles = -(-T // TILE_TOKENS)
 
     def planes(heads: int):
-        return ([torch.empty(B, heads, tiles, -(-w // BLOCK_DIGITS), TILE_TOKENS, BLOCK_DIGITS, dtype=torch.uint8,
-                             device=device) for w in widths],
+        return ([torch.empty(B, heads, tiles, w // BLOCK_DIGITS, TILE_TOKENS, BLOCK_DIGITS, dtype=torch.uint8,
+                             device=device) for w in aligned],
                 [torch.empty(B, heads, T, dtype=torch.float32, device=device) for _ in widths])
 
     (read_rows, read_scales), (write_rows, write_scales) = planes(H_w * G), planes(H_w)
     lo_planes = ((planes(H_w * G)[0], planes(H_w)[0]) if lo else None)
     words = -(-T // WORD_BITS)
     write_masks = [torch.empty(B, H_w, words, w, dtype=WORD_DTYPE, device=device) if masked_rows[G][level] else None
-                   for level, w in enumerate(widths)]
+                   for level, w in enumerate(aligned)]
     read_masks = [[None if read[head * D + level] == _TIED or not masked_rows[head][level]
-                   else torch.empty(B, H_w, words, w, dtype=WORD_DTYPE, device=device) for level, w in enumerate(widths)]
+                   else torch.empty(B, H_w, words, w, dtype=WORD_DTYPE, device=device) for level, w in enumerate(aligned)]
                   for head in range(G)]
     slots, masks = [], []
     for row, entries in enumerate((*read_masks, write_masks)):
@@ -208,7 +214,7 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
         *_tickets(device), density)
 
     def blocks(rows, scales):
-        return tuple(ScaledBlock(data=r, scale=s, form=quant.ROWS, width=w) for r, s, w in zip(rows, scales, widths))
+        return tuple(ScaledBlock(data=r, scale=s, form=quant.ROWS, width=w) for r, s, w in zip(rows, scales, aligned))
 
     routes = RouteFactors(topology=topology, read=blocks(read_rows, read_scales), write=blocks(write_rows, write_scales))
     tied_masks = tuple(tuple(write_masks[level] if read[head * D + level] == _TIED else read_masks[head][level]
@@ -289,16 +295,17 @@ def _masks(layout: RouterLayout, routes: RouteFactors, support, *, B: int, H_w: 
     (a mask bit says the digit is nonzero; a tiny level that rounds to digit 0 has no bit). A (head, level) the CUDA solve
     wrote support words for takes them as the kernel wrote them (:func:`_solve_words`); the host composition packs the
     bundle's digits. A (head, level) whose declared activation cannot make exact zeros gets no mask (``None``: dense), and a
-    tied read head takes the write side's own tensor."""
+    tied read head takes the write side's own tensor. The words are at the ALIGNED widths, zero past the logical ones."""
     read_levels = tuple(block.rows() for block in routes.read)
     write_levels = tuple(block.rows() for block in routes.write)
     rows, G = mask_rows(layout.topology), layout.group
+    aligned = routes.aligned_topology.widths
 
     def made(row: int, level: int, digits: torch.Tensor) -> torch.Tensor | None:
         if not rows[row][level]:
             return None
         words = None if support is None else _solve_words(layout, level, row, support, B=B, H_w=H_w)
-        return pack_tokens(digits != 0) if words is None else words
+        return aligned_words(pack_tokens(digits != 0) if words is None else words, aligned[level])
 
     write = tuple(made(G, level, digits) for level, digits in enumerate(write_levels))
     read = tuple(tuple(write[level] if type(layout.heads[head][level]) is Tied
@@ -328,8 +335,8 @@ def _solve_words(layout: RouterLayout, index: int, row: int, support, *, B: int,
 
 
 def level_facts(kernel: str, topology, widths: tuple[int, ...]) -> dict[str, int]:
-    """The facts a call of ``kernel`` states per level: each width as its log2 (a level's width is a power of two,
-    ``fsla._state.StateFormat``'s law) and ``levels``; a level beyond the call's depth is 0. The kernel's own call facts
+    """The facts a call of ``kernel`` states per level: each width of the ALIGNED topology as its log2 (a power of two from
+    16 to 256: the kernels read no other, docs/specs/state/format.md#two-topologies) and ``levels``; a level beyond the call's depth is 0. The kernel's own call facts
     name how many levels its contract holds. No fact states a side's walk or density: the prefill's densities are the
     call's own input, and decode ballots its own digits."""
     for level, width in enumerate(widths):
@@ -372,6 +379,6 @@ def _prefill_descriptor(topology, d_v: int, decay: bool, tokens: int, batch_head
         tokens=tokens,
         batch_heads=batch_heads,
         stateful=int(stateful),
-        **level_facts("prefill", topology, tuple(topology.padded_widths)),
+        **level_facts("prefill", topology, tuple(topology.widths)),
         **order_facts("prefill", order),
     )

@@ -39,7 +39,7 @@ def intra(routes, values: torch.Tensor, num: torch.Tensor, den: torch.Tensor, de
     launches it dependent on the stream's last launch, the prefill's carry (:func:`fsla.ops.prefill.prefill`): it starts
     once every
     carry CTA has, on the SMs the carry leaves (docs/specs/kernels/intra.md#own-kernel); else after it."""
-    widths = [int(w) for w in routes.topology.widths]
+    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
     extension().intra([block.data for block in routes.read], [block.data for block in routes.write],
                       [block.scale for block in routes.write], widths, values, num, den, bool(dependent),
                       list(descriptor.words))

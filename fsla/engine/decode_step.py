@@ -33,7 +33,7 @@ def descriptor_of(routes, values, state):
     (:func:`fsla.ops.produce._decode_descriptor`): after a call's first, that query and a host dictionary lookup, no
     device memory read and no allocation, which keeps the step capturable."""
     device = device_index(routes.device)
-    return _decode_descriptor(routes.topology, values.shape[-1], routes.group, state.format.order,
+    return _decode_descriptor(routes.aligned_topology, values.shape[-1], routes.group, state.format.order,
                               routes.batch * routes.write_heads, l2_fetch_grain(device), device)
 
 

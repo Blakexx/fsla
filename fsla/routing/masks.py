@@ -18,9 +18,10 @@ turns out. A TIED read head reads the write side's mask: its entry is the write 
 The layout is the consumer's native one, made by :func:`fsla.ops.produce.produce_prefill` with no conversion between the
 producer and the op:
 
-* ``PREFILL``: token-packed. A (head, level)'s mask is int32 ``[B, H_w, ceil(T / 32), width_l]`` over the write heads
-  (read head ``g`` of write head ``w`` is query head ``w * G + g``): bit ``t % 32`` of word ``t // 32`` at digit ``d`` =
-  token ``t`` live at digit ``d``. Bits past ``T`` are zero.
+* ``PREFILL``: token-packed. A (head, level)'s mask is int32 ``[B, H_w, ceil(T / 32), B_l]`` over the write heads, ``B_l``
+  the level's ALIGNED width (the data format, docs/specs/state/format.md#two-topologies) (read head ``g`` of write head
+  ``w`` is query head ``w * G + g``): bit ``t % 32`` of word ``t // 32`` at digit ``d`` = token ``t`` live at digit ``d``.
+  Bits past ``T`` are zero, and so are the digits' past the level's logical width (never live).
 """
 from __future__ import annotations
 
@@ -34,7 +35,8 @@ from fsla.routing.types import Tied, mask_rows
 if TYPE_CHECKING:
     from fsla.routing.factors import RouteFactors
 
-__all__ = ["PREFILL", "Masks", "density_of_masks", "head_rows", "masks_and_density", "pack_tokens", "unpack_tokens"]
+__all__ = ["PREFILL", "Masks", "aligned_words", "density_of_masks", "head_rows", "masks_and_density", "pack_tokens",
+           "unpack_tokens"]
 
 PREFILL = "prefill"
 WORD_BITS = 32
@@ -62,6 +64,14 @@ def pack_tokens(live: torch.Tensor) -> torch.Tensor:
         live = torch.cat([live, live.new_zeros((B, pad, H, W))], dim=1)
     lanes = live.permute(0, 2, 3, 1).reshape(B, H, W, -1, WORD_BITS)
     return _words(lanes).permute(0, 1, 3, 2).contiguous()
+
+
+def aligned_words(words: torch.Tensor, width: int) -> torch.Tensor:
+    """One level's PREFILL words ``[B, H, ceil(T / 32), b_l]`` at its ALIGNED width ``width``: the digits past the logical
+    width ``b_l`` zero words (never live), contiguous; the words themselves where ``b_l`` is the aligned width."""
+    if words.shape[-1] == width:
+        return words
+    return torch.nn.functional.pad(words, (0, width - words.shape[-1])).contiguous()
 
 
 def unpack_tokens(words: torch.Tensor, tokens: int) -> torch.Tensor:
@@ -108,8 +118,9 @@ class Masks:
         return tuple(seen.values())
 
     def expected_shape(self, routes, level: int) -> tuple[int, ...]:
-        """The shape every row's ``level`` mask has against ``routes``: ``[B, H_w, ceil(T / 32), width]``."""
-        return (routes.batch, routes.write_heads, -(-routes.tokens // WORD_BITS), routes.topology.widths[level])
+        """The shape every row's ``level`` mask has against ``routes``: ``[B, H_w, ceil(T / 32), B_l]``, the level's
+        ALIGNED width (the data format)."""
+        return (routes.batch, routes.write_heads, -(-routes.tokens // WORD_BITS), routes.aligned_topology.widths[level])
 
     def check(self, routes) -> None:
         """Shape, dtype and device against the bundle, and nothing about the values; an absent (``None``) entry is dense
@@ -134,7 +145,8 @@ class Masks:
                     raise ValueError(f"Masks.{name}[{level}] is on {mask.device}, the rows on {routes.device}")
 
     def bits(self, row: int, level: int, tokens: int) -> torch.Tensor:
-        """Row ``row``'s ``level`` as bool ``[B, T, H_w, width]``: the bits unpacked, for the references. An absent entry
+        """Row ``row``'s ``level`` as bool ``[B, T, H_w, B_l]`` at the ALIGNED width: the bits unpacked, for the references
+        (a digit past the logical width a 0). An absent entry
         holds no tensor to unpack: it is refused here by name and :meth:`live` gives its bits."""
         mask = self.entry(row, level)
         if mask is None:
@@ -143,12 +155,14 @@ class Masks:
         return unpack_tokens(mask, tokens)
 
     def live(self, routes, row: int, level: int) -> torch.Tensor:
-        """Row ``row``'s ``level`` as bool ``[B, T, H_w, width]`` against ``routes``: :meth:`bits` of a present entry,
-        and for an absent (dense) one all True on that shape and the rows' device. No host read."""
+        """Row ``row``'s ``level`` as bool ``[B, T, H_w, width]`` at its LOGICAL width against ``routes``: :meth:`bits` of a
+        present entry to the logical width, and for an absent (dense) one all True on that shape and the rows' device. No
+        host read."""
+        width = routes.topology.widths[level]
         if self.entry(row, level) is None:
-            shape = (routes.batch, routes.tokens, routes.write_heads, routes.topology.widths[level])
+            shape = (routes.batch, routes.tokens, routes.write_heads, width)
             return torch.ones(shape, dtype=torch.bool, device=routes.device)
-        return self.bits(row, level, routes.tokens)
+        return self.bits(row, level, routes.tokens)[..., :width]
 
 
 def head_rows(routes: RouteFactors, row: int, level: int) -> torch.Tensor:
@@ -189,11 +203,14 @@ def masks_and_density(routes: RouteFactors) -> tuple[Masks, torch.Tensor]:
     byte 255, decided from the declaration with no read of the rows; every other gets its mask, however dense its rows
     are, and a tied read head the write side's. Torch operations on the rows' device; no host read."""
     topology, G = routes.topology, routes.group
-    can_zero = mask_rows(topology)
-    write = tuple(pack_tokens(head_rows(routes, G, level) != 0) if can_zero[G][level] else None
-                  for level in range(topology.D))
+    can_zero, aligned = mask_rows(topology), routes.aligned_topology.widths
+
+    def made(row: int, level: int) -> torch.Tensor:
+        return aligned_words(pack_tokens(head_rows(routes, row, level) != 0), aligned[level])
+
+    write = tuple(made(G, level) if can_zero[G][level] else None for level in range(topology.D))
     read = tuple(tuple(write[level] if type(topology.read[head][level]) is Tied
-                       else pack_tokens(head_rows(routes, head, level) != 0) if can_zero[head][level] else None
+                       else made(head, level) if can_zero[head][level] else None
                        for level in range(topology.D)) for head in range(G))
     masks = Masks(PREFILL, read, write)
     return masks, density_of_masks(routes, masks)

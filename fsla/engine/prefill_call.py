@@ -76,7 +76,7 @@ def descriptor_of(ctx: PrefillContext):
 
     routes = ctx.routes
     order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology)
-    return _prefill_descriptor(routes.topology, stored_width(int(ctx.values.shape[-1])), ctx.decay is not None,
+    return _prefill_descriptor(routes.aligned_topology, stored_width(int(ctx.values.shape[-1])), ctx.decay is not None,
                                routes.tokens, routes.batch * routes.heads, ctx.state is not None, order,
                                device_index(routes.device))
 

@@ -59,7 +59,8 @@ DEFAULT_SEGMENTS = SegmentPolicy(max_tokens=65_536)
 
 @dataclass(frozen=True, slots=True)
 class SegmentContext:
-    """WHAT A HANDLE IS TOLD of a call, none of it data: the digits of each level, which levels each side can hold a
+    """WHAT A HANDLE IS TOLD of a call, none of it data: the digits of each level (its ALIGNED width, the data format a step
+    holds: docs/specs/state/format.md#two-topologies), which levels each side can hold a
     mask on (a bit a level, the read side first: a level-side whose activation cannot make exact zeros has none), the
     batch, the write heads and the query heads a sequence, the values' channels a head, and the device."""
 
