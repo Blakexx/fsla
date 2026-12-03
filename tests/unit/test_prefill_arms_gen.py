@@ -71,9 +71,17 @@ def test_each_familys_matcher_over_the_prefill_contract_reaches_its_arms_and_the
 
 def test_the_carry_reaches_the_share_of_32_only_from_a_value_width_up_to_32():
     record = (ROOT / "csrc" / "fsla" / "carry_plan" / "carry_selection_record.txt").read_text().splitlines()[1:]
-    shares = {line.split("\t")[0]: {int(share) for share in re.findall(r"share=(\d+)", line)} for line in record}
-    assert all(shares[f"hopper_prefill_narrow_d{lv}"] == {32, 64} for lv in (1, 2, 3, 4))
-    assert all(shares[f"hopper_prefill_d{lv}"] == {64} and shares[f"hopper_prefill_wide_d{lv}"] == {64} for lv in (1, 2, 3, 4))
+    shares = {}  # (descriptor, d_v) -> the shares its context reaches: one context a listed width
+    for line in record:
+        context = line.split("\t")[0]
+        descriptor, _, d_v = context.partition(" d_v=")  # the one width of the base part (64) is no alternative
+        d_v = d_v or "64"
+        shares[(descriptor, int(d_v))] = {int(share) for share in re.findall(r"share=(\d+)", line)}
+    assert len(shares) == 64
+    for (descriptor, d_v), reached in shares.items():
+        assert reached == ({32} if d_v <= 32 else {64}), (descriptor, d_v, reached)
+        side = "narrow_" if d_v < 64 else "" if d_v == 64 else "wide_"
+        assert descriptor.startswith(f"hopper_prefill_{side}d")
 
 
 def test_a_descriptor_past_the_widest_stored_width_fails_the_carrys_generator_naming_a_point(tmp_path):
