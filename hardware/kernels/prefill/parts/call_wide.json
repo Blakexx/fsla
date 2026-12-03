@@ -3,11 +3,8 @@
   "doc": "the prefill call's facts at the value widths above 64, beside one depth part (descriptors/hopper_prefill_wide_d1 .. d4): the facts but the value width are the `call` part's",
   "facts": {
     "d_v": {
-      "value": {
-        "lo": 72,
-        "hi": 128
-      },
-      "declared_by": "the value widths 72 to 128, the 8-channel steps above 64 (the op takes a d_v of whole 8-channel pieces and refuses any other by name, docs/specs/interface/two-contracts.md#unaligned-edge; a range states its ends, the op's law its step): its kernels read and write at the caller's d_v, the launch function mapping d_v's 32-channel group to the carry's channel share (`prefill_channel_share`, docs/specs/kernels/carry-carve.md#channel-share, ruled 2026-12-02): a share of 64, the head's slices of 64 at a stored width of 96 or 128 (state format: at most 128)"
+      "value": [72, 80, 88, 96, 104, 112, 120, 128],
+      "declared_by": "the value widths 72 to 128, the 8-channel steps above 64 (the op takes a d_v of whole 8-channel pieces and refuses any other by name, docs/specs/interface/two-contracts.md#unaligned-edge; the value is the list of those points, so the contract states exactly the widths served): its kernels read and write at the caller's d_v, the launch function mapping d_v's 32-channel group to the carry's channel share (`prefill_channel_share`, docs/specs/kernels/carry-carve.md#channel-share, ruled 2026-12-02): a share of 64, the head's slices of 64 at a stored width of 96 or 128 (state format: at most 128)"
     },
     "decay": {
       "value": 0,
