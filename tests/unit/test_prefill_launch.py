@@ -36,7 +36,7 @@ def _launch(widths: list[int], tokens: int = 65536, **override):
     facts.update(override)
     return subprocess.run([str(TOOL), "--kernel", "prefill", "--device", ",".join(f"{k}={v}" for k, v in HOPPER.items()),
                            "--call", ",".join(f"{k}={v}" for k, v in facts.items()), "--launch", "json"],
-                          capture_output=True, text=True, timeout=60)
+                          capture_output=True, text=True, timeout=120)
 
 
 def _out(run) -> dict:

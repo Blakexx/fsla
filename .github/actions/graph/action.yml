@@ -29,10 +29,13 @@ runs:
           ~/.cache/bazelisk
         key: fetches-${{ github.job }}-${{ hashFiles('MODULE.bazel', 'MODULE.bazel.lock', 'requirements.lock') }}
     # the graph's environment (torch and its CUDA libraries) is several GB: the runner image's unused toolchains go, in the
-    # background beside the build (the removal's minute is not on the critical path)
+    # background beside this action's own later steps (the cache restore, bazelisk, the router); the last step of this
+    # action waits for the removal to end, so the build never starts before room is made
     - name: room for the graph's environment, removed in the background
       shell: bash
-      run: nohup sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
+      run: |
+        nohup sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL > /dev/null 2>&1 &
+        echo $! > "$RUNNER_TEMP/room.pid"
     # BAZEL'S LINUX-SANDBOX for this machine's own platform's actions (the `local` platform's one strategy) needs
     # unprivileged user namespaces, which Ubuntu's runner image restricts through AppArmor; without it Bazel registers no
     # `linux-sandbox` strategy and refuses the platform's rc line
@@ -81,6 +84,12 @@ runs:
                 "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
         (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))
         PY
+    - name: wait for the room, before the build
+      shell: bash
+      run: |
+        # the removal's process ends when the room is made (a bounded wait, ten minutes at most)
+        timeout 600 tail --pid="$(cat "$RUNNER_TEMP/room.pid")" -f /dev/null
+        df -h / | tail -1
     - name: bytes received so far, after the graph's setup
       shell: bash
       run: |

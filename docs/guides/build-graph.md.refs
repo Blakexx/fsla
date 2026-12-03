@@ -34,7 +34,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "2d6df6378146a250", "target": "docs/guides/setup.md#the-devices"}
 {"pinned_at": "4e1aa3dc842f", "reviewed": true, "sha256": "8eaae0d8a41adafe", "target": "docs/guides/testing.md#running-it"}
 {"pinned_at": "3140bd6aad72", "reviewed": true, "sha256": "45c825816ccc482c", "target": "docs/guides/testing.md#the-sanitizer-lane"}
-{"pinned_at": "cc68977c5bf8", "reviewed": true, "sha256": "91bfc2d37405fb8b", "target": "docs/guides/tools/lint.md#compile-commands"}
+{"pinned_at": "60b1efcca8b7", "reviewed": true, "sha256": "7fe2a350a23529aa", "target": "docs/guides/tools/lint.md#compile-commands"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "45713d1eeb8a8894", "target": "docs/guides/tools/lint.md#unit-lints"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/interface/descriptors.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/families.md"}
@@ -62,6 +62,6 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/ast_grep_gate.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/lint_standards.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/lint/portable_claude.py"}
-{"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "6e5754ab609e88f5", "target": "tools/lint/unit_lints.py::toolchain_flags"}
+{"pinned_at": "8996c5562a06", "reviewed": true, "sha256": "95d498ff16125c9a", "target": "tools/lint/unit_lints.py::toolchain_flags"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "tools/no_source_build.py"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "22d0cd03c74b617b", "target": "tools/toolchains.py::rule1"}

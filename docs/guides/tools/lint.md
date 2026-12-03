@@ -272,8 +272,11 @@ incident.
 
 <a id="compile-commands"></a>**The compile database.** `bazel build //:compile_commands` makes `compile_commands.json`
 under `.bazel/bin` for an editor, which the tracked `.clangd` names (`CompilationDatabase: .bazel/bin`): each unit's
-clang command, as the unit lints run it, for the first built architecture, every path absolute (an unsandboxed,
-uncached action: the paths are the editor's own). It is a declared opt-out of the hermetic check
+clang command, as the unit lints run it, for the first built architecture, every path absolute and through the checkout:
+the tree's, and the build's outputs and repositories by the checkout's own output links (`.bazel/out/...`,
+`.bazel/<checkout's name>/external/...`, which Bazel points at the output base), so the output base's path is never
+written and two builds at different output bases write the same bytes (an unsandboxed, uncached action: the checkout's
+path is the editor's own). It is a declared opt-out of the hermetic check
 (`tools/hermetic.json`, `file:bazel/private/lints.bzl`), because no hermetic form resolves in clangd (23.1.0 and
 14.0.0, tested 2026-11-29): a relative `directory` resolves against clangd's own working directory, never the
 database's folder, and a relative `file` then matches no source, so each entry needs the checkout's absolute path,

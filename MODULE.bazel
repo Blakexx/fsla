@@ -15,8 +15,8 @@ bazel_dep(name = "rules_oci", version = "2.3.0")
 bazel_dep(name = "fsla_devtools", version = "0.1.0")
 git_override(
     module_name = "fsla_devtools",
-    commit = "d2684a1f834b967d24b93ca23da8174c4dbb9d10",
-    remote = "https://github.com/Blakexx/fsla-devtools.git",
+    commit = "c16dc8f0d6601ed63b1bd45e62b64e608c09cd67",
+    remote = "https://github.com/fsla-org/fsla-devtools.git",
 )
 
 #: WARPLINE'S MODULE: the header `warpline/stamp.cuh` the library's stamped variant includes (`@warpline//:stamp`), the checker
@@ -25,7 +25,7 @@ bazel_dep(name = "warpline", version = "0.1.0")
 git_override(
     module_name = "warpline",
     commit = "5341978316b0bdef05c54dc0608efddb2466e606",
-    remote = "https://github.com/Blakexx/warpline.git",
+    remote = "https://github.com/fsla-org/warpline.git",
 )
 
 #: THE GRAPH'S ENVIRONMENT (fsla-devtools' environment extension, docs/guides/build-graph.md#environment): the pinned uv; the
@@ -78,7 +78,7 @@ environment.cuda_toolkit(
 environment.data(
     name = "fsla_data",
     commit = "ea94548e727d7f0822f8450ba2f209a790d0c74f",
-    remote = "https://github.com/Blakexx/fsla-results",
+    remote = "https://github.com/fsla-org/fsla-results",
     sha256 = "82bce6100d1b6cbd58b5d70cefe0ff8786569b22d34fe5ab87509fed9853be43",
 )
 #: every central cell's description as a target (`@fsla_cells//:<cell>`), which a timing entry takes (docs/guides/measurement.md)
