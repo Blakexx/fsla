@@ -24,8 +24,6 @@ _PAIR = ("a CTA's pair, once: its window and pair by one division of its index b
          "one division by the read heads a write head (docs/specs/kernels/intra.md#grid)")
 _WIDE = ("a stream's row tile and a plane's row addressed in 64 bits, once a level and once an item: the planes the contract admits pass 2^31 bytes " +
          "(docs/specs/kernels/intra.md#contract)")
-_SCALES = ("the producer's write scales, a level a trip of its level loop, each multiplied into its writer's factor as it lands: read after the trip's " +
-           "level chunks are issued, so the consumers' level steps run under them (docs/specs/kernels/intra.md#ring)")
 _LOOPS = ("the producer's lane-0 copies and the slots' waits in its trip, level and chunk loops; a consumer's ring waits, its releases and the turns' " +
           "passes in its trip and level loops (docs/specs/kernels/intra.md#trip)")
 _STEPS = ("a level's chunks' full-barrier waits between its integer steps, each chunk's steps issued as its bytes land, and the width class's " +
@@ -36,7 +34,6 @@ _CONVERT = ("a level's products made fp32 in the accumulator's registers, 64 a t
 INTRA_DECLARATIONS = [
     arm_declaration("expansion_integer_division", 2, _PAIR, arch = "sm_90a"),
     arm_declaration("expansion_wide_integer", 3, _WIDE, arch = "sm_90a"),
-    arm_declaration("load_in_trip", 4, _SCALES, arch = "sm_90a"),
     arm_declaration("loop_convergence", 8, _LOOPS, where = {"channels": list(range(8, 65, 8))}, arch = "sm_90a"),
     arm_declaration("loop_convergence", 12, _LOOPS + "; two slices' value chunks", where = {"channels": list(range(72, 129, 8))}, arch = "sm_90a"),
     arm_declaration("step_branches", 6, _STEPS, arch = "sm_90a"),
