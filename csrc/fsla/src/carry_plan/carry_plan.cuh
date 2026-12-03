@@ -5,24 +5,26 @@
 #include <vector>
 
 #include "common/plan/carry_plan.h"
+#include "common/plan/prefill_launch.h"
 #include "common/torch_seam.cuh"
 
 namespace fsla {
 namespace carry_plan {
 
-//: the launch over a call: the plan's record and range words into the workspace, and its layout -- see docs/specs/kernels/planning-launch.md
+//: the launch over a call, its arm the matcher's over `d` -- see docs/specs/kernels/planning-launch.md
 plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                                         const std::vector<int64_t>& slots,
                                         const std::vector<int64_t>& widths,
                                         const std::vector<int64_t>& heads, int64_t tokens,
                                         int64_t inner, int64_t dv, int64_t writers,
-                                        const Tensor& density, Tensor& workspace);
+                                        const Tensor& density, Tensor& workspace,
+                                        const plan::PrefillDescriptor& d);
 
-//: the op's launch, `carry_plan_launch` with its layout dropped -- see docs/specs/kernels/planning-launch.md
+//: the op's launch over the call's `descriptor` words -- see docs/specs/kernels/planning-launch.md
 void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
                 const std::vector<int64_t>& widths, const std::vector<int64_t>& heads,
                 int64_t tokens, int64_t inner, int64_t dv, int64_t writers, const Tensor& density,
-                Tensor& workspace);
+                Tensor& workspace, const std::vector<int64_t>& descriptor);
 
 //: THE ARMS THIS BINARY CARRIES, a row `(levels)` each: the arm set the launch dispatches over -- see docs/rules/kernels/uniform-switch.md
 std::vector<std::vector<int64_t>> fsla_carry_plan_arms();

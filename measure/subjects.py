@@ -121,6 +121,7 @@ def carry(fx) -> Launch:
     bytes the cell put there; a cell that binds none (`none`) runs the stateless form. The carry's work function prices the
     same (measure/floors/carry_work.py)."""
     import fsla
+    from fsla.engine.prefill_call import PrefillContext, descriptor_of
     from fsla.ops.carry import carry as carry_op
     from measure.cells import realize
     from measure.cells.decode import seed
@@ -129,9 +130,10 @@ def carry(fx) -> Launch:
     drawn = realize(spec)
     routes, values, masks, density = bundle_of(spec, drawn)
     if spec.state == "none":
+        call = descriptor_of(PrefillContext(routes=routes, values=values, masks=masks, density=density))
 
         def run():
-            return carry_op(routes, values, masks, density)
+            return carry_op(routes, values, masks, density, call)
 
         run()
         return Launch(call=run)
@@ -141,9 +143,10 @@ def carry(fx) -> Launch:
         seed(state, drawn.entry.to(values.device))
     plane = state._plane
     entry = plane.clone()
+    call = descriptor_of(PrefillContext(routes=routes, values=values, masks=masks, density=density, state=state))
 
     def run_stateful():
-        return carry_op(routes, values, masks, density, state_in=plane, state_out=plane)
+        return carry_op(routes, values, masks, density, call, state_in=plane, state_out=plane)
 
     run_stateful()
     plane.copy_(entry)
@@ -158,6 +161,7 @@ def carry_plan(fx) -> Launch:
     host's `prefill_channel_share`, which has no Python face). Each call is the op's, its workspace made zeroed by it; a shape
     outside the launch's contract is refused by name."""
     from fsla._state import level_order
+    from fsla.engine.prefill_call import PrefillContext, descriptor_of
     from fsla.ops.carry_plan import plan_carry
     from measure.cells import realize
 
@@ -167,9 +171,10 @@ def carry_plan(fx) -> Launch:
     share = max((n for n in (8, 16, 32, 64) if values.shape[-1] % n == 0), default=0)
     inner = level_order(routes.topology)[-1]
     widths = list(spec.routing.topology)
+    call = descriptor_of(PrefillContext(routes=routes, values=values, masks=masks, density=density))
 
     def run():
-        return plan_carry(masks, density, widths, heads, routes.tokens, inner, share)
+        return plan_carry(masks, density, widths, heads, routes.tokens, inner, share, call)
 
     run()
     return Launch(call=run)

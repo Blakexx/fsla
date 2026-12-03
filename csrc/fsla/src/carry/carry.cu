@@ -17,7 +17,10 @@
 #include "common/state_page.cuh"
 #include "plan/carry_plan.h"
 #include "plan/carry_work.h"
+#include "plan/environment.h"
 #include "plan/levels.h"
+#include "plan/prefill/contract.h"
+#include "plan/prefill_arms.h"
 #include "plan/prefill_launch.h"
 
 namespace fsla {
@@ -115,7 +118,8 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
            const std::vector<Tensor>& write_scales, const std::vector<int64_t>& widths,
            const Tensor& values, const Tensor& density, int64_t inner,
            const std::vector<int64_t>& order, const std::optional<Tensor>& state_in,
-           const std::optional<Tensor>& state_out, Tensor& workspace, Tensor& num, Tensor& den) {
+           const std::optional<Tensor>& state_out, Tensor& workspace, Tensor& num, Tensor& den,
+           const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace host;
   const int levels = static_cast<int>(read_rows.size());
@@ -176,10 +180,21 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
   const int window = plan::window_of_cc(card.cc);
   STD_TORCH_CHECK(window > 0, "the carry has no window for this card");
 
+  //: THE DESCRIPTOR'S ARM, the matcher's (`carry_arm`): the call's operands must be the form it says
+  const plan::PrefillDescriptor d =
+      plan::checked_descriptor<plan::prefill::Kernel>(descriptor, device);
+  const plan::CarryArm arm = plan::carry_arm(d);
+  STD_TORCH_CHECK(arm.levels == levels, "the call has ", levels,
+                  " levels; the descriptor's arm serves ", arm.levels);
+  STD_TORCH_CHECK(arm.share == share, "the values are ", d_v, " channels, a share of ", share,
+                  "; the descriptor's arm runs a share of ", arm.share);
+  STD_TORCH_CHECK(arm.window == window, "the card's window is ", window,
+                  " tokens; the descriptor's arm runs ", arm.window);
+
   const DeviceGuard guard(device);
   //: the planning launch's record and range words, and the layout it wrote them by (the supply reads the words by it)
   const plan::CarryPlanLayout layout = carry_plan::carry_plan_launch(
-      masks, slots, widths, {B * H, B * H_w}, T, inner, share, -1, density, workspace);
+      masks, slots, widths, {B * H, B * H_w}, T, inner, share, -1, density, workspace, d);
 
   //: the launch's host half: the CTA's box leaves, the CTAs a head and the slices, the prefill launch function's (one derivation); the grid's x a
   //: head's boxes of slice 0, then of slice 1
@@ -209,9 +224,11 @@ void carry(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
                   "the carry's CTAs a head are under the grid's 2^31");
   const dim3 grid(static_cast<unsigned>(launch_of.ctas_per_head * launch_of.slices),
                   static_cast<unsigned>(H_w), static_cast<unsigned>(B));
-  //: the call's arm, refused by name where the build carries none
+  //: the descriptor's arm, refused by name where the build carries none
   const int stateful = a.state_in != nullptr ? 1 : 0;
-  arm_switch<CarryArmSet>({{levels, share, window, stateful}}, [&](auto built) {
+  STD_TORCH_CHECK(arm.state == stateful, "the call's state form is ", stateful,
+                  " (1: a state handed); the descriptor's arm's is ", arm.state);
+  arm_switch<CarryArmSet>({{arm.levels, arm.share, arm.window, arm.state}}, [&](auto built) {
     constexpr int kLevels = decltype(built)::values[0], kShare = decltype(built)::values[1],
                   kWindow = decltype(built)::values[2], kState = decltype(built)::values[3];
     const cudaError_t launched =

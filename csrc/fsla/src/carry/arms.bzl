@@ -5,7 +5,8 @@ each a row in canonical order, its index the row's. Its rows are not written by 
 over the prefill's descriptors (hardware/kernels/prefill/descriptors), which `arms_gen` writes and `bazel/arm_rows.py` commits as the
 generated block below (`//csrc/fsla:carry_arms` fails when they differ, `bazel run //csrc/fsla:carry_arms_update` writes them); a descriptor
 no arm covers fails the build. Each arm is its own unit (bazel/arms.bzl's `arm_family` with `unit`): the arm header `carry_arm.cuh` defines
-its kernel and launch, and the op's host half (`carry.cu`) dispatches over the selection header's arm set (`arm_switch`).
+its kernel and launch, and the op's host half (`carry.cu`) dispatches the arm the matcher picks from the call's descriptor over the
+selection header's arm set (`arm_switch`).
 """
 
 load("//bazel:arms.bzl", "arm_declaration")

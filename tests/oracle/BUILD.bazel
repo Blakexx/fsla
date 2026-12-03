@@ -55,6 +55,7 @@ DATA = {
     ],
     "test_carry_vs_oracle": [
         "//fsla/engine:decode_step",
+        "//fsla/engine:prefill_call",
         "//fsla/ops:_ext",
         "//fsla/ops:carry",
         "//fsla/ops:carry_plan",
@@ -85,6 +86,7 @@ DATA = {
         "//tests/oracle:reference.py",
         "//tests/oracle:tolerances.py",
         "//tests:conftest.py",
+        "//tests:descriptors.py",
     ],
     "test_decode_vs_oracle": [
         "//fsla/engine:core",
@@ -339,6 +341,7 @@ DATA = {
     ],
     "test_readout_vs_model": [
         "//fsla/engine:decode_step",
+        "//fsla/engine:prefill_call",
         "//fsla/ops:_ext",
         "//fsla/ops:carry",
         "//fsla/ops:carry_plan",
@@ -346,8 +349,8 @@ DATA = {
         "//fsla/ops:init",
         "//fsla/ops:intra",
         "//fsla/ops:prefill",
-        "//fsla/ops:readout",
         "//fsla/ops:produce",
+        "//fsla/ops:readout",
         "//fsla/ops:state_format",
         "//fsla/ops:window",
         "//fsla/routing:core",
@@ -366,6 +369,7 @@ DATA = {
         "//measure:subjects.py",
         "//tests/oracle:tolerances.py",
         "//tests:conftest.py",
+        "//tests:descriptors.py",
     ],
 }
 

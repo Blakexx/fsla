@@ -88,7 +88,7 @@ struct ArmFamily<family::CarryPlan> : PrefillFamily {
 
   static constexpr Reach reach(const Facts& d) { return carry_plan_reach(d); }
 
-  static constexpr Arm arm(const Facts& d) { return carry_plan_reach(d).one(); }
+  static constexpr Arm arm(const Facts& d) { return carry_plan_arm(d); }
 
   static bool launch_reflects(const Facts& d) { return prefill_launch(d).levels == arm(d).levels; }
 };
@@ -104,7 +104,7 @@ struct ArmFamily<family::Readout> : PrefillFamily {
 
   static constexpr Reach reach(const Facts& d) { return readout_reach(d); }
 
-  static constexpr Arm arm(const Facts& d) { return readout_reach(d).one(); }
+  static constexpr Arm arm(const Facts& d) { return readout_arm(d); }
 
   static bool launch_reflects(const Facts& d) { return prefill_launch(d).levels == arm(d).levels; }
 };
@@ -122,7 +122,7 @@ struct ArmFamily<family::Carry> : PrefillFamily {
 
   static constexpr Reach reach(const Facts& d) { return carry_reach(d); }
 
-  static constexpr Arm arm(const Facts& d) { return carry_reach(d).one(); }
+  static constexpr Arm arm(const Facts& d) { return carry_arm(d); }
 
   static bool launch_reflects(const Facts& d) {
     const PrefillLaunch p = prefill_launch(d);
