@@ -390,9 +390,13 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
           tr.end(kRegionFactors);
         }
         if (lane == 0) {
-          const int bricks = (s == 0 ? (CHANNELS < kSliceChannels ? CHANNELS : kSliceChannels)
-                                     : CHANNELS - kSliceChannels)
-                             / kBrickChannels;
+          //: THE HBM EDGE: the slice's bricks the head's `d_v` covers (`d_v` whole bricks); the tile's past it never copied, their columns
+          //: never added (two-contracts.md#true-d-v)
+          const int tile = (s == 0 ? (CHANNELS < kSliceChannels ? CHANNELS : kSliceChannels)
+                                   : CHANNELS - kSliceChannels)
+                           / kBrickChannels;
+          const int covered = (a.d_v - s * kSliceChannels) / kBrickChannels;
+          const int bricks = covered < tile ? covered : tile;
           ops::mbar_expect_bytes(ring.full(i),
                                  ops::ByteCount{static_cast<uint32_t>(bricks * kBrickBytes)});
 #pragma unroll 1
@@ -552,6 +556,9 @@ __device__ __forceinline__ void add_sums(const Args& a, const Who& who, const Pa
                                          const float (&den)[4]) {
   constexpr int kFirstGroups = Slices<CHANNELS>::kFirstGroups,
                 kSecondGroups = Slices<CHANNELS>::kSecondGroups;
+  //: THE HBM EDGE: a channel group is added where the head's `d_v` covers it, at stride `d_v`; the arm's tile is `d_v`'s 32-channel group,
+  //: so the channels below its last group's first and one past are covered at compile time (two-contracts.md#true-d-v)
+  constexpr int kSure = CHANNELS - 31;
   const int warp = mine / 32, g = (mine & 31) / 4, t = mine & 3;
   const int heads = a.write_heads * a.group, head = who.head * a.group + it.head;
 #pragma unroll
@@ -562,12 +569,15 @@ __device__ __forceinline__ void add_sums(const Args& a, const Who& who, const Pa
     float* const out = a.num + row * a.d_v + 2 * t;
 #pragma unroll
     for (int j = 0; j < kFirstGroups; ++j)
-      ops::red_global_add_v2_f32_if(out + 8 * j, o0[acc(j, r, 0)], o0[acc(j, r, 1)], live);
+      ops::red_global_add_v2_f32_if(out + 8 * j, o0[acc(j, r, 0)], o0[acc(j, r, 1)],
+                                    live && (8 * j < kSure || 8 * j < a.d_v));
     if constexpr (CHANNELS > kSliceChannels) {
 #pragma unroll
-      for (int j = 0; j < kSecondGroups; ++j)
-        ops::red_global_add_v2_f32_if(out + kSliceChannels + 8 * j, o1[acc(j, r, 0)],
-                                      o1[acc(j, r, 1)], live);
+      for (int j = 0; j < kSecondGroups; ++j) {
+        const int first = kSliceChannels + 8 * j;
+        ops::red_global_add_v2_f32_if(out + first, o1[acc(j, r, 0)], o1[acc(j, r, 1)],
+                                      live && (first < kSure || first < a.d_v));
+      }
     }
     ops::red_global_add_f32_if(a.den + row, den[acc(0, r, 0)], live && t == 0);
   }

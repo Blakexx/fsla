@@ -1,18 +1,17 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""THE PREFILL'S VALUE-WIDTH SEAM (docs/specs/interface/two-contracts.md; `fsla.engine.prefill_call`): `fsla.prefill` takes
-any `d_v` and its kernels see only the stored width `DV`, `d_v` rounded up to the state format's 32-channel group
-(`fsla._state.stored_width`): the call's descriptor is made at `DV`, its values are padded with zero channels to `DV` on
-the way in and its readout is sliced to `d_v` on the way out, so a width the carry builds only padded is served, never
-refused.
+"""THE PREFILL'S VALUE WIDTH (docs/specs/interface/two-contracts.md#true-d-v; `fsla.engine.prefill_call`): `fsla.prefill`
+takes any `d_v` and never pads it -- the descriptor, the values the kernels read and the readout they write are all the
+caller's `d_v`; a kernel's tile is padded inside its CTA, and the state's stored width `DV` (`d_v` rounded up to the
+format's 32-channel group, `fsla._state.stored_width`) is its storage alone.
 
 No device: the call runs on CPU operands up to its launch, whose stand-in records what the kernels are handed and hands
-back planes of its own, and the descriptor is recorded where it is made. What the kernels compute at the padded width is
-the oracle's (`tests/oracle/test_prefill_vs_oracle.py`, its cells at `d_v` 40 and 96: 40 runs at the built `DV` 64, 96 at a
-`DV` the carry's shares owe).
+back planes of its own, and the descriptor is recorded where it is made. What the kernels compute at the caller's width is
+the oracle's (`tests/oracle/test_prefill_vs_oracle.py`); a `d_v` off the kernels' 8-channel piece is refused by the
+kernels' entries, on the device.
 
 Symbols: ``B`` batch, ``T`` tokens, ``H_w`` write heads, ``H`` query heads, ``d_v`` the caller's value channels, ``DV`` the
-stored width.
+state's stored width.
 """
 from __future__ import annotations
 
@@ -23,8 +22,8 @@ import fsla
 from fsla._state import stored_width
 
 B, T, H = 1, 64, 2
-#: a width the carry builds only padded (to 64), one its shares owe (96 is stored at 96), and the built one
-WIDTHS = (40, 96, 64)
+#: value widths on and off the 32-channel group and the 8-channel piece, from one channel to the widest
+WIDTHS = (1, 8, 40, 63, 64, 65, 96, 100, 127, 128)
 
 
 def _bundle(d_v: int):
@@ -39,8 +38,8 @@ def _bundle(d_v: int):
 
 class _Kernels:
     """The launch's stand-in: records the bundle each call hands its kernels and the descriptor's value width, and hands
-    back the readout (`fsla.ops.readout.model`) of planes ``num`` ``[B, T, H, DV]`` and ``den`` ``[B, T, H]``, every padded
-    channel of ``num`` a value no readout of the caller's channels may show."""
+    back the readout (`fsla.ops.readout.model`) of planes ``num`` ``[B, T, H, d_v]`` and ``den`` ``[B, T, H]`` at the width
+    the kernels were handed."""
 
     def __init__(self, monkeypatch, d_v: int):
         self.d_v, self.handed, self.widths = d_v, [], []
@@ -60,30 +59,28 @@ class _Kernels:
         return model(*self.planes(bundle), bundle.operands.routes)
 
     def planes(self, bundle):
-        heads, DV = bundle.operands.routes.heads, bundle.operands.values.shape[-1]
-        num = torch.arange(B * T * heads * DV, dtype=torch.float32).reshape(B, T, heads, DV) + 1.0
-        num[..., self.d_v:] = 1e30
+        heads, width = bundle.operands.routes.heads, bundle.operands.values.shape[-1]
+        num = torch.arange(B * T * heads * width, dtype=torch.float32).reshape(B, T, heads, width) + 1.0
         return num, torch.ones(B, T, heads)
 
 
 @pytest.mark.parametrize("d_v", WIDTHS)
-def test_the_descriptor_is_made_at_the_stored_width(d_v, monkeypatch):
-    """THE SHAPE LAW: the call's descriptor is the stored width's, `d_v` rounded up to 32 channels: 40 is the built 64's
-    (`hardware/kernels/prefill/parts/call.json`), 96 its own (owed to the carry's shares)."""
+def test_the_descriptor_is_made_at_the_callers_width(d_v, monkeypatch):
+    """THE SHAPE LAW: the call's descriptor states the caller's `d_v`, never a padded width."""
     from fsla.engine.prefill_call import PrefillContext, descriptor_of
 
     kernels = _Kernels(monkeypatch, d_v)
     routes, values, masks, density = _bundle(d_v)
     descriptor_of(PrefillContext(routes=routes, values=values, masks=masks, density=density))
-    assert kernels.widths == [stored_width(d_v)] == [{40: 64, 96: 96, 64: 64}[d_v]]
+    assert kernels.widths == [d_v]
 
 
 @pytest.mark.parametrize("d_v", WIDTHS)
 @pytest.mark.parametrize("stateful", [False, True])
-def test_the_values_are_padded_on_the_way_in_and_the_readout_sliced_on_the_way_out(d_v, stateful, monkeypatch):
-    """THE PADDING: the kernels are handed the caller's values and `DV - d_v` zero channels after them, contiguous, at the
-    state's own stored width where a state rides the call; the caller gets `[B, T, H, d_v]`, the readout of the planes'
-    first `d_v` channels, none of the padded channels' sums."""
+def test_the_kernels_are_handed_the_callers_values_and_write_the_callers_readout(d_v, stateful, monkeypatch):
+    """NO PADDING BETWEEN OPS: the kernels are handed the caller's own values tensor (no copy), `d_v` wide, and the state's
+    plane at its own stored width where a state rides the call; the caller gets `[B, T, H, d_v]`, the readout of the
+    planes as the kernels wrote them, no slice."""
     from fsla.ops.readout import model
 
     kernels = _Kernels(monkeypatch, d_v)
@@ -92,14 +89,12 @@ def test_the_values_are_padded_on_the_way_in_and_the_readout_sliced_on_the_way_o
              if stateful else None)
     with torch.no_grad():
         y, back = fsla.prefill(routes, values, masks, density, state=state)
-    assert back is state and kernels.widths == [stored_width(d_v)]
+    assert back is state and kernels.widths == [d_v]
     (bundle,) = kernels.handed
-    handed = bundle.operands.values
-    DV = stored_width(d_v)
-    assert tuple(handed.shape) == (B, T, routes.write_heads, DV) and handed.dtype == values.dtype and handed.is_contiguous()
-    assert torch.equal(handed[..., :d_v], values) and not handed[..., d_v:].any()
+    assert bundle.operands.values is values
     if stateful:
-        assert state.format.DV == DV and bundle.operands.state_in is bundle.operands.state_out is state._entry(routes, d_v=d_v)
+        assert stored_width(d_v) == state.format.DV
+        assert bundle.operands.state_in is bundle.operands.state_out is state._entry(routes, d_v=d_v)
     num, den = kernels.planes(bundle)
-    assert tuple(y.shape) == (B, T, routes.heads, d_v)
-    assert torch.equal(y, model(num, den, routes)[..., :d_v]) and float(y.abs().max()) < 1e30
+    assert tuple(y.shape) == (B, T, routes.heads, d_v) and y.is_contiguous()
+    assert torch.equal(y, model(num, den, routes))

@@ -5,7 +5,7 @@
 {"pinned_at": "97284622213c", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-execution-tile.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-readout.md"}
-{"pinned_at": "de9b04c97a29", "reviewed": true, "sha256": "8b7e09afb58cc04a", "target": "docs/specs/kernels/carry-readout.md#scales"}
+{"pinned_at": "14e9c57681ab", "reviewed": true, "sha256": "7177e760f713ff2b", "target": "docs/specs/kernels/carry-readout.md#scales"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/kernels/carry-supply.md"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "590c873c05a75004", "target": "tests/oracle/fixtures.py::carry_rule_cells"}
 {"pinned_at": "0a04b3e333b1", "reviewed": true, "sha256": "568ece3ba2b64a92", "target": "tests/oracle/tolerances.py::CARRY_NUM"}

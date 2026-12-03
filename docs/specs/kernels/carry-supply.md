@@ -23,8 +23,9 @@ empty slot.
 
 ITS VALUE LINES: a tile's live tokens' value lines of the CTA's slice, fetched by token index straight into a ring slot by
 asynchronous copies, a lane a 16-byte piece (8 lanes a line at a 64-channel share, 4 at 32), in list order; a line lands
-whole, a row of the slot in the order the step's swizzle reads (128-byte at 64 channels, 64-byte at 32); a piece past the
-stored width is never copied, its zeros the slot's from the CTA's start.
+whole, a row of the slot in the order the step's swizzle reads (128-byte at 64 channels, 64-byte at 32); a token's line
+is read at the caller's stride `d_v` ([true d_v](../interface/two-contracts.md#true-d-v)), and a piece past the head's
+`d_v` is never copied, its zeros the slot's from the CTA's start.
 
 THE TOKEN LIST'S STORES are the one store whose places the data picks: each lane stores a token of its mask word at the
 token's rank, a trip a token of the fullest word, so at worst 16 lanes meet on a bank. Blake accepts this conflict; its
