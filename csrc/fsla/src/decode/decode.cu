@@ -23,10 +23,10 @@ namespace fsla {
 namespace decode {
 namespace detail {
 
-//: FIXED by the stamps, no card's fact: a warp's row records a visit's 25 entries (its three parts' begins, its nine CTA barriers'
-//: waits and its two fences' spans) for `kStampVisits` visits, and `kStampItems` walk items at 6 entries each (the copy's issue,
-//: the ring wait's two edges, the item computed and a take's read); a CTA's later entries are counted past the row, not stored
-inline constexpr std::uint32_t kStampVisits = 4, kStampVisit = 25, kStampItems = 64;
+//: FIXED by the stamps, no card's fact: a warp's row records a visit's 21 entries (its three parts' begins and its nine CTA
+//: barriers' waits) for `kStampVisits` visits, and `kStampItems` walk items at 6 entries each (the copy's issue, the ring
+//: wait's two edges, the item computed and a take's read); a CTA's later entries are counted past the row, not stored
+inline constexpr std::uint32_t kStampVisits = 4, kStampVisit = 21, kStampItems = 64;
 //: and the entries a warp's row holds beyond warpline's head: the launch's two marks (two entries each), the geometry's span,
 //: the exit's fence and wait, then the visits' and the items' (docs/specs/measurement/stamps.md)
 inline constexpr std::uint32_t kStampCap = 4 + 2 + 4 + kStampVisits * kStampVisit + 6 * kStampItems;

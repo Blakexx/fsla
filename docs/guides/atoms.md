@@ -40,6 +40,11 @@ atoms, and a family's schedule is where its structure differs ([families](../spe
   on a pinned base lowers to an address-space probe and a returning atomic; the address is converted to the global window
   first. `red.global.add.v2.f32` fills a 32-byte sector from four lanes' pairs, unpredicated (a predicate on it compiles to
   a branch). No order across contributors is defined.
+- A JOIN ACROSS CTAS is one thread's acquire-release count after the CTA's barrier (`atom_global_add_acq_rel_if`), never
+  every thread's fence: the barrier orders the CTA's adds before the count's release, and the CTA's next barrier hands
+  the count's acquire on to every thread (the PTX model's causality through `bar.sync`; CUTLASS's semaphore). A count
+  every lane of a warp adds into, its result used, is aggregated by ptxas into a lane scan and a shuffle around the
+  atomic; a count one lane takes is predicated in the instruction.
 - AN ADDRESS ORDERED AFTER A HELD VALUE (`after(at, held)`, `address.cuh`) is the one ordering below the compiler
   ([ilp](ilp.md)): `at` plus `held` less itself truncated to an integer (+0 or NaN, 0 either way),
   so what is read from it issues only once `held` is. ptxas moves loads across an empty `asm volatile` and across a warp's
