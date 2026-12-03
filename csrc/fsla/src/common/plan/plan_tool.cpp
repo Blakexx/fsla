@@ -592,7 +592,8 @@ int main(int argc, char** argv) {
     else
       print_produce<ProduceBackward>(device_facts, call_facts, model);
   } else {
-    refuse("no kernel '" + kernel + "': the kernels are decode, prefill, produce and produce_backward");
+    refuse("no kernel '" + kernel
+           + "': the kernels are decode, prefill, produce and produce_backward");
   }
   return 0;
 }

@@ -46,11 +46,11 @@ __all__ = [
     "Produced",
     "ProducerWeights",
     "launch",
-    "producer_call_facts",
-    "producer_descriptor",
     "level_facts",
     "produce_decode",
     "produce_prefill",
+    "producer_call_facts",
+    "producer_descriptor",
     "projection_dtype",
     "route_logits",
 ]
@@ -166,17 +166,18 @@ def _tickets(device: torch.device) -> tuple[torch.Tensor, torch.Tensor]:
     )
 
 
-#: THE PRODUCER'S PROFILES, each a registry of ``hardware/kernels/``: the forward (no lo plane) and the backward profile (the training
-#: forward, which writes the lo plane and the gain a gradient reads)
+#: THE PRODUCER'S PROFILES, each a registry of ``hardware/kernels/``: the forward (no lo plane) and the backward profile
+#: (the training forward, which writes the lo plane and the gain a gradient reads)
 FORWARD, BACKWARD = "produce", "produce_backward"
 
 
 def producer_call_facts(widths: tuple[int, ...], group: int, write_heads: int, hidden: int, d_v: int, tokens: int,
                         batch_heads: int, write: list[int], read: list[int]) -> dict[str, int]:
-    """THE PRODUCER'S CALL FACTS (the schema of ``hardware/kernels/produce``) from the call's run-time context: the levels, each
-    level's LOGICAL width (1 to 256, any width; 0 beyond the depth), the read heads a write head, the write heads, the hidden width,
-    the value width, the tokens, the batch-heads and the solves the routing's codes use. A context no descriptor of the producer
-    allows is refused here, by name (the planner refuses the rest against the registry's contract)."""
+    """THE PRODUCER'S CALL FACTS (the schema of ``hardware/kernels/produce``) from the call's run-time context: the levels,
+    each level's LOGICAL width (1 to 256, any width; 0 beyond the depth), the read heads a write head, the write heads, the
+    hidden width, the value width, the tokens, the batch-heads and the solves the routing's codes use. A context no
+    descriptor of the producer allows is refused here, by name (the planner refuses the rest against the registry's
+    contract)."""
     levels = len(widths)
     if not 1 <= levels <= _MAX_LEVELS:
         raise ValueError(f"the producer takes 1 to {_MAX_LEVELS} levels, got {levels}")
@@ -206,11 +207,12 @@ def _produce_descriptor(profile: str, device: int, call: tuple[tuple[str, int], 
     return descriptor(kernel=profile, device=device, **dict(call))
 
 
-def producer_descriptor(x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Descriptor:
+def producer_descriptor(  #: reserved: ``lo`` is the backward profile, the oracle tier's until the backward reads it
+        x: torch.Tensor, routing: Routing, weights: ProducerWeights, *, lo: bool = False) -> Descriptor:
     """THE CALL'S DESCRIPTOR: the forward's (``produce``), or the backward profile's (``produce_backward``) with ``lo``, the
     training forward whose gradient is on, built from the call's run-time context (the logical level widths, ``G``, ``H_w``,
-    the hidden width, ``d_v``, the tokens, the batch-heads and the routing's solves) and refused, by name, when no descriptor of
-    that profile allows it. Memoized by the call and the device."""
+    the hidden width, ``d_v``, the tokens, the batch-heads and the routing's solves) and refused, by name, when no
+    descriptor of that profile allows it. Memoized by the call and the device."""
     layout = routing.layout()
     topology = layout.topology
     H_w, d_v = _geometry(x, weights)
@@ -232,6 +234,7 @@ def launch(  #: reserved: ``lo`` is the training forward's variant, the oracle t
     topology = layout.topology
     H_w, d_v = _geometry(x, weights)
     B, T, _ = x.shape
+    call = producer_descriptor(x, routing, weights, lo=lo)
     #: the data in the ALIGNED topology: the kernel solves each level at its logical width and writes the aligned one
     G, D, widths, aligned = layout.group, topology.D, tuple(topology.widths), tuple(topology.padded_widths)
     device = x.device

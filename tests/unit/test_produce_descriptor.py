@@ -1,11 +1,12 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE PRODUCER'S RUN-TIME DESCRIPTOR CHECK (fsla/ops/produce.py `producer_call_facts`, `producer_descriptor`;
-csrc/fsla/src/produce/produce.cu `produce_forward`; docs/specs/interface/descriptors.md): the producer builds its descriptor from
-its run-time context -- the forward's (`produce`), or the backward profile's (`produce_backward`) with a gradient on -- and
-refuses by name a context no descriptor allows; the kernel takes the descriptor and dispatches its matcher's arm (`lo` 0 for the
-forward, 1 for the backward profile), refusing operands of another form. No device: the Python builder's refusals, the planner
-(`plan_tool --kernel produce|produce_backward`) on a call by hand, and the kernel's refusals read off its source.
+csrc/fsla/src/produce/produce.cu `produce_forward`; docs/specs/interface/descriptors.md): the producer builds its
+descriptor from its run-time context -- the forward's (`produce`), or the backward profile's (`produce_backward`) with a
+gradient on -- and refuses by name a context no descriptor allows; the kernel takes the descriptor and dispatches its
+matcher's arm (`lo` 0 for the forward, 1 for the backward profile), refusing operands of another form. No device: the
+Python builder's refusals, the planner (`plan_tool --kernel produce|produce_backward`) on a call by hand, and the
+kernel's refusals read off its source.
 
 Symbols: ``G`` read heads a write head, ``H_w`` write heads, ``d_v`` value channels.
 """
@@ -26,6 +27,7 @@ from hardware import registry  # noqa: E402
 TOOL = ROOT / "csrc" / "fsla" / "plan_tool"
 HOPPER = registry.device_point()
 CU = (ROOT / "csrc" / "fsla" / "src" / "produce" / "produce.cu").read_text()
+ENV = (ROOT / "csrc" / "fsla" / "src" / "common" / "plan" / "environment.cu").read_text()
 
 
 def _facts(widths=(16, 64), **override) -> dict[str, int]:
@@ -94,16 +96,16 @@ def test_the_planner_refuses_a_context_outside_the_profile_naming_the_fact(profi
 
 def test_the_kernel_takes_the_descriptor_and_dispatches_its_matchers_arm():
     assert "std::string profile" in CU and "const std::vector<int64_t>& descriptor" in CU
-    assert "plan::checked_descriptor<K>(words, device)" in CU
-    assert "plan::produce_arm(d).lo" in CU
+    assert "plan::produce_profile_arm(" in CU
+    assert "checked_descriptor<K>(words, device)" in ENV and "produce_arm(d).lo" in ENV
     assert "arm_switch<ProduceArmSet>({{arm_lo}}" in CU
 
 
 @pytest.mark.parametrize("text", [
-    "the producer's descriptor is of the kernel 'produce' (the forward) or",
+    "(the forward) or '",
     "(the operands are not the descriptor's form)",
     "writes the lo plane and the gain (a gradient's)",
     "writes no lo plane",
 ])
 def test_the_kernels_refusals_are_named(text):
-    assert text in CU
+    assert text in CU + ENV

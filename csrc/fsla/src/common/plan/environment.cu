@@ -13,6 +13,7 @@
 #include "plan/levels.h"
 #include "plan/plan_api.cuh"
 #include "plan/prefill/contract.h"
+#include "plan/produce_arms.h"
 #include "plan/produce/contract.h"
 #include "plan/produce_backward/contract.h"
 #include "plan/segments.h"
@@ -137,12 +138,42 @@ template prefill::Kernel::Descriptor checked_descriptor<prefill::Kernel>(
 template produce::Kernel::Descriptor descriptor_of<produce::Kernel>(int, const Named&);
 template produce::Kernel::Descriptor checked_descriptor<produce::Kernel>(
     const std::vector<std::int64_t>&, int);
-template produce_backward::Kernel::Descriptor descriptor_of<produce_backward::Kernel>(
-    int, const Named&);
+template produce_backward::Kernel::Descriptor descriptor_of<produce_backward::Kernel>(int,
+                                                                                      const Named&);
 template produce_backward::Kernel::Descriptor checked_descriptor<produce_backward::Kernel>(
     const std::vector<std::int64_t>&, int);
 
 namespace {
+
+//: the descriptor states `fact` as a point: the call's operands are that value
+void same_fact(Interval stated, std::int64_t held, const std::string& fact) {
+  STD_TORCH_CHECK(stated.point() && stated.lo == held, "the call's ", fact, " is ", held,
+                  "; the descriptor states ", stated.lo,
+                  " (the operands are not the descriptor's form)");
+}
+
+//: THE DESCRIPTOR OF PROFILE `K`, checked against the device and the call's operands; its matcher's arm's `lo`
+template <typename K>
+int profile_arm(const std::vector<std::int64_t>& words, int device, const ProduceCall& call) {
+  using R = typename K::Reader;
+  const auto d = checked_descriptor<K>(words, device);
+  same_fact(R::levels(d), static_cast<std::int64_t>(call.widths.size()), "levels");
+  const Interval stated[4] = {R::width_1(d), R::width_2(d), R::width_3(d), R::width_4(d)};
+  for (std::size_t l = 0; l < 4; ++l)
+    same_fact(stated[l], l < call.widths.size() ? call.widths[l] : 0,
+              "level " + std::to_string(l + 1) + "'s width");
+  same_fact(R::group(d), call.group, "group");
+  same_fact(R::write_heads(d), call.write_heads, "write heads");
+  same_fact(R::hidden(d), call.hidden, "hidden width");
+  same_fact(R::d_v(d), call.d_v, "d_v");
+  same_fact(R::tokens(d), call.tokens, "tokens");
+  same_fact(R::batch_heads(d), call.batch_heads, "batch heads");
+  same_fact(R::solve_softmax(d), call.solves[0], "softmax solve");
+  same_fact(R::solve_entmax_15(d), call.solves[1], "entmax 1.5 solve");
+  same_fact(R::solve_entmax_2(d), call.solves[2], "entmax 2 solve");
+  same_fact(R::copy_tied(d), call.tied, "tied copy");
+  return produce_arm(d).lo;
+}
 
 //: the window of the card `device`, in tokens; a card with none is refused
 int window_of_device(int64_t device) {
@@ -243,6 +274,17 @@ std::string fsla_owed_kernels(std::string kernel, int64_t device, std::vector<in
     for (const std::string& owed : planned.owed) out += (out.empty() ? "" : ",") + owed;
     return out;
   });
+}
+
+int produce_profile_arm(const std::string& profile, const std::vector<std::int64_t>& words,
+                        int device, const ProduceCall& call) {
+  STD_TORCH_CHECK(profile == produce::Kernel::name || profile == produce_backward::Kernel::name,
+                  "the producer's descriptor is of the kernel '", produce::Kernel::name,
+                  "' (the forward) or '", produce_backward::Kernel::name,
+                  "' (the training forward, with the lo plane), got '", profile, "'");
+  return profile == produce::Kernel::name
+             ? profile_arm<produce::Kernel>(words, device, call)
+             : profile_arm<produce_backward::Kernel>(words, device, call);
 }
 
 }  // namespace fsla::plan
