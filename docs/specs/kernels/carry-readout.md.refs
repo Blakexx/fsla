@@ -1,4 +1,5 @@
 {"python": "3.11"}
 {"pinned_at": "b48adb4ad108", "reviewed": true, "sha256": "6d60233c2cb88025", "target": "docs/specs/interface/operands.md#reader-factor"}
+{"pinned_at": "ffbb341db6cb", "reviewed": true, "sha256": "69ed5d2b864150f0", "target": "docs/specs/interface/two-contracts.md#true-d-v"}
 {"pinned_at": "97284622213c", "reviewed": true, "sha256": "10f57091c3c1f1c5", "target": "docs/specs/kernels/carry-carve.md#channel-share"}
 {"pinned_at": "80d47d431a70", "reviewed": true, "sha256": "8e85c9a4774ae220", "target": "docs/specs/kernels/carry.md#expansion-form"}

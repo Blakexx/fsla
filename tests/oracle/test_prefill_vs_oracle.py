@@ -12,10 +12,11 @@ THE RULES are the composed prefill's derived classes, ruled (`tests/oracle/toler
 PREFILL_STATE), each slot's allowance a share of its operand magnitude (`tests.oracle.fixtures.prefill_readout_cell`,
 `prefill_state_cell`).
 
-THE PREFILL IS BUILT at every value width up to 128: the call pads a value width to its stored width (`d_v` rounded up
-to 32 channels, docs/specs/interface/two-contracts.md), which the launch function maps to the carry's share of 32 or 64, a
-wider head in slices of 64 (docs/specs/kernels/carry-carve.md#channel-share), and slices the readout back; every fresh
-oracle cell runs (hardware/kernels/prefill/descriptors holds each value width, none owed). The rule's own teeth and the
+THE PREFILL IS BUILT at every value width of whole 8-channel pieces up to 128, never padded between ops: the kernels read
+the values and write the readout at the caller's `d_v` (docs/specs/interface/two-contracts.md#true-d-v), the carry's tile
+`d_v`'s 32-channel group inside the CTA, a share of 32 or 64, a wider head in slices of 64
+(docs/specs/kernels/carry-carve.md#channel-share); every fresh oracle cell runs (hardware/kernels/prefill/descriptors
+holds each value width, none owed). The rule's own teeth and the
 decomposition's non-vacuity run no kernel.
 
 Symbols: ``W`` the window, ``L`` tokens, ``y`` the op's output ``[B, T, H, d_v]``.

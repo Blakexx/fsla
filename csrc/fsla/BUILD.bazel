@@ -3,7 +3,7 @@
 
 load("//bazel:flags.bzl", "BUILT_ARCHS", "HOST_CXX_FLAGS", "NVCC_FLAGS")
 load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library")
-load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "arm_family")
+load("//bazel:arms.bzl", "ARM_FAMILIES", "CONTRACT_FAMILIES", "CONTRACT_KERNELS", "arm_family")
 load("//bazel:cuda.bzl", "declaration")
 load("//bazel:defs.bzl", "census_test", "committed_file", "include_root", "fsla_headers", "tool_test", "tree_part", "tree_test", "unit_lint_test", "unit_sass", "with_contract")
 load("//csrc/fsla/src/carry:arms.bzl", "CARRY_ARMS", "CARRY_DECLARATIONS", "CARRY_DOMAINS", "CARRY_KERNEL", "CARRY_KEY", "CARRY_STAMPED_DECLARATIONS")
@@ -19,7 +19,7 @@ package(default_visibility = ["//visibility:public"])
 
 #: THE CONTRACT FAMILIES WITH PER-ARM UNITS (`bazel/arms.bzl`'s CONTRACT_FAMILIES, each `arm_family`'d below with `unit`): their arms.bzl commits the rows
 #: their plan derives
-UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "readout"]
+UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "intra", "readout", "produce"]
 
 #: every source the kernel list reads: each directory of `src/` has its own (`src/<directory>/BUILD.bazel`, csrc/fsla/src.bzl)
 filegroup(
@@ -134,7 +134,7 @@ cc_library(
         "//hardware:card",
     ] + [
         "//hardware:%s_%s" % (kernel, part)
-        for kernel in sorted({kernel: True for kernel in CONTRACT_FAMILIES.values()})
+        for kernel in CONTRACT_KERNELS
         for part in ("contract", "facts")
     ],
 )
@@ -156,17 +156,21 @@ cc_binary(
     deps = [":plan_headers"],
 )
 
-#: EACH FAMILY'S PLAN: the contexts of the kernel whose descriptors its matcher reads, evaluated by the generator into the family's rows file and selection record
+#: EACH FAMILY'S PLAN: the contexts of the kernels whose descriptors its matcher reads, evaluated by the generator into the family's rows file and selection record
 [genrule(
     name = "%s_plan" % family,
-    srcs = ["//hardware:%s_contexts" % kernel],
+    srcs = ["//hardware:%s_contexts" % kernel for kernel in kernels],
     outs = [
         "%s_plan/%s_arm_rows.json" % (family, family),
         "%s_plan/%s_selection_record.txt" % (family, family),
     ],
-    cmd = "$(execpath :arms_gen) --family %s --contexts $(execpath //hardware:%s_contexts) --out-dir $(RULEDIR)/%s_plan" % (family, kernel, family),
+    cmd = "$(execpath :arms_gen) --family %s %s --out-dir $(RULEDIR)/%s_plan" % (
+        family,
+        " ".join(["--contexts $(execpath //hardware:%s_contexts)" % kernel for kernel in kernels]),
+        family,
+    ),
     tools = [":arms_gen"],
-) for family, kernel in CONTRACT_FAMILIES.items()]
+) for family, kernels in CONTRACT_FAMILIES.items()]
 
 #: A FAMILY'S COMMITTED ARMS: the family's `arms.bzl` with its generated block written from its plan's rows (`bazel/arm_rows.py`), for each family of
 #: `CONTRACT_FAMILIES` with per-arm units, whose rows the graph needs at load time; `:<family>_arms` fails when the committed file differs (a row

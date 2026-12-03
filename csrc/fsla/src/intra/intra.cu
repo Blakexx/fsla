@@ -14,7 +14,10 @@
 #include "intra/intra.cuh"
 #include "intra/intra_launch.cuh"
 #include "intra_selection.inc"
+#include "plan/environment.h"
 #include "plan/levels.h"
+#include "plan/prefill/contract.h"
+#include "plan/prefill_arms.h"
 
 namespace fsla {
 namespace intra {
@@ -40,14 +43,16 @@ void check(const Tensor& t, Dtype dtype, int device, std::initializer_list<int64
   }
 }
 
-//: FIXED by the kernel's contract (docs/specs/kernels/intra.md#contract): a level's widths, the value width's granule and its most
+//: FIXED by the kernel's contract (docs/specs/kernels/intra.md#contract): a level's widths, the value width's granule (a brick's 8
+//: channels, the edges' 16-byte lines at stride `d_v`) and its most
 constexpr int64_t kLeastWidth = 16, kMostWidth = 256, kChannelGranule = 8, kMostChannels = 128;
 
 }  // namespace host
 
 void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& write_rows,
            const std::vector<Tensor>& write_scales, const std::vector<int64_t>& widths,
-           const Tensor& values, Tensor& num, Tensor& den, bool dependent) {
+           const Tensor& values, Tensor& num, Tensor& den, bool dependent,
+           const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace host;
   STD_TORCH_CHECK(values.is_cuda() && values.dim() == 4,
@@ -63,7 +68,7 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
   STD_TORCH_CHECK(
       d_v % kChannelGranule == 0 && d_v >= kChannelGranule && d_v <= kMostChannels, "the intra of ",
       d_v,
-      " value channels is not built: it takes a multiple of 8 up to 128 (the seam pads the rest)");
+      " value channels is not built: it reads and adds at stride d_v in 8-channel bricks, a multiple of 8 up to 128");
   STD_TORCH_CHECK(
       T >= 1 && T < (int64_t{1} << 31) && B >= 1 && B <= 65535 && H_w >= 1 && H_w <= 65535,
       "the intra takes 1 to 2^31 - 1 tokens, 1 to 65535 sequences and write heads, got ",
@@ -128,8 +133,16 @@ void intra(const std::vector<Tensor>& read_rows, const std::vector<Tensor>& writ
 
   const dim3 grid(static_cast<unsigned>(windows * pairs), static_cast<unsigned>(H_w),
                   static_cast<unsigned>(B));
+  //: THE DESCRIPTOR'S ARM, the matcher's (`intra_arm`), refused by name where the build carries none
+  const plan::IntraArm arm =
+      plan::intra_arm(plan::checked_descriptor<plan::prefill::Kernel>(descriptor, device));
+  STD_TORCH_CHECK(arm.channels == plan::prefill_stored_width(d_v), "the values are ", d_v,
+                  " channels, a tile of ", plan::prefill_stored_width(d_v),
+                  "; the descriptor's arm runs a tile of ", arm.channels);
+  STD_TORCH_CHECK(arm.window == window, "the card's window is ", window,
+                  " tokens; the descriptor's arm runs ", arm.window);
   const DeviceGuard guard(device);
-  arm_switch<IntraArmSet>({{static_cast<int>(d_v), window}}, [&](auto built) {
+  arm_switch<IntraArmSet>({{arm.channels, arm.window}}, [&](auto built) {
     constexpr int kChannels = decltype(built)::values[0], kWindow = decltype(built)::values[1];
     const cudaError_t launched =
         host::launch_arm<kChannels, kWindow>(card, a, grid, current_stream(), dependent);

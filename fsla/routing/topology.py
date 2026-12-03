@@ -4,13 +4,13 @@
 MAX_ROUTING_DEPTH = 4
 MAX_BRANCH_WIDTH = 256
 
-#: THE KERNEL-FACING FLOOR (padding happens at the producer; the floor is B_l >= 16):
-#: every level the state descriptor addresses is a power of two at or above this --
+#: THE ALIGNED WIDTH'S FLOOR (Blake 2026-12-03, docs/specs/state/format.md#two-topologies): a
+#: level's logical width is any of 1 to 256; the width the kernels own and the state stores
+#: is its ALIGNED width, the next power of two at or above this --
 #: ``fsla._state.MIN_LEVEL_WIDTH`` is the same number, asserted equal in
 #: ``tests/unit/test_topology_padding.py`` so the two never drift apart. It lives here,
 #: not imported from ``fsla._state``, because this module has no reason to import the
-#: state-format stack for one integer, and ``fsla._state`` already predates this file's
-#: padding concern: ``B`` already carries only the lawful, padded width.
+#: state-format stack for one integer (``fsla._state`` imports this one).
 PADDED_LEVEL_FLOOR = 16
 
 

@@ -110,7 +110,7 @@ def _masked_read(level: torch.Tensor, masks: Masks, index: int, T: int, H_w: int
     B, _, H, W = level.shape
     heads = level.reshape(B, T, H_w, H // H_w, W)
     bits = [heads[:, :, :, g] if masks.entry(g, index) is None
-            else heads[:, :, :, g] * masks.bits(g, index, T).to(torch.float64) for g in range(H // H_w)]
+            else heads[:, :, :, g] * masks.bits(g, index, T)[..., :W].to(torch.float64) for g in range(H // H_w)]
     return torch.stack(bits, dim=3).reshape(B, T, H, W)
 
 
@@ -190,7 +190,7 @@ def naive_fsla(
     if masks is not None:
         read64 = tuple(_masked_read(level, masks, index, T, H_w) for index, level in enumerate(read64))
         write64 = tuple(level if masks.entry(masks.G, index) is None else
-                        level * masks.bits(masks.G, index, T).to(torch.float64)
+                        level * masks.bits(masks.G, index, T)[..., :level.shape[-1]].to(torch.float64)
                         for index, level in enumerate(write64))
     validate_levels("read_levels", read64)
     validate_levels("write_levels", write64)

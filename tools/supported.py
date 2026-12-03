@@ -131,10 +131,14 @@ def _cuda(ptxas: str) -> str:
 
 
 def _widths(admitted: dict[str, set]) -> str:
-    """A level's widths: the `width` fact as it is, or the `width_bits_<l>` facts as powers of two (0, no such level, left
-    out)."""
+    """A level's widths: the `width` fact as it is, the `width_<l>` facts (a level's logical width) as they are, or the
+    `width_bits_<l>` facts as powers of two (0, no such level, left out)."""
     if "width" in admitted:
         return _span(admitted["width"])
+    logical = [(max(v[0], 1), v[1]) for name, values in admitted.items() if name.startswith("width_")
+               and name.removeprefix("width_").isdigit() for v in values if v[1] > 0]
+    if logical:
+        return _span(set(logical))
     bits = [v for name, values in admitted.items() if name.startswith("width_bits_") for v in values]
     lo = min(max(v[0], 1) for v in bits if v[1] > 0)
     hi = max(v[1] for v in bits)
@@ -153,7 +157,14 @@ def _depth(kernel: str, admitted: dict[str, set]) -> str:
                      "DEPTH_UNITS or LAUNCH_UNITS")
 
 
+#: THE SOLVES a producer's `solve_<name>` facts state, as a reader names them
+SOLVES = {"solve_softmax": "softmax", "solve_entmax_15": "entmax 1.5", "solve_entmax_2": "entmax 2"}
+
+
 def _activations(admitted: dict[str, set]) -> str:
+    solved = [spelled for fact, spelled in SOLVES.items() if any(v[1] >= 1 for v in admitted.get(fact, ()))]
+    if solved:
+        return ", ".join(solved)
     if "alpha_tenths" not in admitted:
         return "--"
     return ", ".join(f"entmax {v[0] / 10:g}" for v in sorted(admitted["alpha_tenths"]))

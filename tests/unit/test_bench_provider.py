@@ -106,16 +106,18 @@ def test_a_subject_applies_by_the_cells_facts_never_its_name():
     assert "layer_decode" not in subjects.applicable(dataclasses.replace(layer, decode_steps=0))
     assert subjects.applicable(by_name(DECODE_CELL)) == ["decode_step"]
     assert not subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), backing="paged"))
-    #: the intra reads one to four levels, each a power of two from 16 to 256, at a value width a multiple of 8: a cell
-    #: outside its law takes no prefill
+    #: the intra reads one to four levels, each a power of two from 16 to 256, at the caller's d_v of whole 8-channel
+    #: pieces up to 128, never padded: a cell outside its law takes no prefill
     assert "prefill" in subjects.applicable(by_name("carry-alt-k4-16x16x16-T256"))
+    assert "prefill" in subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=40))
     assert "prefill" not in subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=36))
+    assert "prefill" not in subjects.applicable(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=136))
 
 
 def test_a_cell_is_refused_by_its_facts(binary):
     import dataclasses
 
-    assert "prefill" not in provider.arms(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=36))
+    assert "prefill" not in provider.arms(dataclasses.replace(by_name("carry-alt-k4-256x256-T1024"), dv=136))
     with pytest.raises(TypeError, match="fsla's runner takes a central carry, layer or decode cell, got a qkv cell"):
         provider.arms(by_name("qkv-L1024-dv64"))
     binary.decode = []

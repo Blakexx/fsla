@@ -51,6 +51,25 @@ PREFILL_CALL = (
     "stored_level_3",
     "stored_level_4",
 )
+#: THE PRODUCER'S call facts, its forward profile's and its backward profile's alike: every fact that enters it, a level's
+#: logical width any width 1 to 256
+PRODUCE_CALL = (
+    "levels",
+    "width_1",
+    "width_2",
+    "width_3",
+    "width_4",
+    "group",
+    "write_heads",
+    "hidden",
+    "d_v",
+    "tokens",
+    "batch_heads",
+    "solve_softmax",
+    "solve_entmax_15",
+    "solve_entmax_2",
+    "copy_tied",
+)
 
 
 @pytest.fixture()
@@ -90,10 +109,26 @@ def test_every_file_of_the_registry_holds_its_schema():
 
 
 def test_the_registry_holds_a_registry_each_kernel_and_the_prefill_fact_is_nowhere():
-    assert registry.kernels() == ["decode", "prefill"]
+    assert registry.kernels() == ["decode", "prefill", "produce", "produce_backward"]
     assert tuple(registry.kernel_schema("decode")) == DECODE_CALL
     assert tuple(registry.kernel_schema("prefill")) == PREFILL_CALL
+    assert tuple(registry.kernel_schema("produce")) == tuple(registry.kernel_schema("produce_backward")) == PRODUCE_CALL
     assert "prefill" not in registry.schema() and not any("prefill" in registry.kernel_schema(k) for k in registry.kernels())
+
+
+def test_the_producer_holds_any_logical_width_in_both_profiles_and_owes_nothing():
+    """The producer's registries (`kernels/produce`, the forward; `kernels/produce_backward`, the training forward that writes
+    the lo plane) each hold its four depths, every level a logical width 1 to 256 and none beyond the depth, every solve and
+    the tied copy free: the producer pads the topology itself, so its contract is any width."""
+    for kernel in ("produce", "produce_backward"):
+        held = registry.contexts(kernel)
+        assert {c.descriptor for c in held} == {f"hopper_{kernel}_d{lv}" for lv in (1, 2, 3, 4)}
+        for c in held:
+            depth = c.facts["levels"][0]
+            assert all(c.facts[f"width_{k}"] == ((1, 256) if k <= depth else (0, 0)) for k in (1, 2, 3, 4))
+            assert c.facts["group"] == (1, 16) and c.facts["d_v"] == (2, 256)
+            assert all(c.facts[f] == (0, 1) for f in ("solve_softmax", "solve_entmax_15", "solve_entmax_2", "copy_tied"))
+        assert registry.owed(kernel) == []
 
 
 def test_the_hopper_instructions_name_only_what_a_kernel_reads():
@@ -406,13 +441,14 @@ def test_a_descriptor_composing_a_candidate_is_refused(tree):
 
 def test_the_prefill_holds_every_value_width_its_kernels_serve_and_owes_none():
     """`kernels/prefill/descriptors` holds the composed prefill's four depths at each of its value-width parts: below 64
-    (`call_narrow`, 2 to 63), 64 (`call`) and above it (`call_wide`, 65 to 128). The call pads a value width to its stored
-    width and the launch function maps that to the carry's share of 32 or 64, a wider head in slices of 64
-    (docs/specs/kernels/carry-carve.md#channel-share): every one is held, none owed."""
+    (`call_narrow`, 8 to 56), 64 (`call`) and above it (`call_wide`, 72 to 128), each range ending on the op's 8-channel
+    steps (docs/specs/interface/two-contracts.md#unaligned-edge); the launch function maps a d_v's 32-channel group to the
+    carry's share of 32 or 64, a wider head in slices of 64 (docs/specs/kernels/carry-carve.md#channel-share): every one is
+    held, none owed."""
     held = registry.contexts("prefill")
     assert {c.descriptor for c in held} == {f"hopper_prefill_{side}d{lv}" for side in ("", "narrow_", "wide_")
                                             for lv in (1, 2, 3, 4)}
-    assert {c.facts["d_v"] for c in held} == {(2, 63), (64, 64), (65, 128)}
+    assert {c.facts["d_v"] for c in held} == {(8, 56), (64, 64), (72, 128)}
     assert all(c.facts["decay"] == (0, 0) and c.facts["stateful"] == (0, 1) and c.facts["tokens"][0] == 1 for c in held)
     assert not any(
         name.startswith(("read_listed_", "write_listed_", "read_density_", "write_density_"))

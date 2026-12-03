@@ -88,8 +88,10 @@ def test_the_routing_refuses_its_malformed_declarations_by_name():
         Routing(topology=[4], write=(softmax(),), read=((softmax(),),))
     with pytest.raises(TypeError, match="TUPLES"):
         Routing(topology=(4,), write=(softmax(),), read=(softmax(),))
-    with pytest.raises(ValueError, match="at least 2"):
-        Routing(topology=(1,), write=(softmax(),), read=((softmax(),),))
+    with pytest.raises(ValueError, match=">= 1"):
+        Routing(topology=(0,), write=(softmax(),), read=((softmax(),),))
+    #: any logical width from 1 to 256 (docs/specs/state/format.md#two-topologies): a level of one digit is declared
+    assert Routing(topology=(1,), write=(softmax(),), read=((softmax(),),)).topology.widths == (1,)
     with pytest.raises(TypeError, match="registry"):
         Routing(topology=(4,), write=(tied(),), read=((softmax(),),))
     with pytest.raises(TypeError, match="solves"):

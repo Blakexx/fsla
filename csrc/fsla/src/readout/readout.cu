@@ -56,27 +56,27 @@ void readout(const Tensor& num, const Tensor& den, const std::vector<Tensor>& re
              double eps, Tensor& y, const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace host;
-  STD_TORCH_CHECK(num.is_cuda() && num.dim() == 4, "num is a CUDA [B, T, H, DV] tensor, got ",
+  STD_TORCH_CHECK(num.is_cuda() && num.dim() == 4, "num is a CUDA [B, T, H, d_v] tensor, got ",
                   shape(num.sizes()));
   const int device = num.get_device_index();
-  const int64_t B = num.size(0), T = num.size(1), H = num.size(2), DV = num.size(3);
+  const int64_t B = num.size(0), T = num.size(1), H = num.size(2), d_v = num.size(3);
   const int levels = static_cast<int>(read_scales.size());
   STD_TORCH_CHECK(levels >= 1 && levels <= detail::kMaxLevels, "the readout of ", levels,
                   " levels is not built: it takes 1 to 4");
-  STD_TORCH_CHECK(DV >= detail::kStepChannels && DV % detail::kStepChannels == 0, "the readout of ",
-                  DV,
-                  " value channels is not built: it takes a multiple of 8 (the stored width is)");
+  STD_TORCH_CHECK(
+      d_v >= detail::kStepChannels && d_v % detail::kStepChannels == 0, "the readout of ", d_v,
+      " value channels is not built: it reads `num` and writes `y` at stride d_v in 8-channel steps, a multiple of 8");
   //: a tile's offsets into the planes are 32-bit, its CTAs a sequence's fewer than 2^31
   const int64_t tiles = (T + detail::kTileTokens - 1) / detail::kTileTokens;
   STD_TORCH_CHECK(
       T >= 1 && B >= 1 && B <= kMostSequences && H >= 1
-          && detail::kTileTokens * H * DV < (int64_t{1} << 31) && tiles * H < (int64_t{1} << 31),
+          && detail::kTileTokens * H * d_v < (int64_t{1} << 31) && tiles * H < (int64_t{1} << 31),
       "the readout takes 1 to 65535 sequences, a token or more and a tile of 64 tokens' "
       "planes under 2^31 values, got ",
       shape(num.sizes()));
-  check(num, Dtype::Float, device, {B, T, H, DV}, "num");
+  check(num, Dtype::Float, device, {B, T, H, d_v}, "num");
   check(den, Dtype::Float, device, {B, T, H}, "den");
-  check(y, Dtype::BFloat16, device, {B, T, H, DV}, "y");
+  check(y, Dtype::BFloat16, device, {B, T, H, d_v}, "y");
   check_aligned(num, "num");
   check_aligned(y, "y");
 
@@ -91,8 +91,8 @@ void readout(const Tensor& num, const Tensor& den, const std::vector<Tensor>& re
   }
   a.tokens = static_cast<int>(T);
   a.heads = static_cast<int>(H);
-  a.channels = static_cast<int>(DV);
-  a.steps = static_cast<int>(DV / detail::kStepChannels);
+  a.channels = static_cast<int>(d_v);
+  a.steps = static_cast<int>(d_v / detail::kStepChannels);
   a.advance_tokens = detail::kThreads / a.steps;
   a.advance_steps = detail::kThreads % a.steps;
   a.eps = static_cast<float>(eps);

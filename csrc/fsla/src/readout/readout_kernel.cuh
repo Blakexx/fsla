@@ -25,8 +25,8 @@ constexpr int kTileTokens = 64;
 //: FIXED by the contract: a call's levels, one to four
 constexpr int kMaxLevels = 4;
 
-//: the planes `num` [B, T, H, DV] and `den` [B, T, H] fp32, a read level's scales [B, H, T], `y` [B, T, H, DV] bf16; a token-head's steps
-//: (DV / 8) and the tokens and steps `kThreads` steps advance a thread; the readout's eps, the caller's
+//: the planes `num` [B, T, H, d_v] and `den` [B, T, H] fp32, a read level's scales [B, H, T], `y` [B, T, H, d_v] bf16; a token-head's steps
+//: (d_v / 8) and the tokens and steps `kThreads` steps advance a thread; the readout's eps, the caller's
 struct Args {
   const float* num;
   const float* den;

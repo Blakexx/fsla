@@ -26,7 +26,7 @@ def block(family: str, key: list[str], arms: list[list[int]], update: str) -> st
     up = family.upper()
     lines = [
         BEGIN,
-        f"#: THE ARMS, GENERATED: what `arms_gen` evaluates the {family} matcher into over its kernel's descriptors "
+        f"#: THE ARMS, GENERATED: what `arms_gen` evaluates the {family} matcher into over its kernels' descriptors "
         "(hardware/kernels/),",
         "#: a row a line in canonical order, its index the row's. Never edited by hand: "
         f"`{update.removesuffix('_update')}` fails when they differ,",

@@ -4,21 +4,20 @@
 fell in a strictly earlier window than its read, from the state the call enters with -- the inter term of the prefill's
 composition (:mod:`fsla.ops.prefill`).
 
-:func:`carry` is the kernel's seam (docs/specs/interface/two-contracts.md): it pads the values with zero channels to the
-stored width ``DV`` (``d_v`` to its 32-channel group, the state's, :func:`fsla._state.stored_width`) and hands back
-``num``'s first ``d_v`` channels, so the kernel sees only its exact shape. It makes its outputs and the planning launch's
-workspace, zeroed, before any launch, so nothing sits between the planning launch and the carry that launches dependent
-on it (in the stamped variant, the two launches' stamp rows bound before the first: :func:`fsla.ops._ext.call_passes`);
-then one extension call checks every operand, refuses by name each form the kernel does not build (a value width off the
-32-channel group, rows past 32 bits), runs the planning launch (:mod:`fsla.ops.carry_plan`) and launches the arm the
-carry's matcher picks from the call's descriptor (its depth, 1 to 4, its channel share -- ``DV`` matched 1:1 up to 64, a
-wider head in slices of 64 --, the card's window and its state's form), refusing operands of another form. The output
-line is fp32 (ruled 2026-11-30). A state handed in (``state_in``) is the box each CTA loads at entry, one handed out
-(``state_out``, the same plane for an update in place) the box each stores at exit: planes of the dense state's page
-format in its leaf order (:mod:`fsla._state`); a call with neither runs from a zero state and stores none.
+:func:`carry` hands the kernel the caller's values at their own width ``d_v`` (docs/specs/interface/two-contracts.md): the
+kernel reads them and adds into ``num`` at stride ``d_v``, its tile's pad to its channel share inside the CTA. It makes its
+outputs and the planning launch's workspace, zeroed, before any launch, so nothing sits between the planning launch and
+the carry that launches dependent on it (in the stamped variant, the two launches' stamp rows bound before the first:
+:func:`fsla.ops._ext.call_passes`); then one extension call checks every operand, refuses by name each form the kernel
+does not build (a value width off its 8-channel pieces, rows past 32 bits), runs the planning launch
+(:mod:`fsla.ops.carry_plan`) and launches the arm the carry's matcher picks from the call's descriptor (its depth, 1 to
+4, its channel share -- ``d_v`` to its 32-channel group matched 1:1 up to 64, a wider head in slices of 64 --, the card's
+window and its state's form), refusing operands of another form. The output line is fp32
+(ruled 2026-11-30). A state handed in (``state_in``) is the box each CTA loads at entry, one handed out (``state_out``,
+the same plane for an update in place) the box each stores at exit: planes of the dense state's page format in its leaf
+order (:mod:`fsla._state`); a call with neither runs from a zero state and stores none.
 
-Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels,
-``DV`` the stored width.
+Symbols, each at first use: ``B`` batch, ``T`` tokens, ``H`` query heads, ``H_w`` write heads, ``d_v`` value channels.
 """
 from __future__ import annotations
 
@@ -26,7 +25,6 @@ import torch
 
 from fsla.ops._ext import call_passes, extension
 from fsla.ops.carry_plan import plan_workspace, present_masks
-from fsla.ops.padding import pad_v, slice_y
 
 __all__ = ["carry", "sm_clock_ghz"]
 
@@ -41,14 +39,12 @@ def carry(routes, values, masks, density, descriptor, state_in=None, state_out=N
     page bytes]`` uint8 or None: the stateful prefill's plane (`fsla.engine.prefill_call`), or the oracle's carried
     cells'. ``workspace`` is the planning launch's, zeroed (:func:`fsla.ops.carry_plan.plan_workspace`, the prefill's
     call builds it); None makes one. ``descriptor`` is the call's (:class:`fsla.ops.descriptor.Descriptor`, the prefill's:
-    `fsla.engine.prefill_call.descriptor_of`), whose arm the planning launch's and the carry's matchers pick. ``num`` is a
-    view of the first ``d_v`` channels of the ``DV``-wide sums."""
-    from fsla._state import level_order, stored_width
+    `fsla.engine.prefill_call.descriptor_of`), whose arm the planning launch's and the carry's matchers pick."""
+    from fsla._state import level_order
 
     B, T, H, H_w = routes.batch, routes.tokens, routes.heads, routes.write_heads
-    widths = [int(w) for w in routes.topology.widths]
-    d_v = int(values.shape[-1])
-    values = pad_v(values, stored_width(d_v)).contiguous()
+    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
+    values = values.contiguous()
     num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
     den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)
     tensors, slots, masked = present_masks(masks)
@@ -59,9 +55,7 @@ def carry(routes, values, masks, density, descriptor, state_in=None, state_out=N
                           [block.scale for block in routes.write], widths, values, density,
                           level_order(routes.topology)[-1], list(level_order(routes.topology)), state_in, state_out,
                           workspace, num, den, list(descriptor.words))
-    #: a padded head's view only: no stream operation follows the launch where the head is its stored width (the prefill's next
-    #: launch is the intra's, dependent on it)
-    return (num if d_v == num.shape[-1] else slice_y(num, d_v)), den
+    return num, den
 
 
 def sm_clock_ghz() -> float | None:
