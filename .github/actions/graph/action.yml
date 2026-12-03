@@ -47,7 +47,7 @@ runs:
       run: |
         python3 bazel/bazel --bootstrap
         python3 bazel/bazel --bootstrap --bin-dir >> "$GITHUB_PATH"
-    # THE ROUTER, the one build path (fsla-devtools' README, "The router"): the dev config's `host` section, which the front
+    # THE ROUTER, the one build path (fsla-devtools' README, "The router"): the dev config's `router` file, which the front
     # door reads. With the repository secrets, BuildBuddy is the router's executor and its last cache tier, the key a
     # mode-0600 file the credential helper hands Bazel and NativeLink reads through a pipe, so no key is in an rc, a command
     # line or a log, and no file names the service; the executor's image is the action environment this tree pins
@@ -82,7 +82,9 @@ runs:
                       "executors": []}
         host = {"router": router,
                 "remote_exec_properties": {"OSFamily": "Linux", "container-image": f"docker://{pull[2]}@{pull[1]}"}}
-        (Path.home() / ".config/fsla/host.json").write_text(json.dumps(host))
+        readers = Path.home() / ".config/fsla/readers"
+        readers.mkdir(parents=True, exist_ok=True)
+        (readers / "router.json").write_text(json.dumps(host))
         PY
     - name: wait for the room, before the build
       shell: bash

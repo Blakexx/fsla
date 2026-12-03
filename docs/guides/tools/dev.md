@@ -33,9 +33,9 @@ version, is installed by fsla-devtools (`fsla_devtools.pinned`, its README's "Th
 init, `pins/bazelisk_pin.json` by the bootstrap): downloaded from the pin's release URL or its `mirror_urls`, asked
 again after a server error or a dropped connection (github.com's release downloads returned gateway timeouts from its
 own edge for hours on 2026-11-08 while the API served the same assets), its release sha256 verified, which fixes every
-byte the release unpacks, and the whole release landed under `host.tools_dir` in its pin's folder, because the layout
+byte the release unpacks, and the whole release landed under `machine.tools_dir` in its pin's folder, because the layout
 is part of the tool. A pinned tool is found by its pin (`pinned.installed`), never recorded in the machine's files --
-every checkout loads them, and an older loader refuses a key it does not declare. The bootstrap links `host.bazel`
+every checkout loads them, and an older loader refuses a key it does not declare. The bootstrap links `front_door.bazel`
 (`~/.local/bin/bazel`) to the pinned bazelisk -- a link it made to another pinned release is replaced, anything else at
 the path refused. `init` wires this checkout's commit hooks (the git-config keys `core.hooksPath` per worktree, whose pre-commit hook runs the content checks -- the gate is `bazel test --config=gate //...` -- and fsla.venv naming the checkout's own `bazel run //:dev_env` venv, which the graph's dev runs read; a checkout with no venv of its own is named and left as it is) in every worktree of the repository that carries the tracked hook, turns the repository's shared hook into a refusal (a checkout reaches it only unwired), and runs `check`. The
 clock is not set by `init`, because locking it asks for administrator consent once.
@@ -48,9 +48,9 @@ clock is not set by `init`, because locking it asks for administrator consent on
 - The action-hook dispatcher is installed and current, wired into the user's settings and a listed root holds this checkout (green where there is no `~/.claude`).
 - The scratch directory is writable.
 - The host agent answers (started where none does), with what it offers and whether its installed root copy is current (fsla-devtools' `agent` rows): every lock is its.
-- This checkout's own scratch directory (`host.scratch`, one folder a checkout) is printed, green by itself.
+- This checkout's own scratch directory (`machine.scratch`, one folder a checkout) is printed, green by itself.
 - The build's limit holds (fsla-devtools' `build_limit` rows).
-- `host.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../setup.md#the-devices)); red prints the line to set.
+- `machine.devices` names exactly the devices nvidia-smi names (fsla-devtools' `devices` row, [`setup.md`](../setup.md#the-devices)); red prints the line to set.
 - The clock is set, or the host is marked unlocked.
 - The worktrees folder exists; `fsla_devtools` imports in the checkout's own venv from the devtools its front door runs (`devtools`: its pin's
   checkout under the build cache, or the dev config's `workspace.devtools` override).
@@ -72,15 +72,15 @@ does it write `clock.json`.
 interpreter. Its site holds five `.pth` files, read in name order: the checkout's root (`aa_fsla_<name>.pth`), the
 graph's output (`ab_fsla_<name>_built.pth`), the fsla-devtools checkout its front door runs (`fsla_devtools.pth`, `devtools`: the pin's), the environment's site-packages
 (`zz_fsla_env.pth`, the venv's marker) and the bytecode prefix (`zz_fsla_pycache.pth`: `sys.pycache_prefix` under
-`host.build_cache`, so no `__pycache__` lands in the checkout). An activated venv is a developer's shell, so its bin
+`machine.build_cache`, so no `__pycache__` lands in the checkout). An activated venv is a developer's shell, so its bin
 carries every command a developer uses: the environment's (ruff, pytest, ast-grep, clangd, py-spy, ...), run by the
 venv's interpreter so they import what its site names, and the developer's pinned tools (ncu, nsys),
-linked from their folders under `host.tools_dir`, one install a machine whichever checkout links it. It refuses
+linked from their folders under `machine.tools_dir`, one install a machine whichever checkout links it. It refuses
 until init has installed them. It replaces only a venv it wrote, wires the checkout's commit hooks and names the venv for the graph's dev runs, and refuses unless `fsla`, `fsla_devtools` and `torch` each import from
 where those files say.
 
 **`worktree <name> <sha>`** creates the worktree in `workspace.worktrees` through fsla-devtools' worktree tool
-(`fsla_devtools.disk.worktrees`), which refuses past the machine's cap on live worktrees (`host.worktree_cap`, 16,
+(`fsla_devtools.disk.worktrees`), which refuses past the machine's cap on live worktrees (`front_door.worktree_cap`, 16,
 across every FSLA repository), naming the clean, merged ones to remove; then it runs `bazel run //:dev_env` and
 `bazel run //:library` in it: its venv and commit hooks, then its extension, which the graph serves from its shared
 cache when any checkout built that commit's library. It imports `fsla` and the extension from inside the worktree.
@@ -107,9 +107,9 @@ Every command runs from whichever python starts it (`dev-env`'s is the environme
 **`get`** prints one value, for a person or a shell.
 
 **Running a CPU-heavy command as an action runs** is `python -m fsla_devtools.locks.host [--exclusive] -- <cmd>`:
-under the quiet lock shared (never beside a quiet measurement), niced per `host.nice`, inside the build's slice under
-`host.build_limit` "machine", as every action's worker holds the quiet lock.
+under the quiet lock shared (never beside a quiet measurement), niced per `agent.nice`, inside the build's slice under
+`machine.build_limit` "machine", as every action's worker holds the quiet lock.
 
-**`dev_slice`** (`bazel run //:dev_slice`, fsla-devtools' `build_limit`): under `host.build_limit` "machine", the build's
+**`dev_slice`** (`bazel run //:dev_slice`, fsla-devtools' `build_limit`): under `machine.build_limit` "machine", the build's
 slice `fsla-build.slice` written from the machine's budget, the user's systemd manager reloaded and the slice started;
 `check` holds it ([`setup.md`](../setup.md#the-build-limit)).
