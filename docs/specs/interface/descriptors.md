@@ -14,6 +14,10 @@ call fact (the bundles' extents and declaration, whether a decay and a state are
 against the contract before any launch, reusable and hashable. It is built by each call from what it is handed, through
 the producer's memoized builders (`fsla.ops.produce`).
 
+<a id="widths"></a>A kernel's level width fact (`width_bits_k`) is the log2 of an ALIGNED width, a power of two from 16 to 256: the
+kernel ops' descriptors take no other. Any logical width from 1 to 256 is the producer's, which writes the aligned
+topology ([two topologies](../state/format.md#two-topologies)).
+
 MATCHERS distil the descriptor to an ARM, one compiled instance of a kernel; the set of arms is generated from the
 families' declarations, never kept as a list, and adding an arm is adding descriptors. A user never registers an arm at
 run time ([shipping](../build/shipping.md)).

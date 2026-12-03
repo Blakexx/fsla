@@ -11,7 +11,7 @@ applies-to:
 
 | | accepts | with the rest |
 |---|---|---|
-| the API (`prefill`, `decode_step`, `FSLA`, `fsla.dense_state`) | any level width from 2, any `d_v`, any length | pads the level logits to the next power of two at or above 16 with `-inf`; `v` and `y` stay `d_v` wide |
+| the API (`prefill`, `decode_step`, `FSLA`, `fsla.dense_state`) | any logical level width from 1 to 256, any `d_v`, any length | the producer writes each level in the aligned topology, the next power of two at or above 16 (the `-inf` logit's solve: a zero digit past the logical width), the bundle and the state carrying both ([two topologies](../state/format.md#two-topologies)); `v` and `y` stay `d_v` wide |
 | a kernel | the descriptor's shape: `B_l` a power of two at or above 16, the caller's `d_v`, `N` a multiple of 16, the internal format's rows and values | refuses by name; never pads an operand in memory |
 
 The seam is the only translator of level widths. A padded digit gets amplitude exactly zero (`-inf` before the solve), so it

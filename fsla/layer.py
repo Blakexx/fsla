@@ -391,7 +391,8 @@ class FSLA(nn.Module):
         topology = self.routing.topology
         masked = tuple(sum(1 << level for level in range(topology.D) if topology.can_zero(side, level))
                        for side in ("read", "write"))
-        return SegmentContext(widths=tuple(self.routing.topology.widths), masked=masked, batch=x.shape[0],
+        #: the ALIGNED widths: a step's bytes are its data's (docs/specs/state/format.md#two-topologies)
+        return SegmentContext(widths=tuple(self.routing.topology.padded_widths), masked=masked, batch=x.shape[0],
                               write_heads=self.num_heads, query_heads=self.query_heads, value_width=self.head_v_dim,
                               device=x.device)
 

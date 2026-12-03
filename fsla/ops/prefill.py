@@ -65,6 +65,6 @@ def _build_workspace(descriptor, routes, masks) -> torch.Tensor:
     internal to the call; the intra needs none. ``descriptor`` is the call's; the buffer is on the rows' device."""
     del descriptor
     _tensors, _slots, masked = present_masks(masks)
-    widths = [int(w) for w in routes.topology.widths]
+    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
     heads = (routes.batch * routes.heads, routes.batch * routes.write_heads)
     return plan_workspace(widths, masked, heads, routes.tokens, routes.device)
