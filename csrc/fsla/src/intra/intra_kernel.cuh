@@ -324,11 +324,23 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
     tr.begin(kRegionTrip);
     const int tile0 = p.first_tile + kHalves * n;
     const bool second = tile0 + 1 < stream_tiles;
+    const int lane_token = p.start + kTripTokens * n + lane;
+    //: the call's last writer as an offset from the lane's first (below zero past the call's end)
+    const int last = a.tokens - 1 - lane_token;
+    //: the trip's writer factors `c(s)`, a lane's four writers: 1, or 0 past the call's tokens, then each level's scale multiplied in order
+    float c[kLaneWriters];
+#pragma unroll
+    for (int k = 0; k < kLaneWriters; ++k) c[k] = 32 * k <= last ? 1.0f : 0.0f;
 
-    //: the level chunks: a chunk's blocks of the trip's two row tiles, a bulk copy a tile
+    //: the level chunks: a chunk's blocks of the trip's two row tiles, a bulk copy a tile; a level's four write scales loaded before its
+    //: chunks are issued and multiplied after them, so the loads land under the issue and the consumers' level steps
 #pragma unroll 1
     for (int l = 0; l < a.levels; ++l) {
       const int blocks = a.blocks[l];
+      const float* const scales = a.write_scales[l] + scales_row + lane_token;
+      float x[kLaneWriters];
+#pragma unroll
+      for (int k = 0; k < kLaneWriters; ++k) x[k] = 32 * k <= last ? __ldg(scales + 32 * k) : 1.0f;
 #pragma unroll 1
       for (int q = 0; q < chunks_of(blocks); ++q, ++i) {
         if (i >= static_cast<uint32_t>(ring.slots)) {
@@ -349,26 +361,12 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
         }
         tr.issue(kCopyPiece);
       }
-    }
-
-    //: the trip's writer factors, a lane's four writers: each level's scale multiplied, 0 past the call's tokens -- read after the level
-    //: chunks are issued, so the consumers' level steps run under the loads; a level's four loads issued together, one round trip a level
-    tr.begin(kRegionFactors);
-    const int lane_token = p.start + kTripTokens * n + lane;
-    //: the call's last writer as an offset from the lane's first (below zero past the call's end)
-    const int last = a.tokens - 1 - lane_token;
-    float c[kLaneWriters];
-#pragma unroll
-    for (int k = 0; k < kLaneWriters; ++k) c[k] = 32 * k <= last ? 1.0f : 0.0f;
-#pragma unroll 1
-    for (int l = 0; l < a.levels; ++l) {
-      const float* const scales = a.write_scales[l] + scales_row + lane_token;
-      float x[kLaneWriters];
-#pragma unroll
-      for (int k = 0; k < kLaneWriters; ++k) x[k] = 32 * k <= last ? __ldg(scales + 32 * k) : 1.0f;
 #pragma unroll
       for (int k = 0; k < kLaneWriters; ++k) c[k] *= x[k];
     }
+
+    //: the factors' row: formed into the first value chunk's slot below
+    tr.begin(kRegionFactors);
 
     //: the value chunks: a slice's bricks over a half's writers, tensor copies past the call's edges zeros; the first carries `c(s)`
 #pragma unroll
