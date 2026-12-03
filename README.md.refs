@@ -19,8 +19,8 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/specs/platform/targets.md"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/semantics/recurrence.md"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "fsla"}
-{"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "4d61eba9f71d116f", "target": "fsla/__init__.py::Routing"}
-{"pinned_at": "f4f0b32d9ada", "reviewed": true, "sha256": "1f5f3710c9b26dab", "target": "fsla/__init__.py::naive_fsla"}
+{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "91f54b3b9cdfb791", "target": "fsla/__init__.py::Routing"}
+{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "51f7acfb2d34c7cf", "target": "fsla/__init__.py::naive_fsla"}
 {"pinned_at": "d58ac8793f37", "reviewed": true, "sha256": "b5053bd9bc21719e", "target": "fsla/__init__.py::tied"}
 {"pinned_at": "77eca85d5cb5", "reviewed": true, "sha256": "", "target": "hardware"}
 {"pinned_at": "fb093e2012a7", "reviewed": true, "sha256": "", "target": "measure"}

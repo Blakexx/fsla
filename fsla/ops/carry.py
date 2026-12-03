@@ -43,7 +43,7 @@ def carry(routes, values, masks, density, descriptor, state_in=None, state_out=N
     from fsla._state import level_order
 
     B, T, H, H_w = routes.batch, routes.tokens, routes.heads, routes.write_heads
-    widths = [int(w) for w in routes.topology.widths]
+    widths = [int(w) for w in routes.aligned_topology.widths]  # the data format the kernel reads
     values = values.contiguous()
     num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
     den = torch.zeros((B, T, H), dtype=torch.float32, device=values.device)

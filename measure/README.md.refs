@@ -2,7 +2,7 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/measurement.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/testing.md"}
 {"pinned_at": "56da952a3c41", "reviewed": true, "sha256": "", "target": "docs/rules/measurement/machine-claims.md"}
-{"pinned_at": "a0ea2a68b70c", "reviewed": true, "sha256": "4d61eba9f71d116f", "target": "fsla/__init__.py::Routing"}
+{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "91f54b3b9cdfb791", "target": "fsla/__init__.py::Routing"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "measure"}
 {"pinned_at": "0d03abc29883", "reviewed": true, "sha256": "", "target": "measure/cells"}
 {"pinned_at": "f2df268241e3", "reviewed": true, "sha256": "", "target": "measure/data.py"}

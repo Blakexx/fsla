@@ -119,7 +119,7 @@ Every fact of every kernel's contract, value by value, is [`docs/specs/platform/
 | Kernel | Card | Depth | Level width | Value width (d_v) | Activations | Toolchain | Status |
 |---|---|---|---|---|---|---|---|
 | `decode` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 64 | -- | CUDA 13.5 | built |
-| `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 2 to 128 | -- | CUDA 13.5 | built |
+| `prefill` | H100 (`sm_90a`) | 1 to 4 | 16 to 256 | 64, 72..128, 8..56 | -- | CUDA 13.5 | built |
 | `produce` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
 | `produce_backward` | H100 (`sm_90a`) | 1 to 4 | 1 to 256 | 2 to 256 | softmax, entmax 1.5, entmax 2 | CUDA 13.5 | built |
 <!-- END GENERATED: tools/supported.py -->

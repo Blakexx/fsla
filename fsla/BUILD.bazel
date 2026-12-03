@@ -61,6 +61,7 @@ filegroup(
         "layer.py",
         "//fsla/engine/facts:call",
         "//fsla/engine:decode_step",
+        "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/routing:core",
         "//fsla/routing:decay",

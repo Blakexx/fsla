@@ -107,7 +107,7 @@ def test_a_well_formed_hand_built_bundle_is_legal():
 
 
 @pytest.mark.parametrize("break_it,message", [
-    ("width", "wide but the topology"),
+    ("width", "wide but the aligned topology"),
     ("levels", "one block per routing level"),
     ("prefix", "a side's routing levels share one"),
     ("form", "in the u8 rows form"),
@@ -279,8 +279,9 @@ def test_the_bundle_carries_v_shape_disagreement_to_the_caller_not_to_the_kernel
     factors = _factors(producer)
     with pytest.raises(ValueError, match=r"\[B, T, H_w\]=\(2, 6, 2\)"):
         _validate(factors, torch.randn(2, 5, 2, 8, dtype=torch.float64))
-    #: the control: the same call at a width the bundle never declared is admitted.
-    _admitted(factors, torch.randn(2, 6, 2, 9, dtype=torch.float64))
+    #: the control: the same call at a width the bundle never declared is admitted (a whole number of the op's 8-channel
+    #: pieces: the op's own law, docs/specs/interface/two-contracts.md#unaligned-edge, refuses any other).
+    _admitted(factors, torch.randn(2, 6, 2, 16, dtype=torch.float64))
 
 
 # ---------------------------------------------------------------------------
@@ -332,11 +333,14 @@ def test_a_layer_without_a_declared_routing_is_refused_at_construction():
 
 def test_one_producer_covers_many_levels_in_the_order_they_were_declared():
     """One solve group, one instance, and the level order is the order the widths
-    were declared in."""
+    were declared in: the bundle's logical topology is the declaration, its blocks written in the aligned one
+    (docs/specs/state/format.md#two-topologies)."""
     producer = _routes(widths=(4, 6))
     assert producer.topology.widths == (4, 6)
     factors = _factors(producer)
-    assert [block.width for block in factors.read] == [4, 6]
+    assert factors.topology.widths == (4, 6) and factors.aligned_topology.widths == (16, 16)
+    assert [block.width for block in factors.read] == [16, 16]
+    assert [rows.shape[-1] for rows in factors.read_rows] == [4, 6]
 
 
 # ---------------------------------------------------------------------------

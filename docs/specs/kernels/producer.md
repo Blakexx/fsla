@@ -8,7 +8,11 @@ applies-to:
 ## What
 
 ONE LAUNCH (`produce_forward`, `csrc/fsla/src/produce/produce.cu`), compiled from the layer's declared `Routing` so every
-width, kind and offset is a run-time field and the family is one instantiation a (lo plane, CTAs an SM) pair. Its CTA is a
+width, kind and offset is a run-time field. <a id="aligned"></a>IT WRITES THE ALIGNED TOPOLOGY ([two topologies](../state/format.md#two-topologies)): a level of
+any logical width from 1 to 256 is projected and solved at that width (`solve.cuh`'s `pad` sets its columns from there to
+the width class, so no threshold counts them and no exponent sums them, and each solves to a zero digit) and written at
+its aligned width, its width class -- every 16-digit block and every mask column of it; the density counts the logical
+width's digits and the family is one instantiation a (lo plane, CTAs an SM) pair. Its CTA is a
 sequence's 128-token tile and a write head: two math warpgroups of `wgmma` m64nNk16 over a TMA-fed FULL/EMPTY ring of
 mbarriers (its depth from the card's budget), a loader warpgroup whose registers are traded to the math warpgroups by
 `setmaxnreg`, the job table a `__grid_constant__` plan, a ticket joining the density. It writes each plane in the layout its

@@ -15,15 +15,18 @@ import torch
 
 
 class InferenceCopy:
-    """One parameter's no-grad copy: ``copy(W, dtype)`` is ``W.to(dtype)``, rebuilt only when ``W`` moved."""
+    """One parameter's no-grad copy: ``copy(W, dtype)`` is ``W.to(dtype)``, or ``form(W.to(dtype))`` for an instance made
+    with a ``form`` (the layer's value rows padded to the op's width), rebuilt only when ``W`` moved."""
 
-    def __init__(self) -> None:
+    def __init__(self, form=None) -> None:
+        self._form = form
         self._entry: tuple[tuple, torch.Tensor] | None = None
 
     def __call__(self, W: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
         key = (W._version, W.data_ptr(), W.device, dtype)
         if self._entry is None or self._entry[0] != key:
-            self._entry = (key, W.detach().to(dtype))
+            cast = W.detach().to(dtype)
+            self._entry = (key, cast if self._form is None else self._form(cast))
         return self._entry[1]
 
 

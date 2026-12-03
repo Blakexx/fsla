@@ -26,6 +26,7 @@ from fsla._state import (
     STATE_DTYPE,
     DenseState,
     StateFormat,
+    aligned_width,
     format_of,
     level_order,
     stored_width,
@@ -34,8 +35,8 @@ from fsla.routing.types import Topology, entmax, softmax, tied
 
 
 def _format(**over):
-    fields = dict(D=2, B=(16, 32), order=(0, 1), page_bits=PAGE_RECTANGLE_BITS, DV=64, dtype=STATE_DTYPE,
-                  ids=2 * 16 * 32 // 16)
+    fields = dict(D=2, widths=(16, 32), B=(16, 32), order=(0, 1), page_bits=PAGE_RECTANGLE_BITS, DV=64,
+                  dtype=STATE_DTYPE, ids=2 * 16 * 32 // 16)
     fields.update(over)
     return StateFormat(**fields)
 
@@ -45,21 +46,37 @@ ALTERNATING = Topology(widths=(16, 16), write=(entmax(1.5), softmax()), read=((s
 ALTERNATING_G4 = Topology(widths=(16, 16), write=ALTERNATING.write, read=ALTERNATING.read * 4)
 
 
-def test_the_descriptor_is_exactly_these_seven_fields():
-    assert [f.name for f in StateFormat.__dataclass_fields__.values()] == ["D", "B", "order", "page_bits", "DV",
-                                                                             "dtype", "ids"]
+def test_the_descriptor_is_exactly_these_eight_fields():
+    assert [f.name for f in StateFormat.__dataclass_fields__.values()] == ["D", "widths", "B", "order", "page_bits",
+                                                                             "DV", "dtype", "ids"]
 
 
 def test_derived_properties_read_off_the_fields():
     fmt = _format(order=(1, 0))
-    assert (fmt.N, fmt.cols, fmt.atoms_per_bh, fmt.stored_widths) == (512, 65, 32, (32, 16))
+    assert (fmt.N, fmt.leaves, fmt.cols, fmt.atoms_per_bh, fmt.stored_widths) == (512, 512, 65, 32, (32, 16))
+    odd = _format(widths=(3, 31), B=(16, 32))
+    assert (odd.N, odd.leaves, odd.stored_widths) == (512, 93, (16, 32))
 
 
-@pytest.mark.parametrize("width", [8, 24, 48])
-def test_every_level_width_is_a_power_of_two_at_or_above_the_floor(width):
-    with pytest.raises(ValueError, match="power of two"):
-        _format(B=(16, width))
+@pytest.mark.parametrize("width,stored", [(16, 8), (24, 24), (24, 64), (3, 8), (1, 1), (100, 256)])
+def test_the_stored_width_is_the_logical_widths_aligned_width(width, stored):
+    """The law (Blake 2026-12-03, docs/specs/state/format.md#two-topologies): the stored width is the aligned width, the next
+    power of two at or above 16 holding the logical width -- never another power of two, never the logical width itself."""
+    with pytest.raises(ValueError, match="the stored width is the aligned width"):
+        _format(widths=(16, width), B=(16, stored))
     assert MIN_LEVEL_WIDTH == 16
+
+
+@pytest.mark.parametrize("width", [0, 257, 2.0])
+def test_a_logical_width_is_one_to_two_hundred_fifty_six(width):
+    with pytest.raises(ValueError, match="logical width is 1 to 256"):
+        _format(widths=(16, width), B=(16, 16))
+
+
+@pytest.mark.parametrize("width", [1, 3, 15, 16, 17, 31, 33, 100, 200, 256])
+def test_any_logical_width_is_stored_at_its_aligned_width(width):
+    fmt = _format(widths=(16, width), B=(16, aligned_width(width)))
+    assert fmt.B[1] & (fmt.B[1] - 1) == 0 and MIN_LEVEL_WIDTH <= fmt.B[1] < 2 * max(width, MIN_LEVEL_WIDTH)
 
 
 @pytest.mark.parametrize("order", [(0, 0), (1,), (0, 2)])
@@ -127,10 +144,40 @@ def test_materialize_undoes_the_storage_order_alone():
     assert declared[3, 5].item() == 5 * 16 + 3
 
 
-@pytest.mark.parametrize("field,over", [("B", (16, 64)), ("order", (1, 0)), ("DV", 32), ("ids", 1)])
+@pytest.mark.parametrize("field,over", [("widths", {"widths": (16, 64), "B": (16, 64)}), ("widths", {"widths": (16, 31)}),
+                                        ("order", {"order": (1, 0)}), ("DV", {"DV": 32}), ("ids", {"ids": 1})])
 def test_check_refuses_a_call_that_disagrees_naming_the_field(field, over):
+    """A call whose logical widths differ is refused even where the aligned widths agree: a state of 31 digits and a call
+    of 32 are two routings."""
     with pytest.raises(ValueError, match=f"{field}="):
-        _format().check(_format(**{field: over}))
+        _format().check(_format(**over))
+
+
+ODD = Topology(widths=(3, 31), write=(entmax(1.5), softmax()), read=((softmax(), entmax(1.5)),))
+
+
+def test_a_state_of_odd_widths_stores_their_aligned_widths_and_reports_the_logical_leaves():
+    s = fsla.dense_state(ODD, batch=1, write_heads=2, d_v=8, device="cpu")
+    assert (s.format.widths, s.format.B, s.format.N, s.format.leaves) == ((3, 31), (16, 32), 512, 93)
+    assert s.shape == (1, 2, 93, 9) and s._plane.shape == (2, 512 // 16, s.format.page_bytes)
+    assert s.materialize().shape == (1, 2, 93, 9) and not s.materialize().any()
+
+
+def test_materialize_drops_the_digits_past_the_logical_width_and_undoes_the_order():
+    """Each stored leaf holds its storage index; the logical leaves read back in the declared order over the logical widths,
+    the stored-but-unused digits dropped."""
+    from fsla.ops.state_format import encode_pages
+
+    s = fsla.dense_state(ODD, batch=1, write_heads=1, d_v=32, device="cpu")
+    stored_widths = s.format.stored_widths
+    stored = torch.zeros(1, s.format.N, 33)
+    stored[0, :, 0] = torch.arange(s.format.N, dtype=torch.float32)
+    s._plane.copy_(encode_pages(stored.view(1, s.format.atoms_per_bh, 16, 33)).view_as(s._plane))
+    declared = s.materialize()[0, 0, :, 0].view(3, 31)
+    outer, inner = s.format.order
+    for d0, d1 in ((0, 0), (2, 30), (1, 17)):
+        digits = (d0, d1)
+        assert declared[d0, d1].item() == digits[outer] * stored_widths[1] + digits[inner]
 
 
 def test_the_one_seam_builds_the_presented_format_and_checks_it():
