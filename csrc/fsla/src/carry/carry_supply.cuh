@@ -364,7 +364,7 @@ constexpr int kSharedBit = 4;
 template <class F, int kSlots, bool kFold>
 __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Who& who, int tiles,
                                             int ring, bool shared, const Tiles& t) {
-  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, who.thread)};
+  [[maybe_unused]] sites::Probe probe{stamp_at<F>(t, who.thread)};
   //: THE RING'S FORM, one word, its facts formed where used: its tiles (carry_form.md#share), every tile where the folds share them or on the
   //: read side, else every other from its fold's; the second consumer of a fold ring the folds share, fold 1's empty barrier
   const int form = ring | (kFold && shared ? kSharedBit : 0);
@@ -422,6 +422,7 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
        at < static_cast<std::uint32_t>(4 * ops::kBallotLanes * a.windows);
        at += 4 * ops::kBallotLanes) {
     const int w = static_cast<int>(at / (4 * ops::kBallotLanes));
+    FSLA_CARRY_STAMP(probe.window(w, a.windows));
     bool listed = false;
     //: the tile's place in the ring's tiles, the word's, the loop's one count: its tile is formed from it
 #pragma unroll 1

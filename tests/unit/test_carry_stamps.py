@@ -58,7 +58,7 @@ def test_the_launch_edges_are_the_kernels_and_its_row_holds_them_and_the_phase_s
     arm = (SRC / "carry_arm.cuh").read_text()
     cursor = "Stamps stamps = stamp_rows::warp_cursor<kStampCap>(blockIdx, gridDim, blockDim, threadIdx);"
     assert cursor in arm and "stamps.close();" in arm
-    assert "kStampCap = sites::kStampCap;" in arm and "kStampCap = 6144;" in (SRC / "carry_stamps.cuh").read_text()
+    assert "kStampCap = sites::kStampCap;" in arm and "kStampCap = 1024;" in (SRC / "carry_stamps.cuh").read_text()
     assert 'if (!stamp_rows::bind(stream, "carry_cta_kernel", grid, entry::kThreads, detail::kStampCap))' in arm
 
 
@@ -102,8 +102,13 @@ def test_inside_its_phase_each_role_stamps_its_waits_and_regions_through_its_pro
         named = roles[name].count("ops::rendezvous_group(kImage")
         assert named == len(re.findall(r"FSLA_CARRY_STAMP\(\s*probe\.after_barrier\(\)\);", roles[name])) == 1, name
     probe = stamps[stamps.index("struct Probe {"):stamps.index("#define FSLA_CARRY_STAMP")]
-    order = [probe.index(x) for x in ("cursor.resume(parked);", "if (cursor.n + kRoom <= kStampCap)", "cursor.park(parked);")]
+    steps = ("cursor.resume(parked);", "if (on && cursor.n + kRoom <= kStampCap)", "cursor.park(parked);")
+    order = [probe.index(x) for x in steps]
     assert order == sorted(order)
+    #: the detail of the call's middle windows alone, each role's window switched at its head
+    assert "inline constexpr int kDetailWindows = 8;" in stamps
+    for name, text in roles.items():
+        assert "FSLA_CARRY_STAMP(probe.window(w, a.windows));" in text, name
     names = re.findall(r'\{(k\w+), "(\w+)"\}', stamps)
     regions = {site for site, _ in names}
     assert regions == {"kPrologue", "kSetup", "kEntry", "kExit", "kPublish", "kSlot", "kAdds", "kClose"}

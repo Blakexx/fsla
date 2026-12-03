@@ -368,7 +368,7 @@ template <class F, int kSlots, int kMB, bool kDen>
 __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place& p,
                                             const FoldShare& share, int fold, int slice,
                                             const Tiles& t, int thread) {
-  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, thread)};
+  [[maybe_unused]] sites::Probe probe{stamp_at<F>(t, thread)};
   //: the lanes' facts and the fold's from the place first, the state after: the place's registers are free before the accumulators are set
   FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kSetup)));
   FoldLanes<F, kMB> f = fold_lanes<F, kMB>(p, share, thread);
@@ -388,6 +388,7 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
+    FSLA_CARRY_STAMP(probe.window(w, a.windows));
     if (w > 0) {
       FSLA_CARRY_STAMP(
           probe.at(sites::arrive(sites::kImageRead), sites::wait_begin(sites::kImageRead)));
@@ -438,6 +439,7 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
     hold<F, kDen>(s);
   }
   //: THE STATE AT EXIT: what the box's blocks hold after the call's last window, stored into the state's plane in a form that carries one
+  FSLA_CARRY_STAMP(probe.on = true);
   FSLA_CARRY_STAMP(probe.at(sites::begin(sites::kExit)));
   if constexpr (F::kState)
     store_from<F, 0, kDen>(s, a, head_planes(a.state_out, a, p.head), facts, share.tiles * kMB,

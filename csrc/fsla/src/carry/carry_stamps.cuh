@@ -57,8 +57,10 @@ constexpr std::uint32_t wait_end(std::uint32_t site) {
 
 constexpr std::uint32_t arrive(std::uint32_t site) { return warpline::id(warpline::kArrive, site); }
 
-//: FIXED by the stamps, no card's fact: a warp's row past warpline's head -- its edges and at most about 75 a window on the design's 64 windows
-inline constexpr std::uint32_t kStampCap = 6144;
+//: FIXED by the stamps, no card's fact: the windows a call stamps the detail of, its middle ones (every window of the design's 64 is too heavy to store)
+inline constexpr int kDetailWindows = 8;
+//: FIXED by the stamps, no card's fact: a warp's row past warpline's head -- its edges and at most about 75 a detailed window
+inline constexpr std::uint32_t kStampCap = 1024;
 
 #if defined(__CUDACC__)
 //: A WARP'S PROBE at its parked cursor's slot (carry_form.cuh's `stamp_at`): a call is a group, the cursor resumed, stamped and parked; none past
@@ -66,6 +68,13 @@ inline constexpr std::uint32_t kStampCap = 6144;
 struct Probe {
   static constexpr std::uint32_t kRoom = 4 + 2;
   std::uint32_t slot;
+  bool on = true;
+
+  //: window `w` of the call's `windows`: whether its groups stamp (`kDetailWindows` of the middle ones)
+  __device__ __forceinline__ void window(int w, int windows) {
+    const int first = windows > kDetailWindows ? (windows - kDetailWindows) / 2 : 0;
+    on = static_cast<unsigned>(w - first) < static_cast<unsigned>(kDetailWindows);
+  }
 
   template <class... Id>
   __device__ __forceinline__ void at(Id... ids) const {
@@ -74,7 +83,7 @@ struct Probe {
     auto* const parked = reinterpret_cast<Cursor::Parked*>(__cvta_shared_to_generic(slot));
     Cursor cursor;
     cursor.resume(parked);
-    if (cursor.n + kRoom <= kStampCap) (cursor.stamp(ids), ...);
+    if (on && cursor.n + kRoom <= kStampCap) (cursor.stamp(ids), ...);
     cursor.park(parked);
   }
 
