@@ -10,6 +10,9 @@
 #include "common/arch_runtime.cuh"
 #include "common/arm_switch.cuh"
 #include "common/select.cuh"
+#include "plan/environment.h"
+#include "plan/prefill/contract.h"
+#include "plan/prefill_arms.h"
 #include "readout/readout.cuh"
 #include "readout/readout_launch.cuh"
 #include "readout_selection.inc"
@@ -50,7 +53,7 @@ constexpr int64_t kMostSequences = 65535;
 }  // namespace host
 
 void readout(const Tensor& num, const Tensor& den, const std::vector<Tensor>& read_scales,
-             double eps, Tensor& y) {
+             double eps, Tensor& y, const std::vector<int64_t>& descriptor) {
   check_arch_table();
   using namespace host;
   STD_TORCH_CHECK(num.is_cuda() && num.dim() == 4, "num is a CUDA [B, T, H, DV] tensor, got ",
@@ -96,8 +99,13 @@ void readout(const Tensor& num, const Tensor& den, const std::vector<Tensor>& re
 
   const dim3 grid(static_cast<unsigned>(tiles * H), static_cast<unsigned>(B));
   const Card& card = card_of(device);
+  //: THE DESCRIPTOR'S ARM, the matcher's (`readout_arm`), refused by name where the build carries none
+  const plan::ReadoutArm arm =
+      plan::readout_arm(plan::checked_descriptor<plan::prefill::Kernel>(descriptor, device));
+  STD_TORCH_CHECK(arm.levels == levels, "the call reads ", levels,
+                  " levels' scales; the descriptor's arm serves ", arm.levels);
   const DeviceGuard guard(device);
-  arm_switch<ReadoutArmSet>({{levels}}, [&](auto built) {
+  arm_switch<ReadoutArmSet>({{arm.levels}}, [&](auto built) {
     constexpr int kLevels = decltype(built)::values[0];
     const cudaError_t launched = host::launch_arm<kLevels>(card, a, grid, current_stream());
     FSLA_CUDA_CHECK(launched);

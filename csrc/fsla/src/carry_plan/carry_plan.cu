@@ -16,7 +16,10 @@
 #include "common/select.cuh"
 #include "carry_plan_selection.inc"
 #include "plan/carry_plan.h"
+#include "plan/environment.h"
 #include "plan/levels.h"
+#include "plan/prefill/contract.h"
+#include "plan/prefill_arms.h"
 
 namespace fsla {
 namespace carry_plan {
@@ -54,7 +57,8 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                                         const std::vector<int64_t>& widths,
                                         const std::vector<int64_t>& heads, int64_t tokens,
                                         int64_t inner, int64_t dv, int64_t writers,
-                                        const Tensor& density, Tensor& workspace) {
+                                        const Tensor& density, Tensor& workspace,
+                                        const plan::PrefillDescriptor& d) {
   check_arch_table();
   using namespace detail;
   STD_TORCH_CHECK(
@@ -125,8 +129,11 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
                             : static_cast<int>(writers < layout.items ? writers : layout.items);
   STD_TORCH_CHECK(w <= card.sms - 1, "carry_plan's writers leave the card a CTA for the search");
   const DeviceGuard guard(device);
-  //: the arm of the call's levels, refused by name where the build carries none
-  arm_switch<CarryPlanArmSet>({{levels}}, [&](auto built) {
+  //: THE DESCRIPTOR'S ARM, the matcher's (`carry_plan_arm`), refused by name where the build carries none
+  const plan::CarryPlanArm arm = plan::carry_plan_arm(d);
+  STD_TORCH_CHECK(arm.levels == levels, "carry_plan's density has ", levels,
+                  " levels; the descriptor's arm serves ", arm.levels);
+  arm_switch<CarryPlanArmSet>({{arm.levels}}, [&](auto built) {
     constexpr int kLevels = decltype(built)::values[0];
     build_switch(card, [&](auto b) {
       constexpr ::fsla::arch::Build kB = decltype(b)::build;
@@ -149,9 +156,12 @@ plan::CarryPlanLayout carry_plan_launch(const std::vector<Tensor>& masks,
 void carry_plan(const std::vector<Tensor>& masks, const std::vector<int64_t>& slots,
                 const std::vector<int64_t>& widths, const std::vector<int64_t>& heads,
                 int64_t tokens, int64_t inner, int64_t dv, int64_t writers, const Tensor& density,
-                Tensor& workspace) {
+                Tensor& workspace, const std::vector<int64_t>& descriptor) {
   check_arch_table();
-  carry_plan_launch(masks, slots, widths, heads, tokens, inner, dv, writers, density, workspace);
+  STD_TORCH_CHECK(density.is_cuda(), "carry_plan's density is on a card");
+  carry_plan_launch(
+      masks, slots, widths, heads, tokens, inner, dv, writers, density, workspace,
+      plan::checked_descriptor<plan::prefill::Kernel>(descriptor, density.get_device_index()));
 }
 
 int64_t carry_plan_bytes(const std::vector<int64_t>& widths, const std::vector<int64_t>& masked,

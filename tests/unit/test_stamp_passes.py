@@ -23,6 +23,7 @@ from torch.utils._python_dispatch import TorchDispatchMode
 
 import fsla
 from fsla.engine.plan import PrefillLaunch, PrefillOperands, PrefillWorkspace
+from fsla.ops.descriptor import Descriptor
 
 PROBE = pathlib.Path(__file__).resolve().parents[2] / "tests" / "stamp_passes_probe"
 #: the composed call's launch sites, each `(kernel, CTAs, unit)`: the planning launch's and the carry's in the carry's one
@@ -110,7 +111,9 @@ def _launch() -> PrefillLaunch:
     operands = PrefillOperands(routes=routes, values=values, masks=masks, density=density, decay=None, state_in=None,
                                state_out=None)
     workspace = PrefillWorkspace(buffer=torch.zeros(1, dtype=torch.uint8))
-    return PrefillLaunch(descriptor=None, operands=operands, workspace=workspace)
+    #: the stamped extension stands in for the ops, so the call's descriptor is only carried to them: its words are none
+    descriptor = Descriptor(kernel="prefill", device=-1, call=(), words=())
+    return PrefillLaunch(descriptor=descriptor, operands=operands, workspace=workspace)
 
 
 def _stamped(monkeypatch, probe) -> list:
@@ -154,9 +157,11 @@ def test_a_launch_bound_outside_its_calls_passes_puts_a_copy_between_two_launche
     from fsla.ops.carry import carry
     from fsla.ops.intra import intra
 
-    ops = _launch().operands
+    launch = _launch()
+    ops = launch.operands
     stream = _stamped(monkeypatch, probe)
-    num, den = carry(ops.routes, ops.values, ops.masks, ops.density, workspace=torch.zeros(1, dtype=torch.uint8))
+    num, den = carry(ops.routes, ops.values, ops.masks, ops.density, launch.descriptor,
+                     workspace=torch.zeros(1, dtype=torch.uint8))
     intra(ops.routes, ops.values, num, den, dependent=True)
     assert [entry[0] for entry in stream if entry[0] != "op"] == ["copy", "copy", "launch", "launch", "copy", "launch"]
     assert [entry[1] for entry in between_launches(stream) if entry[0] == "copy"] == ["intra_kernel"]

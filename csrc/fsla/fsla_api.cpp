@@ -123,7 +123,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   // ---- the carry's planning launch -------------------------------------------
   m.def(
       "carry_plan(Tensor[] masks, int[] slots, int[] widths, int[] heads, int tokens, int inner, "
-      "int dv, int writers, Tensor density, Tensor(a!) workspace) -> ()");
+      "int dv, int writers, Tensor density, Tensor(a!) workspace, int[] descriptor) -> ()");
   m.def("carry_plan_bytes(int[] widths, int[] masked, int[] heads, int tokens, int device) -> int");
   m.def("fsla_carry_plan_arms() -> int[][]");
 
@@ -131,7 +131,7 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def(
       "carry(Tensor[] masks, int[] slots, Tensor[] read_rows, Tensor[] write_rows, "
       "Tensor[] write_scales, int[] widths, Tensor values, Tensor density, int inner, int[] order, Tensor? state_in, "
-      "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den) -> ()");
+      "Tensor(d!)? state_out, Tensor(a!) workspace, Tensor(b!) num, Tensor(c!) den, int[] descriptor) -> ()");
   m.def("fsla_carry_arms() -> int[][]");
 
   // ---- the intra: the within-window pairs into the carry's planes ---------------
@@ -141,7 +141,8 @@ STABLE_TORCH_LIBRARY(fsla, m) {
   m.def("fsla_intra_arms() -> int[][]");
 
   // ---- the prefill's readout: y from the planes, after the intra ------------------
-  m.def("readout(Tensor num, Tensor den, Tensor[] read_scales, float eps, Tensor(a!) y) -> ()");
+  m.def(
+      "readout(Tensor num, Tensor den, Tensor[] read_scales, float eps, Tensor(a!) y, int[] descriptor) -> ()");
   m.def("fsla_readout_arms() -> int[][]");
 
   // ---- the T=1 decode path -------------------------------------------------
