@@ -36,7 +36,6 @@ filegroup(
         "//fsla/engine/facts:call",
         "//fsla/ops:_ext",
         "//fsla/ops:init",
-        "//fsla/ops:padding",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/routing:factors",

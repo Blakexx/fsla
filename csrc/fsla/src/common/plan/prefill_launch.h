@@ -38,7 +38,7 @@ constexpr int prefill_channel_share(int d_v) {
 //: FIXED by the state's page: a stored width of at most 128 channels (`state_page.cuh`'s value layout, carry.cu's `check_state`)
 inline constexpr int kPrefillWidestStored = 128;
 
-//: THE STORED WIDTH of a call's `d_v`: its 32-channel group (`fsla._state.stored_width`), the width the call pads its values to
+//: THE STORED WIDTH of a call's `d_v`: its 32-channel group (`fsla._state.stored_width`), the state's storage width and the carry's tile's, inside the CTA
 constexpr int prefill_stored_width(std::int64_t d_v) {
   return static_cast<int>((d_v + kCarryChannelGroup - 1) / kCarryChannelGroup * kCarryChannelGroup);
 }
@@ -57,7 +57,7 @@ static_assert(prefill_channel_share(8) == 32 && prefill_channel_share(32) == 32
                   && prefill_slices(160) == 3,
               "the share is the padded head's up to 64, a wider head's slices of 64");
 
-//: THE LAUNCH'S HOST HALF: the leaves a batch-head, the stored width the call's `d_v` pads to, the arm, a CTA's box leaves, the CTAs a head, the innermost level, the windows -- see
+//: THE LAUNCH'S HOST HALF: the leaves a batch-head, the stored width (the state's and the carry's tile's, inside the CTA), the arm, a CTA's box leaves, the CTAs a head, the innermost level, the windows -- see
 //: docs/specs/kernels/carry-carve.md
 struct PrefillLaunch {
   int levels;
@@ -74,7 +74,7 @@ struct PrefillLaunch {
   std::int64_t windows;
 };
 
-//: the launch's counts of `levels` levels from their width bits at a value width of `d_v`, padded to its stored width (`inner`,
+//: the launch's counts of `levels` levels from their width bits at a value width of `d_v`, its tile the stored width's (`inner`,
 //: `window` and `windows` left 0)
 constexpr PrefillLaunch prefill_launch_of(const int* width_bits, int levels, int d_v) {
   PrefillLaunch p{};

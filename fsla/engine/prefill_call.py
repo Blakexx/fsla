@@ -8,11 +8,10 @@ Segmentation is the LAYER's (docs/specs/interface/engine.md): this call runs wha
 whatever state it is handed. The call carries only its inputs: :func:`descriptor_of` builds its descriptor from them and
 :func:`run_prefill` builds the workspace that passes between its steps.
 
-THE VALUE WIDTH'S SEAM (docs/specs/interface/two-contracts.md): the call takes any ``d_v``; its kernels see only the stored
-width ``DV``, ``d_v`` rounded up to the state format's 32-channel group (:func:`fsla._state.stored_width`). The descriptor is
-made at ``DV`` (:func:`descriptor_of`), the values are padded with zero channels to it on the way in (:func:`stored_values`)
-and the readout is sliced to ``d_v`` on the way out (:func:`run_prefill`): a width the carry builds only padded is served
-padded, never refused. """
+THE VALUE WIDTH IS THE CALLER'S ``d_v`` EVERYWHERE BETWEEN OPS (docs/specs/interface/two-contracts.md): the descriptor
+(:func:`descriptor_of`), the values the kernels read and the readout they write are all at ``d_v``, never a padded width;
+a kernel pads only inside its CTA, its tile its own choice, and reads and writes its HBM edges at stride ``d_v``. The
+state's stored width is its storage format's (docs/specs/state/format.md), no width of the call. """
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -65,18 +64,18 @@ def launch(descriptor, workspace, routes, values, masks, density, decay, state_i
 
 
 def descriptor_of(ctx: PrefillContext):
-    """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, the stored value
-    width ``DV`` its kernels run at, whether a decay is handed, whether a state is handed, and the operands' device.
+    """THE CALL'S DESCRIPTOR, from what the call is handed: the declaration and the bundles' extents, the caller's value
+    width ``d_v``, whether a decay is handed, whether a state is handed, and the operands' device.
     Memoized by the call and the device (:func:`fsla.ops.produce._prefill_descriptor`). The device refusal is
     `fsla.ops._ext.device_index`'s and the unbuilt-kernel refusal the owed descriptor's, both when the descriptor is
     made."""
-    from fsla._state import level_order, stored_width
+    from fsla._state import level_order
     from fsla.ops._ext import device_index
     from fsla.ops.produce import _prefill_descriptor
 
     routes = ctx.routes
     order = ctx.state.format.order if ctx.state is not None else level_order(routes.topology)
-    return _prefill_descriptor(routes.topology, stored_width(int(ctx.values.shape[-1])), ctx.decay is not None,
+    return _prefill_descriptor(routes.topology, int(ctx.values.shape[-1]), ctx.decay is not None,
                                routes.tokens, routes.batch * routes.heads, ctx.state is not None, order,
                                device_index(routes.device))
 
@@ -158,31 +157,17 @@ def _check_density(density, routes) -> None:
         raise ValueError(f"prefill's `density` is on {density.device} but the rows are on {routes.device}")
 
 
-def stored_values(values: torch.Tensor) -> torch.Tensor:
-    """THE VALUES AT THE STORED WIDTH, ``[B, T, H_w, DV]``: the caller's ``d_v`` channels and ``DV - d_v`` zero channels
-    after them, contiguous (the values themselves where ``d_v`` is already ``DV``). A zero channel is never read into any
-    of the caller's channels: every sum is per channel, so its planes stay zero and the readout drops them."""
-    from fsla._state import stored_width
-    from fsla.ops.padding import pad_v
-
-    return pad_v(values, stored_width(int(values.shape[-1]))).contiguous()
-
-
 def run_prefill(ctx: PrefillContext, descriptor) -> tuple[torch.Tensor, torch.Tensor | None]:
     """Run the prefill over a VALIDATED `ctx` and its `descriptor` (:func:`validate_context`, which the caller runs in its own
-    grad mode): ``(y, plane)``, ``y`` the readout's first ``d_v`` channels (a view), the state's plane the call advanced in
-    place, or ``None``.
+    grad mode): ``(y, plane)``, ``y`` ``[B, T, H, d_v]``, the state's plane the call advanced in place, or ``None``.
 
     The carry and the intra read the bundle: the carry its tile-major rows and head-major scales as stored (`fsla.ops.carry`),
-    both the values at the stored width (:func:`stored_values`). The state is checked against the caller's ``d_v``: its
-    format's ``DV`` is the same rounding (docs/specs/state/format.md).
+    both the caller's values as they are, ``d_v`` wide (contiguous: a strided tensor is made so, its width kept). The state
+    is checked against the caller's ``d_v``: its format stores it at its own width (docs/specs/state/format.md).
     """
     from fsla.ops import prefill as prefill_ops
-    from fsla.ops.padding import slice_y
 
-    d_v = int(ctx.values.shape[-1])
-    plane = backing(ctx.state, ctx.routes, d_v)
-    values = stored_values(ctx.values)
+    plane = backing(ctx.state, ctx.routes, int(ctx.values.shape[-1]))
     workspace = prefill_ops._build_workspace(descriptor, ctx.routes, ctx.masks)
-    y = launch(descriptor, workspace, ctx.routes, values, ctx.masks, ctx.density, ctx.decay, plane, plane)
-    return slice_y(y, d_v), plane
+    return launch(descriptor, workspace, ctx.routes, ctx.values.contiguous(), ctx.masks, ctx.density, ctx.decay, plane,
+                  plane), plane

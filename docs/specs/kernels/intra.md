@@ -38,10 +38,11 @@ materialized. It reads no state. Its ruled form:
 
 <a id="contract"></a>THE KERNEL'S CONTRACT (`fsla.ops.intra.intra`, `csrc/fsla/src/intra/intra.cu`): it adds into planes its caller holds (the
 carry's, or zeroed ones), from the bundle's tile-major rows, the write side's head-major scales and the raw values. It takes depth 1 to 4,
-every level a power of two from 16 to 256 digits, the stored value width, a multiple of 32 up to 128 (the seam pads the rest,
-[two contracts](../interface/two-contracts.md)), and any `G`; it refuses every other form by name before any launch. Its sums leave
+every level a power of two from 16 to 256 digits, the caller's `d_v` of whole 8-channel pieces up to 128 -- its values read
+and its sums added at stride `d_v`, a brick past `d_v` never copied and a channel group past it never added
+([true d_v](../interface/two-contracts.md#true-d-v)) -- and any `G`; it refuses every other form by name before any launch. Its sums leave
 each reader's factor (its read scales' product) out, as the carry's do: the readout applies it ([readout](#readout)). An ARM
-is the stored width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm), the one the intra's matcher picks from the
+is its tile, the stored width (`d_v` to its 32-channel group, inside the CTA), and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm), the one the intra's matcher picks from the
 call's prefill descriptor ([descriptors](../interface/descriptors.md)); the depth, the widths and `G` are run time.
 
 <a id="tolerances"></a>THE COMPOSED PREFILL'S TOLERANCES are ruled, derived from its arithmetic (`tests/oracle/tolerances.py`,
@@ -86,9 +87,9 @@ factor `r` out of `num` and `den` and the readout applies it once; a token with 
 
 - A CTA one read head's tile of 64 tokens, the grid the tiles of every read head (the heads innermost, so a token's heads
   run together) over the sequences; a thread a token's 8 channels a step, `num` two 16-byte loads and `y` one 16-byte
-  store, the CTA's 256 threads stepping the tile's token-heads in turn. The value width is the stored width, a multiple
-  of 8, any number of heads; an ARM is the levels, 1 to 4 (`csrc/fsla/src/readout/arms.bzl`, one unit an arm), the
-  reader factor's product unrolled.
+  store, the CTA's 256 threads stepping the tile's token-heads in turn. The value width is the caller's `d_v`, a multiple
+  of 8 ([true d_v](../interface/two-contracts.md#true-d-v)), any number of heads; an ARM is the levels, 1 to 4
+  (`csrc/fsla/src/readout/arms.bzl`, one unit an arm), the reader factor's product unrolled.
 - The arithmetic is `w = r / (den r + eps)` and `y = num w`, the same quotient with no infinity at `r` zero: the reader
   factor its scales multiplied in level order, every operation fp32 and rounded once, the reciprocal the approximation
   and one Newton step (the denominator is at least eps, so its reciprocal is normal). `fsla.ops.readout.model` is that
