@@ -55,7 +55,7 @@ not automatic:
 ## 3. Gate
 
 ```bash
-bazel test //:gate
+bazel test --config=gate //...
 bazel run //:ratify -- --census
 bazel run //:readme_update                 # the README's generated block (the support summary)
 bazel run //:support_update                # docs/specs/platform/support.md's generated block (the contract, every fact)
