@@ -339,7 +339,7 @@ __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who&
       const ops::SmemAddr at = slot_at<F>(t, kReadRole, slot);
       FSLA_CARRY_STAMP(
           probe.at(sites::wait_begin(sites::kFull + static_cast<std::uint32_t>(kReadRole))));
-      ops::mbar_wait(full_of<F>(t, kReadRole, slot), parity_of(fill, kSlots));
+      ops::mbar_wait_suspended(full_of<F>(t, kReadRole, slot), parity_of(fill, kSlots));
       FSLA_CARRY_STAMP(
           probe.at(sites::wait_end(sites::kFull + static_cast<std::uint32_t>(kReadRole)),
                    sites::begin(sites::kSlot)));

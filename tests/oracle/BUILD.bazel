@@ -20,6 +20,7 @@ exports_files(
 DATA = {
     "test_carry_hypothesis_cells": [
         "//fsla/engine:decode_step",
+        "//fsla/engine:prefill_call",
         "//fsla/ops:_ext",
         "//fsla/ops:carry",
         "//fsla/ops:carry_plan",
@@ -27,6 +28,7 @@ DATA = {
         "//fsla/ops:init",
         "//fsla/ops:intra",
         "//fsla/ops:naive",
+        "//fsla/ops:padding",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/ops:state_format",
@@ -52,6 +54,7 @@ DATA = {
         "//tests/oracle:test_carry_vs_oracle.py",
         "//tests/oracle:tolerances.py",
         "//tests:conftest.py",
+        "//tests:descriptors.py",
     ],
     "test_carry_vs_oracle": [
         "//fsla/engine:decode_step",
@@ -63,6 +66,7 @@ DATA = {
         "//fsla/ops:init",
         "//fsla/ops:intra",
         "//fsla/ops:naive",
+        "//fsla/ops:padding",
         "//fsla/ops:prefill",
         "//fsla/ops:produce",
         "//fsla/ops:state_format",
