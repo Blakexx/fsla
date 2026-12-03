@@ -37,6 +37,7 @@ from fsla.ops.state_format import encode_pages
 from fsla.ops.window import window_of
 from measure.cells import carry_cells, realize
 from measure.subjects import bundle_of
+from tests.descriptors import call_descriptor
 from tests.oracle import reference
 from tests.oracle.fixtures import assert_planted_errors_fail, assert_slots_close, carry_rule_cells, relative, with_gain
 from tests.oracle.tolerances import CARRY_DEN, CARRY_NUM, CARRY_STATE
@@ -78,7 +79,8 @@ def run(spec):
     routes, values, masks, density = bundle_of(spec, realize(spec))
     entry = _state(spec, routes, values)
     exit_ = None if entry is None else entry.clone()
-    num, den = carry_ops.carry(routes, values, masks, density, state_in=None if entry is None else entry._plane,
+    num, den = carry_ops.carry(routes, values, masks, density, call_descriptor(routes, values, entry),
+                               state_in=None if entry is None else entry._plane,
                                state_out=None if exit_ is None else exit_._plane)
     torch.cuda.synchronize()
     return routes, values, num, den, entry, exit_
@@ -163,7 +165,8 @@ def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():
     with pytest.raises(RuntimeError, match="stored value width"):
         extension().carry(tensors, slots, [b.data for b in routes.read], [b.data for b in routes.write],
                           [b.scale for b in routes.write], widths, values, density,
-                          order[-1], order, None, None, workspace, num, den)
+                          order[-1], order, None, None, workspace, num, den,
+                          list(call_descriptor(routes, values).words))
 
 
 def test_the_decomposition_is_exact():

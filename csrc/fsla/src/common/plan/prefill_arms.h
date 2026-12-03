@@ -51,6 +51,11 @@ constexpr CarryPlanReach carry_plan_reach(const PrefillDescriptor& d) {
   return r;
 }
 
+//: the arm of a point, the dispatch's (carry_plan.cu); a range, or a point no arm serves, aborts
+constexpr CarryPlanArm carry_plan_arm(const PrefillDescriptor& d) {
+  return carry_plan_reach(d).one();
+}
+
 //: the key of `readout_kernel<Build, levels>`
 struct ReadoutArm {
   int levels;
@@ -67,6 +72,9 @@ constexpr ReadoutReach readout_reach(const PrefillDescriptor& d) {
   prefill_levels(r, d, [&](int levels) { r.arm({levels}); });
   return r;
 }
+
+//: the arm of a point, the dispatch's (readout.cu); a range, or a point no arm serves, aborts
+constexpr ReadoutArm readout_arm(const PrefillDescriptor& d) { return readout_reach(d).one(); }
 
 //: the key of `carry_cta_kernel<Build, levels, share, window, state>`
 struct CarryArm {
@@ -117,6 +125,9 @@ constexpr CarryReach carry_reach(const PrefillDescriptor& d) {
   return r;
 }
 
+//: the arm of a point, the dispatch's (carry.cu); a range, or a point no arm serves, aborts
+constexpr CarryArm carry_arm(const PrefillDescriptor& d) { return carry_reach(d).one(); }
+
 namespace detail {
 
 //: over every value width a call holds, the carry's matcher keys the host's share of the stored width it pads to
@@ -127,7 +138,7 @@ constexpr bool carry_matcher_agrees_with_the_host() {
     d.assign("d_v", Interval{d_v, d_v});
     d.assign("levels", Interval{2, 2});
     d.assign("stateful", Interval{1, 1});
-    const CarryArm carry = carry_reach(d).one();
+    const CarryArm carry = carry_arm(d);
     const int stored = prefill_stored_width(d_v);
     if (carry.share != prefill_channel_share(stored) || carry.window != kCarryCardWindow) {
       return false;
