@@ -8,7 +8,7 @@ anything undeclared is refused, so a typo fails loudly instead of silently takin
 takes the declared default. `bazel run //:init` writes the files for this machine, `bazel run //:show`
 prints every resolved value with the file it came from.
 
-The reader and the machine's own sections -- `host` (the locks, the compute budget, scratch) and `clock` -- are
+The reader and the machine's own sections -- `machine`, `agent`, `front_door` (one file each, in `readers/`) and `clock` -- are
 fsla-devtools' (`fsla_devtools.config`), shared with the locks (`fsla_devtools.locks`) and every repository on the
 host; the sections below them are fsla's. fsla-devtools is a development dependency, pinned in MODULE.bazel: the
 graph's environment installs it from the module's source, and `bazel run //:init` links into each checkout's venv the
@@ -64,7 +64,9 @@ SCHEMA: dict[str, dict[str, Key]] = {
                           "machine whose commit hooks run it; this tree's unit lints run the graph's (@clang_tidy). A "
                           "loader refuses a key it does not declare, so it stays declared while machine files carry it"),
     },
-    **MACHINE,
+    #: every machine file but the router's, which is its owner's alone to read (fsla-devtools' `config`, T406): this
+    #: loader, at any pin, never reads a file that holds keys a later commit declares
+    **{section: keys for section, keys in MACHINE.items() if section != "router"},
     "workspace": {
         "suite": Key("path?", None,
                      "a fsla-bench checkout the machine's workspace file may name, for the checkouts on this machine that "
@@ -88,7 +90,7 @@ SCHEMA: dict[str, dict[str, Key]] = {
     },
 }
 
-#: where WSL puts the driver's Linux libraries (`host.wsl_lib`), which a device test's sandbox mounts at the same path
+#: where WSL puts the driver's Linux libraries (`front_door.wsl_lib`), which a device test's sandbox mounts at the same path
 WSL_LIB = "/usr/lib/wsl/lib"
 
 #: Environment variables one of the tree's processes sets for a child it starts. Never a setting: the parent resolved
@@ -195,28 +197,28 @@ def cuda_bin(tool: str) -> str:
 
 
 def scratch(name: str) -> Path:
-    """A tool's scratch directory, this checkout's own: `host.scratch` / a short digest of the checkout's root path /
+    """A tool's scratch directory, this checkout's own: `machine.scratch` / a short digest of the checkout's root path /
     `name`, so two checkouts on one machine never write the same intermediate (docs/guides/tools/dev_config.md)."""
-    path = Path(get("host.scratch")) / hashlib.sha256(str(ROOT).encode()).hexdigest()[:12] / name
+    path = Path(get("machine.scratch")) / hashlib.sha256(str(ROOT).encode()).hexdigest()[:12] / name
     path.mkdir(parents=True, exist_ok=True)
     return path
 
 
 def windows_tool(rel: str) -> Path | None:
-    system32 = get("host.windows_system32")
+    system32 = get("front_door.windows_system32")
     return Path(system32) / rel if system32 else None
 
 
 def detect() -> dict[str, dict[str, Any]]:
     """This machine's values where they differ from the declared defaults: what `bazel run //:init` writes."""
-    found: dict[str, dict[str, Any]] = {"toolchain": {}, "host": {}, "store": {}, "workspace": {}}
+    found: dict[str, dict[str, Any]] = {"toolchain": {}, "front_door": {}, "store": {}, "workspace": {}}
     #: the measurements store (fsla-devtools' `store.root`, which names no default): the data repository's checkout beside
     #: the checkouts
     found["store"]["root"] = str(SIBLINGS / "fsla-results")
     system32 = Path("/mnt/c/Windows/System32")
     if system32.exists():
-        found["host"]["windows_system32"] = str(system32)
+        found["front_door"]["windows_system32"] = str(system32)
     wsl_lib = Path(WSL_LIB)
     if (wsl_lib / "libdxcore.so").exists():
-        found["host"]["wsl_lib"] = str(wsl_lib)
+        found["front_door"]["wsl_lib"] = str(wsl_lib)
     return {k: v for k, v in found.items() if v}

@@ -7,7 +7,7 @@ run as the graph's target of the same name (`bazel/defs.bzl`'s `dev_run`), its a
     python3 bazel/bazel --bootstrap              # the one step outside the graph: the pinned bazelisk and `bazel`
     bazel run //:init [-- --force]               # write this machine's dev config, install the pinned tools, wire hooks and
     the action-hook dispatcher bazel run //:check                           # every value, tool, pin, lock and the build's
-    limit this tree depends on; exit 1 on a red bazel run //:dev_slice                       # under host.build_limit
+    limit this tree depends on; exit 1 on a red bazel run //:dev_slice                       # under machine.build_limit
     "machine": the build's slice, written, reloaded, started bazel run //:show                            # every resolved
     setting and the file it came from bazel run //:get -- <section.key>            # one value, for a person or a shell bazel
     run //:clock -- --mhz 1665             # lock this host's SM clock once, prove the round trip, record it bazel run
@@ -32,11 +32,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dev_config  # noqa: E402 -- path insert must precede this import
 from fsla_devtools import pinned  # noqa: E402 -- importable once dev_config is
+from fsla_devtools.config import OWNERS, SPLIT_DIR  # noqa: E402
 from toolchains import BUILT  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 #: THE DEVELOPER'S TOOLS outside the graph's environment: a developer's commands, each a pinned release in its own
-#: versioned folder under `host.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv (`dev-env`)
+#: versioned folder under `machine.tools_dir` (fsla-devtools' `pinned.installed`), linked into every checkout's venv
+#: (`dev-env`)
 #: and found by its pin, never recorded as a machine key -- see docs/guides/setup.md#the-tools
 DEV_TOOLS = ("nsight_systems",)
 #: THE CUDA TOOLKIT is the graph's (`@cuda_tools`, read by `dev_config.cuda_home`); init fetches none. Its pin is the graph's
@@ -46,7 +48,8 @@ TOOLKIT = "cuda_toolkit"
 
 def _write_section(section: str, values: dict, force: bool) -> None:
     """Merge `values` into the section's file: keys already there are kept unless `force`."""
-    path = dev_config.directory() / f"{section}.json"
+    #: the machine's own files are one a reader, in `readers/` (fsla-devtools' `config.OWNERS`)
+    path = dev_config.directory() / (f"{SPLIT_DIR}/" if section in OWNERS else "") / f"{section}.json"
     merged = json.loads(path.read_text()) if path.exists() else {}
     merged.update({k: v for k, v in values.items() if force or k not in merged})
     if not merged:
@@ -279,7 +282,8 @@ def cmd_check(a) -> int:
                                                          if d and Path(d).resolve() != front_door))
     row(on_path is not None and Path(on_path).resolve() == bazelisk.resolve(),
         f"`bazel` on PATH is the pinned bazelisk: {on_path}",
-        f"python3 bazel/bazel --bootstrap (links host.bazel, {dev_config.get('host.bazel')}); its directory on PATH")
+        f"python3 bazel/bazel --bootstrap (links front_door.bazel, {dev_config.get('front_door.bazel')}); "
+        "its directory on PATH")
     readable = subprocess.run(["git", "-C", str(ROOT), "rev-parse", "--git-dir"], capture_output=True).returncode == 0
     hooks = subprocess.run(["git", "-C", str(ROOT), "config", "--get", "core.hooksPath"], capture_output=True, text=True)
     own = checkout_venv(ROOT)
@@ -301,23 +305,23 @@ def cmd_check(a) -> int:
         )
     else:
         row(True, "action-hook dispatcher: no Claude Code configuration here")
-    scratch = Path(dev_config.get("host.scratch"))
+    scratch = Path(dev_config.get("machine.scratch"))
     scratch.mkdir(parents=True, exist_ok=True)
-    row(os.access(scratch, os.W_OK), f"host.scratch writable: {scratch}")
+    row(os.access(scratch, os.W_OK), f"machine.scratch writable: {scratch}")
     row(True, f"this checkout's scratch: {dev_config.scratch('cubins').parent}")
-    #: the host agent (fsla-devtools' `agent`, `host.agent_dir`): every lock is its; it answers
+    #: the host agent (fsla-devtools' `agent`, `agent.agent_dir`): every lock is its; it answers
     #: (started where none does), what it offers, its installed root copy (fsla-devtools' README.md#the-host-agent)
     from fsla_devtools import agent
 
     for ok, what, fix in agent.checks():
         row(ok, what, fix)
-    #: the build's limit (fsla-devtools' `build_limit`, `host.build_limit`): under "machine" systemd, the user manager, the
+    #: the build's limit (fsla-devtools' `build_limit`, `machine.build_limit`): under "machine" systemd, the user manager, the
     #: delegated controllers, the slice and every live server inside it (docs/guides/setup.md#the-build-limit)
     from fsla_devtools.graph import build_limit
 
     for ok, what, fix in build_limit.checks():
         row(ok, what, fix)
-    #: the machine's devices (fsla-devtools' `devices`, `host.devices`): the config's are the driver's, or the line to set
+    #: the machine's devices (fsla-devtools' `devices`, `machine.devices`): the config's are the driver's, or the line to set
     #: (docs/guides/setup.md#the-devices)
     from fsla_devtools.graph import devices
 
@@ -361,7 +365,7 @@ def cmd_get(a) -> int:
 def _windows(rel: str) -> Path:
     tool = dev_config.windows_tool(rel)
     if tool is None or not tool.exists():
-        raise SystemExit(f"host.windows_system32 does not hold {rel}; bazel run //:init detects it under WSL")
+        raise SystemExit(f"front_door.windows_system32 does not hold {rel}; bazel run //:init detects it under WSL")
     return tool
 
 
@@ -422,7 +426,7 @@ def _clock_linux(mhz: int) -> dict:
 
 def cmd_clock(a) -> int:
     """Lock the SM clock, read the driver's clock under the lock, unlock: the round trip the harness makes, proven."""
-    cfg = _clock_wsl(a.mhz) if dev_config.get("host.windows_system32") else _clock_linux(a.mhz)
+    cfg = _clock_wsl(a.mhz) if dev_config.get("front_door.windows_system32") else _clock_linux(a.mhz)
     subprocess.run(cfg["lock"], check=True, capture_output=True, timeout=60)
     time.sleep(2)
     read = subprocess.run(cfg["read"], capture_output=True, text=True, timeout=60).stdout.strip()
@@ -453,7 +457,7 @@ def cmd_dev_env(a) -> int:
     (site / f"ab_fsla_{checkout.name}_built.pth").write_text(f"{checkout / BUILT}\n")
     (site / DEVTOOLS_PTH).write_text(f"{devtools(checkout)}\n")
     (site / ENV_PTH).write_text(f"{site_packages(Path(a.env))}\n")
-    prefix = Path(dev_config.get("host.build_cache")) / "pycache"
+    prefix = Path(dev_config.get("machine.build_cache")) / "pycache"
     (site / "zz_fsla_pycache.pth").write_text(f"import sys; sys.pycache_prefix = {str(prefix)!r}\n")
 
     #: the environment's commands (ruff, pytest, ast-grep, ...) on the venv's own bin, run by its interpreter: a Python
