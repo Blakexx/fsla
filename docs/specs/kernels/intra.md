@@ -38,10 +38,11 @@ materialized. It reads no state. Its ruled form:
 
 <a id="contract"></a>THE KERNEL'S CONTRACT (`fsla.ops.intra.intra`, `csrc/fsla/src/intra/intra.cu`): it adds into planes its caller holds (the
 carry's, or zeroed ones), from the bundle's tile-major rows, the write side's head-major scales and the raw values. It takes depth 1 to 4,
-every level a power of two from 16 to 256 digits, a value width a multiple of 8 up to 128 (the seam pads the rest,
+every level a power of two from 16 to 256 digits, the stored value width, a multiple of 32 up to 128 (the seam pads the rest,
 [two contracts](../interface/two-contracts.md)), and any `G`; it refuses every other form by name before any launch. Its sums leave
 each reader's factor (its read scales' product) out, as the carry's do: the readout applies it ([readout](#readout)). An ARM
-is the value width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm); the depth, the widths and `G` are run time.
+is the stored width and the window (`csrc/fsla/src/intra/arms.bzl`, one unit an arm), the one the intra's matcher picks from the
+call's prefill descriptor ([descriptors](../interface/descriptors.md)); the depth, the widths and `G` are run time.
 
 <a id="tolerances"></a>THE COMPOSED PREFILL'S TOLERANCES are ruled, derived from its arithmetic (`tests/oracle/tolerances.py`,
 graded per slot against the fp64 recurrence on the bundle's own operands in `tests/oracle/test_prefill_vs_oracle.py`):

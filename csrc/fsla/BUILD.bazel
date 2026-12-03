@@ -19,7 +19,7 @@ package(default_visibility = ["//visibility:public"])
 
 #: THE CONTRACT FAMILIES WITH PER-ARM UNITS (`bazel/arms.bzl`'s CONTRACT_FAMILIES, each `arm_family`'d below with `unit`): their arms.bzl commits the rows
 #: their plan derives
-UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "readout"]
+UNIT_CONTRACT_FAMILIES = ["carry_plan", "carry", "intra", "readout"]
 
 #: every source the kernel list reads: each directory of `src/` has its own (`src/<directory>/BUILD.bazel`, csrc/fsla/src.bzl)
 filegroup(

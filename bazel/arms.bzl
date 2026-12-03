@@ -37,7 +37,7 @@ ARM_FAMILIES = ["decode", "carry_plan", "carry", "intra", "produce", "readout"]
 #: kernel's contexts (`//hardware:<kernel>_contexts`) into the family's rows (`//csrc/fsla:<family>_plan`). A family with no
 #: per-arm unit reads them as its rows file (`arms_file`, decode's); a family with per-arm units commits them in its
 #: `arms.bzl` (`arms`), held to them by `//csrc/fsla:<family>_arms` (`bazel/arm_rows.py`, a committed file)
-CONTRACT_FAMILIES = {"decode": "decode", "carry_plan": "prefill", "carry": "prefill", "readout": "prefill"}
+CONTRACT_FAMILIES = {"decode": "decode", "carry_plan": "prefill", "carry": "prefill", "intra": "prefill", "readout": "prefill"}
 
 #: the tool every family's generated files come from (bazel/arm_emit.py), and the interpreter that runs it
 _EMIT_ATTRS = {
