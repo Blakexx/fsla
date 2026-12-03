@@ -42,19 +42,20 @@ CONSUMERS = 2
 #: FIXED by the steps: an integer step's blocks (K 32), the value steps a trip (K 16 over 128 writers)
 STEP_BLOCKS = 2
 VALUE_STEPS = TRIP_TOKENS // 16
-#: the kernel's law (fsla/ops/intra.py)
-MAX_LEVELS, MIN_WIDTH, MAX_WIDTH, GRANULE, MAX_DV = 4, 16, 256, 8, 128
+#: the kernel's law (fsla/ops/intra.py): the value width the stored width, the cell's padded to its 32-channel group
+MAX_LEVELS, MIN_WIDTH, MAX_WIDTH, GRANULE, MAX_DV = 4, 16, 256, 32, 128
 
 _U8 = "s32.u8"
 _BF16 = "bf16.f32"
 
 
 def call_of(cell: dict) -> dict:
-    """The launch's call on `cell` (intra.cu's `intra`): its shape, refused where the kernel's law refuses it."""
+    """The launch's call on `cell` (intra.cu's `intra`): its shape at the stored width the call pads its values to, refused
+    where the kernel's law refuses it."""
     if cell["kind"] != "carry" or cell["dtype"] != "bf16":
         raise ValueError(f"intra: a {cell['kind']} cell in {cell['dtype']}: the intra's work is a bf16 carry cell's")
     widths = [int(w) for w in cell["routing"]["topology"]]
-    d_v = int(cell["dv"])
+    d_v = -(-int(cell["dv"]) // GRANULE) * GRANULE
     if not (1 <= len(widths) <= MAX_LEVELS and all(MIN_WIDTH <= w <= MAX_WIDTH and w & (w - 1) == 0 for w in widths)
             and d_v % GRANULE == 0 and GRANULE <= d_v <= MAX_DV):
         raise ValueError(f"intra: levels {widths} at d_v {d_v} are outside the kernel's law (fsla/ops/intra.py's `reads`)")

@@ -53,7 +53,7 @@ def prefill(launch) -> torch.Tensor:
     for _ in call_passes():
         num, den = carry(routes, ops.values, ops.masks, ops.density, launch.descriptor, state_in=ops.state_in,
                          state_out=ops.state_out, workspace=launch.workspace.buffer)
-        intra(routes, ops.values, num, den, dependent=True)
+        intra(routes, ops.values, num, den, launch.descriptor, dependent=True)
         readout(num, den, routes, y, launch.descriptor)
     return y
 

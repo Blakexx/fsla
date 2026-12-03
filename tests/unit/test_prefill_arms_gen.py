@@ -1,10 +1,10 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
 """THE PREFILL FAMILIES' MATCHERS OVER THE CONTRACT (`csrc/fsla/src/common/plan/prefill_arms.h`, `arms_gen.cpp --family`,
-docs/specs/interface/descriptors.md): the planning launch's, the carry's and the readout's arms are what their matchers reach
-over the prefill's descriptors, and each family's `arms.bzl` commits exactly those rows (`bazel/arm_rows.py`, held by
-`//csrc/fsla:<family>_arms`): a descriptor no arm covers fails the generator, and an arm added or missing in the committed
-rows fails the check naming it."""
+docs/specs/interface/descriptors.md): the planning launch's, the carry's, the intra's and the readout's arms are what
+their matchers reach over the prefill's descriptors, and each family's `arms.bzl` commits exactly those rows
+(`bazel/arm_rows.py`, held by `//csrc/fsla:<family>_arms`): a descriptor no arm covers fails the generator, and an arm
+added or missing in the committed rows fails the check naming it."""
 from __future__ import annotations
 
 import json
@@ -32,6 +32,7 @@ TOOL = ROOT / "csrc" / "fsla" / "arms_gen"
 REACHED = {
     "carry_plan": [[levels] for levels in (1, 2, 3, 4)],
     "carry": [[levels, share, 1024, state] for levels in (1, 2, 3, 4) for share in (32, 64) for state in (0, 1)],
+    "intra": [[channels, 1024] for channels in (32, 64, 96, 128)],
     "readout": [[levels] for levels in (1, 2, 3, 4)],
 }
 

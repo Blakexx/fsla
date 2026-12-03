@@ -162,7 +162,7 @@ def test_a_launch_bound_outside_its_calls_passes_puts_a_copy_between_two_launche
     stream = _stamped(monkeypatch, probe)
     num, den = carry(ops.routes, ops.values, ops.masks, ops.density, launch.descriptor,
                      workspace=torch.zeros(1, dtype=torch.uint8))
-    intra(ops.routes, ops.values, num, den, dependent=True)
+    intra(ops.routes, ops.values, num, den, launch.descriptor, dependent=True)
     assert [entry[0] for entry in stream if entry[0] != "op"] == ["copy", "copy", "launch", "launch", "copy", "launch"]
     assert [entry[1] for entry in between_launches(stream) if entry[0] == "copy"] == ["intra_kernel"]
 

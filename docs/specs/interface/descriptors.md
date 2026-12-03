@@ -23,11 +23,12 @@ THE ARMS COME FROM THE DESCRIPTORS THROUGH THE MATCHER, one way for every family
 serve, and its OWED ones (`descriptors/owed/`), the contract not served yet, each naming the kernels it waits on and refused
 at run time as not built until it is folded into the active set. The build's arm generator (`arms_gen`) evaluates each
 family's matcher -- its launch function's arm half, exact over a descriptor's ranges -- over its kernel's active descriptors:
-decode's over decode's, the planning launch's, the carry's and the readout's (`common/plan/prefill_arms.h`) over the
-prefill's, each reading the part of the descriptor its arm is keyed by. A descriptor no arm covers fails the build, naming a
+decode's over decode's, the planning launch's, the carry's, the intra's and the readout's (`common/plan/prefill_arms.h`)
+over the prefill's, each reading the part of the descriptor its arm is keyed by. A descriptor no arm covers fails the build, naming a
 point of it; the arms the descriptors reach are the family's arms, so a listed arm no descriptor reaches cannot be built
 (a family whose arms the graph needs at load time commits them, held to the generator's output:
-[the build graph](../../guides/build-graph.md#arms)). The intra's and the producer's arms are still stated rows.
+[the build graph](../../guides/build-graph.md#arms)). Each of those hosts dispatches the arm its matcher picks from the
+call's descriptor. The producer's arms are still stated rows.
 
 A descriptor field that states a choice names an ACTION (a side of a level walked by its lists), never a property of the
 data (dense, sparse, an activation, a count of live digits). Everything derived from the facts -- the window, the grid,
