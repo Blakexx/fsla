@@ -9,10 +9,10 @@
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "csrc/fsla/src/common/plan"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "9a87d0a4c49ad580", "target": "csrc/fsla/src/common/select.cuh::in_image"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs"}
-{"pinned_at": "4e1aa3dc842f", "reviewed": true, "sha256": "0051920cea5f09bb", "target": "docs/guides/build-graph.md#checks"}
+{"pinned_at": "e62e47799816", "reviewed": true, "sha256": "216803a61b64bca4", "target": "docs/guides/build-graph.md#checks"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/ilp.md"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "", "target": "docs/guides/tools/coverage.md"}
-{"pinned_at": "e02d7e54b5c7", "reviewed": true, "sha256": "c0e56dfb2861df8b", "target": "docs/guides/tools/dev.md#action-hooks"}
+{"pinned_at": "e62e47799816", "reviewed": true, "sha256": "d1ed594936f9304d", "target": "docs/guides/tools/dev.md#action-hooks"}
 {"pinned_at": "b292f93dc50c", "reviewed": true, "sha256": "47e498f516db8f02", "target": "docs/guides/tools/lint.md#device-discipline"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "ab24672ed24b0d5f", "target": "docs/guides/tools/lint.md#facts-in-the-template"}
 {"pinned_at": "5cac1224083e", "reviewed": true, "sha256": "b3d3530f8c55f210", "target": "docs/guides/tools/lint.md#fixtures"}
