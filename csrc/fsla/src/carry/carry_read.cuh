@@ -310,7 +310,7 @@ __device__ __forceinline__ void read_slot(ReadSums<F>& s, const ce::CarryArgs& a
 template <class F, int kSlots, bool kDen>
 __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who& who,
                                           const Place& p, const Tiles& t) {
-  [[maybe_unused]] const sites::Probe probe{stamp_at<F>(t, who.thread)};
+  [[maybe_unused]] sites::Probe probe{stamp_at<F>(t, who.thread)};
   const ReadPlan<F> plan = read_plan_of<F>(p);
   ReadSums<F> s{};
   hold<F, kDen>(s);
@@ -318,6 +318,7 @@ __device__ __forceinline__ void read_role(const ce::CarryArgs& a, const ce::Who&
   int fill = 0;
 #pragma unroll 1
   for (int w = 0; w < a.windows; ++w) {
+    FSLA_CARRY_STAMP(probe.window(w, a.windows));
     FSLA_CARRY_STAMP(
         probe.at(sites::arrive(sites::kImageReady), sites::wait_begin(sites::kImageReady)));
     ops::rendezvous_group(kImageReadyId, kImageThreads);
