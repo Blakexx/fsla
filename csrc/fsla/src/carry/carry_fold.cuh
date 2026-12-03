@@ -415,7 +415,7 @@ __device__ __forceinline__ void fold_blocks(const ce::CarryArgs& a, const Place&
       const int slot = slot_of(fill, kSlots);
       const ops::SmemAddr at = slot_at<F>(t, share.ring, slot);
       FSLA_CARRY_STAMP(probe.at(sites::wait_begin(sites::kFull + ring)));
-      ops::mbar_wait(full_of<F>(t, share.ring, slot), parity_of(fill, kSlots));
+      ops::mbar_wait_suspended(full_of<F>(t, share.ring, slot), parity_of(fill, kSlots));
       FSLA_CARRY_STAMP(probe.at(sites::wait_end(sites::kFull + ring), sites::begin(sites::kSlot)));
       //: the value rows the copies landed, read by the steps' asynchronous proxy
       ops::async_fence();

@@ -26,7 +26,8 @@ CARRY_KERNEL = "fsla::carry::detail::carry_cta_kernel<fsla::arch::BuildTag<fsla:
 #: switch on the slice at the kernel's entry, docs/specs/kernels/carry-carve.md#channel-share): a count over the kernel is the two forms' sum
 _FORMS = "; the CTA's two forms, the den's slice and the others (docs/specs/kernels/carry-carve.md#channel-share), each carrying them"
 _STEPS = ("the folds' issue loops: a slot's count exits and the uniform switch to an issue's block of accumulators, and the consumers' branches on " +
-          "a slot's word (its tile, its tile's last, the window's end) (docs/specs/kernels/carry-readout.md)" + _FORMS)
+          "a slot's word (its tile, its tile's last, the window's end), and the consumers' suspending full waits (`try_wait`'s retry) " +
+          "(docs/specs/kernels/carry-readout.md)" + _FORMS)
 _LOOPS = ("the supply's listing and copy loops, the slots' waits and its held hand-over, the folds' and the readout's slot loops to the window's end " +
           "(docs/specs/kernels/carry.md)" + _FORMS)
 _SPILL = ("the den's form of the fold (the head's first slice: a block's den 2 registers more, 8 at the 64-channel share, 16 at 32) at depth 3 " +
@@ -52,7 +53,7 @@ _WIDE_COUNTS = {(1, 32, 1): 24, (1, 64, 0): 3, (1, 64, 1): 8, (2, 32, 1): 30, (2
 
 
 #: the arms' steps' branches
-_SHIPPED_BRANCHES = {(l, s, st): (268 if s == 32 else 172) + 8 * (l // 3) for l, s, _w, st in CARRY_ARMS}
+_SHIPPED_BRANCHES = {(l, s, st): (272 if s == 32 else 176) + 8 * (l // 3) for l, s, _w, st in CARRY_ARMS}
 
 def _by_arm(rule, counts, reason):
     """A declaration an arm of `counts` (`{(levels, share, state): count}`), each its kernel's count as the build reads it (its unit's static

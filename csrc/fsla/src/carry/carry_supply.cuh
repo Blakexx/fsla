@@ -451,8 +451,10 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
       std::uint32_t rest = k.word;
       int rank = k.before;
       FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
-      ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
-      ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
+      ops::mbar_wait_suspended(empty_of<F>(t, ring, slot_of(fill, kSlots)),
+                               parity_of(fill, kSlots) ^ 1u);
+      ops::mbar_wait_suspended(empty_of<F>(t, other(), slot_of(fill, kSlots)),
+                               parity_of(fill, kSlots) ^ 1u);
       FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty())));
 
       //: a trip lays what fits of the head's tokens; a full slot or the last head's end closes it (none where the tile listed nothing), and a
@@ -485,9 +487,10 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
           if (last) break;
           filled = 0;
           FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
-          ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
-          ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)),
-                         parity_of(fill, kSlots) ^ 1u);
+          ops::mbar_wait_suspended(empty_of<F>(t, ring, slot_of(fill, kSlots)),
+                                   parity_of(fill, kSlots) ^ 1u);
+          ops::mbar_wait_suspended(empty_of<F>(t, other(), slot_of(fill, kSlots)),
+                                   parity_of(fill, kSlots) ^ 1u);
           FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty())));
         } else if (last) {
           break;
@@ -511,8 +514,10 @@ __device__ __forceinline__ void supply_ring(const ce::CarryArgs& a, const ce::Wh
       const ops::SmemAddr slot = slot_at<F>(t, ring, slot_of(fill, kSlots)),
                           full_at = full_of<F>(t, ring, slot_of(fill, kSlots));
       FSLA_CARRY_STAMP(probe.at(sites::wait_begin(empty())));
-      ops::mbar_wait(empty_of<F>(t, ring, slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
-      ops::mbar_wait(empty_of<F>(t, other(), slot_of(fill, kSlots)), parity_of(fill, kSlots) ^ 1u);
+      ops::mbar_wait_suspended(empty_of<F>(t, ring, slot_of(fill, kSlots)),
+                               parity_of(fill, kSlots) ^ 1u);
+      ops::mbar_wait_suspended(empty_of<F>(t, other(), slot_of(fill, kSlots)),
+                               parity_of(fill, kSlots) ^ 1u);
       FSLA_CARRY_STAMP(probe.at(sites::wait_end(empty()), sites::begin(sites::kClose)));
       close_slot<F, kFold>(a, who, table, w, slot, full_at, ring, 0);
       hand_over(slot + word_in<F>(ring), full_at, slot_word(0, false, kNoTile) | kEndBit, lane);
