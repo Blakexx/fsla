@@ -653,6 +653,9 @@ test_suite(
         ":rules",
         ":starlark_layout",
         ":support",
+        "//csrc/fsla:carry_arms",
+        "//csrc/fsla:carry_plan_arms",
+        "//csrc/fsla:readout_arms",
     ],
 )
 
