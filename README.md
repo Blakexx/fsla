@@ -146,10 +146,10 @@ starts from [the rules](docs/rules/kernels/process.md) and warpline's hardware f
 
 | Repository | What lives there |
 |---|---|
-| [`fsla-devtools`](https://github.com/Blakexx/fsla-devtools) | the tools every FSLA repository shares: the build system front door, the central cells, the timing system |
-| [`warpline`](https://github.com/Blakexx/warpline) | the SASS checker, the stamped run's recorder and readers, the stamp header the library's stamped variant includes, and the hardware facts |
-| [`fsla-bench`](https://github.com/Blakexx/fsla-bench) | the benchmarks and the measurement suite |
-| [`fsla-results`](https://github.com/Blakexx/fsla-results) | the measurement records every reported number is read from |
+| [`fsla-devtools`](https://github.com/fsla-org/fsla-devtools) | the tools every FSLA repository shares: the build system front door, the central cells, the timing system |
+| [`warpline`](https://github.com/fsla-org/warpline) | the SASS checker, the stamped run's recorder and readers, the stamp header the library's stamped variant includes, and the hardware facts |
+| [`fsla-bench`](https://github.com/fsla-org/fsla-bench) | the benchmarks and the measurement suite |
+| [`fsla-results`](https://github.com/fsla-org/fsla-results) | the measurement records every reported number is read from |
 | [`chromatic-recall`](https://github.com/Blakexx/chromatic-recall) | recall tasks whose difficulty is a certified number (the chromatic number of the contract's conflict graph); the research harness for what a state of a given size can recall |
 | [`fsla-zoology`](https://github.com/Blakexx/fsla-zoology) | a fork of HazyResearch/zoology carrying our PR-ready fixes and the FSLA mixer |
 | [`flash-linear-attention`](https://github.com/Blakexx/flash-linear-attention) | a fork whose `fsla` branch holds the FSLA layer and HF model over this package |
