@@ -316,6 +316,8 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
   tr.issue(kCopyReaders);
 
   const int stream_tiles = a.tiles;
+  //: the write head's row of a level's write scales, head-major
+  const long long scales_row = write_stream * a.tokens;
   uint32_t i = 0;
 #pragma unroll 1
   for (int n = 0; n < p.trips; ++n) {
@@ -350,17 +352,22 @@ __device__ __forceinline__ void produce_role(const Args& a, const Who& who, cons
     }
 
     //: the trip's writer factors, a lane's four writers: each level's scale multiplied, 0 past the call's tokens -- read after the level
-    //: chunks are issued, so the consumers' level steps run under the loads
+    //: chunks are issued, so the consumers' level steps run under the loads; a level's four loads issued together, one round trip a level
     tr.begin(kRegionFactors);
+    const int lane_token = p.start + kTripTokens * n + lane;
+    //: the call's last writer as an offset from the lane's first (below zero past the call's end)
+    const int last = a.tokens - 1 - lane_token;
     float c[kLaneWriters];
 #pragma unroll
-    for (int k = 0; k < kLaneWriters; ++k) {
-      const int token = p.start + kTripTokens * n + lane + 32 * k;
-      float f = token < a.tokens ? 1.0f : 0.0f;
+    for (int k = 0; k < kLaneWriters; ++k) c[k] = 32 * k <= last ? 1.0f : 0.0f;
 #pragma unroll 1
-      for (int l = 0; l < a.levels; ++l)
-        f *= token < a.tokens ? __ldg(a.write_scales[l] + write_stream * a.tokens + token) : 1.0f;
-      c[k] = f;
+    for (int l = 0; l < a.levels; ++l) {
+      const float* const scales = a.write_scales[l] + scales_row + lane_token;
+      float x[kLaneWriters];
+#pragma unroll
+      for (int k = 0; k < kLaneWriters; ++k) x[k] = 32 * k <= last ? __ldg(scales + 32 * k) : 1.0f;
+#pragma unroll
+      for (int k = 0; k < kLaneWriters; ++k) c[k] *= x[k];
     }
 
     //: the value chunks: a slice's bricks over a half's writers, tensor copies past the call's edges zeros; the first carries `c(s)`

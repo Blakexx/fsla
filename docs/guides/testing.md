@@ -303,8 +303,8 @@ path of the checkout.
 **A device tier declares what it needs, never where** (`needs`, fsla-devtools' README.md#gpu-routing): the build's
 architecture, `sm_90a` (`tests/BUILD.bazel`'s `_DEVICE_NEEDS`, from `BUILT_ARCHS`), for `unit_cuda`, `oracle`,
 `integration` and the sanitizer lane. Each runs on the first of the machine's execution
-platforms that has it: this machine's own device (`host.devices`) first, then a remote GPU pool the dev config declares
-(`host.gpu_platforms`, while an executor is set), and its pass is keyed on that platform (its exec properties: this
+platforms that has it: this machine's own device (`machine.devices`) first, then a remote GPU pool the dev config declares
+(`router.gpu_platforms`, while an executor is set), and its pass is keyed on that platform (its exec properties: this
 machine's devices, a pool's pool), never replayed for another. On a machine with none (the desk's sm_86, CI's no
 device) `//:lane` skips the tier (`SKIPPED`) and runs the CPU tiers, and `bazel test //tests:unit_cuda` is refused as
 incompatible, naming the need (`no_platform_serves_sm_90a`).
