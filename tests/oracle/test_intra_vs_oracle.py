@@ -9,9 +9,9 @@ within-window term on the bundle's own dequantized operands. ``num`` and ``den``
 (:func:`in_truth`) -- under the intra's rule (`tests/oracle/tolerances.py`: INTRA_NUM, INTRA_DEN), whose magnitudes are
 the same term on the values' magnitudes.
 
-THE INTRA IS BUILT at depth 1 to 4, every level a power of two from 16 to 256 digits and the stored value width, a
-multiple of 32 up to 128 (`fsla.ops.intra.reads`), which its arms are; a cell's values are padded to their stored width,
-as the call pads them, and its first ``d_v`` channels compared. The oracle's cells of that form run here (the device
+THE INTRA IS BUILT at depth 1 to 4, every level a power of two from 16 to 256 digits and a value width of whole 8-channel
+pieces up to 128 (`fsla.ops.intra.reads`): it reads a cell's values and adds into planes at the caller's ``d_v``, its arm's
+tile the stored width (``d_v`` to its 32-channel group) inside the CTA. The oracle's cells of that form run here (the device
 tier, written, run in a GPU session); a cell of another form asserts its refusal by name. The intra reads no state, so a
 cell's entry state changes nothing it computes.
 
@@ -24,9 +24,7 @@ import dataclasses
 import pytest
 import torch
 
-from fsla._state import stored_width
 from fsla.ops import intra as intra_ops
-from fsla.ops.padding import pad_v
 from fsla.ops.prefill import reader_factor
 from fsla.ops.window import window_of
 from measure.cells import carry_cells, realize
@@ -39,8 +37,8 @@ from tests.oracle.tolerances import INTRA_DEN, INTRA_NUM, Cell
 pytestmark = pytest.mark.skipif(not torch.cuda.is_available(), reason="cuda required")
 
 ORACLE_CELLS = carry_cells(tier="oracle")
-#: the cells the intra builds: their depth, level widths and the stored width their values are padded to in its law
-BUILT = [c for c in ORACLE_CELLS if intra_ops.reads(c.routing.topology, stored_width(c.dv))]
+#: the cells the intra builds: their depth, level widths and value width in its law
+BUILT = [c for c in ORACLE_CELLS if intra_ops.reads(c.routing.topology, c.dv)]
 #: the cells of a form the op refuses by name
 REFUSED = [c for c in ORACLE_CELLS if c not in BUILT]
 IDS = [cell.name for cell in BUILT]
@@ -55,15 +53,13 @@ def planes(routes, values, fill: float = 0.0):
 
 
 def run(spec, fill: float = 0.0):
-    """``(routes, values, num, den)``: one intra launch over the cell, from its bundle, its values padded to their stored
-    width as the call pads them, into planes of ``fill`` at that width; ``num`` the first ``d_v`` channels."""
+    """``(routes, values, num, den)``: one intra launch over the cell, from its bundle, its values as they are, into planes
+    of ``fill`` at their width."""
     routes, values, _masks, _density = bundle_of(spec, realize(spec))
-    d_v = int(values.shape[-1])
-    stored = pad_v(values, stored_width(d_v)).contiguous()
-    num, den = planes(routes, stored, fill)
-    intra_ops.intra(routes, stored, num, den, call_descriptor(routes, values))
+    num, den = planes(routes, values, fill)
+    intra_ops.intra(routes, values, num, den, call_descriptor(routes, values))
     torch.cuda.synchronize()
-    return routes, values, num[..., :d_v], den
+    return routes, values, num, den
 
 
 def in_truth(x: torch.Tensor, routes) -> torch.Tensor:

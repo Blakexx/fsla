@@ -1,5 +1,5 @@
 {"python": "3.11"}
 {"pinned_at": "3fde2df1782d", "reviewed": true, "sha256": "f8d1c2ef9930acaa", "target": "docs/guides/build-graph.md#arms"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "docs/specs/build/shipping.md"}
-{"pinned_at": "9b3451766a71", "reviewed": true, "sha256": "6f9cbe66594810ca", "target": "docs/specs/state/format.md#two-topologies"}
+{"pinned_at": "8efe8d393d8f", "reviewed": true, "sha256": "efc37ce96ea1ef64", "target": "docs/specs/state/format.md#two-topologies"}
 {"pinned_at": "0b17987b700c", "reviewed": true, "sha256": "", "target": "fsla/ops/produce.py"}

@@ -250,9 +250,9 @@ def test_a_prefill_call_the_composition_builds_is_held_by_the_contract():
 
 @pytest.mark.parametrize("d_v", [2, 32, 40, 63, 65, 96, 128])
 def test_a_prefill_call_at_any_value_width_the_carry_shares_serve_is_held(d_v):
-    """A value width below or above 64 is held (hardware/kernels/prefill/descriptors, `call_narrow` and `call_wide`): the call
-    pads it to its stored width and the launch function maps that to the carry's share of 32 or 64, a wider head in slices
-    of 64 (docs/specs/kernels/carry-carve.md#channel-share)."""
+    """A value width below or above 64 is held (hardware/kernels/prefill/descriptors, `call_narrow` and `call_wide`): the
+    launch function maps its 32-channel group to the carry's share of 32 or 64, a wider head in slices of 64, a tile inside
+    the CTA (docs/specs/kernels/carry-carve.md#channel-share)."""
     run = _plan(None, PREFILL.replace("d_v=64", f"d_v={d_v}"), kernel="prefill")
     assert run.returncode == 0 and run.stdout.startswith("descriptor: "), run.stderr
     assert "OWED" not in run.stderr

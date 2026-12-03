@@ -9,10 +9,11 @@ token's reader factor ``r`` out (`fsla.ops.prefill`), so each is multiplied by i
 reference's slot under the carry's rule (`tests/oracle/tolerances.py`: CARRY_NUM, CARRY_DEN, CARRY_STATE), a share of
 the slot's operand magnitude (`tests.oracle.fixtures.carry_rule_cells`).
 
-THE CARRY IS BUILT at depth 1 to 4 and every value width up to 128 (`fsla.ops.carry`): the op pads ``d_v`` to its
-32-channel group, matched 1:1 by a share of 32 or 64, a wider head in slices of 64
-(docs/specs/kernels/carry-carve.md#channel-share); every oracle cell runs against the reference here, the device tier
-(written, run in a GPU session), and the kernel refuses an unpadded value width by name. A
+THE CARRY IS BUILT at depth 1 to 4 and every value width of whole 8-channel pieces up to 128 (`fsla.ops.carry`): it
+reads the values and adds ``num`` at the caller's ``d_v``, its tile ``d_v``'s 32-channel group inside the CTA, matched
+1:1 by a share of 32 or 64, a wider head in slices of 64 (docs/specs/kernels/carry-carve.md#channel-share); every oracle
+cell runs against the reference here, the device tier (written, run in a GPU session), and the kernel refuses a value
+width off the piece by name. A
 cell with an entry state hands the kernel its drawn entry as the dense state's
 planes (the
 page format, the state's leaf order): the reference starts from what the planes hold (their `materialize()`), and the state the
@@ -148,13 +149,14 @@ def test_the_exit_state_is_the_fp64_reference(spec):
     assert_slots_close(exit_.materialize().double(), want, rule=CARRY_STATE, what=f"{spec.name} state", cell=cell)
 
 
-def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():
-    """The kernel takes only the stored width (docs/specs/interface/two-contracts.md): values of 40 channels handed past the
-    op's seam, unpadded, are refused by the extension's entry, before any launch, naming the form."""
+def test_a_value_width_off_the_piece_is_refused_by_the_kernel_by_name():
+    """A ``d_v`` off the kernel's 8-channel piece is not built (docs/specs/interface/two-contracts.md#unaligned-edge):
+    values of 39 channels are refused by the extension's entry, before any launch, naming the form."""
     from fsla._state import level_order
 
     spec = next(c for c in BUILT if c.dv % 32)
     routes, values, masks, density = bundle_of(spec, realize(spec))
+    values = values[..., :39].contiguous()
     B, T, H, H_w = routes.batch, routes.tokens, routes.heads, routes.write_heads
     widths = [int(w) for w in routes.topology.widths]
     num = torch.zeros((B, T, H, values.shape[-1]), dtype=torch.float32, device=values.device)
@@ -162,7 +164,7 @@ def test_an_unpadded_value_width_is_refused_by_the_kernel_by_name():
     tensors, slots, masked = present_masks(masks)
     workspace = plan_workspace(widths, masked, (B * H, B * H_w), T, values.device)
     order = list(level_order(routes.topology))
-    with pytest.raises(RuntimeError, match="stored value width"):
+    with pytest.raises(RuntimeError, match="whole 8-channel pieces"):
         extension().carry(tensors, slots, [b.data for b in routes.read], [b.data for b in routes.write],
                           [b.scale for b in routes.write], widths, values, density,
                           order[-1], order, None, None, workspace, num, den,

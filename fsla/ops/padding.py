@@ -1,6 +1,8 @@
 # Copyright 2026 Blake Bottum
 # SPDX-License-Identifier: Apache-2.0
-"""Host-side padding helpers between any ``b_l``/``d_v`` and a kernel's own shape.
+"""Host-side padding helpers between any ``b_l`` and a kernel's own shape. The value width is never padded between ops
+(docs/specs/interface/two-contracts.md#true-d-v): ``pad_v``/``slice_y`` state a kernel's in-CTA tile for the oracle,
+never a call's operands.
 
 **TWO CONTRACTS, TWO TOPOLOGIES (docs/specs/state/format.md#two-topologies).** A routing
 declares each level at any LOGICAL width from 1 to 256; its data -- the bundle's rows and
