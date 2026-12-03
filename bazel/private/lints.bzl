@@ -200,5 +200,6 @@ compile_database = rule(
         "_cuda_root": attr.label(default = "//bazel:cuda_root", cfg = _first_built_arch, allow_single_file = True),
     },
     doc = "`bazel build` writes compile_commands.json under .bazel/bin: each unit's clang command, the lints' own, " +
-          "every path absolute (the checkout's, the execution root's, the output base's).",
+          "every path absolute and through the checkout (its tree, and the build's outputs and repositories by its `.bazel/` links), so" +
+          " the bytes are the same from any output base.",
 )

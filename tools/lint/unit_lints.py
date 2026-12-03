@@ -176,19 +176,24 @@ def verdicts(paths: list[str], expect: list[str]) -> int:
     return 1 if red else 0
 
 
+#: the editor's links to the build's outputs: `.bazelrc`'s `--symlink_prefix=.bazel/` names `.bazel/out` (the execution
+#: root's `bazel-out`) and `.bazel/<checkout's name>` (the execution root); the output base is never in the database
+_LINKS = ".bazel"
+
+
 def database(commands: list[str], anchor: str) -> list[dict]:
-    """Each unit's clang command, every path absolute: the tree's under the checkout (the directory the unsandboxed
-    action's link to `anchor`, the tree's `MODULE.bazel`, resolves to), the build's outputs under the execution root the
-    action runs in (`bazel-out/`), the repositories under the output base (`external/`)."""
+    """Each unit's clang command, every path absolute and the same bytes from any output base: the tree's under the
+    checkout (the directory the unsandboxed action's link to `anchor`, the tree's `MODULE.bazel`, resolves to), the
+    build's outputs (`bazel-out/`) and the repositories (`external/`) through the checkout's own output links, which
+    Bazel points at wherever the build ran, so the output base's path is never written."""
     checkout = str(Path(anchor).resolve().parent)
-    execroot = os.getcwd()
-    output_base = execroot[:execroot.rindex("/execroot/")]
+    execroot_link = f"{checkout}/{_LINKS}/{Path(checkout).name}"
 
     def absolute(path: str) -> str:
         if path.startswith("bazel-out/"):
-            return f"{execroot}/{path}"
+            return f"{checkout}/{_LINKS}/out/{path[len('bazel-out/'):]}"
         if path.startswith("external/"):
-            return f"{output_base}/{path}"
+            return f"{execroot_link}/{path}"
         return os.path.normpath(f"{checkout}/{path}")
 
     entries = []
