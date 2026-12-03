@@ -71,6 +71,20 @@ def test_a_ranges_words_are_the_calls_token_words_rounded_up_to_whole_windows(to
 
 
 # ------------------------------------------------------------------------------------------------ on a card
+def _descriptor(widths, read_heads: int, tokens: int, dv: int):
+    """The prefill's descriptor of a call of one sequence and write head over ``widths`` (its levels in declared order, the
+    last innermost), ``read_heads`` read heads, ``tokens`` tokens and value width ``dv``: the one the planning launch's matcher
+    picks its arm from."""
+    from fsla.ops.descriptor import descriptor
+
+    D = len(widths)
+    facts = {"d_v": dv, "decay": 0, "tokens": tokens, "batch_heads": read_heads, "stateful": 0, "levels": D}
+    for k in range(4):
+        facts[f"width_bits_{k + 1}"] = int(widths[k]).bit_length() - 1 if k < D else 0
+        facts[f"stored_level_{k + 1}"] = k + 1 if k < D else 0
+    return descriptor(kernel="prefill", device="cuda", **facts)
+
+
 def _words(bits: torch.Tensor) -> torch.Tensor:
     word = (bits.to(torch.int64) << torch.arange(32)).sum(-1)
     return word.where(word < 2**31, word - 2**32).to(torch.int32)
@@ -173,7 +187,8 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
     G = len(read)
     masks, density = _cell(widths, write, read, tokens)
     inner = len(widths) - 1
-    workspace = plan_carry(masks, density, widths, (G, 1), tokens, inner, dv)
+    call = _descriptor(widths, G, tokens, dv)
+    workspace = plan_carry(masks, density, widths, (G, 1), tokens, inner, dv, call)
     torch.cuda.synchronize()
     plan = read_plan(workspace)
     want = _host_search(widths, density.cpu(), inner, G, tokens, dv)
@@ -192,7 +207,8 @@ def test_the_record_is_the_host_search_and_the_range_words_the_masks_ors(name, w
     from fsla.ops._ext import extension
     present = _present(masks)
     extension().carry_plan(
-        [m for _, m in present], [s for s, _ in present], widths, [G, 1], tokens, inner, dv, writers, density, again
+        [m for _, m in present], [s for s, _ in present], widths, [G, 1], tokens, inner, dv, writers, density, again,
+        list(call.words)
     )
     torch.cuda.synchronize()
     assert torch.equal(again, workspace)
@@ -224,4 +240,5 @@ def test_a_call_outside_the_launchs_contract_is_refused_by_name(change, match):
             -1,
             density,
             workspace,
+            list(_descriptor([256, 256], 1, 4096, 64).words),
         )

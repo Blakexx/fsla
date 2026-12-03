@@ -23,3 +23,12 @@ def prefill_descriptor(topology, *, d_v: int, decay: bool, tokens: int, batch_he
     handed in or out."""
     return _prefill_descriptor(topology, int(d_v), bool(decay), int(tokens), int(batch_heads), bool(stateful),
                                level_order(topology), device_index(device))
+
+
+def call_descriptor(routes, values, state=None) -> Descriptor:
+    """The prefill's descriptor of a call over ``routes`` and ``values`` (``state`` the :class:`~fsla.FSLAState` it hands in
+    and out, or None), made as the call makes it (`fsla.engine.prefill_call.descriptor_of`): what a test hands a prefill
+    kernel's op, whose matcher picks its arm from it."""
+    from fsla.engine.prefill_call import PrefillContext, descriptor_of
+
+    return descriptor_of(PrefillContext(routes=routes, values=values, masks=None, density=None, state=state))

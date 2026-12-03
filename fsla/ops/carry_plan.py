@@ -32,7 +32,8 @@ _RECORD = struct.Struct("<16id3i")
 _STREAMS = ("tensor", "shared_read", "shared_write", "issue", "l2_shared", "reduce", "port")
 
 
-def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, inner: int, dv: int) -> torch.Tensor:
+def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, inner: int, dv: int,
+               descriptor) -> torch.Tensor:
     """The workspace the planning launch wrote for ``masks``: uint8 on the density's device, ``carry_plan_bytes`` long, zeroed
     when made (the record's flag words must be zero before a call, and every call leaves them so). ``widths`` are the digits of
     each of the call's levels; ``heads`` is ``(read batch-heads, write batch-heads)``, 1 to 8 read heads a write head;
@@ -41,7 +42,8 @@ def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, 
     fewest items a writer the card allows beside the search, at the fewest writers that hold them; the op's ``writers``
     argument, -1 here). A present mask is int32 ``[B, H_w, ceil(tokens / 32), width]``, one a (head, level); ``density`` is
     ``[1 + G, D]``; the op checks them against all of these. The window is the card's, which the op derives from the density's
-    device."""
+    device. ``descriptor`` is the call's (:class:`fsla.ops.descriptor.Descriptor`, the prefill's), whose arm the planning
+    launch's matcher picks: its depth must be the density's."""
     if masks.consumer != PREFILL:
         raise ValueError(f"the planning launch is the prefill's: the masks are {masks.consumer!r}-layout, not {PREFILL!r}")
     if not density.is_cuda:
@@ -52,7 +54,8 @@ def plan_carry(masks: Masks, density: torch.Tensor, widths, heads, tokens: int, 
     widths = [int(w) for w in widths]
     heads = [int(h) for h in heads]
     workspace = plan_workspace(widths, masked, heads, tokens, density.device)
-    extension().carry_plan(tensors, slots, widths, heads, int(tokens), int(inner), int(dv), -1, density, workspace)
+    extension().carry_plan(tensors, slots, widths, heads, int(tokens), int(inner), int(dv), -1, density, workspace,
+                           list(descriptor.words))
     return workspace
 
 

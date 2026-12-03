@@ -22,11 +22,12 @@ from fsla.ops.constants import READOUT_EPS
 __all__ = ["arms", "model", "reader_factor", "readout"]
 
 
-def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor) -> None:
+def readout(num: torch.Tensor, den: torch.Tensor, routes, y: torch.Tensor, descriptor) -> None:
     """WRITE ``y`` bf16 ``[B, T, H, DV]`` from ``num`` fp32 ``[B, T, H, DV]`` and ``den`` fp32 ``[B, T, H]``, each over the
-    reader factor, and ``routes``' read scales (fp32 ``[B, H, T]`` a level), after the stream's last launch. It makes no
-    tensor: the prefill's passes hold no operation between their launches (docs/specs/measurement/stamps.md)."""
-    extension().readout(num, den, list(routes.scales("read")), READOUT_EPS, y)
+    reader factor, and ``routes``' read scales (fp32 ``[B, H, T]`` a level), after the stream's last launch, the arm the
+    readout's matcher picks from ``descriptor`` (the call's, :class:`fsla.ops.descriptor.Descriptor`). It makes no tensor:
+    the prefill's passes hold no operation between their launches (docs/specs/measurement/stamps.md)."""
+    extension().readout(num, den, list(routes.scales("read")), READOUT_EPS, y, list(descriptor.words))
 
 
 def model(num: torch.Tensor, den: torch.Tensor, routes) -> torch.Tensor:
