@@ -62,10 +62,11 @@ def prefill(
     emitted beside them (validated for shape and dtype, never values; a bit of 0 is YOUR GUARANTEE that the entry's row
     is zero, a bit of 1 guarantees nothing). A (head, level)'s entry is its mask tensor or ABSENT (``None``), and ABSENT
     MEANS DENSE: every digit of every token is live there. A (head, level) whose activation cannot make exact zeros
-    (softmax today) gets NO mask from the library's producer and helpers and the density byte of its logical over its aligned width; one that can make
+    (softmax today) gets NO mask from the library's producer and helpers and the density byte of its logical over its aligned
+    width; one that can make
     zeros (entmax, an opaque level) always gets its mask, however dense its data turns out; an absent entry's density
-    byte is its logical over its aligned width (its supplier's duty, unchecked: the dense flag is the byte), and the call reads nothing back to the
-    host; ``density``: a ``torch.uint8`` tensor ``[1 + G, D]`` on the rows' device, rows ``0 .. G - 1`` the read heads
+    byte is its logical over its aligned width (its supplier's duty, unchecked), and the call reads nothing back to
+    the host; ``density``: a ``torch.uint8`` tensor ``[1 + G, D]`` on the rows' device, rows ``0 .. G - 1`` the read heads
     and row ``G`` the write side, an entry a level -- a byte ``b`` for the share ``(b + 1) / 256`` of the level's digits
     a token is live on, over the aligned width, 255 every digit and 0 one in 256 (:func:`fsla.masks_and_density` and
     :func:`fsla.density_of_masks` build it). The call checks its type, shape, dtype and device and NOTHING about its

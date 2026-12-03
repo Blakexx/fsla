@@ -991,9 +991,9 @@ inline Args args_of(int levels, const int* width_bits, int inner, const int* row
   //: the codes and the boxes are the widths', the order's and the arm's: a cell of whole densities states them
   std::uint8_t whole[kPlanRows * kCarryMaxLevels];
   for (std::uint8_t& byte : whole) byte = 255;
-  const CarryCell shape = carry_plan_cell(levels, a.width_bits, inner,
-                                          carry_plan_densities(levels, whole, read_heads),
-                                          read_heads, tokens, dv, a.budget);
+  const CarryCell shape =
+      carry_plan_cell(levels, a.width_bits, inner, carry_plan_densities(levels, whole, read_heads),
+                      read_heads, tokens, dv, a.budget);
   a.codes = carry_codes_of(shape);
   a.form = carry_ruled_form(shape.budget);
   int boxes = 0;

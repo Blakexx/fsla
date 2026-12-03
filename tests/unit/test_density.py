@@ -142,15 +142,16 @@ def test_a_level_all_live_is_exactly_255_and_a_level_all_dead_is_one_in_256_the_
     #: bits past T are not tokens: a word set whole counts only the T tokens it holds
     whole = Masks(PREFILL, tuple(tuple(torch.full_like(m, -1) for m in head) for head in masks_and_density(routes)[0].read),
                   tuple(torch.zeros_like(m) for m in masks_and_density(routes)[0].write))
-    assert torch.equal(density_of_masks(routes, whole), torch.tensor([[_dense_byte(routes, 0), _dense_byte(routes, 1)], [0, 0]], dtype=torch.uint8))
+    dense = [_dense_byte(routes, 0), _dense_byte(routes, 1)]
+    assert torch.equal(density_of_masks(routes, whole), torch.tensor([dense, [0, 0]], dtype=torch.uint8))
 
 
 def test_a_half_rounds_up_and_just_below_a_half_rounds_down():
-    """total 512, live 5: 256 * 5 / 512 = 2.5, a half, to 3 256ths (round-half-even would give 2; ``2 * 256 * live`` is
-    congruent to ``total`` modulo ``2 * total``), the byte 2. total 103, live 1: 2.485, just below a half, to 2, the byte 1;
-    total 101, live 1: 2.535, to 3, the byte 2."""
-    for tokens, live, want in ((512, 5, 2), (103, 1, 1), (101, 1, 2), (170, 1, 1)):
-        assert _byte(live, tokens) == want
+    """A width-1 level is aligned to 16 digits, so ``total`` is 16 a token. 32 tokens, live 5: total 512, 256 * 5 / 512 = 2.5,
+    a half, to 3 256ths (round-half-even would give 2; ``2 * 256 * live`` is congruent to ``total`` modulo ``2 * total``),
+    the byte 2. 13 tokens, live 2: 2.46, just below a half, to 2, the byte 1; 12 tokens, live 2: 2.67, to 3, the byte 2."""
+    for tokens, live, want in ((32, 5, 2), (13, 2, 1), (12, 2, 2)):
+        assert _byte(live, tokens * 16) == want
         routes, _ = _bundle((1,), 1, tokens, 1, 1, keep=1.0)
         bits = _one_of(tokens, live)
         masks = _masks_of(routes, [bits], [bits])
